@@ -1,0 +1,77 @@
+import 'package:flutter/material.dart';
+
+import 'colors.dart';
+import 'typography.dart';
+
+class QurafyTheme {
+  QurafyTheme._();
+
+  static ThemeData get light {
+    final colors = QurafyColors.light;
+    final typography = QurafyTypography.standard;
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: colors.paper,
+      colorScheme: ColorScheme.light(
+        primary: colors.accent,
+        onPrimary: colors.onAccent,
+        surface: colors.surface,
+        onSurface: colors.ink,
+        outline: colors.edge,
+      ),
+      extensions: [colors, typography],
+      cardTheme: CardThemeData(
+        color: colors.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: colors.edgeSoft, width: 1.0),
+          borderRadius: BorderRadius.circular(8.0),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: colors.edgeSoft,
+        thickness: 1.0,
+        space: 1.0,
+      ),
+    );
+  }
+
+  static ThemeData get dark {
+    final colors = QurafyColors.dark;
+    final typography = QurafyTypography.standard;
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: colors.paper,
+      colorScheme: ColorScheme.dark(
+        primary: colors.accent,
+        onPrimary: colors.onAccent,
+        surface: colors.surface,
+        onSurface: colors.ink,
+        outline: colors.edge,
+      ),
+      extensions: [colors, typography],
+      cardTheme: CardThemeData(
+        color: colors.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: colors.edgeSoft, width: 1.0),
+          borderRadius: BorderRadius.circular(8.0),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: colors.edgeSoft,
+        thickness: 1.0,
+        space: 1.0,
+      ),
+    );
+  }
+
+  // Motion durations
+  static const Duration motionFast = Duration(milliseconds: 100);
+  static const Duration motionBase = Duration(milliseconds: 175); // 150-200ms
+  static const Duration motionSlide = Duration(milliseconds: 225); // 200-250ms
+}
