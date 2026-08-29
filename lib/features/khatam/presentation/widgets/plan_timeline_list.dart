@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/design_system/colors.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/design_system/typography.dart';
-import 'chip.dart';
 
-enum TimelineItemStatus {
-  completed,
-  missed,
-  inProgress,
-  pending,
-}
+import 'package:qurafy_app/core/design_system/spacing.dart';
+
+import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+
+enum TimelineItemStatus { completed, missed, inProgress, pending }
 
 class TimelineItem {
   final int dayNumber;
@@ -28,15 +24,12 @@ class TimelineItem {
 class PlanTimelineList extends StatelessWidget {
   final List<TimelineItem> items;
 
-  const PlanTimelineList({
-    super.key,
-    required this.items,
-  });
+  const PlanTimelineList({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<QurafyColors>()!;
-    final typography = Theme.of(context).extension<QurafyTypography>()!;
+    final colors = context.colors;
+    final typography = context.typography;
 
     return Container(
       color: colors.paper, // Flat card container background paper
@@ -44,7 +37,8 @@ class PlanTimelineList extends StatelessWidget {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: items.length,
-        separatorBuilder: (context, index) => Divider(color: colors.edgeSoft, height: 1),
+        separatorBuilder: (context, index) =>
+            Divider(color: colors.edgeSoft, height: 1),
         itemBuilder: (context, index) {
           final item = items[index];
           final isInProgress = item.status == TimelineItemStatus.inProgress;
@@ -52,23 +46,23 @@ class PlanTimelineList extends StatelessWidget {
           Widget trailingWidget = const SizedBox.shrink();
 
           if (item.status == TimelineItemStatus.completed) {
-            trailingWidget = const QurafyChip(
+            trailingWidget = const QfChip(
               label: 'COMPLETED',
-              variant: QurafyChipVariant.completed,
-              shape: QurafyChipShape.pill,
+              variant: QfChipVariant.completed,
+              shape: QfChipShape.pill,
               icon: Icon(Icons.check, size: 10, color: Colors.transparent),
             );
           } else if (item.status == TimelineItemStatus.missed) {
-            trailingWidget = const QurafyChip(
+            trailingWidget = const QfChip(
               label: 'MISSED',
-              variant: QurafyChipVariant.missed,
-              shape: QurafyChipShape.pill,
+              variant: QfChipVariant.missed,
+              shape: QfChipShape.pill,
             );
           } else if (isInProgress) {
-            trailingWidget = const QurafyChip(
+            trailingWidget = const QfChip(
               label: 'TODAY',
-              variant: QurafyChipVariant.activeToday,
-              shape: QurafyChipShape.pill,
+              variant: QfChipVariant.activeToday,
+              shape: QfChipShape.pill,
             );
           }
 
@@ -78,7 +72,9 @@ class PlanTimelineList extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 12,
-                  backgroundColor: isInProgress ? colors.accent : colors.edgeSoft,
+                  backgroundColor: isInProgress
+                      ? colors.accent
+                      : colors.edgeSoft,
                   child: Text(
                     '${item.dayNumber}',
                     style: typography.caption.copyWith(

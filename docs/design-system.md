@@ -1,5 +1,6 @@
 # Qurafy — Design System
 
+**Referensi:** [github.com/fahreziadh/tadabbur](https://github.com/fahreziadh/tadabbur) — Quran web reader dengan bahasa visual "kertas & tinta" yang tenang, minim distraksi, dan sadar konteks ibadah.
 **Target implementasi:** Flutter (Material 3 / custom `ThemeExtension`), bukan port langsung dari Tailwind — token & prinsip diterjemahkan ke idiom Flutter.
 
 ---
@@ -40,7 +41,7 @@ Diadaptasi dari `layout.css` Tadabbur, dengan satu perubahan sengaja: light mode
 
 > **Gradient dipakai sangat terbatas** — hanya untuk satu elemen per layar: **hero banner** di puncak halaman (lihat §7.7). Gradient tidak pernah dipakai di card biasa, button, chip, atau progress bar — semua elemen itu tetap flat sesuai §5. Ini menjaga gradasi tetap terasa sebagai "aksen satu tempat", bukan gaya berulang yang membuat UI ramai.
 
-> **Catatan implementasi Flutter:** definisikan sebagai `ThemeExtension<QurafyColors>` agar dapat diakses via `Theme.of(context).extension<QurafyColors>()`, sama seperti `@theme inline` di Tailwind — satu sumber token, dipakai di seluruh widget tanpa hardcode hex.
+> **Catatan implementasi Flutter:** definisikan sebagai `ThemeExtension<QurafyColors>` agar dapat diakses via `Theme.of(context).extension<QurafyColors>()` atau menggunakan BuildContext extension (`context.colors` dan `context.typography` dari `lib/core/extensions/context_extension.dart`) untuk mempermudah akses token desain tanpa boilerplate yang panjang.
 
 > **Kenapa bukan cream/stone seperti Tadabbur:** referensi memakai `paper` hangat (`#FAF9F7`) untuk kesan "kertas mushaf". Qurafy sengaja memilih putih murni + hitam pekat agar tampilan lebih netral/modern seperti produk SaaS umumnya, dengan hijau (`accent`) sebagai satu-satunya warna yang membawa makna — bukan dekorasi. Struktur token & prinsip "tenang secara default" (§1) tetap identik dengan referensi, hanya palet dasarnya yang diganti.
 
@@ -60,10 +61,20 @@ MVP Qurafy cukup 2 tema (`light`, `dark`); struktur token di atas sudah disiapka
 
 ### 3.1 Font
 
-| Peran                     | Font                               | Fallback chain                                             |
-| ------------------------- | ---------------------------------- | ---------------------------------------------------------- |
-| Teks Arab (Al-Qur'an)     | KFGQPC Uthmanic Hafs (self-hosted) | Amiri Quran → Scheherazade New → Noto Naskh Arabic → serif |
-| Teks UI (Latin/Indonesia) | Font sistem / Inter                | sans-serif                                                 |
+| Peran                               | Font                                | Fallback chain                                             |
+| ----------------------------------- | ----------------------------------- | ---------------------------------------------------------- |
+| Teks Arab (Al-Qur'an)               | KFGQPC Uthmanic Hafs (self-hosted)  | Amiri Quran → Scheherazade New → Noto Naskh Arabic → serif |
+| Teks UI (Latin/Indonesia)           | Font sistem / Inter                 | sans-serif                                                 |
+| **Wordmark & voice** (`font-voice`) | **Lora** (self-hosted/Google Fonts) | Source Serif 4 → Georgia → serif                           |
+
+**`font-voice`** dipakai **sangat terbatas**, hanya untuk elemen yang butuh kesan personal/editorial — bukan token typography umum:
+
+- Logo/wordmark "Qurafy" di splash & login screen.
+- Judul plan di Hero Banner (§7.7, mis. "Ramadan Challenge").
+
+Di luar dua tempat itu, **semua teks Latin tetap pakai font UI sans-serif** (`heading`, `body`, `label`, `caption` di §3.2) — serif tidak dipakai untuk navigasi, tombol, atau body text, agar tetap terasa sebagai app modern, bukan majalah. Sebelumnya token ini mengandalkan `serif` generic (fallback default sistem/browser — biasanya jadi Times New Roman atau Georgia tergantung device); sekarang di-lock ke **Lora** eksplisit supaya wordmark tampil konsisten di semua platform, bukan bergantung font bawaan OS.
+
+Weight yang dipakai: `Lora Medium (500)` untuk wordmark besar (login/splash), `Lora SemiBold (600)` untuk judul plan di Hero Banner.
 
 ### 3.2 Skala
 
@@ -214,7 +225,7 @@ Diadaptasi dari layar planner referensi (bukan dari Tadabbur — elemen baru khu
 
 - Background: `linear-gradient(135deg, heroGradientStart → heroGradientEnd)`, mengalir dari hijau sangat pucat di kiri-atas menyatu ke putih/`surface` di kanan-bawah. **Selalu diagonal lembut, tidak pernah radial atau multi-warna.**
 - Radius besar: `20–24px`, tanpa border (gradient sendiri sudah jadi pemisah visual dari page background).
-- Isi: badge pill kecil (`Neutral chip`, §7.4) sebagai label kategori (mis. "KHATAM PLANNER"), judul plan (`heading`, bisa pakai `font-voice`/serif untuk kesan lebih personal — satu-satunya tempat di luar teks Arab yang boleh pakai serif), deskripsi singkat (`body`, `muted`), dan ikon bulat kecil di kiri (`surface` circle, border tipis) sebagai anchor visual.
+- Isi: badge pill kecil (`Neutral chip`, §7.4) sebagai label kategori (mis. "KHATAM PLANNER"), judul plan (`font-voice`/Lora SemiBold — satu-satunya tempat di luar wordmark & teks Arab yang boleh pakai serif, lihat §3.1), deskripsi singkat (`body`, `muted`), dan ikon bulat kecil di kiri (`surface` circle, border tipis) sebagai anchor visual.
 - Aksi di kanan (mis. "Plan Settings") = **Secondary button** (§7.1) dengan background `surface` solid (bukan transparan) agar tetap terbaca di atas gradient.
 - Hanya **satu hero banner per layar**, selalu di posisi paling atas — bukan pola yang diulang untuk card lain.
 
@@ -290,4 +301,4 @@ Mengikuti gaya `Icon.svelte` Tadabbur: **line icon, stroke tipis (~1.5px), tanpa
 
 - Kontras teks vs background minimum WCAG AA (4.5:1) di kedua tema.
 - Focus indicator konsisten: ring 2px warna `accent` 55% opacity, offset 1px (dipertahankan identik dari `:focus-visible` Tadabbur) — relevan untuk Flutter web/tablet dengan keyboard/trackpad.
-- Semua state warna (completed/missed) dibantu ikon + label teks, tidak mengandalkan warna saja (colorblind-safe), sejalan dengan keputusan §8.3 di atas untuk tidak memakai merah pada `missed`.a
+- Semua state warna (completed/missed) dibantu ikon + label teks, tidak mengandalkan warna saja (colorblind-safe), sejalan dengan keputusan §8.3 di atas untuk tidak memakai merah pada `missed`.

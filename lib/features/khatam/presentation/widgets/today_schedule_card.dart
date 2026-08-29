@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/design_system/colors.dart';
+
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/design_system/typography.dart';
-import 'button.dart';
+
+import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
 
 class TodayScheduleCard extends StatelessWidget {
   final int dayNumber;
@@ -24,16 +25,20 @@ class TodayScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<QurafyColors>()!;
-    final typography = Theme.of(context).extension<QurafyTypography>()!;
+    final colors = context.colors;
+    final typography = context.typography;
 
     return Container(
       padding: QurafySpacing.all4,
       decoration: BoxDecoration(
         color: isCompleted ? colors.accentSoft : colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusLg), // radius-lg (12)
+        borderRadius: BorderRadius.circular(
+          QurafySpacing.radiusLg,
+        ), // radius-lg (12)
         border: Border.all(
-          color: isCompleted ? colors.accent.withOpacity(0.3) : colors.edgeSoft,
+          color: isCompleted
+              ? colors.accent.withValues(alpha: 0.3)
+              : colors.edgeSoft,
           width: 1,
         ),
       ),
@@ -50,7 +55,11 @@ class TodayScheduleCard extends StatelessWidget {
               if (isCompleted)
                 Row(
                   children: [
-                    Icon(Icons.check_circle_outline, size: 14, color: colors.accent),
+                    Icon(
+                      Icons.check_circle_outline,
+                      size: 14,
+                      color: colors.accent,
+                    ),
                     const SizedBox(width: QurafySpacing.space1),
                     Text(
                       'Selesai hari ini',
@@ -64,7 +73,10 @@ class TodayScheduleCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: QurafySpacing.space2),
-          Text(pagesRange, style: typography.heading.copyWith(color: colors.ink)),
+          Text(
+            pagesRange,
+            style: typography.heading.copyWith(color: colors.ink),
+          ),
           const SizedBox(height: QurafySpacing.space3),
           // Progress bar (Section 7.6)
           ClipRRect(
@@ -80,10 +92,10 @@ class TodayScheduleCard extends StatelessWidget {
           if (!isCompleted)
             SizedBox(
               width: double.infinity,
-              child: QurafyButton(
+              child: QfButton(
                 onPressed: onContinue,
-                variant: QurafyButtonVariant.primary,
-                size: QurafyButtonSize.lg, // CTA penuh mobile = lg (48dp, semibold)
+                variant: QfButtonVariant.primary,
+                size: QfButtonSize.lg, // CTA penuh mobile = lg (48dp, semibold)
                 label: 'Lanjutkan Membaca',
               ),
             ),

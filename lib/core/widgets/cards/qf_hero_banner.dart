@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/design_system/colors.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/design_system/typography.dart';
-import 'button.dart';
-import 'chip.dart';
 
-class QurafyHeroBanner extends StatelessWidget {
+import 'package:qurafy_app/core/design_system/spacing.dart';
+
+import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
+import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+
+class QfHeroBanner extends StatelessWidget {
   final String categoryLabel;
   final String title;
   final String description;
@@ -13,7 +14,7 @@ class QurafyHeroBanner extends StatelessWidget {
   final VoidCallback? onActionPressed;
   final IconData? anchorIcon;
 
-  const QurafyHeroBanner({
+  const QfHeroBanner({
     super.key,
     required this.categoryLabel,
     required this.title,
@@ -25,8 +26,8 @@ class QurafyHeroBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<QurafyColors>()!;
-    final typography = Theme.of(context).extension<QurafyTypography>()!;
+    final colors = context.colors;
+    final typography = context.typography;
 
     return Container(
       decoration: BoxDecoration(
@@ -34,10 +35,7 @@ class QurafyHeroBanner extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            colors.heroGradientStart,
-            colors.heroGradientEnd,
-          ],
+          colors: [colors.heroGradientStart, colors.heroGradientEnd],
         ),
       ),
       padding: QurafySpacing.all6, // space-6 padding
@@ -63,32 +61,31 @@ class QurafyHeroBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                QurafyChip(
+                QfChip(
                   label: categoryLabel.toUpperCase(),
-                  variant: QurafyChipVariant.neutral,
-                  shape: QurafyChipShape.pill,
+                  variant: QfChipVariant.neutral,
+                  shape: QfChipShape.pill,
                 ),
                 const SizedBox(height: QurafySpacing.space2),
                 Text(
                   title,
-                  style: typography.heading.copyWith(
-                    fontWeight: FontWeight.bold,
+                  style: typography.fontVoice.copyWith(
+                    fontWeight: FontWeight.w600, // Lora SemiBold (600)
                     color: colors.ink,
                   ),
                 ),
                 const SizedBox(height: QurafySpacing.space1),
                 Text(
                   description,
-                  style: typography.body.copyWith(
-                    color: colors.muted,
-                  ),
+                  style: typography.body.copyWith(color: colors.muted),
                 ),
                 const SizedBox(height: QurafySpacing.space4),
                 // Action on bottom-left or bottom-right. Let's make it inline
-                QurafyButton(
+                QfButton(
                   onPressed: onActionPressed,
-                  variant: QurafyButtonVariant.secondary, // Secondary button solid surface
-                  size: QurafyButtonSize.sm,
+                  variant: QfButtonVariant
+                      .secondary, // Secondary button solid surface
+                  size: QfButtonSize.sm,
                   label: actionLabel,
                 ),
               ],

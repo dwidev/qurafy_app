@@ -24,12 +24,24 @@ class QurafySpacing {
   static const EdgeInsets all6 = EdgeInsets.all(space6);
   static const EdgeInsets all8 = EdgeInsets.all(space8);
 
-  static const EdgeInsets horizontal1 = EdgeInsets.symmetric(horizontal: space1);
-  static const EdgeInsets horizontal2 = EdgeInsets.symmetric(horizontal: space2);
-  static const EdgeInsets horizontal3 = EdgeInsets.symmetric(horizontal: space3);
-  static const EdgeInsets horizontal4 = EdgeInsets.symmetric(horizontal: space4);
-  static const EdgeInsets horizontal6 = EdgeInsets.symmetric(horizontal: space6);
-  static const EdgeInsets horizontal8 = EdgeInsets.symmetric(horizontal: space8);
+  static const EdgeInsets horizontal1 = EdgeInsets.symmetric(
+    horizontal: space1,
+  );
+  static const EdgeInsets horizontal2 = EdgeInsets.symmetric(
+    horizontal: space2,
+  );
+  static const EdgeInsets horizontal3 = EdgeInsets.symmetric(
+    horizontal: space3,
+  );
+  static const EdgeInsets horizontal4 = EdgeInsets.symmetric(
+    horizontal: space4,
+  );
+  static const EdgeInsets horizontal6 = EdgeInsets.symmetric(
+    horizontal: space6,
+  );
+  static const EdgeInsets horizontal8 = EdgeInsets.symmetric(
+    horizontal: space8,
+  );
 
   static const EdgeInsets vertical1 = EdgeInsets.symmetric(vertical: space1);
   static const EdgeInsets vertical2 = EdgeInsets.symmetric(vertical: space2);

@@ -121,7 +121,11 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       chart: Color.lerp(chart, other.chart, t)!,
-      heroGradientStart: Color.lerp(heroGradientStart, other.heroGradientStart, t)!,
+      heroGradientStart: Color.lerp(
+        heroGradientStart,
+        other.heroGradientStart,
+        t,
+      )!,
       heroGradientEnd: Color.lerp(heroGradientEnd, other.heroGradientEnd, t)!,
     );
   }

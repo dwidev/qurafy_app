@@ -1,0 +1,95 @@
+# AGENTS.md — Qurafy Flutter App
+
+This file is read automatically by AI coding assistants (Claude Code, Cursor, etc.) at the start of every session working on this project. Its contents are fixed rules — not suggestions — and must be followed every time code is generated or modified.
+
+---
+
+## 1. Project Context
+
+Qurafy is a mobile SaaS app for a Quran-reading workflow that helps users complete a full Khatam (finishing the Quran). Core MVP feature: **Khatam Plan** (a daily reading schedule toward a khatam target).
+
+Reference documents (all under `docs/` — read these first before starting work):
+
+- `docs/prd-mvp.md` — product requirements, domain model, business rules
+- `docs/design-system.md` — all color/spacing/typography tokens, component specs
+- `docs/flutter-clean-architecture.md` — detailed folder structure
+
+Stack: Flutter (mobile) · external Quran API · go_router (navigation).
+
+---
+
+## 2. Architecture — Mandatory, Non-Negotiable
+
+This project uses **Clean Architecture, per-feature**:
+
+```
+lib/core/                          # shared: router, theme, network, primitive widgets
+lib/features/<feature_name>/
+  ├── presentation/pages/          # 1 file = 1 screen
+  ├── presentation/widgets/        # widgets specific to this feature
+  ├── presentation/providers/      # state management
+  ├── domain/entities/
+  ├── domain/repositories/         # abstract class/interface
+  ├── domain/usecases/
+  └── data/models|datasources|repositories_impl/
+```
+
+**Hard rules:**
+
+1. **One screen = one file**, under `features/<feature>/presentation/pages/`. If asked to build more than one screen in a single request, create separate files for each — never merge them into one file with multiple sections, even if the final look seems simple enough to combine.
+2. Every new screen **must be registered as a route** in `core/router/app_router.dart` using **go_router** (`GoRoute`) — this is the only routing package used in this project; don't introduce another navigation library or fall back to ad-hoc `Navigator.push`. No screen without a route.
+3. **Widget placement — global vs per-feature:**
+   - `lib/core/widgets/` → design-system primitives (Button, Card, Chip, Input, Bottom Sheet, Progress Indicator — see `docs/design-system.md` §7) OR any widget already used by 2+ features. Prefix class names with `Qf` (e.g. `QfButton`, `QfCard`).
+   - `features/<feature>/presentation/widgets/` → widgets used by exactly one feature. Descriptive name, no `Qf` prefix (e.g. `TodayScheduleCard`).
+   - Never import a widget from one feature's folder into another feature. If something needs to be shared, move it into `core/widgets/` instead of cross-importing.
+4. `domain/` is pure Dart — it must never import Flutter, Dio, or any HTTP package.
+5. `presentation/` may only talk to `domain/` (via usecases), never directly to `data/`.
+6. Khatam Plan business logic (schedule generation, boundary checks, regenerate) **must** have unit tests under `test/features/khatam/domain/` — this logic must never ship without tests (see PRD §7: Business Rules).
+7. State management: **Riverpod** — stay consistent across the whole project; don't mix in BLoC/Provider/GetX unless there's an explicit decision to migrate.
+8. Please run dart format command after created code anything
+
+---
+
+## 3. Design System — Mandatory, No Visual Improvisation
+
+All visual values **must** reference the tokens in `docs/design-system.md`, never hardcoded:
+
+- **Palette: white–black–green only.** `paper #FAFAFA`, `ink #0A0A0A`, `accent #16A34A`. Do NOT introduce new colors (including red for error/danger states — a "missed" status still uses neutral gray, not red) unless I explicitly ask for it.
+- **Cards**: thin border (`edgeSoft` 1px) + very soft shadow (`0 1px 2px rgba(0,0,0,0.04)`) — never a heavy shadow.
+- **Gradients**: allowed in only one element per screen (the hero banner), a 135deg diagonal from pale green to white. Never used on other cards, buttons, or full-screen backgrounds.
+- **Fonts**: sans-serif for all UI text. Serif (Lora/`font-voice`) is ONLY for the "Qurafy" wordmark and plan titles in the hero banner — nowhere else.
+- **Icons**: line/outline style (Lucide), consistent stroke, no fill except to mark an active state.
+- If `docs/design-system.md` doesn't cover the case you're working on (a new component), **stop and ask first** — don't guess or invent a new style on your own.
+
+---
+
+## 4. Domain Rules — Follow the PRD, Don't Assume
+
+The following business rules live in `docs/prd-mvp.md` §7 and **must** be reflected in code (not just the UI):
+
+1. A user may have only 1 `active` KhatamPlan at any given time.
+2. A user can only mark completion for content that falls within that day's schedule (hard boundary) — this validation must live in the domain layer, not just be prevented in the UI.
+3. Schedule status has only 2 persisted values: `completed`/`missed` — don't add another status without discussing it first.
+4. Regenerating a plan NEVER deletes existing reading history.
+5. The backend is the source of truth for status/progress — Flutter must not optimistically store completion state without confirmation from the API response.
+
+If any instruction from me appears to contradict the rules above, **ask for confirmation first** before implementing — don't assume I've changed my mind about a core rule.
+
+---
+
+## 5. Expected Way of Working
+
+- **Don't generate large amounts of code in one leap** for a feature whose scope isn't yet clear. For any task spanning more than one screen/feature, first produce a short plan (list of files to be created/changed) before writing code, so I can correct direction before too much code has been written.
+- If a single prompt from me mentions more than one screen/feature, **split the work explicitly** (one file per screen, one route per screen) — don't collapse it into a single deliverable just to look "done" faster.
+- If any part of the requirement is ambiguous, ask — don't fill in unwritten assumptions that aren't in the PRD/design system.
+- After creating/changing files, briefly list which files were affected (so I can check structural consistency) — no need to re-explain the code line by line.
+
+---
+
+## 6. Not Allowed Without Confirmation
+
+- Adding a new dependency/package outside what's already listed in the PRD stack (Flutter, Dio, Riverpod, etc.).
+- Changing the core folder structure (`core/`, `features/`) without discussion.
+- Merging two different features/domains into one folder (e.g., putting Khatam logic inside the `home/` folder).
+- Introducing new colors/visual styles outside `docs/design-system.md`.
+- Changing the business rules in §4 above.

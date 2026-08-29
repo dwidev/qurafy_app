@@ -6,6 +6,7 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
   final TextStyle body;
   final TextStyle label;
   final TextStyle caption;
+  final TextStyle fontVoice;
 
   const QurafyTypography({
     required this.arabic,
@@ -13,6 +14,7 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
     required this.body,
     required this.label,
     required this.caption,
+    required this.fontVoice,
   });
 
   static const QurafyTypography standard = QurafyTypography(
@@ -53,6 +55,11 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
       fontFamily: 'Inter',
       fontFamilyFallback: ['sans-serif'],
     ),
+    fontVoice: TextStyle(
+      fontFamily: 'Lora',
+      fontFamilyFallback: ['Source Serif 4', 'Georgia', 'serif'],
+      fontWeight: FontWeight.w500,
+    ),
   );
 
   @override
@@ -62,6 +69,7 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
     TextStyle? body,
     TextStyle? label,
     TextStyle? caption,
+    TextStyle? fontVoice,
   }) {
     return QurafyTypography(
       arabic: arabic ?? this.arabic,
@@ -69,6 +77,7 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
       body: body ?? this.body,
       label: label ?? this.label,
       caption: caption ?? this.caption,
+      fontVoice: fontVoice ?? this.fontVoice,
     );
   }
 
@@ -81,6 +90,7 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
       body: TextStyle.lerp(body, other.body, t)!,
       label: TextStyle.lerp(label, other.label, t)!,
       caption: TextStyle.lerp(caption, other.caption, t)!,
+      fontVoice: TextStyle.lerp(fontVoice, other.fontVoice, t)!,
     );
   }
 }

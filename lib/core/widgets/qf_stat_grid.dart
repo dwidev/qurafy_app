@@ -1,41 +1,40 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/design_system/colors.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/design_system/typography.dart';
-import 'chip.dart';
 
-class QurafyStatItem {
+import 'package:qurafy_app/core/design_system/spacing.dart';
+
+import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+
+class QfStatItem {
   final IconData icon;
   final String label;
   final String value;
 
-  const QurafyStatItem({
+  const QfStatItem({
     required this.icon,
     required this.label,
     required this.value,
   });
 }
 
-class QurafyStatGrid extends StatelessWidget {
-  final List<QurafyStatItem> stats;
+class QfStatGrid extends StatelessWidget {
+  final List<QfStatItem> stats;
   final String? bottomInfoLabel;
 
-  const QurafyStatGrid({
-    super.key,
-    required this.stats,
-    this.bottomInfoLabel,
-  });
+  const QfStatGrid({super.key, required this.stats, this.bottomInfoLabel});
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<QurafyColors>()!;
-    final typography = Theme.of(context).extension<QurafyTypography>()!;
+    final colors = context.colors;
+    final typography = context.typography;
 
     return Container(
       padding: QurafySpacing.all4,
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusLg), // Elevated card (12)
+        borderRadius: BorderRadius.circular(
+          QurafySpacing.radiusLg,
+        ), // Elevated card (12)
         border: Border.all(color: colors.edgeSoft, width: 1),
       ),
       child: Column(
@@ -89,10 +88,10 @@ class QurafyStatGrid extends StatelessWidget {
             const SizedBox(height: QurafySpacing.space3),
             const Divider(),
             const SizedBox(height: QurafySpacing.space2),
-            QurafyChip(
+            QfChip(
               label: bottomInfoLabel!,
-              variant: QurafyChipVariant.neutral,
-              shape: QurafyChipShape.square,
+              variant: QfChipVariant.neutral,
+              shape: QfChipShape.square,
             ),
           ],
         ],

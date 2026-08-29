@@ -1,36 +1,27 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/design_system/colors.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/design_system/typography.dart';
 
-enum HeatmapDayStatus {
-  done,
-  missed,
-  upcoming,
-}
+import 'package:qurafy_app/core/design_system/spacing.dart';
+
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+
+enum HeatmapDayStatus { done, missed, upcoming }
 
 class HeatmapDay {
   final HeatmapDayStatus status;
   final bool isToday;
 
-  const HeatmapDay({
-    required this.status,
-    required this.isToday,
-  });
+  const HeatmapDay({required this.status, required this.isToday});
 }
 
 class QurafyConsistencyHeatmap extends StatelessWidget {
   final List<HeatmapDay> days;
 
-  const QurafyConsistencyHeatmap({
-    super.key,
-    required this.days,
-  });
+  const QurafyConsistencyHeatmap({super.key, required this.days});
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<QurafyColors>()!;
-    final typography = Theme.of(context).extension<QurafyTypography>()!;
+    final colors = context.colors;
+    final typography = context.typography;
 
     return Container(
       padding: QurafySpacing.all4,
@@ -64,7 +55,8 @@ class QurafyConsistencyHeatmap extends StatelessWidget {
                   boxColor = colors.accentSoft;
                   break;
                 case HeatmapDayStatus.missed:
-                  boxColor = colors.edge; // 1 step darker than edgeSoft/Upcoming per §7.9
+                  boxColor = colors
+                      .edge; // 1 step darker than edgeSoft/Upcoming per §7.9
                   break;
                 case HeatmapDayStatus.upcoming:
                   boxColor = colors.edgeSoft;
@@ -72,7 +64,10 @@ class QurafyConsistencyHeatmap extends StatelessWidget {
               }
 
               if (day.isToday) {
-                border = Border.all(color: colors.ink, width: 2.0); // outline 2px ink per §7.9
+                border = Border.all(
+                  color: colors.ink,
+                  width: 2.0,
+                ); // outline 2px ink per §7.9
               }
 
               return Container(
@@ -80,7 +75,9 @@ class QurafyConsistencyHeatmap extends StatelessWidget {
                 height: 16.0,
                 decoration: BoxDecoration(
                   color: boxColor,
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusSm), // radius-sm (4.0)
+                  borderRadius: BorderRadius.circular(
+                    QurafySpacing.radiusSm,
+                  ), // radius-sm (4.0)
                   border: border,
                 ),
               );
@@ -103,24 +100,18 @@ class QurafyConsistencyHeatmap extends StatelessWidget {
   }
 
   Widget _buildLegendItem(BuildContext context, Color color, String label) {
-    final colors = Theme.of(context).extension<QurafyColors>()!;
-    final typography = Theme.of(context).extension<QurafyTypography>()!;
+    final colors = context.colors;
+    final typography = context.typography;
 
     return Row(
       children: [
         Container(
           width: 8,
           height: 8,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: typography.caption.copyWith(color: colors.muted),
-        ),
+        Text(label, style: typography.caption.copyWith(color: colors.muted)),
       ],
     );
   }
