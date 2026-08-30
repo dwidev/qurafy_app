@@ -8,7 +8,8 @@ import '../widgets/finish_target_button.dart';
 import '../widgets/schedule_boundary_lock.dart';
 
 class ReaderPage extends StatelessWidget {
-  const ReaderPage({super.key});
+  final String surahName;
+  const ReaderPage({super.key, this.surahName = 'Al-Baqarah'});
 
   @override
   Widget build(BuildContext context) {
@@ -24,15 +25,14 @@ class ReaderPage extends StatelessWidget {
           color: colors.ink,
         ),
         title: Text(
-          'Al-Baqarah',
+          surahName,
           style: typography.fontVoice.copyWith(
             color: colors.ink,
             fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: colors.surface,
-        elevation: 0,
+
         shape: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1)),
       ),
       body: ListView(

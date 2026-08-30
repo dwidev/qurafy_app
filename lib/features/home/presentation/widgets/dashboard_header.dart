@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+
+import 'prayer_time_model.dart';
+
+class DashboardHeader extends StatelessWidget {
+  final PrayerTime activeTime;
+  final bool isDarkBg;
+  final String? previewInfo;
+
+  const DashboardHeader({
+    super.key,
+    required this.activeTime,
+    required this.isDarkBg,
+    this.previewInfo,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
+    final headerTextColor = isDarkBg
+        ? colors.ink
+        : !isDark
+        ? colors.body
+        : colors.edge;
+    final info = prayerTimesData[activeTime]!;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2.0),
+              child: Icon(LucideIcons.mapPin, size: 16, color: headerTextColor),
+            ),
+            const SizedBox(width: 4),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Jakarta, ID',
+                  style: typography.caption.copyWith(
+                    color: headerTextColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (previewInfo != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    previewInfo!,
+                    style: typography.caption.copyWith(
+                      color: headerTextColor.withValues(alpha: 0.8),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
+            borderRadius: BorderRadius.circular(100),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 2,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Icon(info.icon, size: 12, color: colors.accent),
+              const SizedBox(width: 4),
+              Text(
+                '${info.label} ${info.time}',
+                style: typography.caption.copyWith(
+                  color: colors.body,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

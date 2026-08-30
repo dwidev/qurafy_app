@@ -3,7 +3,7 @@ import 'package:qurafy_app/features/auth/presentation/pages/login_page.dart';
 import 'package:qurafy_app/features/dashboard/home_screen.dart';
 import 'package:qurafy_app/features/home/presentation/pages/home_page.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/khatam_plan_page.dart';
-import 'package:qurafy_app/features/progress/presentation/pages/progress_page.dart';
+import 'package:qurafy_app/features/surah/presentation/pages/surah_page.dart';
 import 'package:qurafy_app/features/settings/presentation/pages/settings_page.dart';
 import 'package:qurafy_app/features/read/presentation/pages/reader_page.dart';
 
@@ -13,7 +13,7 @@ class AppRouter {
   static const String loginPath = '/login';
   static const String dashboardPath = '/home/dashboard';
   static const String planPath = '/home/plan';
-  static const String progressPath = '/home/progress';
+  static const String surahPath = '/home/surah';
   static const String settingsPath = '/home/settings';
   static const String readerPath = '/read/reader';
 
@@ -23,7 +23,10 @@ class AppRouter {
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),
       GoRoute(
         path: readerPath,
-        builder: (context, state) => const ReaderPage(),
+        builder: (context, state) {
+          final surahName = state.uri.queryParameters['surah'] ?? 'Al-Baqarah';
+          return ReaderPage(surahName: surahName);
+        },
       ),
       ShellRoute(
         builder: (context, state, child) {
@@ -31,7 +34,7 @@ class AppRouter {
           final loc = state.uri.path;
           if (loc == planPath) {
             currentIndex = 1;
-          } else if (loc == progressPath) {
+          } else if (loc == surahPath) {
             currentIndex = 2;
           } else if (loc == settingsPath) {
             currentIndex = 3;
@@ -48,7 +51,7 @@ class AppRouter {
                   context.go(planPath);
                   break;
                 case 2:
-                  context.go(progressPath);
+                  context.go(surahPath);
                   break;
                 case 3:
                   context.go(settingsPath);
@@ -70,9 +73,9 @@ class AppRouter {
                 const NoTransitionPage(child: KhatamPlanPage()),
           ),
           GoRoute(
-            path: progressPath,
+            path: surahPath,
             pageBuilder: (context, state) =>
-                const NoTransitionPage(child: ProgressPage()),
+                const NoTransitionPage(child: SurahPage()),
           ),
           GoRoute(
             path: settingsPath,

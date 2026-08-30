@@ -15,6 +15,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
   final Color chart;
   final Color heroGradientStart;
   final Color heroGradientEnd;
+  final Color miss;
 
   const QurafyColors({
     required this.paper,
@@ -31,6 +32,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     required this.chart,
     required this.heroGradientStart,
     required this.heroGradientEnd,
+    required this.miss,
   });
 
   static final QurafyColors light = QurafyColors(
@@ -51,6 +53,10 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     chart: const Color(0xFF16A34A),
     heroGradientStart: const Color(0xFFECFDF5),
     heroGradientEnd: const Color(0xFFFFFFFF),
+    miss: Color.alphaBlend(
+      const Color(0xFFE7000B).withValues(alpha: 0.10),
+      const Color(0xFFFFFFFF),
+    ),
   );
 
   static final QurafyColors dark = QurafyColors(
@@ -68,6 +74,10 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     chart: const Color(0xFF22C55E),
     heroGradientStart: const Color(0xFF052E14),
     heroGradientEnd: const Color(0xFF0A0A0A),
+    miss: Color.alphaBlend(
+      const Color(0xFFEF4444).withValues(alpha: 0.10),
+      const Color(0xFF171717),
+    ),
   );
 
   @override
@@ -86,6 +96,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     Color? chart,
     Color? heroGradientStart,
     Color? heroGradientEnd,
+    Color? miss,
   }) {
     return QurafyColors(
       paper: paper ?? this.paper,
@@ -102,6 +113,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       chart: chart ?? this.chart,
       heroGradientStart: heroGradientStart ?? this.heroGradientStart,
       heroGradientEnd: heroGradientEnd ?? this.heroGradientEnd,
+      miss: miss ?? this.miss,
     );
   }
 
@@ -127,6 +139,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
         t,
       )!,
       heroGradientEnd: Color.lerp(heroGradientEnd, other.heroGradientEnd, t)!,
+      miss: Color.lerp(miss, other.miss, t)!,
     );
   }
 }

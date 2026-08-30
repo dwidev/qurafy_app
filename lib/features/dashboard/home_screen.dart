@@ -23,7 +23,7 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: isDark ? colors.paper : const Color(0xFFFAFAFA),
-      body: SafeArea(child: child),
+      body: child,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: colors.edgeSoft, width: 1)),
@@ -57,11 +57,9 @@ class HomeScreen extends StatelessWidget {
             ),
             BottomNavigationBarItem(
               icon: Icon(
-                currentIndex == 2
-                    ? LucideIcons.barChart2
-                    : LucideIcons.barChart2,
+                currentIndex == 2 ? LucideIcons.bookOpen : LucideIcons.bookOpen,
               ),
-              label: 'Progress',
+              label: 'Surah',
             ),
             BottomNavigationBarItem(
               icon: Icon(

@@ -41,7 +41,7 @@ Diadaptasi dari `layout.css` Tadabbur, dengan satu perubahan sengaja: light mode
 
 > **Gradient dipakai sangat terbatas** — hanya untuk satu elemen per layar: **hero banner** di puncak halaman (lihat §7.7). Gradient tidak pernah dipakai di card biasa, button, chip, atau progress bar — semua elemen itu tetap flat sesuai §5. Ini menjaga gradasi tetap terasa sebagai "aksen satu tempat", bukan gaya berulang yang membuat UI ramai.
 
-> **Catatan implementasi Flutter:** definisikan sebagai `ThemeExtension<QurafyColors>` agar dapat diakses via `Theme.of(context).extension<QurafyColors>()` atau menggunakan BuildContext extension (`context.colors` dan `context.typography` dari `lib/core/extensions/context_extension.dart`) untuk mempermudah akses token desain tanpa boilerplate yang panjang.
+> **Catatan implementasi Flutter:** definisikan sebagai `ThemeExtension<QurafyColors>` agar dapat diakses via `Theme.of(context).extension<QurafyColors>()`, sama seperti `@theme inline` di Tailwind — satu sumber token, dipakai di seluruh widget tanpa hardcode hex.
 
 > **Kenapa bukan cream/stone seperti Tadabbur:** referensi memakai `paper` hangat (`#FAF9F7`) untuk kesan "kertas mushaf". Qurafy sengaja memilih putih murni + hitam pekat agar tampilan lebih netral/modern seperti produk SaaS umumnya, dengan hijau (`accent`) sebagai satu-satunya warna yang membawa makna — bukan dekorasi. Struktur token & prinsip "tenang secara default" (§1) tetap identik dengan referensi, hanya palet dasarnya yang diganti.
 
@@ -297,8 +297,58 @@ Mengikuti gaya `Icon.svelte` Tadabbur: **line icon, stroke tipis (~1.5px), tanpa
 
 ---
 
-## 11. Aksesibilitas
+## 12. Time-of-Day Background (Dashboard Only)
+
+Elemen dinamis khusus **Home Dashboard** — background bagian atas layar berubah nuansa mengikuti waktu sholat aktif saat ini, dihitung otomatis dari waktu perangkat (bukan dipilih manual oleh user; prayer-time strip yang bisa di-tap hanya untuk **preview** di dalam sesi berjalan, bukan pengaturan permanen).
+
+### 12.1 Prinsip
+
+- **Hanya menyentuh area background/hero** (fade dari warna waktu ke `paper` putih dalam 220–240px pertama). Card, tombol, warna `accent`, dan seluruh sisa layar **tidak berubah** — token putih–hitam–hijau tetap dominan. Ini nuansa suasana, bukan re-theming penuh.
+- Transisi antar waktu sholat pakai `motion-base` (150–200ms) pada properti background, tidak instan/patah.
+- Bukan pengganti dark mode — ini murni dekorasi kontekstual di Home Dashboard.
+
+### 12.2 Preset per Waktu Sholat
+
+| Waktu   | Gradient (top → `paper`)                 | Ikon indikator | Catatan                                                                                                                                                               |
+| ------- | ---------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Subuh   | `#2B3A66` → `#E8CFC0` → `paper` (3-stop) | `moon-stars`   | Navy gelap di atas, **semburat cahaya fajar** (peach pudar) di tengah sebelum fade ke putih — merepresentasikan horizon yang mulai terang, bukan sekadar "gelap flat" |
+| Dzuhur  | `#5EB3F5` → `#EAF4FF` → `paper` (3-stop) | `sun`          | Biru langit vivid + terang matahari — satu-satunya preset "cerah tegas"                                                                                               |
+| Ashar   | `#FDF0DD` → `paper`                      | `sun-low`      | Kuning keemasan pudar                                                                                                                                                 |
+| Maghrib | `#FBDCC7` → `#F6C9D6` → `paper` (3-stop) | `sunset-2`     | Oranye → pink sebelum fade ke putih — merefleksikan sunset asli                                                                                                       |
+| Isya    | `#1E2340` → `paper` (2-stop, flat)       | `moon`         | Navy gelap paling pekat, **tanpa semburat warna lain** — langsung fade ke putih                                                                                       |
+
+> **Subuh vs Isya — kenapa harus jelas beda, bukan cuma beda kode hex:** Isya pakai gradient 2-stop polos (gelap → putih langsung, malam penuh). Subuh pakai gradient **3-stop dengan warna horizon di tengah** (gelap → peach pudar → putih) — ini secara struktural beda, bukan cuma nuansa warna yang mirip. Kalau diimplementasikan dan hasilnya masih terlihat "sama kayak Isya", berarti stop tengah `#E8CFC0` belum ter-render — cek urutan `colors:`/`stops:` di gradient-nya.
+
+### 12.3 State Khusus — Malam & Menjelang Fajar (Bintang)
+
+Saat preset **Subuh atau Isya** aktif, tambahkan **titik bintang statis**, bukan starfield penuh:
+
+- **Maksimal 12 titik**, ukuran 1–2px, warna putih, opacity tetap ~0.55 (bukan random per-render, posisi fixed supaya tidak "berkedip" saat rebuild).
+- **Tanpa animasi twinkle/blink** — diam sepenuhnya. Berkedip termasuk kategori "motion sebagai hiasan" yang dilarang §1 prinsip 5.
+- Tersebar hanya di area gradient gelap (atas), tidak menembus ke area card putih di bawahnya. **Khusus Subuh**: bintang hanya di 1/3 bagian atas (area warna `#2B3A66`), tidak sampai ke area horizon glow `#E8CFC0` — supaya transisi gelap→terang tetap terlihat jelas, bukan tertutup bintang.
+- Posisi titik bintang **boleh sama persis** antara preset Subuh dan Isya untuk bagian atasnya (satu set koordinat fixed, dibatasi ke area yang relevan per preset).
+- 3 preset lain (Dzuhur, Ashar, Maghrib) murni gradient tanpa ornamen, supaya bintang tetap terasa sebagai detail spesial waktu malam, bukan pola berulang di semua kondisi.
+
+### 12.4 Kontras Teks Otomatis
+
+Karena background Subuh & Isya gelap, teks yang duduk di atasnya **wajib** ikut berubah supaya tetap kontras:
+
+- Greeting ("Assalamu'alaikum," + nama) → beralih dari `muted`/`ink` ke abu terang/putih selama preset **Subuh atau Isya** aktif.
+- Badge waktu sholat di header tetap `surface` putih solid (tidak berubah) — supaya tetap terbaca di atas background gelap maupun terang.
+- Elemen lain di bawah fade (card putih, quick action hitam, dst) **tidak perlu** logic kontras tambahan karena sudah berada di luar area gradient.
+
+### 12.5 Interaksi Preview (Prayer-Time Strip)
+
+Prayer-time strip di header (5 kartu waktu sholat) berfungsi ganda:
+
+1. **Indikator otomatis** — waktu yang sedang berjalan saat ini mendapat highlight `ink` solid (sesuai §7 pola existing).
+2. **Tap untuk preview** — men-tap kartu waktu lain akan sementara menampilkan preset background waktu tersebut (untuk keperluan preview/testing di dalam sesi), tanpa mengubah data waktu sholat aktual atau state tersimpan. Ini murni UI state lokal, hilang saat halaman di-refresh/dibuka ulang — bukan fitur "pilih tema manual".
+
+---
+
+## 13. Aksesibilitas
 
 - Kontras teks vs background minimum WCAG AA (4.5:1) di kedua tema.
 - Focus indicator konsisten: ring 2px warna `accent` 55% opacity, offset 1px (dipertahankan identik dari `:focus-visible` Tadabbur) — relevan untuk Flutter web/tablet dengan keyboard/trackpad.
 - Semua state warna (completed/missed) dibantu ikon + label teks, tidak mengandalkan warna saja (colorblind-safe), sejalan dengan keputusan §8.3 di atas untuk tidak memakai merah pada `missed`.
+- Preset Subuh & Isya (§12.3) memakai bintang dekoratif statis, bukan animasi — memenuhi kebutuhan pengguna sensitif motion tanpa perlu logic `prefers-reduced-motion` tambahan khusus untuk elemen ini.

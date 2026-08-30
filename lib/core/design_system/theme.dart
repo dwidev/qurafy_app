@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import 'colors.dart';
@@ -20,6 +21,16 @@ class QurafyTheme {
         surface: colors.surface,
         onSurface: colors.ink,
         outline: colors.edge,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: colors.paper,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
       ),
       extensions: [colors, typography],
       cardTheme: CardThemeData(
@@ -52,6 +63,16 @@ class QurafyTheme {
         surface: colors.surface,
         onSurface: colors.ink,
         outline: colors.edge,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: colors.paper,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
       ),
       extensions: [colors, typography],
       cardTheme: CardThemeData(
