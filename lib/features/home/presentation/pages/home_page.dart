@@ -3,11 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/get_active_plan.dart';
+import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_sheet.dart';
 
 import '../widgets/quick_reading_card.dart';
 import '../widgets/khatam_analytics_card.dart';
 import '../widgets/inspiration_card.dart';
 import '../widgets/prayer_widget.dart';
+import '../widgets/home_empty_state.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -20,33 +24,52 @@ class HomePage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: endColor,
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const PrayerWidget(),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: QurafySpacing.space4,
-                vertical: QurafySpacing.space4,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  QuickReadingCard(
-                    onTap: () => context.push(AppRouter.readerPath),
+      body: ValueListenableBuilder<KhatamPlan?>(
+        valueListenable: GetActivePlan.instance,
+        builder: (context, activePlan, child) {
+          final hasActivePlan = activePlan != null;
+
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PrayerWidget(showGreeting: hasActivePlan),
+                if (hasActivePlan)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: QurafySpacing.space4,
+                      vertical: QurafySpacing.space4,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        QuickReadingCard(
+                          onTap: () => context.push(AppRouter.readerPath),
+                        ),
+                        const SizedBox(height: QurafySpacing.space4),
+                        KhatamAnalyticsCard(
+                          onTap: () => context.go(AppRouter.planPath),
+                        ),
+                        const SizedBox(height: QurafySpacing.space4),
+                        const InspirationCard(),
+                      ],
+                    ),
+                  )
+                else
+                  HomeEmptyState(
+                    onCreatePlanPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (context) => const CreatePlanSheet(),
+                      );
+                    },
                   ),
-                  const SizedBox(height: QurafySpacing.space4),
-                  KhatamAnalyticsCard(
-                    onTap: () => context.go(AppRouter.planPath),
-                  ),
-                  const SizedBox(height: QurafySpacing.space4),
-                  const InspirationCard(),
-                ],
-              ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

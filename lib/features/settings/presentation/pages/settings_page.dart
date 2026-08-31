@@ -1,156 +1,208 @@
 import 'package:flutter/material.dart';
-
-import 'package:qurafy_app/core/design_system/spacing.dart';
-
-import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
 
-class SettingsPage extends StatelessWidget {
+import '../widgets/settings_widgets.dart';
+
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool _showTranslation = true;
+  bool _showTransliteration = false;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Pengaturan',
-            style: typography.heading.copyWith(
-              fontWeight: FontWeight.bold,
-              color: colors.ink,
-            ),
+    return Scaffold(
+      backgroundColor: context.theme.brightness == Brightness.dark
+          ? colors.paper
+          : const Color(0xFFFAFAFA),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: QurafySpacing.space4,
+            vertical: QurafySpacing.space4,
           ),
-          const SizedBox(height: QurafySpacing.space1),
-          Text(
-            'Sesuaikan tema dan preferensi akun Anda.',
-            style: typography.caption.copyWith(color: colors.muted),
-          ),
-          const SizedBox(height: QurafySpacing.space4),
-
-          Container(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colors.edgeSoft, width: 1),
-            ),
-            child: Column(
-              children: [
-                QfSettingsTile(
-                  title: 'Ubah Tema',
-                  subtitle: 'Ganti tema tampilan aplikasi',
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ThemeSwatch(
-                        paperColor: const Color(0xFFFFFFFF),
-                        accentColor: const Color(0xFF16A34A),
-                        // Since theme switcher was interactive before, we can just show a prompt/snackbar
-                        isSelected:
-                            context.theme.brightness == Brightness.light,
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Ubah tema dapat dilakukan via Switcher.',
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: QurafySpacing.space2),
-                      ThemeSwatch(
-                        paperColor: const Color(0xFF0A0A0A),
-                        accentColor: const Color(0xFF4ADE80),
-                        isSelected: context.theme.brightness == Brightness.dark,
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Ubah tema dapat dilakukan via Switcher.',
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Page Title
+              Text(
+                'Settings',
+                style: typography.heading.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colors.ink,
+                  fontSize: 28,
                 ),
-                QfSettingsTile(
-                  title: 'Notifikasi Harian',
-                  subtitle: 'Pengingat otomatis waktu tadabbur',
-                  trailing: Icon(LucideIcons.chevronRight, color: colors.muted),
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Fitur Pengingat segera hadir di Phase 2.',
+              ),
+              const SizedBox(height: QurafySpacing.space4),
+
+              // 2. Profile Card
+              ProfileCard(
+                name: 'Fahmi',
+                email: 'fahmi@gmail.com',
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Profil pengguna akan tersedia di Phase 2.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: QurafySpacing.space4 + 4),
+
+              // 3. Preferensi Baca Group
+              Text(
+                'PREFERENSI BACA',
+                style: typography.caption.copyWith(
+                  color: colors.faint,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: QurafySpacing.space2),
+              SettingsGroup(
+                children: [
+                  SettingsItem(
+                    icon: LucideIcons.moon,
+                    title: 'Tema',
+                    trailingText: 'Terang',
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Ubah tema dapat disesuaikan via pengaturan sistem.',
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  SettingsItem(
+                    icon: LucideIcons.bookOpen,
+                    title: 'Mode baca',
+                    trailingText: 'Per ayat',
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Ubah mode baca akan tersedia di Phase 2.',
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  SettingsItem(
+                    icon: LucideIcons.type,
+                    title: 'Ukuran huruf Arab',
+                    trailingText: 'Sedang',
+                    bottomWidget: Padding(
+                      padding: const EdgeInsets.only(left: 30.0),
+                      child: Container(
+                        height: 4,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: colors.edgeSoft,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                        child: FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: 0.5,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: colors.accent,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
                         ),
                       ),
-                    );
-                  },
+                    ),
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Ukuran font Arab dapat disesuaikan di Phase 2.',
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  SettingsItem(
+                    icon: LucideIcons.languages,
+                    title: 'Tampilkan terjemahan',
+                    trailingWidget: Switch.adaptive(
+                      value: _showTranslation,
+                      onChanged: (val) {
+                        setState(() {
+                          _showTranslation = val;
+                        });
+                      },
+                    ),
+                  ),
+                  SettingsItem(
+                    icon: LucideIcons.type,
+                    title: 'Tampilkan transliterasi',
+                    trailingWidget: Switch.adaptive(
+                      value: _showTransliteration,
+                      onChanged: (val) {
+                        setState(() {
+                          _showTransliteration = val;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: QurafySpacing.space4 + 4),
+
+              // 4. Lainnya Group
+              Text(
+                'LAINNYA',
+                style: typography.caption.copyWith(
+                  color: colors.faint,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
                 ),
-                QfSettingsTile(
-                  title: 'Keluar Akun',
-                  subtitle: 'Logout dari akun Qurafy Anda',
-                  trailing: Icon(LucideIcons.logOut, color: colors.muted),
-                  onTap: () => context.go(AppRouter.loginPath),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+              ),
+              const SizedBox(height: QurafySpacing.space2),
+              SettingsGroup(
+                children: [
+                  SettingsItem(
+                    icon: LucideIcons.shieldAlert,
+                    title: 'Kebijakan Privasi',
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Halaman Kebijakan Privasi akan terbuka di browser.',
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  SettingsItem(
+                    icon: LucideIcons.info,
+                    title: 'Versi aplikasi',
+                    trailingText: '1.0.0',
+                  ),
+                ],
+              ),
+              const SizedBox(height: QurafySpacing.space4 + 8),
 
-class ThemeSwatch extends StatelessWidget {
-  final Color paperColor;
-  final Color accentColor;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const ThemeSwatch({
-    super.key,
-    required this.paperColor,
-    required this.accentColor,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: paperColor,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: isSelected
-                ? accentColor
-                : Colors.grey.withValues(alpha: 0.3),
-            width: isSelected ? 3 : 1,
-          ),
-        ),
-        child: Center(
-          child: Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(
-              color: accentColor,
-              shape: BoxShape.circle,
-            ),
+              // 5. Logout Button
+              LogoutButton(onTap: () => context.go(AppRouter.loginPath)),
+            ],
           ),
         ),
       ),

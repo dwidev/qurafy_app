@@ -19,7 +19,7 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
 
   static const QurafyTypography standard = QurafyTypography(
     arabic: TextStyle(
-      fontSize: 32.0,
+      fontSize: 28.0,
       fontFamily: 'KFGQPC Uthmanic Hafs',
       fontFamilyFallback: [
         'Amiri Quran',
@@ -31,26 +31,26 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
       letterSpacing: 0.0, // strict no letter spacing
     ),
     heading: TextStyle(
-      fontSize: 20.0,
+      fontSize: 18.0,
       fontWeight: FontWeight.w600,
       fontFamily: 'Inter',
       fontFamilyFallback: ['sans-serif'],
     ),
     body: TextStyle(
-      fontSize: 15.0,
+      fontSize: 13.0,
       fontWeight: FontWeight.w400,
       fontFamily: 'Inter',
       fontFamilyFallback: ['sans-serif'],
       height: 1.5, // relaxed leading
     ),
     label: TextStyle(
-      fontSize: 13.0,
+      fontSize: 12.0,
       fontWeight: FontWeight.w500,
       fontFamily: 'Inter',
       fontFamilyFallback: ['sans-serif'],
     ),
     caption: TextStyle(
-      fontSize: 12.0,
+      fontSize: 11.0,
       fontWeight: FontWeight.w400,
       fontFamily: 'Inter',
       fontFamilyFallback: ['sans-serif'],

@@ -37,7 +37,9 @@ class StarsPainter extends CustomPainter {
 }
 
 class PrayerWidget extends StatefulWidget {
-  const PrayerWidget({super.key});
+  final bool showGreeting;
+
+  const PrayerWidget({super.key, this.showGreeting = true});
 
   @override
   State<PrayerWidget> createState() => _PrayerWidgetState();
@@ -223,8 +225,10 @@ class _PrayerWidgetState extends State<PrayerWidget> {
                     active: active,
                     onTimeSelected: _onTimeSelected,
                   ),
-                  const SizedBox(height: QurafySpacing.space4),
-                  DashboardGreeting(isDarkBg: isDarkBg),
+                  if (widget.showGreeting) ...[
+                    const SizedBox(height: QurafySpacing.space4),
+                    DashboardGreeting(isDarkBg: isDarkBg),
+                  ],
                 ],
               ),
             ),
