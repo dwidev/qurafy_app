@@ -6,7 +6,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
 class FinishTargetButton extends StatelessWidget {
-  const new({super.key});
+  const FinishTargetButton({super.key});
 
   @override
   Widget build(BuildContext context) {

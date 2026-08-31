@@ -25,7 +25,11 @@ class AppRouter {
         path: readerPath,
         builder: (context, state) {
           final surahName = state.uri.queryParameters['surah'] ?? 'Al-Baqarah';
-          return ReaderPage(surahName: surahName);
+          final mode = state.uri.queryParameters['mode'] ?? 'surah';
+          return ReaderPage(
+            surahName: surahName,
+            isKhatamMode: mode == 'khatam',
+          );
         },
       ),
       ShellRoute(

@@ -44,7 +44,9 @@ class HomePage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         QuickReadingCard(
-                          onTap: () => context.push(AppRouter.readerPath),
+                          onTap: () => context.push(
+                            '${AppRouter.readerPath}?mode=khatam',
+                          ),
                         ),
                         const SizedBox(height: QurafySpacing.space4),
                         KhatamAnalyticsCard(

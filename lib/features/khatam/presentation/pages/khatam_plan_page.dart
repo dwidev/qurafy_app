@@ -339,8 +339,9 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                     width: double.infinity,
                                     height: 48,
                                     child: ElevatedButton(
-                                      onPressed: () =>
-                                          context.push(AppRouter.readerPath),
+                                      onPressed: () => context.push(
+                                        '${AppRouter.readerPath}?mode=khatam',
+                                      ),
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: Colors.white,
                                         foregroundColor: Colors.black,
