@@ -34,8 +34,8 @@ class HomeScreen extends StatelessWidget {
           backgroundColor: colors.surface,
           selectedItemColor: isDark ? Colors.white : Colors.black,
           unselectedItemColor: colors.faint,
-          showSelectedLabels: true,
-          showUnselectedLabels: true,
+          showSelectedLabels: false,
+          showUnselectedLabels: false,
           selectedLabelStyle: typography.caption.copyWith(
             fontWeight: FontWeight.w600,
             fontSize: 10,

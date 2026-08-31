@@ -7,6 +7,8 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_active_plan.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_sheet.dart';
 
+import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
+
 import '../widgets/quick_reading_card.dart';
 import '../widgets/khatam_analytics_card.dart';
 import '../widgets/inspiration_card.dart';
@@ -44,9 +46,28 @@ class HomePage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         QuickReadingCard(
-                          onTap: () => context.push(
-                            '${AppRouter.readerPath}?mode=khatam',
-                          ),
+                          onTap: () {
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (sheetContext) => FocusModeSheet(
+                                onStart: (isPhysical, isFocusMode) {
+                                  if (isPhysical) {
+                                    context.push(
+                                      '${AppRouter.physicalTimerPath}?focus=' +
+                                          isFocusMode.toString(),
+                                    );
+                                  } else {
+                                    context.push(
+                                      '${AppRouter.readerPath}?mode=khatam&focus=' +
+                                          isFocusMode.toString(),
+                                    );
+                                  }
+                                },
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: QurafySpacing.space4),
                         KhatamAnalyticsCard(

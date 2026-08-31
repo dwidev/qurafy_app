@@ -11,11 +11,13 @@ import '../widgets/schedule_boundary_lock.dart';
 class ReaderPage extends StatefulWidget {
   final String surahName;
   final bool isKhatamMode;
+  final bool initialFocusMode;
 
   const ReaderPage({
     super.key,
     this.surahName = 'Al-Baqarah',
     this.isKhatamMode = false,
+    this.initialFocusMode = false,
   });
 
   @override
@@ -23,73 +25,178 @@ class ReaderPage extends StatefulWidget {
 }
 
 class _ReaderPageState extends State<ReaderPage> {
-  bool _isFocusMode = false;
+  late bool _isFocusMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _isFocusMode = widget.initialFocusMode;
+  }
+
+  Future<bool?> _showExitConfirmDialog(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: colors.edge, width: 1),
+        ),
+        title: Text(
+          'Matikan Focus Mode?',
+          style: typography.heading.copyWith(
+            fontWeight: FontWeight.bold,
+            color: colors.ink,
+          ),
+        ),
+        content: Text(
+          'Keluar sekarang akan menonaktifkan simulasi penguncian sistem dan menghentikan timer fokus.',
+          style: typography.body.copyWith(color: colors.muted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              'Batal',
+              style: typography.body.copyWith(color: colors.muted),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              'Keluar & Matikan',
+              style: typography.body.copyWith(
+                color: colors.accent,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final typography = context.typography;
     final statusBarHeight = MediaQuery.paddingOf(context).top;
 
-    return Scaffold(
-      backgroundColor: colors.paper,
-      body: SafeArea(
-        top: false,
-        child: CustomScrollView(
-          slivers: [
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: ReaderHeaderDelegate(
-                surahName: widget.surahName,
-                isKhatamMode: widget.isKhatamMode,
-                isFocusMode: _isFocusMode,
-                statusBarHeight: statusBarHeight,
-                onFocusModeToggled: () {
-                  setState(() {
-                    _isFocusMode = !_isFocusMode;
-                  });
-                },
+    final mainContent = CustomScrollView(
+      slivers: [
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: ReaderHeaderDelegate(
+            surahName: widget.surahName,
+            isKhatamMode: widget.isKhatamMode,
+            isFocusMode: _isFocusMode,
+            statusBarHeight: _isFocusMode ? 0 : statusBarHeight,
+            onBackPressed: () async {
+              if (_isFocusMode) {
+                final confirm = await _showExitConfirmDialog(context);
+                if (confirm == true && mounted) {
+                  context.pop();
+                }
+              } else {
+                context.pop();
+              }
+            },
+          ),
+        ),
+        SliverPadding(
+          padding: QurafySpacing.horizontal4,
+          sliver: SliverList(
+            delegate: SliverChildListDelegate([
+              const SizedBox(height: QurafySpacing.space2),
+              const QfVerseCard(
+                verseNumber: '21',
+                arabicText: 'يَا أَيُّهَا النَّاسُ اعْبُدُوا رَبَّكُمُ الَّذِي خَلَقَكُمْ وَالَّذِينَ مِنْ قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ',
+                translation: 'Wahai manusia! Sembahlah Tuhanmu yang telah menciptakan kamu dan orang-orang sebelum kamu, agar kamu bertakwa.',
               ),
-            ),
-            SliverPadding(
-              padding: QurafySpacing.horizontal4,
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  const SizedBox(height: QurafySpacing.space2),
-                  const QfVerseCard(
-                    verseNumber: '21',
-                    arabicText: 'يَا أَيُّهَا النَّاسُ اعْبُدُوا رَبَّكُمُ الَّذِي خَلَقَكُمْ وَالَّذِينَ مِنْ قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ',
-                    translation: 'Wahai manusia! Sembahlah Tuhanmu yang telah menciptakan kamu dan orang-orang sebelum kamu, agar kamu bertakwa.',
-                  ),
-                  const QfVerseCard(
-                    verseNumber: '22',
-                    arabicText: 'الَّذِي جَعَلَ لَكُمُ الْأَرْضَ فِرَاشًا وَالسَّمَاءَ بِنَاءً وَأَنْزَلَ مِنَ السَّمَاءِ مَاءً فَأَخْرَجَ بِهِ مِنَ Thََمَرَاتِ رِزْقًا لَكُمْ ۖ فَلَا تَجْعَلُوا لِلَّهِ أَنْدَادًا وَأَنْتُمْ تَعْلَمُونَ',
-                    translation: 'Dialah yang menjadikan bumi sebagai hamparan bagimu dan langit sebagai atap, dan Dialah yang menurunkan air (hujan) dari langit, lalu Dia menghasilkan dengan (hujan) itu buah-buahan sebagai rezeki untukmu. Karena itu janganlah kamu mengadakan sekutu-sekutu bagi Allah, padahal kamu mengetahui.',
-                  ),
-                  const SizedBox(height: QurafySpacing.space4),
+              const QfVerseCard(
+                verseNumber: '22',
+                arabicText: 'الَّذِي جَعَلَ لَكُمُ الْأَرْضَ فِرَاشًا وَالسَّمَاءَ بِنَاءً وَأَنْzَالْ مِنَ Sَّمَاءِ مَاءً فَأَخْرَجَ بِهِ مِنَ Thََمَرَاتِ رِzْقًا لَكُمْ ۖ فَلَا تَجْcَلُوا لِلَّهِ أَنْدَادًا وَأَنْتُمْ تَعْلَمُونَ',
+                translation: 'Dialah yang menjadikan bumi sebagai hamparan bagimu dan langit sebagai atap, dan Dialah yang menurunkan air (hujan) dari langit, lalu Dia menghasilkan dengan (hujan) itu buah-buahan sebagai rezeki untukmu. Karena itu janganlah kamu mengadakan sekutu-sekutu bagi Allah, padahal kamu mengetahui.',
+              ),
+              const SizedBox(height: QurafySpacing.space4),
 
-                  // Next day locked verse (In focus mode, we hide tomorrow's sections entirely for distraction-free reading)
-                  if (!_isFocusMode) ...[
-                    ScheduleBoundaryLock(
-                      isLocked: widget.isKhatamMode,
-                      child: const QfVerseCard(
-                        verseNumber: '31',
-                        arabicText: 'وَعَلَّمَ آدَمَ الْأَسْمَاءَ كُلَّهَا ثُمَّ عَرَضَهُمْ عَلَى الْمَلَائِكَةِ فَقَالِ أَنْبِئُونِي بِأَسْمَاءِ هَٰؤُلَاءِ إِنْ كُنْتُمْ صَادِقِينَ',
-                        translation: 'Dan Dia ajarkan kepada Adam nama-nama (benda) semuanya, kemudian Dia perlihatkan kepada para malaikat seraya berfirman, "Sebutkan kepada-Ku nama semua (benda) ini, jika kamu yang benar!"',
-                        showBottomBorder: false,
+              // Next day locked verse (In focus mode, we hide tomorrow's sections entirely for distraction-free reading)
+              if (!_isFocusMode) ...[
+                ScheduleBoundaryLock(
+                  isLocked: widget.isKhatamMode,
+                  child: const QfVerseCard(
+                    verseNumber: '31',
+                    arabicText: 'وَعَلَّمَ آدَمَ الْأَسْمَاءَ كُلَّهَا ثُمَّ عَرَضَهُمْ عَلَى الْمَلَائِكَةِ فَقَالِ أَنْبِئُونِي بِأَسْمَاءِ هَٰؤُلَاءِ إِنْ كُنْتُمْ صَادِقِينَ',
+                    translation: 'Dan Dia ajarkan kepada Adam nama-nama (benda) semuanya, kemudian Dia perlihatkan kepada para malaikat seraya berfirman, "Sebutkan kepada-Ku nama semua (benda) ini, jika kamu yang benar!"',
+                    showBottomBorder: false,
+                  ),
+                ),
+                const SizedBox(height: QurafySpacing.space4),
+              ],
+
+              // Finished Today's Reading Card (Only in Khatam mode)
+              if (widget.isKhatamMode) ...[
+                const FinishTargetButton(),
+                const SizedBox(height: QurafySpacing.space6),
+              ],
+            ]),
+          ),
+        ),
+      ],
+    );
+
+    return PopScope(
+      canPop: !_isFocusMode,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final confirm = await _showExitConfirmDialog(context);
+        if (confirm == true && mounted) {
+          context.pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: colors.paper,
+        body: SafeArea(
+          top: false,
+          child: _isFocusMode
+              ? Column(
+                  children: [
+                    Container(
+                      color: colors.accent,
+                      padding: EdgeInsets.only(
+                        top: statusBarHeight + 6,
+                        bottom: 8,
+                      ),
+                      width: double.infinity,
+                      child: Center(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              LucideIcons.lock,
+                              color: colors.onAccent,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'FOCUS MODE AKTIF • PERANGKAT DIKUNCI',
+                              style: typography.caption.copyWith(
+                                color: colors.onAccent,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 10,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: QurafySpacing.space4),
+                    Expanded(child: mainContent),
                   ],
-
-                  // Finished Today's Reading Card (Only in Khatam mode)
-                  if (widget.isKhatamMode) ...[
-                    const FinishTargetButton(),
-                    const SizedBox(height: QurafySpacing.space6),
-                  ],
-                ]),
-              ),
-            ),
-          ],
+                )
+              : mainContent,
         ),
       ),
     );
@@ -101,14 +208,14 @@ class ReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   final bool isKhatamMode;
   final bool isFocusMode;
   final double statusBarHeight;
-  final VoidCallback onFocusModeToggled;
+  final VoidCallback onBackPressed;
 
   ReaderHeaderDelegate({
     required this.surahName,
     required this.isKhatamMode,
     required this.isFocusMode,
     required this.statusBarHeight,
-    required this.onFocusModeToggled,
+    required this.onBackPressed,
   });
 
   double _lerp(double a, double b, double t) => a + (b - a) * t;
@@ -151,11 +258,11 @@ class ReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
             left: 4,
             child: IconButton(
               icon: Icon(LucideIcons.chevronLeft, color: colors.ink, size: 24),
-              onPressed: () => context.pop(),
+              onPressed: onBackPressed,
             ),
           ),
 
-          // Action Buttons (Focus Mode & Settings)
+          // Action Buttons (Settings)
           if (isKhatamMode)
             Positioned(
               top: statusBarHeight + 4,
@@ -163,17 +270,6 @@ class ReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(
-                    icon: Icon(
-                      isFocusMode ? LucideIcons.eyeOff : LucideIcons.eye,
-                      color: isFocusMode ? colors.accent : colors.ink,
-                      size: 20,
-                    ),
-                    onPressed: onFocusModeToggled,
-                    tooltip: isFocusMode
-                        ? 'Matikan Focus Mode'
-                        : 'Aktifkan Focus Mode',
-                  ),
                   IconButton(
                     icon: Icon(
                       LucideIcons.settings,
@@ -277,7 +373,7 @@ class ReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
 
             // Timer Pill: sliding from right of card to before settings button
             Positioned(
-              right: _lerp(16, 84, t), // adjusted for the eye button icon
+              right: _lerp(16, 48, t), // adjusted because eye icon is removed
               top: _lerp(minExtent + 12, statusBarHeight + 12, t),
               child: Transform.scale(
                 scale: _lerp(1.0, 0.85, t),

@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
 import 'package:qurafy_app/core/widgets/qf_consistency_heatmap.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_active_plan.dart';
@@ -339,9 +340,28 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                     width: double.infinity,
                                     height: 48,
                                     child: ElevatedButton(
-                                      onPressed: () => context.push(
-                                        '${AppRouter.readerPath}?mode=khatam',
-                                      ),
+                                      onPressed: () {
+                                        showModalBottomSheet(
+                                          context: context,
+                                          isScrollControlled: true,
+                                          backgroundColor: Colors.transparent,
+                                          builder: (sheetContext) => FocusModeSheet(
+                                            onStart: (isPhysical, isFocusMode) {
+                                              if (isPhysical) {
+                                                context.push(
+                                                  '${AppRouter.physicalTimerPath}?focus=' +
+                                                      isFocusMode.toString(),
+                                                );
+                                              } else {
+                                                context.push(
+                                                  '${AppRouter.readerPath}?mode=khatam&focus=' +
+                                                      isFocusMode.toString(),
+                                                );
+                                              }
+                                            },
+                                          ),
+                                        );
+                                      },
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: Colors.white,
                                         foregroundColor: Colors.black,
