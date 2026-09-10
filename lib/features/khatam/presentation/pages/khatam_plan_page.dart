@@ -349,13 +349,12 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                             onStart: (isPhysical, isFocusMode) {
                                               if (isPhysical) {
                                                 context.push(
-                                                  '${AppRouter.physicalTimerPath}?focus=' +
-                                                      isFocusMode.toString(),
+                                                  '${AppRouter.physicalTimerPath}?focus=$isFocusMode',
+                                                  
                                                 );
                                               } else {
                                                 context.push(
-                                                  '${AppRouter.readerPath}?mode=khatam&focus=' +
-                                                      isFocusMode.toString(),
+                                                  '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode',
                                                 );
                                               }
                                             },
