@@ -350,7 +350,6 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                               if (isPhysical) {
                                                 context.push(
                                                   '${AppRouter.physicalTimerPath}?focus=$isFocusMode',
-                                                  
                                                 );
                                               } else {
                                                 context.push(

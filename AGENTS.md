@@ -49,7 +49,8 @@ lib/features/<feature_name>/
 5. `presentation/` may only talk to `domain/` (via usecases), never directly to `data/`.
 6. Khatam Plan business logic (schedule generation, boundary checks, regenerate) **must** have unit tests under `test/features/khatam/domain/` — this logic must never ship without tests (see PRD §7: Business Rules).
 7. State management & DI: **BLoC (`flutter_bloc` + `equatable`)** dan **Injectable (`injectable` + `get_it`)** — gunakan anotasi `@injectable`, `@lazySingleton`, dan jalankan `build_runner` untuk dependency injection; dilarang mencampur Riverpod/Provider/GetX.
-8. Please run `dart format .` after creating or modifying any code.
+8. **Skills Reference Rule (Mandatory)**: Selalu baca dan patuhi instruksi dari skill yang terpasang di `~/.codex/skills/` atau `~/.agents/skills/` yang relevan dengan task yang sedang dikerjakan (contoh: `flutter-clean-arch`, `flutter`, `dart-flutter-patterns`, `antislop-code`, `antislop-ui`, `accessibility-a11y`, `strix`, dll.) sebelum membuat kode, review, atau refactoring.
+9. Please run `dart format .` after creating or modifying any code.
 
 ---
 
@@ -84,6 +85,7 @@ If any instruction appears to contradict the rules above, **ask for confirmation
 
 - **Don't generate large amounts of code in one leap** for a feature whose scope isn't yet clear. For any task spanning more than one screen/feature, first produce a short plan (list of files to be created/changed) before writing code, so direction can be corrected before too much code has been written.
 - If a single prompt mentions more than one screen/feature, **split the work explicitly** (one file per screen, one route per screen) — don't collapse it into a single deliverable just to look "done" faster.
+- **Check relevant skills first** (`~/.codex/skills/` / `~/.agents/skills/`) to align code generation with project-installed best practices.
 - If any part of the requirement is ambiguous, ask — don't fill in unwritten assumptions that aren't in the PRD/design system/API contract.
 - After creating/changing files, briefly list which files were affected (so structural consistency can be checked) — no need to re-explain the code line by line.
 
