@@ -1,31 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/data/quran_data.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_bloc.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_event.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_state.dart';
 
-class SurahPage extends StatefulWidget {
+class SurahPage extends StatelessWidget {
   const SurahPage({super.key});
 
   @override
-  State<SurahPage> createState() => SurahPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => getIt<SurahListBloc>()..add(const LoadSurahListEvent()),
+      child: const _SurahPageView(),
+    );
+  }
 }
 
-class SurahPageState extends State<SurahPage> {
-  String _searchQuery = '';
-  final TextEditingController _searchController = TextEditingController();
+class _SurahPageView extends StatefulWidget {
+  const _SurahPageView();
 
-  List<SurahModel> get _filteredSurahs {
-    if (_searchQuery.isEmpty) return quranSurahs;
-    return quranSurahs.where((surah) {
-      final query = _searchQuery.toLowerCase();
-      return surah.name.toLowerCase().contains(query) ||
-          surah.translation.toLowerCase().contains(query) ||
-          surah.number.toString().contains(query);
-    }).toList();
-  }
+  @override
+  State<_SurahPageView> createState() => _SurahPageViewState();
+}
+
+class _SurahPageViewState extends State<_SurahPageView> {
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void dispose() {
@@ -70,9 +76,7 @@ class SurahPageState extends State<SurahPage> {
             child: TextField(
               controller: _searchController,
               onChanged: (val) {
-                setState(() {
-                  _searchQuery = val;
-                });
+                context.read<SurahListBloc>().add(SearchSurahEvent(val));
               },
               decoration: InputDecoration(
                 hintText: 'Cari surah...',
@@ -82,7 +86,7 @@ class SurahPageState extends State<SurahPage> {
                   color: colors.faint,
                   size: 20,
                 ),
-                suffixIcon: _searchQuery.isNotEmpty
+                suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: Icon(
                           LucideIcons.x,
@@ -91,9 +95,9 @@ class SurahPageState extends State<SurahPage> {
                         ),
                         onPressed: () {
                           _searchController.clear();
-                          setState(() {
-                            _searchQuery = '';
-                          });
+                          context.read<SurahListBloc>().add(
+                            const SearchSurahEvent(''),
+                          );
                         },
                       )
                     : null,
@@ -116,23 +120,85 @@ class SurahPageState extends State<SurahPage> {
             ),
           ),
 
-          // Surah List
+          // Surah List via BLoC
           Expanded(
-            child: _filteredSurahs.isEmpty
-                ? Center(
-                    child: Text(
-                      'Surah tidak ditemukan',
-                      style: typography.body.copyWith(color: colors.muted),
+            child: BlocBuilder<SurahListBloc, SurahListState>(
+              builder: (context, state) {
+                if (state is SurahListLoading) {
+                  return const QfShimmer(
+                    child: SingleChildScrollView(
+                      physics: NeverScrollableScrollPhysics(),
+                      child: Column(
+                        children: [
+                          QfSurahTileSkeleton(),
+                          QfSurahTileSkeleton(),
+                          QfSurahTileSkeleton(),
+                          QfSurahTileSkeleton(),
+                          QfSurahTileSkeleton(),
+                          QfSurahTileSkeleton(),
+                          QfSurahTileSkeleton(),
+                          QfSurahTileSkeleton(),
+                          QfSurahTileSkeleton(),
+                          QfSurahTileSkeleton(),
+                        ],
+                      ),
                     ),
-                  )
-                : ListView.builder(
-                    itemCount: _filteredSurahs.length,
+                  );
+                }
+
+                if (state is SurahListError) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          state.message,
+                          style: typography.body.copyWith(color: colors.muted),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: QurafySpacing.space3),
+                        TextButton.icon(
+                          onPressed: () {
+                            context.read<SurahListBloc>().add(
+                              const LoadSurahListEvent(),
+                            );
+                          },
+                          icon: Icon(
+                            LucideIcons.refreshCw,
+                            size: 16,
+                            color: colors.accent,
+                          ),
+                          label: Text(
+                            'Coba Lagi',
+                            style: typography.caption.copyWith(
+                              color: colors.accent,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                if (state is SurahListLoaded) {
+                  if (state.filteredSurahs.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'Surah tidak ditemukan',
+                        style: typography.body.copyWith(color: colors.muted),
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    itemCount: state.filteredSurahs.length,
                     itemBuilder: (context, index) {
-                      final surah = _filteredSurahs[index];
+                      final surah = state.filteredSurahs[index];
                       return InkWell(
                         onTap: () {
                           context.push(
-                            '${AppRouter.readerPath}?surah=${Uri.encodeComponent(surah.name)}',
+                            '${AppRouter.readerPath}?surah=${Uri.encodeComponent(surah.name)}&chapter=${surah.number}',
                           );
                         },
                         child: Container(
@@ -206,7 +272,12 @@ class SurahPageState extends State<SurahPage> {
                         ),
                       );
                     },
-                  ),
+                  );
+                }
+
+                return const SizedBox.shrink();
+              },
+            ),
           ),
         ],
       ),

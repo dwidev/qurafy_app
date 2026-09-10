@@ -59,23 +59,32 @@ class AuthInterceptor extends QueuedInterceptor {
 
             if (refreshResponse.statusCode == 200 &&
                 refreshResponse.data != null) {
-              final data = refreshResponse.data['data'] as Map<String, dynamic>;
-              final newAccessToken = data['accessToken'] as String;
-              final newRefreshToken = data['refreshToken'] as String;
+              final raw = refreshResponse.data;
+              final data =
+                  (raw is Map<String, dynamic> &&
+                      raw['data'] is Map<String, dynamic>)
+                  ? raw['data'] as Map<String, dynamic>
+                  : (raw is Map<String, dynamic> ? raw : <String, dynamic>{});
+
+              final newAccessToken = data['accessToken'] as String?;
+              final newRefreshToken =
+                  data['refreshToken'] as String? ?? refreshToken;
               final expiresIn = data['expiresIn'] as int?;
 
-              await _storageService.saveTokens(
-                accessToken: newAccessToken,
-                refreshToken: newRefreshToken,
-                expiresIn: expiresIn,
-              );
+              if (newAccessToken != null && newAccessToken.isNotEmpty) {
+                await _storageService.saveTokens(
+                  accessToken: newAccessToken,
+                  refreshToken: newRefreshToken,
+                  expiresIn: expiresIn,
+                );
 
-              final requestOptions = err.requestOptions;
-              requestOptions.headers['Authorization'] =
-                  'Bearer $newAccessToken';
+                final requestOptions = err.requestOptions;
+                requestOptions.headers['Authorization'] =
+                    'Bearer $newAccessToken';
 
-              final retryResponse = await _dio.fetch(requestOptions);
-              return handler.resolve(retryResponse);
+                final retryResponse = await _dio.fetch(requestOptions);
+                return handler.resolve(retryResponse);
+              }
             }
           } catch (_) {
             await _storageService.clearTokens();

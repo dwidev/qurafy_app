@@ -8,6 +8,7 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/monitoring/alice_service.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/widgets/qf_loading_dialog.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
@@ -85,8 +86,18 @@ class _SettingsPageState extends State<SettingsPage> {
 
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
+        if (state is AuthLoading) {
+          QfLoadingDialog.show(context);
+        } else {
+          QfLoadingDialog.hide(context);
+        }
+
         if (state is Unauthenticated) {
           context.go(AppRouter.loginPath);
+        } else if (state is AuthFailureState) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(state.message), backgroundColor: colors.ink),
+          );
         }
       },
       builder: (context, state) {

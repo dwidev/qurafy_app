@@ -35,6 +35,26 @@ import '../../features/auth/domain/usecases/logout_use_case.dart' as _i711;
 import '../../features/auth/domain/usecases/sign_in_with_google_use_case.dart'
     as _i1014;
 import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
+import '../../features/quran/data/datasources/quran_remote_data_source.dart'
+    as _i704;
+import '../../features/quran/data/repositories/quran_repository_impl.dart'
+    as _i82;
+import '../../features/quran/domain/repositories/quran_repository.dart'
+    as _i498;
+import '../../features/quran/domain/usecases/get_chapter_verses_use_case.dart'
+    as _i387;
+import '../../features/quran/domain/usecases/get_chapters_use_case.dart'
+    as _i658;
+import '../../features/quran/domain/usecases/get_juz_list_use_case.dart'
+    as _i708;
+import '../../features/quran/domain/usecases/get_juz_verses_use_case.dart'
+    as _i484;
+import '../../features/quran/domain/usecases/get_schedule_verses_use_case.dart'
+    as _i1018;
+import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
+    as _i136;
+import '../../features/quran/presentation/bloc/surah_list/surah_list_bloc.dart'
+    as _i930;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../storage/secure_storage_service.dart' as _i666;
@@ -91,6 +111,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i852.AuthLocalDataSource>(),
       ),
     );
+    gh.lazySingleton<_i704.QuranRemoteDataSource>(
+      () => _i704.QuranRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.factory<_i489.CheckAuthStatusUseCase>(
       () => _i489.CheckAuthStatusUseCase(gh<_i787.AuthRepository>()),
     );
@@ -109,6 +132,37 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i75.GetCurrentUserUseCase>(),
         gh<_i1014.SignInWithGoogleUseCase>(),
         gh<_i711.LogoutUseCase>(),
+      ),
+    );
+    gh.lazySingleton<_i498.QuranRepository>(
+      () => _i82.QuranRepositoryImpl(gh<_i704.QuranRemoteDataSource>()),
+    );
+    gh.factory<_i387.GetChapterVersesUseCase>(
+      () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),
+    );
+    gh.factory<_i658.GetChaptersUseCase>(
+      () => _i658.GetChaptersUseCase(gh<_i498.QuranRepository>()),
+    );
+    gh.factory<_i708.GetJuzListUseCase>(
+      () => _i708.GetJuzListUseCase(gh<_i498.QuranRepository>()),
+    );
+    gh.factory<_i484.GetJuzVersesUseCase>(
+      () => _i484.GetJuzVersesUseCase(gh<_i498.QuranRepository>()),
+    );
+    gh.factory<_i1018.GetScheduleVersesUseCase>(
+      () => _i1018.GetScheduleVersesUseCase(gh<_i498.QuranRepository>()),
+    );
+    gh.factory<_i136.ReaderBloc>(
+      () => _i136.ReaderBloc(
+        gh<_i387.GetChapterVersesUseCase>(),
+        gh<_i484.GetJuzVersesUseCase>(),
+        gh<_i1018.GetScheduleVersesUseCase>(),
+      ),
+    );
+    gh.factory<_i930.SurahListBloc>(
+      () => _i930.SurahListBloc(
+        gh<_i658.GetChaptersUseCase>(),
+        gh<_i708.GetJuzListUseCase>(),
       ),
     );
     return this;

@@ -1,38 +1,85 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
+import 'package:qurafy_app/core/widgets/qf_verse_card.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_bloc.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_event.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_state.dart';
 
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/qf_verse_card.dart';
 import '../widgets/finish_target_button.dart';
 import '../widgets/schedule_boundary_lock.dart';
 
-class ReaderPage extends StatefulWidget {
+class ReaderPage extends StatelessWidget {
   final String surahName;
+  final int chapterNumber;
+  final String? scheduleId;
   final bool isKhatamMode;
   final bool initialFocusMode;
 
   const ReaderPage({
     super.key,
     this.surahName = 'Al-Baqarah',
+    this.chapterNumber = 2,
+    this.scheduleId,
     this.isKhatamMode = false,
     this.initialFocusMode = false,
   });
 
   @override
-  State<ReaderPage> createState() => _ReaderPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) {
+        final bloc = getIt<ReaderBloc>();
+        if (isKhatamMode && scheduleId != null) {
+          bloc.add(
+            LoadScheduleReaderEvent(scheduleId: scheduleId!, title: surahName),
+          );
+        } else {
+          bloc.add(
+            LoadSurahReaderEvent(
+              chapterNumber: chapterNumber,
+              surahName: surahName,
+            ),
+          );
+        }
+        if (initialFocusMode) {
+          bloc.add(const ToggleReaderFocusModeEvent(true));
+        }
+        return bloc;
+      },
+      child: _ReaderPageView(
+        surahName: surahName,
+        chapterNumber: chapterNumber,
+        isKhatamMode: isKhatamMode,
+        initialFocusMode: initialFocusMode,
+      ),
+    );
+  }
 }
 
-class _ReaderPageState extends State<ReaderPage> {
-  late bool _isFocusMode;
+class _ReaderPageView extends StatefulWidget {
+  final String surahName;
+  final int chapterNumber;
+  final bool isKhatamMode;
+  final bool initialFocusMode;
+
+  const _ReaderPageView({
+    required this.surahName,
+    required this.chapterNumber,
+    required this.isKhatamMode,
+    required this.initialFocusMode,
+  });
 
   @override
-  void initState() {
-    super.initState();
-    _isFocusMode = widget.initialFocusMode;
-  }
+  State<_ReaderPageView> createState() => _ReaderPageViewState();
+}
 
+class _ReaderPageViewState extends State<_ReaderPageView> {
   Future<bool?> _showExitConfirmDialog(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
@@ -52,7 +99,7 @@ class _ReaderPageState extends State<ReaderPage> {
           ),
         ),
         content: Text(
-          'Keluar sekarang akan menonaktifkan simulasi penguncian sistem dan menghentikan timer fokus.',
+          'Keluar sekarang akan menonaktifkan mode fokus dan menghentikan timer.',
           style: typography.body.copyWith(color: colors.muted),
         ),
         actions: [
@@ -84,121 +131,159 @@ class _ReaderPageState extends State<ReaderPage> {
     final typography = context.typography;
     final statusBarHeight = MediaQuery.paddingOf(context).top;
 
-    final mainContent = CustomScrollView(
-      slivers: [
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: ReaderHeaderDelegate(
-            surahName: widget.surahName,
-            isKhatamMode: widget.isKhatamMode,
-            isFocusMode: _isFocusMode,
-            statusBarHeight: _isFocusMode ? 0 : statusBarHeight,
-            onBackPressed: () async {
-              if (_isFocusMode) {
-                final confirm = await _showExitConfirmDialog(context);
-                if (confirm == true && mounted) {
-                  context.pop();
-                }
-              } else {
-                context.pop();
-              }
-            },
-          ),
-        ),
-        SliverPadding(
-          padding: QurafySpacing.horizontal4,
-          sliver: SliverList(
-            delegate: SliverChildListDelegate([
-              const SizedBox(height: QurafySpacing.space2),
-              const QfVerseCard(
-                verseNumber: '21',
-                arabicText: 'يَا أَيُّهَا النَّاسُ اعْبُدُوا رَبَّكُمُ الَّذِي خَلَقَكُمْ وَالَّذِينَ مِنْ قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ',
-                translation: 'Wahai manusia! Sembahlah Tuhanmu yang telah menciptakan kamu dan orang-orang sebelum kamu, agar kamu bertakwa.',
-              ),
-              const QfVerseCard(
-                verseNumber: '22',
-                arabicText: 'الَّذِي جَعَلَ لَكُمُ الْأَرْضَ فِرَاشًا وَالسَّمَاءَ بِنَاءً وَأَنْzَالْ مِنَ Sَّمَاءِ مَاءً فَأَخْرَجَ بِهِ مِنَ Thََمَرَاتِ رِzْقًا لَكُمْ ۖ فَلَا تَجْcَلُوا لِلَّهِ أَنْدَادًا وَأَنْتُمْ تَعْلَمُونَ',
-                translation: 'Dialah yang menjadikan bumi sebagai hamparan bagimu dan langit sebagai atap, dan Dialah yang menurunkan air (hujan) dari langit, lalu Dia menghasilkan dengan (hujan) itu buah-buahan sebagai rezeki untukmu. Karena itu janganlah kamu mengadakan sekutu-sekutu bagi Allah, padahal kamu mengetahui.',
-              ),
-              const SizedBox(height: QurafySpacing.space4),
+    return BlocBuilder<ReaderBloc, ReaderState>(
+      builder: (context, state) {
+        final isFocusMode = (state is ReaderLoaded)
+            ? state.isFocusMode
+            : widget.initialFocusMode;
 
-              // Next day locked verse (In focus mode, we hide tomorrow's sections entirely for distraction-free reading)
-              if (!_isFocusMode) ...[
-                ScheduleBoundaryLock(
-                  isLocked: widget.isKhatamMode,
-                  child: const QfVerseCard(
-                    verseNumber: '31',
-                    arabicText: 'وَعَلَّمَ آدَمَ الْأَسْمَاءَ كُلَّهَا ثُمَّ عَرَضَهُمْ عَلَى الْمَلَائِكَةِ فَقَالِ أَنْبِئُونِي بِأَسْمَاءِ هَٰؤُلَاءِ إِنْ كُنْتُمْ صَادِقِينَ',
-                    translation: 'Dan Dia ajarkan kepada Adam nama-nama (benda) semuanya, kemudian Dia perlihatkan kepada para malaikat seraya berfirman, "Sebutkan kepada-Ku nama semua (benda) ini, jika kamu yang benar!"',
-                    showBottomBorder: false,
-                  ),
-                ),
-                const SizedBox(height: QurafySpacing.space4),
-              ],
-
-              // Finished Today's Reading Card (Only in Khatam mode)
-              if (widget.isKhatamMode) ...[
-                const FinishTargetButton(),
-                const SizedBox(height: QurafySpacing.space6),
-              ],
-            ]),
-          ),
-        ),
-      ],
-    );
-
-    return PopScope(
-      canPop: !_isFocusMode,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        final confirm = await _showExitConfirmDialog(context);
-        if (confirm == true && mounted) {
-          context.pop();
-        }
-      },
-      child: Scaffold(
-        backgroundColor: colors.paper,
-        body: SafeArea(
-          top: false,
-          child: _isFocusMode
-              ? Column(
+        if (state is ReaderLoading) {
+          return Scaffold(
+            backgroundColor: colors.paper,
+            appBar: AppBar(
+              title: Text(widget.surahName, style: typography.heading),
+            ),
+            body: const QfShimmer(
+              child: SingleChildScrollView(
+                physics: NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
+                child: Column(
                   children: [
-                    Container(
-                      color: colors.accent,
-                      padding: EdgeInsets.only(
-                        top: statusBarHeight + 6,
-                        bottom: 8,
-                      ),
-                      width: double.infinity,
-                      child: Center(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              LucideIcons.lock,
-                              color: colors.onAccent,
-                              size: 14,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'FOCUS MODE AKTIF • PERANGKAT DIKUNCI',
-                              style: typography.caption.copyWith(
-                                color: colors.onAccent,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 10,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ],
+                    QfVerseCardSkeleton(),
+                    QfVerseCardSkeleton(),
+                    QfVerseCardSkeleton(),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        if (state is ReaderError) {
+          return Scaffold(
+            backgroundColor: colors.paper,
+            appBar: AppBar(
+              title: Text(widget.surahName, style: typography.heading),
+            ),
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    state.message,
+                    style: typography.body.copyWith(color: colors.muted),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: QurafySpacing.space3),
+                  TextButton.icon(
+                    onPressed: () {
+                      context.read<ReaderBloc>().add(
+                        LoadSurahReaderEvent(
+                          chapterNumber: widget.chapterNumber,
+                          surahName: widget.surahName,
                         ),
+                      );
+                    },
+                    icon: Icon(
+                      LucideIcons.refreshCw,
+                      size: 16,
+                      color: colors.accent,
+                    ),
+                    label: Text(
+                      'Coba Lagi',
+                      style: typography.caption.copyWith(
+                        color: colors.accent,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Expanded(child: mainContent),
-                  ],
-                )
-              : mainContent,
-        ),
-      ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final verses = (state is ReaderLoaded) ? state.verses : [];
+        final title = (state is ReaderLoaded) ? state.title : widget.surahName;
+
+        return PopScope(
+          canPop: !isFocusMode,
+          onPopInvokedWithResult: (didPop, result) async {
+            if (didPop) return;
+            final confirm = await _showExitConfirmDialog(context);
+            if (confirm == true && context.mounted) {
+              context.pop();
+            }
+          },
+          child: Scaffold(
+            backgroundColor: colors.paper,
+            body: CustomScrollView(
+              slivers: [
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: ReaderHeaderDelegate(
+                    surahName: title,
+                    isKhatamMode: widget.isKhatamMode,
+                    isFocusMode: isFocusMode,
+                    statusBarHeight: isFocusMode ? 0 : statusBarHeight,
+                    onBackPressed: () async {
+                      if (isFocusMode) {
+                        final confirm = await _showExitConfirmDialog(context);
+                        if (confirm == true && context.mounted) {
+                          context.pop();
+                        }
+                      } else {
+                        context.pop();
+                      }
+                    },
+                  ),
+                ),
+                SliverPadding(
+                  padding: QurafySpacing.horizontal4,
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        if (index < verses.length) {
+                          final verse = verses[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: QurafySpacing.space3,
+                            ),
+                            child: QfVerseCard(
+                              verseNumber: '${verse.verseNumber}',
+                              arabicText: verse.textUthmani,
+                              translation: verse.translation,
+                            ),
+                          );
+                        }
+
+                        // Bottom actions for Khatam Mode
+                        if (widget.isKhatamMode) {
+                          return const Column(
+                            children: [
+                              SizedBox(height: QurafySpacing.space4),
+                              ScheduleBoundaryLock(
+                                isLocked: true,
+                                child: SizedBox(height: 80),
+                              ),
+                              SizedBox(height: QurafySpacing.space6),
+                              FinishTargetButton(),
+                              SizedBox(height: QurafySpacing.space8),
+                            ],
+                          );
+                        }
+
+                        return const SizedBox(height: QurafySpacing.space8);
+                      },
+                      childCount: verses.length + (widget.isKhatamMode ? 1 : 0),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -218,21 +303,12 @@ class ReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.onBackPressed,
   });
 
-  double _lerp(double a, double b, double t) => a + (b - a) * t;
+  @override
+  double get minExtent => isFocusMode ? 60.0 : statusBarHeight + 60.0;
 
   @override
-  double get minExtent => statusBarHeight + kToolbarHeight;
-
-  @override
-  double get maxExtent => isKhatamMode ? minExtent + 110.0 : minExtent;
-
-  @override
-  bool shouldRebuild(covariant ReaderHeaderDelegate oldDelegate) {
-    return oldDelegate.surahName != surahName ||
-        oldDelegate.isKhatamMode != isKhatamMode ||
-        oldDelegate.isFocusMode != isFocusMode ||
-        oldDelegate.statusBarHeight != statusBarHeight;
-  }
+  double get maxExtent =>
+      isKhatamMode && !isFocusMode ? minExtent + 110.0 : minExtent;
 
   @override
   Widget build(
@@ -242,229 +318,62 @@ class ReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   ) {
     final colors = context.colors;
     final typography = context.typography;
-
-    final t = ((shrinkOffset) / (maxExtent - minExtent)).clamp(0.0, 1.0);
+    final t = maxExtent == minExtent
+        ? 0.0
+        : (shrinkOffset / (maxExtent - minExtent)).clamp(0.0, 1.0);
 
     return Container(
       decoration: BoxDecoration(
         color: colors.paper,
-        border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1.0)),
+        border: Border(
+          bottom: BorderSide(
+            color: overlapsContent || t > 0.8
+                ? colors.edgeSoft
+                : Colors.transparent,
+            width: 1,
+          ),
+        ),
       ),
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          // Back Button
+          // Standard Top Bar
           Positioned(
-            top: statusBarHeight + 4,
-            left: 4,
+            left: 8,
+            top: statusBarHeight + 8,
             child: IconButton(
-              icon: Icon(LucideIcons.chevronLeft, color: colors.ink, size: 24),
+              icon: Icon(LucideIcons.arrowLeft, color: colors.ink),
               onPressed: onBackPressed,
             ),
           ),
 
-          // Action Buttons (Settings)
-          if (isKhatamMode)
-            Positioned(
-              top: statusBarHeight + 4,
-              right: 4,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      LucideIcons.settings,
-                      color: colors.ink,
-                      size: 20,
-                    ),
-                    onPressed: () {},
-                  ),
-                ],
+          // Surah Title in Top Bar
+          Positioned(
+            left: 56,
+            right: 56,
+            top: statusBarHeight + 16,
+            child: Text(
+              surahName,
+              style: typography.heading.copyWith(
+                color: colors.ink,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
               ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-
-          if (!isKhatamMode)
-            // Mode Surah biasa: Center title
-            Positioned(
-              top: statusBarHeight + 16,
-              left: 56,
-              right: 56,
-              child: Center(
-                child: Text(
-                  surahName,
-                  style: typography.fontVoice.copyWith(
-                    color: colors.ink,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            )
-          else ...[
-            // Center header label: "MODE KHATAM · HARI 3" (Expanded only)
-            Positioned(
-              top: statusBarHeight + 18,
-              left: 56,
-              right: 56,
-              child: Center(
-                child: Opacity(
-                  opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
-                  child: Text(
-                    'MODE KHATAM · HARI 3',
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // Collapsing / Sliding Target Title
-            Positioned(
-              left: _lerp(72, 56, t),
-              top: _lerp(minExtent + 20, statusBarHeight + 16, t),
-              child: Text(
-                'Al-Baqarah 21 → 30',
-                style: typography.heading.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.bold,
-                  fontSize: _lerp(16, 14, t),
-                ),
-              ),
-            ),
-
-            // Left Target Icon & "TARGET HARI INI" Label (Expanded only)
-            Positioned(
-              left: 16,
-              top: minExtent + 12,
-              child: Opacity(
-                opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: colors.accentSoft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    LucideIcons.target,
-                    color: colors.accent,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 72,
-              top: minExtent + 6,
-              child: Opacity(
-                opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
-                child: Text(
-                  'TARGET HARI INI',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ),
-
-            // Timer Pill: sliding from right of card to before settings button
-            Positioned(
-              right: _lerp(16, 48, t), // adjusted because eye icon is removed
-              top: _lerp(minExtent + 12, statusBarHeight + 12, t),
-              child: Transform.scale(
-                scale: _lerp(1.0, 0.85, t),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.edgeSoft,
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '04:12',
-                        style: typography.caption.copyWith(
-                          color: colors.ink,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // Progress Bar: transitions to a thin line at the bottom
-            Positioned(
-              left: _lerp(16, 0, t),
-              right: _lerp(16, 0, t),
-              top: _lerp(minExtent + 64, minExtent - _lerp(6, 3, t), t),
-              child: Container(
-                height: _lerp(6, 3, t),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(
-                    t > 0.8 ? 0 : QurafySpacing.radiusPill,
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: LinearProgressIndicator(
-                  value: 0.4,
-                  backgroundColor: colors.edgeSoft,
-                  color: colors.accent,
-                  minHeight: _lerp(6, 3, t),
-                ),
-              ),
-            ),
-
-            // Progress Labels below Progress Bar (Expanded only)
-            Positioned(
-              left: 16,
-              right: 16,
-              top: minExtent + 80,
-              child: Opacity(
-                opacity: (1.0 - t * 3.0).clamp(0.0, 1.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Ayat 21 dari 30',
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontSize: 11,
-                      ),
-                    ),
-                    Text(
-                      '40% selesai',
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ],
       ),
     );
+  }
+
+  @override
+  bool shouldRebuild(covariant ReaderHeaderDelegate oldDelegate) {
+    return oldDelegate.surahName != surahName ||
+        oldDelegate.isKhatamMode != isKhatamMode ||
+        oldDelegate.isFocusMode != isFocusMode ||
+        oldDelegate.statusBarHeight != statusBarHeight;
   }
 }

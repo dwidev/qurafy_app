@@ -19,7 +19,7 @@ Phase 2: Auth Feature — API Contract & BLoC Skeleton [COMPLETED]
    │
 Phase 2.1: Firebase SDK & Native Google Sign-In Integration [COMPLETED]
    │
-Phase 3: Quran Content Feature (Surah, Juz, Verses Proxy)
+Phase 3: Quran Content Feature (Surah, Juz, Verses Proxy) [COMPLETED]
    │
 Phase 4: Khatam Feature (Plan, Daily Schedule, Complete, Regenerate)
    │
@@ -41,7 +41,7 @@ Phase 7: Native Platform Flavors Setup (Android & iOS UAT / PROD + Firebase per 
 
 ### Phase 1: Core Foundation & Multi-Environment [COMPLETED]
 Membangun infrastruktur bersama di `lib/core/`:
-- [x] **Environment Config:** `core/constants/api_endpoints.dart` (UAT: `https://api.uat.qurafy.my.id`, PROD: TBD via `--dart-define=ENV=...`).
+- [x] **Environment Config:** `core/constants/api_endpoints.dart` & `core/constants/app_env.dart` (Compile-time injection).
 - [x] **Error Handling:** `core/error/failures.dart` dan `core/error/exceptions.dart`.
 - [x] **Base UseCase:** `core/usecase/usecase.dart` (`abstract class UseCase<T, Params>`).
 - [x] **Secure Storage:** `core/storage/secure_storage_service.dart` (Token storage).
@@ -55,11 +55,11 @@ Membangun infrastruktur bersama di `lib/core/`:
 - [x] Auth UseCases: Meng-override `@protected Future<T> processCall(Params params)`.
 
 ### Phase 1.2: Crashlytics & Alice HTTP Inspector Monitoring [COMPLETED]
-- [x] Pasang `firebase_crashlytics` dan `flutter_alice`.
+- [x] Pasang `firebase_crashlytics`, `alice`, `alice_dio`.
 - [x] `lib/main.dart`: Pasang listener fatal error `FlutterError.onError` dan `PlatformDispatcher.instance.onError`.
-- [x] `lib/core/usecase/usecase.dart`: Catat non-fatal error ke Firebase Crashlytics secara terpusat.
+- [x] `lib/core/usecase/usecase.dart`: Catat non-fatal error ke Firebase Crashlytics & Alice secara terpusat.
 - [x] `lib/core/monitoring/alice_service.dart`: Inisialisasi kondisional Alice khusus UAT & Dev (`!isProd`).
-- [x] `lib/core/network/dio_client.dart`: Attach Alice Dio Interceptor.
+- [x] `lib/core/network/dio_client.dart`: Attach Alice Dio Interceptor di urutan pertama.
 - [x] `lib/core/router/app_router.dart`: Pasang Alice `navigatorKey` ke `GoRouter`.
 
 ### Phase 2: Authentication Feature — Contract & BLoC [COMPLETED]
@@ -72,20 +72,21 @@ Membangun infrastruktur bersama di `lib/core/`:
 - [x] `firebase_core`, `firebase_auth`, `google_sign_in` terpasang.
 - [x] `FirebaseAuthRemoteDataSource` implementasi perolehan `idToken`.
 - [x] Integrasi transparan di `AuthRepositoryImpl.signInWithGoogle()`.
+- [x] Loading modal `QfLoadingDialog` dengan animasi huruf Iqra.
 
-### Phase 3: Quran Content Feature (`/api/v1/quran`)
+### Phase 3: Quran Content Feature (`/api/v1/quran`) [COMPLETED]
 - **Domain Layer (`features/quran/domain/`):**
-  - Entities: `Surah`, `Verse`, `Juz`, `ReadingPosition`
-  - Repository Contract: `QuranRepository` (Return `Future<T>`)
-  - UseCases: `GetSurahsUseCase`, `GetChapterVersesUseCase`, `GetJuzVersesUseCase`, `GetScheduleVersesUseCase` (Override `processCall`)
+  - [x] Entities: `Surah`, `Verse`, `Juz`
+  - [x] Repository Contract: `QuranRepository` (Return `Future<T>`)
+  - [x] UseCases: `GetChaptersUseCase`, `GetChapterVersesUseCase`, `GetJuzVersesUseCase`, `GetScheduleVersesUseCase`, `GetJuzListUseCase` (Override `processCall`)
 - **Data Layer (`features/quran/data/`):**
-  - Models: `SurahModel`, `VerseModel`, `JuzModel`.
-  - DataSources: `QuranRemoteDataSource` (@lazySingleton).
-  - Repository Impl: `QuranRepositoryImpl` (@LazySingleton(as: QuranRepository)).
+  - [x] Models: `SurahModel`, `VerseModel`, `JuzModel` (JSON serialization & HTML cleaning).
+  - [x] DataSources: `QuranRemoteDataSourceImpl` (`DioClient` proxy).
+  - [x] Repository Impl: `QuranRepositoryImpl` (dengan fallback offline data).
 - **Presentation Layer (`features/quran/presentation/`):**
-  - BLoCs: `QuranListBloc` (@injectable), `QuranReaderBloc` (@injectable).
-  - Screens: `surah_list_page.dart`, `reader_page.dart`.
-  - Routes: `/surah`, `/reader`.
+  - [x] BLoCs: `SurahListBloc`, `ReaderBloc`.
+  - [x] Screens: `SurahPage` & `ReaderPage` terhubung penuh ke BLoC stream.
+  - [x] DI: Ter-registrasi di `injection.config.dart`.
 
 ### Phase 4: Khatam Plan Tracker Feature (`/api/v1/tracker/khatam`)
 - **Domain Layer (`features/khatam/domain/`):**
@@ -131,16 +132,9 @@ Membangun infrastruktur bersama di `lib/core/`:
 - [ ] Lint & Format check: `dart format .` & `flutter analyze`.
 
 ### Phase 7: Native Platform Flavors Setup (Android & iOS) [COMPLETED]
-- [x] **Android Flavors Structure**:
-  - `android/app/src/uat/`: `res/values/strings.xml` (app_name: `Qurafy UAT`), `google-services.json` target.
-  - `android/app/src/prod/`: `res/values/strings.xml` (app_name: `Qurafy`), `google-services.json` target.
-- [x] **iOS Flavors Structure**:
-  - `ios/Flutter/Debug-uat.xcconfig`, `Release-uat.xcconfig`, `Profile-uat.xcconfig`.
-  - `ios/Flutter/Debug-prod.xcconfig`, `Release-prod.xcconfig`, `Profile-prod.xcconfig`.
-  - `ios/Firebase/uat/`: Target `GoogleService-Info.plist` (UAT).
-  - `ios/Firebase/prod/`: Target `GoogleService-Info.plist` (PROD).
-  - `ios/copy_firebase_config.sh`: Build phase copy script.
-  - `ios/Runner/Info.plist`: `CFBundleDisplayName` membaca `$(APP_DISPLAY_NAME)`.
+- [x] Android Flavors: `uat` dan `prod` di `android/app/build.gradle.kts`.
+- [x] iOS Schemes & Build Configurations: `Debug-uat`, `Release-uat`, `Debug-prod`, `Release-prod`.
+- [x] Pemisahan `google-services.json` dan `GoogleService-Info.plist` per environment flavor.
 
 ---
 

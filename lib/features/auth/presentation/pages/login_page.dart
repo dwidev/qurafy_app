@@ -10,6 +10,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/monitoring/alice_service.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/quran_marquee.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -67,6 +68,12 @@ class _LoginPageState extends State<LoginPage> {
 
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
+        if (state is AuthLoading) {
+          QfLoadingDialog.show(context);
+        } else {
+          QfLoadingDialog.hide(context);
+        }
+
         if (state is Authenticated) {
           context.go(AppRouter.dashboardPath);
         } else if (state is AuthFailureState) {
@@ -121,7 +128,6 @@ class _LoginPageState extends State<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Top Bar with Alice Debug Inspector Button (UAT/Dev Only)
                     if (!AppEnv.isProd)
                       Align(
                         alignment: Alignment.topRight,
@@ -191,7 +197,7 @@ class _LoginPageState extends State<LoginPage> {
                           _AuthButton(
                             label: 'Lanjutkan dengan Google',
                             isGoogle: true,
-                            isLoading: isLoading,
+                            disabled: isLoading,
                             onPressed: isLoading
                                 ? null
                                 : () {
@@ -204,7 +210,7 @@ class _LoginPageState extends State<LoginPage> {
                           _AuthButton(
                             label: 'Lanjutkan dengan Apple',
                             isGoogle: false,
-                            isLoading: false,
+                            disabled: isLoading,
                             onPressed: isLoading
                                 ? null
                                 : () {
@@ -265,13 +271,13 @@ class _LoginPageState extends State<LoginPage> {
 class _AuthButton extends StatelessWidget {
   final String label;
   final bool isGoogle;
-  final bool isLoading;
+  final bool disabled;
   final VoidCallback? onPressed;
 
   const _AuthButton({
     required this.label,
     required this.isGoogle,
-    this.isLoading = false,
+    this.disabled = false,
     required this.onPressed,
   });
 
@@ -312,30 +318,21 @@ class _AuthButton extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
       ),
-      child: isLoading
-          ? SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: textColor,
-              ),
-            )
-          : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                icon,
-                const SizedBox(width: QurafySpacing.space3),
-                Text(
-                  label,
-                  style: typography.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: textColor,
-                    letterSpacing: -0.1,
-                  ),
-                ),
-              ],
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          icon,
+          const SizedBox(width: QurafySpacing.space3),
+          Text(
+            label,
+            style: typography.body.copyWith(
+              fontWeight: FontWeight.w600,
+              color: textColor,
+              letterSpacing: -0.1,
             ),
+          ),
+        ],
+      ),
     );
   }
 }

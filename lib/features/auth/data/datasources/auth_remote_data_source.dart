@@ -29,18 +29,22 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       data: {'idToken': idToken},
     );
 
-    final rawData = response.data;
-    if (rawData is Map<String, dynamic>) {
-      final token = AuthTokenModel.fromJson(rawData);
+    final raw = response.data;
+    if (raw is Map<String, dynamic>) {
+      final payload = (raw['data'] is Map<String, dynamic>)
+          ? raw['data'] as Map<String, dynamic>
+          : raw;
+
+      final token = AuthTokenModel.fromJson(payload);
       final user = UserModel.fromJson(
-        rawData['user'] as Map<String, dynamic>? ?? {},
+        payload['user'] as Map<String, dynamic>? ?? {},
       );
 
       return (token: token, user: user);
     }
 
     throw const ServerException(
-      message: 'Invalid authentication response structure.',
+      message: 'Format data autentikasi tidak valid.',
     );
   }
 
@@ -51,13 +55,17 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       data: {'refreshToken': refreshToken},
     );
 
-    final rawData = response.data;
-    if (rawData is Map<String, dynamic>) {
-      return AuthTokenModel.fromJson(rawData);
+    final raw = response.data;
+    if (raw is Map<String, dynamic>) {
+      final payload = (raw['data'] is Map<String, dynamic>)
+          ? raw['data'] as Map<String, dynamic>
+          : raw;
+
+      return AuthTokenModel.fromJson(payload);
     }
 
     throw const ServerException(
-      message: 'Failed to refresh authentication token.',
+      message: 'Gagal memperbarui token autentikasi.',
     );
   }
 

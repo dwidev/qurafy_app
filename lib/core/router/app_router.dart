@@ -30,10 +30,15 @@ class AppRouter {
         path: readerPath,
         builder: (context, state) {
           final surahName = state.uri.queryParameters['surah'] ?? 'Al-Baqarah';
+          final chapter =
+              int.tryParse(state.uri.queryParameters['chapter'] ?? '2') ?? 2;
           final mode = state.uri.queryParameters['mode'] ?? 'surah';
+          final scheduleId = state.uri.queryParameters['scheduleId'];
           final isFocus = state.uri.queryParameters['focus'] == 'true';
           return ReaderPage(
             surahName: surahName,
+            chapterNumber: chapter,
+            scheduleId: scheduleId,
             isKhatamMode: mode == 'khatam',
             initialFocusMode: isFocus,
           );
