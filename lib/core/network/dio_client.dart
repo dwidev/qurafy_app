@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
 import '../constants/api_endpoints.dart';
+import '../monitoring/alice_service.dart';
 import '../storage/secure_storage_service.dart';
 import 'auth_interceptor.dart';
 import 'error_interceptor.dart';
@@ -10,8 +11,9 @@ import 'error_interceptor.dart';
 class DioClient {
   final Dio _dio;
   final SecureStorageService _storageService;
+  final AliceService _aliceService;
 
-  DioClient(this._dio, this._storageService) {
+  DioClient(this._dio, this._storageService, this._aliceService) {
     _dio.options = BaseOptions(
       baseUrl: ApiEndpoints.baseUrl,
       connectTimeout: const Duration(seconds: 15),
@@ -24,6 +26,11 @@ class DioClient {
       AuthInterceptor(_storageService, _dio),
       ErrorInterceptor(),
     ]);
+
+    final aliceInterceptor = _aliceService.dioInterceptor;
+    if (aliceInterceptor != null) {
+      _dio.interceptors.add(aliceInterceptor);
+    }
   }
 
   Dio get dio => _dio;

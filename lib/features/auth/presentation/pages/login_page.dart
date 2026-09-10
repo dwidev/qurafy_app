@@ -180,13 +180,8 @@ class _LoginPageViewState extends State<_LoginPageView> {
                             onPressed: isLoading
                                 ? null
                                 : () {
-                                    // TODO: Hubungkan dengan Firebase Auth Google provider
-                                    // Trigger auth event
                                     context.read<AuthBloc>().add(
-                                      const AuthGoogleSignInRequested(
-                                        idToken:
-                                            'mock_firebase_id_token_for_dev',
-                                      ),
+                                      const AuthGoogleSignInRequested(),
                                     );
                                   },
                           ),

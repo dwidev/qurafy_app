@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/usecases/check_auth_status_use_case.dart';
 import '../../domain/usecases/get_current_user_use_case.dart';
@@ -33,27 +34,23 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthLoading());
     final isAuthResult = await _checkAuthStatus(const NoParams());
 
-    await isAuthResult.fold(
-      (failure) async => emit(const Unauthenticated()),
-      (isAuth) async {
-        if (!isAuth) {
-          emit(const Unauthenticated());
-          return;
-        }
+    await isAuthResult.fold((failure) async => emit(const Unauthenticated()), (
+      isAuth,
+    ) async {
+      if (!isAuth) {
+        emit(const Unauthenticated());
+        return;
+      }
 
-        final userResult = await _getCurrentUser(const NoParams());
-        userResult.fold(
-          (failure) => emit(const Unauthenticated()),
-          (user) {
-            if (user != null) {
-              emit(Authenticated(user: user));
-            } else {
-              emit(const Unauthenticated());
-            }
-          },
-        );
-      },
-    );
+      final userResult = await _getCurrentUser(const NoParams());
+      userResult.fold((failure) => emit(const Unauthenticated()), (user) {
+        if (user != null) {
+          emit(Authenticated(user: user));
+        } else {
+          emit(const Unauthenticated());
+        }
+      });
+    });
   }
 
   Future<void> _onAuthGoogleSignInRequested(
@@ -61,9 +58,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(const AuthLoading());
-    final result = await _signInWithGoogle(event.idToken);
+    final result = await _signInWithGoogle(const NoParams());
     result.fold(
-      (failure) => emit(AuthFailureState(message: failure.message, code: failure.code)),
+      (failure) =>
+          emit(AuthFailureState(message: failure.message, code: failure.code)),
       (user) => emit(Authenticated(user: user)),
     );
   }

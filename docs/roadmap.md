@@ -1,6 +1,6 @@
 # Qurafy — Clean Architecture & BLoC Implementation Roadmap
 
-Roadmap implementasi modular bertahap (Clean Architecture + BLoC + Injectable DI + Multi-Environment + API Integration + Native Flavors) mengacu pada `docs/api-contract.md`, `docs/prd-mvp.md`, `docs/flutter-tech-stack.md`, dan `docs/design-system.md`.
+Roadmap implementasi modular bertahap (Clean Architecture + BLoC + Injectable DI + Multi-Environment + BaseUseCase Error Handling + Firebase Auth + Crashlytics & Alice Monitoring + API Integration + Native Flavors) mengacu pada `docs/api-contract.md`, `docs/prd-mvp.md`, `docs/flutter-tech-stack.md`, dan `docs/design-system.md`.
 
 ---
 
@@ -9,9 +9,15 @@ Roadmap implementasi modular bertahap (Clean Architecture + BLoC + Injectable DI
 ```
 Phase 0: Setup & Dependencies (BLoC, Injectable, Dio, Fpdart) [COMPLETED]
    │
-Phase 1: Core Foundation & Multi-Env (Network, Error, Storage, DI Injectable, Base UseCase) [COMPLETED]
+Phase 1: Core Foundation & Multi-Env (Network, Error, Storage, DI, Base UseCase) [COMPLETED]
    │
-Phase 2: Auth Feature (Google Sign-In, Token Lifecycle, Auth Guard) [COMPLETED]
+Phase 1.1: Centralized BaseUseCase Error Handling (`processCall` Template Pattern) [COMPLETED]
+   │
+Phase 1.2: Crashlytics & Alice HTTP Inspector Monitoring [COMPLETED]
+   │
+Phase 2: Auth Feature — API Contract & BLoC Skeleton [COMPLETED]
+   │
+Phase 2.1: Firebase SDK & Native Google Sign-In Integration [COMPLETED]
    │
 Phase 3: Quran Content Feature (Surah, Juz, Verses Proxy)
    │
@@ -21,7 +27,7 @@ Phase 5: User Settings Feature (Theme, Font, Reader Mode)
    │
 Phase 6: Code Generation, Testing & Quality Assurance
    │
-Phase 7: Native Platform Flavors Setup (Android & iOS UAT / PROD)
+Phase 7: Native Platform Flavors Setup (Android & iOS UAT / PROD + Firebase per Flavor)
 ```
 
 ---
@@ -39,35 +45,39 @@ Membangun infrastruktur bersama di `lib/core/`:
 - [x] **Error Handling:** `core/error/failures.dart` dan `core/error/exceptions.dart`.
 - [x] **Base UseCase:** `core/usecase/usecase.dart` (`abstract class UseCase<T, Params>`).
 - [x] **Secure Storage:** `core/storage/secure_storage_service.dart` (Token storage).
-- [x] **Network Client:**
-  - `core/network/dio_client.dart`
-  - `core/network/auth_interceptor.dart` (Client Auth Headers + Bearer Token injection + Auto-Refresh logic).
-  - `core/network/error_interceptor.dart` (Mapping HTTP status ke `ServerException`).
-- [x] **Dependency Injection (Injectable):**
-  - `core/di/register_module.dart` (Module provider untuk Dio, Storage, SharedPreferences).
-  - `core/di/injection.dart` (`@InjectableInit`).
-  - Generate `injection.config.dart` via `build_runner`.
-- [x] **Bootstrap:** Inisialisasi async di `lib/main.dart`.
+- [x] **Network Client:** `core/network/dio_client.dart` + interceptors.
+- [x] **Dependency Injection (Injectable):** `core/di/register_module.dart`, `core/di/injection.dart`.
+- [x] **Bootstrap:** Inisialisasi async di `lib/main.dart` dengan Firebase initialization.
 
-### Phase 2: Authentication Feature (`/api/v1/auth`) [COMPLETED]
-- **Domain Layer (`features/auth/domain/`):**
-  - [x] Entity: `User`, `AuthToken`
-  - [x] Repository Contract: `AuthRepository`
-  - [x] UseCases: `SignInWithGoogleUseCase`, `LogoutUseCase`, `GetCurrentUserUseCase`, `CheckAuthStatusUseCase`
-- **Data Layer (`features/auth/data/`):**
-  - [x] Models: `UserModel`, `AuthTokenModel`.
-  - [x] DataSources: `AuthRemoteDataSource` & `AuthLocalDataSource`.
-  - [x] Repository Impl: `AuthRepositoryImpl`.
-- **Presentation Layer (`features/auth/presentation/`):**
-  - [x] BLoC: `AuthBloc` (`AuthEvent`, `AuthState`).
-  - [x] Screen: `LoginPage` terintegrasi dengan `AuthBloc`.
-  - [x] Route: `/login` terdaftar di `core/router/app_router.dart`.
+### Phase 1.1: Centralized BaseUseCase Error Handling (`processCall`) [COMPLETED]
+- [x] `lib/core/usecase/usecase.dart`: Template method `call(Params params)` mengeksekusi `processCall(params)` di dalam blok `try ... catch` dengan global exception mapping.
+- [x] `AuthRepository` & `AuthRepositoryImpl`: Return tipe murni `Future<T>` tanpa boilerplate `Either` manual.
+- [x] Auth UseCases: Meng-override `@protected Future<T> processCall(Params params)`.
+
+### Phase 1.2: Crashlytics & Alice HTTP Inspector Monitoring [COMPLETED]
+- [x] Pasang `firebase_crashlytics` dan `flutter_alice`.
+- [x] `lib/main.dart`: Pasang listener fatal error `FlutterError.onError` dan `PlatformDispatcher.instance.onError`.
+- [x] `lib/core/usecase/usecase.dart`: Catat non-fatal error ke Firebase Crashlytics secara terpusat.
+- [x] `lib/core/monitoring/alice_service.dart`: Inisialisasi kondisional Alice khusus UAT & Dev (`!isProd`).
+- [x] `lib/core/network/dio_client.dart`: Attach Alice Dio Interceptor.
+- [x] `lib/core/router/app_router.dart`: Pasang Alice `navigatorKey` ke `GoRouter`.
+
+### Phase 2: Authentication Feature — Contract & BLoC [COMPLETED]
+- [x] Entity: `User`, `AuthToken`
+- [x] Models: `UserModel`, `AuthTokenModel`
+- [x] Remote & Local DataSources
+- [x] `AuthBloc` & `LoginPage`
+
+### Phase 2.1: Firebase SDK & Native Google Sign-In Integration [COMPLETED]
+- [x] `firebase_core`, `firebase_auth`, `google_sign_in` terpasang.
+- [x] `FirebaseAuthRemoteDataSource` implementasi perolehan `idToken`.
+- [x] Integrasi transparan di `AuthRepositoryImpl.signInWithGoogle()`.
 
 ### Phase 3: Quran Content Feature (`/api/v1/quran`)
 - **Domain Layer (`features/quran/domain/`):**
   - Entities: `Surah`, `Verse`, `Juz`, `ReadingPosition`
-  - Repository Contract: `QuranRepository`
-  - UseCases: `GetSurahsUseCase`, `GetChapterVersesUseCase`, `GetJuzVersesUseCase`, `GetScheduleVersesUseCase`
+  - Repository Contract: `QuranRepository` (Return `Future<T>`)
+  - UseCases: `GetSurahsUseCase`, `GetChapterVersesUseCase`, `GetJuzVersesUseCase`, `GetScheduleVersesUseCase` (Override `processCall`)
 - **Data Layer (`features/quran/data/`):**
   - Models: `SurahModel`, `VerseModel`, `JuzModel`.
   - DataSources: `QuranRemoteDataSource` (@lazySingleton).
@@ -80,14 +90,14 @@ Membangun infrastruktur bersama di `lib/core/`:
 ### Phase 4: Khatam Plan Tracker Feature (`/api/v1/tracker/khatam`)
 - **Domain Layer (`features/khatam/domain/`):**
   - Entities: `KhatamPlan`, `KhatamSchedule`, `KhatamOverview`, `ReadingPosition`
-  - Repository Contract: `KhatamRepository`
+  - Repository Contract: `KhatamRepository` (Return `Future<T>`)
   - UseCases:
-    - `GetActiveKhatamPlanUseCase` (@injectable)
-    - `GetTodayScheduleUseCase` (@injectable)
-    - `CreateKhatamPlanUseCase` (@injectable)
-    - `CompleteTodayScheduleUseCase` (@injectable)
-    - `RegeneratePlanUseCase` (@injectable)
-    - `CancelPlanUseCase` (@injectable)
+    - `GetActiveKhatamPlanUseCase`
+    - `GetTodayScheduleUseCase`
+    - `CreateKhatamPlanUseCase`
+    - `CompleteTodayScheduleUseCase`
+    - `RegeneratePlanUseCase`
+    - `CancelPlanUseCase`
 - **Data Layer (`features/khatam/data/`):**
   - Models: `KhatamPlanModel`, `KhatamScheduleModel`, `KhatamOverviewModel`, `ReadingPositionModel`.
   - DataSources: `KhatamRemoteDataSource` (@lazySingleton).
@@ -104,11 +114,11 @@ Membangun infrastruktur bersama di `lib/core/`:
 - **Domain Layer (`features/settings/domain/`):**
   - Entity: `UserSettings`
   - Repository Contract: `SettingsRepository`
-  - UseCases: `GetSettingsUseCase` (@injectable), `UpdateSettingsUseCase` (@injectable)
+  - UseCases: `GetSettingsUseCase`, `UpdateSettingsUseCase`
 - **Data Layer (`features/settings/data/`):**
   - Models: `UserSettingsModel`.
-  - DataSources: `SettingsRemoteDataSource` (@lazySingleton) + `SettingsLocalDataSource` (@lazySingleton).
-  - Repository Impl: `SettingsRepositoryImpl` (@LazySingleton(as: SettingsRepository)).
+  - DataSources: `SettingsRemoteDataSource` + `SettingsLocalDataSource`.
+  - Repository Impl: `SettingsRepositoryImpl`.
 - **Presentation Layer (`features/settings/presentation/`):**
   - BLoC: `SettingsBloc` (@injectable).
   - Screen: `settings_page.dart` (Route: `/settings`).
@@ -123,13 +133,15 @@ Membangun infrastruktur bersama di `lib/core/`:
 ### Phase 7: Native Platform Flavors Setup (Android & iOS)
 - [ ] Android Flavors: `uat` dan `prod` di `android/app/build.gradle`.
 - [ ] iOS Schemes & Build Configurations: `Debug-uat`, `Release-uat`, `Debug-prod`, `Release-prod`.
-- [ ] Pemisahan `google-services.json` dan `GoogleService-Info.plist` per environment.
+- [ ] Pemisahan `google-services.json` dan `GoogleService-Info.plist` per environment flavor.
 
 ---
 
 ## 3. Checklist Aturan & Batasan Arsitektur
+- [x] Crashlytics fatal/non-fatal error capture & Alice HTTP Inspector (UAT/Dev only).
+- [x] Centralized error handling via `BaseUseCase.processCall()`.
 - [x] Multi-environment configuration (UAT & PROD).
-- [x] Domain layer murni Dart (tanpa import Flutter, Dio, atau HTTP).
+- [x] Domain layer murni Dart (tanpa import Flutter, Dio, atau Firebase SDK).
 - [x] 1 Screen = 1 File di bawah `features/<feature>/presentation/pages/`.
 - [x] Semua Screen terdaftar di `core/router/app_router.dart` menggunakan `go_router`.
 - [x] State management konsisten menggunakan `BLoC` (Event -> State).

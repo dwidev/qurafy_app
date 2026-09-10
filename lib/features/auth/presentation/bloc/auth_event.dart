@@ -12,12 +12,7 @@ class AuthCheckRequested extends AuthEvent {
 }
 
 class AuthGoogleSignInRequested extends AuthEvent {
-  final String idToken;
-
-  const AuthGoogleSignInRequested({required this.idToken});
-
-  @override
-  List<Object?> get props => [idToken];
+  const AuthGoogleSignInRequested();
 }
 
 class AuthLogoutRequested extends AuthEvent {

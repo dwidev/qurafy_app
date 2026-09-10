@@ -1,18 +1,16 @@
-import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../../../core/error/failures.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../repositories/auth_repository.dart';
 
 @injectable
-class LogoutUseCase implements UseCase<void, NoParams> {
+class LogoutUseCase extends UseCase<void, NoParams> {
   final AuthRepository _repository;
 
   const LogoutUseCase(this._repository);
 
   @override
-  Future<Either<Failure, void>> call(NoParams params) {
+  Future<void> processCall(NoParams params) {
     return _repository.logout();
   }
 }
