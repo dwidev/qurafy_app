@@ -1,4 +1,4 @@
-package com.example.qurafy_app
+package id.qurafy.app
 
 import io.flutter.embedding.android.FlutterActivity
 

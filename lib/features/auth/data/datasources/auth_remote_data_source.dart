@@ -30,13 +30,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     );
 
     final rawData = response.data;
-    if (rawData is Map<String, dynamic> &&
-        rawData['data'] is Map<String, dynamic>) {
-      final payload = rawData['data'] as Map<String, dynamic>;
-      final token = AuthTokenModel.fromJson(payload);
+    if (rawData is Map<String, dynamic>) {
+      final token = AuthTokenModel.fromJson(rawData);
       final user = UserModel.fromJson(
-        payload['user'] as Map<String, dynamic>? ?? {},
+        rawData['user'] as Map<String, dynamic>? ?? {},
       );
+
       return (token: token, user: user);
     }
 
@@ -53,9 +52,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     );
 
     final rawData = response.data;
-    if (rawData is Map<String, dynamic> &&
-        rawData['data'] is Map<String, dynamic>) {
-      return AuthTokenModel.fromJson(rawData['data'] as Map<String, dynamic>);
+    if (rawData is Map<String, dynamic>) {
+      return AuthTokenModel.fromJson(rawData);
     }
 
     throw const ServerException(

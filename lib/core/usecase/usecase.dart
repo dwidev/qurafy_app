@@ -12,27 +12,13 @@ abstract class UseCase<T, Params> {
   const UseCase();
 
   Future<Either<Failure, T>> call(Params params) async {
-    final stopwatch = Stopwatch()..start();
     final useCaseName = runtimeType.toString();
 
     try {
       final result = await processCall(params);
-      stopwatch.stop();
-      _logToAlice(
-        useCaseName: useCaseName,
-        params: params,
-        result: result,
-        durationMs: stopwatch.elapsedMilliseconds,
-      );
       return Right(result);
     } on ServerException catch (e, stack) {
-      stopwatch.stop();
-      _logToAlice(
-        useCaseName: useCaseName,
-        params: params,
-        error: e,
-        durationMs: stopwatch.elapsedMilliseconds,
-      );
+      _logErrorToAlice(e, stack, '$useCaseName: ${e.message}');
       _recordNonFatalError(e, stack);
       return Left(
         ServerFailure(
@@ -42,61 +28,29 @@ abstract class UseCase<T, Params> {
         ),
       );
     } on UnauthorizedException catch (e, stack) {
-      stopwatch.stop();
-      _logToAlice(
-        useCaseName: useCaseName,
-        params: params,
-        error: e,
-        durationMs: stopwatch.elapsedMilliseconds,
-      );
+      _logErrorToAlice(e, stack, '$useCaseName: ${e.message}');
       _recordNonFatalError(e, stack);
       return Left(UnauthorizedFailure(message: e.message, code: e.code));
-    } on NetworkException catch (e) {
-      stopwatch.stop();
-      _logToAlice(
-        useCaseName: useCaseName,
-        params: params,
-        error: e,
-        durationMs: stopwatch.elapsedMilliseconds,
-      );
+    } on NetworkException catch (e, stack) {
+      _logErrorToAlice(e, stack, '$useCaseName: ${e.message}');
       return Left(NetworkFailure(message: e.message));
     } on CacheException catch (e, stack) {
-      stopwatch.stop();
-      _logToAlice(
-        useCaseName: useCaseName,
-        params: params,
-        error: e,
-        durationMs: stopwatch.elapsedMilliseconds,
-      );
+      _logErrorToAlice(e, stack, '$useCaseName: ${e.message}');
       _recordNonFatalError(e, stack);
       return Left(CacheFailure(message: e.message));
     } catch (e, stack) {
-      stopwatch.stop();
-      _logToAlice(
-        useCaseName: useCaseName,
-        params: params,
-        error: e,
-        durationMs: stopwatch.elapsedMilliseconds,
-      );
+      _logErrorToAlice(e, stack, '$useCaseName: $e');
       _recordNonFatalError(e, stack);
       return Left(ServerFailure(message: 'Unexpected error: $e'));
     }
   }
 
-  void _logToAlice({
-    required String useCaseName,
-    required Params params,
-    dynamic result,
-    dynamic error,
-    required int durationMs,
-  }) {
+  void _logErrorToAlice(Object error, StackTrace stackTrace, String reason) {
     if (getIt.isRegistered<AliceService>()) {
-      getIt<AliceService>().logUseCase(
-        useCaseName: useCaseName,
-        params: params,
-        result: result,
-        error: error,
-        durationMs: durationMs,
+      getIt<AliceService>().addLog(
+        exception: error,
+        stackTrace: stackTrace,
+        reason: reason,
       );
     }
   }

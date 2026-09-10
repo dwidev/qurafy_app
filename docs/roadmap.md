@@ -27,7 +27,7 @@ Phase 5: User Settings Feature (Theme, Font, Reader Mode)
    │
 Phase 6: Code Generation, Testing & Quality Assurance
    │
-Phase 7: Native Platform Flavors Setup (Android & iOS UAT / PROD + Firebase per Flavor)
+Phase 7: Native Platform Flavors Setup (Android & iOS UAT / PROD + Firebase per Flavor) [COMPLETED]
 ```
 
 ---
@@ -130,14 +130,22 @@ Membangun infrastruktur bersama di `lib/core/`:
 - [ ] Repository implementation unit tests dengan `mocktail`.
 - [ ] Lint & Format check: `dart format .` & `flutter analyze`.
 
-### Phase 7: Native Platform Flavors Setup (Android & iOS)
-- [ ] Android Flavors: `uat` dan `prod` di `android/app/build.gradle`.
-- [ ] iOS Schemes & Build Configurations: `Debug-uat`, `Release-uat`, `Debug-prod`, `Release-prod`.
-- [ ] Pemisahan `google-services.json` dan `GoogleService-Info.plist` per environment flavor.
+### Phase 7: Native Platform Flavors Setup (Android & iOS) [COMPLETED]
+- [x] **Android Flavors Structure**:
+  - `android/app/src/uat/`: `res/values/strings.xml` (app_name: `Qurafy UAT`), `google-services.json` target.
+  - `android/app/src/prod/`: `res/values/strings.xml` (app_name: `Qurafy`), `google-services.json` target.
+- [x] **iOS Flavors Structure**:
+  - `ios/Flutter/Debug-uat.xcconfig`, `Release-uat.xcconfig`, `Profile-uat.xcconfig`.
+  - `ios/Flutter/Debug-prod.xcconfig`, `Release-prod.xcconfig`, `Profile-prod.xcconfig`.
+  - `ios/Firebase/uat/`: Target `GoogleService-Info.plist` (UAT).
+  - `ios/Firebase/prod/`: Target `GoogleService-Info.plist` (PROD).
+  - `ios/copy_firebase_config.sh`: Build phase copy script.
+  - `ios/Runner/Info.plist`: `CFBundleDisplayName` membaca `$(APP_DISPLAY_NAME)`.
 
 ---
 
 ## 3. Checklist Aturan & Batasan Arsitektur
+- [x] Native flavors folder & config setup (Android & iOS).
 - [x] Crashlytics fatal/non-fatal error capture & Alice HTTP Inspector (UAT/Dev only).
 - [x] Centralized error handling via `BaseUseCase.processCall()`.
 - [x] Multi-environment configuration (UAT & PROD).

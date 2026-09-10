@@ -22,15 +22,14 @@ class DioClient {
       responseType: ResponseType.json,
     );
 
+    // 1. Tambahkan Alice Interceptor (paling awal agar mencatat semua request/response)
+    _aliceService.addInterceptor(dio: _dio);
+
+    // 2. Tambahkan Interceptor Auth & Error handling
     _dio.interceptors.addAll([
       AuthInterceptor(_storageService, _dio),
       ErrorInterceptor(),
     ]);
-
-    final aliceInterceptor = _aliceService.dioInterceptor;
-    if (aliceInterceptor != null) {
-      _dio.interceptors.add(aliceInterceptor);
-    }
   }
 
   Dio get dio => _dio;

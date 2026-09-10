@@ -2,36 +2,27 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/constants/app_env.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/monitoring/alice_service.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/quran_marquee.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<AuthBloc>()..add(const AuthCheckRequested()),
-      child: const _LoginPageView(),
-    );
-  }
+  State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageView extends StatefulWidget {
-  const _LoginPageView();
-
-  @override
-  State<_LoginPageView> createState() => _LoginPageViewState();
-}
-
-class _LoginPageViewState extends State<_LoginPageView> {
+class _LoginPageState extends State<LoginPage> {
   late TapGestureRecognizer _tosRecognizer;
   late TapGestureRecognizer _privacyRecognizer;
 
@@ -130,6 +121,30 @@ class _LoginPageViewState extends State<_LoginPageView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Top Bar with Alice Debug Inspector Button (UAT/Dev Only)
+                    if (!AppEnv.isProd)
+                      Align(
+                        alignment: Alignment.topRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 8.0),
+                          child: IconButton(
+                            icon: Icon(
+                              LucideIcons.bug,
+                              color: colors.muted,
+                              size: 20,
+                            ),
+                            tooltip: 'Alice HTTP Inspector',
+                            onPressed: () {
+                              if (getIt.isRegistered<AliceService>()) {
+                                getIt<AliceService>().showInspector();
+                              }
+                            },
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 16),
+
                     const Spacer(flex: 2),
                     Center(
                       child: Stack(

@@ -23,5 +23,6 @@ abstract class RegisterModule {
   FirebaseAuth get firebaseAuth => FirebaseAuth.instance;
 
   @lazySingleton
-  GoogleSignIn get googleSignIn => GoogleSignIn(scopes: ['email', 'profile']);
+  GoogleSignIn get googleSignIn =>
+      GoogleSignIn(scopes: const ['email', 'profile']);
 }

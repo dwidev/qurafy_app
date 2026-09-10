@@ -1,74 +1,81 @@
+import 'package:alice/alice.dart';
+import 'package:alice/model/alice_configuration.dart';
+import 'package:alice_dio/alice_dio_adapter.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_alice/alice.dart';
-import 'package:flutter_alice/model/alice_http_call.dart';
-import 'package:flutter_alice/model/alice_http_error.dart';
-import 'package:flutter_alice/model/alice_http_request.dart';
-import 'package:flutter_alice/model/alice_http_response.dart';
 import 'package:injectable/injectable.dart';
 
-import '../constants/api_endpoints.dart';
+import '../constants/app_env.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+class _MyAlice {
+  _MyAlice._();
+  static final _MyAlice instance = _MyAlice._();
+
+  Alice? alice;
+  AliceDioAdapter? dioAdapter;
+  bool _initialized = false;
+
+  void init() {
+    if (_initialized) return;
+    _initialized = true;
+
+    if (!AppEnv.isProd) {
+      dioAdapter = AliceDioAdapter();
+      alice = Alice(
+        configuration: AliceConfiguration(
+          navigatorKey: navigatorKey,
+          showNotification: true,
+          showInspectorOnShake: true,
+          notificationIcon: '@mipmap/ic_launcher',
+          showShareButton: true,
+        ),
+      );
+      alice!.addAdapter(dioAdapter!);
+    } else {
+      alice = null;
+      dioAdapter = null;
+    }
+  }
+}
 
 @lazySingleton
 class AliceService {
-  final Alice? _alice;
-  static final GlobalKey<NavigatorState> defaultNavigatorKey =
-      GlobalKey<NavigatorState>();
-  static int _callIdCounter = 10000;
+  AliceService() {
+    _MyAlice.instance.init();
+  }
 
-  AliceService()
-    : _alice = (ApiEndpoints.environment != AppEnvironment.prod)
-          ? Alice(
-              showNotification: true,
-              showInspectorOnShake: true,
-              darkTheme: true,
-            )
-          : null;
+  bool get isEnabled => !AppEnv.isProd;
 
-  GlobalKey<NavigatorState> get navigatorKey =>
-      _alice?.getNavigatorKey() ?? defaultNavigatorKey;
+  Alice? get alice => _MyAlice.instance.alice;
 
-  Interceptor? get dioInterceptor => _alice?.getDioInterceptor();
+  GlobalKey<NavigatorState> get rootNavigatorKey => navigatorKey;
 
-  bool get isEnabled => _alice != null;
+  /// Memasang interceptor ke instance Dio
+  void addInterceptor({required Dio dio}) {
+    if (isEnabled && _MyAlice.instance.dioAdapter != null) {
+      dio.interceptors.add(_MyAlice.instance.dioAdapter!);
+    }
+  }
 
-  void logUseCase({
-    required String useCaseName,
-    required dynamic params,
-    dynamic result,
-    dynamic error,
-    int? durationMs,
+  /// Membuka halaman inspector secara manual via kode
+  void showInspector() {
+    if (isEnabled && alice != null) {
+      alice!.showInspector();
+    }
+  }
+
+  /// Menambahkan log non-HTTP ke Alice
+  void addLog({
+    required Object exception,
+    required StackTrace? stackTrace,
+    required String reason,
   }) {
-    if (_alice == null) return;
-
-    try {
-      final call = AliceHttpCall(++_callIdCounter);
-      call.client = "UseCase";
-      call.method = "USECASE";
-      call.server = "domain.usecase";
-      call.endpoint = "/$useCaseName";
-      call.uri = "usecase://$useCaseName";
-      call.duration = durationMs ?? 0;
-      call.loading = false;
-
-      call.request = AliceHttpRequest()
-        ..headers = {'Type': 'Domain UseCase'}
-        ..body = params?.toString() ?? 'NoParams';
-
-      if (error != null) {
-        call.response = AliceHttpResponse()
-          ..status = 500
-          ..body = error.toString();
-        call.error = AliceHttpError()..error = error;
-      } else {
-        call.response = AliceHttpResponse()
-          ..status = 200
-          ..body = result?.toString() ?? 'Success';
-      }
-
-      _alice.addHttpCall(call);
-    } catch (_) {
-      // Best effort logging
+    if (isEnabled && alice != null && exception is! DioException) {
+      alice!.addLog(
+        AliceLog(message: reason, error: exception, stackTrace: stackTrace),
+      );
     }
   }
 }

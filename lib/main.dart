@@ -3,13 +3,21 @@ import 'dart:ui';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/services/notification_permission_service.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // 1. Request runtime notification permission (Android 13+ & iOS) agar notifikasi Alice diizinkan OS
+  await NotificationPermissionService.requestNotificationPermission();
+
+  // 2. Initialize Firebase & Crashlytics
   try {
     await Firebase.initializeApp();
     FlutterError.onError = (errorDetails) {
@@ -23,7 +31,9 @@ Future<void> main() async {
     // Ignored in dev environments without native google-services configuration
   }
 
+  // 3. Configure Dependencies (GetIt / Injectable)
   await configureDependencies();
+
   runApp(const MyApp());
 }
 
@@ -32,12 +42,15 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Qurafy',
-      theme: QurafyTheme.light,
-      darkTheme: QurafyTheme.dark,
-      themeMode: ThemeMode.system,
-      routerConfig: AppRouter.router,
+    return BlocProvider(
+      create: (_) => getIt<AuthBloc>()..add(const AuthCheckRequested()),
+      child: MaterialApp.router(
+        title: 'Qurafy',
+        theme: QurafyTheme.light,
+        darkTheme: QurafyTheme.dark,
+        themeMode: ThemeMode.system,
+        routerConfig: AppRouter.router,
+      ),
     );
   }
 }

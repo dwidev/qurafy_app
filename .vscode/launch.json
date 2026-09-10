@@ -1,25 +1,51 @@
 {
-  // Use IntelliSense to learn about possible attributes.
-  // Hover to view descriptions of existing attributes.
-  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "qurafy_app",
-      "request": "launch",
-      "type": "dart"
-    },
-    {
-      "name": "qurafy_app (profile mode)",
+      "name": "Qurafy (UAT)",
       "request": "launch",
       "type": "dart",
-      "flutterMode": "profile"
+      "program": "lib/main.dart",
+      "args": [
+        "--flavor",
+        "uat",
+        "--dart-define-from-file=.env.uat"
+      ]
     },
     {
-      "name": "qurafy_app (release mode)",
+      "name": "Qurafy (PROD)",
       "request": "launch",
       "type": "dart",
-      "flutterMode": "release"
+      "program": "lib/main.dart",
+      "args": [
+        "--flavor",
+        "prod",
+        "--dart-define-from-file=.env.prod"
+      ]
+    },
+    {
+      "name": "Qurafy UAT (Profile)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "profile",
+      "program": "lib/main.dart",
+      "args": [
+        "--flavor",
+        "uat",
+        "--dart-define-from-file=.env.uat"
+      ]
+    },
+    {
+      "name": "Qurafy PROD (Release)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "release",
+      "program": "lib/main.dart",
+      "args": [
+        "--flavor",
+        "prod",
+        "--dart-define-from-file=.env.prod"
+      ]
     }
   ]
 }

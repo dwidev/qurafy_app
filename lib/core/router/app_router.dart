@@ -8,7 +8,6 @@ import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/read/presentation/pages/reader_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
-import '../di/injection.dart';
 import '../monitoring/alice_service.dart';
 
 class AppRouter {
@@ -23,9 +22,7 @@ class AppRouter {
   static const String physicalTimerPath = '/read/physical-timer';
 
   static final GoRouter router = GoRouter(
-    navigatorKey: getIt.isRegistered<AliceService>()
-        ? getIt<AliceService>().navigatorKey
-        : AliceService.defaultNavigatorKey,
+    navigatorKey: navigatorKey,
     initialLocation: loginPath,
     routes: [
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),

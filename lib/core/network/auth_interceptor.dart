@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../constants/api_endpoints.dart';
+import '../constants/app_env.dart';
 import '../storage/secure_storage_service.dart';
 
 class AuthInterceptor extends QueuedInterceptor {
@@ -19,16 +20,10 @@ class AuthInterceptor extends QueuedInterceptor {
     options.headers['Content-Type'] = 'application/json';
     options.headers['Accept'] = 'application/json';
 
-    // Global client security header per api-contract §0
-    const appKey = String.fromEnvironment(
-      'APP_KEY',
-      defaultValue: 'qurafy_client_dev',
+    // Compile-time client authentication header per api-contract §0
+    final basicAuth = base64Encode(
+      utf8.encode('${AppEnv.appKey}:${AppEnv.appSecret}'),
     );
-    const appSecret = String.fromEnvironment(
-      'APP_SECRET',
-      defaultValue: 'secret',
-    );
-    final basicAuth = base64Encode(utf8.encode('$appKey:$appSecret'));
     options.headers['X-Basic-Auth'] = 'Basic $basicAuth';
 
     // User bearer token injection
@@ -75,7 +70,6 @@ class AuthInterceptor extends QueuedInterceptor {
                 expiresIn: expiresIn,
               );
 
-              // Retry original request with new token
               final requestOptions = err.requestOptions;
               requestOptions.headers['Authorization'] =
                   'Bearer $newAccessToken';

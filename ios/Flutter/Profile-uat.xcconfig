@@ -1,0 +1,7 @@
+#include "Generated.xcconfig"
+#include "Release.xcconfig"
+
+FLUTTER_TARGET=lib/main.dart
+APP_DISPLAY_NAME=Qurafy UAT
+PRODUCT_BUNDLE_IDENTIFIER=uat.id.qurafy.app
+FLAVOR=uat

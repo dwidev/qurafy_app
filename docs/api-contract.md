@@ -40,17 +40,15 @@ Base URL (local dev): `http://localhost:8080` · Android Emulator: `http://10.0.
 
 ```json
 {
-  "data": {
-    "accessToken": "eyJhbGciOiJIUzI1NiIs...",
-    "refreshToken": "d7a8f9c0...",
-    "expiresIn": 900,
-    "user": {
-      "id": "a3b8c9d0-1234-5678-90ab-cdef12345678",
-      "firebaseUid": "firebase_uid_123",
-      "name": "Fahmi",
-      "email": "fahmi@example.com",
-      "image": "https://lh3.googleusercontent.com/..."
-    }
+  "accessToken": "eyJhbGciOiJIUzI1NiIs...",
+  "refreshToken": "d7a8f9c0...",
+  "expiresIn": 900,
+  "user": {
+    "id": "a3b8c9d0-1234-5678-90ab-cdef12345678",
+    "firebaseUid": "firebase_uid_123",
+    "name": "Fahmi",
+    "email": "fahmi@example.com",
+    "image": "https://lh3.googleusercontent.com/..."
   }
 }
 ```
@@ -71,11 +69,9 @@ Base URL (local dev): `http://localhost:8080` · Android Emulator: `http://10.0.
 
 ```json
 {
-  "data": {
-    "accessToken": "eyJhbGciOiJIUzI1NiIs...",
-    "refreshToken": "e8b9f0a1...",
-    "expiresIn": 900
-  }
+  "accessToken": "eyJhbGciOiJIUzI1NiIs...",
+  "refreshToken": "e8b9f0a1...",
+  "expiresIn": 900
 }
 ```
 
