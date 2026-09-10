@@ -11,7 +11,7 @@ Phase 0: Setup & Dependencies (BLoC, Injectable, Dio, Fpdart) [COMPLETED]
    │
 Phase 1: Core Foundation & Multi-Env (Network, Error, Storage, DI Injectable, Base UseCase) [COMPLETED]
    │
-Phase 2: Auth Feature (Google Sign-In, Token Lifecycle, Auth Guard)
+Phase 2: Auth Feature (Google Sign-In, Token Lifecycle, Auth Guard) [COMPLETED]
    │
 Phase 3: Quran Content Feature (Surah, Juz, Verses Proxy)
    │
@@ -49,19 +49,19 @@ Membangun infrastruktur bersama di `lib/core/`:
   - Generate `injection.config.dart` via `build_runner`.
 - [x] **Bootstrap:** Inisialisasi async di `lib/main.dart`.
 
-### Phase 2: Authentication Feature (`/api/v1/auth`)
+### Phase 2: Authentication Feature (`/api/v1/auth`) [COMPLETED]
 - **Domain Layer (`features/auth/domain/`):**
-  - Entity: `User`, `AuthToken`
-  - Repository Contract: `AuthRepository`
-  - UseCases: `GoogleSignInUseCase` (@injectable), `LogoutUseCase` (@injectable), `GetAuthStatusUseCase` (@injectable)
+  - [x] Entity: `User`, `AuthToken`
+  - [x] Repository Contract: `AuthRepository`
+  - [x] UseCases: `SignInWithGoogleUseCase`, `LogoutUseCase`, `GetCurrentUserUseCase`, `CheckAuthStatusUseCase`
 - **Data Layer (`features/auth/data/`):**
-  - Models: `UserModel`, `AuthTokenModel`.
-  - DataSources: `AuthRemoteDataSource` (@lazySingleton), `AuthLocalDataSource` (@lazySingleton).
-  - Repository Impl: `AuthRepositoryImpl` (@LazySingleton(as: AuthRepository)).
+  - [x] Models: `UserModel`, `AuthTokenModel`.
+  - [x] DataSources: `AuthRemoteDataSource` & `AuthLocalDataSource`.
+  - [x] Repository Impl: `AuthRepositoryImpl`.
 - **Presentation Layer (`features/auth/presentation/`):**
-  - BLoC: `AuthBloc` (@injectable).
-  - Screen: `features/auth/presentation/pages/login_page.dart`.
-  - Registered route: `/login` di `core/router/app_router.dart` dengan redirect guard.
+  - [x] BLoC: `AuthBloc` (`AuthEvent`, `AuthState`).
+  - [x] Screen: `LoginPage` terintegrasi dengan `AuthBloc`.
+  - [x] Route: `/login` terdaftar di `core/router/app_router.dart`.
 
 ### Phase 3: Quran Content Feature (`/api/v1/quran`)
 - **Domain Layer (`features/quran/domain/`):**
@@ -121,22 +121,9 @@ Membangun infrastruktur bersama di `lib/core/`:
 - [ ] Lint & Format check: `dart format .` & `flutter analyze`.
 
 ### Phase 7: Native Platform Flavors Setup (Android & iOS)
-Konfigurasi environment native tingkat OS untuk pemisahan environment UAT dan PROD:
-- **Android Flavors (`android/app/build.gradle`):**
-  - [ ] Tambahkan `flavorDimensions "default"` dan konfigurasi product flavors:
-    - `uat`: `applicationIdSuffix ".uat"`, `resValue "string", "app_name", "Qurafy UAT"`
-    - `prod`: `resValue "string", "app_name", "Qurafy"`
-  - [ ] Setup folder `android/app/src/uat/` dan `android/app/src/prod/` untuk asset/icon terpisah dan file `google-services.json`.
-- **iOS Schemes & Configurations (Xcode):**
-  - [ ] Konfigurasi Build Configurations: `Debug-uat`, `Release-uat`, `Debug-prod`, `Release-prod`.
-  - [ ] Konfigurasi Xcode Schemes: `uat` dan `prod`.
-  - [ ] Pemisahan Bundle Identifier: `com.qurafy.app.uat` (UAT) vs `com.qurafy.app` (PROD).
-  - [ ] Run Script Build Phase untuk copy file `GoogleService-Info.plist` sesuai `${CONFIGURATION}` aktif.
-- **Build & Run Script Reference:**
-  - `flutter run --flavor uat -t lib/main.dart --dart-define=ENV=uat`
-  - `flutter run --flavor prod -t lib/main.dart --dart-define=ENV=prod`
-  - `flutter build appbundle --flavor prod --dart-define=ENV=prod`
-  - `flutter build ipa --flavor prod --dart-define=ENV=prod`
+- [ ] Android Flavors: `uat` dan `prod` di `android/app/build.gradle`.
+- [ ] iOS Schemes & Build Configurations: `Debug-uat`, `Release-uat`, `Debug-prod`, `Release-prod`.
+- [ ] Pemisahan `google-services.json` dan `GoogleService-Info.plist` per environment.
 
 ---
 

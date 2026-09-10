@@ -1,21 +1,37 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/widgets/quran_marquee.dart';
-
-import 'package:qurafy_app/core/design_system/spacing.dart';
-
-import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
 
-class LoginPage extends StatefulWidget {
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/quran_marquee.dart';
+import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
+import '../bloc/auth_state.dart';
+
+class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => getIt<AuthBloc>()..add(const AuthCheckRequested()),
+      child: const _LoginPageView(),
+    );
+  }
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageView extends StatefulWidget {
+  const _LoginPageView();
+
+  @override
+  State<_LoginPageView> createState() => _LoginPageViewState();
+}
+
+class _LoginPageViewState extends State<_LoginPageView> {
   late TapGestureRecognizer _tosRecognizer;
   late TapGestureRecognizer _privacyRecognizer;
 
@@ -58,207 +74,202 @@ class _LoginPageState extends State<LoginPage> {
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: colors.paper,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Top gradient overlay (not full page)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: MediaQuery.of(context).size.height * 0.4,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    colors.accent.withValues(alpha: isDark ? 0.25 : 0.15),
-                    Colors.transparent,
-                  ],
+    return BlocConsumer<AuthBloc, AuthState>(
+      listener: (context, state) {
+        if (state is Authenticated) {
+          context.go(AppRouter.dashboardPath);
+        } else if (state is AuthFailureState) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(state.message), backgroundColor: colors.ink),
+          );
+        }
+      },
+      builder: (context, state) {
+        final isLoading = state is AuthLoading;
+
+        return Scaffold(
+          backgroundColor: colors.paper,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: MediaQuery.of(context).size.height * 0.4,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        colors.accent.withValues(alpha: isDark ? 0.25 : 0.15),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-
-          // Ambient overlay to keep background text subtle
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    colors.paper.withValues(alpha: 0.5),
-                    colors.paper,
-                  ],
-                  stops: const [0.0, 0.6, 1.0],
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        colors.paper.withValues(alpha: 0.5),
+                        colors.paper,
+                      ],
+                      stops: const [0.0, 0.6, 1.0],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-
-          // Content
-          SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Spacer(flex: 2),
-
-                // Centered App Brand with localized Marquee behind it
-                Center(
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Transform.translate(
-                        offset: const Offset(0, 60.0),
-                        child: QfQuranMarquee(
-                          verses: _marqueeVerses,
-                          opacity: isDark ? 0.04 : 0.05,
-                        ),
-                      ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
+              SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Spacer(flex: 2),
+                    Center(
+                      child: Stack(
+                        alignment: Alignment.center,
                         children: [
-                          Text(
-                            'Qurafy',
-                            style: typography.fontVoice.copyWith(fontSize: 70),
-                          ),
-                          const SizedBox(height: QurafySpacing.space1),
-                          Text(
-                            'Rencanakan bacaanmu, sampai khatam.',
-                            textAlign: TextAlign.center,
-                            style: typography.fontVoice.copyWith(
-                              color: colors.body.withValues(alpha: 0.8),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
+                          Transform.translate(
+                            offset: const Offset(0, 60.0),
+                            child: QfQuranMarquee(
+                              verses: _marqueeVerses,
+                              opacity: isDark ? 0.04 : 0.05,
                             ),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Qurafy',
+                                style: typography.fontVoice.copyWith(
+                                  fontSize: 70,
+                                ),
+                              ),
+                              const SizedBox(height: QurafySpacing.space1),
+                              Text(
+                                'Rencanakan bacaanmu, sampai khatam.',
+                                textAlign: TextAlign.center,
+                                style: typography.fontVoice.copyWith(
+                                  color: colors.body.withValues(alpha: 0.8),
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-
-                const Spacer(flex: 6),
-
-                // Auth Buttons at the bottom
-                Padding(
-                  padding: const EdgeInsets.all(QurafySpacing.space6),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Divider with text before buttons
-                      Row(
+                    ),
+                    const Spacer(flex: 3),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: QurafySpacing.space6,
+                      ),
+                      child: Column(
                         children: [
-                          Expanded(
-                            child: Divider(color: colors.edge, thickness: 1),
+                          _AuthButton(
+                            label: 'Lanjutkan dengan Google',
+                            isGoogle: true,
+                            isLoading: isLoading,
+                            onPressed: isLoading
+                                ? null
+                                : () {
+                                    // TODO: Hubungkan dengan Firebase Auth Google provider
+                                    // Trigger auth event
+                                    context.read<AuthBloc>().add(
+                                      const AuthGoogleSignInRequested(
+                                        idToken:
+                                            'mock_firebase_id_token_for_dev',
+                                      ),
+                                    );
+                                  },
                           ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: QurafySpacing.space3,
-                            ),
-                            child: Text(
-                              'Masuk untuk memulai',
+                          const SizedBox(height: QurafySpacing.space3),
+                          _AuthButton(
+                            label: 'Lanjutkan dengan Apple',
+                            isGoogle: false,
+                            isLoading: false,
+                            onPressed: isLoading
+                                ? null
+                                : () {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Apple Sign In segera hadir',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                          ),
+                          const SizedBox(height: QurafySpacing.space6),
+                          Text.rich(
+                            TextSpan(
+                              text: 'Dengan melanjutkan, kamu menyetujui ',
                               style: typography.caption.copyWith(
                                 color: colors.muted,
-                                fontWeight: FontWeight.w500,
                               ),
+                              children: [
+                                TextSpan(
+                                  text: 'Ketentuan Layanan',
+                                  style: TextStyle(
+                                    color: colors.body,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                  recognizer: _tosRecognizer,
+                                ),
+                                const TextSpan(text: ' dan '),
+                                TextSpan(
+                                  text: 'Kebijakan Privasi',
+                                  style: TextStyle(
+                                    color: colors.body,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                  recognizer: _privacyRecognizer,
+                                ),
+                                const TextSpan(text: ' kami.'),
+                              ],
                             ),
+                            textAlign: TextAlign.center,
                           ),
-                          Expanded(
-                            child: Divider(color: colors.edge, thickness: 1),
-                          ),
+                          const SizedBox(height: QurafySpacing.space4),
                         ],
                       ),
-                      const SizedBox(height: QurafySpacing.space4),
-
-                      // Google Login
-                      _OAuthButton(
-                        onPressed: () => context.go(AppRouter.dashboardPath),
-                        colors: colors,
-                        typography: typography,
-                        isGoogle: true,
-                        label: 'Masuk dengan Google',
-                      ),
-                      const SizedBox(height: QurafySpacing.space3),
-
-                      // Apple Login
-                      _OAuthButton(
-                        onPressed: () => context.go(AppRouter.dashboardPath),
-                        colors: colors,
-                        typography: typography,
-                        isGoogle: false,
-                        label: 'Masuk dengan Apple',
-                      ),
-                      const SizedBox(height: QurafySpacing.space6),
-
-                      // Privacy Note
-                      RichText(
-                        textAlign: TextAlign.center,
-                        text: TextSpan(
-                          style: typography.caption.copyWith(
-                            color: colors.faint,
-                            fontSize: 11,
-                            height: 1.4,
-                          ),
-                          children: [
-                            const TextSpan(
-                              text: 'Dengan masuk, Anda menyetujui ',
-                            ),
-                            TextSpan(
-                              text: 'Ketentuan Layanan',
-                              style: const TextStyle(
-                                decoration: TextDecoration.underline,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              recognizer: _tosRecognizer,
-                            ),
-                            const TextSpan(text: '\ndan '),
-                            TextSpan(
-                              text: 'Kebijakan Privasi',
-                              style: const TextStyle(
-                                decoration: TextDecoration.underline,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              recognizer: _privacyRecognizer,
-                            ),
-                            const TextSpan(text: ' Qurafy.'),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
-class _OAuthButton extends StatelessWidget {
-  final VoidCallback? onPressed;
-  final QurafyColors colors;
-  final QurafyTypography typography;
-  final bool isGoogle;
+class _AuthButton extends StatelessWidget {
   final String label;
+  final bool isGoogle;
+  final bool isLoading;
+  final VoidCallback? onPressed;
 
-  const _OAuthButton({
-    required this.onPressed,
-    required this.colors,
-    required this.typography,
-    required this.isGoogle,
+  const _AuthButton({
     required this.label,
+    required this.isGoogle,
+    this.isLoading = false,
+    required this.onPressed,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
     final Color bg;
     final BorderSide border;
     final Color textColor;
@@ -291,21 +302,30 @@ class _OAuthButton extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          icon,
-          const SizedBox(width: QurafySpacing.space3),
-          Text(
-            label,
-            style: typography.body.copyWith(
-              fontWeight: FontWeight.w600,
-              color: textColor,
-              letterSpacing: -0.1,
+      child: isLoading
+          ? SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: textColor,
+              ),
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                icon,
+                const SizedBox(width: QurafySpacing.space3),
+                Text(
+                  label,
+                  style: typography.body.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -16,6 +16,21 @@ import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
+import '../../features/auth/data/datasources/auth_local_data_source.dart'
+    as _i852;
+import '../../features/auth/data/datasources/auth_remote_data_source.dart'
+    as _i107;
+import '../../features/auth/data/repositories/auth_repository_impl.dart'
+    as _i153;
+import '../../features/auth/domain/repositories/auth_repository.dart' as _i787;
+import '../../features/auth/domain/usecases/check_auth_status_use_case.dart'
+    as _i489;
+import '../../features/auth/domain/usecases/get_current_user_use_case.dart'
+    as _i75;
+import '../../features/auth/domain/usecases/logout_use_case.dart' as _i711;
+import '../../features/auth/domain/usecases/sign_in_with_google_use_case.dart'
+    as _i1014;
+import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
 import '../network/dio_client.dart' as _i667;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
@@ -39,8 +54,43 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i666.SecureStorageService>(
       () => _i666.SecureStorageService(gh<_i558.FlutterSecureStorage>()),
     );
+    gh.lazySingleton<_i852.AuthLocalDataSource>(
+      () => _i852.AuthLocalDataSourceImpl(
+        gh<_i666.SecureStorageService>(),
+        gh<_i460.SharedPreferences>(),
+      ),
+    );
     gh.lazySingleton<_i667.DioClient>(
       () => _i667.DioClient(gh<_i361.Dio>(), gh<_i666.SecureStorageService>()),
+    );
+    gh.lazySingleton<_i107.AuthRemoteDataSource>(
+      () => _i107.AuthRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i787.AuthRepository>(
+      () => _i153.AuthRepositoryImpl(
+        gh<_i107.AuthRemoteDataSource>(),
+        gh<_i852.AuthLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i489.CheckAuthStatusUseCase>(
+      () => _i489.CheckAuthStatusUseCase(gh<_i787.AuthRepository>()),
+    );
+    gh.factory<_i75.GetCurrentUserUseCase>(
+      () => _i75.GetCurrentUserUseCase(gh<_i787.AuthRepository>()),
+    );
+    gh.factory<_i711.LogoutUseCase>(
+      () => _i711.LogoutUseCase(gh<_i787.AuthRepository>()),
+    );
+    gh.factory<_i1014.SignInWithGoogleUseCase>(
+      () => _i1014.SignInWithGoogleUseCase(gh<_i787.AuthRepository>()),
+    );
+    gh.factory<_i797.AuthBloc>(
+      () => _i797.AuthBloc(
+        gh<_i489.CheckAuthStatusUseCase>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+        gh<_i1014.SignInWithGoogleUseCase>(),
+        gh<_i711.LogoutUseCase>(),
+      ),
     );
     return this;
   }
