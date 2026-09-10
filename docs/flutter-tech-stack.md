@@ -1,6 +1,6 @@
 # Qurafy — Flutter Tech Stack & Architecture Specification
 
-Dokumen spesifikasi teknis, standar arsitektur Clean Architecture, state management **BLoC**, dependency injection otomatis via **Injectable**, networking, dan pemetaan terhadap `docs/api-contract.md`.
+Dokumen spesifikasi teknis, standar arsitektur Clean Architecture, state management **BLoC**, dependency injection otomatis via **Injectable**, multi-environment configuration (UAT & PROD), networking, dan pemetaan terhadap `docs/api-contract.md`.
 
 ---
 
@@ -22,14 +22,29 @@ Dokumen spesifikasi teknis, standar arsitektur Clean Architecture, state managem
 
 ---
 
-## 2. Clean Architecture Layering Standard (Per-Feature)
+## 2. Environment Configuration (UAT & PROD)
+
+Aplikasi mendukung multi-environment via `--dart-define`:
+
+| Environment | Base URL | Cara Menjalankan |
+|---|---|---|
+| **UAT (Staging)** | `https://api.uat.qurafy.my.id` | `flutter run --dart-define=ENV=uat` (Default) |
+| **PROD (Production)** | `https://api.qurafy.my.id` _(TBD)_ | `flutter run --dart-define=ENV=prod` |
+| **Local / Dev** | `http://localhost:8080` (iOS) / `http://10.0.2.2:8080` (Android) | `flutter run --dart-define=ENV=local` |
+| **Custom URL** | Custom string | `flutter run --dart-define=BASE_URL=https://...` |
+
+Implementasi terdapat pada `lib/core/constants/api_endpoints.dart`.
+
+---
+
+## 3. Clean Architecture Layering Standard (Per-Feature)
 
 Struktur direktori wajib per fitur (`lib/features/<feature_name>/`):
 
 ```
 lib/
 ├── core/
-│   ├── constants/             # App constants, API endpoints, storage keys
+│   ├── constants/             # App constants, API endpoints (Multi-Env), storage keys
 │   ├── design_system/         # Colors, typography, spacing, themes (Tokens)
 │   ├── di/                    # Dependency injection registry (@InjectableInit)
 │   │   ├── injection.dart     # configureDependencies() setup
@@ -62,9 +77,9 @@ lib/
 
 ---
 
-## 3. Dependency Injection dengan Injectable
+## 4. Dependency Injection dengan Injectable
 
-### 3.1 Registrasi Inisialisasi (`lib/core/di/injection.dart`)
+### 4.1 Registrasi Inisialisasi (`lib/core/di/injection.dart`)
 ```dart
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
@@ -77,10 +92,10 @@ final getIt = GetIt.instance;
   preferRelativeImports: true,
   asExtension: true,
 )
-void configureDependencies() => getIt.init();
+Future<void> configureDependencies() async => getIt.init();
 ```
 
-### 3.2 Aturan Anotasi Injectable per Layer
+### 4.2 Aturan Anotasi Injectable per Layer
 - **Third-Party Modules (`core/di/register_module.dart`):**
   Anotasi `@module` untuk `Dio`, `FlutterSecureStorage`, `SharedPreferences`.
 - **DataSources & Repositories (`data/`):**
@@ -91,16 +106,11 @@ void configureDependencies() => getIt.init();
 - **BLoCs (`presentation/bloc/`):**
   Gunakan `@injectable`.
 
-### 3.3 Menjalankan Generator
-```bash
-dart run build_runner build --delete-conflicting-outputs
-```
-
 ---
 
-## 4. Network & Security Standards (Berdasarkan `docs/api-contract.md`)
+## 5. Network & Security Standards (Berdasarkan `docs/api-contract.md`)
 
-### 4.1 Global Headers (`core/network/auth_interceptor.dart`)
+### 5.1 Global Headers (`core/network/auth_interceptor.dart`)
 1. **Content Headers:**
    - `Content-Type: application/json`
    - `Accept: application/json`
@@ -109,15 +119,15 @@ dart run build_runner build --delete-conflicting-outputs
 3. **User Authentication (Protected Endpoints):**
    - Header: `Authorization: Bearer <accessToken>`
 
-### 4.2 Token Refresh Lifecycle (`Dio Interceptor`)
+### 5.2 Token Refresh Lifecycle (`Dio Interceptor`)
 - Jika response HTTP `401 Unauthorized`:
   1. Interceptor menahan request antrean (`lock`).
   2. Panggil `POST /api/v1/auth/refresh` membawa `refreshToken`.
   3. Update storage lokal dengan pair token baru.
   4. Retry request awal dengan `accessToken` baru.
-  5. Jika refresh token gagal/expired: trigger event `AuthLogoutRequested` pada `AuthBloc`.
+  5. Jika refresh token gagal/expired: trigger token clear dan emit unauthenticated state.
 
-### 4.3 Error Mapping
+### 5.3 Error Mapping
 Backend error schema:
 ```json
 {
@@ -134,7 +144,7 @@ Dipetakan ke dalam `core/error/failures.dart`:
 
 ---
 
-## 5. State Management (BLoC) Pattern Standard
+## 6. State Management (BLoC) Pattern Standard
 
 Setiap modul fitur memiliki triple file:
 - `<feature>_event.dart` (Event: Immutable, turunan `Equatable`)
@@ -143,7 +153,7 @@ Setiap modul fitur memiliki triple file:
 
 ---
 
-## 6. Domain Rules & Boundary Protection
+## 7. Domain Rules & Boundary Protection
 
 Berdasarkan `docs/prd-mvp.md` §7 dan `docs/api-contract.md`:
 1. **Aturan 1 Active Plan:** Dicek di `CreatePlanUseCase` dan ditangani bila API mengembalikan `409 KHATAM_PLAN_ALREADY_ACTIVE`.

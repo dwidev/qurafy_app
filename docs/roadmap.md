@@ -1,15 +1,15 @@
 # Qurafy — Clean Architecture & BLoC Implementation Roadmap
 
-Roadmap implementasi modular bertahap (Clean Architecture + BLoC + Injectable DI + API Integration) mengacu pada `docs/api-contract.md`, `docs/prd-mvp.md`, `docs/flutter-tech-stack.md`, dan `docs/design-system.md`.
+Roadmap implementasi modular bertahap (Clean Architecture + BLoC + Injectable DI + Multi-Environment + API Integration + Native Flavors) mengacu pada `docs/api-contract.md`, `docs/prd-mvp.md`, `docs/flutter-tech-stack.md`, dan `docs/design-system.md`.
 
 ---
 
 ## 1. Roadmap Overview
 
 ```
-Phase 0: Setup & Dependencies (BLoC, Injectable, Dio, Fpdart)
+Phase 0: Setup & Dependencies (BLoC, Injectable, Dio, Fpdart) [COMPLETED]
    │
-Phase 1: Core Foundation (Network, Error, Storage, DI Injectable, Base UseCase)
+Phase 1: Core Foundation & Multi-Env (Network, Error, Storage, DI Injectable, Base UseCase) [COMPLETED]
    │
 Phase 2: Auth Feature (Google Sign-In, Token Lifecycle, Auth Guard)
    │
@@ -19,46 +19,35 @@ Phase 4: Khatam Feature (Plan, Daily Schedule, Complete, Regenerate)
    │
 Phase 5: User Settings Feature (Theme, Font, Reader Mode)
    │
-Phase 6: Integration, Testing & Code Generation
+Phase 6: Code Generation, Testing & Quality Assurance
+   │
+Phase 7: Native Platform Flavors Setup (Android & iOS UAT / PROD)
 ```
 
 ---
 
 ## 2. Phased Breakdown
 
-### Phase 0: Dependencies & Environment Setup
-- [ ] Update `pubspec.yaml` dengan dependensi inti:
-  - **Dependencies:**
-    - `flutter_bloc: ^8.1.3`
-    - `bloc: ^8.1.2`
-    - `equatable: ^2.0.5`
-    - `injectable: ^2.4.1`
-    - `get_it: ^7.6.0`
-    - `dio: ^5.4.0`
-    - `fpdart: ^1.1.0`
-    - `flutter_secure_storage: ^9.0.0`
-    - `shared_preferences: ^2.2.2`
-  - **Dev Dependencies:**
-    - `injectable_generator: ^2.6.1`
-    - `build_runner: ^2.4.8`
-    - `bloc_test: ^9.1.5`
-    - `mocktail: ^1.0.3`
-- [ ] Verifikasi `analysis_options.yaml` dan format rules.
+### Phase 0: Dependencies & Environment Setup [COMPLETED]
+- [x] Update `pubspec.yaml` dengan dependensi inti (BLoC, Injectable, Dio, Fpdart, Storage).
+- [x] `flutter pub get` berhasil resolve 95+ packages.
+- [x] `analysis_options.yaml` & formatting check.
 
-### Phase 1: Core Foundation Layer
+### Phase 1: Core Foundation & Multi-Environment [COMPLETED]
 Membangun infrastruktur bersama di `lib/core/`:
-- [ ] **Error Handling:** `core/error/failures.dart` dan `core/error/exceptions.dart`.
-- [ ] **Base UseCase:** `core/usecase/usecase.dart` (`abstract class UseCase<Type, Params>`).
-- [ ] **Secure Storage:** `core/storage/secure_storage_service.dart` (Token storage).
-- [ ] **Network Client:**
-  - `core/network/api_client.dart` / `dio_client.dart`
+- [x] **Environment Config:** `core/constants/api_endpoints.dart` (UAT: `https://api.uat.qurafy.my.id`, PROD: TBD via `--dart-define=ENV=...`).
+- [x] **Error Handling:** `core/error/failures.dart` dan `core/error/exceptions.dart`.
+- [x] **Base UseCase:** `core/usecase/usecase.dart` (`abstract class UseCase<T, Params>`).
+- [x] **Secure Storage:** `core/storage/secure_storage_service.dart` (Token storage).
+- [x] **Network Client:**
+  - `core/network/dio_client.dart`
   - `core/network/auth_interceptor.dart` (Client Auth Headers + Bearer Token injection + Auto-Refresh logic).
   - `core/network/error_interceptor.dart` (Mapping HTTP status ke `ServerException`).
-- [ ] **Dependency Injection (Injectable):**
+- [x] **Dependency Injection (Injectable):**
   - `core/di/register_module.dart` (Module provider untuk Dio, Storage, SharedPreferences).
   - `core/di/injection.dart` (`@InjectableInit`).
   - Generate `injection.config.dart` via `build_runner`.
-- [ ] **Router Guard:** `core/router/app_router.dart` (Redirect logic berbasis status auth).
+- [x] **Bootstrap:** Inisialisasi async di `lib/main.dart`.
 
 ### Phase 2: Authentication Feature (`/api/v1/auth`)
 - **Domain Layer (`features/auth/domain/`):**
@@ -72,7 +61,7 @@ Membangun infrastruktur bersama di `lib/core/`:
 - **Presentation Layer (`features/auth/presentation/`):**
   - BLoC: `AuthBloc` (@injectable).
   - Screen: `features/auth/presentation/pages/login_page.dart`.
-  - Registered route: `/login`.
+  - Registered route: `/login` di `core/router/app_router.dart` dengan redirect guard.
 
 ### Phase 3: Quran Content Feature (`/api/v1/quran`)
 - **Domain Layer (`features/quran/domain/`):**
@@ -131,9 +120,28 @@ Membangun infrastruktur bersama di `lib/core/`:
 - [ ] Repository implementation unit tests dengan `mocktail`.
 - [ ] Lint & Format check: `dart format .` & `flutter analyze`.
 
+### Phase 7: Native Platform Flavors Setup (Android & iOS)
+Konfigurasi environment native tingkat OS untuk pemisahan environment UAT dan PROD:
+- **Android Flavors (`android/app/build.gradle`):**
+  - [ ] Tambahkan `flavorDimensions "default"` dan konfigurasi product flavors:
+    - `uat`: `applicationIdSuffix ".uat"`, `resValue "string", "app_name", "Qurafy UAT"`
+    - `prod`: `resValue "string", "app_name", "Qurafy"`
+  - [ ] Setup folder `android/app/src/uat/` dan `android/app/src/prod/` untuk asset/icon terpisah dan file `google-services.json`.
+- **iOS Schemes & Configurations (Xcode):**
+  - [ ] Konfigurasi Build Configurations: `Debug-uat`, `Release-uat`, `Debug-prod`, `Release-prod`.
+  - [ ] Konfigurasi Xcode Schemes: `uat` dan `prod`.
+  - [ ] Pemisahan Bundle Identifier: `com.qurafy.app.uat` (UAT) vs `com.qurafy.app` (PROD).
+  - [ ] Run Script Build Phase untuk copy file `GoogleService-Info.plist` sesuai `${CONFIGURATION}` aktif.
+- **Build & Run Script Reference:**
+  - `flutter run --flavor uat -t lib/main.dart --dart-define=ENV=uat`
+  - `flutter run --flavor prod -t lib/main.dart --dart-define=ENV=prod`
+  - `flutter build appbundle --flavor prod --dart-define=ENV=prod`
+  - `flutter build ipa --flavor prod --dart-define=ENV=prod`
+
 ---
 
 ## 3. Checklist Aturan & Batasan Arsitektur
+- [x] Multi-environment configuration (UAT & PROD).
 - [x] Domain layer murni Dart (tanpa import Flutter, Dio, atau HTTP).
 - [x] 1 Screen = 1 File di bawah `features/<feature>/presentation/pages/`.
 - [x] Semua Screen terdaftar di `core/router/app_router.dart` menggunakan `go_router`.

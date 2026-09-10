@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await configureDependencies();
   runApp(const MyApp());
 }
 
@@ -12,7 +15,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Qurafy Design System',
+      title: 'Qurafy',
       theme: QurafyTheme.light,
       darkTheme: QurafyTheme.dark,
       themeMode: ThemeMode.system,

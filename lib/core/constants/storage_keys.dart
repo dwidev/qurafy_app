@@ -1,0 +1,10 @@
+class StorageKeys {
+  const StorageKeys._();
+
+  static const String accessToken = 'auth_access_token';
+  static const String refreshToken = 'auth_refresh_token';
+  static const String tokenExpiresAt = 'auth_token_expires_at';
+  static const String userProfile = 'auth_user_profile';
+  static const String appTheme = 'settings_theme';
+  static const String readerSettings = 'settings_reader';
+}
