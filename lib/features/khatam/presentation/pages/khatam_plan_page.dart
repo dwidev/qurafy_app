@@ -67,14 +67,26 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
 
   int _plannerTabIndex = 0; // 0 = Terbaru & Mendatang, 1 = Perjalanan Penuh
 
-  void _showCreatePlanSheet() {
+  void _showCreatePlanSheet({
+    String? planId,
+    String? initialName,
+    int? initialTargetDays,
+    int? initialStartJuz,
+  }) {
     final khatamBloc = context.read<KhatamPlanBloc>();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (modalContext) =>
-          BlocProvider.value(value: khatamBloc, child: const CreatePlanSheet()),
+      builder: (modalContext) => BlocProvider.value(
+        value: khatamBloc,
+        child: CreatePlanSheet(
+          planId: planId,
+          initialName: initialName,
+          initialTargetDays: initialTargetDays,
+          initialStartJuz: initialStartJuz,
+        ),
+      ),
     );
   }
 
@@ -208,7 +220,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                     Container(
                       margin: EdgeInsets.only(right: QurafySpacing.space3),
                       child: IconButton(
-                        onPressed: _showCreatePlanSheet,
+                        onPressed: () => _showCreatePlanSheet(
+                          planId: plan?.id,
+                          initialName: plan?.name,
+                          initialTargetDays: totalDays,
+                          initialStartJuz: plan?.startPosition.juz,
+                        ),
                         icon: Icon(
                           LucideIcons.edit2,
                           color: colors.body,
@@ -740,7 +757,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                     ),
                   ],
                 )
-              : KhatamEmptyState(onCreatePlanPressed: _showCreatePlanSheet),
+              : KhatamEmptyState(
+                  onCreatePlanPressed: () => _showCreatePlanSheet(),
+                ),
         );
       },
     );

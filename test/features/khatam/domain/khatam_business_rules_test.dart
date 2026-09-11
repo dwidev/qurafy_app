@@ -6,6 +6,7 @@ import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/complete_schedule_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
@@ -19,6 +20,7 @@ void main() {
   late CreateKhatamPlanUseCase createPlanUseCase;
   late CompleteScheduleUseCase completeScheduleUseCase;
   late RegeneratePlanUseCase regeneratePlanUseCase;
+  late CancelPlanUseCase cancelPlanUseCase;
 
   setUpAll(() {
     registerFallbackValue(
@@ -46,6 +48,7 @@ void main() {
     createPlanUseCase = CreateKhatamPlanUseCase(mockRepository);
     completeScheduleUseCase = CompleteScheduleUseCase(mockRepository);
     regeneratePlanUseCase = RegeneratePlanUseCase(mockRepository);
+    cancelPlanUseCase = CancelPlanUseCase(mockRepository);
   });
 
   group('Khatam Plan Domain Business Rules', () {
@@ -147,6 +150,15 @@ void main() {
       });
       verify(() => mockRepository.regeneratePlan('plan-1', '2026-10-20'))
           .called(1);
+    });
+
+    test('Cancel Plan: Calls repository cancelPlan with planId', () async {
+      when(() => mockRepository.cancelPlan('plan-1')).thenAnswer((_) async {});
+
+      final result = await cancelPlanUseCase('plan-1');
+
+      expect(result.isRight(), isTrue);
+      verify(() => mockRepository.cancelPlan('plan-1')).called(1);
     });
   });
 }
