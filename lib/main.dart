@@ -9,6 +9,9 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,14 +44,40 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<AuthBloc>(),
-      child: MaterialApp.router(
-        title: 'Qurafy',
-        theme: QurafyTheme.light,
-        darkTheme: QurafyTheme.dark,
-        themeMode: ThemeMode.system,
-        routerConfig: AppRouter.router,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => getIt<AuthBloc>()),
+        BlocProvider(
+          create: (_) => getIt<SettingsBloc>()..add(const LoadSettingsEvent()),
+        ),
+      ],
+      child: BlocBuilder<SettingsBloc, SettingsState>(
+        buildWhen: (prev, curr) =>
+            curr is SettingsLoaded &&
+            (prev is! SettingsLoaded ||
+                prev.settings.theme != curr.settings.theme),
+        builder: (context, settingsState) {
+          final themeStr = settingsState is SettingsLoaded
+              ? settingsState.settings.theme
+              : 'system';
+
+          final ThemeMode themeMode;
+          if (themeStr == 'light') {
+            themeMode = ThemeMode.light;
+          } else if (themeStr == 'dark') {
+            themeMode = ThemeMode.dark;
+          } else {
+            themeMode = ThemeMode.system;
+          }
+
+          return MaterialApp.router(
+            title: 'Qurafy',
+            theme: QurafyTheme.light,
+            darkTheme: QurafyTheme.dark,
+            themeMode: themeMode,
+            routerConfig: AppRouter.router,
+          );
+        },
       ),
     );
   }

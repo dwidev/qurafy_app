@@ -171,7 +171,7 @@ class PlanTimelineList extends StatelessWidget {
                                 style: typography.caption.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: isToday ? colors.accent : colors.ink,
-                                  fontSize: 10,
+                                  fontSize: 10.0,
                                 ),
                               ),
                             ),
@@ -206,14 +206,14 @@ class PlanTimelineList extends StatelessWidget {
                               'Hal. ${schedule.startPosition.page ?? 1}–${schedule.endPosition.page ?? 1} (Juz ${schedule.startPosition.juz ?? 1})',
                               style: typography.caption.copyWith(
                                 color: colors.muted,
-                                fontSize: 11,
+                                fontSize: 11.0,
                               ),
                             ),
                             Text(
                               '${_formatDate(schedule.scheduledDate)}${schedule.estimatedReading != null ? ' • ~${schedule.estimatedReading}' : ''}',
                               style: typography.caption.copyWith(
                                 color: colors.faint,
-                                fontSize: 11,
+                                fontSize: 11.0,
                               ),
                             ),
                           ],
@@ -236,8 +236,8 @@ class PlanTimelineList extends StatelessWidget {
     required bool isMissed,
     required bool isUpcoming,
     required int dayNumber,
-    required dynamic colors,
-    required dynamic typography,
+    required QurafyColors colors,
+    required QurafyTypography typography,
   }) {
     if (isCompleted) {
       return Container(

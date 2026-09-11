@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/monitoring/alice_service.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/widgets/qf_loading_dialog.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
@@ -15,6 +17,7 @@ import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dar
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 
+import '../../domain/entities/user_settings.dart';
 import '../widgets/settings_widgets.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -22,19 +25,232 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<SettingsBloc>()..add(const LoadSettingsEvent()),
-      child: const _SettingsPageView(),
-    );
+    return const _SettingsPageView();
   }
 }
 
 class _SettingsPageView extends StatelessWidget {
   const _SettingsPageView();
 
+  String _getThemeLabel(String theme) {
+    switch (theme) {
+      case 'light':
+        return 'Terang';
+      case 'dark':
+        return 'Gelap';
+      case 'system':
+      default:
+        return 'Sistem';
+    }
+  }
+
+  void _showThemePicker(BuildContext context, UserSettings currentSettings) {
+    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+
+    void updateTheme(String theme) {
+      context.read<SettingsBloc>().add(
+        UpdateSettingsEvent(currentSettings.copyWith(theme: theme)),
+      );
+    }
+
+    if (isIOS) {
+      showCupertinoModalPopup(
+        context: context,
+        builder: (dialogContext) => CupertinoActionSheet(
+          title: const Text('Pilih Tema Tampilan'),
+          message: const Text('Sesuaikan tema antarmuka aplikasi Qurafy.'),
+          actions: [
+            CupertinoActionSheetAction(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                updateTheme('light');
+              },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('Terang (Light)'),
+                  if (currentSettings.theme == 'light') ...[
+                    const SizedBox(width: 8),
+                    const Icon(CupertinoIcons.checkmark_alt, size: 18),
+                  ],
+                ],
+              ),
+            ),
+            CupertinoActionSheetAction(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                updateTheme('dark');
+              },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('Gelap (Dark)'),
+                  if (currentSettings.theme == 'dark') ...[
+                    const SizedBox(width: 8),
+                    const Icon(CupertinoIcons.checkmark_alt, size: 18),
+                  ],
+                ],
+              ),
+            ),
+            CupertinoActionSheetAction(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                updateTheme('system');
+              },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('Mengikuti Sistem (System)'),
+                  if (currentSettings.theme == 'system') ...[
+                    const SizedBox(width: 8),
+                    const Icon(CupertinoIcons.checkmark_alt, size: 18),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          cancelButton: CupertinoActionSheetAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Batal'),
+          ),
+        ),
+      );
+      return;
+    }
+
+    final colors = context.colors;
+    final typography = context.typography;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: colors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Pilih Tema Tampilan',
+                style: typography.body.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16.0,
+                  color: colors.ink,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildThemeModalTile(
+                title: 'Terang (Light)',
+                isSelected: currentSettings.theme == 'light',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  updateTheme('light');
+                },
+                colors: colors,
+                typography: typography,
+              ),
+              const SizedBox(height: 8),
+              _buildThemeModalTile(
+                title: 'Gelap (Dark)',
+                isSelected: currentSettings.theme == 'dark',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  updateTheme('dark');
+                },
+                colors: colors,
+                typography: typography,
+              ),
+              const SizedBox(height: 8),
+              _buildThemeModalTile(
+                title: 'Mengikuti Sistem (System)',
+                isSelected: currentSettings.theme == 'system',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  updateTheme('system');
+                },
+                colors: colors,
+                typography: typography,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildThemeModalTile({
+    required String title,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required dynamic colors,
+    required dynamic typography,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        decoration: BoxDecoration(
+          color: isSelected ? colors.edgeSoft : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? colors.edge : colors.edgeSoft,
+            width: 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              title,
+              style: typography.body.copyWith(
+                color: colors.ink,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                fontSize: 14.0,
+              ),
+            ),
+            if (isSelected)
+              Icon(LucideIcons.check, color: colors.accent, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showLogoutDialog(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+
+    if (isIOS) {
+      showCupertinoModalPopup(
+        context: context,
+        builder: (dialogContext) => CupertinoActionSheet(
+          title: const Text('Keluar dari Akun'),
+          message: const Text('Apakah kamu yakin ingin keluar dari Qurafy?'),
+          actions: [
+            CupertinoActionSheetAction(
+              isDestructiveAction: true,
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                context.read<AuthBloc>().add(const AuthLogoutRequested());
+              },
+              child: const Text('Keluar'),
+            ),
+          ],
+          cancelButton: CupertinoActionSheetAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Batal'),
+          ),
+        ),
+      );
+      return;
+    }
 
     showDialog(
       context: context,
@@ -48,13 +264,16 @@ class _SettingsPageView extends StatelessWidget {
           'Keluar dari Akun',
           style: typography.body.copyWith(
             fontWeight: FontWeight.bold,
-            fontSize: 18,
+            fontSize: 18.0,
             color: colors.ink,
           ),
         ),
         content: Text(
           'Apakah kamu yakin ingin keluar dari Qurafy?',
-          style: typography.caption.copyWith(color: colors.body, fontSize: 14),
+          style: typography.caption.copyWith(
+            color: colors.body,
+            fontSize: 14.0,
+          ),
         ),
         actions: [
           TextButton(
@@ -92,6 +311,12 @@ class _SettingsPageView extends StatelessWidget {
 
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
+        if (state is AuthLoading) {
+          QfLoadingDialog.show(context);
+        } else {
+          QfLoadingDialog.hide(context);
+        }
+
         if (state is Unauthenticated) {
           context.go(AppRouter.loginPath);
         }
@@ -160,7 +385,17 @@ class _SettingsPageView extends StatelessWidget {
                           SettingsItem(
                             icon: LucideIcons.moon,
                             title: 'Tema',
-                            trailingText: 'System',
+                            trailingText: (settingsState is SettingsLoaded)
+                                ? _getThemeLabel(settingsState.settings.theme)
+                                : 'Sistem',
+                            onTap: () {
+                              if (settingsState is SettingsLoaded) {
+                                _showThemePicker(
+                                  context,
+                                  settingsState.settings,
+                                );
+                              }
+                            },
                           ),
                           SettingsItem(
                             icon: LucideIcons.bookOpen,

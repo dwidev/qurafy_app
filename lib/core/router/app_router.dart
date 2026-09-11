@@ -4,6 +4,7 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
+import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/read/presentation/pages/reader_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
@@ -16,6 +17,7 @@ class AppRouter {
 
   static const String splashPath = '/';
   static const String loginPath = '/login';
+  static const String notificationPath = '/notifications';
   static const String dashboardPath = '/home/dashboard';
   static const String planPath = '/home/plan';
   static const String surahPath = '/home/surah';
@@ -32,6 +34,10 @@ class AppRouter {
         builder: (context, state) => const SplashPage(),
       ),
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),
+      GoRoute(
+        path: notificationPath,
+        builder: (context, state) => const NotificationPage(),
+      ),
       GoRoute(
         path: readerPath,
         builder: (context, state) {

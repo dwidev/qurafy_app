@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
 
 import 'prayer_time_model.dart';
 
@@ -64,33 +66,78 @@ class DashboardHeader extends StatelessWidget {
             ),
           ],
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
-            borderRadius: BorderRadius.circular(100),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 2,
-                offset: const Offset(0, 1),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
+                borderRadius: BorderRadius.circular(100),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 2,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Icon(info.icon, size: 12, color: colors.accent),
-              const SizedBox(width: 4),
-              Text(
-                '${info.label} ${info.time}',
-                style: typography.caption.copyWith(
-                  color: colors.body,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 10,
+              child: Row(
+                children: [
+                  Icon(info.icon, size: 12, color: colors.accent),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${info.label} ${info.time}',
+                    style: typography.caption.copyWith(
+                      color: colors.body,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () => context.push(AppRouter.notificationPath),
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 2,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(
+                      LucideIcons.bell,
+                      size: 15,
+                      color: isDark ? colors.ink : colors.body,
+                    ),
+                    Positioned(
+                      top: 7,
+                      right: 7,
+                      child: Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: colors.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     );
