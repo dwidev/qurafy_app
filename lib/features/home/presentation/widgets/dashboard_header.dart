@@ -7,15 +7,19 @@ import 'package:qurafy_app/core/router/app_router.dart';
 import 'prayer_time_model.dart';
 
 class DashboardHeader extends StatelessWidget {
-  final PrayerTime activeTime;
+  final PrayerType activeTime;
   final bool isDarkBg;
+  final String? locationName;
   final String? previewInfo;
+  final PrayerSchedule? schedule;
 
   const DashboardHeader({
     super.key,
     required this.activeTime,
     required this.isDarkBg,
+    this.locationName,
     this.previewInfo,
+    this.schedule,
   });
 
   @override
@@ -28,7 +32,9 @@ class DashboardHeader extends StatelessWidget {
         : !isDark
         ? colors.body
         : colors.edge;
-    final info = prayerTimesData[activeTime]!;
+    final info = prayerDisplayData[activeTime]!;
+    final formattedTime =
+        schedule?.getFormattedTime(activeTime) ?? info.fallbackTime;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -45,7 +51,7 @@ class DashboardHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Jakarta, ID',
+                  locationName ?? 'Jakarta, ID',
                   style: typography.caption.copyWith(
                     color: headerTextColor,
                     fontWeight: FontWeight.w500,
@@ -86,7 +92,7 @@ class DashboardHeader extends StatelessWidget {
                   Icon(info.icon, size: 12, color: colors.accent),
                   const SizedBox(width: 4),
                   Text(
-                    '${info.label} ${info.time}',
+                    '${info.label} $formattedTime',
                     style: typography.caption.copyWith(
                       color: colors.body,
                       fontWeight: FontWeight.bold,

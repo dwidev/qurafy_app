@@ -4,13 +4,15 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'prayer_time_model.dart';
 
 class PrayerTimesStrip extends StatelessWidget {
-  final PrayerTime active;
-  final ValueChanged<PrayerTime> onTimeSelected;
+  final PrayerType active;
+  final ValueChanged<PrayerType> onTimeSelected;
+  final PrayerSchedule? schedule;
 
   const PrayerTimesStrip({
     super.key,
     required this.active,
     required this.onTimeSelected,
+    this.schedule,
   });
 
   @override
@@ -22,8 +24,10 @@ class PrayerTimesStrip extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
-        children: PrayerTime.values.map((time) {
-          final info = prayerTimesData[time]!;
+        children: mainDailyPrayers.map((time) {
+          final info = prayerDisplayData[time]!;
+          final timeText =
+              schedule?.getFormattedTime(time) ?? info.fallbackTime;
           final isActive = active == time;
 
           final bg = isActive
@@ -71,7 +75,7 @@ class PrayerTimesStrip extends StatelessWidget {
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    info.time,
+                    timeText,
                     style: typography.body.copyWith(
                       color: textColor,
                       fontWeight: FontWeight.bold,

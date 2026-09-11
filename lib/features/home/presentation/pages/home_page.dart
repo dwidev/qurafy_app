@@ -8,6 +8,9 @@ import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_sheet.dart';
+import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
+import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_event.dart';
+import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_state.dart';
 import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
 
 import '../bloc/home_bloc.dart';
@@ -47,8 +50,22 @@ const List<String> _homeMonthNames = [
   'Des',
 ];
 
-class _HomePageView extends StatelessWidget {
+class _HomePageView extends StatefulWidget {
   const _HomePageView();
+
+  @override
+  State<_HomePageView> createState() => _HomePageViewState();
+}
+
+class _HomePageViewState extends State<_HomePageView> {
+  @override
+  void initState() {
+    super.initState();
+    final prayerBloc = context.read<PrayerTimeBloc>();
+    if (prayerBloc.state is! PrayerTimeLoaded) {
+      prayerBloc.add(const LoadPrayerTimeEvent());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +101,9 @@ class _HomePageView extends StatelessWidget {
             onRefresh: () async {
               context.read<HomeBloc>().add(
                 const LoadHomeDataEvent(forceRefresh: true),
+              );
+              context.read<PrayerTimeBloc>().add(
+                const LoadPrayerTimeEvent(forceRefresh: true),
               );
             },
             child: SingleChildScrollView(

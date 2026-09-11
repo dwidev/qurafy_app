@@ -60,6 +60,16 @@ import '../../features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dar
     as _i828;
 import '../../features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart'
     as _i78;
+import '../../features/prayer_time/data/datasources/prayer_time_local_data_source.dart'
+    as _i912;
+import '../../features/prayer_time/data/repositories/prayer_time_repository_impl.dart'
+    as _i414;
+import '../../features/prayer_time/domain/repositories/prayer_time_repository.dart'
+    as _i568;
+import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart'
+    as _i175;
+import '../../features/prayer_time/presentation/bloc/prayer_time_bloc.dart'
+    as _i806;
 import '../../features/quran/data/datasources/quran_remote_data_source.dart'
     as _i704;
 import '../../features/quran/data/repositories/quran_repository_impl.dart'
@@ -118,6 +128,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i59.FirebaseAuth>(() => registerModule.firebaseAuth);
     gh.lazySingleton<_i116.GoogleSignIn>(() => registerModule.googleSignIn);
     gh.lazySingleton<_i630.AliceService>(() => _i630.AliceService());
+    gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
+      () => _i912.PrayerTimeLocalDataSourceImpl(),
+    );
     gh.lazySingleton<_i692.FirebaseAuthRemoteDataSource>(
       () => _i692.FirebaseAuthRemoteDataSourceImpl(
         gh<_i59.FirebaseAuth>(),
@@ -134,8 +147,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i630.AliceService>(),
       ),
     );
+    gh.lazySingleton<_i568.PrayerTimeRepository>(
+      () =>
+          _i414.PrayerTimeRepositoryImpl(gh<_i912.PrayerTimeLocalDataSource>()),
+    );
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
       () => _i107.AuthRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i175.GetPrayerScheduleUseCase>(
+      () => _i175.GetPrayerScheduleUseCase(gh<_i568.PrayerTimeRepository>()),
     );
     gh.lazySingleton<_i188.SettingsRemoteDataSource>(
       () => _i188.SettingsRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -148,6 +168,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
       () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i806.PrayerTimeBloc>(
+      () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
     );
     gh.lazySingleton<_i787.AuthRepository>(
       () => _i153.AuthRepositoryImpl(
