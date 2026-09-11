@@ -61,9 +61,8 @@ class _HomePageView extends StatelessWidget {
               ? 'HARI KE-${schedule.dayNumber} • ${(schedule.status ?? 'PENDING').toUpperCase()}'
               : 'HARI KE-1 • PENDING';
 
-          final scheduleRange = schedule != null
-              ? '${schedule.startPosition.surahName ?? 'Al-Baqarah'} ${schedule.startPosition.verse ?? 1} → ${schedule.endPosition.verse ?? 10}'
-              : 'Al-Baqarah 1 → 10';
+          final scheduleRange =
+              schedule?.formattedVerseRange ?? 'Al-Baqarah 1 → 10';
 
           return SingleChildScrollView(
             child: Column(
@@ -88,6 +87,9 @@ class _HomePageView extends StatelessWidget {
                               isScrollControlled: true,
                               backgroundColor: Colors.transparent,
                               builder: (sheetContext) => FocusModeSheet(
+                                dayNumber: schedule?.dayNumber,
+                                targetTitle: scheduleRange,
+                                estimatedReading: schedule?.estimatedReading,
                                 onStart: (isPhysical, isFocusMode) async {
                                   if (isPhysical) {
                                     final scheduleQuery = schedule != null

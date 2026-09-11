@@ -101,15 +101,15 @@ Base URL (local dev): `http://localhost:8080` · Android Emulator: `http://10.0.
 
 Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke Quran.com API v4 / in-memory metadata, response di-cache di Redis (lihat `docs/backend-requirements.md` §5).
 
-| Endpoint                                     | Deskripsi                      |
-| -------------------------------------------- | ------------------------------ |
+| Endpoint                                     | Deskripsi                                                   |
+| -------------------------------------------- | ----------------------------------------------------------- |
 | `GET /api/v1/quran/metadata`                 | Master data Al-Qur'an (114 Surah, 30 Juz, total ayat/pages) |
-| `GET /api/v1/quran/chapters`                 | Daftar semua surah             |
-| `GET /api/v1/quran/chapters/:chapter/verses` | Ayat per surah                 |
-| `GET /api/v1/quran/juz/:juz/verses`          | Ayat per juz                   |
-| `GET /api/v1/quran/schedules/:id/verses`     | List ayat sesuai rentang schedule (Focus/Reader mode) |
+| `GET /api/v1/quran/chapters`                 | Daftar semua surah                                          |
+| `GET /api/v1/quran/chapters/:chapter/verses` | Ayat per surah                                              |
+| `GET /api/v1/quran/juz/:juz/verses`          | Ayat per juz                                                |
+| `GET /api/v1/quran/schedules/:id/verses`     | List ayat sesuai rentang schedule (Focus/Reader mode)       |
 
-`GET /api/v1/read/progress` — generic reader progress (non-khatam), **Auth:** Bearer Token *(Status: Ditunda / Deferred / Nanti Dulu)*.
+`GET /api/v1/read/progress` — generic reader progress (non-khatam), **Auth:** Bearer Token _(Status: Ditunda / Deferred / Nanti Dulu)_.
 
 ### 2.1 Quran Metadata (Master Data)
 
@@ -515,7 +515,7 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
 ### 3.10 Create/Start Reading Session
 
 - **Endpoint:** `POST /api/v1/tracker/khatam/schedules/:id/sessions`
-- **Description:** Mulai/tambah reading session untuk schedule tertentu. Idempotent via `requestId` (§2.6 `backend-requirements.md`).
+- **Description:** Mulai/tambah reading session untuk schedule tertentu. `requestId` opsional — di-generate otomatis oleh backend jika tidak dikirim oleh client.
 
 **Request:**
 
@@ -525,8 +525,7 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
   "endPosition": { "page": 2, "surah": 2, "verse": 5 },
   "startedAt": "2026-09-07T12:00:00Z",
   "endedAt": "2026-09-07T12:15:00Z",
-  "durationSeconds": 900,
-  "requestId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+  "durationSeconds": 900
 }
 ```
 
@@ -543,16 +542,15 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
 
 - **Endpoint:** `POST /api/v1/tracker/khatam/schedules/:id/complete`
 - **Rate-limited:** Ya (60 req/min)
-- **Description:** Validasi reading position terhadap schedule boundary, buat reading session, update schedule status — 1 DB transaction.
+- **Description:** Validasi reading position terhadap schedule boundary, buat reading session, update schedule status — 1 DB transaction. `requestId` opsional — di-generate otomatis oleh backend jika tidak dikirim oleh client.
 
 **Request:**
 
 ```json
 {
-  "endPosition": { "page": 21 },
+  "endPosition": { "page": 21, "surah": 2, "verse": 141 },
   "endedAt": "2026-09-06T12:30:00Z",
-  "durationSeconds": 1200,
-  "requestId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+  "durationSeconds": 1200
 }
 ```
 

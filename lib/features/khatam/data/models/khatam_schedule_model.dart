@@ -10,6 +10,8 @@ class KhatamScheduleModel extends KhatamSchedule {
     required super.startPosition,
     required super.endPosition,
     super.status,
+    super.verseCount,
+    super.estimatedReading,
   });
 
   factory KhatamScheduleModel.fromJson(Map<String, dynamic> json) {
@@ -38,6 +40,10 @@ class KhatamScheduleModel extends KhatamSchedule {
       startPosition: startPos,
       endPosition: endPos,
       status: json['status'] as String?,
+      verseCount: json['verseCount'] as int? ?? json['verse_count'] as int?,
+      estimatedReading:
+          json['estimatedReading'] as String? ??
+          json['estimated_reading'] as String?,
     );
   }
 
@@ -50,6 +56,8 @@ class KhatamScheduleModel extends KhatamSchedule {
       'startPosition': (startPosition as ReadingPositionModel).toJson(),
       'endPosition': (endPosition as ReadingPositionModel).toJson(),
       if (status != null) 'status': status,
+      if (verseCount != null) 'verseCount': verseCount,
+      if (estimatedReading != null) 'estimatedReading': estimatedReading,
     };
   }
 }

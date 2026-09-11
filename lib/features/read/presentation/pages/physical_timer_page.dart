@@ -255,7 +255,6 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
       _isSubmitting = true;
     });
 
-    final reqId = DateTime.now().millisecondsSinceEpoch.toString();
     final endPage = _loadedEndPage ?? 1;
     final endSurah = _loadedEndSurah ?? 2;
     final endVerse = _loadedEndVerse ?? 30;
@@ -271,7 +270,6 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
           ),
           endedAt: DateTime.now().toUtc().toIso8601String(),
           durationSeconds: _secondsElapsed > 0 ? _secondsElapsed : 60,
-          requestId: reqId,
         ),
       ),
     );

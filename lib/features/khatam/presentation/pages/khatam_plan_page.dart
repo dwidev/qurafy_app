@@ -162,9 +162,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
             ? 'Halaman ${schedule.startPosition.page} - ${schedule.endPosition.page} (${schedule.startPosition.juz != null ? 'Juz ${schedule.startPosition.juz}' : 'Juz 1'})'
             : 'Halaman 21 - 30 (Juz 2)';
 
-        final scheduleVerseRange = schedule != null
-            ? '${schedule.startPosition.surahName ?? 'Al-Baqarah'} ${schedule.startPosition.verse ?? 1} → ${schedule.endPosition.surahName ?? 'Al-Baqarah'} ${schedule.endPosition.verse ?? 10}'
-            : 'Al-Baqarah 2:202 → Ali \'Imran 3:123';
+        final scheduleVerseRange =
+            schedule?.formattedVerseRange ?? 'Al-Baqarah 1 → 10';
 
         final scheduleStatus = schedule?.status ?? 'Pending';
 
@@ -478,6 +477,10 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                                           isScrollControlled: true,
                                           backgroundColor: Colors.transparent,
                                           builder: (sheetContext) => FocusModeSheet(
+                                            dayNumber: schedule?.dayNumber,
+                                            targetTitle: scheduleVerseRange,
+                                            estimatedReading:
+                                                schedule?.estimatedReading,
                                             onStart: (isPhysical, isFocusMode) async {
                                               if (isPhysical) {
                                                 final scheduleQuery =

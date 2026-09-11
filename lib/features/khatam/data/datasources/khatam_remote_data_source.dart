@@ -238,7 +238,7 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
         },
         'endedAt': params.endedAt,
         'durationSeconds': params.durationSeconds,
-        'requestId': params.requestId,
+        if (params.requestId != null) 'requestId': params.requestId,
       },
     );
   }

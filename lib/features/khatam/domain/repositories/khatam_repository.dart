@@ -24,14 +24,14 @@ class CompleteScheduleParams {
   final ReadingPosition endPosition;
   final String endedAt; // ISO 8601
   final int durationSeconds;
-  final String requestId;
+  final String? requestId;
 
   const CompleteScheduleParams({
     required this.scheduleId,
     required this.endPosition,
     required this.endedAt,
     required this.durationSeconds,
-    required this.requestId,
+    this.requestId,
   });
 }
 

@@ -5,9 +5,18 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
 class FocusModeSheet extends StatefulWidget {
+  final int? dayNumber;
+  final String? targetTitle;
+  final String? estimatedReading;
   final void Function(bool isPhysical, bool isFocusMode) onStart;
 
-  const FocusModeSheet({super.key, required this.onStart});
+  const FocusModeSheet({
+    super.key,
+    this.dayNumber,
+    this.targetTitle,
+    this.estimatedReading,
+    required this.onStart,
+  });
 
   @override
   State<FocusModeSheet> createState() => _FocusModeSheetState();
@@ -105,7 +114,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              'HARI KE-3',
+                              'HARI KE-${widget.dayNumber ?? 1}',
                               style: typography.caption.copyWith(
                                 color: colors.accent,
                                 fontSize: 9,
@@ -127,7 +136,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Al-Baqarah 21 → 30',
+                        widget.targetTitle ?? 'Al-Baqarah 1 → 10',
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.bold,
                           color: colors.ink,
@@ -142,7 +151,9 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                     Icon(LucideIcons.clock, color: colors.muted, size: 14),
                     const SizedBox(width: 4),
                     Text(
-                      '~10 mnt',
+                      widget.estimatedReading != null
+                          ? '~${widget.estimatedReading}'
+                          : '~10 mnt',
                       style: typography.caption.copyWith(
                         color: colors.muted,
                         fontSize: 12,
@@ -296,7 +307,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                 ),
                 Switch.adaptive(
                   value: _isFocusMode,
-                  activeColor: colors.accent,
+                  activeThumbColor: colors.accent,
                   activeTrackColor: colors.accentSoft,
                   onChanged: (val) {
                     setState(() {
