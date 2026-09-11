@@ -18,19 +18,13 @@ import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_li
 import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
 
 class KhatamPlanPage extends StatelessWidget {
-  final String? planId;
-
-  const KhatamPlanPage({super.key, this.planId});
+  const KhatamPlanPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => getIt<KhatamPlanBloc>()
-        ..add(
-          planId != null
-              ? LoadPlanOverviewEvent(planId!)
-              : const LoadActiveKhatamPlanEvent(),
-        ),
+      create: (_) =>
+          getIt<KhatamPlanBloc>()..add(const LoadActivePlanOverviewEvent()),
       child: const _KhatamPlanPageView(),
     );
   }
@@ -254,459 +248,440 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
             ),
           ),
           body: hasActivePlan
-              ? Column(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: QurafySpacing.space4,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // 3. Card Progress
-                            const SizedBox(height: QurafySpacing.space4),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(
-                                QurafySpacing.space4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.surface,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: colors.edgeSoft,
-                                  width: 1,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.03),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'PROGRESS',
-                                    style: typography.caption.copyWith(
-                                      color: colors.faint,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.8,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'Hari $daysDone / $totalDays',
-                                        style: typography.heading.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: colors.ink,
-                                        ),
-                                      ),
-                                      Text(
-                                        '$remainingDays hari tersisa',
-                                        style: typography.caption.copyWith(
-                                          color: colors.muted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: QurafySpacing.space2),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(100),
-                                    child: LinearProgressIndicator(
-                                      value: progressPercent,
-                                      backgroundColor: colors.edgeSoft,
-                                      color: colors.accent,
-                                      minHeight: 8,
-                                    ),
-                                  ),
-                                  const SizedBox(height: QurafySpacing.space4),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildProgressGridItem(
-                                          'Sisa Hari',
-                                          '$remainingDays hari',
-                                          colors,
-                                          typography,
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: _buildProgressGridItem(
-                                          'Target Khatam',
-                                          finishDateStr,
-                                          colors,
-                                          typography,
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: _buildProgressGridItem(
-                                          'Streak',
-                                          '$streakDays hari',
-                                          colors,
-                                          typography,
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: _buildProgressGridItem(
-                                          'Total Target',
-                                          '$totalDays hari',
-                                          colors,
-                                          typography,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+              ? RefreshIndicator(
+                  color: colors.accent,
+                  backgroundColor: colors.surface,
+                  onRefresh: () async {
+                    context.read<KhatamPlanBloc>().add(
+                      const LoadActivePlanOverviewEvent(forceRefresh: true),
+                    );
+                  },
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: QurafySpacing.space4,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // 3. Card Progress
+                        const SizedBox(height: QurafySpacing.space4),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(QurafySpacing.space4),
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: colors.edgeSoft,
+                              width: 1,
                             ),
-                            const SizedBox(height: QurafySpacing.space4),
-
-                            // 4. Hero Banner (Target Membaca Hari Ini)
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(18),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(20),
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: isDark
-                                      ? const [
-                                          Color(0xFF222222),
-                                          Color(0xFF121212),
-                                        ]
-                                      : const [
-                                          Color(0xFF26292B),
-                                          Color(0xFF0D0F10),
-                                        ],
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.03),
+                                blurRadius: 4,
+                                offset: const Offset(0, 1),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'PROGRESS',
+                                style: typography.caption.copyWith(
+                                  color: colors.faint,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.8,
                                 ),
-                                border: isDark
-                                    ? Border.all(
-                                        color: colors.edge.withValues(
-                                          alpha: 0.6,
-                                        ),
-                                        width: 1,
-                                      )
-                                    : Border.all(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.1,
-                                        ),
-                                        width: 1,
-                                      ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.12),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 4),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Hari $daysDone / $totalDays',
+                                    style: typography.heading.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: colors.ink,
+                                    ),
+                                  ),
+                                  Text(
+                                    '$remainingDays hari tersisa',
+                                    style: typography.caption.copyWith(
+                                      color: colors.muted,
+                                    ),
                                   ),
                                 ],
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              const SizedBox(height: QurafySpacing.space2),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(100),
+                                child: LinearProgressIndicator(
+                                  value: progressPercent,
+                                  backgroundColor: colors.edgeSoft,
+                                  color: colors.accent,
+                                  minHeight: 8,
+                                ),
+                              ),
+                              const SizedBox(height: QurafySpacing.space4),
+                              Row(
                                 children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.12,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            100,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          'HARI KE-${schedule?.dayNumber ?? daysDone} • ${scheduleStatus.toUpperCase()}',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            letterSpacing: 0.5,
-                                          ),
-                                        ),
-                                      ),
-                                      if (schedule?.scheduledDate != null)
-                                        Text(
-                                          '${schedule!.scheduledDate.day} ${_getMonthName(schedule.scheduledDate.month)}',
-                                          style: TextStyle(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.5,
-                                            ),
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Text(
-                                    scheduleVerseRange,
-                                    style: typography.heading.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 21,
-                                      letterSpacing: -0.2,
+                                  Expanded(
+                                    child: _buildProgressGridItem(
+                                      'Sisa Hari',
+                                      '$remainingDays hari',
+                                      colors,
+                                      typography,
                                     ),
                                   ),
-                                  const SizedBox(height: 14),
+                                  Expanded(
+                                    child: _buildProgressGridItem(
+                                      'Target Khatam',
+                                      finishDateStr,
+                                      colors,
+                                      typography,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _buildProgressGridItem(
+                                      'Streak',
+                                      '$streakDays hari',
+                                      colors,
+                                      typography,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _buildProgressGridItem(
+                                      'Total Target',
+                                      '$totalDays hari',
+                                      colors,
+                                      typography,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: QurafySpacing.space4),
+
+                        // 4. Hero Banner (Target Membaca Hari Ini)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: isDark
+                                  ? const [Color(0xFF222222), Color(0xFF121212)]
+                                  : const [
+                                      Color(0xFF26292B),
+                                      Color(0xFF0D0F10),
+                                    ],
+                            ),
+                            border: isDark
+                                ? Border.all(
+                                    color: colors.edge.withValues(alpha: 0.6),
+                                    width: 1,
+                                  )
+                                : Border.all(
+                                    color: Colors.white.withValues(alpha: 0.1),
+                                    width: 1,
+                                  ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.12),
+                                blurRadius: 14,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 10,
+                                      horizontal: 10,
+                                      vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
                                       color: Colors.white.withValues(
-                                        alpha: 0.06,
+                                        alpha: 0.12,
                                       ),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
+                                      borderRadius: BorderRadius.circular(100),
+                                    ),
+                                    child: Text(
+                                      'HARI KE-${schedule?.dayNumber ?? daysDone} • ${scheduleStatus.toUpperCase()}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                  ),
+                                  if (schedule?.scheduledDate != null)
+                                    Text(
+                                      '${schedule!.scheduledDate.day} ${_getMonthName(schedule.scheduledDate.month)}',
+                                      style: TextStyle(
                                         color: Colors.white.withValues(
-                                          alpha: 0.08,
+                                          alpha: 0.5,
                                         ),
-                                        width: 1,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                'HALAMAN',
-                                                style: TextStyle(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.45),
-                                                  fontSize: 9,
-                                                  fontWeight: FontWeight.bold,
-                                                  letterSpacing: 0.5,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 13,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        Container(
-                                          width: 1,
-                                          height: 24,
-                                          color: Colors.white.withValues(
-                                            alpha: 0.12,
-                                          ),
-                                        ),
-                                        Expanded(
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(
-                                              left: 12.0,
-                                            ),
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  'JUZ',
-                                                  style: TextStyle(
-                                                    color: Colors.white
-                                                        .withValues(
-                                                          alpha: 0.45,
-                                                        ),
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.bold,
-                                                    letterSpacing: 0.5,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  'Juz ${schedule?.startPosition.juz ?? 1}',
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        Container(
-                                          width: 1,
-                                          height: 24,
-                                          color: Colors.white.withValues(
-                                            alpha: 0.12,
-                                          ),
-                                        ),
-                                        Expanded(
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(
-                                              left: 12.0,
-                                            ),
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  'ESTIMASI',
-                                                  style: TextStyle(
-                                                    color: Colors.white
-                                                        .withValues(
-                                                          alpha: 0.45,
-                                                        ),
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.bold,
-                                                    letterSpacing: 0.5,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  schedule?.estimatedReading !=
-                                                          null
-                                                      ? '~${schedule!.estimatedReading}'
-                                                      : '~15 mnt',
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: 48,
-                                    child: ElevatedButton(
-                                      onPressed: schedule != null
-                                          ? () => _openFocusModeForSchedule(
-                                              schedule,
-                                            )
-                                          : null,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.white,
-                                        foregroundColor: Colors.black,
-                                        elevation: 0,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                        ),
-                                      ),
-                                      child: const Text(
-                                        'Mulai Membaca',
-                                        style: TextStyle(
-                                          color: Colors.black,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 15,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
                                 ],
                               ),
-                            ),
-                            const SizedBox(height: QurafySpacing.space4),
-
-                            // 5. Heatmap Konsistensi Bacaan
-                            QfConsistencyHeatmap(
-                              title: 'KONSISTENSI BACAAN',
-                              subtitle: '30 Hari Terakhir',
-                              days: heatmapDays,
-                            ),
-                            const SizedBox(height: QurafySpacing.space4),
-
-                            // 6. Timeline List Section with Tabs
-                            Text(
-                              'RENCANA PERJALANAN',
-                              style: typography.caption.copyWith(
-                                color: colors.faint,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.8,
+                              const SizedBox(height: 14),
+                              Text(
+                                scheduleVerseRange,
+                                style: typography.heading.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 21,
+                                  letterSpacing: -0.2,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
-
-                            // Segmented Tabs Container
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: colors.edgeSoft,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: TabBar(
-                                controller: _tabController,
-                                indicator: BoxDecoration(
-                                  color: colors.surface,
-                                  borderRadius: BorderRadius.circular(8),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.05,
+                              const SizedBox(height: 14),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.08),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'HALAMAN',
+                                            style: TextStyle(
+                                              color: Colors.white.withValues(
+                                                alpha: 0.45,
+                                              ),
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.bold,
+                                              letterSpacing: 0.5,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      blurRadius: 2,
-                                      offset: const Offset(0, 1),
+                                    ),
+                                    Container(
+                                      width: 1,
+                                      height: 24,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 12.0,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'JUZ',
+                                              style: TextStyle(
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.45,
+                                                ),
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.bold,
+                                                letterSpacing: 0.5,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'Juz ${schedule?.startPosition.juz ?? 1}',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 1,
+                                      height: 24,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 12.0,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'ESTIMASI',
+                                              style: TextStyle(
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.45,
+                                                ),
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.bold,
+                                                letterSpacing: 0.5,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              schedule?.estimatedReading != null
+                                                  ? '~${schedule!.estimatedReading}'
+                                                  : '~15 mnt',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
-                                indicatorSize: TabBarIndicatorSize.tab,
-                                dividerColor: Colors.transparent,
-                                labelColor: colors.ink,
-                                unselectedLabelColor: colors.muted,
-                                labelStyle: typography.caption.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11.5,
-                                ),
-                                unselectedLabelStyle: typography.caption
-                                    .copyWith(
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 11.5,
-                                    ),
-                                tabs: const [
-                                  Tab(text: 'Semua'),
-                                  Tab(text: 'Sisa Target'),
-                                  Tab(text: 'Selesai'),
-                                ],
                               ),
-                            ),
-                            const SizedBox(height: QurafySpacing.space3),
-
-                            // Tab Content
-                            PlanTimelineList(
-                              schedules: displayedSchedules,
-                              currentScheduleId: schedule?.id,
-                              emptyMessage: emptyMsg,
-                            ),
-                            const SizedBox(height: QurafySpacing.space4),
-                          ],
+                              const SizedBox(height: 16),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: ElevatedButton(
+                                  onPressed: schedule != null
+                                      ? () =>
+                                            _openFocusModeForSchedule(schedule)
+                                      : null,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: Colors.black,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Mulai Membaca',
+                                    style: TextStyle(
+                                      color: Colors.black,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: QurafySpacing.space4),
+
+                        // 5. Heatmap Konsistensi Bacaan
+                        QfConsistencyHeatmap(
+                          title: 'KONSISTENSI BACAAN',
+                          subtitle: '30 Hari Terakhir',
+                          days: heatmapDays,
+                        ),
+                        const SizedBox(height: QurafySpacing.space4),
+
+                        // 6. Timeline List Section with Tabs
+                        Text(
+                          'RENCANA PERJALANAN',
+                          style: typography.caption.copyWith(
+                            color: colors.faint,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+
+                        // Segmented Tabs Container
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: colors.edgeSoft,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: TabBar(
+                            controller: _tabController,
+                            indicator: BoxDecoration(
+                              color: colors.surface,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 2,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            dividerColor: Colors.transparent,
+                            labelColor: colors.ink,
+                            unselectedLabelColor: colors.muted,
+                            labelStyle: typography.caption.copyWith(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11.5,
+                            ),
+                            unselectedLabelStyle: typography.caption.copyWith(
+                              fontWeight: FontWeight.normal,
+                              fontSize: 11.5,
+                            ),
+                            tabs: const [
+                              Tab(text: 'Semua'),
+                              Tab(text: 'Sisa Target'),
+                              Tab(text: 'Selesai'),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: QurafySpacing.space3),
+
+                        // Tab Content
+                        PlanTimelineList(
+                          schedules: displayedSchedules,
+                          currentScheduleId: schedule?.id,
+                          emptyMessage: emptyMsg,
+                        ),
+                        const SizedBox(height: QurafySpacing.space4),
+                      ],
                     ),
-                  ],
+                  ),
                 )
               : KhatamEmptyState(
                   onCreatePlanPressed: () => _showCreatePlanSheet(),

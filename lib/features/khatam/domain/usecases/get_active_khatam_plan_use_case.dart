@@ -15,7 +15,7 @@ class GetActiveKhatamPlanUseCase
             KhatamSchedule? currentSchedule,
             KhatamOverview? overview,
           })?,
-          NoParams
+          bool
         > {
   final KhatamRepository _repository;
 
@@ -29,7 +29,7 @@ class GetActiveKhatamPlanUseCase
       KhatamOverview? overview,
     })?
   >
-  processCall(NoParams params) async {
-    return _repository.getActivePlan();
+  processCall(bool forceRefresh) async {
+    return _repository.getActivePlan(forceRefresh: forceRefresh);
   }
 }

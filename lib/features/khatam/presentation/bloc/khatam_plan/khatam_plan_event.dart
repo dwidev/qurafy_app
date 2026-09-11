@@ -10,16 +10,31 @@ abstract class KhatamPlanEvent extends Equatable {
 }
 
 class LoadActiveKhatamPlanEvent extends KhatamPlanEvent {
-  const LoadActiveKhatamPlanEvent();
+  final bool forceRefresh;
+
+  const LoadActiveKhatamPlanEvent({this.forceRefresh = false});
+
+  @override
+  List<Object?> get props => [forceRefresh];
+}
+
+class LoadActivePlanOverviewEvent extends KhatamPlanEvent {
+  final bool forceRefresh;
+
+  const LoadActivePlanOverviewEvent({this.forceRefresh = false});
+
+  @override
+  List<Object?> get props => [forceRefresh];
 }
 
 class LoadPlanOverviewEvent extends KhatamPlanEvent {
   final String planId;
+  final bool forceRefresh;
 
-  const LoadPlanOverviewEvent(this.planId);
+  const LoadPlanOverviewEvent(this.planId, {this.forceRefresh = false});
 
   @override
-  List<Object?> get props => [planId];
+  List<Object?> get props => [planId, forceRefresh];
 }
 
 class CreateNewKhatamPlanEvent extends KhatamPlanEvent {

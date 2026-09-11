@@ -20,8 +20,8 @@ class KhatamRepositoryImpl implements KhatamRepository {
       KhatamOverview? overview,
     })?
   >
-  getActivePlan() {
-    return _remoteDataSource.getActivePlan();
+  getActivePlan({bool forceRefresh = false}) {
+    return _remoteDataSource.getActivePlan(forceRefresh: forceRefresh);
   }
 
   @override
@@ -37,8 +37,14 @@ class KhatamRepositoryImpl implements KhatamRepository {
   }
 
   @override
-  Future<KhatamOverview> getPlanOverview(String planId) {
-    return _remoteDataSource.getPlanOverview(planId);
+  Future<KhatamOverview> getPlanOverview(
+    String planId, {
+    bool forceRefresh = false,
+  }) {
+    return _remoteDataSource.getPlanOverview(
+      planId,
+      forceRefresh: forceRefresh,
+    );
   }
 
   @override
@@ -63,5 +69,10 @@ class KhatamRepositoryImpl implements KhatamRepository {
   @override
   Future<void> cancelPlan(String planId) {
     return _remoteDataSource.cancelPlan(planId);
+  }
+
+  @override
+  void clearCache() {
+    _remoteDataSource.clearCache();
   }
 }

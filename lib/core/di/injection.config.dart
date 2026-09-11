@@ -35,6 +35,7 @@ import '../../features/auth/domain/usecases/logout_use_case.dart' as _i711;
 import '../../features/auth/domain/usecases/sign_in_with_google_use_case.dart'
     as _i1014;
 import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
+import '../../features/home/presentation/bloc/home_bloc.dart' as _i202;
 import '../../features/khatam/data/datasources/khatam_remote_data_source.dart'
     as _i208;
 import '../../features/khatam/data/repositories/khatam_repository_impl.dart'
@@ -259,6 +260,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i214.RegeneratePlanUseCase>(),
         gh<_i89.CancelPlanUseCase>(),
       ),
+    );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(gh<_i142.GetActiveKhatamPlanUseCase>()),
     );
     gh.factory<_i442.SplashBloc>(
       () => _i442.SplashBloc(

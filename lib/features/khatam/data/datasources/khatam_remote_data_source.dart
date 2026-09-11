@@ -17,11 +17,14 @@ abstract class KhatamRemoteDataSource {
       KhatamOverviewModel? overview,
     })?
   >
-  getActivePlan();
+  getActivePlan({bool forceRefresh = false});
   Future<KhatamScheduleModel?> getTodaySchedule();
   Future<({KhatamPlanModel plan, List<KhatamScheduleModel> schedules})>
   createPlan(CreatePlanParams params);
-  Future<KhatamOverviewModel> getPlanOverview(String planId);
+  Future<KhatamOverviewModel> getPlanOverview(
+    String planId, {
+    bool forceRefresh = false,
+  });
   Future<List<KhatamScheduleModel>> getPlanSchedules(
     String planId, {
     int page = 1,
@@ -30,13 +33,30 @@ abstract class KhatamRemoteDataSource {
   Future<void> completeSchedule(CompleteScheduleParams params);
   Future<KhatamPlanModel> regeneratePlan(String planId, String targetDate);
   Future<void> cancelPlan(String planId);
+  void clearCache();
 }
 
 @LazySingleton(as: KhatamRemoteDataSource)
 class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   final DioClient _client;
 
-  const KhatamRemoteDataSourceImpl(this._client);
+  // In-memory cache to prevent redundant API hits across navigation
+  ({
+    KhatamPlanModel plan,
+    KhatamScheduleModel? currentSchedule,
+    KhatamOverviewModel? overview,
+  })?
+  _cachedActivePlan;
+
+  final Map<String, KhatamOverviewModel> _cachedOverviews = {};
+
+  KhatamRemoteDataSourceImpl(this._client);
+
+  @override
+  void clearCache() {
+    _cachedActivePlan = null;
+    _cachedOverviews.clear();
+  }
 
   @override
   Future<
@@ -46,7 +66,11 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       KhatamOverviewModel? overview,
     })?
   >
-  getActivePlan() async {
+  getActivePlan({bool forceRefresh = false}) async {
+    if (!forceRefresh && _cachedActivePlan != null) {
+      return _cachedActivePlan;
+    }
+
     try {
       final response = await _client.get(ApiEndpoints.khatamActivePlan);
       final raw = response.data;
@@ -61,13 +85,9 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
           final plan = KhatamPlanModel.fromJson(planRaw);
 
           KhatamOverviewModel? overview;
-          try {
-            overview = await getPlanOverview(plan.id);
-          } catch (_) {
-            if (data['overview'] is Map<String, dynamic> ||
-                data['progress'] is Map<String, dynamic>) {
-              overview = KhatamOverviewModel.fromJson(data);
-            }
+          if (data['overview'] is Map<String, dynamic> ||
+              data['progress'] is Map<String, dynamic>) {
+            overview = KhatamOverviewModel.fromJson(data);
           }
 
           KhatamScheduleModel? schedule =
@@ -80,16 +100,21 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
           }
 
           final resolvedPlan = overview?.plan as KhatamPlanModel? ?? plan;
-          return (
+          final result = (
             plan: resolvedPlan,
             currentSchedule: schedule,
             overview: overview,
           );
+
+          _cachedActivePlan = result;
+          return result;
         }
       }
+      _cachedActivePlan = null;
       return null;
     } on ServerException catch (e) {
       if (e.statusCode == 404 || e.code == 'KHATAM_NO_ACTIVE_PLAN') {
+        _cachedActivePlan = null;
         return null;
       }
       rethrow;
@@ -167,6 +192,13 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
           .map((e) => KhatamScheduleModel.fromJson(e))
           .toList();
 
+      _cachedActivePlan = (
+        plan: plan,
+        currentSchedule: schedules.isNotEmpty ? schedules.first : null,
+        overview: null,
+      );
+      _cachedOverviews.clear();
+
       return (plan: plan, schedules: schedules);
     }
 
@@ -174,7 +206,14 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   }
 
   @override
-  Future<KhatamOverviewModel> getPlanOverview(String planId) async {
+  Future<KhatamOverviewModel> getPlanOverview(
+    String planId, {
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh && _cachedOverviews.containsKey(planId)) {
+      return _cachedOverviews[planId]!;
+    }
+
     final response = await _client.get(ApiEndpoints.khatamPlanOverview(planId));
     final raw = response.data;
 
@@ -183,7 +222,20 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
           ? raw['data'] as Map<String, dynamic>
           : raw;
 
-      return KhatamOverviewModel.fromJson(data);
+      final overview = KhatamOverviewModel.fromJson(data);
+      _cachedOverviews[planId] = overview;
+
+      if (_cachedActivePlan != null && _cachedActivePlan!.plan.id == planId) {
+        _cachedActivePlan = (
+          plan: overview.plan as KhatamPlanModel? ?? _cachedActivePlan!.plan,
+          currentSchedule:
+              overview.todaySchedule as KhatamScheduleModel? ??
+              _cachedActivePlan!.currentSchedule,
+          overview: overview,
+        );
+      }
+
+      return overview;
     }
 
     throw const ServerException(
@@ -241,6 +293,9 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
         if (params.requestId != null) 'requestId': params.requestId,
       },
     );
+
+    // Invalidate in-memory cache on completion so dashboard & plan reload fresh progress
+    clearCache();
   }
 
   @override
@@ -260,6 +315,7 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
           : raw;
 
       final planRaw = data['plan'] ?? data;
+      clearCache();
       return KhatamPlanModel.fromJson(planRaw as Map<String, dynamic>);
     }
 
@@ -269,5 +325,6 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   @override
   Future<void> cancelPlan(String planId) async {
     await _client.post(ApiEndpoints.khatamPlanCancel(planId));
+    clearCache();
   }
 }

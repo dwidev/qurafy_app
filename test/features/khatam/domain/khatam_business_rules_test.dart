@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/error/exceptions.dart';
 import 'package:qurafy_app/core/error/failures.dart';
-import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
@@ -65,11 +64,15 @@ void main() {
     test(
       'Rule 1: Returns active plan data when user has an active plan',
       () async {
-        when(() => mockRepository.getActivePlan()).thenAnswer(
+        when(
+          () => mockRepository.getActivePlan(
+            forceRefresh: any(named: 'forceRefresh'),
+          ),
+        ).thenAnswer(
           (_) async => (plan: testPlan, currentSchedule: null, overview: null),
         );
 
-        final result = await getActivePlanUseCase(const NoParams());
+        final result = await getActivePlanUseCase(false);
 
         expect(result.isRight(), isTrue);
         result.fold((failure) => fail('Should succeed'), (data) {
@@ -77,7 +80,8 @@ void main() {
           expect(data!.plan.id, 'plan-1');
           expect(data.plan.isActive, isTrue);
         });
-        verify(() => mockRepository.getActivePlan()).called(1);
+        verify(() => mockRepository.getActivePlan(forceRefresh: false))
+            .called(1);
       },
     );
 

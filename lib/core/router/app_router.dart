@@ -75,59 +75,55 @@ class AppRouter {
           );
         },
       ),
-      ShellRoute(
-        builder: (context, state, child) {
-          int currentIndex = 0;
-          final loc = state.uri.path;
-          if (loc == planPath) {
-            currentIndex = 1;
-          } else if (loc == surahPath) {
-            currentIndex = 2;
-          } else if (loc == settingsPath) {
-            currentIndex = 3;
-          }
-
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
           return HomeScreen(
-            currentIndex: currentIndex,
+            currentIndex: navigationShell.currentIndex,
             onTabSelected: (index) {
-              switch (index) {
-                case 0:
-                  context.go(dashboardPath);
-                  break;
-                case 1:
-                  context.go(planPath);
-                  break;
-                case 2:
-                  context.go(surahPath);
-                  break;
-                case 3:
-                  context.go(settingsPath);
-                  break;
-              }
+              navigationShell.goBranch(
+                index,
+                initialLocation: index == navigationShell.currentIndex,
+              );
             },
-            child: child,
+            child: navigationShell,
           );
         },
-        routes: [
-          GoRoute(
-            path: dashboardPath,
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: HomePage()),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: dashboardPath,
+                pageBuilder: (context, state) =>
+                    const NoTransitionPage(child: HomePage()),
+              ),
+            ],
           ),
-          GoRoute(
-            path: planPath,
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: KhatamPlanPage()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: planPath,
+                pageBuilder: (context, state) =>
+                    const NoTransitionPage(child: KhatamPlanPage()),
+              ),
+            ],
           ),
-          GoRoute(
-            path: surahPath,
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: SurahPage()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: surahPath,
+                pageBuilder: (context, state) =>
+                    const NoTransitionPage(child: SurahPage()),
+              ),
+            ],
           ),
-          GoRoute(
-            path: settingsPath,
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: SettingsPage()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: settingsPath,
+                pageBuilder: (context, state) =>
+                    const NoTransitionPage(child: SettingsPage()),
+              ),
+            ],
           ),
         ],
       ),

@@ -24,7 +24,7 @@ class SplashPage extends StatelessWidget {
           if (state is SplashAuthenticated) {
             context.go(AppRouter.dashboardPath);
           } else if (state is SplashUnauthenticated) {
-            context.go(AppRouter.loginPath);
+            // context.go(AppRouter.loginPath);
           }
         },
         child: Scaffold(

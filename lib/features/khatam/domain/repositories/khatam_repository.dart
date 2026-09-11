@@ -43,12 +43,15 @@ abstract class KhatamRepository {
       KhatamOverview? overview,
     })?
   >
-  getActivePlan();
+  getActivePlan({bool forceRefresh = false});
   Future<KhatamSchedule?> getTodaySchedule();
   Future<({KhatamPlan plan, List<KhatamSchedule> schedules})> createPlan(
     CreatePlanParams params,
   );
-  Future<KhatamOverview> getPlanOverview(String planId);
+  Future<KhatamOverview> getPlanOverview(
+    String planId, {
+    bool forceRefresh = false,
+  });
   Future<List<KhatamSchedule>> getPlanSchedules(
     String planId, {
     int page = 1,
@@ -57,4 +60,5 @@ abstract class KhatamRepository {
   Future<void> completeSchedule(CompleteScheduleParams params);
   Future<KhatamPlan> regeneratePlan(String planId, String targetDate);
   Future<void> cancelPlan(String planId);
+  void clearCache();
 }
