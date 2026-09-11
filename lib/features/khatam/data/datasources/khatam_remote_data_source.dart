@@ -107,7 +107,7 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
             ? raw['data'] as Map<String, dynamic>
             : raw;
 
-        final scheduleRaw = data['schedule'] ?? data;
+        final scheduleRaw = data['schedule'] ?? data['today'] ?? data;
         if (scheduleRaw is Map<String, dynamic> && scheduleRaw['id'] != null) {
           return KhatamScheduleModel.fromJson(scheduleRaw);
         }
@@ -127,23 +127,27 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   Future<({KhatamPlanModel plan, List<KhatamScheduleModel> schedules})>
   createPlan(CreatePlanParams params) async {
     final startPos = params.startPosition is ReadingPositionModel
-        ? (params.startPosition as ReadingPositionModel).toSnakeJson()
+        ? (params.startPosition as ReadingPositionModel).toJson()
         : {
             'page': params.startPosition.page,
             if (params.startPosition.surah != null)
               'surah': params.startPosition.surah,
             if (params.startPosition.verse != null)
               'verse': params.startPosition.verse,
+            if (params.startPosition.juz != null)
+              'juz': params.startPosition.juz,
+            if (params.startPosition.surahName != null)
+              'surahName': params.startPosition.surahName,
           };
 
     final response = await _client.post(
       ApiEndpoints.khatamPlans,
       data: {
         'name': params.name,
-        'start_date': params.startDate,
-        'target_date': params.targetDate,
-        'start_position': startPos,
-        'start_source': params.startSource,
+        'startDate': params.startDate,
+        'targetDate': params.targetDate,
+        'startPosition': startPos,
+        'startSource': params.startSource,
       },
     );
 
@@ -158,7 +162,8 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       );
       final rawSchedules = data['schedules'] as List<dynamic>? ?? [];
       final schedules = rawSchedules
-          .map((e) => KhatamScheduleModel.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map((e) => KhatamScheduleModel.fromJson(e))
           .toList();
 
       return (plan: plan, schedules: schedules);
@@ -202,9 +207,13 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
           ? raw['data'] as Map<String, dynamic>
           : raw;
 
-      final schedulesRaw = data['schedules'] as List<dynamic>? ?? [];
+      final schedulesRaw =
+          (data['items'] as List<dynamic>?) ??
+          (data['schedules'] as List<dynamic>?) ??
+          [];
       return schedulesRaw
-          .map((e) => KhatamScheduleModel.fromJson(e as Map<String, dynamic>))
+          .whereType<Map<String, dynamic>>()
+          .map((e) => KhatamScheduleModel.fromJson(e))
           .toList();
     }
 
@@ -216,16 +225,19 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
     await _client.post(
       ApiEndpoints.khatamScheduleComplete(params.scheduleId),
       data: {
-        'end_position': {
+        'endPosition': {
           'page': params.endPosition.page,
           if (params.endPosition.surah != null)
             'surah': params.endPosition.surah,
           if (params.endPosition.verse != null)
             'verse': params.endPosition.verse,
+          if (params.endPosition.juz != null) 'juz': params.endPosition.juz,
+          if (params.endPosition.surahName != null)
+            'surahName': params.endPosition.surahName,
         },
-        'ended_at': params.endedAt,
-        'duration_seconds': params.durationSeconds,
-        'request_id': params.requestId,
+        'endedAt': params.endedAt,
+        'durationSeconds': params.durationSeconds,
+        'requestId': params.requestId,
       },
     );
   }
@@ -237,7 +249,7 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   ) async {
     final response = await _client.post(
       ApiEndpoints.khatamPlanRegenerate(planId),
-      data: {'target_date': targetDate},
+      data: {'targetDate': targetDate},
     );
 
     final raw = response.data;
