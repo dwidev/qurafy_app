@@ -217,14 +217,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i498.QuranRepository>(
       () => _i82.QuranRepositoryImpl(gh<_i704.QuranRemoteDataSource>()),
     );
-    gh.factory<_i828.KhatamPlanBloc>(
-      () => _i828.KhatamPlanBloc(
-        gh<_i142.GetActiveKhatamPlanUseCase>(),
-        gh<_i396.CreateKhatamPlanUseCase>(),
-        gh<_i214.RegeneratePlanUseCase>(),
-        gh<_i89.CancelPlanUseCase>(),
-      ),
-    );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),
     );
@@ -251,6 +243,15 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i78.TodayScheduleBloc(
         gh<_i927.GetTodayScheduleUseCase>(),
         gh<_i476.CompleteScheduleUseCase>(),
+      ),
+    );
+    gh.factory<_i828.KhatamPlanBloc>(
+      () => _i828.KhatamPlanBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i519.GetPlanOverviewUseCase>(),
+        gh<_i396.CreateKhatamPlanUseCase>(),
+        gh<_i214.RegeneratePlanUseCase>(),
+        gh<_i89.CancelPlanUseCase>(),
       ),
     );
     gh.factory<_i930.SurahListBloc>(

@@ -60,20 +60,31 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
         if (planRaw is Map<String, dynamic> && planRaw['id'] != null) {
           final plan = KhatamPlanModel.fromJson(planRaw);
 
-          KhatamScheduleModel? schedule;
-          if (data['currentSchedule'] is Map<String, dynamic>) {
+          KhatamOverviewModel? overview;
+          try {
+            overview = await getPlanOverview(plan.id);
+          } catch (_) {
+            if (data['overview'] is Map<String, dynamic> ||
+                data['progress'] is Map<String, dynamic>) {
+              overview = KhatamOverviewModel.fromJson(data);
+            }
+          }
+
+          KhatamScheduleModel? schedule =
+              overview?.todaySchedule as KhatamScheduleModel?;
+          if (schedule == null &&
+              data['currentSchedule'] is Map<String, dynamic>) {
             schedule = KhatamScheduleModel.fromJson(
               data['currentSchedule'] as Map<String, dynamic>,
             );
           }
 
-          KhatamOverviewModel? overview;
-          if (data['overview'] is Map<String, dynamic> ||
-              data['progress'] is Map<String, dynamic>) {
-            overview = KhatamOverviewModel.fromJson(data);
-          }
-
-          return (plan: plan, currentSchedule: schedule, overview: overview);
+          final resolvedPlan = overview?.plan as KhatamPlanModel? ?? plan;
+          return (
+            plan: resolvedPlan,
+            currentSchedule: schedule,
+            overview: overview,
+          );
         }
       }
       return null;
@@ -186,23 +197,13 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
     );
 
     final raw = response.data;
-    List<dynamic>? list;
-
     if (raw is Map<String, dynamic>) {
-      final data = raw['data'];
-      if (data is Map<String, dynamic>) {
-        list =
-            (data['items'] as List<dynamic>?) ??
-            (data['schedules'] as List<dynamic>?);
-      } else if (data is List<dynamic>) {
-        list = data;
-      }
-    } else if (raw is List<dynamic>) {
-      list = raw;
-    }
+      final data = (raw['data'] is Map<String, dynamic>)
+          ? raw['data'] as Map<String, dynamic>
+          : raw;
 
-    if (list != null) {
-      return list
+      final schedulesRaw = data['schedules'] as List<dynamic>? ?? [];
+      return schedulesRaw
           .map((e) => KhatamScheduleModel.fromJson(e as Map<String, dynamic>))
           .toList();
     }
@@ -212,20 +213,16 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
 
   @override
   Future<void> completeSchedule(CompleteScheduleParams params) async {
-    final endPos = params.endPosition is ReadingPositionModel
-        ? (params.endPosition as ReadingPositionModel).toSnakeJson()
-        : {
-            'page': params.endPosition.page,
-            if (params.endPosition.surah != null)
-              'surah': params.endPosition.surah,
-            if (params.endPosition.verse != null)
-              'verse': params.endPosition.verse,
-          };
-
     await _client.post(
       ApiEndpoints.khatamScheduleComplete(params.scheduleId),
       data: {
-        'end_position': endPos,
+        'end_position': {
+          'page': params.endPosition.page,
+          if (params.endPosition.surah != null)
+            'surah': params.endPosition.surah,
+          if (params.endPosition.verse != null)
+            'verse': params.endPosition.verse,
+        },
         'ended_at': params.endedAt,
         'duration_seconds': params.durationSeconds,
         'request_id': params.requestId,
@@ -249,9 +246,8 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
           ? raw['data'] as Map<String, dynamic>
           : raw;
 
-      return KhatamPlanModel.fromJson(
-        data['plan'] as Map<String, dynamic>? ?? data,
-      );
+      final planRaw = data['plan'] ?? data;
+      return KhatamPlanModel.fromJson(planRaw as Map<String, dynamic>);
     }
 
     throw const ServerException(message: 'Gagal mengatur ulang jadwal khatam.');

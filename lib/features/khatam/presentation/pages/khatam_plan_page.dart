@@ -17,13 +17,19 @@ import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_li
 import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
 
 class KhatamPlanPage extends StatelessWidget {
-  const KhatamPlanPage({super.key});
+  final String? planId;
+
+  const KhatamPlanPage({super.key, this.planId});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          getIt<KhatamPlanBloc>()..add(const LoadActiveKhatamPlanEvent()),
+      create: (_) => getIt<KhatamPlanBloc>()
+        ..add(
+          planId != null
+              ? LoadPlanOverviewEvent(planId!)
+              : const LoadActiveKhatamPlanEvent(),
+        ),
       child: const _KhatamPlanPageView(),
     );
   }
@@ -124,15 +130,16 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
 
         final hasActivePlan = state is KhatamPlanLoaded;
         final plan = state is KhatamPlanLoaded ? state.plan : null;
-        final schedule = state is KhatamPlanLoaded
-            ? state.currentSchedule
-            : null;
         final overview = state is KhatamPlanLoaded ? state.overview : null;
+        final schedule =
+            overview?.todaySchedule ??
+            (state is KhatamPlanLoaded ? state.currentSchedule : null);
 
-        final daysDone = overview?.completedDays ?? 1;
+        final daysDone =
+            overview?.exactDaysDone ?? overview?.completedDays ?? 1;
         final totalDays = overview?.totalDays ?? plan?.targetDays ?? 30;
         final remainingDays = overview?.remainingDays ?? plan?.targetDays ?? 30;
-        final progressPercent = ((overview?.progressPercentage ?? 0.1) / 1.0)
+        final progressPercent = ((overview?.progressPercentage ?? 10.0) / 100.0)
             .clamp(0.0, 1.0);
         final streakDays = overview?.streakDays ?? 0;
         final finishDateStr = plan != null
@@ -148,6 +155,51 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
             : 'Al-Baqarah 2:202 → Ali \'Imran 3:123';
 
         final scheduleStatus = schedule?.status ?? 'Pending';
+
+        final heatmapDays = overview != null && overview.consistency.isNotEmpty
+            ? overview.consistency.map((c) {
+                QfHeatmapDayStatus status = QfHeatmapDayStatus.upcoming;
+                if (c.status == 'completed') {
+                  status = QfHeatmapDayStatus.completed;
+                } else if (c.status == 'missed') {
+                  status = QfHeatmapDayStatus.missed;
+                }
+                return QfHeatmapDay(
+                  status: status,
+                  isToday: c.status == 'today',
+                );
+              }).toList()
+            : List.generate(
+                totalDays > 0 ? totalDays : 30,
+                (i) => QfHeatmapDay(
+                  status: i < daysDone
+                      ? QfHeatmapDayStatus.completed
+                      : QfHeatmapDayStatus.upcoming,
+                  isToday: i == daysDone,
+                ),
+              );
+
+        final schedulesList = overview?.schedules ?? [];
+        final dynamicTimelineItems = schedulesList.isNotEmpty
+            ? schedulesList.map((s) {
+                final range =
+                    '${s.startPosition.surahName ?? 'Surah'} ${s.startPosition.surah ?? 1}:${s.startPosition.verse ?? 1} - ${s.endPosition.surahName ?? 'Surah'} ${s.endPosition.surah ?? 1}:${s.endPosition.verse ?? 10}';
+                final dateStr =
+                    '${s.scheduledDate.day} ${_getMonthName(s.scheduledDate.month)}';
+                final verseCount =
+                    (s.endPosition.verse != null &&
+                        s.startPosition.verse != null)
+                    ? (s.endPosition.verse! - s.startPosition.verse! + 1).abs()
+                    : 10;
+                return (
+                  dayNumber: s.dayNumber,
+                  range: range,
+                  date: dateStr,
+                  verseCount: verseCount,
+                  status: s.status,
+                );
+              }).toList()
+            : null;
 
         return Scaffold(
           appBar: AppBar(
@@ -255,43 +307,45 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                                     borderRadius: BorderRadius.circular(100),
                                     child: LinearProgressIndicator(
                                       value: progressPercent,
-                                      color: colors.accent,
                                       backgroundColor: colors.edgeSoft,
-                                      minHeight: 4,
+                                      color: colors.accent,
+                                      minHeight: 8,
                                     ),
                                   ),
-                                  const SizedBox(height: QurafySpacing.space3),
-                                  const Divider(),
-                                  const SizedBox(height: QurafySpacing.space2),
+                                  const SizedBox(height: QurafySpacing.space4),
                                   Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      _buildProgressGridItem(
-                                        'Hari Ini',
-                                        scheduleStatus == 'completed'
-                                            ? 'Selesai'
-                                            : 'Sedang Berjalan',
-                                        colors,
-                                        typography,
+                                      Expanded(
+                                        child: _buildProgressGridItem(
+                                          'Sisa Hari',
+                                          '$remainingDays hari',
+                                          colors,
+                                          typography,
+                                        ),
                                       ),
-                                      _buildProgressGridItem(
-                                        'Tersisa',
-                                        '$remainingDays Hari',
-                                        colors,
-                                        typography,
+                                      Expanded(
+                                        child: _buildProgressGridItem(
+                                          'Target Khatam',
+                                          finishDateStr,
+                                          colors,
+                                          typography,
+                                        ),
                                       ),
-                                      _buildProgressGridItem(
-                                        'Selesai Pada',
-                                        finishDateStr,
-                                        colors,
-                                        typography,
+                                      Expanded(
+                                        child: _buildProgressGridItem(
+                                          'Streak',
+                                          '$streakDays hari',
+                                          colors,
+                                          typography,
+                                        ),
                                       ),
-                                      _buildProgressGridItem(
-                                        'Streak',
-                                        '$streakDays Hari',
-                                        colors,
-                                        typography,
+                                      Expanded(
+                                        child: _buildProgressGridItem(
+                                          'Total Target',
+                                          '$totalDays hari',
+                                          colors,
+                                          typography,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -300,17 +354,25 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                             ),
                             const SizedBox(height: QurafySpacing.space4),
 
-                            // 4. Spotlight Card "Hari Ini" (Solid Black)
+                            // 4. Hero Banner (Target Membaca Hari Ini)
                             Container(
                               width: double.infinity,
                               padding: const EdgeInsets.all(
                                 QurafySpacing.space4,
                               ),
                               decoration: BoxDecoration(
-                                color: isDark
-                                    ? const Color(0xFF0F0F0F)
-                                    : Colors.black,
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(24),
+                                gradient: isDark
+                                    ? null
+                                    : const LinearGradient(
+                                        colors: [
+                                          Color(0xFF0F3B26),
+                                          Color(0xFF051C12),
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                color: isDark ? colors.surface : null,
                                 border: isDark
                                     ? Border.all(color: colors.edge, width: 1)
                                     : null,
@@ -322,19 +384,10 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Text(
-                                        'HARI INI',
-                                        style: TextStyle(
-                                          color: Colors.white54,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 10,
-                                          letterSpacing: 0.8,
-                                        ),
-                                      ),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 2,
+                                          horizontal: 10,
+                                          vertical: 4,
                                         ),
                                         decoration: BoxDecoration(
                                           color: Colors.white.withValues(
@@ -345,20 +398,26 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                                           ),
                                         ),
                                         child: Text(
-                                          scheduleStatus.toUpperCase(),
+                                          'HARI KE-${schedule?.dayNumber ?? daysDone} · ${scheduleStatus.toUpperCase()}',
                                           style: const TextStyle(
                                             color: Colors.white,
+                                            fontSize: 10,
                                             fontWeight: FontWeight.bold,
-                                            fontSize: 9,
+                                            letterSpacing: 0.5,
                                           ),
                                         ),
+                                      ),
+                                      const Icon(
+                                        LucideIcons.sparkles,
+                                        color: Colors.white70,
+                                        size: 16,
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: QurafySpacing.space3),
                                   Text(
                                     scheduleTitle,
-                                    style: const TextStyle(
+                                    style: typography.heading.copyWith(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 20,
@@ -461,15 +520,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                             QfConsistencyHeatmap(
                               title: 'KONSISTENSI BACAAN',
                               subtitle: '30 Hari Terakhir',
-                              days: List.generate(
-                                totalDays > 0 ? totalDays : 30,
-                                (i) => QfHeatmapDay(
-                                  status: i < daysDone
-                                      ? QfHeatmapDayStatus.completed
-                                      : QfHeatmapDayStatus.upcoming,
-                                  isToday: i == daysDone,
-                                ),
-                              ),
+                              days: heatmapDays,
                             ),
                             const SizedBox(height: QurafySpacing.space4),
 
@@ -528,80 +579,160 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                             const SizedBox(height: QurafySpacing.space3),
 
                             // Timeline items list
-                            Column(
-                              children: List.generate(
-                                _plannerTabIndex == 0
-                                    ? 3
-                                    : _defaultTimelineItems.length,
-                                (index) {
-                                  final item = _defaultTimelineItems[index];
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: colors.surface,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: colors.edgeSoft,
-                                        width: 1,
+                            if (dynamicTimelineItems != null)
+                              Column(
+                                children: List.generate(
+                                  _plannerTabIndex == 0
+                                      ? (dynamicTimelineItems.length > 5
+                                            ? 5
+                                            : dynamicTimelineItems.length)
+                                      : dynamicTimelineItems.length,
+                                  (index) {
+                                    final item = dynamicTimelineItems[index];
+                                    return Container(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 12,
                                       ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 32,
-                                          height: 32,
-                                          decoration: BoxDecoration(
-                                            color: colors.edgeSoft,
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              '${item.dayNumber}',
-                                              style: typography.body.copyWith(
-                                                fontWeight: FontWeight.bold,
-                                                color: colors.body,
-                                                fontSize: 13,
-                                              ),
-                                            ),
-                                          ),
+                                      decoration: BoxDecoration(
+                                        color: colors.surface,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: colors.edgeSoft,
+                                          width: 1,
                                         ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                item.range,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 32,
+                                            height: 32,
+                                            decoration: BoxDecoration(
+                                              color: colors.edgeSoft,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Center(
+                                              child: Text(
+                                                '${item.dayNumber}',
                                                 style: typography.body.copyWith(
                                                   fontWeight: FontWeight.bold,
-                                                  color: colors.ink,
-                                                  fontSize: 14,
+                                                  color: colors.body,
+                                                  fontSize: 13,
                                                 ),
                                               ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                '10 ayat · ${item.date}',
-                                                style: typography.caption
-                                                    .copyWith(
-                                                      color: colors.muted,
-                                                    ),
-                                              ),
-                                            ],
+                                            ),
                                           ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  item.range,
+                                                  style: typography.body
+                                                      .copyWith(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: colors.ink,
+                                                        fontSize: 14,
+                                                      ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  '${item.verseCount} ayat · ${item.date}',
+                                                  style: typography.caption
+                                                      .copyWith(
+                                                        color: colors.muted,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                              )
+                            else
+                              Column(
+                                children: List.generate(
+                                  _plannerTabIndex == 0
+                                      ? 3
+                                      : _defaultTimelineItems.length,
+                                  (index) {
+                                    final item = _defaultTimelineItems[index];
+                                    return Container(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colors.surface,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: colors.edgeSoft,
+                                          width: 1,
                                         ),
-                                      ],
-                                    ),
-                                  );
-                                },
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 32,
+                                            height: 32,
+                                            decoration: BoxDecoration(
+                                              color: colors.edgeSoft,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Center(
+                                              child: Text(
+                                                '${item.dayNumber}',
+                                                style: typography.body.copyWith(
+                                                  fontWeight: FontWeight.bold,
+                                                  color: colors.body,
+                                                  fontSize: 13,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  item.range,
+                                                  style: typography.body
+                                                      .copyWith(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: colors.ink,
+                                                        fontSize: 14,
+                                                      ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  '10 ayat · ${item.date}',
+                                                  style: typography.caption
+                                                      .copyWith(
+                                                        color: colors.muted,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
                               ),
-                            ),
                             const SizedBox(height: QurafySpacing.space4),
                           ],
                         ),

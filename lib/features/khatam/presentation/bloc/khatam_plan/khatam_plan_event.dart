@@ -13,6 +13,15 @@ class LoadActiveKhatamPlanEvent extends KhatamPlanEvent {
   const LoadActiveKhatamPlanEvent();
 }
 
+class LoadPlanOverviewEvent extends KhatamPlanEvent {
+  final String planId;
+
+  const LoadPlanOverviewEvent(this.planId);
+
+  @override
+  List<Object?> get props => [planId];
+}
+
 class CreateNewKhatamPlanEvent extends KhatamPlanEvent {
   final CreatePlanParams params;
 
