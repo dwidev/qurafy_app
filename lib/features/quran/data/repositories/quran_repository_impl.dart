@@ -2,6 +2,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/data/quran_data.dart';
 import '../../domain/entities/juz.dart';
+import '../../domain/entities/quran_metadata.dart';
 import '../../domain/entities/surah.dart';
 import '../../domain/entities/verse.dart';
 import '../../domain/repositories/quran_repository.dart';
@@ -12,6 +13,11 @@ class QuranRepositoryImpl implements QuranRepository {
   final QuranRemoteDataSource _remoteDataSource;
 
   const QuranRepositoryImpl(this._remoteDataSource);
+
+  @override
+  Future<QuranMetadata> getMetadata() async {
+    return _remoteDataSource.getMetadata();
+  }
 
   @override
   Future<List<Surah>> getChapters() async {

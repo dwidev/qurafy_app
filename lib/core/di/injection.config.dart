@@ -73,6 +73,8 @@ import '../../features/quran/domain/usecases/get_juz_list_use_case.dart'
     as _i708;
 import '../../features/quran/domain/usecases/get_juz_verses_use_case.dart'
     as _i484;
+import '../../features/quran/domain/usecases/get_quran_metadata_use_case.dart'
+    as _i126;
 import '../../features/quran/domain/usecases/get_schedule_verses_use_case.dart'
     as _i1018;
 import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
@@ -90,6 +92,7 @@ import '../../features/settings/domain/usecases/get_settings_use_case.dart'
 import '../../features/settings/domain/usecases/update_settings_use_case.dart'
     as _i932;
 import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
+import '../../features/splash/presentation/bloc/splash_bloc.dart' as _i442;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../storage/secure_storage_service.dart' as _i666;
@@ -229,6 +232,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i484.GetJuzVersesUseCase>(
       () => _i484.GetJuzVersesUseCase(gh<_i498.QuranRepository>()),
     );
+    gh.factory<_i126.GetQuranMetadataUseCase>(
+      () => _i126.GetQuranMetadataUseCase(gh<_i498.QuranRepository>()),
+    );
     gh.factory<_i1018.GetScheduleVersesUseCase>(
       () => _i1018.GetScheduleVersesUseCase(gh<_i498.QuranRepository>()),
     );
@@ -252,6 +258,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i396.CreateKhatamPlanUseCase>(),
         gh<_i214.RegeneratePlanUseCase>(),
         gh<_i89.CancelPlanUseCase>(),
+      ),
+    );
+    gh.factory<_i442.SplashBloc>(
+      () => _i442.SplashBloc(
+        gh<_i126.GetQuranMetadataUseCase>(),
+        gh<_i489.CheckAuthStatusUseCase>(),
+        gh<_i75.GetCurrentUserUseCase>(),
       ),
     );
     gh.factory<_i930.SurahListBloc>(

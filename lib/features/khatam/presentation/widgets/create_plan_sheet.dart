@@ -8,56 +8,12 @@ import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 import 'package:qurafy_app/core/widgets/qf_loading_dialog.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
+import 'package:qurafy_app/features/khatam/domain/utils/khatam_plan_calculator.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
 
-enum StartMode { juz, surahAyat, halaman }
-
-const List<int> _juzStartPages = [
-  1,
-  22,
-  42,
-  62,
-  82,
-  102,
-  121,
-  142,
-  162,
-  182,
-  201,
-  222,
-  242,
-  262,
-  282,
-  302,
-  322,
-  342,
-  362,
-  382,
-  402,
-  422,
-  442,
-  462,
-  482,
-  502,
-  522,
-  542,
-  562,
-  582,
-];
-
-const int _totalQuranPages = 604;
-const int _totalQuranVerses = 6236;
-
-int _getJuzForPage(int page) {
-  for (int i = _juzStartPages.length - 1; i >= 0; i--) {
-    if (page >= _juzStartPages[i]) {
-      return i + 1;
-    }
-  }
-  return 1;
-}
+typedef StartMode = KhatamStartMode;
 
 const List<String> _monthNames = [
   'Jan',
@@ -180,7 +136,10 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
     } else if (widget.initialStartPage != null &&
         widget.initialStartJuz == null) {
       _startMode = StartMode.halaman;
-      _selectedPage = widget.initialStartPage!.clamp(1, _totalQuranPages);
+      _selectedPage = widget.initialStartPage!.clamp(
+        1,
+        KhatamPlanCalculator.defaultTotalPages,
+      );
     } else if (widget.initialStartJuz != null) {
       _startMode = StartMode.juz;
       _selectedJuz = widget.initialStartJuz!;
@@ -259,7 +218,10 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
   }
 
   void _changePage(int delta) {
-    final newPage = (_selectedPage + delta).clamp(1, _totalQuranPages);
+    final newPage = (_selectedPage + delta).clamp(
+      1,
+      KhatamPlanCalculator.defaultTotalPages,
+    );
     setState(() {
       _selectedPage = newPage;
       _pageController.text = '$newPage';
@@ -269,7 +231,7 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
   void _onPageFieldChanged(String val) {
     final parsed = int.tryParse(val);
     if (parsed != null) {
-      final clamped = parsed.clamp(1, _totalQuranPages);
+      final clamped = parsed.clamp(1, KhatamPlanCalculator.defaultTotalPages);
       setState(() {
         _selectedPage = clamped;
       });
@@ -503,7 +465,14 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
     final typography = context.typography;
 
     final totalDays = _targetDays <= 0 ? 1 : _targetDays;
-    final summary = _calculateSummary(totalDays);
+    final summary = KhatamPlanCalculator.calculateSummary(
+      startMode: _startMode,
+      totalDays: totalDays,
+      selectedJuz: _selectedJuz,
+      selectedSurah: _selectedSurah,
+      selectedVerse: _selectedVerse,
+      selectedPage: _selectedPage,
+    );
 
     return BlocListener<KhatamPlanBloc, KhatamPlanState>(
       listener: (context, state) {
@@ -801,7 +770,7 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
                               ),
                             ),
                             Text(
-                              'Hal. ${_juzStartPages[_selectedJuz - 1]}',
+                              'Hal. ${KhatamPlanCalculator.getJuzStartPage(_selectedJuz)}',
                               style: typography.caption.copyWith(
                                 color: colors.faint,
                               ),
@@ -1006,7 +975,9 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
                             _buildStepperControl(
                               valueText: '$_selectedPage',
                               canDecrement: _selectedPage > 1,
-                              canIncrement: _selectedPage < _totalQuranPages,
+                              canIncrement:
+                                  _selectedPage <
+                                  KhatamPlanCalculator.defaultTotalPages,
                               onDecrement: () => _changePage(-1),
                               onIncrement: () => _changePage(1),
                               controller: _pageController,
@@ -1018,7 +989,7 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Halaman $_selectedPage dari $_totalQuranPages (Juz ${_getJuzForPage(_selectedPage)})',
+                          'Halaman $_selectedPage dari ${KhatamPlanCalculator.defaultTotalPages} (Juz ${KhatamPlanCalculator.getJuzForPage(_selectedPage)})',
                           style: typography.caption.copyWith(
                             color: colors.faint,
                           ),
@@ -1428,69 +1399,6 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
           ),
         ),
       ],
-    );
-  }
-
-  ({String description, double pagesPerDay, int versesPerDay})
-  _calculateSummary(int totalDays) {
-    String startPointText = '';
-    int remainingPages = 604;
-    int remainingVerses = _totalQuranVerses;
-
-    switch (_startMode) {
-      case StartMode.juz:
-        startPointText = 'Juz $_selectedJuz sampai 30';
-        final startPage = _juzStartPages[_selectedJuz - 1];
-        remainingPages = (_totalQuranPages - startPage + 1).clamp(
-          1,
-          _totalQuranPages,
-        );
-        remainingVerses =
-            ((remainingPages / _totalQuranPages) * _totalQuranVerses)
-                .round()
-                .clamp(1, _totalQuranVerses);
-        break;
-      case StartMode.surahAyat:
-        startPointText =
-            'QS. ${_currentSurah.name} [$_selectedSurah]:$_selectedVerse sampai akhir';
-        int versesBefore = 0;
-        for (int i = 0; i < _selectedSurah - 1; i++) {
-          versesBefore += quranSurahs[i].totalVerses;
-        }
-        versesBefore += (_selectedVerse - 1);
-        remainingVerses = (_totalQuranVerses - versesBefore).clamp(
-          1,
-          _totalQuranVerses,
-        );
-        remainingPages =
-            ((remainingVerses / _totalQuranVerses) * _totalQuranPages)
-                .ceil()
-                .clamp(1, _totalQuranPages);
-        break;
-      case StartMode.halaman:
-        startPointText = 'Halaman $_selectedPage sampai $_totalQuranPages';
-        remainingPages = (_totalQuranPages - _selectedPage + 1).clamp(
-          1,
-          _totalQuranPages,
-        );
-        remainingVerses =
-            ((remainingPages / _totalQuranPages) * _totalQuranVerses)
-                .round()
-                .clamp(1, _totalQuranVerses);
-        break;
-    }
-
-    final pagesPerDay = remainingPages / totalDays;
-    final versesPerDay = (remainingVerses / totalDays).round();
-    final pagesPerDayStr = pagesPerDay.toStringAsFixed(1);
-
-    final description =
-        'Rencana ini menjadwalkan khatam dari $startPointText selama $totalDays hari. Target bacaan harian Anda adalah sekitar $pagesPerDayStr halaman per hari (~$versesPerDay ayat/hari).';
-
-    return (
-      description: description,
-      pagesPerDay: pagesPerDay,
-      versesPerDay: versesPerDay,
     );
   }
 }

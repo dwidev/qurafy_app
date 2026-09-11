@@ -7,12 +7,14 @@ import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/read/presentation/pages/reader_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../monitoring/alice_service.dart';
 
 class AppRouter {
   AppRouter._();
 
+  static const String splashPath = '/';
   static const String loginPath = '/login';
   static const String dashboardPath = '/home/dashboard';
   static const String planPath = '/home/plan';
@@ -23,8 +25,12 @@ class AppRouter {
 
   static final GoRouter router = GoRouter(
     navigatorKey: navigatorKey,
-    initialLocation: loginPath,
+    initialLocation: splashPath,
     routes: [
+      GoRoute(
+        path: splashPath,
+        builder: (context, state) => const SplashPage(),
+      ),
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),
       GoRoute(
         path: readerPath,

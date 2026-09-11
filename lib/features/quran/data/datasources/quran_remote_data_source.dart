@@ -3,10 +3,12 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
+import '../models/quran_metadata_model.dart';
 import '../models/surah_model.dart';
 import '../models/verse_model.dart';
 
 abstract class QuranRemoteDataSource {
+  Future<QuranMetadataModel> getMetadata();
   Future<List<SurahModel>> getChapters();
   Future<List<VerseModel>> getChapterVerses(int chapterNumber);
   Future<List<VerseModel>> getJuzVerses(int juzNumber);
@@ -18,6 +20,23 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
   final DioClient _client;
 
   const QuranRemoteDataSourceImpl(this._client);
+
+  @override
+  Future<QuranMetadataModel> getMetadata() async {
+    final response = await _client.get(ApiEndpoints.quranMetadata);
+    final raw = response.data;
+
+    if (raw is Map<String, dynamic>) {
+      final data = (raw['data'] is Map<String, dynamic>)
+          ? raw['data'] as Map<String, dynamic>
+          : raw;
+      return QuranMetadataModel.fromJson(data);
+    }
+
+    throw const ServerException(
+      message: 'Format master data Al-Qur\'an tidak valid.',
+    );
+  }
 
   @override
   Future<List<SurahModel>> getChapters() async {

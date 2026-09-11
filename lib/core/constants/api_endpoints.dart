@@ -11,6 +11,7 @@ class ApiEndpoints {
   static const String authLogout = '/api/v1/auth/logout';
 
   // Quran Proxy
+  static const String quranMetadata = '/api/v1/quran/metadata';
   static const String quranChapters = '/api/v1/quran/chapters';
   static String quranChapterVerses(int chapter) =>
       '/api/v1/quran/chapters/$chapter/verses';

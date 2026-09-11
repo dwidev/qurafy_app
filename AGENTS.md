@@ -46,9 +46,9 @@ lib/features/<feature_name>/
    - `features/<feature>/presentation/widgets/` → widgets used by exactly one feature. Descriptive name, no `Qf` prefix (e.g. `TodayScheduleCard`).
    - Never import a widget from one feature's folder into another feature. If something needs to be shared, move it into `core/widgets/` instead of cross-importing.
 4. `domain/` is pure Dart — it must never import Flutter, Dio, or any HTTP package.
-5. `presentation/` may only talk to `domain/` (via usecases), never directly to `data/`.
+5. `presentation/` may only talk to `domain/` via **BLoC / Cubit**. Direct invocation of UseCases inside UI widgets or pages (e.g. `getIt<UseCase>()(...)`) is **STRICTLY FORBIDDEN**. UI components (`pages/`, `widgets/`) must only dispatch events to BLoC (`context.read<Bloc>().add(...)`) and consume state (`BlocBuilder`, `BlocListener`, `BlocConsumer`).
 6. Khatam Plan business logic (schedule generation, boundary checks, regenerate) **must** have unit tests under `test/features/khatam/domain/` — this logic must never ship without tests (see PRD §7: Business Rules).
-7. State management & DI: **BLoC (`flutter_bloc` + `equatable`)** dan **Injectable (`injectable` + `get_it`)** — gunakan anotasi `@injectable`, `@lazySingleton`, dan jalankan `build_runner` untuk dependency injection; dilarang mencampur Riverpod/Provider/GetX.
+7. State management & DI: **BLoC (`flutter_bloc` + `equatable`)** dan **Injectable (`injectable` + `get_it`)** — gunakan anotasi `@injectable`, `@lazySingleton`, dan jalankan `build_runner` untuk dependency injection; dilarang mencampur Riverpod/Provider/GetX. Domain logic and calculations must live in `domain/` (usecases or pure utilities), never embedded as inline formulas in UI widgets.
 8. **Skills Reference Rule (Mandatory)**: Selalu baca dan patuhi instruksi dari skill yang terpasang di `~/.codex/skills/` atau `~/.agents/skills/` yang relevan dengan task yang sedang dikerjakan (contoh: `flutter-clean-arch`, `flutter`, `dart-flutter-patterns`, `antislop-code`, `antislop-ui`, `accessibility-a11y`, `strix`, dll.) sebelum membuat kode, review, atau refactoring.
 9. Please run `dart format .` after creating or modifying any code.
 

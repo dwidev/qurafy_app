@@ -9,7 +9,6 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +42,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => getIt<AuthBloc>()..add(const AuthCheckRequested()),
+      create: (_) => getIt<AuthBloc>(),
       child: MaterialApp.router(
         title: 'Qurafy',
         theme: QurafyTheme.light,
