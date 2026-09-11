@@ -1,0 +1,152 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/error/exceptions.dart';
+import 'package:qurafy_app/core/error/failures.dart';
+import 'package:qurafy_app/core/usecase/usecase.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/complete_schedule_use_case.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/regenerate_plan_use_case.dart';
+
+class MockKhatamRepository extends Mock implements KhatamRepository {}
+
+void main() {
+  late MockKhatamRepository mockRepository;
+  late GetActiveKhatamPlanUseCase getActivePlanUseCase;
+  late CreateKhatamPlanUseCase createPlanUseCase;
+  late CompleteScheduleUseCase completeScheduleUseCase;
+  late RegeneratePlanUseCase regeneratePlanUseCase;
+
+  setUpAll(() {
+    registerFallbackValue(
+      const CreatePlanParams(
+        name: 'Test Plan',
+        startDate: '2026-09-06',
+        targetDate: '2026-10-06',
+        startPosition: ReadingPosition(page: 1),
+      ),
+    );
+    registerFallbackValue(
+      const CompleteScheduleParams(
+        scheduleId: 's1',
+        endPosition: ReadingPosition(page: 20),
+        endedAt: '2026-09-06T12:00:00Z',
+        durationSeconds: 900,
+        requestId: 'req-1',
+      ),
+    );
+  });
+
+  setUp(() {
+    mockRepository = MockKhatamRepository();
+    getActivePlanUseCase = GetActiveKhatamPlanUseCase(mockRepository);
+    createPlanUseCase = CreateKhatamPlanUseCase(mockRepository);
+    completeScheduleUseCase = CompleteScheduleUseCase(mockRepository);
+    regeneratePlanUseCase = RegeneratePlanUseCase(mockRepository);
+  });
+
+  group('Khatam Plan Domain Business Rules', () {
+    final testPlan = KhatamPlan(
+      id: 'plan-1',
+      userId: 'user-1',
+      name: 'Khatam Ramadhan',
+      startPosition: const ReadingPosition(page: 1, surahName: 'Al-Fatihah'),
+      startDate: DateTime(2026, 9, 6),
+      targetDate: DateTime(2026, 10, 6),
+      status: 'active',
+    );
+
+    test(
+      'Rule 1: Returns active plan data when user has an active plan',
+      () async {
+        when(() => mockRepository.getActivePlan()).thenAnswer(
+          (_) async => (plan: testPlan, currentSchedule: null, overview: null),
+        );
+
+        final result = await getActivePlanUseCase(const NoParams());
+
+        expect(result.isRight(), isTrue);
+        result.fold((failure) => fail('Should succeed'), (data) {
+          expect(data, isNotNull);
+          expect(data!.plan.id, 'plan-1');
+          expect(data.plan.isActive, isTrue);
+        });
+        verify(() => mockRepository.getActivePlan()).called(1);
+      },
+    );
+
+    test('Rule 1 (Conflict): Fails when user already has an active plan (409 Conflict)', () async {
+      when(() => mockRepository.createPlan(any())).thenThrow(
+        const ServerException(
+          statusCode: 409,
+          code: 'KHATAM_PLAN_ALREADY_ACTIVE',
+          message: 'User already has an active khatam plan',
+        ),
+      );
+
+      final result = await createPlanUseCase(
+        const CreatePlanParams(
+          name: 'Plan Baru',
+          startDate: '2026-09-06',
+          targetDate: '2026-10-06',
+          startPosition: ReadingPosition(page: 1),
+        ),
+      );
+
+      expect(result.isLeft(), isTrue);
+      result.fold((failure) {
+        expect(failure, isA<ServerFailure>());
+        expect((failure as ServerFailure).statusCode, 409);
+        expect(failure.code, 'KHATAM_PLAN_ALREADY_ACTIVE');
+      }, (_) => fail('Should return ServerFailure'));
+    });
+
+    test('Rule 2 (Boundary Check): Fails if endPosition page is out of bounds (< 1 or > 604)', () async {
+      final result = await completeScheduleUseCase(
+        const CompleteScheduleParams(
+          scheduleId: 's1',
+          endPosition: ReadingPosition(page: 700),
+          endedAt: '2026-09-06T12:00:00Z',
+          durationSeconds: 600,
+          requestId: 'req-1',
+        ),
+      );
+
+      expect(result.isLeft(), isTrue);
+      result.fold((failure) {
+        expect(failure, isA<ServerFailure>());
+        expect(failure.message, contains('1-604'));
+      }, (_) => fail('Should fail validation'));
+      verifyNever(() => mockRepository.completeSchedule(any()));
+    });
+
+    test('Rule 4: Regenerating plan adjusts targetDate without failing repository contract', () async {
+      final updatedPlan = KhatamPlan(
+        id: 'plan-1',
+        userId: 'user-1',
+        name: 'Khatam Ramadhan',
+        startPosition: const ReadingPosition(page: 1),
+        startDate: DateTime(2026, 9, 6),
+        targetDate: DateTime(2026, 10, 20),
+        status: 'active',
+      );
+
+      when(() => mockRepository.regeneratePlan('plan-1', '2026-10-20'))
+          .thenAnswer((_) async => updatedPlan);
+
+      final result = await regeneratePlanUseCase(
+        const RegeneratePlanParams(planId: 'plan-1', targetDate: '2026-10-20'),
+      );
+
+      expect(result.isRight(), isTrue);
+      result.fold((_) => fail('Should succeed'), (plan) {
+        expect(plan.targetDate, DateTime(2026, 10, 20));
+      });
+      verify(() => mockRepository.regeneratePlan('plan-1', '2026-10-20'))
+          .called(1);
+    });
+  });
+}

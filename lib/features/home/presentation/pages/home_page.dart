@@ -1,22 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
-import 'package:qurafy_app/features/khatam/domain/usecases/get_active_plan.dart';
+import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_sheet.dart';
-
 import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
 
-import '../widgets/quick_reading_card.dart';
-import '../widgets/khatam_analytics_card.dart';
-import '../widgets/inspiration_card.dart';
-import '../widgets/prayer_widget.dart';
 import '../widgets/home_empty_state.dart';
+import '../widgets/inspiration_card.dart';
+import '../widgets/khatam_analytics_card.dart';
+import '../widgets/prayer_widget.dart';
+import '../widgets/quick_reading_card.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) =>
+          getIt<KhatamPlanBloc>()..add(const LoadActiveKhatamPlanEvent()),
+      child: const _HomePageView(),
+    );
+  }
+}
+
+class _HomePageView extends StatelessWidget {
+  const _HomePageView();
 
   @override
   Widget build(BuildContext context) {
@@ -26,10 +42,28 @@ class HomePage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: endColor,
-      body: ValueListenableBuilder<KhatamPlan?>(
-        valueListenable: GetActivePlan.instance,
-        builder: (context, activePlan, child) {
-          final hasActivePlan = activePlan != null;
+      body: BlocBuilder<KhatamPlanBloc, KhatamPlanState>(
+        builder: (context, state) {
+          if (state is KhatamPlanLoading) {
+            return const SafeArea(
+              child: QfShimmer(child: QfHomeDashboardSkeleton()),
+            );
+          }
+
+          final hasActivePlan = state is KhatamPlanLoaded;
+          final plan = state is KhatamPlanLoaded ? state.plan : null;
+          final schedule = state is KhatamPlanLoaded
+              ? state.currentSchedule
+              : null;
+          final overview = state is KhatamPlanLoaded ? state.overview : null;
+
+          final scheduleTag = schedule != null
+              ? 'HARI KE-${schedule.dayNumber} • ${(schedule.status ?? 'PENDING').toUpperCase()}'
+              : 'HARI KE-1 • PENDING';
+
+          final scheduleRange = schedule != null
+              ? '${schedule.startPosition.surahName ?? 'Al-Baqarah'} ${schedule.startPosition.verse ?? 1} → ${schedule.endPosition.verse ?? 10}'
+              : 'Al-Baqarah 1 → 10';
 
           return SingleChildScrollView(
             child: Column(
@@ -46,22 +80,33 @@ class HomePage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         QuickReadingCard(
+                          tagText: scheduleTag,
+                          rangeText: scheduleRange,
                           onTap: () {
                             showModalBottomSheet(
                               context: context,
                               isScrollControlled: true,
                               backgroundColor: Colors.transparent,
                               builder: (sheetContext) => FocusModeSheet(
-                                onStart: (isPhysical, isFocusMode) {
+                                onStart: (isPhysical, isFocusMode) async {
                                   if (isPhysical) {
-                                    context.push(
-                                      '${AppRouter.physicalTimerPath}?focus=' +
-                                          isFocusMode.toString(),
+                                    final scheduleQuery = schedule != null
+                                        ? '&scheduleId=${schedule.id}&endSurah=${schedule.endPosition.surah ?? ''}&endVerse=${schedule.endPosition.verse ?? ''}&endPage=${schedule.endPosition.page}&targetTitle=${Uri.encodeComponent(scheduleRange)}'
+                                        : '';
+                                    final result = await context.push(
+                                      '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
                                     );
+                                    if (result == true && context.mounted) {
+                                      context.read<KhatamPlanBloc>().add(
+                                        const LoadActiveKhatamPlanEvent(),
+                                      );
+                                    }
                                   } else {
+                                    final scheduleQuery = schedule != null
+                                        ? '&scheduleId=${schedule.id}'
+                                        : '';
                                     context.push(
-                                      '${AppRouter.readerPath}?mode=khatam&focus=' +
-                                          isFocusMode.toString(),
+                                      '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode$scheduleQuery',
                                     );
                                   }
                                 },
@@ -71,6 +116,17 @@ class HomePage extends StatelessWidget {
                         ),
                         const SizedBox(height: QurafySpacing.space4),
                         KhatamAnalyticsCard(
+                          title: plan?.name,
+                          percent: overview?.progressPercentage.toInt(),
+                          streak: overview != null
+                              ? '${overview.streakDays} hari'
+                              : null,
+                          sisaHari: overview != null
+                              ? '${overview.remainingDays} hari'
+                              : '${plan?.targetDays ?? 30} hari',
+                          targetKhatam: overview != null
+                              ? '${overview.remainingDays} hari lagi'
+                              : '${plan?.targetDays ?? 30} hari lagi',
                           onTap: () => context.go(AppRouter.planPath),
                         ),
                         const SizedBox(height: QurafySpacing.space4),
@@ -81,11 +137,15 @@ class HomePage extends StatelessWidget {
                 else
                   HomeEmptyState(
                     onCreatePlanPressed: () {
+                      final khatamBloc = context.read<KhatamPlanBloc>();
                       showModalBottomSheet(
                         context: context,
                         isScrollControlled: true,
                         backgroundColor: Colors.transparent,
-                        builder: (context) => const CreatePlanSheet(),
+                        builder: (modalContext) => BlocProvider.value(
+                          value: khatamBloc,
+                          child: const CreatePlanSheet(),
+                        ),
                       );
                     },
                   ),

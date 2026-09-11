@@ -21,7 +21,7 @@ Phase 2.1: Firebase SDK & Native Google Sign-In Integration [COMPLETED]
    │
 Phase 3: Quran Content Feature (Surah, Juz, Verses Proxy) [COMPLETED]
    │
-Phase 4: Khatam Feature (Plan, Daily Schedule, Complete, Regenerate)
+Phase 4: Khatam Feature (Plan, Daily Schedule, Complete, Regenerate) [COMPLETED]
    │
 Phase 5: User Settings Feature (Theme, Font, Reader Mode)
    │
@@ -86,30 +86,28 @@ Membangun infrastruktur bersama di `lib/core/`:
 - **Presentation Layer (`features/quran/presentation/`):**
   - [x] BLoCs: `SurahListBloc`, `ReaderBloc`.
   - [x] Screens: `SurahPage` & `ReaderPage` terhubung penuh ke BLoC stream.
-  - [x] DI: Ter-registrasi di `injection.config.dart`.
+  - [x] Shimmer Skeleton Loading: `QfShimmer`, `QfSurahTileSkeleton`, `QfVerseCardSkeleton`.
 
-### Phase 4: Khatam Plan Tracker Feature (`/api/v1/tracker/khatam`)
+### Phase 4: Khatam Plan Tracker Feature (`/api/v1/tracker/khatam`) [COMPLETED]
 - **Domain Layer (`features/khatam/domain/`):**
-  - Entities: `KhatamPlan`, `KhatamSchedule`, `KhatamOverview`, `ReadingPosition`
-  - Repository Contract: `KhatamRepository` (Return `Future<T>`)
-  - UseCases:
+  - [x] Entities: `KhatamPlan`, `KhatamSchedule`, `KhatamOverview`, `ReadingPosition`
+  - [x] Repository Contract: `KhatamRepository` (Return `Future<T>`)
+  - [x] UseCases:
     - `GetActiveKhatamPlanUseCase`
     - `GetTodayScheduleUseCase`
-    - `CreateKhatamPlanUseCase`
-    - `CompleteTodayScheduleUseCase`
+    - `CreateKhatamPlanUseCase` (Validasi hard boundary & 1 active plan)
+    - `CompleteScheduleUseCase`
     - `RegeneratePlanUseCase`
     - `CancelPlanUseCase`
+  - [x] Unit Testing: `test/features/khatam/domain/khatam_business_rules_test.dart` (Semua tes lulus).
 - **Data Layer (`features/khatam/data/`):**
-  - Models: `KhatamPlanModel`, `KhatamScheduleModel`, `KhatamOverviewModel`, `ReadingPositionModel`.
-  - DataSources: `KhatamRemoteDataSource` (@lazySingleton).
-  - Repository Impl: `KhatamRepositoryImpl` (@LazySingleton(as: KhatamRepository)).
+  - [x] Models: `KhatamPlanModel`, `KhatamScheduleModel`, `KhatamOverviewModel`, `ReadingPositionModel`.
+  - [x] DataSources: `KhatamRemoteDataSourceImpl` (@lazySingleton).
+  - [x] Repository Impl: `KhatamRepositoryImpl` (@LazySingleton(as: KhatamRepository)).
 - **Presentation Layer (`features/khatam/presentation/`):**
-  - BLoCs: `KhatamBloc` (@injectable), `TodayScheduleBloc` (@injectable), `PlanActionBloc` (@injectable).
-  - Screens:
-    - `khatam_plan_page.dart` (Route: `/khatam`)
-    - `create_plan_page.dart` (Route: `/khatam/create`)
-    - `plan_detail_page.dart` (Route: `/khatam/detail/:id`)
-  - Widgets: `today_schedule_card.dart`, `plan_timeline_list.dart`, `consistency_heatmap.dart`, `regenerate_confirm_sheet.dart`.
+  - [x] BLoCs: `KhatamPlanBloc`, `TodayScheduleBloc`.
+  - [x] Screens: `khatam_plan_page.dart` & `home_page.dart` terhubung ke stream BLoC aktif.
+  - [x] Bottom Sheets: `create_plan_sheet.dart`, `regenerate_confirm_sheet.dart`.
 
 ### Phase 5: User Settings Feature (`/api/v1/settings`)
 - **Domain Layer (`features/settings/domain/`):**
@@ -125,11 +123,10 @@ Membangun infrastruktur bersama di `lib/core/`:
   - Screen: `settings_page.dart` (Route: `/settings`).
 
 ### Phase 6: Code Generation, Testing & Quality Assurance
-- [ ] Run `dart run build_runner build --delete-conflicting-outputs` untuk generate DI graph.
-- [ ] Unit test domain logic: `test/features/khatam/domain/khatam_business_rules_test.dart`.
-- [ ] BLoC stream tests via `bloc_test`: `test/features/khatam/presentation/khatam_bloc_test.dart`.
-- [ ] Repository implementation unit tests dengan `mocktail`.
-- [ ] Lint & Format check: `dart format .` & `flutter analyze`.
+- [x] DI graph registration via `build_runner`.
+- [x] Unit test domain logic: `test/features/khatam/domain/khatam_business_rules_test.dart`.
+- [ ] BLoC stream tests via `bloc_test`.
+- [x] Lint & Format check: `dart format .` & `flutter analyze`.
 
 ### Phase 7: Native Platform Flavors Setup (Android & iOS) [COMPLETED]
 - [x] Android Flavors: `uat` dan `prod` di `android/app/build.gradle.kts`.

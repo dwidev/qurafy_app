@@ -1,0 +1,67 @@
+import 'package:injectable/injectable.dart';
+
+import '../../domain/entities/khatam_overview.dart';
+import '../../domain/entities/khatam_plan.dart';
+import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/repositories/khatam_repository.dart';
+import '../datasources/khatam_remote_data_source.dart';
+
+@LazySingleton(as: KhatamRepository)
+class KhatamRepositoryImpl implements KhatamRepository {
+  final KhatamRemoteDataSource _remoteDataSource;
+
+  const KhatamRepositoryImpl(this._remoteDataSource);
+
+  @override
+  Future<
+    ({
+      KhatamPlan plan,
+      KhatamSchedule? currentSchedule,
+      KhatamOverview? overview,
+    })?
+  >
+  getActivePlan() {
+    return _remoteDataSource.getActivePlan();
+  }
+
+  @override
+  Future<KhatamSchedule?> getTodaySchedule() {
+    return _remoteDataSource.getTodaySchedule();
+  }
+
+  @override
+  Future<({KhatamPlan plan, List<KhatamSchedule> schedules})> createPlan(
+    CreatePlanParams params,
+  ) {
+    return _remoteDataSource.createPlan(params);
+  }
+
+  @override
+  Future<KhatamOverview> getPlanOverview(String planId) {
+    return _remoteDataSource.getPlanOverview(planId);
+  }
+
+  @override
+  Future<List<KhatamSchedule>> getPlanSchedules(
+    String planId, {
+    int page = 1,
+    int limit = 10,
+  }) {
+    return _remoteDataSource.getPlanSchedules(planId, page: page, limit: limit);
+  }
+
+  @override
+  Future<void> completeSchedule(CompleteScheduleParams params) {
+    return _remoteDataSource.completeSchedule(params);
+  }
+
+  @override
+  Future<KhatamPlan> regeneratePlan(String planId, String targetDate) {
+    return _remoteDataSource.regeneratePlan(planId, targetDate);
+  }
+
+  @override
+  Future<void> cancelPlan(String planId) {
+    return _remoteDataSource.cancelPlan(planId);
+  }
+}

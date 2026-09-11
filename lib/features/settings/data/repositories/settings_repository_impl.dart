@@ -1,0 +1,31 @@
+import 'package:injectable/injectable.dart';
+
+import '../../domain/entities/user_settings.dart';
+import '../../domain/repositories/settings_repository.dart';
+import '../datasources/settings_remote_data_source.dart';
+import '../models/user_settings_model.dart';
+
+@LazySingleton(as: SettingsRepository)
+class SettingsRepositoryImpl implements SettingsRepository {
+  final SettingsRemoteDataSource _remoteDataSource;
+
+  const SettingsRepositoryImpl(this._remoteDataSource);
+
+  @override
+  Future<UserSettings> getSettings() {
+    return _remoteDataSource.getSettings();
+  }
+
+  @override
+  Future<void> updateSettings(UserSettings settings) {
+    final model = UserSettingsModel(
+      userId: settings.userId,
+      theme: settings.theme,
+      readerMode: settings.readerMode,
+      arabicFontSize: settings.arabicFontSize,
+      showTranslation: settings.showTranslation,
+      showTransliteration: settings.showTransliteration,
+    );
+    return _remoteDataSource.updateSettings(model);
+  }
+}

@@ -48,7 +48,25 @@ class AppRouter {
         path: physicalTimerPath,
         builder: (context, state) {
           final isFocus = state.uri.queryParameters['focus'] == 'true';
-          return PhysicalTimerPage(initialFocusMode: isFocus);
+          final scheduleId = state.uri.queryParameters['scheduleId'];
+          final endSurah = int.tryParse(
+            state.uri.queryParameters['endSurah'] ?? '',
+          );
+          final endVerse = int.tryParse(
+            state.uri.queryParameters['endVerse'] ?? '',
+          );
+          final endPage = int.tryParse(
+            state.uri.queryParameters['endPage'] ?? '',
+          );
+          final targetTitle = state.uri.queryParameters['targetTitle'];
+          return PhysicalTimerPage(
+            initialFocusMode: isFocus,
+            scheduleId: scheduleId,
+            endSurah: endSurah,
+            endVerse: endVerse,
+            endPage: endPage,
+            targetTitle: targetTitle,
+          );
         },
       ),
       ShellRoute(

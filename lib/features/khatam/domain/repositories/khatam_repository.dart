@@ -1,0 +1,60 @@
+import '../entities/khatam_overview.dart';
+import '../entities/khatam_plan.dart';
+import '../entities/khatam_schedule.dart';
+import '../entities/reading_position.dart';
+
+class CreatePlanParams {
+  final String name;
+  final String startDate; // YYYY-MM-DD
+  final String targetDate; // YYYY-MM-DD
+  final ReadingPosition startPosition;
+  final String startSource;
+
+  const CreatePlanParams({
+    required this.name,
+    required this.startDate,
+    required this.targetDate,
+    required this.startPosition,
+    this.startSource = 'manual',
+  });
+}
+
+class CompleteScheduleParams {
+  final String scheduleId;
+  final ReadingPosition endPosition;
+  final String endedAt; // ISO 8601
+  final int durationSeconds;
+  final String requestId;
+
+  const CompleteScheduleParams({
+    required this.scheduleId,
+    required this.endPosition,
+    required this.endedAt,
+    required this.durationSeconds,
+    required this.requestId,
+  });
+}
+
+abstract class KhatamRepository {
+  Future<
+    ({
+      KhatamPlan plan,
+      KhatamSchedule? currentSchedule,
+      KhatamOverview? overview,
+    })?
+  >
+  getActivePlan();
+  Future<KhatamSchedule?> getTodaySchedule();
+  Future<({KhatamPlan plan, List<KhatamSchedule> schedules})> createPlan(
+    CreatePlanParams params,
+  );
+  Future<KhatamOverview> getPlanOverview(String planId);
+  Future<List<KhatamSchedule>> getPlanSchedules(
+    String planId, {
+    int page = 1,
+    int limit = 10,
+  });
+  Future<void> completeSchedule(CompleteScheduleParams params);
+  Future<KhatamPlan> regeneratePlan(String planId, String targetDate);
+  Future<void> cancelPlan(String planId);
+}

@@ -225,3 +225,307 @@ class QfVerseCardSkeleton extends StatelessWidget {
     );
   }
 }
+
+/// Skeleton untuk Home Dashboard Screen
+class QfHomeDashboardSkeleton extends StatelessWidget {
+  const QfHomeDashboardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Prayer Widget Skeleton Header
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space4,
+              vertical: QurafySpacing.space4,
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(height: QurafySpacing.space3),
+                QfSkeleton(width: 160, height: 16),
+                SizedBox(height: 8),
+                QfSkeleton(width: 220, height: 24),
+                SizedBox(height: QurafySpacing.space4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    QfSkeleton(width: 50, height: 50, borderRadius: 12),
+                    QfSkeleton(width: 50, height: 50, borderRadius: 12),
+                    QfSkeleton(width: 50, height: 50, borderRadius: 12),
+                    QfSkeleton(width: 50, height: 50, borderRadius: 12),
+                    QfSkeleton(width: 50, height: 50, borderRadius: 12),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space4,
+              vertical: QurafySpacing.space2,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // QuickReadingCard Skeleton
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(QurafySpacing.space4),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: colors.edgeSoft, width: 1),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      QfSkeleton(width: 120, height: 20, borderRadius: 100),
+                      SizedBox(height: QurafySpacing.space3),
+                      QfSkeleton(width: 200, height: 24),
+                      SizedBox(height: 8),
+                      QfSkeleton(width: 140, height: 14),
+                      SizedBox(height: QurafySpacing.space4),
+                      QfSkeleton(
+                        width: double.infinity,
+                        height: 48,
+                        borderRadius: 12,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: QurafySpacing.space4),
+
+                // KhatamAnalyticsCard Skeleton
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(QurafySpacing.space4),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: colors.edgeSoft, width: 1),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          QfSkeleton(width: 32, height: 32, borderRadius: 8),
+                          SizedBox(width: 12),
+                          QfSkeleton(width: 140, height: 16),
+                        ],
+                      ),
+                      SizedBox(height: QurafySpacing.space4),
+                      QfSkeleton(width: 180, height: 26),
+                      SizedBox(height: 8),
+                      QfSkeleton(
+                        width: double.infinity,
+                        height: 6,
+                        borderRadius: 100,
+                      ),
+                      SizedBox(height: QurafySpacing.space4),
+                      Divider(),
+                      SizedBox(height: QurafySpacing.space3),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          QfSkeleton(width: 70, height: 30),
+                          QfSkeleton(width: 70, height: 30),
+                          QfSkeleton(width: 70, height: 30),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Skeleton untuk Khatam Plan Screen
+class QfKhatamPlanSkeleton extends StatelessWidget {
+  const QfKhatamPlanSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: QurafySpacing.space4),
+
+          // 1. Progress Card Skeleton
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(QurafySpacing.space4),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.edgeSoft, width: 1),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                QfSkeleton(width: 80, height: 12),
+                SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    QfSkeleton(width: 100, height: 20),
+                    QfSkeleton(width: 80, height: 14),
+                  ],
+                ),
+                SizedBox(height: QurafySpacing.space2),
+                QfSkeleton(
+                  width: double.infinity,
+                  height: 4,
+                  borderRadius: 100,
+                ),
+                SizedBox(height: QurafySpacing.space3),
+                Divider(),
+                SizedBox(height: QurafySpacing.space2),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    QfSkeleton(width: 60, height: 28),
+                    QfSkeleton(width: 60, height: 28),
+                    QfSkeleton(width: 60, height: 28),
+                    QfSkeleton(width: 60, height: 28),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+
+          // 2. Spotlight Card Skeleton
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(QurafySpacing.space4),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.edgeSoft, width: 1),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    QfSkeleton(width: 60, height: 12),
+                    QfSkeleton(width: 50, height: 16, borderRadius: 100),
+                  ],
+                ),
+                SizedBox(height: QurafySpacing.space3),
+                QfSkeleton(width: 220, height: 22),
+                SizedBox(height: 6),
+                QfSkeleton(width: 180, height: 14),
+                SizedBox(height: 8),
+                QfSkeleton(width: 120, height: 12),
+                SizedBox(height: QurafySpacing.space4),
+                QfSkeleton(
+                  width: double.infinity,
+                  height: 48,
+                  borderRadius: 12,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+
+          // 3. Heatmap Skeleton
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(QurafySpacing.space4),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.edgeSoft, width: 1),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    QfSkeleton(width: 130, height: 12),
+                    QfSkeleton(width: 80, height: 12),
+                  ],
+                ),
+                const SizedBox(height: QurafySpacing.space3),
+                Wrap(
+                  spacing: 6.0,
+                  runSpacing: 6.0,
+                  children: List.generate(
+                    30,
+                    (_) => const QfSkeleton(
+                      width: 16,
+                      height: 16,
+                      borderRadius: 4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+
+          // 4. Timeline Header & Items Skeleton
+          const QfSkeleton(width: 140, height: 14),
+          const SizedBox(height: 12),
+          const QfSkeleton(
+            width: double.infinity,
+            height: 36,
+            borderRadius: 10,
+          ),
+          const SizedBox(height: 12),
+          ...List.generate(
+            3,
+            (_) => Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.edgeSoft, width: 1),
+              ),
+              child: const Row(
+                children: [
+                  QfSkeleton(width: 32, height: 32, borderRadius: 8),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        QfSkeleton(width: 160, height: 14),
+                        SizedBox(height: 4),
+                        QfSkeleton(width: 100, height: 11),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+        ],
+      ),
+    );
+  }
+}

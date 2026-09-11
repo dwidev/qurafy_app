@@ -1,25 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/qf_consistency_heatmap.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
-import 'package:qurafy_app/features/khatam/domain/usecases/get_active_plan.dart';
+import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_sheet.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/khatam_empty_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_list.dart';
+import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
 
-class KhatamPlanPage extends StatefulWidget {
+class KhatamPlanPage extends StatelessWidget {
   const KhatamPlanPage({super.key});
 
   @override
-  State<KhatamPlanPage> createState() => _KhatamPlanPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) =>
+          getIt<KhatamPlanBloc>()..add(const LoadActiveKhatamPlanEvent()),
+      child: const _KhatamPlanPageView(),
+    );
+  }
 }
 
-class _KhatamPlanPageState extends State<KhatamPlanPage>
+class _KhatamPlanPageView extends StatefulWidget {
+  const _KhatamPlanPageView();
+
+  @override
+  State<_KhatamPlanPageView> createState() => _KhatamPlanPageViewState();
+}
+
+class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
@@ -45,40 +62,42 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
   int _plannerTabIndex = 0; // 0 = Terbaru & Mendatang, 1 = Perjalanan Penuh
 
   void _showCreatePlanSheet() {
+    final khatamBloc = context.read<KhatamPlanBloc>();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => const CreatePlanSheet(),
+      builder: (modalContext) =>
+          BlocProvider.value(value: khatamBloc, child: const CreatePlanSheet()),
     );
   }
 
-  final List<TimelineItem> _timelineItems = [
-    const TimelineItem(
+  final List<TimelineItem> _defaultTimelineItems = const [
+    TimelineItem(
       dayNumber: 1,
       range: 'Al-Baqarah 2:10 - Al-Baqarah 2:20',
       date: '28 Agt',
       status: TimelineItemStatus.completed,
     ),
-    const TimelineItem(
+    TimelineItem(
       dayNumber: 2,
       range: 'Al-Baqarah 2:10 - Al-Baqarah 2:20',
       date: '28 Agt',
       status: TimelineItemStatus.completed,
     ),
-    const TimelineItem(
+    TimelineItem(
       dayNumber: 3,
       range: 'Al-Baqarah 2:10 - Al-Baqarah 2:20',
       date: 'Today',
       status: TimelineItemStatus.inProgress,
     ),
-    const TimelineItem(
+    TimelineItem(
       dayNumber: 4,
       range: 'Al-Baqarah 2:10 - Al-Baqarah 2:20',
       date: 'Tomorrow',
       status: TimelineItemStatus.pending,
     ),
-    const TimelineItem(
+    TimelineItem(
       dayNumber: 5,
       range: 'Al-Baqarah 2:10 - Al-Baqarah 2:20',
       date: '31 Agt',
@@ -92,10 +111,43 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
 
-    return ValueListenableBuilder<KhatamPlan?>(
-      valueListenable: GetActivePlan.instance,
-      builder: (context, activePlan, child) {
-        final hasActivePlan = activePlan != null;
+    return BlocBuilder<KhatamPlanBloc, KhatamPlanState>(
+      builder: (context, state) {
+        if (state is KhatamPlanLoading) {
+          return Scaffold(
+            appBar: AppBar(
+              title: Text('Khatam Planner', style: typography.heading),
+            ),
+            body: const QfShimmer(child: QfKhatamPlanSkeleton()),
+          );
+        }
+
+        final hasActivePlan = state is KhatamPlanLoaded;
+        final plan = state is KhatamPlanLoaded ? state.plan : null;
+        final schedule = state is KhatamPlanLoaded
+            ? state.currentSchedule
+            : null;
+        final overview = state is KhatamPlanLoaded ? state.overview : null;
+
+        final daysDone = overview?.completedDays ?? 1;
+        final totalDays = overview?.totalDays ?? plan?.targetDays ?? 30;
+        final remainingDays = overview?.remainingDays ?? plan?.targetDays ?? 30;
+        final progressPercent = ((overview?.progressPercentage ?? 0.1) / 1.0)
+            .clamp(0.0, 1.0);
+        final streakDays = overview?.streakDays ?? 0;
+        final finishDateStr = plan != null
+            ? '${plan.targetDate.day} ${_getMonthName(plan.targetDate.month)}'
+            : '28 Sep';
+
+        final scheduleTitle = schedule != null
+            ? 'Halaman ${schedule.startPosition.page} - ${schedule.endPosition.page} (${schedule.startPosition.juz != null ? 'Juz ${schedule.startPosition.juz}' : 'Juz 1'})'
+            : 'Halaman 21 - 30 (Juz 2)';
+
+        final scheduleVerseRange = schedule != null
+            ? '${schedule.startPosition.surahName ?? 'Al-Baqarah'} ${schedule.startPosition.verse ?? 1} → ${schedule.endPosition.surahName ?? 'Al-Baqarah'} ${schedule.endPosition.verse ?? 10}'
+            : 'Al-Baqarah 2:202 → Ali \'Imran 3:123';
+
+        final scheduleStatus = schedule?.status ?? 'Pending';
 
         return Scaffold(
           appBar: AppBar(
@@ -126,7 +178,9 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                   ),
                 ),
                 Text(
-                  hasActivePlan ? 'Ramadhan Challenge' : 'Khatam Planner',
+                  hasActivePlan
+                      ? (plan?.name ?? 'Ramadhan Challenge')
+                      : 'Khatam Planner',
                   style: typography.caption.copyWith(color: colors.muted),
                 ),
               ],
@@ -182,14 +236,14 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                         MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
-                                        'Hari 3 / 30',
+                                        'Hari $daysDone / $totalDays',
                                         style: typography.heading.copyWith(
                                           fontWeight: FontWeight.bold,
                                           color: colors.ink,
                                         ),
                                       ),
                                       Text(
-                                        '27 hari tersisa',
+                                        '$remainingDays hari tersisa',
                                         style: typography.caption.copyWith(
                                           color: colors.muted,
                                         ),
@@ -200,7 +254,7 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(100),
                                     child: LinearProgressIndicator(
-                                      value: 0.10,
+                                      value: progressPercent,
                                       color: colors.accent,
                                       backgroundColor: colors.edgeSoft,
                                       minHeight: 4,
@@ -215,25 +269,27 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                     children: [
                                       _buildProgressGridItem(
                                         'Hari Ini',
-                                        'Sedang Berjalan',
+                                        scheduleStatus == 'completed'
+                                            ? 'Selesai'
+                                            : 'Sedang Berjalan',
                                         colors,
                                         typography,
                                       ),
                                       _buildProgressGridItem(
                                         'Tersisa',
-                                        '270 Halaman',
+                                        '$remainingDays Hari',
                                         colors,
                                         typography,
                                       ),
                                       _buildProgressGridItem(
                                         'Selesai Pada',
-                                        '28 Sep',
+                                        finishDateStr,
                                         colors,
                                         typography,
                                       ),
                                       _buildProgressGridItem(
                                         'Streak',
-                                        '5 Hari',
+                                        '$streakDays Hari',
                                         colors,
                                         typography,
                                       ),
@@ -288,9 +344,9 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                             100,
                                           ),
                                         ),
-                                        child: const Text(
-                                          'Pending',
-                                          style: TextStyle(
+                                        child: Text(
+                                          scheduleStatus.toUpperCase(),
+                                          style: const TextStyle(
                                             color: Colors.white,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 9,
@@ -300,18 +356,18 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                     ],
                                   ),
                                   const SizedBox(height: QurafySpacing.space3),
-                                  const Text(
-                                    'Halaman 21 - 30 (Juz 2)',
-                                    style: TextStyle(
+                                  Text(
+                                    scheduleTitle,
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 20,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  const Text(
-                                    'Al-Baqarah 2:202 → Ali \'Imran 3:123',
-                                    style: TextStyle(
+                                  Text(
+                                    scheduleVerseRange,
+                                    style: const TextStyle(
                                       color: Colors.white70,
                                       fontWeight: FontWeight.w500,
                                       fontSize: 13,
@@ -346,14 +402,30 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                           isScrollControlled: true,
                                           backgroundColor: Colors.transparent,
                                           builder: (sheetContext) => FocusModeSheet(
-                                            onStart: (isPhysical, isFocusMode) {
+                                            onStart: (isPhysical, isFocusMode) async {
                                               if (isPhysical) {
-                                                context.push(
-                                                  '${AppRouter.physicalTimerPath}?focus=$isFocusMode',
+                                                final scheduleQuery =
+                                                    schedule != null
+                                                    ? '&scheduleId=${schedule.id}&endSurah=${schedule.endPosition.surah ?? ''}&endVerse=${schedule.endPosition.verse ?? ''}&endPage=${schedule.endPosition.page}&targetTitle=${Uri.encodeComponent(scheduleVerseRange)}'
+                                                    : '';
+                                                final result = await context.push(
+                                                  '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
                                                 );
+                                                if (result == true &&
+                                                    context.mounted) {
+                                                  context
+                                                      .read<KhatamPlanBloc>()
+                                                      .add(
+                                                        const LoadActiveKhatamPlanEvent(),
+                                                      );
+                                                }
                                               } else {
+                                                final scheduleQuery =
+                                                    schedule != null
+                                                    ? '&scheduleId=${schedule.id}'
+                                                    : '';
                                                 context.push(
-                                                  '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode',
+                                                  '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode$scheduleQuery',
                                                 );
                                               }
                                             },
@@ -370,24 +442,13 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                                           ),
                                         ),
                                       ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: const [
-                                          Icon(
-                                            LucideIcons.play,
-                                            color: Colors.black,
-                                            size: 18,
-                                          ),
-                                          SizedBox(width: 6),
-                                          Text(
-                                            'Lanjutkan',
-                                            style: TextStyle(
-                                              color: Colors.black,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
+                                      child: const Text(
+                                        'Mulai Membaca',
+                                        style: TextStyle(
+                                          color: Colors.black,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -396,71 +457,84 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
                             ),
                             const SizedBox(height: QurafySpacing.space4),
 
-                            // 5. Card Konsistensi Heatmap
+                            // 5. Heatmap Konsistensi Bacaan
                             QfConsistencyHeatmap(
-                              title: 'Konsistensi',
-                              subtitle: 'Laporan Harian',
-                              days: List.generate(30, (index) {
-                                if (index < 2) {
-                                  return const QfHeatmapDay(
-                                    status: QfHeatmapDayStatus.completed,
-                                    isToday: false,
-                                  );
-                                } else if (index == 2) {
-                                  return const QfHeatmapDay(
-                                    status: QfHeatmapDayStatus.upcoming,
-                                    isToday: true,
-                                  );
-                                } else if (index == 4) {
-                                  return const QfHeatmapDay(
-                                    status: QfHeatmapDayStatus.missed,
-                                    isToday: false,
-                                  );
-                                } else {
-                                  return const QfHeatmapDay(
-                                    status: QfHeatmapDayStatus.upcoming,
-                                    isToday: false,
-                                  );
-                                }
-                              }),
+                              title: 'KONSISTENSI BACAAN',
+                              subtitle: '30 Hari Terakhir',
+                              days: List.generate(
+                                totalDays > 0 ? totalDays : 30,
+                                (i) => QfHeatmapDay(
+                                  status: i < daysDone
+                                      ? QfHeatmapDayStatus.completed
+                                      : QfHeatmapDayStatus.upcoming,
+                                  isToday: i == daysDone,
+                                ),
+                              ),
                             ),
                             const SizedBox(height: QurafySpacing.space4),
 
-                            // 6. Tab Switcher
-                            TabBar(
-                              controller: _tabController,
-                              padding: EdgeInsets.zero,
-                              tabs: const [
-                                Tab(text: 'Terbaru & Mendatang'),
-                                Tab(text: 'Perjalanan Penuh'),
-                              ],
-                              labelColor: colors.ink,
-                              unselectedLabelColor: colors.faint,
-                              labelStyle: typography.body.copyWith(
+                            // 6. Timeline List Section with Tabs
+                            Text(
+                              'RENCANA PERJALANAN',
+                              style: typography.caption.copyWith(
+                                color: colors.faint,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 14,
+                                letterSpacing: 0.8,
                               ),
-                              unselectedLabelStyle: typography.body.copyWith(
-                                fontWeight: FontWeight.normal,
-                                fontSize: 14,
+                            ),
+                            const SizedBox(height: 8),
+
+                            // Segmented Tabs Container
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: colors.edgeSoft,
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              indicatorColor: colors.ink,
-                              indicatorSize: TabBarIndicatorSize.label,
-                              dividerColor: Colors.transparent,
-                              tabAlignment: TabAlignment.start,
-                              isScrollable: true,
-                              labelPadding: const EdgeInsets.only(right: 16),
+                              child: TabBar(
+                                controller: _tabController,
+                                indicator: BoxDecoration(
+                                  color: colors.surface,
+                                  borderRadius: BorderRadius.circular(8),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.05,
+                                      ),
+                                      blurRadius: 2,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                                indicatorSize: TabBarIndicatorSize.tab,
+                                dividerColor: Colors.transparent,
+                                labelColor: colors.ink,
+                                unselectedLabelColor: colors.muted,
+                                labelStyle: typography.caption.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                                unselectedLabelStyle: typography.caption
+                                    .copyWith(
+                                      fontWeight: FontWeight.normal,
+                                      fontSize: 12,
+                                    ),
+                                tabs: const [
+                                  Tab(text: 'Terbaru & Mendatang'),
+                                  Tab(text: 'Perjalanan Penuh'),
+                                ],
+                              ),
                             ),
                             const SizedBox(height: QurafySpacing.space3),
 
-                            // 7. List item jadwal
+                            // Timeline items list
                             Column(
                               children: List.generate(
                                 _plannerTabIndex == 0
                                     ? 3
-                                    : _timelineItems.length,
+                                    : _defaultTimelineItems.length,
                                 (index) {
-                                  final item = _timelineItems[index];
+                                  final item = _defaultTimelineItems[index];
                                   return Container(
                                     margin: const EdgeInsets.only(bottom: 8),
                                     padding: const EdgeInsets.symmetric(
@@ -568,5 +642,26 @@ class _KhatamPlanPageState extends State<KhatamPlanPage>
         ),
       ],
     );
+  }
+
+  String _getMonthName(int month) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agt',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    if (month >= 1 && month <= 12) {
+      return months[month - 1];
+    }
+    return 'Sep';
   }
 }

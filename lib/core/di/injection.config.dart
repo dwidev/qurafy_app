@@ -35,6 +35,30 @@ import '../../features/auth/domain/usecases/logout_use_case.dart' as _i711;
 import '../../features/auth/domain/usecases/sign_in_with_google_use_case.dart'
     as _i1014;
 import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
+import '../../features/khatam/data/datasources/khatam_remote_data_source.dart'
+    as _i208;
+import '../../features/khatam/data/repositories/khatam_repository_impl.dart'
+    as _i361;
+import '../../features/khatam/domain/repositories/khatam_repository.dart'
+    as _i652;
+import '../../features/khatam/domain/usecases/cancel_plan_use_case.dart'
+    as _i89;
+import '../../features/khatam/domain/usecases/complete_schedule_use_case.dart'
+    as _i476;
+import '../../features/khatam/domain/usecases/create_khatam_plan_use_case.dart'
+    as _i396;
+import '../../features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart'
+    as _i142;
+import '../../features/khatam/domain/usecases/get_plan_overview_use_case.dart'
+    as _i519;
+import '../../features/khatam/domain/usecases/get_today_schedule_use_case.dart'
+    as _i927;
+import '../../features/khatam/domain/usecases/regenerate_plan_use_case.dart'
+    as _i214;
+import '../../features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart'
+    as _i828;
+import '../../features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart'
+    as _i78;
 import '../../features/quran/data/datasources/quran_remote_data_source.dart'
     as _i704;
 import '../../features/quran/data/repositories/quran_repository_impl.dart'
@@ -55,6 +79,17 @@ import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
     as _i136;
 import '../../features/quran/presentation/bloc/surah_list/surah_list_bloc.dart'
     as _i930;
+import '../../features/settings/data/datasources/settings_remote_data_source.dart'
+    as _i188;
+import '../../features/settings/data/repositories/settings_repository_impl.dart'
+    as _i955;
+import '../../features/settings/domain/repositories/settings_repository.dart'
+    as _i674;
+import '../../features/settings/domain/usecases/get_settings_use_case.dart'
+    as _i1064;
+import '../../features/settings/domain/usecases/update_settings_use_case.dart'
+    as _i932;
+import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../storage/secure_storage_service.dart' as _i666;
@@ -98,11 +133,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
       () => _i107.AuthRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i188.SettingsRemoteDataSource>(
+      () => _i188.SettingsRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i852.AuthLocalDataSource>(
       () => _i852.AuthLocalDataSourceImpl(
         gh<_i666.SecureStorageService>(),
         gh<_i460.SharedPreferences>(),
       ),
+    );
+    gh.lazySingleton<_i208.KhatamRemoteDataSource>(
+      () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
     gh.lazySingleton<_i787.AuthRepository>(
       () => _i153.AuthRepositoryImpl(
@@ -113,6 +154,18 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i704.QuranRemoteDataSource>(
       () => _i704.QuranRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i674.SettingsRepository>(
+      () => _i955.SettingsRepositoryImpl(gh<_i188.SettingsRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i652.KhatamRepository>(
+      () => _i361.KhatamRepositoryImpl(gh<_i208.KhatamRemoteDataSource>()),
+    );
+    gh.factory<_i1064.GetSettingsUseCase>(
+      () => _i1064.GetSettingsUseCase(gh<_i674.SettingsRepository>()),
+    );
+    gh.factory<_i932.UpdateSettingsUseCase>(
+      () => _i932.UpdateSettingsUseCase(gh<_i674.SettingsRepository>()),
     );
     gh.factory<_i489.CheckAuthStatusUseCase>(
       () => _i489.CheckAuthStatusUseCase(gh<_i787.AuthRepository>()),
@@ -126,6 +179,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i1014.SignInWithGoogleUseCase>(
       () => _i1014.SignInWithGoogleUseCase(gh<_i787.AuthRepository>()),
     );
+    gh.factory<_i585.SettingsBloc>(
+      () => _i585.SettingsBloc(
+        gh<_i1064.GetSettingsUseCase>(),
+        gh<_i932.UpdateSettingsUseCase>(),
+      ),
+    );
     gh.factory<_i797.AuthBloc>(
       () => _i797.AuthBloc(
         gh<_i489.CheckAuthStatusUseCase>(),
@@ -134,8 +193,37 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i711.LogoutUseCase>(),
       ),
     );
+    gh.factory<_i89.CancelPlanUseCase>(
+      () => _i89.CancelPlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i476.CompleteScheduleUseCase>(
+      () => _i476.CompleteScheduleUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i396.CreateKhatamPlanUseCase>(
+      () => _i396.CreateKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i142.GetActiveKhatamPlanUseCase>(
+      () => _i142.GetActiveKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i519.GetPlanOverviewUseCase>(
+      () => _i519.GetPlanOverviewUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i927.GetTodayScheduleUseCase>(
+      () => _i927.GetTodayScheduleUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i214.RegeneratePlanUseCase>(
+      () => _i214.RegeneratePlanUseCase(gh<_i652.KhatamRepository>()),
+    );
     gh.lazySingleton<_i498.QuranRepository>(
       () => _i82.QuranRepositoryImpl(gh<_i704.QuranRemoteDataSource>()),
+    );
+    gh.factory<_i828.KhatamPlanBloc>(
+      () => _i828.KhatamPlanBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i396.CreateKhatamPlanUseCase>(),
+        gh<_i214.RegeneratePlanUseCase>(),
+        gh<_i89.CancelPlanUseCase>(),
+      ),
     );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),
@@ -157,6 +245,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i387.GetChapterVersesUseCase>(),
         gh<_i484.GetJuzVersesUseCase>(),
         gh<_i1018.GetScheduleVersesUseCase>(),
+      ),
+    );
+    gh.factory<_i78.TodayScheduleBloc>(
+      () => _i78.TodayScheduleBloc(
+        gh<_i927.GetTodayScheduleUseCase>(),
+        gh<_i476.CompleteScheduleUseCase>(),
       ),
     );
     gh.factory<_i930.SurahListBloc>(

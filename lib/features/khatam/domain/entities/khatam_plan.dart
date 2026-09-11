@@ -1,17 +1,70 @@
-class KhatamPlan {
+import 'package:equatable/equatable.dart';
+
+import 'reading_position.dart';
+
+class KhatamPlan extends Equatable {
   final String id;
-  final String title;
-  final int targetDays;
-  final int currentDay;
-  final int totalPages;
-  final int readPages;
+  final String userId;
+  final String name;
+  final ReadingPosition startPosition;
+  final String startSource;
+  final DateTime? _startDate;
+  final DateTime? _targetDate;
+  final String status;
+  final DateTime? completedDate;
+
+  final int? _targetDays;
+  final int? _currentDay;
+  final int? _totalPages;
+  final int? _readPages;
 
   const KhatamPlan({
     required this.id,
-    required this.title,
-    required this.targetDays,
-    required this.currentDay,
-    required this.totalPages,
-    required this.readPages,
-  });
+    this.userId = '',
+    String? name,
+    String? title,
+    this.startPosition = const ReadingPosition(page: 1),
+    this.startSource = 'manual',
+    this._startDate,
+    this._targetDate,
+    this.status = 'active',
+    this.completedDate,
+    this._targetDays,
+    this._currentDay,
+    this._totalPages,
+    this._readPages,
+  }) : name = name ?? title ?? 'Target Khatam';
+
+  DateTime get startDate => _startDate ?? DateTime(2026, 1, 1);
+  DateTime get targetDate =>
+      _targetDate ??
+      (_targetDays != null
+          ? startDate.add(Duration(days: _targetDays))
+          : startDate.add(const Duration(days: 30)));
+
+  String get title => name;
+  int get targetDays =>
+      _targetDays ?? targetDate.difference(startDate).inDays + 1;
+  int get currentDay => _currentDay ?? 1;
+  int get totalPages => _totalPages ?? 604;
+  int get readPages => _readPages ?? 0;
+  bool get isActive => status == 'active';
+  bool get isCompleted => status == 'completed';
+
+  @override
+  List<Object?> get props => [
+    id,
+    userId,
+    name,
+    startPosition,
+    startSource,
+    startDate,
+    targetDate,
+    status,
+    completedDate,
+    _targetDays,
+    _currentDay,
+    _totalPages,
+    _readPages,
+  ];
 }

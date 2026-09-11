@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
-import 'package:qurafy_app/features/khatam/domain/usecases/get_active_plan.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
 
 class CreatePlanSheet extends StatefulWidget {
   final VoidCallback? onCreatePlan;
@@ -534,16 +537,41 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
                   height: 48,
                   child: ElevatedButton(
                     onPressed: () {
-                      GetActivePlan.instance.setActivePlan(
-                        KhatamPlan(
-                          id: '1',
-                          title: _nameController.text,
-                          targetDays: _targetDays,
-                          currentDay: 3,
-                          totalPages: 604,
-                          readPages: 60,
-                        ),
-                      );
+                      final now = DateTime.now();
+                      final target = now.add(Duration(days: _targetDays));
+                      final startPage = _calculateStartPage();
+                      final startDateStr =
+                          "${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+                      final targetDateStr =
+                          "${target.year.toString().padLeft(4, '0')}-${target.month.toString().padLeft(2, '0')}-${target.day.toString().padLeft(2, '0')}";
+                      final planName = _nameController.text.trim().isNotEmpty
+                          ? _nameController.text.trim()
+                          : 'Target Khatam';
+
+                      ReadingPosition startPos;
+                      if (_startType == 'Juz') {
+                        startPos = ReadingPosition(
+                          page: startPage,
+                          juz: _selectedJuz,
+                        );
+                      } else {
+                        startPos = ReadingPosition(page: startPage);
+                      }
+
+                      try {
+                        context.read<KhatamPlanBloc>().add(
+                          CreateNewKhatamPlanEvent(
+                            CreatePlanParams(
+                              name: planName,
+                              startDate: startDateStr,
+                              targetDate: targetDateStr,
+                              startPosition: startPos,
+                              startSource: _startType.toLowerCase(),
+                            ),
+                          ),
+                        );
+                      } catch (_) {}
+
                       widget.onCreatePlan?.call();
                       Navigator.pop(context);
                     },
@@ -571,6 +599,49 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
         );
       },
     );
+  }
+
+  int _calculateStartPage() {
+    if (_startType == 'Juz') {
+      const juzPages = [
+        1,
+        22,
+        42,
+        62,
+        82,
+        102,
+        121,
+        142,
+        162,
+        182,
+        201,
+        222,
+        242,
+        262,
+        282,
+        302,
+        322,
+        342,
+        362,
+        382,
+        402,
+        422,
+        442,
+        462,
+        482,
+        502,
+        522,
+        542,
+        562,
+        582,
+      ];
+      if (_selectedJuz >= 1 && _selectedJuz <= 30) {
+        return juzPages[_selectedJuz - 1];
+      }
+      return 1;
+    } else {
+      return int.tryParse(_customStartController.text) ?? 1;
+    }
   }
 
   String _getMonthName(int month) {

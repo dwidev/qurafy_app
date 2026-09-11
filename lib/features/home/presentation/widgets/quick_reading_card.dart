@@ -5,8 +5,17 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 
 class QuickReadingCard extends StatelessWidget {
   final VoidCallback? onTap;
+  final String? tagText;
+  final String? rangeText;
+  final String? timeText;
 
-  const QuickReadingCard({super.key, this.onTap});
+  const QuickReadingCard({
+    super.key,
+    this.onTap,
+    this.tagText,
+    this.rangeText,
+    this.timeText,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +68,7 @@ class QuickReadingCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(100),
                   ),
                   child: Text(
-                    'HARI KE-3 • PENDING',
+                    tagText ?? 'HARI KE-1 • PENDING',
                     style: typography.caption.copyWith(
                       color: Colors.white.withValues(alpha: 0.9),
                       fontWeight: FontWeight.bold,
@@ -70,7 +79,7 @@ class QuickReadingCard extends StatelessWidget {
                 ),
                 const SizedBox(height: QurafySpacing.space3),
                 Text(
-                  'Al-Baqarah 21 → 30',
+                  rangeText ?? 'Al-Baqarah 1 → 10',
                   style: typography.heading.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -87,7 +96,7 @@ class QuickReadingCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '± 10 menit tersisa',
+                      timeText ?? '± 10 menit tersisa',
                       style: typography.caption.copyWith(
                         color: Colors.white.withValues(alpha: 0.6),
                         fontSize: 12,
