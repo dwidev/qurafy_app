@@ -1,113 +1,330 @@
 import 'package:flutter/material.dart';
-
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
-
-import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
+
+import '../../domain/entities/khatam_schedule.dart';
 
 enum TimelineItemStatus { completed, missed, inProgress, pending }
 
-class TimelineItem {
-  final int dayNumber;
-  final String range;
-  final String date;
-  final TimelineItemStatus status;
-
-  const TimelineItem({
-    required this.dayNumber,
-    required this.range,
-    required this.date,
-    required this.status,
-  });
-}
+const List<String> _monthNames = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agt',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
 
 class PlanTimelineList extends StatelessWidget {
-  final List<TimelineItem> items;
+  final List<KhatamSchedule> schedules;
+  final String? currentScheduleId;
+  final String? emptyMessage;
 
-  const PlanTimelineList({super.key, required this.items});
+  const PlanTimelineList({
+    super.key,
+    required this.schedules,
+    this.currentScheduleId,
+    this.emptyMessage,
+  });
+
+  String _formatDate(DateTime date) {
+    return '${date.day} ${_monthNames[date.month - 1]}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      color: colors.paper, // Flat card container background paper
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: items.length,
-        separatorBuilder: (context, index) =>
-            Divider(color: colors.edgeSoft, height: 1),
-        itemBuilder: (context, index) {
-          final item = items[index];
-          final isInProgress = item.status == TimelineItemStatus.inProgress;
+    if (schedules.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 32.0, horizontal: 16.0),
+          child: Text(
+            emptyMessage ?? 'Belum ada jadwal perjalanan.',
+            style: typography.body.copyWith(color: colors.muted, fontSize: 13),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
 
-          Widget trailingWidget = const SizedBox.shrink();
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: schedules.length,
+      itemBuilder: (context, index) {
+        final schedule = schedules[index];
+        final isFirst = index == 0;
+        final isLast = index == schedules.length - 1;
 
-          if (item.status == TimelineItemStatus.completed) {
-            trailingWidget = const QfChip(
-              label: 'COMPLETED',
-              variant: QfChipVariant.completed,
-              shape: QfChipShape.pill,
-              icon: Icon(Icons.check, size: 10, color: Colors.transparent),
-            );
-          } else if (item.status == TimelineItemStatus.missed) {
-            trailingWidget = const QfChip(
-              label: 'MISSED',
-              variant: QfChipVariant.missed,
-              shape: QfChipShape.pill,
-            );
-          } else if (isInProgress) {
-            trailingWidget = const QfChip(
-              label: 'TODAY',
-              variant: QfChipVariant.activeToday,
-              shape: QfChipShape.pill,
-            );
-          }
+        final isCompleted = schedule.isCompleted;
+        final isMissed = schedule.isMissed;
+        final isToday =
+            schedule.id == currentScheduleId ||
+            schedule.status == 'today' ||
+            (schedule.status == null && _isDateToday(schedule.scheduledDate));
 
-          return Container(
-            padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space4),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 12,
-                  backgroundColor: isInProgress
-                      ? colors.accent
-                      : colors.edgeSoft,
-                  child: Text(
-                    '${item.dayNumber}',
-                    style: typography.caption.copyWith(
-                      color: isInProgress ? colors.onAccent : colors.ink,
-                      fontWeight: FontWeight.bold,
+        final isUpcoming = !isCompleted && !isMissed && !isToday;
+
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Minimalist Vertical Rail
+              SizedBox(
+                width: 24,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        width: 1.5,
+                        color: isFirst
+                            ? Colors.transparent
+                            : (isCompleted || isToday
+                                  ? colors.accent.withValues(alpha: 0.5)
+                                  : colors.edge),
+                      ),
+                    ),
+                    _buildTimelineNode(
+                      isCompleted: isCompleted,
+                      isToday: isToday,
+                      isMissed: isMissed,
+                      isUpcoming: isUpcoming,
+                      dayNumber: schedule.dayNumber,
+                      colors: colors,
+                      typography: typography,
+                    ),
+                    Expanded(
+                      child: Container(
+                        width: 1.5,
+                        color: isLast
+                            ? Colors.transparent
+                            : (isCompleted
+                                  ? colors.accent.withValues(alpha: 0.5)
+                                  : colors.edge),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+
+              // Compact & Informative Content Tile (Static, clean display)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8.0),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(
+                        QurafySpacing.radiusMd,
+                      ),
+                      border: Border.all(
+                        color: isToday ? colors.accent : colors.edge,
+                        width: isToday ? 1.5 : 1,
+                      ),
+                      boxShadow: isToday
+                          ? [
+                              BoxShadow(
+                                color: colors.accent.withValues(alpha: 0.06),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // Top Row: Day Pill + Surah Range + Status Chip
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isToday
+                                    ? colors.accentSoft
+                                    : colors.edgeSoft,
+                                borderRadius: BorderRadius.circular(
+                                  QurafySpacing.radiusSm,
+                                ),
+                              ),
+                              child: Text(
+                                'D${schedule.dayNumber}',
+                                style: typography.caption.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: isToday ? colors.accent : colors.ink,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                schedule.formattedVerseRange,
+                                style: typography.body.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.ink,
+                                  fontSize: 13.5,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            _buildStatusChip(
+                              isCompleted: isCompleted,
+                              isToday: isToday,
+                              isMissed: isMissed,
+                              isUpcoming: isUpcoming,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+
+                        // Bottom Row: Page/Juz Info + Date & Duration
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Hal. ${schedule.startPosition.page ?? 1}–${schedule.endPosition.page ?? 1} (Juz ${schedule.startPosition.juz ?? 1})',
+                              style: typography.caption.copyWith(
+                                color: colors.muted,
+                                fontSize: 11,
+                              ),
+                            ),
+                            Text(
+                              '${_formatDate(schedule.scheduledDate)}${schedule.estimatedReading != null ? ' • ~${schedule.estimatedReading}' : ''}',
+                              style: typography.caption.copyWith(
+                                color: colors.faint,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(width: QurafySpacing.space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.range,
-                        style: typography.body.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: colors.ink,
-                        ),
-                      ),
-                      Text(
-                        item.date,
-                        style: typography.caption.copyWith(color: colors.faint),
-                      ),
-                    ],
-                  ),
-                ),
-                trailingWidget,
-              ],
-            ),
-          );
-        },
-      ),
+              ),
+            ],
+          ),
+        );
+      },
     );
+  }
+
+  Widget _buildTimelineNode({
+    required bool isCompleted,
+    required bool isToday,
+    required bool isMissed,
+    required bool isUpcoming,
+    required int dayNumber,
+    required dynamic colors,
+    required dynamic typography,
+  }) {
+    if (isCompleted) {
+      return Container(
+        width: 16,
+        height: 16,
+        decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
+        child: Icon(LucideIcons.check, size: 10, color: colors.onAccent),
+      );
+    } else if (isToday) {
+      return Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          color: colors.surface,
+          shape: BoxShape.circle,
+          border: Border.all(color: colors.accent, width: 2),
+        ),
+        child: Center(
+          child: Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: colors.accent,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      );
+    } else if (isMissed) {
+      return Container(
+        width: 16,
+        height: 16,
+        decoration: BoxDecoration(
+          color: colors.edgeSoft,
+          shape: BoxShape.circle,
+          border: Border.all(color: colors.edge, width: 1),
+        ),
+        child: Icon(LucideIcons.minus, size: 9, color: colors.muted),
+      );
+    } else {
+      return Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(
+          color: colors.edgeSoft,
+          shape: BoxShape.circle,
+          border: Border.all(color: colors.edge, width: 1),
+        ),
+      );
+    }
+  }
+
+  Widget _buildStatusChip({
+    required bool isCompleted,
+    required bool isToday,
+    required bool isMissed,
+    required bool isUpcoming,
+  }) {
+    if (isCompleted) {
+      return const QfChip(
+        label: 'SELESAI',
+        variant: QfChipVariant.completed,
+        shape: QfChipShape.square,
+      );
+    } else if (isToday) {
+      return const QfChip(
+        label: 'HARI INI',
+        variant: QfChipVariant.activeToday,
+        shape: QfChipShape.square,
+      );
+    } else if (isMissed) {
+      return const QfChip(
+        label: 'TERLEWAT',
+        variant: QfChipVariant.missed,
+        shape: QfChipShape.square,
+      );
+    } else {
+      return const QfChip(
+        label: 'MENDATANG',
+        variant: QfChipVariant.neutral,
+        shape: QfChipShape.square,
+      );
+    }
+  }
+
+  bool _isDateToday(DateTime dt) {
+    final now = DateTime.now();
+    return dt.year == now.year && dt.month == now.month && dt.day == now.day;
   }
 }

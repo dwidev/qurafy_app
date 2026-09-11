@@ -31,6 +31,21 @@ class HomePage extends StatelessWidget {
   }
 }
 
+const List<String> _homeMonthNames = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agt',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
 class _HomePageView extends StatelessWidget {
   const _HomePageView();
 
@@ -81,6 +96,12 @@ class _HomePageView extends StatelessWidget {
                         QuickReadingCard(
                           tagText: scheduleTag,
                           rangeText: scheduleRange,
+                          pageText:
+                              '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
+                          juzText: 'Juz ${schedule?.startPosition.juz ?? 1}',
+                          timeText: schedule?.estimatedReading != null
+                              ? '~${schedule!.estimatedReading}'
+                              : '~15 mnt',
                           onTap: () {
                             showModalBottomSheet(
                               context: context,
@@ -120,15 +141,23 @@ class _HomePageView extends StatelessWidget {
                         KhatamAnalyticsCard(
                           title: plan?.name,
                           percent: overview?.progressPercentage.toInt(),
+                          currentDay:
+                              overview?.exactDaysDone ??
+                              overview?.completedDays ??
+                              1,
+                          totalDays:
+                              overview?.totalDays ?? plan?.targetDays ?? 30,
                           streak: overview != null
-                              ? '${overview.streakDays} hari'
-                              : null,
+                              ? '${overview.streakDays} Hari'
+                              : '0 Hari',
                           sisaHari: overview != null
-                              ? '${overview.remainingDays} hari'
-                              : '${plan?.targetDays ?? 30} hari',
-                          targetKhatam: overview != null
-                              ? '${overview.remainingDays} hari lagi'
-                              : '${plan?.targetDays ?? 30} hari lagi',
+                              ? '${overview.remainingDays} Hari'
+                              : '${plan?.targetDays ?? 30} Hari',
+                          targetKhatam: plan != null
+                              ? '${plan.targetDate.day} ${_homeMonthNames[plan.targetDate.month - 1]}'
+                              : (overview != null
+                                    ? '${overview.remainingDays} Hari lagi'
+                                    : '30 Hari lagi'),
                           onTap: () => context.go(AppRouter.planPath),
                         ),
                         const SizedBox(height: QurafySpacing.space4),

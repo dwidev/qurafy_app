@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
-class QuickReadingCard extends StatelessWidget {
+class QuickReadingCard extends StatefulWidget {
   final VoidCallback? onTap;
   final String? tagText;
   final String? rangeText;
+  final String? pageText;
+  final String? juzText;
   final String? timeText;
 
   const QuickReadingCard({
@@ -14,8 +15,38 @@ class QuickReadingCard extends StatelessWidget {
     this.onTap,
     this.tagText,
     this.rangeText,
+    this.pageText,
+    this.juzText,
     this.timeText,
   });
+
+  @override
+  State<QuickReadingCard> createState() => _QuickReadingCardState();
+}
+
+class _QuickReadingCardState extends State<QuickReadingCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _arrowController;
+  late final Animation<double> _arrowAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _arrowController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+
+    _arrowAnimation = Tween<double>(begin: 0.0, end: 4.0).animate(
+      CurvedAnimation(parent: _arrowController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _arrowController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,115 +54,182 @@ class QuickReadingCard extends StatelessWidget {
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
 
-    final cardBgColor = isDark
-        ? const Color(0xFF171717)
-        : const Color(0xFF0A0A0A);
-    final buttonBgColor = const Color(0xFFFFFFFF);
-    final buttonTextColor = const Color(0xFF0A0A0A);
-
     return Container(
       width: double.infinity,
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: cardBgColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const [Color(0xFF26292E), Color(0xFF141517)]
+              : const [Color(0xFF2A2D33), Color(0xFF111315)],
+        ),
         border: Border.all(
-          color: isDark ? colors.edgeSoft : Colors.transparent,
+          color: isDark
+              ? colors.edge.withValues(alpha: 0.7)
+              : Colors.white.withValues(alpha: 0.12),
           width: 1,
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          // Background outline icon at the bottom right
-          Positioned(
-            right: -16,
-            bottom: -20,
-            child: Icon(
-              LucideIcons.bookOpen,
-              size: 110,
-              color: Colors.white.withValues(alpha: 0.08),
-            ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.2),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
           ),
-          // Card Content
-          Padding(
-            padding: const EdgeInsets.all(QurafySpacing.space4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top Row: Tag + Quick Info
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(100),
+                  border: Border.all(
                     color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Text(
-                    tagText ?? 'HARI KE-1 • PENDING',
-                    style: typography.caption.copyWith(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 10,
-                      letterSpacing: 0.5,
-                    ),
+                    width: 1,
                   ),
                 ),
-                const SizedBox(height: QurafySpacing.space3),
-                Text(
-                  rangeText ?? 'Al-Baqarah 1 → 10',
-                  style: typography.heading.copyWith(
+                child: Text(
+                  widget.tagText ?? 'HARI KE-1 • TARGET HARI INI',
+                  style: typography.caption.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 20,
+                    fontSize: 10,
+                    letterSpacing: 0.5,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      LucideIcons.clock,
-                      color: Colors.white.withValues(alpha: 0.6),
-                      size: 14,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      timeText ?? '± 10 menit tersisa',
-                      style: typography.caption.copyWith(
-                        color: Colors.white.withValues(alpha: 0.6),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
+              ),
+              if (widget.timeText != null && widget.timeText!.isNotEmpty)
+                Text(
+                  widget.timeText!,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.6),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-                const SizedBox(height: QurafySpacing.space4),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: onTap,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: buttonBgColor,
-                      foregroundColor: buttonTextColor,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Primary Reading Range
+          Text(
+            widget.rangeText ?? 'Al-Baqarah 1 → 10',
+            style: typography.heading.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 23,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Meta Pills: Page & Juz
+          Row(
+            children: [
+              _buildMetaPill(widget.pageText ?? 'Hal. 1–10'),
+              const SizedBox(width: 8),
+              _buildMetaPill(widget.juzText ?? 'Juz 1'),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Action Bar Button with Animated Arrow Action Indicator
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton(
+              onPressed: widget.onTap,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF0A0A0A),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.bookOpen,
+                        size: 16,
+                        color: Color(0xFF0A0A0A),
                       ),
-                    ),
-                    child: Text(
-                      'Lanjutkan Bacaan',
-                      style: typography.body.copyWith(
-                        color: buttonTextColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                      const SizedBox(width: 8),
+                      Text(
+                        'Lanjutkan Membaca',
+                        style: typography.body.copyWith(
+                          color: const Color(0xFF0A0A0A),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                  AnimatedBuilder(
+                    animation: _arrowAnimation,
+                    builder: (context, child) {
+                      return Transform.translate(
+                        offset: Offset(_arrowAnimation.value, 0),
+                        child: child,
+                      );
+                    },
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF0A0A0A),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        LucideIcons.arrowRight,
+                        size: 15,
+                        color: Colors.white,
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildMetaPill(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.09),
+          width: 1,
+        ),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: 0.85),
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }

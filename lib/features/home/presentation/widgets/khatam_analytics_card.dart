@@ -7,6 +7,8 @@ class KhatamAnalyticsCard extends StatelessWidget {
   final VoidCallback? onTap;
   final String? title;
   final int? percent;
+  final int? currentDay;
+  final int? totalDays;
   final String? streak;
   final String? sisaHari;
   final String? targetKhatam;
@@ -16,6 +18,8 @@ class KhatamAnalyticsCard extends StatelessWidget {
     this.onTap,
     this.title,
     this.percent,
+    this.currentDay,
+    this.totalDays,
     this.streak,
     this.sisaHari,
     this.targetKhatam,
@@ -25,64 +29,89 @@ class KhatamAnalyticsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     final progressVal = ((percent ?? 0) / 100.0).clamp(0.0, 1.0);
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
-        padding: const EdgeInsets.all(QurafySpacing.space4),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: colors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colors.edgeSoft, width: 1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: colors.edge, width: 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 2,
-              offset: const Offset(0, 1),
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Header: Title & Navigation Indicator
             Row(
               children: [
                 Container(
-                  width: 32,
-                  height: 32,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF45220C)
-                        : const Color(0xFFFFF7ED),
-                    borderRadius: BorderRadius.circular(8),
+                    color: colors.accentSoft,
+                    borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Icon(
-                      LucideIcons.sparkles,
-                      color: Color(0xFFF97316),
-                      size: 16,
+                      LucideIcons.compass,
+                      color: colors.accent,
+                      size: 18,
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    title ?? 'Target Khatam',
-                    style: typography.body.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colors.ink,
-                      fontSize: 15,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title ?? 'Target Khatam',
+                        style: typography.body.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: colors.ink,
+                          fontSize: 15.5,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        'Rencana Khatam Aktif',
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Icon(LucideIcons.chevronRight, color: colors.muted, size: 16),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: colors.edgeSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    LucideIcons.arrowUpRight,
+                    color: colors.muted,
+                    size: 14,
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: QurafySpacing.space4),
+            const SizedBox(height: 18),
+
+            // Progress Metric & Bar
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
@@ -92,13 +121,16 @@ class KhatamAnalyticsCard extends StatelessWidget {
                   style: typography.heading.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colors.ink,
-                    fontSize: 24,
+                    fontSize: 26,
+                    letterSpacing: -0.5,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'selesai dari target',
+                    currentDay != null && totalDays != null
+                        ? 'Hari $currentDay dari $totalDays hari'
+                        : 'selesai dari target',
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontSize: 13,
@@ -107,47 +139,56 @@ class KhatamAnalyticsCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: QurafySpacing.space2),
+            const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
               child: LinearProgressIndicator(
                 value: progressVal,
                 backgroundColor: colors.edgeSoft,
-                color: colors.chart,
-                minHeight: 6,
+                color: colors.accent,
+                minHeight: 7,
               ),
             ),
-            const SizedBox(height: QurafySpacing.space4),
-            const Divider(),
-            const SizedBox(height: QurafySpacing.space3),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildMetricCol(
-                  LucideIcons.flame,
-                  'Streak',
-                  streak ?? '0 hari',
-                  const Color(0xFFF97316),
-                  colors,
-                  typography,
-                ),
-                _buildMetricCol(
-                  LucideIcons.book,
-                  'Sisa target',
-                  sisaHari ?? '30 hari',
-                  colors.muted,
-                  colors,
-                  typography,
-                ),
-                _buildMetricCol(
-                  LucideIcons.calendar,
-                  'Target khatam',
-                  targetKhatam ?? '30 hari lagi',
-                  colors.muted,
-                  colors,
-                  typography,
-                ),
-              ],
+            const SizedBox(height: 16),
+
+            // Calm 3-Column Micro-Stat Strip
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: colors.edgeSoft.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                border: Border.all(color: colors.edgeSoft, width: 1),
+              ),
+              child: Row(
+                children: [
+                  _buildMetricCol(
+                    LucideIcons.flame,
+                    'STREAK',
+                    streak ?? '0 Hari',
+                    colors.accent,
+                    colors,
+                    typography,
+                  ),
+                  Container(width: 1, height: 24, color: colors.edge),
+                  _buildMetricCol(
+                    LucideIcons.clock,
+                    'SISA TARGET',
+                    sisaHari ?? '30 Hari',
+                    colors.muted,
+                    colors,
+                    typography,
+                  ),
+                  Container(width: 1, height: 24, color: colors.edge),
+                  _buildMetricCol(
+                    LucideIcons.calendar,
+                    'TARGET SELESAI',
+                    targetKhatam ?? '30 Hari lagi',
+                    colors.muted,
+                    colors,
+                    typography,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -164,38 +205,43 @@ class KhatamAnalyticsCard extends StatelessWidget {
     QurafyTypography typography,
   ) {
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 14, color: iconColor),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  label,
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 11,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 12, color: iconColor),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: typography.caption.copyWith(
+                      color: colors.faint,
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: typography.body.copyWith(
-              fontWeight: FontWeight.bold,
-              color: colors.ink,
-              fontSize: 14,
+              ],
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+            const SizedBox(height: 3),
+            Text(
+              value,
+              style: typography.body.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colors.ink,
+                fontSize: 13,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }
