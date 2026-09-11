@@ -12,7 +12,8 @@ class CompleteScheduleUseCase extends UseCase<void, CompleteScheduleParams> {
 
   @override
   Future<void> processCall(CompleteScheduleParams params) async {
-    if (params.endPosition.page < 1 || params.endPosition.page > 604) {
+    final page = params.endPosition.page ?? 0;
+    if (page < 1 || page > 604) {
       throw const ServerException(
         message: 'Halaman batas akhir tidak valid (1-604).',
       );

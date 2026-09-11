@@ -24,7 +24,8 @@ class KhatamSchedule extends Equatable {
   bool get isCompleted => status == 'completed';
   bool get isMissed => status == 'missed';
 
-  int get targetPagesCount => (endPosition.page - startPosition.page) + 1;
+  int get targetPagesCount =>
+      ((endPosition.page ?? 1) - (startPosition.page ?? 1)) + 1;
 
   @override
   List<Object?> get props => [

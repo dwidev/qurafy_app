@@ -129,7 +129,8 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
     final startPos = params.startPosition is ReadingPositionModel
         ? (params.startPosition as ReadingPositionModel).toJson()
         : {
-            'page': params.startPosition.page,
+            if (params.startPosition.page != null)
+              'page': params.startPosition.page,
             if (params.startPosition.surah != null)
               'surah': params.startPosition.surah,
             if (params.startPosition.verse != null)
@@ -226,7 +227,7 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       ApiEndpoints.khatamScheduleComplete(params.scheduleId),
       data: {
         'endPosition': {
-          'page': params.endPosition.page,
+          if (params.endPosition.page != null) 'page': params.endPosition.page,
           if (params.endPosition.surah != null)
             'surah': params.endPosition.surah,
           if (params.endPosition.verse != null)
