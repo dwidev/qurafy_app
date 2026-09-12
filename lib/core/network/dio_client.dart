@@ -5,7 +5,9 @@ import '../constants/api_endpoints.dart';
 import '../monitoring/alice_service.dart';
 import '../storage/secure_storage_service.dart';
 import 'auth_interceptor.dart';
+import 'basic_auth_interceptor.dart';
 import 'error_interceptor.dart';
+import 'timezone_interceptor.dart';
 
 @lazySingleton
 class DioClient {
@@ -22,14 +24,18 @@ class DioClient {
       responseType: ResponseType.json,
     );
 
-    // 1. Tambahkan Alice Interceptor (paling awal agar mencatat semua request/response)
+    // 1. Header & Auth Interceptors (menambahkan X-Basic-Auth, X-Timezone, Authorization)
+    _dio.interceptors.addAll([
+      BasicAuthInterceptor(),
+      TimezoneInterceptor(),
+      AuthInterceptor(_storageService),
+    ]);
+
+    // 2. Alice Interceptor (diletakkan setelah header interceptors agar mencatat semua headers lengkap)
     _aliceService.addInterceptor(dio: _dio);
 
-    // 2. Tambahkan Interceptor Auth & Error handling
-    _dio.interceptors.addAll([
-      AuthInterceptor(_storageService),
-      ErrorInterceptor(),
-    ]);
+    // 3. Error Interceptor (mapping DioException ke domain Exception)
+    _dio.interceptors.add(ErrorInterceptor());
   }
 
   Dio get dio => _dio;

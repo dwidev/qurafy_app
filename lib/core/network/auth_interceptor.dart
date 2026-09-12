@@ -1,11 +1,10 @@
-import 'dart:convert';
-
 import 'package:dio/dio.dart';
 
 import '../../features/auth/data/models/auth_token_model.dart';
 import '../constants/api_endpoints.dart';
-import '../constants/app_env.dart';
 import '../storage/secure_storage_service.dart';
+import 'basic_auth_interceptor.dart';
+import 'timezone_interceptor.dart';
 
 class AuthInterceptor extends QueuedInterceptor {
   final SecureStorageService _storageService;
@@ -14,40 +13,29 @@ class AuthInterceptor extends QueuedInterceptor {
   AuthInterceptor(this._storageService, [Dio? tokenDio])
     : _tokenDio =
           tokenDio ??
-          Dio(
-            BaseOptions(
-              baseUrl: ApiEndpoints.baseUrl,
-              connectTimeout: const Duration(seconds: 15),
-              receiveTimeout: const Duration(seconds: 15),
-              sendTimeout: const Duration(seconds: 15),
-              responseType: ResponseType.json,
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-Basic-Auth':
-                    'Basic ${base64Encode(utf8.encode('${AppEnv.appKey}:${AppEnv.appSecret}'))}',
-              },
-            ),
-          );
+          (Dio(
+              BaseOptions(
+                baseUrl: ApiEndpoints.baseUrl,
+                connectTimeout: const Duration(seconds: 15),
+                receiveTimeout: const Duration(seconds: 15),
+                sendTimeout: const Duration(seconds: 15),
+                responseType: ResponseType.json,
+              ),
+            )
+            ..interceptors.addAll([
+              BasicAuthInterceptor(),
+              TimezoneInterceptor(),
+            ]));
 
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    options.headers['Content-Type'] = 'application/json';
-    options.headers['Accept'] = 'application/json';
-
-    // Compile-time client authentication header per api-contract §0
-    final basicAuth = base64Encode(
-      utf8.encode('${AppEnv.appKey}:${AppEnv.appSecret}'),
-    );
-    options.headers['X-Basic-Auth'] = 'Basic $basicAuth';
-
-    // User bearer token injection
     final isAuthRoute =
         options.path == ApiEndpoints.authGoogle ||
         options.path == ApiEndpoints.authRefresh;
+
     if (!isAuthRoute) {
       final token = await _storageService.getAccessToken();
       if (token != null && token.isNotEmpty) {
