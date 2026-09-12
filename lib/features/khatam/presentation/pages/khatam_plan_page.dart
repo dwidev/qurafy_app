@@ -79,7 +79,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
               '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
             );
           } else {
-            final scheduleQuery = '&scheduleId=${targetSchedule.id}';
+            final scheduleQuery =
+                '&scheduleId=${targetSchedule.id}&surahName=${targetSchedule.formattedVerseRange}';
             context.push(
               '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode$scheduleQuery',
             );

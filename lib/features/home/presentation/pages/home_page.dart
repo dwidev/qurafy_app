@@ -152,7 +152,7 @@ class _HomePageViewState extends State<_HomePageView> {
                                           ? '&scheduleId=${schedule.id}'
                                           : '';
                                       context.push(
-                                        '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode$scheduleQuery',
+                                        '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode$scheduleQuery&surahName=${schedule?.formattedVerseRange}',
                                       );
                                     }
                                   },

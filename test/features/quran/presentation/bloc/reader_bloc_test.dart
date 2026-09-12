@@ -1,0 +1,118 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/error/failures.dart';
+import 'package:qurafy_app/features/quran/domain/entities/verse.dart';
+import 'package:qurafy_app/features/quran/domain/usecases/get_chapter_verses_use_case.dart';
+import 'package:qurafy_app/features/quran/domain/usecases/get_juz_verses_use_case.dart';
+import 'package:qurafy_app/features/quran/domain/usecases/get_schedule_verses_use_case.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_bloc.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_event.dart';
+import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_state.dart';
+
+class MockGetChapterVersesUseCase extends Mock
+    implements GetChapterVersesUseCase {}
+
+class MockGetJuzVersesUseCase extends Mock implements GetJuzVersesUseCase {}
+
+class MockGetScheduleVersesUseCase extends Mock
+    implements GetScheduleVersesUseCase {}
+
+void main() {
+  late MockGetChapterVersesUseCase mockGetChapterVerses;
+  late MockGetJuzVersesUseCase mockGetJuzVerses;
+  late MockGetScheduleVersesUseCase mockGetScheduleVerses;
+  late ReaderBloc readerBloc;
+
+  setUp(() {
+    mockGetChapterVerses = MockGetChapterVersesUseCase();
+    mockGetJuzVerses = MockGetJuzVersesUseCase();
+    mockGetScheduleVerses = MockGetScheduleVersesUseCase();
+    readerBloc = ReaderBloc(
+      mockGetChapterVerses,
+      mockGetJuzVerses,
+      mockGetScheduleVerses,
+    );
+  });
+
+  tearDown(() {
+    readerBloc.close();
+  });
+
+  const testVerses = [
+    Verse(
+      id: 1,
+      verseNumber: 1,
+      verseKey: '1:1',
+      textUthmani: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+      translation: 'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.',
+      pageNumber: 1,
+      juzNumber: 1,
+    ),
+  ];
+
+  group('ReaderBloc', () {
+    test('initial state is ReaderInitial', () {
+      expect(readerBloc.state, const ReaderInitial());
+    });
+
+    blocTest<ReaderBloc, ReaderState>(
+      'emits [ReaderLoading, ReaderLoaded] when LoadSurahReaderEvent succeeds',
+      build: () {
+        when(() => mockGetChapterVerses(1))
+            .thenAnswer((_) async => const Right(testVerses));
+        return readerBloc;
+      },
+      act: (bloc) => bloc.add(
+        const LoadSurahReaderEvent(chapterNumber: 1, surahName: 'Al-Fatihah'),
+      ),
+      expect: () => [
+        const ReaderLoading(),
+        const ReaderLoaded(verses: testVerses, title: 'Al-Fatihah'),
+      ],
+    );
+
+    blocTest<ReaderBloc, ReaderState>(
+      'emits [ReaderLoading, ReaderLoaded] with khatam mode when LoadScheduleReaderEvent succeeds',
+      build: () {
+        when(() => mockGetScheduleVerses('sch-1'))
+            .thenAnswer((_) async => const Right(testVerses));
+        return readerBloc;
+      },
+      act: (bloc) => bloc.add(
+        const LoadScheduleReaderEvent(
+          scheduleId: 'sch-1',
+          title: 'Al-Baqarah 1 → 10',
+        ),
+      ),
+      expect: () => [
+        const ReaderLoading(),
+        const ReaderLoaded(
+          verses: testVerses,
+          title: 'Al-Baqarah 1 → 10',
+          isKhatamMode: true,
+          isFocusMode: true,
+        ),
+      ],
+    );
+
+    blocTest<ReaderBloc, ReaderState>(
+      'emits [ReaderLoading, ReaderError] on failure',
+      build: () {
+        when(() => mockGetChapterVerses(1)).thenAnswer(
+          (_) async =>
+              const Left(ServerFailure(message: 'Ayat tidak ditemukan')),
+        );
+        return readerBloc;
+      },
+      act: (bloc) => bloc.add(
+        const LoadSurahReaderEvent(chapterNumber: 1, surahName: 'Al-Fatihah'),
+      ),
+      expect: () => [
+        const ReaderLoading(),
+        const ReaderError('Ayat tidak ditemukan'),
+      ],
+    );
+  });
+}
