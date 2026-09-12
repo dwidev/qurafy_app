@@ -12,16 +12,12 @@ class JuzMetadataModel extends JuzMetadata {
 
   factory JuzMetadataModel.fromJson(Map<String, dynamic> json) {
     return JuzMetadataModel(
-      juz: json['juz'] as int? ?? 1,
+      juz: json['juz'] as int? ?? json['number'] as int? ?? 1,
       surah: json['surah'] as int? ?? 1,
       verse: json['verse'] as int? ?? 1,
-      surahName:
-          json['surahName'] as String? ?? json['surah_name'] as String? ?? '',
-      startPage: json['startPage'] as int? ?? json['start_page'] as int? ?? 1,
-      globalVerseIndex:
-          json['globalVerseIndex'] as int? ??
-          json['global_verse_index'] as int? ??
-          1,
+      surahName: json['surahName'] as String? ?? '',
+      startPage: json['startPage'] as int? ?? 1,
+      globalVerseIndex: json['globalVerseIndex'] as int? ?? 1,
     );
   }
 
@@ -50,12 +46,11 @@ class SurahMetadataModel extends SurahMetadata {
   factory SurahMetadataModel.fromJson(Map<String, dynamic> json) {
     return SurahMetadataModel(
       number: json['number'] as int? ?? 1,
-      nameAr: json['nameAr'] as String? ?? json['name_ar'] as String? ?? '',
-      nameEn: json['nameEn'] as String? ?? json['name_en'] as String? ?? '',
-      startPage: json['startPage'] as int? ?? json['start_page'] as int? ?? 1,
-      endPage: json['endPage'] as int? ?? json['end_page'] as int? ?? 1,
-      totalVerses:
-          json['totalVerses'] as int? ?? json['total_verses'] as int? ?? 1,
+      nameAr: json['nameAr'] as String? ?? '',
+      nameEn: json['nameEn'] as String? ?? '',
+      startPage: json['startPage'] as int? ?? 1,
+      endPage: json['endPage'] as int? ?? 1,
+      totalVerses: json['totalVerses'] as int? ?? 1,
     );
   }
 
@@ -84,11 +79,11 @@ class QuranMetadataModel extends QuranMetadata {
   factory QuranMetadataModel.fromJson(Map<String, dynamic> json) {
     final rawJuz =
         json['juzList'] as List<dynamic>? ??
-        json['juz_list'] as List<dynamic>? ??
+        json['juzs'] as List<dynamic>? ??
         [];
     final rawSurahs =
         json['surahList'] as List<dynamic>? ??
-        json['surah_list'] as List<dynamic>? ??
+        json['surahs'] as List<dynamic>? ??
         [];
 
     final juzList = rawJuz
@@ -101,14 +96,15 @@ class QuranMetadataModel extends QuranMetadata {
         .map((e) => SurahMetadataModel.fromJson(e))
         .toList();
 
+    final statsObj = json['stats'] is Map<String, dynamic>
+        ? json['stats'] as Map<String, dynamic>
+        : json;
+
     return QuranMetadataModel(
-      totalVerses:
-          json['totalVerses'] as int? ?? json['total_verses'] as int? ?? 6236,
-      totalPages:
-          json['totalPages'] as int? ?? json['total_pages'] as int? ?? 604,
-      totalJuz: json['totalJuz'] as int? ?? json['total_juz'] as int? ?? 30,
-      totalSurahs:
-          json['totalSurahs'] as int? ?? json['total_surahs'] as int? ?? 114,
+      totalVerses: statsObj['totalVerses'] as int? ?? 6236,
+      totalPages: statsObj['totalPages'] as int? ?? 604,
+      totalJuz: statsObj['totalJuz'] as int? ?? 30,
+      totalSurahs: statsObj['totalSurahs'] as int? ?? 114,
       juzList: juzList,
       surahList: surahList,
     );

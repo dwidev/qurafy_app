@@ -27,7 +27,7 @@ class DioClient {
 
     // 2. Tambahkan Interceptor Auth & Error handling
     _dio.interceptors.addAll([
-      AuthInterceptor(_storageService, _dio),
+      AuthInterceptor(_storageService),
       ErrorInterceptor(),
     ]);
   }

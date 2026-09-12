@@ -8,10 +8,14 @@ class AuthTokenModel extends AuthToken {
   });
 
   factory AuthTokenModel.fromJson(Map<String, dynamic> json) {
+    final data = (json['data'] is Map<String, dynamic>)
+        ? json['data'] as Map<String, dynamic>
+        : json;
+
     return AuthTokenModel(
-      accessToken: json['accessToken'] as String? ?? '',
-      refreshToken: json['refreshToken'] as String? ?? '',
-      expiresIn: json['expiresIn'] as int?,
+      accessToken: data['accessToken'] as String? ?? '',
+      refreshToken: data['refreshToken'] as String? ?? '',
+      expiresIn: data['expiresIn'] as int?,
     );
   }
 

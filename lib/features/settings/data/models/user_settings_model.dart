@@ -11,27 +11,18 @@ class UserSettingsModel extends UserSettings {
   });
 
   factory UserSettingsModel.fromJson(Map<String, dynamic> json) {
-    final rawFontSize = json['arabicFontSize'] ?? json['arabic_font_size'];
+    final rawFontSize = json['arabicFontSize'];
     final double parsedFontSize = (rawFontSize is num)
         ? rawFontSize.toDouble()
         : (double.tryParse(rawFontSize?.toString() ?? '') ?? 28.0);
 
     return UserSettingsModel(
-      userId: json['userId'] as String? ?? json['user_id'] as String? ?? '',
+      userId: json['userId'] as String? ?? '',
       theme: json['theme'] as String? ?? 'system',
-      readerMode:
-          json['readerMode'] as String? ??
-          json['reader_mode'] as String? ??
-          'verse',
+      readerMode: json['readerMode'] as String? ?? 'verse',
       arabicFontSize: parsedFontSize,
-      showTranslation:
-          json['showTranslation'] as bool? ??
-          json['show_translation'] as bool? ??
-          true,
-      showTransliteration:
-          json['showTransliteration'] as bool? ??
-          json['show_transliteration'] as bool? ??
-          false,
+      showTranslation: json['showTranslation'] as bool? ?? true,
+      showTransliteration: json['showTransliteration'] as bool? ?? false,
     );
   }
 

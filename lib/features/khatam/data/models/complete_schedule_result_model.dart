@@ -12,26 +12,13 @@ class CompleteScheduleProgressModel extends CompleteScheduleProgress {
 
   factory CompleteScheduleProgressModel.fromJson(Map<String, dynamic> json) {
     return CompleteScheduleProgressModel(
-      dayNumber: json['dayNumber'] as int? ?? json['day_number'] as int? ?? 1,
-      totalDays: json['totalDays'] as int? ?? json['total_days'] as int? ?? 30,
-      percentCompleted:
-          (json['percentCompleted'] as num? ??
-                  json['percent_completed'] as num? ??
-                  0)
-              .toDouble(),
+      dayNumber: json['dayNumber'] as int? ?? 1,
+      totalDays: json['totalDays'] as int? ?? 30,
+      percentCompleted: (json['percentCompleted'] as num? ?? 0).toDouble(),
       daysRemaining:
-          json['daysRemaining'] as int? ??
-          json['days_remaining'] as int? ??
-          json['remainingDays'] as int? ??
-          json['remaining_days'] as int? ??
-          0,
-      streak:
-          json['streak'] as int? ??
-          json['streakDays'] as int? ??
-          json['streak_days'] as int? ??
-          0,
-      exactDaysDone:
-          json['exactDaysDone'] as int? ?? json['exact_days_done'] as int? ?? 0,
+          json['daysRemaining'] as int? ?? json['remainingDays'] as int? ?? 0,
+      streak: json['streak'] as int? ?? json['streakDays'] as int? ?? 0,
+      exactDaysDone: json['exactDaysDone'] as int? ?? 0,
     );
   }
 
@@ -65,13 +52,9 @@ class CompleteScheduleResultModel extends CompleteScheduleResult {
         : data;
 
     return CompleteScheduleResultModel(
-      scheduleId:
-          data['scheduleId'] as String? ?? data['schedule_id'] as String? ?? '',
+      scheduleId: data['scheduleId'] as String? ?? '',
       status: data['status'] as String? ?? 'completed',
-      isPlanCompleted:
-          data['isPlanCompleted'] as bool? ??
-          data['is_plan_completed'] as bool? ??
-          false,
+      isPlanCompleted: data['isPlanCompleted'] as bool? ?? false,
       progress: CompleteScheduleProgressModel.fromJson(progressObj),
     );
   }

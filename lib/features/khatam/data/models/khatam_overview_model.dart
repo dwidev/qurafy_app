@@ -73,61 +73,35 @@ class KhatamOverviewModel extends KhatamOverview {
         : json;
 
     final totalDays =
-        progressObj['totalDays'] as int? ??
-        progressObj['total_days'] as int? ??
-        (plan?.targetDays ?? 30);
+        progressObj['totalDays'] as int? ?? (plan?.targetDays ?? 30);
     final completedDays =
         progressObj['completedDays'] as int? ??
-        progressObj['completed_days'] as int? ??
         progressObj['exactDaysDone'] as int? ??
-        progressObj['exact_days_done'] as int? ??
         0;
-    final exactDaysDone =
-        progressObj['exactDaysDone'] as int? ??
-        progressObj['exact_days_done'] as int? ??
-        completedDays;
-    final missedDays =
-        progressObj['missedDays'] as int? ??
-        progressObj['missed_days'] as int? ??
-        0;
+    final exactDaysDone = progressObj['exactDaysDone'] as int? ?? completedDays;
+    final missedDays = progressObj['missedDays'] as int? ?? 0;
     final remainingDays =
         progressObj['daysRemaining'] as int? ??
-        progressObj['days_remaining'] as int? ??
         progressObj['remainingDays'] as int? ??
-        progressObj['remaining_days'] as int? ??
         (totalDays - completedDays);
     final currentDay =
         progressObj['dayNumber'] as int? ??
-        progressObj['day_number'] as int? ??
         progressObj['currentDay'] as int? ??
-        progressObj['current_day'] as int? ??
         1;
     final streakDays =
-        progressObj['streak'] as int? ??
-        progressObj['streakDays'] as int? ??
-        progressObj['streak_days'] as int? ??
-        0;
+        progressObj['streak'] as int? ?? progressObj['streakDays'] as int? ?? 0;
 
-    final totalPages =
-        progressObj['totalPages'] as int? ??
-        progressObj['total_pages'] as int? ??
-        604;
-    final readPages =
-        progressObj['readPages'] as int? ??
-        progressObj['read_pages'] as int? ??
-        0;
+    final totalPages = progressObj['totalPages'] as int? ?? 604;
+    final readPages = progressObj['readPages'] as int? ?? 0;
     final progressPct =
         (progressObj['percentCompleted'] as num? ??
-                progressObj['percent_completed'] as num? ??
                 progressObj['progressPercentage'] as num? ??
-                progressObj['progress_percentage'] as num? ??
                 (totalDays > 0 ? (completedDays / totalDays) * 100 : 0))
             .toDouble();
 
     // 3. Today schedule
     KhatamScheduleModel? todaySchedule;
-    final todayRaw =
-        json['today'] ?? json['currentSchedule'] ?? json['current_schedule'];
+    final todayRaw = json['today'] ?? json['currentSchedule'];
     if (todayRaw is Map<String, dynamic> && todayRaw['id'] != null) {
       todaySchedule = KhatamScheduleModel.fromJson(todayRaw);
     }

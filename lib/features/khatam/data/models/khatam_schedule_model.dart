@@ -65,10 +65,8 @@ class KhatamScheduleModel extends KhatamSchedule {
   }
 
   factory KhatamScheduleModel.fromJson(Map<String, dynamic> json) {
-    final startPosRaw =
-        json['startPosition'] ?? json['start_position'] ?? {'page': 1};
-    final endPosRaw =
-        json['endPosition'] ?? json['end_position'] ?? {'page': 1};
+    final startPosRaw = json['startPosition'] ?? {'page': 1};
+    final endPosRaw = json['endPosition'] ?? {'page': 1};
 
     final startPos = ReadingPositionModel.fromJson(
       startPosRaw as Map<String, dynamic>,
@@ -78,22 +76,18 @@ class KhatamScheduleModel extends KhatamSchedule {
     );
 
     final dateStr =
-        json['scheduledDate'] as String? ??
-        json['scheduled_date'] as String? ??
-        DateTime.now().toIso8601String();
+        json['scheduledDate'] as String? ?? DateTime.now().toIso8601String();
 
     return KhatamScheduleModel(
       id: json['id'] as String? ?? '',
-      planId: json['planId'] as String? ?? json['plan_id'] as String? ?? '',
-      dayNumber: json['dayNumber'] as int? ?? json['day_number'] as int? ?? 1,
+      planId: json['planId'] as String? ?? '',
+      dayNumber: json['dayNumber'] as int? ?? 1,
       scheduledDate: DateTime.tryParse(dateStr) ?? DateTime.now(),
       startPosition: startPos,
       endPosition: endPos,
       status: json['status'] as String?,
-      verseCount: json['verseCount'] as int? ?? json['verse_count'] as int?,
-      estimatedReading:
-          json['estimatedReading'] as String? ??
-          json['estimated_reading'] as String?,
+      verseCount: json['verseCount'] as int?,
+      estimatedReading: json['estimatedReading'] as String?,
     );
   }
 

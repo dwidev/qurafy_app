@@ -15,7 +15,7 @@ class ReadingPositionModel extends ReadingPosition {
       surah: json['surah'] as int?,
       verse: json['verse'] as int?,
       juz: json['juz'] as int?,
-      surahName: json['surahName'] as String? ?? json['surah_name'] as String?,
+      surahName: json['surahName'] as String?,
     );
   }
 
@@ -26,16 +26,6 @@ class ReadingPositionModel extends ReadingPosition {
       if (verse != null) 'verse': verse,
       if (juz != null) 'juz': juz,
       if (surahName != null) 'surahName': surahName,
-    };
-  }
-
-  Map<String, dynamic> toSnakeJson() {
-    return {
-      if (page != null) 'page': page,
-      if (surah != null) 'surah': surah,
-      if (verse != null) 'verse': verse,
-      if (juz != null) 'juz': juz,
-      if (surahName != null) 'surah_name': surahName,
     };
   }
 }

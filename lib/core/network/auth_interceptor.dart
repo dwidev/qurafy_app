@@ -2,15 +2,33 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../features/auth/data/models/auth_token_model.dart';
 import '../constants/api_endpoints.dart';
 import '../constants/app_env.dart';
 import '../storage/secure_storage_service.dart';
 
 class AuthInterceptor extends QueuedInterceptor {
   final SecureStorageService _storageService;
-  final Dio _dio;
+  final Dio _tokenDio;
 
-  AuthInterceptor(this._storageService, this._dio);
+  AuthInterceptor(this._storageService, [Dio? tokenDio])
+    : _tokenDio =
+          tokenDio ??
+          Dio(
+            BaseOptions(
+              baseUrl: ApiEndpoints.baseUrl,
+              connectTimeout: const Duration(seconds: 15),
+              receiveTimeout: const Duration(seconds: 15),
+              sendTimeout: const Duration(seconds: 15),
+              responseType: ResponseType.json,
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Basic-Auth':
+                    'Basic ${base64Encode(utf8.encode('${AppEnv.appKey}:${AppEnv.appSecret}'))}',
+              },
+            ),
+          );
 
   @override
   Future<void> onRequest(
@@ -51,50 +69,48 @@ class AuthInterceptor extends QueuedInterceptor {
         final refreshToken = await _storageService.getRefreshToken();
         if (refreshToken != null && refreshToken.isNotEmpty) {
           try {
-            final refreshResponse = await _dio.post(
+            final refreshResponse = await _tokenDio.post(
               ApiEndpoints.authRefresh,
               data: {'refreshToken': refreshToken},
-              options: Options(headers: {'Authorization': null}),
             );
 
             if (refreshResponse.statusCode == 200 &&
                 refreshResponse.data != null) {
               final raw = refreshResponse.data;
-              final data =
-                  (raw is Map<String, dynamic> &&
-                      raw['data'] is Map<String, dynamic>)
-                  ? raw['data'] as Map<String, dynamic>
-                  : (raw is Map<String, dynamic> ? raw : <String, dynamic>{});
+              final Map<String, dynamic> payload = (raw is Map<String, dynamic>)
+                  ? raw
+                  : <String, dynamic>{};
 
-              final newAccessToken = data['accessToken'] as String?;
-              final newRefreshToken =
-                  data['refreshToken'] as String? ?? refreshToken;
-              final expiresIn = data['expiresIn'] as int?;
+              final tokenModel = AuthTokenModel.fromJson(payload);
 
-              if (newAccessToken != null && newAccessToken.isNotEmpty) {
+              if (tokenModel.accessToken.isNotEmpty) {
                 await _storageService.saveTokens(
-                  accessToken: newAccessToken,
-                  refreshToken: newRefreshToken,
-                  expiresIn: expiresIn,
+                  accessToken: tokenModel.accessToken,
+                  refreshToken: tokenModel.refreshToken.isNotEmpty
+                      ? tokenModel.refreshToken
+                      : refreshToken,
+                  expiresIn: tokenModel.expiresIn,
                 );
 
                 final requestOptions = err.requestOptions;
                 requestOptions.headers['Authorization'] =
-                    'Bearer $newAccessToken';
+                    'Bearer ${tokenModel.accessToken}';
 
-                final retryResponse = await _dio.fetch(requestOptions);
+                final retryResponse = await _tokenDio.fetch(requestOptions);
                 return handler.resolve(retryResponse);
               }
             }
           } catch (_) {
             await _storageService.clearTokens();
+            return handler.next(err);
           }
         } else {
           await _storageService.clearTokens();
+          return handler.next(err);
         }
       }
     }
 
-    handler.next(err);
+    return handler.next(err);
   }
 }

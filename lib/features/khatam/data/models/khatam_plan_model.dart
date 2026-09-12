@@ -57,32 +57,24 @@ class KhatamPlanModel extends KhatamPlan {
   }
 
   factory KhatamPlanModel.fromJson(Map<String, dynamic> json) {
-    final startPosRaw =
-        json['startPosition'] ?? json['start_position'] ?? {'page': 1};
+    final startPosRaw = json['startPosition'] ?? {'page': 1};
     final startPos = ReadingPositionModel.fromJson(
       startPosRaw as Map<String, dynamic>,
     );
 
     final startDateStr =
-        json['startDate'] as String? ??
-        json['start_date'] as String? ??
-        DateTime.now().toIso8601String();
+        json['startDate'] as String? ?? DateTime.now().toIso8601String();
     final targetDateStr =
         json['targetDate'] as String? ??
-        json['target_date'] as String? ??
         DateTime.now().add(const Duration(days: 30)).toIso8601String();
-    final completedDateStr =
-        json['completedDate'] as String? ?? json['completed_date'] as String?;
+    final completedDateStr = json['completedDate'] as String?;
 
     return KhatamPlanModel(
       id: json['id'] as String? ?? '',
-      userId: json['userId'] as String? ?? json['user_id'] as String? ?? '',
+      userId: json['userId'] as String? ?? '',
       name: json['name'] as String? ?? 'Target Khatam',
       startPosition: startPos,
-      startSource:
-          json['startSource'] as String? ??
-          json['start_source'] as String? ??
-          'manual',
+      startSource: json['startSource'] as String? ?? 'manual',
       startDate: DateTime.tryParse(startDateStr) ?? DateTime.now(),
       targetDate:
           DateTime.tryParse(targetDateStr) ??
