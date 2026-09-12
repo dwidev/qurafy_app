@@ -42,7 +42,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     this._watchPlanCancelled,
     this._watchPlanUpdated,
   ) : super(const KhatamPlanInitial()) {
-    on<LoadActiveKhatamPlanEvent>(_onLoadActivePlan);
     on<LoadActivePlanOverviewEvent>(_onLoadActivePlanOverview);
     on<LoadPlanOverviewEvent>(_onLoadPlanOverview);
     on<ApplyScheduleCompletedEvent>(_onApplyScheduleCompleted);
@@ -60,7 +59,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     });
 
     _planUpdatedSubscription = _watchPlanUpdated().listen((plan) {
-      add(LoadPlanOverviewEvent(plan.id));
+      add(LoadPlanOverviewEvent(plan.id, forceRefresh: false));
     });
   }
 
@@ -79,34 +78,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     emit(const KhatamPlanEmpty());
   }
 
-  Future<void> _onLoadActivePlan(
-    LoadActiveKhatamPlanEvent event,
-    Emitter<KhatamPlanState> emit,
-  ) async {
-    if (state is! KhatamPlanLoaded && state is! KhatamPlanEmpty) {
-      emit(const KhatamPlanLoading());
-    }
-    final result = await _getActivePlan(event.forceRefresh);
-
-    await result.fold(
-      (failure) async => emit(KhatamPlanError(failure.message)),
-      (data) async {
-        if (data == null) {
-          emit(const KhatamPlanEmpty());
-        } else {
-          emit(
-            KhatamPlanLoaded(
-              plan: data.overview?.plan ?? data.plan,
-              currentSchedule:
-                  data.overview?.todaySchedule ?? data.currentSchedule,
-              overview: data.overview,
-            ),
-          );
-        }
-      },
-    );
-  }
-
   Future<void> _onLoadActivePlanOverview(
     LoadActivePlanOverviewEvent event,
     Emitter<KhatamPlanState> emit,
@@ -115,9 +86,10 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     KhatamPlan? currentPlan;
     KhatamSchedule? currentSchedule;
 
-    if (!event.forceRefresh && state is KhatamPlanLoaded) {
-      currentPlan = (state as KhatamPlanLoaded).plan;
-      currentSchedule = (state as KhatamPlanLoaded).currentSchedule;
+    final currentState = state;
+    if (!event.forceRefresh && currentState is KhatamPlanLoaded) {
+      currentPlan = currentState.plan;
+      currentSchedule = currentState.currentSchedule;
       planId = currentPlan.id;
     }
 
@@ -140,23 +112,27 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       );
     }
 
-    if (planId != null && planId!.isNotEmpty) {
+    final targetPlanId = planId;
+    if (targetPlanId != null && targetPlanId.isNotEmpty) {
       if (state is! KhatamPlanLoaded && state is! KhatamPlanEmpty) {
         emit(const KhatamPlanLoading());
       }
       final overviewResult = await _getPlanOverview(
-        GetPlanOverviewParams(planId!, forceRefresh: event.forceRefresh),
+        GetPlanOverviewParams(targetPlanId, forceRefresh: event.forceRefresh),
       );
       overviewResult.fold((failure) => emit(KhatamPlanError(failure.message)), (
         overview,
       ) {
-        emit(
-          KhatamPlanLoaded(
-            plan: overview.plan ?? currentPlan!,
-            currentSchedule: overview.todaySchedule ?? currentSchedule,
-            overview: overview,
-          ),
-        );
+        final plan = overview.plan ?? currentPlan;
+        if (plan != null) {
+          emit(
+            KhatamPlanLoaded(
+              plan: plan,
+              currentSchedule: overview.todaySchedule ?? currentSchedule,
+              overview: overview,
+            ),
+          );
+        }
       });
     }
   }
@@ -168,17 +144,20 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     if (state is! KhatamPlanLoaded) {
       emit(const KhatamPlanLoading());
     }
-    final result = await _getPlanOverview(GetPlanOverviewParams(event.planId));
+    final result = await _getPlanOverview(
+      GetPlanOverviewParams(event.planId, forceRefresh: event.forceRefresh),
+    );
 
     result.fold((failure) => emit(KhatamPlanError(failure.message)), (
       overview,
     ) {
-      if (overview.plan == null) {
+      final plan = overview.plan;
+      if (plan == null) {
         emit(const KhatamPlanEmpty());
       } else {
         emit(
           KhatamPlanLoaded(
-            plan: overview.plan!,
+            plan: plan,
             currentSchedule: overview.todaySchedule,
             overview: overview,
           ),
@@ -205,10 +184,10 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
         }).toList() ??
         [];
 
-    final updatedTodaySchedule =
-        (currentState.currentSchedule?.id == r.scheduleId)
-        ? currentState.currentSchedule?.copyWith(status: r.status)
-        : currentState.currentSchedule;
+    final sched = currentState.currentSchedule;
+    final updatedTodaySchedule = (sched != null && sched.id == r.scheduleId)
+        ? sched.copyWith(status: r.status)
+        : sched;
 
     final updatedPlan = currentState.plan.copyWith(
       status: r.isPlanCompleted ? 'completed' : currentState.plan.status,
@@ -233,7 +212,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       exactDaysDone: r.progress.exactDaysDone,
       remainingDays: r.progress.daysRemaining,
       currentDay: r.progress.dayNumber,
-      progressPercentage: r.progress.percentCompleted,
+      progressPercentage: r.progress.percentCompleted.toDouble(),
       streakDays: r.progress.streak,
       status: r.isPlanCompleted ? 'completed' : currentState.overview?.status,
     );
@@ -254,16 +233,32 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     emit(const KhatamPlanLoading());
     final result = await _createPlan(event.params);
 
-    result.fold(
-      (failure) => emit(KhatamPlanError(failure.message)),
-      (data) => emit(
-        KhatamPlanLoaded(
-          plan: data.plan,
-          currentSchedule: data.schedules.isNotEmpty
-              ? data.schedules.first
-              : null,
-        ),
-      ),
+    await result.fold(
+      (failure) async => emit(KhatamPlanError(failure.message)),
+      (data) async {
+        final overviewResult = await _getPlanOverview(
+          GetPlanOverviewParams(data.plan.id, forceRefresh: false),
+        );
+        overviewResult.fold(
+          (failure) => emit(
+            KhatamPlanLoaded(
+              plan: data.plan,
+              currentSchedule: data.schedules.isNotEmpty
+                  ? data.schedules.first
+                  : null,
+            ),
+          ),
+          (overview) => emit(
+            KhatamPlanLoaded(
+              plan: overview.plan ?? data.plan,
+              currentSchedule:
+                  overview.todaySchedule ??
+                  (data.schedules.isNotEmpty ? data.schedules.first : null),
+              overview: overview,
+            ),
+          ),
+        );
+      },
     );
   }
 

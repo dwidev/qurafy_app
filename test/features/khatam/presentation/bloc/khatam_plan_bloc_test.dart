@@ -9,6 +9,7 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart'
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
@@ -18,6 +19,7 @@ import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_cancelled_
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_updated_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_schedule_completed_use_case.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
 
 class MockGetActiveKhatamPlanUseCase extends Mock
@@ -174,6 +176,50 @@ void main() {
         planCancelledStreamController.add('plan-1');
       },
       expect: () => [const KhatamPlanEmpty()],
+    );
+
+    blocTest<KhatamPlanBloc, KhatamPlanState>(
+      'onCreateNewPlan loads overview and emits KhatamPlanLoaded with overview',
+      build: () {
+        when(
+          () => mockCreatePlan(
+            const CreatePlanParams(
+              name: 'Ramadhan Challenge',
+              startDate: '2026-09-06',
+              targetDate: '2026-10-06',
+              startPosition: ReadingPosition(page: 1),
+            ),
+          ),
+        ).thenAnswer(
+          (_) async => Right((plan: testPlan, schedules: [testSchedule])),
+        );
+        when(
+          () => mockGetPlanOverview(
+            const GetPlanOverviewParams('plan-1', forceRefresh: false),
+          ),
+        ).thenAnswer((_) async => Right(testOverview));
+        return khatamPlanBloc;
+      },
+      act: (bloc) {
+        bloc.add(
+          const CreateNewKhatamPlanEvent(
+            CreatePlanParams(
+              name: 'Ramadhan Challenge',
+              startDate: '2026-09-06',
+              targetDate: '2026-10-06',
+              startPosition: ReadingPosition(page: 1),
+            ),
+          ),
+        );
+      },
+      expect: () => [
+        const KhatamPlanLoading(),
+        KhatamPlanLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          overview: testOverview,
+        ),
+      ],
     );
   });
 }

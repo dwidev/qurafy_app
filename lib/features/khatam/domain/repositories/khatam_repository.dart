@@ -1,3 +1,5 @@
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
+
 import '../entities/complete_schedule_result.dart';
 import '../entities/khatam_overview.dart';
 import '../entities/khatam_plan.dart';
@@ -66,7 +68,7 @@ abstract class KhatamRepository {
     ({
       KhatamPlan plan,
       KhatamSchedule? currentSchedule,
-      KhatamOverview? overview,
+      KhatamProgress? progress,
     })?
   >
   getActivePlan({bool forceRefresh = false});

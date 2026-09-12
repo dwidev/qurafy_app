@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:injectable/injectable.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 
 import '../../domain/entities/complete_schedule_result.dart';
 import '../../domain/entities/khatam_overview.dart';
@@ -26,8 +27,9 @@ class KhatamRepositoryImpl implements KhatamRepository {
     KhatamPlan plan,
     KhatamSchedule? currentSchedule,
     KhatamOverview? overview,
+    KhatamProgress? progress,
   })?
-  _cachedPlan;
+  _cachedActivePlan;
 
   final Map<String, KhatamOverview> _cachedOverviews = {};
 
@@ -45,7 +47,7 @@ class KhatamRepositoryImpl implements KhatamRepository {
 
   @override
   void clearCache() {
-    _cachedPlan = null;
+    _cachedActivePlan = null;
     _cachedOverviews.clear();
   }
 
@@ -60,9 +62,10 @@ class KhatamRepositoryImpl implements KhatamRepository {
       return s;
     }).toList();
 
-    final updatedToday = overview.todaySchedule?.id == result.scheduleId
-        ? overview.todaySchedule?.copyWith(status: result.status)
-        : overview.todaySchedule;
+    final today = overview.todaySchedule;
+    final updatedToday = (today != null && today.id == result.scheduleId)
+        ? today.copyWith(status: result.status)
+        : today;
 
     final updatedConsistency = overview.consistency.map((c) {
       if (c.status == 'today' || c.status == 'pending') {
@@ -82,7 +85,7 @@ class KhatamRepositoryImpl implements KhatamRepository {
       completedDays: result.progress.exactDaysDone,
       remainingDays: result.progress.daysRemaining,
       streakDays: result.progress.streak,
-      progressPercentage: result.progress.percentCompleted,
+      progressPercentage: result.progress.percentCompleted.toDouble(),
     );
   }
 
@@ -95,21 +98,26 @@ class KhatamRepositoryImpl implements KhatamRepository {
       );
     }
 
-    // 2. Update _cachedPlan
-    final current = _cachedPlan;
+    // 2. Update _cachedActivePlan
+    final current = _cachedActivePlan;
     if (current != null) {
-      final updatedSchedule = current.currentSchedule?.id == result.scheduleId
-          ? current.currentSchedule?.copyWith(status: result.status)
-          : current.currentSchedule;
+      final currentSched = current.currentSchedule;
+      final updatedSchedule = currentSched?.id == result.scheduleId
+          ? currentSched?.copyWith(status: result.status)
+          : currentSched;
 
+      final currentOverview = current.overview;
       final updatedOverview = _cachedOverviews.containsKey(current.plan.id)
           ? _cachedOverviews[current.plan.id]
-          : _updateOverviewWithResult(current.overview!, result);
+          : (currentOverview != null
+                ? _updateOverviewWithResult(currentOverview, result)
+                : null);
 
-      _cachedPlan = (
+      _cachedActivePlan = (
         plan: current.plan,
         currentSchedule: updatedSchedule,
         overview: updatedOverview,
+        progress: result.progress,
       );
     }
   }
@@ -119,28 +127,37 @@ class KhatamRepositoryImpl implements KhatamRepository {
     ({
       KhatamPlan plan,
       KhatamSchedule? currentSchedule,
-      KhatamOverview? overview,
+      KhatamProgress? progress,
     })?
   >
   getActivePlan({bool forceRefresh = false}) async {
-    if (!forceRefresh && _cachedPlan != null) {
-      return _cachedPlan;
+    final cached = _cachedActivePlan;
+    if (!forceRefresh && cached != null) {
+      return (
+        plan: cached.plan,
+        currentSchedule: cached.currentSchedule,
+        progress: cached.progress,
+      );
     }
 
     final result = await _remoteDataSource.getActivePlan();
     if (result == null) {
-      _cachedPlan = null;
+      _cachedActivePlan = null;
       return null;
     }
 
-    final overview = _cachedOverviews[result.plan.id];
-    final activeData = (
+    _cachedActivePlan = (
       plan: result.plan,
       currentSchedule: result.currentSchedule,
-      overview: overview,
+      overview: null,
+      progress: result.progress,
     );
-    _cachedPlan = activeData;
-    return activeData;
+
+    return (
+      plan: result.plan,
+      currentSchedule: result.currentSchedule,
+      progress: result.progress,
+    );
   }
 
   @override
@@ -153,15 +170,6 @@ class KhatamRepositoryImpl implements KhatamRepository {
     CreatePlanParams params,
   ) async {
     final result = await _remoteDataSource.createPlan(params);
-    _cachedPlan = (
-      plan: result.plan,
-      currentSchedule: result.schedules.isNotEmpty
-          ? result.schedules.first
-          : null,
-      overview: null,
-    );
-    _cachedOverviews.clear();
-
     _planUpdatedController.add(result.plan);
     return (plan: result.plan, schedules: result.schedules);
   }
@@ -171,19 +179,21 @@ class KhatamRepositoryImpl implements KhatamRepository {
     String planId, {
     bool forceRefresh = false,
   }) async {
-    if (!forceRefresh && _cachedOverviews.containsKey(planId)) {
-      return _cachedOverviews[planId]!;
+    final cached = _cachedOverviews[planId];
+    if (!forceRefresh && cached != null) {
+      return cached;
     }
 
     final overview = await _remoteDataSource.getPlanOverview(planId);
     _cachedOverviews[planId] = overview;
 
-    final cache = _cachedPlan;
-    if (cache != null && cache.plan.id == planId) {
-      _cachedPlan = (
-        plan: overview.plan ?? cache.plan,
-        currentSchedule: overview.todaySchedule ?? cache.currentSchedule,
+    final current = _cachedActivePlan;
+    if (current != null && current.plan.id == planId) {
+      _cachedActivePlan = (
+        plan: overview.plan ?? current.plan,
+        currentSchedule: overview.todaySchedule ?? current.currentSchedule,
         overview: overview,
+        progress: current.progress,
       );
     }
 
@@ -213,7 +223,8 @@ class KhatamRepositoryImpl implements KhatamRepository {
   Future<ReadingSession> createReadingSession(
     CreateReadingSessionParams params,
   ) {
-    return _remoteDataSource.createReadingSession(params);
+    final result = _remoteDataSource.createReadingSession(params);
+    return result;
   }
 
   @override

@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../khatam/domain/entities/khatam_overview.dart';
 import '../../../khatam/domain/entities/khatam_plan.dart';
+import '../../../khatam/domain/entities/khatam_progress.dart';
 import '../../../khatam/domain/entities/khatam_schedule.dart';
 
 abstract class HomeState extends Equatable {
@@ -22,12 +22,12 @@ class HomeLoading extends HomeState {
 class HomeLoaded extends HomeState {
   final KhatamPlan plan;
   final KhatamSchedule? currentSchedule;
-  final KhatamOverview? overview;
+  final KhatamProgress? progress;
 
-  const HomeLoaded({required this.plan, this.currentSchedule, this.overview});
+  const HomeLoaded({required this.plan, this.currentSchedule, this.progress});
 
   @override
-  List<Object?> get props => [plan, currentSchedule, overview];
+  List<Object?> get props => [plan, currentSchedule, progress];
 }
 
 class HomeEmpty extends HomeState {

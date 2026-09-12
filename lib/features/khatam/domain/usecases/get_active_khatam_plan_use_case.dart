@@ -1,8 +1,8 @@
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/usecase/usecase.dart';
-import '../entities/khatam_overview.dart';
 import '../entities/khatam_plan.dart';
+import '../entities/khatam_progress.dart';
 import '../entities/khatam_schedule.dart';
 import '../repositories/khatam_repository.dart';
 
@@ -13,7 +13,7 @@ class GetActiveKhatamPlanUseCase
           ({
             KhatamPlan plan,
             KhatamSchedule? currentSchedule,
-            KhatamOverview? overview,
+            KhatamProgress? progress,
           })?,
           bool
         > {
@@ -26,7 +26,7 @@ class GetActiveKhatamPlanUseCase
     ({
       KhatamPlan plan,
       KhatamSchedule? currentSchedule,
-      KhatamOverview? overview,
+      KhatamProgress? progress,
     })?
   >
   processCall(bool forceRefresh) async {

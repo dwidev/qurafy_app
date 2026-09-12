@@ -75,10 +75,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       } else {
         emit(
           HomeLoaded(
-            plan: data.overview?.plan ?? data.plan,
-            currentSchedule:
-                data.overview?.todaySchedule ?? data.currentSchedule,
-            overview: data.overview,
+            plan: data.plan,
+            currentSchedule: data.currentSchedule,
+            progress: data.progress,
           ),
         );
       }
@@ -102,24 +101,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       status: r.isPlanCompleted ? 'completed' : currentState.plan.status,
     );
 
-    final updatedOverview = currentState.overview?.copyWith(
-      plan: updatedPlan,
-      todaySchedule: updatedSchedule,
-      totalDays: r.progress.totalDays,
-      completedDays: r.progress.exactDaysDone,
-      exactDaysDone: r.progress.exactDaysDone,
-      remainingDays: r.progress.daysRemaining,
-      currentDay: r.progress.dayNumber,
-      progressPercentage: r.progress.percentCompleted,
-      streakDays: r.progress.streak,
-      status: r.isPlanCompleted ? 'completed' : currentState.overview?.status,
-    );
-
     emit(
       HomeLoaded(
         plan: updatedPlan,
         currentSchedule: updatedSchedule,
-        overview: updatedOverview,
+        progress: r.progress,
       ),
     );
   }

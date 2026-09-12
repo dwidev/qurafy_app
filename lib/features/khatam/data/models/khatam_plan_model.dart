@@ -87,17 +87,27 @@ class KhatamPlanModel extends KhatamPlan {
   }
 
   Map<String, dynamic> toJson() {
+    final completed = completedDate;
+    final pos = startPosition is ReadingPositionModel
+        ? startPosition as ReadingPositionModel
+        : ReadingPositionModel(
+            page: startPosition.page,
+            surah: startPosition.surah,
+            verse: startPosition.verse,
+            juz: startPosition.juz,
+            surahName: startPosition.surahName,
+          );
+
     return {
       'id': id,
       'userId': userId,
       'name': name,
-      'startPosition': (startPosition as ReadingPositionModel).toJson(),
+      'startPosition': pos.toJson(),
       'startSource': startSource,
       'startDate': startDate.toIso8601String(),
       'targetDate': targetDate.toIso8601String(),
       'status': status,
-      if (completedDate != null)
-        'completedDate': completedDate!.toIso8601String(),
+      if (completed != null) 'completedDate': completed.toIso8601String(),
     };
   }
 }

@@ -131,7 +131,7 @@ class _HomePageViewState extends State<_HomePageView> {
           final hasActivePlan = state is HomeLoaded;
           final plan = state is HomeLoaded ? state.plan : null;
           final schedule = state is HomeLoaded ? state.currentSchedule : null;
-          final overview = state is HomeLoaded ? state.overview : null;
+          final progress = state is HomeLoaded ? state.progress : null;
 
           final scheduleTag = schedule != null
               ? 'HARI KE-${schedule.dayNumber} • ${(schedule.status ?? 'PENDING').toUpperCase()}'
@@ -210,24 +210,18 @@ class _HomePageViewState extends State<_HomePageView> {
                           const SizedBox(height: QurafySpacing.space4),
                           KhatamAnalyticsCard(
                             title: plan?.name,
-                            percent: overview?.progressPercentage.toInt(),
-                            currentDay:
-                                overview?.exactDaysDone ??
-                                overview?.completedDays ??
-                                1,
-                            totalDays:
-                                overview?.totalDays ?? plan?.targetDays ?? 30,
-                            streak: overview != null
-                                ? '${overview.streakDays} Hari'
+                            percent: progress?.percentCompleted.toInt(),
+                            currentDay: progress?.exactDaysDone,
+                            totalDays: progress?.totalDays,
+                            streak: progress?.streak != null
+                                ? '${progress?.streak} Hari'
                                 : '0 Hari',
-                            sisaHari: overview != null
-                                ? '${overview.remainingDays} Hari'
+                            sisaHari: progress != null
+                                ? '${progress.daysRemaining} Hari'
                                 : '${plan?.targetDays ?? 30} Hari',
                             targetKhatam: plan != null
                                 ? '${plan.targetDate.day} ${_homeMonthNames[plan.targetDate.month - 1]}'
-                                : (overview != null
-                                      ? '${overview.remainingDays} Hari lagi'
-                                      : '30 Hari lagi'),
+                                : '',
                             onTap: () => context.go(AppRouter.planPath),
                           ),
                           const SizedBox(height: QurafySpacing.space4),

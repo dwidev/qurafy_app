@@ -7,6 +7,7 @@ import '../../domain/repositories/khatam_repository.dart';
 import '../models/complete_schedule_result_model.dart';
 import '../models/khatam_overview_model.dart';
 import '../models/khatam_plan_model.dart';
+import '../models/khatam_progress_model.dart';
 import '../models/khatam_schedule_model.dart';
 import '../models/reading_session_model.dart';
 import '../models/requests/complete_schedule_request_model.dart';
@@ -15,7 +16,13 @@ import '../models/requests/create_reading_session_request_model.dart';
 import '../models/requests/regenerate_plan_request_model.dart';
 
 abstract class KhatamRemoteDataSource {
-  Future<({KhatamPlanModel plan, KhatamScheduleModel? currentSchedule})?>
+  Future<
+    ({
+      KhatamPlanModel plan,
+      KhatamScheduleModel? currentSchedule,
+      KhatamProgressModel? progress,
+    })?
+  >
   getActivePlan();
   Future<KhatamScheduleModel?> getTodaySchedule();
   Future<({KhatamPlanModel plan, List<KhatamScheduleModel> schedules})>
@@ -44,7 +51,13 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   KhatamRemoteDataSourceImpl(this._client);
 
   @override
-  Future<({KhatamPlanModel plan, KhatamScheduleModel? currentSchedule})?>
+  Future<
+    ({
+      KhatamPlanModel plan,
+      KhatamScheduleModel? currentSchedule,
+      KhatamProgressModel? progress,
+    })?
+  >
   getActivePlan() async {
     try {
       final response = await _client.get(ApiEndpoints.khatamActivePlan);
@@ -53,20 +66,20 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       if (raw is Map<String, dynamic>) {
         final data = raw['data'];
         if (data is Map<String, dynamic> && data.isNotEmpty) {
-          final plan = KhatamPlanModel.fromJson(
-            data['plan'] as Map<String, dynamic>,
+          final plan = KhatamPlanModel.fromJson(data['plan']);
+          final currentSchedule = KhatamScheduleModel.fromJson(
+            data['currentSchedule'],
           );
+          final progress = KhatamProgressModel.fromJson(data['progress']);
 
-          final currentSchedule =
-              data['currentSchedule'] is Map<String, dynamic>
-              ? KhatamScheduleModel.fromJson(
-                  data['currentSchedule'] as Map<String, dynamic>,
-                )
-              : null;
-
-          return (plan: plan, currentSchedule: currentSchedule);
+          return (
+            plan: plan,
+            currentSchedule: currentSchedule,
+            progress: progress,
+          );
         }
       }
+
       return null;
     } on ServerException catch (e) {
       if (e.statusCode == 404) {
