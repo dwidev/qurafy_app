@@ -64,24 +64,33 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
   int _plannerTabIndex = 0; // 0 = Semua, 1 = Sisa Target, 2 = Selesai
 
   void _openFocusModeForSchedule(KhatamSchedule targetSchedule) {
+    final resumePos = targetSchedule.resumePosition;
+    final resumeTitle = targetSchedule.formattedResumeVerseRange;
+    final isResume = targetSchedule.hasSessions;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => FocusModeSheet(
         dayNumber: targetSchedule.dayNumber,
-        targetTitle: targetSchedule.formattedVerseRange,
+        targetTitle: resumeTitle,
         estimatedReading: targetSchedule.estimatedReading,
+        isResume: isResume,
         onStart: (isPhysical, isFocusMode) {
           if (isPhysical) {
             final scheduleQuery =
-                '&scheduleId=${targetSchedule.id}&endSurah=${targetSchedule.endPosition.surah ?? ''}&endVerse=${targetSchedule.endPosition.verse ?? ''}&endPage=${targetSchedule.endPosition.page ?? 1}&targetTitle=${Uri.encodeComponent(targetSchedule.formattedVerseRange)}';
+                '&scheduleId=${targetSchedule.id}&endSurah=${targetSchedule.endPosition.surah ?? ''}&endVerse=${targetSchedule.endPosition.verse ?? ''}&endPage=${targetSchedule.endPosition.page ?? 1}&targetTitle=${Uri.encodeComponent(resumeTitle)}';
             context.push(
               '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
             );
           } else {
+            final startSurah =
+                resumePos.surah ?? targetSchedule.startPosition.surah ?? 1;
+            final startVerse =
+                resumePos.verse ?? targetSchedule.startPosition.verse ?? 1;
             final scheduleQuery =
-                '&scheduleId=${targetSchedule.id}&surahName=${targetSchedule.formattedVerseRange}';
+                '&scheduleId=${targetSchedule.id}&chapter=$startSurah&initialVerse=$startVerse&surahName=${targetSchedule.formattedVerseRange}';
             context.push(
               '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode$scheduleQuery',
             );
@@ -578,14 +587,18 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                                 ),
                               ),
                               if (schedule != null &&
-                                  !schedule.isCompleted) ...[
+                                  !schedule.isCompleted &&
+                                  schedule.hasSessions) ...[
                                 const SizedBox(height: 10),
                                 GestureDetector(
                                   onTap: () {
                                     ReadingSessionHistorySheet.show(
                                       context,
+                                      scheduleId: schedule.id,
                                       dayNumber: schedule.dayNumber,
                                       scheduleTitle: scheduleVerseRange,
+                                      totalDurationMinutes:
+                                          schedule.totalSessionMinutes,
                                       onContinueReading: () =>
                                           _openFocusModeForSchedule(schedule),
                                     );
@@ -613,7 +626,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
-                                            '2 Sesi Tercatat • 18 mnt (Terakhir: Al-Baqarah: 25)',
+                                            '${schedule.sessionCount} Sesi Tercatat • ${schedule.totalSessionMinutes} mnt${schedule.lastReadPosition != null ? " (Terakhir: ${schedule.lastReadPosition!.surahName ?? 'Ayat'}: ${schedule.lastReadPosition!.verse ?? 1})" : ""}',
                                             style: TextStyle(
                                               color: Colors.white.withValues(
                                                 alpha: 0.85,

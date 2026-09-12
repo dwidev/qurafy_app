@@ -474,106 +474,79 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   Future<ReadingSessionModel> createReadingSession(
     CreateReadingSessionParams params,
   ) async {
-    try {
-      final response = await _client.post(
-        ApiEndpoints.khatamScheduleSessions(params.scheduleId),
-        data: {
-          'startPosition': {
-            if (params.startPosition.page != null)
-              'page': params.startPosition.page,
-            if (params.startPosition.surah != null)
-              'surah': params.startPosition.surah,
-            if (params.startPosition.verse != null)
-              'verse': params.startPosition.verse,
-            if (params.startPosition.juz != null)
-              'juz': params.startPosition.juz,
-            if (params.startPosition.surahName != null)
-              'surahName': params.startPosition.surahName,
-          },
-          'endPosition': {
-            if (params.endPosition.page != null)
-              'page': params.endPosition.page,
-            if (params.endPosition.surah != null)
-              'surah': params.endPosition.surah,
-            if (params.endPosition.verse != null)
-              'verse': params.endPosition.verse,
-            if (params.endPosition.juz != null) 'juz': params.endPosition.juz,
-            if (params.endPosition.surahName != null)
-              'surahName': params.endPosition.surahName,
-          },
-          'startedAt': params.startedAt.toUtc().toIso8601String(),
-          'endedAt': params.endedAt.toUtc().toIso8601String(),
-          'durationSeconds': params.durationSeconds,
-          if (params.requestId != null) 'requestId': params.requestId,
+    final response = await _client.post(
+      ApiEndpoints.khatamScheduleSessions(params.scheduleId),
+      data: {
+        'startPosition': {
+          if (params.startPosition.page != null)
+            'page': params.startPosition.page,
+          if (params.startPosition.surah != null)
+            'surah': params.startPosition.surah,
+          if (params.startPosition.verse != null)
+            'verse': params.startPosition.verse,
+          if (params.startPosition.juz != null) 'juz': params.startPosition.juz,
+          if (params.startPosition.surahName != null)
+            'surahName': params.startPosition.surahName,
         },
-      );
+        'endPosition': {
+          if (params.endPosition.page != null) 'page': params.endPosition.page,
+          if (params.endPosition.surah != null)
+            'surah': params.endPosition.surah,
+          if (params.endPosition.verse != null)
+            'verse': params.endPosition.verse,
+          if (params.endPosition.juz != null) 'juz': params.endPosition.juz,
+          if (params.endPosition.surahName != null)
+            'surahName': params.endPosition.surahName,
+        },
+        'startedAt': params.startedAt.toUtc().toIso8601String(),
+        'endedAt': params.endedAt.toUtc().toIso8601String(),
+        'durationSeconds': params.durationSeconds,
+        if (params.requestId != null) 'requestId': params.requestId,
+      },
+    );
 
-      final raw = response.data;
-      if (raw is Map<String, dynamic>) {
-        final data = (raw['data'] is Map<String, dynamic>)
-            ? raw['data'] as Map<String, dynamic>
-            : raw;
-        return ReadingSessionModel.fromJson(data);
-      }
-    } catch (_) {
-      // Fallback local session mock while BE API is preparing
+    final raw = response.data;
+    if (raw is Map<String, dynamic>) {
+      final data = (raw['data'] is Map<String, dynamic>)
+          ? raw['data'] as Map<String, dynamic>
+          : raw;
+      return ReadingSessionModel.fromJson(data);
     }
 
-    return ReadingSessionModel(
-      id: 'local-ses-${DateTime.now().millisecondsSinceEpoch}',
-      scheduleId: params.scheduleId,
-      sessionNumber: 1,
-      startPosition: params.startPosition is ReadingPositionModel
-          ? params.startPosition as ReadingPositionModel
-          : ReadingPositionModel(
-              page: params.startPosition.page,
-              surah: params.startPosition.surah,
-              verse: params.startPosition.verse,
-              juz: params.startPosition.juz,
-              surahName: params.startPosition.surahName,
-            ),
-      endPosition: params.endPosition is ReadingPositionModel
-          ? params.endPosition as ReadingPositionModel
-          : ReadingPositionModel(
-              page: params.endPosition.page,
-              surah: params.endPosition.surah,
-              verse: params.endPosition.verse,
-              juz: params.endPosition.juz,
-              surahName: params.endPosition.surahName,
-            ),
-      startedAt: params.startedAt,
-      endedAt: params.endedAt,
-      durationSeconds: params.durationSeconds,
-    );
+    throw const ServerException(message: 'Gagal mencatat sesi membaca.');
   }
 
   @override
   Future<List<ReadingSessionModel>> getScheduleSessions(
     String scheduleId,
   ) async {
-    try {
-      final response = await _client.get(
-        ApiEndpoints.khatamScheduleSessions(scheduleId),
-      );
+    final response = await _client.get(
+      ApiEndpoints.khatamScheduleSessions(scheduleId),
+    );
 
-      final raw = response.data;
-      if (raw is Map<String, dynamic>) {
-        final data = (raw['data'] is Map<String, dynamic>)
-            ? raw['data'] as Map<String, dynamic>
-            : raw;
-        final rawSessions =
-            (data['sessions'] as List<dynamic>?) ??
-            (data['items'] as List<dynamic>?) ??
-            [];
-        return rawSessions
-            .whereType<Map<String, dynamic>>()
-            .map((e) => ReadingSessionModel.fromJson(e))
-            .toList();
-      }
-    } catch (_) {
-      // Fallback
+    final raw = response.data;
+    if (raw is Map<String, dynamic>) {
+      final data = (raw['data'] is Map<String, dynamic>)
+          ? raw['data'] as Map<String, dynamic>
+          : raw;
+      final rawSessions =
+          (data['sessions'] as List<dynamic>?) ??
+          (data['items'] as List<dynamic>?) ??
+          [];
+      return rawSessions
+          .whereType<Map<String, dynamic>>()
+          .map((e) => ReadingSessionModel.fromJson(e))
+          .toList();
+    } else if (raw is List) {
+      return raw
+          .whereType<Map<String, dynamic>>()
+          .map((e) => ReadingSessionModel.fromJson(e))
+          .toList();
     }
-    return [];
+
+    throw const ServerException(
+      message: 'Format riwayat sesi membaca tidak valid.',
+    );
   }
 
   @override

@@ -23,6 +23,7 @@ import '../widgets/khatam_analytics_card.dart';
 import '../widgets/prayer_widget.dart';
 import '../widgets/quick_reading_card.dart';
 
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/reading_session_history_sheet.dart';
 
 class HomePage extends StatelessWidget {
@@ -67,6 +68,48 @@ class _HomePageViewState extends State<_HomePageView> {
     if (prayerBloc.state is! PrayerTimeLoaded) {
       prayerBloc.add(const LoadPrayerTimeEvent());
     }
+  }
+
+  void _openFocusMode(
+    BuildContext context,
+    KhatamSchedule? schedule,
+    String defaultRange,
+  ) {
+    if (schedule == null) return;
+    final resumePos = schedule.resumePosition;
+    final resumeTitle = schedule.formattedResumeVerseRange;
+    final isResume = schedule.hasSessions;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => FocusModeSheet(
+        dayNumber: schedule.dayNumber,
+        targetTitle: resumeTitle,
+        estimatedReading: schedule.estimatedReading,
+        isResume: isResume,
+        onStart: (isPhysical, isFocusMode) {
+          if (isPhysical) {
+            final scheduleQuery =
+                '&scheduleId=${schedule.id}&endSurah=${schedule.endPosition.surah ?? ''}&endVerse=${schedule.endPosition.verse ?? ''}&endPage=${schedule.endPosition.page}&targetTitle=${Uri.encodeComponent(resumeTitle)}';
+            context.push(
+              '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
+            );
+          } else {
+            final startSurah =
+                resumePos.surah ?? schedule.startPosition.surah ?? 1;
+            final startVerse =
+                resumePos.verse ?? schedule.startPosition.verse ?? 1;
+            final scheduleQuery =
+                '&scheduleId=${schedule.id}&chapter=$startSurah&initialVerse=$startVerse';
+            context.push(
+              '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode$scheduleQuery&surahName=${schedule.formattedVerseRange}',
+            );
+          }
+        },
+      ),
+    );
   }
 
   @override
@@ -144,40 +187,25 @@ class _HomePageViewState extends State<_HomePageView> {
                                 ? () {
                                     ReadingSessionHistorySheet.show(
                                       context,
+                                      scheduleId: schedule.id,
                                       dayNumber: schedule.dayNumber,
-                                      scheduleTitle: scheduleRange,
+                                      scheduleTitle:
+                                          schedule.formattedResumeVerseRange,
+                                      totalDurationMinutes:
+                                          schedule.totalSessionMinutes,
+                                      onContinueReading: () => _openFocusMode(
+                                        context,
+                                        schedule,
+                                        scheduleRange,
+                                      ),
                                     );
                                   }
                                 : null,
-                            onTap: () {
-                              showModalBottomSheet(
-                                context: context,
-                                isScrollControlled: true,
-                                backgroundColor: Colors.transparent,
-                                builder: (sheetContext) => FocusModeSheet(
-                                  dayNumber: schedule?.dayNumber,
-                                  targetTitle: scheduleRange,
-                                  estimatedReading: schedule?.estimatedReading,
-                                  onStart: (isPhysical, isFocusMode) {
-                                    if (isPhysical) {
-                                      final scheduleQuery = schedule != null
-                                          ? '&scheduleId=${schedule.id}&endSurah=${schedule.endPosition.surah ?? ''}&endVerse=${schedule.endPosition.verse ?? ''}&endPage=${schedule.endPosition.page}&targetTitle=${Uri.encodeComponent(scheduleRange)}'
-                                          : '';
-                                      context.push(
-                                        '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
-                                      );
-                                    } else {
-                                      final scheduleQuery = schedule != null
-                                          ? '&scheduleId=${schedule.id}'
-                                          : '';
-                                      context.push(
-                                        '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode$scheduleQuery&surahName=${schedule?.formattedVerseRange}',
-                                      );
-                                    }
-                                  },
-                                ),
-                              );
-                            },
+                            onTap: () => _openFocusMode(
+                              context,
+                              schedule,
+                              scheduleRange,
+                            ),
                           ),
                           const SizedBox(height: QurafySpacing.space4),
                           KhatamAnalyticsCard(

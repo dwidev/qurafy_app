@@ -77,6 +77,58 @@ class KhatamSchedule extends Equatable {
       sessionSummary?.lastReadPosition ??
       (sessions.isNotEmpty ? sessions.last.endPosition : null);
 
+  ReadingPosition get resumePosition {
+    if (hasSessions &&
+        lastReadPosition != null &&
+        lastReadPosition!.verse != null) {
+      final lastVerse = lastReadPosition!.verse!;
+      final endVerse = endPosition.verse ?? lastVerse;
+      final nextVerse = lastVerse < endVerse ? lastVerse + 1 : lastVerse;
+
+      return ReadingPosition(
+        page: lastReadPosition!.page ?? startPosition.page,
+        surah: lastReadPosition!.surah ?? startPosition.surah,
+        verse: nextVerse,
+        juz: lastReadPosition!.juz ?? startPosition.juz,
+        surahName: lastReadPosition!.surahName ?? startPosition.surahName,
+      );
+    }
+    return startPosition;
+  }
+
+  String get formattedResumeVerseRange {
+    if (!hasSessions || lastReadPosition == null) {
+      return formattedVerseRange;
+    }
+    final resume = resumePosition;
+    final resumeSurahName =
+        resume.surahName ??
+        (resume.surah != null && resume.surah! >= 1 && resume.surah! <= 114
+            ? quranSurahs[resume.surah! - 1].name
+            : 'Al-Fatihah');
+
+    final endSurahName =
+        endPosition.surahName ??
+        (endPosition.surah != null &&
+                endPosition.surah! >= 1 &&
+                endPosition.surah! <= 114
+            ? quranSurahs[endPosition.surah! - 1].name
+            : resumeSurahName);
+
+    final resumeVerse = resume.verse ?? 1;
+    final endVerse = endPosition.verse ?? 1;
+
+    final isSameSurah = (resume.surah != null && endPosition.surah != null)
+        ? resume.surah == endPosition.surah
+        : resumeSurahName == endSurahName;
+
+    if (isSameSurah) {
+      return '$resumeSurahName $resumeVerse → $endVerse';
+    } else {
+      return '$resumeSurahName $resumeVerse → $endSurahName $endVerse';
+    }
+  }
+
   int get targetPagesCount =>
       ((endPosition.page ?? 1) - (startPosition.page ?? 1)) + 1;
 

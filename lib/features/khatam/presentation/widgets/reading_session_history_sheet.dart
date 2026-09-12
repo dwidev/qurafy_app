@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
+
+import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../domain/entities/reading_session.dart';
+import '../../domain/usecases/get_schedule_sessions_use_case.dart';
 
 class ReadingSessionItem {
   final int sessionNumber;
@@ -19,42 +22,30 @@ class ReadingSessionItem {
   });
 }
 
-class ReadingSessionHistorySheet extends StatelessWidget {
+class ReadingSessionHistorySheet extends StatefulWidget {
+  final String? scheduleId;
   final int dayNumber;
   final String scheduleTitle;
   final int totalDurationMinutes;
-  final List<ReadingSessionItem> sessions;
+  final List<ReadingSessionItem>? initialSessions;
   final VoidCallback? onContinueReading;
 
   const ReadingSessionHistorySheet({
     super.key,
+    this.scheduleId,
     required this.dayNumber,
     required this.scheduleTitle,
-    this.totalDurationMinutes = 18,
-    this.sessions = const [
-      ReadingSessionItem(
-        sessionNumber: 1,
-        timeRange: '08:30 – 08:40',
-        durationMinutes: 10,
-        startPositionText: 'Hal 1 (Al-Fatihah: 1)',
-        endPositionText: 'Hal 2 (Al-Baqarah: 10)',
-      ),
-      ReadingSessionItem(
-        sessionNumber: 2,
-        timeRange: '12:15 – 12:23',
-        durationMinutes: 8,
-        startPositionText: 'Hal 3 (Al-Baqarah: 11)',
-        endPositionText: 'Hal 4 (Al-Baqarah: 25)',
-      ),
-    ],
+    this.totalDurationMinutes = 0,
+    this.initialSessions,
     this.onContinueReading,
   });
 
   static Future<void> show(
     BuildContext context, {
+    String? scheduleId,
     required int dayNumber,
     required String scheduleTitle,
-    int totalDurationMinutes = 18,
+    int totalDurationMinutes = 0,
     List<ReadingSessionItem>? sessions,
     VoidCallback? onContinueReading,
   }) {
@@ -67,29 +58,96 @@ class ReadingSessionHistorySheet extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => ReadingSessionHistorySheet(
+        scheduleId: scheduleId,
         dayNumber: dayNumber,
         scheduleTitle: scheduleTitle,
         totalDurationMinutes: totalDurationMinutes,
-        sessions:
-            sessions ??
-            const [
-              ReadingSessionItem(
-                sessionNumber: 1,
-                timeRange: '08:30 – 08:40',
-                durationMinutes: 10,
-                startPositionText: 'Hal 1 (Al-Fatihah: 1)',
-                endPositionText: 'Hal 2 (Al-Baqarah: 10)',
-              ),
-              ReadingSessionItem(
-                sessionNumber: 2,
-                timeRange: '12:15 – 12:23',
-                durationMinutes: 8,
-                startPositionText: 'Hal 3 (Al-Baqarah: 11)',
-                endPositionText: 'Hal 4 (Al-Baqarah: 25)',
-              ),
-            ],
+        initialSessions: sessions,
         onContinueReading: onContinueReading,
       ),
+    );
+  }
+
+  @override
+  State<ReadingSessionHistorySheet> createState() =>
+      _ReadingSessionHistorySheetState();
+}
+
+class _ReadingSessionHistorySheetState
+    extends State<ReadingSessionHistorySheet> {
+  late List<ReadingSessionItem> _sessions;
+  late int _totalDurationMinutes;
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _totalDurationMinutes = widget.totalDurationMinutes;
+    _sessions = widget.initialSessions ?? const [];
+
+    if (widget.scheduleId != null && widget.scheduleId!.isNotEmpty) {
+      _fetchRemoteSessions();
+    }
+  }
+
+  Future<void> _fetchRemoteSessions() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    final useCase = getIt<GetScheduleSessionsUseCase>();
+    final result = await useCase(widget.scheduleId!);
+
+    if (!mounted) return;
+
+    result.fold(
+      (_) {
+        setState(() {
+          _isLoading = false;
+        });
+      },
+      (remoteSessions) {
+        if (remoteSessions.isNotEmpty) {
+          final mapped = remoteSessions.map(_mapToSessionItem).toList();
+          final totalMins =
+              (remoteSessions.fold<int>(
+                        0,
+                        (sum, s) => sum + s.durationSeconds,
+                      ) /
+                      60)
+                  .ceil();
+
+          setState(() {
+            _sessions = mapped;
+            _totalDurationMinutes = totalMins;
+            _isLoading = false;
+          });
+        } else {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      },
+    );
+  }
+
+  ReadingSessionItem _mapToSessionItem(ReadingSession s) {
+    final startHour = s.startedAt.hour.toString().padLeft(2, '0');
+    final startMin = s.startedAt.minute.toString().padLeft(2, '0');
+    final endHour = s.endedAt.hour.toString().padLeft(2, '0');
+    final endMin = s.endedAt.minute.toString().padLeft(2, '0');
+
+    final startPos =
+        'Hal ${s.startPosition.page ?? 1} (${s.startPosition.surahName ?? 'Ayat'}: ${s.startPosition.verse ?? 1})';
+    final endPos =
+        'Hal ${s.endPosition.page ?? 1} (${s.endPosition.surahName ?? 'Ayat'}: ${s.endPosition.verse ?? 1})';
+
+    return ReadingSessionItem(
+      sessionNumber: s.sessionNumber,
+      timeRange: '$startHour:$startMin – $endHour:$endMin',
+      durationMinutes: s.durationMinutes,
+      startPositionText: startPos,
+      endPositionText: endPos,
     );
   }
 
@@ -135,7 +193,7 @@ class ReadingSessionHistorySheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Hari ke-$dayNumber • $scheduleTitle',
+                      'Hari ke-${widget.dayNumber} • ${widget.scheduleTitle}',
                       style: typography.caption.copyWith(color: colors.muted),
                     ),
                   ],
@@ -150,7 +208,7 @@ class ReadingSessionHistorySheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(100),
                   ),
                   child: Text(
-                    '${sessions.length} Sesi',
+                    '${_sessions.length} Sesi',
                     style: typography.caption.copyWith(
                       color: colors.accent,
                       fontWeight: FontWeight.bold,
@@ -175,7 +233,7 @@ class ReadingSessionHistorySheet extends StatelessWidget {
                   Expanded(
                     child: _buildSummaryItem(
                       label: 'TOTAL WAKTU',
-                      value: '$totalDurationMinutes Menit',
+                      value: '$_totalDurationMinutes Menit',
                       icon: LucideIcons.clock,
                       colors: colors,
                       typography: typography,
@@ -187,8 +245,8 @@ class ReadingSessionHistorySheet extends StatelessWidget {
                       padding: const EdgeInsets.only(left: 12),
                       child: _buildSummaryItem(
                         label: 'TERAKHIR DIBACA',
-                        value: sessions.isNotEmpty
-                            ? sessions.last.endPositionText
+                        value: _sessions.isNotEmpty
+                            ? _sessions.last.endPositionText
                             : '-',
                         icon: LucideIcons.bookOpen,
                         colors: colors,
@@ -213,9 +271,30 @@ class ReadingSessionHistorySheet extends StatelessWidget {
             ),
             const SizedBox(height: 8),
 
-            ...sessions.map(
-              (session) => _buildSessionTile(session, colors, typography),
-            ),
+            if (_isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+            else if (_sessions.isEmpty)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    'Belum ada sesi membaca untuk jadwal ini.',
+                    style: typography.body.copyWith(
+                      color: colors.muted,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              )
+            else
+              ..._sessions.map(
+                (session) => _buildSessionTile(session, colors, typography),
+              ),
 
             const SizedBox(height: 16),
 
@@ -226,8 +305,8 @@ class ReadingSessionHistorySheet extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: () {
                   Navigator.pop(context);
-                  if (onContinueReading != null) {
-                    onContinueReading!();
+                  if (widget.onContinueReading != null) {
+                    widget.onContinueReading!();
                   }
                 },
                 style: ElevatedButton.styleFrom(

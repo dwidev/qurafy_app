@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 
@@ -31,6 +32,53 @@ void main() {
       expect(summary.sessionCount, 2);
       expect(summary.totalDurationMinutes, 18);
       expect(summary.lastReadPosition?.verse, 25);
+    });
+
+    test('KhatamSchedule calculates resumePosition accurately based on last session', () {
+      final scheduleWithoutSessions = KhatamSchedule(
+        id: 'sch-1',
+        planId: 'p-1',
+        dayNumber: 1,
+        scheduledDate: DateTime(2026, 9, 6),
+        startPosition: const ReadingPosition(
+          page: 1,
+          surah: 1,
+          verse: 1,
+          surahName: 'Al-Fatihah',
+        ),
+        endPosition: const ReadingPosition(
+          page: 8,
+          surah: 2,
+          verse: 56,
+          surahName: 'Al-Baqarah',
+        ),
+      );
+
+      expect(scheduleWithoutSessions.resumePosition.verse, 1);
+      expect(
+        scheduleWithoutSessions.formattedResumeVerseRange,
+        'Al-Fatihah 1 → Al-Baqarah 56',
+      );
+
+      final scheduleWithSessions = scheduleWithoutSessions.copyWith(
+        sessionSummary: const SessionSummary(
+          sessionCount: 2,
+          totalDurationSeconds: 1080,
+          lastReadPosition: ReadingPosition(
+            page: 4,
+            surah: 2,
+            verse: 25,
+            surahName: 'Al-Baqarah',
+          ),
+        ),
+      );
+
+      expect(scheduleWithSessions.resumePosition.surah, 2);
+      expect(scheduleWithSessions.resumePosition.verse, 26);
+      expect(
+        scheduleWithSessions.formattedResumeVerseRange,
+        'Al-Baqarah 26 → 56',
+      );
     });
   });
 }

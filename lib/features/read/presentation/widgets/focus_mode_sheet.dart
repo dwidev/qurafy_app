@@ -8,6 +8,7 @@ class FocusModeSheet extends StatefulWidget {
   final int? dayNumber;
   final String? targetTitle;
   final String? estimatedReading;
+  final bool isResume;
   final void Function(bool isPhysical, bool isFocusMode) onStart;
 
   const FocusModeSheet({
@@ -15,6 +16,7 @@ class FocusModeSheet extends StatefulWidget {
     this.dayNumber,
     this.targetTitle,
     this.estimatedReading,
+    this.isResume = false,
     required this.onStart,
   });
 
@@ -67,7 +69,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Mulai Membaca',
+                widget.isResume ? 'Lanjutkan Membaca' : 'Mulai Membaca',
                 style: typography.heading.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colors.ink,
@@ -124,7 +126,9 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'TARGET HARI INI',
+                            widget.isResume
+                                ? 'LANJUTKAN TARGET'
+                                : 'TARGET HARI INI',
                             style: typography.caption.copyWith(
                               color: colors.muted,
                               fontSize: 10,
@@ -378,7 +382,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                 elevation: 0,
               ),
               child: Text(
-                'Mulai Membaca',
+                widget.isResume ? 'Lanjutkan Membaca' : 'Mulai Membaca',
                 style: typography.body.copyWith(
                   color: colors.paper,
                   fontWeight: FontWeight.bold,
