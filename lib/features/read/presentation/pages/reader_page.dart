@@ -329,6 +329,7 @@ class _ReaderPageState extends State<ReaderPage> {
       builder: (context, state) {
         final title = (state is ReaderLoaded) ? state.title : widget.surahName;
         final verses = (state is ReaderLoaded) ? state.verses : <Verse>[];
+        final nextVerse = (state is ReaderLoaded) ? state.nextVerse : null;
         final totalCount = verses.isNotEmpty ? verses.length : 30;
         final currentVerse = _currentVerseNumber;
         final progressFraction = _progressFraction.clamp(0.0, 1.0);
@@ -473,16 +474,19 @@ class _ReaderPageState extends State<ReaderPage> {
                             translation: v.translation,
                           ),
                         ),
-                      const SizedBox(height: QurafySpacing.space4),
-                      ScheduleBoundaryLock(
-                        isLocked: widget.isKhatamMode,
-                        child: const QfVerseCard(
-                          verseNumber: '31',
-                          arabicText: 'وَعَلَّمَ آدَمَ الْأَسْمَاءَ كُلَّهَا ثُمَّ عَرَضَهُمْ عَلَى الْمَلَائِكَةِ فَقَالِ أَنْبِئُونِي بِأَسْمَاءِ هَٰؤُلَاءِ إِنْ كُنْتُمْ صَADِقِينَ',
-                          translation: 'Dan Dia ajarkan kepada Adam nama-nama (benda) semuanya, kemudian Dia perlihatkan kepada para malaikat seraya berfirman, "Sebutkan kepada-Ku nama semua (benda) ini, jika kamu yang benar!"',
-                          showBottomBorder: false,
+                      if (widget.isKhatamMode && nextVerse != null) ...[
+                        const SizedBox(height: QurafySpacing.space4),
+                        ScheduleBoundaryLock(
+                          isLocked: true,
+                          child: QfVerseCard(
+                            verseNumber: '${nextVerse.verse}',
+                            arabicText: nextVerse.textUthmani,
+                            translation: nextVerse.translation ?? '',
+                            isInteractive: false,
+                            showBottomBorder: false,
+                          ),
                         ),
-                      ),
+                      ],
                       const SizedBox(height: QurafySpacing.space4),
 
                       // Finished Today's Reading Card (Only in Khatam mode)

@@ -57,12 +57,13 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     final result = await _getScheduleVerses(event.scheduleId);
     result.fold(
       (failure) => emit(ReaderError(failure.message)),
-      (verses) => emit(
+      (scheduleVerses) => emit(
         ReaderLoaded(
-          verses: verses,
+          verses: scheduleVerses.verses,
           title: event.title,
           isKhatamMode: true,
           isFocusMode: true,
+          nextVerse: scheduleVerses.nextVerse,
         ),
       ),
     );

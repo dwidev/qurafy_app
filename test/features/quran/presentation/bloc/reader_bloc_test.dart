@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/error/failures.dart';
+import 'package:qurafy_app/features/quran/domain/entities/schedule_verses.dart';
 import 'package:qurafy_app/features/quran/domain/entities/verse.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_chapter_verses_use_case.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_juz_verses_use_case.dart';
@@ -52,6 +53,23 @@ void main() {
     ),
   ];
 
+  const testNextVerse = NextVerse(
+    page: 1,
+    surah: 1,
+    verse: 2,
+    juz: 1,
+    surahName: 'Al-Fatihah',
+    textUthmani: 'ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ',
+    translation: 'Segala puji bagi Allah, Tuhan seluruh alam.',
+  );
+
+  const testScheduleVerses = ScheduleVerses(
+    scheduleId: 'sch-1',
+    totalVerses: 1,
+    verses: testVerses,
+    nextVerse: testNextVerse,
+  );
+
   group('ReaderBloc', () {
     test('initial state is ReaderInitial', () {
       expect(readerBloc.state, const ReaderInitial());
@@ -74,10 +92,10 @@ void main() {
     );
 
     blocTest<ReaderBloc, ReaderState>(
-      'emits [ReaderLoading, ReaderLoaded] with khatam mode when LoadScheduleReaderEvent succeeds',
+      'emits [ReaderLoading, ReaderLoaded] with khatam mode and nextVerse when LoadScheduleReaderEvent succeeds',
       build: () {
         when(() => mockGetScheduleVerses('sch-1'))
-            .thenAnswer((_) async => const Right(testVerses));
+            .thenAnswer((_) async => const Right(testScheduleVerses));
         return readerBloc;
       },
       act: (bloc) => bloc.add(
@@ -93,6 +111,7 @@ void main() {
           title: 'Al-Baqarah 1 → 10',
           isKhatamMode: true,
           isFocusMode: true,
+          nextVerse: testNextVerse,
         ),
       ],
     );

@@ -4,6 +4,7 @@ import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/quran_metadata_model.dart';
+import '../models/schedule_verses_model.dart';
 import '../models/surah_model.dart';
 import '../models/verse_model.dart';
 
@@ -12,7 +13,7 @@ abstract class QuranRemoteDataSource {
   Future<List<SurahModel>> getChapters();
   Future<List<VerseModel>> getChapterVerses(int chapterNumber);
   Future<List<VerseModel>> getJuzVerses(int juzNumber);
-  Future<List<VerseModel>> getScheduleVerses(String scheduleId);
+  Future<ScheduleVersesModel> getScheduleVerses(String scheduleId);
 }
 
 @LazySingleton(as: QuranRemoteDataSource)
@@ -134,33 +135,39 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
   }
 
   @override
-  Future<List<VerseModel>> getScheduleVerses(String scheduleId) async {
+  Future<ScheduleVersesModel> getScheduleVerses(String scheduleId) async {
     final response = await _client.get(
       ApiEndpoints.quranScheduleVerses(scheduleId),
     );
 
     final raw = response.data;
-    List<dynamic>? list;
-
     if (raw is Map<String, dynamic>) {
       final data = raw['data'];
       if (data is Map<String, dynamic>) {
-        list = data['verses'] as List<dynamic>?;
+        return ScheduleVersesModel.fromJson(data);
       } else if (data is List<dynamic>) {
-        list = data;
-      } else {
-        list =
-            (raw['verses'] as List<dynamic>?) ??
-            (raw['items'] as List<dynamic>?);
+        final verses = data
+            .whereType<Map<String, dynamic>>()
+            .map((e) => VerseModel.fromJson(e))
+            .toList();
+        return ScheduleVersesModel(
+          scheduleId: scheduleId,
+          totalVerses: verses.length,
+          verses: verses,
+        );
+      } else if (raw.containsKey('verses')) {
+        return ScheduleVersesModel.fromJson(raw);
       }
     } else if (raw is List) {
-      list = raw;
-    }
-
-    if (list != null) {
-      return list
-          .map((e) => VerseModel.fromJson(e as Map<String, dynamic>))
+      final verses = raw
+          .whereType<Map<String, dynamic>>()
+          .map((e) => VerseModel.fromJson(e))
           .toList();
+      return ScheduleVersesModel(
+        scheduleId: scheduleId,
+        totalVerses: verses.length,
+        verses: verses,
+      );
     }
 
     throw const ServerException(
