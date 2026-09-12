@@ -11,6 +11,8 @@ import '../../../domain/usecases/create_khatam_plan_use_case.dart';
 import '../../../domain/usecases/get_active_khatam_plan_use_case.dart';
 import '../../../domain/usecases/get_plan_overview_use_case.dart';
 import '../../../domain/usecases/regenerate_plan_use_case.dart';
+import '../../../domain/usecases/watch_plan_cancelled_use_case.dart';
+import '../../../domain/usecases/watch_plan_updated_use_case.dart';
 import '../../../domain/usecases/watch_schedule_completed_use_case.dart';
 import 'khatam_plan_event.dart';
 import 'khatam_plan_state.dart';
@@ -23,7 +25,12 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   final RegeneratePlanUseCase _regeneratePlan;
   final CancelPlanUseCase _cancelPlan;
   final WatchScheduleCompletedUseCase _watchScheduleCompleted;
+  final WatchPlanCancelledUseCase _watchPlanCancelled;
+  final WatchPlanUpdatedUseCase _watchPlanUpdated;
+
   StreamSubscription? _scheduleSubscription;
+  StreamSubscription? _planCancelledSubscription;
+  StreamSubscription? _planUpdatedSubscription;
 
   KhatamPlanBloc(
     this._getActivePlan,
@@ -32,6 +39,8 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     this._regeneratePlan,
     this._cancelPlan,
     this._watchScheduleCompleted,
+    this._watchPlanCancelled,
+    this._watchPlanUpdated,
   ) : super(const KhatamPlanInitial()) {
     on<LoadActiveKhatamPlanEvent>(_onLoadActivePlan);
     on<LoadActivePlanOverviewEvent>(_onLoadActivePlanOverview);
@@ -40,16 +49,34 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     on<CreateNewKhatamPlanEvent>(_onCreateNewPlan);
     on<RegenerateKhatamPlanEvent>(_onRegeneratePlan);
     on<CancelKhatamPlanEvent>(_onCancelPlan);
+    on<PlanCancelledNotificationEvent>(_onPlanCancelledNotification);
 
     _scheduleSubscription = _watchScheduleCompleted().listen((result) {
       add(ApplyScheduleCompletedEvent(result));
+    });
+
+    _planCancelledSubscription = _watchPlanCancelled().listen((_) {
+      add(const PlanCancelledNotificationEvent());
+    });
+
+    _planUpdatedSubscription = _watchPlanUpdated().listen((plan) {
+      add(LoadPlanOverviewEvent(plan.id));
     });
   }
 
   @override
   Future<void> close() {
     _scheduleSubscription?.cancel();
+    _planCancelledSubscription?.cancel();
+    _planUpdatedSubscription?.cancel();
     return super.close();
+  }
+
+  void _onPlanCancelledNotification(
+    PlanCancelledNotificationEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) {
+    emit(const KhatamPlanEmpty());
   }
 
   Future<void> _onLoadActivePlan(
@@ -94,7 +121,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       planId = currentPlan.id;
     }
 
-    if (planId == null) {
+    if (planId == null || event.forceRefresh) {
       if (state is! KhatamPlanLoaded && state is! KhatamPlanEmpty) {
         emit(const KhatamPlanLoading());
       }
@@ -141,9 +168,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     if (state is! KhatamPlanLoaded) {
       emit(const KhatamPlanLoading());
     }
-    final result = await _getPlanOverview(
-      GetPlanOverviewParams(event.planId, forceRefresh: event.forceRefresh),
-    );
+    final result = await _getPlanOverview(GetPlanOverviewParams(event.planId));
 
     result.fold((failure) => emit(KhatamPlanError(failure.message)), (
       overview,
@@ -229,32 +254,16 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     emit(const KhatamPlanLoading());
     final result = await _createPlan(event.params);
 
-    await result.fold(
-      (failure) async => emit(KhatamPlanError(failure.message)),
-      (data) async {
-        final overviewResult = await _getPlanOverview(
-          GetPlanOverviewParams(data.plan.id, forceRefresh: true),
-        );
-        overviewResult.fold(
-          (_) => emit(
-            KhatamPlanLoaded(
-              plan: data.plan,
-              currentSchedule: data.schedules.isNotEmpty
-                  ? data.schedules.first
-                  : null,
-            ),
-          ),
-          (overview) => emit(
-            KhatamPlanLoaded(
-              plan: overview.plan ?? data.plan,
-              currentSchedule:
-                  overview.todaySchedule ??
-                  (data.schedules.isNotEmpty ? data.schedules.first : null),
-              overview: overview,
-            ),
-          ),
-        );
-      },
+    result.fold(
+      (failure) => emit(KhatamPlanError(failure.message)),
+      (data) => emit(
+        KhatamPlanLoaded(
+          plan: data.plan,
+          currentSchedule: data.schedules.isNotEmpty
+              ? data.schedules.first
+              : null,
+        ),
+      ),
     );
   }
 
@@ -267,9 +276,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       RegeneratePlanParams(planId: event.planId, targetDate: event.targetDate),
     );
 
-    result.fold((failure) => emit(KhatamPlanError(failure.message)), (plan) {
-      add(LoadPlanOverviewEvent(plan.id));
-    });
+    result.fold((failure) => emit(KhatamPlanError(failure.message)), (plan) {});
   }
 
   Future<void> _onCancelPlan(

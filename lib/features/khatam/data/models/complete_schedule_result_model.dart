@@ -15,9 +15,8 @@ class CompleteScheduleProgressModel extends CompleteScheduleProgress {
       dayNumber: json['dayNumber'] as int? ?? 1,
       totalDays: json['totalDays'] as int? ?? 30,
       percentCompleted: (json['percentCompleted'] as num? ?? 0).toDouble(),
-      daysRemaining:
-          json['daysRemaining'] as int? ?? json['remainingDays'] as int? ?? 0,
-      streak: json['streak'] as int? ?? json['streakDays'] as int? ?? 0,
+      daysRemaining: json['daysRemaining'] as int? ?? 0,
+      streak: json['streak'] as int? ?? 0,
       exactDaysDone: json['exactDaysDone'] as int? ?? 0,
     );
   }
@@ -43,18 +42,12 @@ class CompleteScheduleResultModel extends CompleteScheduleResult {
   });
 
   factory CompleteScheduleResultModel.fromJson(Map<String, dynamic> json) {
-    final data = (json['data'] is Map<String, dynamic>)
-        ? json['data'] as Map<String, dynamic>
-        : json;
-
-    final progressObj = (data['progress'] is Map<String, dynamic>)
-        ? data['progress'] as Map<String, dynamic>
-        : data;
+    final progressObj = json['progress'] as Map<String, dynamic>? ?? {};
 
     return CompleteScheduleResultModel(
-      scheduleId: data['scheduleId'] as String? ?? '',
-      status: data['status'] as String? ?? 'completed',
-      isPlanCompleted: data['isPlanCompleted'] as bool? ?? false,
+      scheduleId: json['scheduleId'] as String? ?? '',
+      status: json['status'] as String? ?? 'completed',
+      isPlanCompleted: json['isPlanCompleted'] as bool? ?? false,
       progress: CompleteScheduleProgressModel.fromJson(progressObj),
     );
   }

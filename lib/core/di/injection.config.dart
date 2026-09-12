@@ -288,6 +288,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i214.RegeneratePlanUseCase>(),
         gh<_i89.CancelPlanUseCase>(),
         gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
       ),
     );
     gh.factory<_i387.GetChapterVersesUseCase>(

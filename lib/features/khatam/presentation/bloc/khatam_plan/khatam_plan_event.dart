@@ -30,12 +30,11 @@ class LoadActivePlanOverviewEvent extends KhatamPlanEvent {
 
 class LoadPlanOverviewEvent extends KhatamPlanEvent {
   final String planId;
-  final bool forceRefresh;
 
-  const LoadPlanOverviewEvent(this.planId, {this.forceRefresh = false});
+  const LoadPlanOverviewEvent(this.planId);
 
   @override
-  List<Object?> get props => [planId, forceRefresh];
+  List<Object?> get props => [planId];
 }
 
 class ApplyScheduleCompletedEvent extends KhatamPlanEvent {
@@ -76,4 +75,11 @@ class CancelKhatamPlanEvent extends KhatamPlanEvent {
 
   @override
   List<Object?> get props => [planId];
+}
+
+class PlanCancelledNotificationEvent extends KhatamPlanEvent {
+  const PlanCancelledNotificationEvent();
+
+  @override
+  List<Object?> get props => [];
 }

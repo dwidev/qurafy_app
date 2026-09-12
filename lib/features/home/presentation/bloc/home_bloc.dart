@@ -40,7 +40,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     });
 
     _planUpdatedSubscription = _watchPlanUpdated().listen((_) {
-      add(const LoadHomeDataEvent(forceRefresh: true));
+      add(const LoadHomeDataEvent(forceRefresh: false));
     });
   }
 

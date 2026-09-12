@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/dio_client.dart';
 import 'package:qurafy_app/features/khatam/data/datasources/khatam_remote_data_source.dart';
+import 'package:qurafy_app/features/khatam/data/repositories/khatam_repository_impl.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
 
@@ -11,13 +12,15 @@ class MockDioClient extends Mock implements DioClient {}
 void main() {
   late MockDioClient mockClient;
   late KhatamRemoteDataSourceImpl dataSource;
+  late KhatamRepositoryImpl repository;
 
   setUp(() {
     mockClient = MockDioClient();
     dataSource = KhatamRemoteDataSourceImpl(mockClient);
+    repository = KhatamRepositoryImpl(dataSource);
   });
 
-  group('KhatamRemoteDataSource In-Memory Caching', () {
+  group('KhatamRepository In-Memory Caching', () {
     final activePlanResponseData = {
       'data': {
         'plan': {
@@ -105,12 +108,12 @@ void main() {
             );
 
         // First call (e.g. from Dashboard Home)
-        final result1 = await dataSource.getActivePlan();
+        final result1 = await repository.getActivePlan();
         expect(result1, isNotNull);
         expect(result1!.plan.id, 'plan-123');
 
         // Second call (e.g. when user navigates to another tab and back)
-        final result2 = await dataSource.getActivePlan();
+        final result2 = await repository.getActivePlan();
         expect(result2, isNotNull);
         expect(result2!.plan.id, 'plan-123');
 
@@ -141,17 +144,17 @@ void main() {
         );
 
         // First call (Khatam Plan page initial visit)
-        await dataSource.getPlanOverview('plan-123');
+        await repository.getPlanOverview('plan-123');
 
         // Second call (Khatam Plan page revisit without forceRefresh)
-        await dataSource.getPlanOverview('plan-123', forceRefresh: false);
+        await repository.getPlanOverview('plan-123', forceRefresh: false);
         verify(
           () =>
               mockClient.get('/api/v1/tracker/khatam/plans/plan-123/overview'),
         ).called(1);
 
         // Third call (Khatam Plan page pull-to-refresh with forceRefresh: true)
-        await dataSource.getPlanOverview('plan-123', forceRefresh: true);
+        await repository.getPlanOverview('plan-123', forceRefresh: true);
         verify(
           () =>
               mockClient.get('/api/v1/tracker/khatam/plans/plan-123/overview'),
@@ -173,7 +176,7 @@ void main() {
       );
 
       // Load overview first
-      final initialOverview = await dataSource.getPlanOverview('plan-123');
+      final initialOverview = await repository.getPlanOverview('plan-123');
       expect(initialOverview.schedules.length, 2);
       expect(initialOverview.schedules.first.status, 'today');
 
@@ -212,7 +215,7 @@ void main() {
       );
 
       // Complete schedule
-      final result = await dataSource.completeSchedule(
+      final result = await repository.completeSchedule(
         const CompleteScheduleParams(
           scheduleId: 'sch-1',
           endPosition: ReadingPosition(page: 10),
@@ -225,7 +228,7 @@ void main() {
       expect(result.status, 'completed');
 
       // Check cache in memory: overview still has 2 schedules, and first schedule is completed
-      final cachedOverview = await dataSource.getPlanOverview(
+      final cachedOverview = await repository.getPlanOverview(
         'plan-123',
         forceRefresh: false,
       );
@@ -249,13 +252,13 @@ void main() {
             );
 
         // First call
-        await dataSource.getActivePlan();
+        await repository.getActivePlan();
 
         // Invalidate cache
-        dataSource.clearCache();
+        repository.clearCache();
 
         // Second call after clearCache
-        await dataSource.getActivePlan();
+        await repository.getActivePlan();
 
         verify(() => mockClient.get('/api/v1/tracker/khatam/plans/active'))
             .called(2);

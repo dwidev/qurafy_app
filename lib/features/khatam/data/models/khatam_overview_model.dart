@@ -61,59 +61,41 @@ class KhatamOverviewModel extends KhatamOverview {
   }
 
   factory KhatamOverviewModel.fromJson(Map<String, dynamic> json) {
-    // 1. Plan
+    // 1. Plan (§3.5: plan)
     KhatamPlanModel? plan;
     if (json['plan'] is Map<String, dynamic>) {
       plan = KhatamPlanModel.fromJson(json['plan'] as Map<String, dynamic>);
     }
 
-    // 2. Progress
-    final progressObj = json['progress'] is Map<String, dynamic>
-        ? json['progress'] as Map<String, dynamic>
-        : json;
-
+    // 2. Progress (§3.5: progress: { dayNumber, totalDays, percentCompleted, daysRemaining, streak, exactDaysDone })
+    final progressObj = json['progress'] as Map<String, dynamic>? ?? {};
     final totalDays =
         progressObj['totalDays'] as int? ?? (plan?.targetDays ?? 30);
-    final completedDays =
-        progressObj['completedDays'] as int? ??
-        progressObj['exactDaysDone'] as int? ??
-        0;
-    final exactDaysDone = progressObj['exactDaysDone'] as int? ?? completedDays;
-    final missedDays = progressObj['missedDays'] as int? ?? 0;
+    final completedDays = progressObj['exactDaysDone'] as int? ?? 0;
+    final exactDaysDone = progressObj['exactDaysDone'] as int? ?? 0;
     final remainingDays =
-        progressObj['daysRemaining'] as int? ??
-        progressObj['remainingDays'] as int? ??
-        (totalDays - completedDays);
-    final currentDay =
-        progressObj['dayNumber'] as int? ??
-        progressObj['currentDay'] as int? ??
-        1;
-    final streakDays =
-        progressObj['streak'] as int? ?? progressObj['streakDays'] as int? ?? 0;
+        progressObj['daysRemaining'] as int? ?? (totalDays - exactDaysDone);
+    final currentDay = progressObj['dayNumber'] as int? ?? 1;
+    final streakDays = progressObj['streak'] as int? ?? 0;
+    final progressPct = (progressObj['percentCompleted'] as num? ?? 0)
+        .toDouble();
 
-    final totalPages = progressObj['totalPages'] as int? ?? 604;
-    final readPages = progressObj['readPages'] as int? ?? 0;
-    final progressPct =
-        (progressObj['percentCompleted'] as num? ??
-                progressObj['progressPercentage'] as num? ??
-                (totalDays > 0 ? (completedDays / totalDays) * 100 : 0))
-            .toDouble();
-
-    // 3. Today schedule
+    // 3. Today schedule (§3.5: today)
     KhatamScheduleModel? todaySchedule;
-    final todayRaw = json['today'] ?? json['currentSchedule'];
-    if (todayRaw is Map<String, dynamic> && todayRaw['id'] != null) {
-      todaySchedule = KhatamScheduleModel.fromJson(todayRaw);
+    if (json['today'] is Map<String, dynamic>) {
+      todaySchedule = KhatamScheduleModel.fromJson(
+        json['today'] as Map<String, dynamic>,
+      );
     }
 
-    // 4. Schedules
+    // 4. Schedules (§3.5: schedules)
     final schedulesRaw = json['schedules'] as List<dynamic>? ?? [];
     final schedules = schedulesRaw
         .whereType<Map<String, dynamic>>()
         .map((e) => KhatamScheduleModel.fromJson(e))
         .toList();
 
-    // 5. Consistency
+    // 5. Consistency (§3.5: consistency)
     final consistencyRaw = json['consistency'] as List<dynamic>? ?? [];
     final consistency = consistencyRaw
         .whereType<Map<String, dynamic>>()
@@ -133,13 +115,13 @@ class KhatamOverviewModel extends KhatamOverview {
       totalDays: totalDays,
       completedDays: completedDays,
       exactDaysDone: exactDaysDone,
-      missedDays: missedDays,
+      missedDays: 0,
       remainingDays: remainingDays,
       currentDay: currentDay,
-      totalPages: totalPages,
-      readPages: readPages,
+      totalPages: 604,
+      readPages: 0,
       progressPercentage: progressPct,
-      status: plan?.status ?? json['status'] as String? ?? 'active',
+      status: plan?.status ?? 'active',
       streakDays: streakDays,
     );
   }

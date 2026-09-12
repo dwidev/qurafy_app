@@ -31,7 +31,6 @@ const List<String> _monthNames = [
 ];
 
 class CreatePlanSheet extends StatefulWidget {
-  final VoidCallback? onCreatePlan;
   final String? planId;
   final String? initialName;
   final int? initialTargetDays;
@@ -44,7 +43,6 @@ class CreatePlanSheet extends StatefulWidget {
 
   const CreatePlanSheet({
     super.key,
-    this.onCreatePlan,
     this.planId,
     this.initialName,
     this.initialTargetDays,
@@ -491,7 +489,6 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
           if (_isSubmitting) {
             _isSubmitting = false;
             QfLoadingDialog.hide(context);
-            widget.onCreatePlan?.call();
             Navigator.of(context).pop();
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(

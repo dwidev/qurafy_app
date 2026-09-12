@@ -1,0 +1,56 @@
+import '../../../domain/repositories/khatam_repository.dart';
+import '../reading_position_model.dart';
+
+class CreateReadingSessionRequestModel {
+  final ReadingPositionModel startPosition;
+  final ReadingPositionModel endPosition;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final int durationSeconds;
+  final String? requestId;
+
+  const CreateReadingSessionRequestModel({
+    required this.startPosition,
+    required this.endPosition,
+    required this.startedAt,
+    required this.endedAt,
+    required this.durationSeconds,
+    this.requestId,
+  });
+
+  factory CreateReadingSessionRequestModel.fromDomain(
+    CreateReadingSessionParams params,
+  ) {
+    return CreateReadingSessionRequestModel(
+      startPosition: ReadingPositionModel(
+        page: params.startPosition.page,
+        surah: params.startPosition.surah,
+        verse: params.startPosition.verse,
+        juz: params.startPosition.juz,
+        surahName: params.startPosition.surahName,
+      ),
+      endPosition: ReadingPositionModel(
+        page: params.endPosition.page,
+        surah: params.endPosition.surah,
+        verse: params.endPosition.verse,
+        juz: params.endPosition.juz,
+        surahName: params.endPosition.surahName,
+      ),
+      startedAt: params.startedAt,
+      endedAt: params.endedAt,
+      durationSeconds: params.durationSeconds,
+      requestId: params.requestId,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'startPosition': startPosition.toJson(),
+      'endPosition': endPosition.toJson(),
+      'startedAt': startedAt.toUtc().toIso8601String(),
+      'endedAt': endedAt.toUtc().toIso8601String(),
+      'durationSeconds': durationSeconds,
+      if (requestId != null) 'requestId': requestId,
+    };
+  }
+}

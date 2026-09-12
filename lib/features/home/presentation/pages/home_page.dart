@@ -238,20 +238,13 @@ class _HomePageViewState extends State<_HomePageView> {
                   else
                     HomeEmptyState(
                       onCreatePlanPressed: () {
-                        final homeBloc = context.read<HomeBloc>();
                         showModalBottomSheet(
                           context: context,
                           isScrollControlled: true,
                           backgroundColor: Colors.transparent,
                           builder: (modalContext) => BlocProvider(
                             create: (_) => getIt<KhatamPlanBloc>(),
-                            child: CreatePlanSheet(
-                              onCreatePlan: () {
-                                homeBloc.add(
-                                  const LoadHomeDataEvent(forceRefresh: true),
-                                );
-                              },
-                            ),
+                            child: const CreatePlanSheet(),
                           ),
                         );
                       },

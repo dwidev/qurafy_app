@@ -73,15 +73,17 @@ class KhatamScheduleModel extends KhatamSchedule {
   }
 
   factory KhatamScheduleModel.fromJson(Map<String, dynamic> json) {
-    final startPosRaw = json['startPosition'] ?? {'page': 1};
-    final endPosRaw = json['endPosition'] ?? {'page': 1};
+    final startPos = json['startPosition'] is Map<String, dynamic>
+        ? ReadingPositionModel.fromJson(
+            json['startPosition'] as Map<String, dynamic>,
+          )
+        : const ReadingPositionModel(page: 1);
 
-    final startPos = ReadingPositionModel.fromJson(
-      startPosRaw as Map<String, dynamic>,
-    );
-    final endPos = ReadingPositionModel.fromJson(
-      endPosRaw as Map<String, dynamic>,
-    );
+    final endPos = json['endPosition'] is Map<String, dynamic>
+        ? ReadingPositionModel.fromJson(
+            json['endPosition'] as Map<String, dynamic>,
+          )
+        : const ReadingPositionModel(page: 1);
 
     final dateStr =
         json['scheduledDate'] as String? ?? DateTime.now().toIso8601String();
@@ -90,10 +92,6 @@ class KhatamScheduleModel extends KhatamSchedule {
     if (json['sessionSummary'] is Map<String, dynamic>) {
       sessionSummary = SessionSummaryModel.fromJson(
         json['sessionSummary'] as Map<String, dynamic>,
-      );
-    } else if (json['session_summary'] is Map<String, dynamic>) {
-      sessionSummary = SessionSummaryModel.fromJson(
-        json['session_summary'] as Map<String, dynamic>,
       );
     }
 
