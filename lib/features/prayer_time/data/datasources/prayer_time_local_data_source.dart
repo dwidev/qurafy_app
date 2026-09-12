@@ -7,12 +7,7 @@ import '../../domain/entities/prayer_schedule.dart';
 import '../models/prayer_schedule_model.dart';
 
 abstract class PrayerTimeLocalDataSource {
-  Future<PrayerScheduleModel> calculateSchedule({
-    double? customLat,
-    double? customLng,
-    String? customCity,
-    DateTime? date,
-  });
+  Future<PrayerScheduleModel> calculateSchedule();
 }
 
 @LazySingleton(as: PrayerTimeLocalDataSource)
@@ -38,59 +33,51 @@ class PrayerTimeLocalDataSourceImpl implements PrayerTimeLocalDataSource {
   }
 
   @override
-  Future<PrayerScheduleModel> calculateSchedule({
-    double? customLat,
-    double? customLng,
-    String? customCity,
-    DateTime? date,
-  }) async {
-    double lat = customLat ?? defaultLat;
-    double lng = customLng ?? defaultLng;
-    String cityName = customCity ?? defaultCity;
+  Future<PrayerScheduleModel> calculateSchedule() async {
+    double lat = defaultLat;
+    double lng = defaultLng;
+    String cityName = defaultCity;
 
-    if (customLat == null || customLng == null) {
-      try {
-        final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-        if (serviceEnabled) {
-          LocationPermission permission = await Geolocator.checkPermission();
-          if (permission == LocationPermission.denied) {
-            permission = await Geolocator.requestPermission();
-          }
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (serviceEnabled) {
+        LocationPermission permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
 
-          if (permission == LocationPermission.whileInUse ||
-              permission == LocationPermission.always) {
-            final position = await Geolocator.getCurrentPosition(
-              desiredAccuracy: LocationAccuracy.low,
-              timeLimit: const Duration(seconds: 4),
-            );
-            lat = position.latitude;
-            lng = position.longitude;
+        if (permission == LocationPermission.whileInUse ||
+            permission == LocationPermission.always) {
+          final position = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.low,
+              timeLimit: Duration(seconds: 4),
+            ),
+          );
+          lat = position.latitude;
+          lng = position.longitude;
 
-            final geocoding = Geocoding();
-            final placemarks = await geocoding.placemarkFromCoordinates(
-              lat,
-              lng,
-            );
-            if (placemarks.isNotEmpty) {
-              final place = placemarks.first;
-              final city =
-                  place.subAdministrativeArea ??
-                  place.locality ??
-                  place.administrativeArea ??
-                  'Indonesia';
-              final country = place.isoCountryCode ?? 'ID';
-              cityName = '$city, $country';
-            }
+          final geocoding = Geocoding();
+          final placemarks = await geocoding.placemarkFromCoordinates(lat, lng);
+          if (placemarks.isNotEmpty) {
+            final place = placemarks.first;
+            final city =
+                place.subAdministrativeArea ??
+                place.locality ??
+                place.administrativeArea ??
+                'Indonesia';
+            final country = place.isoCountryCode ?? 'ID';
+            cityName = '$city, $country';
           }
         }
-      } catch (_) {
-        // Fallback default Jakarta jika GPS gagal / ditolak / timeout
       }
+    } catch (_) {
+      // Fallback default Jakarta jika GPS gagal / ditolak / timeout
     }
 
     final coordinates = Coordinates(lat, lng);
     final params = getKemenagParameters();
-    final now = date ?? DateTime.now();
+    final now = DateTime.now();
     final dateComponents = DateComponents.from(now);
 
     final prayerTimes = PrayerTimes(coordinates, dateComponents, params);
