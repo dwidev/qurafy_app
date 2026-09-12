@@ -23,6 +23,8 @@ import '../widgets/khatam_analytics_card.dart';
 import '../widgets/prayer_widget.dart';
 import '../widgets/quick_reading_card.dart';
 
+import 'package:qurafy_app/features/khatam/presentation/widgets/reading_session_history_sheet.dart';
+
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -130,6 +132,23 @@ class _HomePageViewState extends State<_HomePageView> {
                             timeText: schedule?.estimatedReading != null
                                 ? '~${schedule!.estimatedReading}'
                                 : '~15 mnt',
+                            sessionCount: schedule?.sessionCount ?? 0,
+                            totalSessionMinutes:
+                                schedule?.totalSessionMinutes ?? 0,
+                            lastReadDescription:
+                                schedule?.lastReadPosition != null
+                                ? 'Hal ${schedule!.lastReadPosition!.page ?? 1} (${schedule.lastReadPosition!.surahName ?? 'Ayat'}: ${schedule.lastReadPosition!.verse ?? 1})'
+                                : null,
+                            onViewSessions:
+                                schedule != null && schedule.hasSessions
+                                ? () {
+                                    ReadingSessionHistorySheet.show(
+                                      context,
+                                      dayNumber: schedule.dayNumber,
+                                      scheduleTitle: scheduleRange,
+                                    );
+                                  }
+                                : null,
                             onTap: () {
                               showModalBottomSheet(
                                 context: context,

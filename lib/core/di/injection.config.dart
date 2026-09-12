@@ -48,10 +48,14 @@ import '../../features/khatam/domain/usecases/complete_schedule_use_case.dart'
     as _i476;
 import '../../features/khatam/domain/usecases/create_khatam_plan_use_case.dart'
     as _i396;
+import '../../features/khatam/domain/usecases/create_reading_session_use_case.dart'
+    as _i448;
 import '../../features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart'
     as _i142;
 import '../../features/khatam/domain/usecases/get_plan_overview_use_case.dart'
     as _i519;
+import '../../features/khatam/domain/usecases/get_schedule_sessions_use_case.dart'
+    as _i247;
 import '../../features/khatam/domain/usecases/get_today_schedule_use_case.dart'
     as _i927;
 import '../../features/khatam/domain/usecases/regenerate_plan_use_case.dart'
@@ -238,11 +242,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i396.CreateKhatamPlanUseCase>(
       () => _i396.CreateKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
     );
+    gh.factory<_i448.CreateReadingSessionUseCase>(
+      () => _i448.CreateReadingSessionUseCase(gh<_i652.KhatamRepository>()),
+    );
     gh.factory<_i142.GetActiveKhatamPlanUseCase>(
       () => _i142.GetActiveKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
     );
     gh.factory<_i519.GetPlanOverviewUseCase>(
       () => _i519.GetPlanOverviewUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i247.GetScheduleSessionsUseCase>(
+      () => _i247.GetScheduleSessionsUseCase(gh<_i652.KhatamRepository>()),
     );
     gh.factory<_i927.GetTodayScheduleUseCase>(
       () => _i927.GetTodayScheduleUseCase(gh<_i652.KhatamRepository>()),

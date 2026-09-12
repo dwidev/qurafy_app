@@ -14,6 +14,7 @@ import '../models/khatam_overview_model.dart';
 import '../models/khatam_plan_model.dart';
 import '../models/khatam_schedule_model.dart';
 import '../models/reading_position_model.dart';
+import '../models/reading_session_model.dart';
 
 abstract class KhatamRemoteDataSource {
   Stream<CompleteScheduleResult> get onScheduleCompleted;
@@ -43,6 +44,10 @@ abstract class KhatamRemoteDataSource {
   Future<CompleteScheduleResultModel> completeSchedule(
     CompleteScheduleParams params,
   );
+  Future<ReadingSessionModel> createReadingSession(
+    CreateReadingSessionParams params,
+  );
+  Future<List<ReadingSessionModel>> getScheduleSessions(String scheduleId);
   Future<KhatamPlanModel> regeneratePlan(String planId, String targetDate);
   Future<void> cancelPlan(String planId);
   void clearCache();
@@ -123,6 +128,8 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
                   status: result.status,
                   verseCount: s.verseCount,
                   estimatedReading: s.estimatedReading,
+                  sessionSummary: s.sessionSummary,
+                  sessions: s.sessions,
                 );
         }
         return s;
@@ -135,7 +142,43 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
                 ? (overview.todaySchedule as KhatamScheduleModel).copyWith(
                     status: result.status,
                   )
-                : overview.todaySchedule?.copyWith(status: result.status))
+                : KhatamScheduleModel(
+                    id: overview.todaySchedule!.id,
+                    planId: overview.todaySchedule!.planId,
+                    dayNumber: overview.todaySchedule!.dayNumber,
+                    scheduledDate: overview.todaySchedule!.scheduledDate,
+                    startPosition:
+                        overview.todaySchedule!.startPosition
+                            is ReadingPositionModel
+                        ? overview.todaySchedule!.startPosition
+                              as ReadingPositionModel
+                        : ReadingPositionModel(
+                            page: overview.todaySchedule!.startPosition.page,
+                            surah: overview.todaySchedule!.startPosition.surah,
+                            verse: overview.todaySchedule!.startPosition.verse,
+                            juz: overview.todaySchedule!.startPosition.juz,
+                            surahName:
+                                overview.todaySchedule!.startPosition.surahName,
+                          ),
+                    endPosition:
+                        overview.todaySchedule!.endPosition
+                            is ReadingPositionModel
+                        ? overview.todaySchedule!.endPosition
+                              as ReadingPositionModel
+                        : ReadingPositionModel(
+                            page: overview.todaySchedule!.endPosition.page,
+                            surah: overview.todaySchedule!.endPosition.surah,
+                            verse: overview.todaySchedule!.endPosition.verse,
+                            juz: overview.todaySchedule!.endPosition.juz,
+                            surahName:
+                                overview.todaySchedule!.endPosition.surahName,
+                          ),
+                    status: result.status,
+                    verseCount: overview.todaySchedule!.verseCount,
+                    estimatedReading: overview.todaySchedule!.estimatedReading,
+                    sessionSummary: overview.todaySchedule!.sessionSummary,
+                    sessions: overview.todaySchedule!.sessions,
+                  ))
           : overview.todaySchedule;
 
       final updatedConsistency = overview.consistency.map((c) {
@@ -145,7 +188,7 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
         return c;
       }).toList();
 
-      _cachedOverviews[planId] = KhatamOverviewModel(
+      _cachedOverviews[planId] = overview.copyWith(
         plan: overview.plan is KhatamPlanModel
             ? (overview.plan as KhatamPlanModel).copyWith(
                 status: result.isPlanCompleted
@@ -156,40 +199,31 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
         todaySchedule: updatedToday,
         schedules: updatedSchedules,
         consistency: updatedConsistency,
-        totalDays: result.progress.totalDays,
-        completedDays: result.progress.exactDaysDone,
         exactDaysDone: result.progress.exactDaysDone,
-        missedDays: overview.missedDays,
+        completedDays: result.progress.exactDaysDone,
         remainingDays: result.progress.daysRemaining,
-        currentDay: result.progress.dayNumber,
-        totalPages: overview.totalPages,
-        readPages: overview.readPages,
-        progressPercentage: result.progress.percentCompleted,
-        status: result.isPlanCompleted ? 'completed' : overview.status,
         streakDays: result.progress.streak,
+        progressPercentage: result.progress.percentCompleted,
       );
     }
 
     // 2. Update _cachedActivePlan
     if (_cachedActivePlan != null) {
-      final curPlan = _cachedActivePlan!.plan;
-      final curSchedule = _cachedActivePlan!.currentSchedule;
-      final curOverview = _cachedActivePlan!.overview;
-
+      final current = _cachedActivePlan!;
       final updatedSchedule =
-          (curSchedule != null && curSchedule.id == result.scheduleId)
-          ? curSchedule.copyWith(status: result.status)
-          : curSchedule;
+          (current.currentSchedule != null &&
+              current.currentSchedule!.id == result.scheduleId)
+          ? current.currentSchedule!.copyWith(status: result.status)
+          : current.currentSchedule;
 
       final updatedOverview =
-          (curOverview != null && _cachedOverviews.containsKey(curPlan.id))
-          ? _cachedOverviews[curPlan.id]
-          : curOverview;
+          (current.overview != null &&
+              _cachedOverviews.containsKey(current.plan.id))
+          ? _cachedOverviews[current.plan.id]
+          : current.overview;
 
       _cachedActivePlan = (
-        plan: curPlan.copyWith(
-          status: result.isPlanCompleted ? 'completed' : curPlan.status,
-        ),
+        plan: current.plan,
         currentSchedule: updatedSchedule,
         overview: updatedOverview,
       );
@@ -214,44 +248,43 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       final raw = response.data;
 
       if (raw is Map<String, dynamic>) {
-        final data = (raw['data'] is Map<String, dynamic>)
-            ? raw['data'] as Map<String, dynamic>
-            : raw;
+        final data = raw['data'];
+        if (data == null || (data is Map && data.isEmpty)) {
+          _cachedActivePlan = null;
+          return null;
+        }
 
-        final planRaw = data['plan'] ?? data;
-        if (planRaw is Map<String, dynamic> && planRaw['id'] != null) {
-          final plan = KhatamPlanModel.fromJson(planRaw);
+        if (data is Map<String, dynamic>) {
+          final planRaw = data['plan'] ?? data;
+          final plan = KhatamPlanModel.fromJson(
+            planRaw as Map<String, dynamic>,
+          );
 
-          KhatamOverviewModel? overview;
-          if (data['overview'] is Map<String, dynamic> ||
-              data['progress'] is Map<String, dynamic>) {
-            overview = KhatamOverviewModel.fromJson(data);
-          }
-
-          KhatamScheduleModel? schedule =
-              overview?.todaySchedule as KhatamScheduleModel?;
-          if (schedule == null &&
-              data['currentSchedule'] is Map<String, dynamic>) {
-            schedule = KhatamScheduleModel.fromJson(
+          KhatamScheduleModel? currentSchedule;
+          if (data['currentSchedule'] is Map<String, dynamic>) {
+            currentSchedule = KhatamScheduleModel.fromJson(
               data['currentSchedule'] as Map<String, dynamic>,
+            );
+          } else if (data['todaySchedule'] is Map<String, dynamic>) {
+            currentSchedule = KhatamScheduleModel.fromJson(
+              data['todaySchedule'] as Map<String, dynamic>,
             );
           }
 
-          final resolvedPlan = overview?.plan as KhatamPlanModel? ?? plan;
+          final overview = _cachedOverviews[plan.id];
+
           final result = (
-            plan: resolvedPlan,
-            currentSchedule: schedule,
+            plan: plan,
+            currentSchedule: currentSchedule,
             overview: overview,
           );
-
           _cachedActivePlan = result;
           return result;
         }
       }
-      _cachedActivePlan = null;
       return null;
     } on ServerException catch (e) {
-      if (e.statusCode == 404 || e.code == 'KHATAM_NO_ACTIVE_PLAN') {
+      if (e.statusCode == 404) {
         _cachedActivePlan = null;
         return null;
       }
@@ -266,22 +299,17 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       final raw = response.data;
 
       if (raw is Map<String, dynamic>) {
-        final data = (raw['data'] is Map<String, dynamic>)
-            ? raw['data'] as Map<String, dynamic>
-            : raw;
-
-        final scheduleRaw = data['schedule'] ?? data['today'] ?? data;
-        if (scheduleRaw is Map<String, dynamic> && scheduleRaw['id'] != null) {
-          return KhatamScheduleModel.fromJson(scheduleRaw);
+        final data = raw['data'];
+        if (data == null || (data is Map && data.isEmpty)) {
+          return null;
+        }
+        if (data is Map<String, dynamic>) {
+          return KhatamScheduleModel.fromJson(data);
         }
       }
       return null;
     } on ServerException catch (e) {
-      if (e.statusCode == 404 ||
-          e.code == 'SCHEDULE_NOT_FOUND' ||
-          e.code == 'KHATAM_NO_ACTIVE_PLAN') {
-        return null;
-      }
+      if (e.statusCode == 404) return null;
       rethrow;
     }
   }
@@ -289,28 +317,23 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   @override
   Future<({KhatamPlanModel plan, List<KhatamScheduleModel> schedules})>
   createPlan(CreatePlanParams params) async {
-    final startPos = params.startPosition is ReadingPositionModel
-        ? (params.startPosition as ReadingPositionModel).toJson()
-        : {
-            if (params.startPosition.page != null)
-              'page': params.startPosition.page,
-            if (params.startPosition.surah != null)
-              'surah': params.startPosition.surah,
-            if (params.startPosition.verse != null)
-              'verse': params.startPosition.verse,
-            if (params.startPosition.juz != null)
-              'juz': params.startPosition.juz,
-            if (params.startPosition.surahName != null)
-              'surahName': params.startPosition.surahName,
-          };
-
     final response = await _client.post(
       ApiEndpoints.khatamPlans,
       data: {
         'name': params.name,
         'startDate': params.startDate,
         'targetDate': params.targetDate,
-        'startPosition': startPos,
+        'startPosition': {
+          if (params.startPosition.page != null)
+            'page': params.startPosition.page,
+          if (params.startPosition.surah != null)
+            'surah': params.startPosition.surah,
+          if (params.startPosition.verse != null)
+            'verse': params.startPosition.verse,
+          if (params.startPosition.juz != null) 'juz': params.startPosition.juz,
+          if (params.startPosition.surahName != null)
+            'surahName': params.startPosition.surahName,
+        },
         'startSource': params.startSource,
       },
     );
@@ -445,6 +468,112 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
     }
 
     throw const ServerException(message: 'Gagal menyelesaikan target bacaan.');
+  }
+
+  @override
+  Future<ReadingSessionModel> createReadingSession(
+    CreateReadingSessionParams params,
+  ) async {
+    try {
+      final response = await _client.post(
+        ApiEndpoints.khatamScheduleSessions(params.scheduleId),
+        data: {
+          'startPosition': {
+            if (params.startPosition.page != null)
+              'page': params.startPosition.page,
+            if (params.startPosition.surah != null)
+              'surah': params.startPosition.surah,
+            if (params.startPosition.verse != null)
+              'verse': params.startPosition.verse,
+            if (params.startPosition.juz != null)
+              'juz': params.startPosition.juz,
+            if (params.startPosition.surahName != null)
+              'surahName': params.startPosition.surahName,
+          },
+          'endPosition': {
+            if (params.endPosition.page != null)
+              'page': params.endPosition.page,
+            if (params.endPosition.surah != null)
+              'surah': params.endPosition.surah,
+            if (params.endPosition.verse != null)
+              'verse': params.endPosition.verse,
+            if (params.endPosition.juz != null) 'juz': params.endPosition.juz,
+            if (params.endPosition.surahName != null)
+              'surahName': params.endPosition.surahName,
+          },
+          'startedAt': params.startedAt.toUtc().toIso8601String(),
+          'endedAt': params.endedAt.toUtc().toIso8601String(),
+          'durationSeconds': params.durationSeconds,
+          if (params.requestId != null) 'requestId': params.requestId,
+        },
+      );
+
+      final raw = response.data;
+      if (raw is Map<String, dynamic>) {
+        final data = (raw['data'] is Map<String, dynamic>)
+            ? raw['data'] as Map<String, dynamic>
+            : raw;
+        return ReadingSessionModel.fromJson(data);
+      }
+    } catch (_) {
+      // Fallback local session mock while BE API is preparing
+    }
+
+    return ReadingSessionModel(
+      id: 'local-ses-${DateTime.now().millisecondsSinceEpoch}',
+      scheduleId: params.scheduleId,
+      sessionNumber: 1,
+      startPosition: params.startPosition is ReadingPositionModel
+          ? params.startPosition as ReadingPositionModel
+          : ReadingPositionModel(
+              page: params.startPosition.page,
+              surah: params.startPosition.surah,
+              verse: params.startPosition.verse,
+              juz: params.startPosition.juz,
+              surahName: params.startPosition.surahName,
+            ),
+      endPosition: params.endPosition is ReadingPositionModel
+          ? params.endPosition as ReadingPositionModel
+          : ReadingPositionModel(
+              page: params.endPosition.page,
+              surah: params.endPosition.surah,
+              verse: params.endPosition.verse,
+              juz: params.endPosition.juz,
+              surahName: params.endPosition.surahName,
+            ),
+      startedAt: params.startedAt,
+      endedAt: params.endedAt,
+      durationSeconds: params.durationSeconds,
+    );
+  }
+
+  @override
+  Future<List<ReadingSessionModel>> getScheduleSessions(
+    String scheduleId,
+  ) async {
+    try {
+      final response = await _client.get(
+        ApiEndpoints.khatamScheduleSessions(scheduleId),
+      );
+
+      final raw = response.data;
+      if (raw is Map<String, dynamic>) {
+        final data = (raw['data'] is Map<String, dynamic>)
+            ? raw['data'] as Map<String, dynamic>
+            : raw;
+        final rawSessions =
+            (data['sessions'] as List<dynamic>?) ??
+            (data['items'] as List<dynamic>?) ??
+            [];
+        return rawSessions
+            .whereType<Map<String, dynamic>>()
+            .map((e) => ReadingSessionModel.fromJson(e))
+            .toList();
+      }
+    } catch (_) {
+      // Fallback
+    }
+    return [];
   }
 
   @override

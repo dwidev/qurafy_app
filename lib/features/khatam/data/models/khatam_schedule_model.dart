@@ -1,6 +1,8 @@
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/reading_position.dart';
+import '../../domain/entities/reading_session.dart';
 import 'reading_position_model.dart';
+import 'reading_session_model.dart';
 
 class KhatamScheduleModel extends KhatamSchedule {
   const KhatamScheduleModel({
@@ -13,6 +15,8 @@ class KhatamScheduleModel extends KhatamSchedule {
     super.status,
     super.verseCount,
     super.estimatedReading,
+    super.sessionSummary,
+    super.sessions,
   });
 
   @override
@@ -26,6 +30,8 @@ class KhatamScheduleModel extends KhatamSchedule {
     String? status,
     int? verseCount,
     String? estimatedReading,
+    SessionSummary? sessionSummary,
+    List<ReadingSession>? sessions,
   }) {
     return KhatamScheduleModel(
       id: id ?? this.id,
@@ -61,6 +67,8 @@ class KhatamScheduleModel extends KhatamSchedule {
       status: status ?? this.status,
       verseCount: verseCount ?? this.verseCount,
       estimatedReading: estimatedReading ?? this.estimatedReading,
+      sessionSummary: sessionSummary ?? this.sessionSummary,
+      sessions: sessions ?? this.sessions,
     );
   }
 
@@ -78,6 +86,23 @@ class KhatamScheduleModel extends KhatamSchedule {
     final dateStr =
         json['scheduledDate'] as String? ?? DateTime.now().toIso8601String();
 
+    SessionSummaryModel? sessionSummary;
+    if (json['sessionSummary'] is Map<String, dynamic>) {
+      sessionSummary = SessionSummaryModel.fromJson(
+        json['sessionSummary'] as Map<String, dynamic>,
+      );
+    } else if (json['session_summary'] is Map<String, dynamic>) {
+      sessionSummary = SessionSummaryModel.fromJson(
+        json['session_summary'] as Map<String, dynamic>,
+      );
+    }
+
+    final rawSessions = json['sessions'] as List<dynamic>? ?? [];
+    final sessions = rawSessions
+        .whereType<Map<String, dynamic>>()
+        .map((e) => ReadingSessionModel.fromJson(e))
+        .toList();
+
     return KhatamScheduleModel(
       id: json['id'] as String? ?? '',
       planId: json['planId'] as String? ?? '',
@@ -88,6 +113,8 @@ class KhatamScheduleModel extends KhatamSchedule {
       status: json['status'] as String?,
       verseCount: json['verseCount'] as int?,
       estimatedReading: json['estimatedReading'] as String?,
+      sessionSummary: sessionSummary,
+      sessions: sessions,
     );
   }
 
@@ -102,6 +129,12 @@ class KhatamScheduleModel extends KhatamSchedule {
       if (status != null) 'status': status,
       if (verseCount != null) 'verseCount': verseCount,
       if (estimatedReading != null) 'estimatedReading': estimatedReading,
+      if (sessionSummary != null)
+        'sessionSummary': (sessionSummary as SessionSummaryModel).toJson(),
+      if (sessions.isNotEmpty)
+        'sessions': sessions
+            .map((s) => (s as ReadingSessionModel).toJson())
+            .toList(),
     };
   }
 }

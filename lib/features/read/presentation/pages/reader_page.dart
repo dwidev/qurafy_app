@@ -30,6 +30,7 @@ class ReaderPage extends StatefulWidget {
   final String? scheduleId;
   final bool isKhatamMode;
   final bool initialFocusMode;
+  final int initialVerse;
 
   const ReaderPage({
     super.key,
@@ -38,13 +39,14 @@ class ReaderPage extends StatefulWidget {
     this.scheduleId,
     this.isKhatamMode = false,
     this.initialFocusMode = false,
+    this.initialVerse = 1,
   });
 
   @override
   State<ReaderPage> createState() => _ReaderPageState();
 }
 
-class _ReaderPageState extends State<ReaderPage> {
+class _ReaderPageState extends State<ReaderPage> with WidgetsBindingObserver {
   late bool _isFocusMode;
   bool _isSubmitting = false;
   bool _hasShownReadySheet = false;
@@ -62,12 +64,54 @@ class _ReaderPageState extends State<ReaderPage> {
     super.initState();
     _isFocusMode = widget.initialFocusMode;
     _currentChapterNumber = widget.chapterNumber;
+    _currentVerseNumber = widget.initialVerse;
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      _saveReadingSessionSilently();
+    }
+  }
+
+  void _saveReadingSessionSilently() {
+    final scheduleId = widget.scheduleId;
+    if (!widget.isKhatamMode || scheduleId == null || scheduleId.isEmpty)
+      return;
+    if (_secondsElapsed < 15) return;
+
+    final now = DateTime.now();
+    final startedAt = now.subtract(Duration(seconds: _secondsElapsed));
+
+    getIt<KhatamRepository>()
+        .createReadingSession(
+          CreateReadingSessionParams(
+            scheduleId: scheduleId,
+            startPosition: ReadingPosition(
+              page: 1,
+              surah: _currentChapterNumber,
+              verse: widget.initialVerse,
+            ),
+            endPosition: ReadingPosition(
+              page: 1,
+              surah: _currentChapterNumber,
+              verse: _currentVerseNumber,
+            ),
+            startedAt: startedAt,
+            endedAt: now,
+            durationSeconds: _secondsElapsed,
+          ),
+        )
+        .catchError((_) {});
   }
 
   void _startTimer() {
@@ -87,45 +131,177 @@ class _ReaderPageState extends State<ReaderPage> {
     return '$minutes:$seconds';
   }
 
-  Future<bool?> _showExitConfirmDialog(BuildContext context) {
+  Future<bool?> _showSaveSessionDialog(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isKhatam = widget.isKhatamMode && widget.scheduleId != null;
+
     return showDialog<bool>(
       context: context,
+      barrierDismissible: true,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: colors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colors.edge, width: 1),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: colors.edgeSoft, width: 1),
         ),
-        title: Text(
-          'Matikan Focus Mode?',
-          style: typography.heading.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colors.ink,
-          ),
-        ),
-        content: Text(
-          'Keluar sekarang akan menonaktifkan simulasi penguncian sistem dan menghentikan timer fokus.',
-          style: typography.body.copyWith(color: colors.muted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              'Batal',
-              style: typography.body.copyWith(color: colors.muted),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(
-              'Keluar & Matikan',
-              style: typography.body.copyWith(
+        titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+        contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: colors.accentSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                LucideIcons.bookmarkCheck,
+                size: 18,
                 color: colors.accent,
-                fontWeight: FontWeight.bold,
               ),
             ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                isKhatam ? 'Simpan Sesi Membaca?' : 'Keluar dari Bacaan?',
+                style: typography.heading.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colors.ink,
+                  fontSize: 17,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isKhatam
+                  ? 'Progres ayat dan waktu baca akan disimpan ke riwayat sesi target khatam Anda.'
+                  : 'Sesi membaca akan dihentikan.',
+              style: typography.body.copyWith(
+                color: colors.muted,
+                fontSize: 13,
+              ),
+            ),
+            if (isKhatam && _secondsElapsed > 0) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.paper,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: colors.edgeSoft, width: 1),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'WAKTU BACA',
+                            style: typography.caption.copyWith(
+                              color: colors.muted,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _formatTimer(_secondsElapsed),
+                            style: typography.body.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: colors.ink,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(width: 1, height: 28, color: colors.edgeSoft),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'AYAT TERAKHIR',
+                              style: typography.caption.copyWith(
+                                color: colors.muted,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Ayat $_currentVerseNumber',
+                              style: typography.body.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: colors.ink,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.muted,
+                    side: BorderSide(color: colors.edge, width: 1),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  child: const Text(
+                    'Lanjut Baca',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colors.ink,
+                    foregroundColor: colors.paper,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  child: Text(
+                    isKhatam ? 'Simpan & Keluar' : 'Keluar',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -264,12 +440,13 @@ class _ReaderPageState extends State<ReaderPage> {
         ),
       ],
       child: PopScope(
-        canPop: !_isFocusMode,
+        canPop: false,
         onPopInvokedWithResult: (didPop, result) async {
           if (didPop) return;
           final navigator = Navigator.of(context);
-          final confirm = await _showExitConfirmDialog(context);
+          final confirm = await _showSaveSessionDialog(context);
           if (confirm == true) {
+            _saveReadingSessionSilently();
             navigator.pop();
           }
         },
@@ -379,12 +556,9 @@ class _ReaderPageState extends State<ReaderPage> {
                   progressFraction: progressFraction,
                   onBackPressed: () async {
                     final navigator = Navigator.of(context);
-                    if (_isFocusMode) {
-                      final confirm = await _showExitConfirmDialog(context);
-                      if (confirm == true) {
-                        navigator.pop();
-                      }
-                    } else {
+                    final confirm = await _showSaveSessionDialog(context);
+                    if (confirm == true) {
+                      _saveReadingSessionSilently();
                       navigator.pop();
                     }
                   },

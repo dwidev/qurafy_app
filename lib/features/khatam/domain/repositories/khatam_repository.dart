@@ -3,6 +3,7 @@ import '../entities/khatam_overview.dart';
 import '../entities/khatam_plan.dart';
 import '../entities/khatam_schedule.dart';
 import '../entities/reading_position.dart';
+import '../entities/reading_session.dart';
 
 class CreatePlanParams {
   final String name;
@@ -30,6 +31,26 @@ class CompleteScheduleParams {
   const CompleteScheduleParams({
     required this.scheduleId,
     required this.endPosition,
+    required this.endedAt,
+    required this.durationSeconds,
+    this.requestId,
+  });
+}
+
+class CreateReadingSessionParams {
+  final String scheduleId;
+  final ReadingPosition startPosition;
+  final ReadingPosition endPosition;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final int durationSeconds;
+  final String? requestId;
+
+  const CreateReadingSessionParams({
+    required this.scheduleId,
+    required this.startPosition,
+    required this.endPosition,
+    required this.startedAt,
     required this.endedAt,
     required this.durationSeconds,
     this.requestId,
@@ -65,6 +86,10 @@ abstract class KhatamRepository {
   Future<CompleteScheduleResult> completeSchedule(
     CompleteScheduleParams params,
   );
+  Future<ReadingSession> createReadingSession(
+    CreateReadingSessionParams params,
+  );
+  Future<List<ReadingSession>> getScheduleSessions(String scheduleId);
   Future<KhatamPlan> regeneratePlan(String planId, String targetDate);
   Future<void> cancelPlan(String planId);
   void clearCache();

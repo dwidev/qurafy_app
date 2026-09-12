@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/data/quran_data.dart';
 import 'reading_position.dart';
+import 'reading_session.dart';
 
 class KhatamSchedule extends Equatable {
   final String id;
@@ -13,6 +14,8 @@ class KhatamSchedule extends Equatable {
   final String? status; // 'completed', 'missed', or null
   final int? verseCount;
   final String? estimatedReading;
+  final SessionSummary? sessionSummary;
+  final List<ReadingSession> sessions;
 
   const KhatamSchedule({
     required this.id,
@@ -24,6 +27,8 @@ class KhatamSchedule extends Equatable {
     this.status,
     this.verseCount,
     this.estimatedReading,
+    this.sessionSummary,
+    this.sessions = const [],
   });
 
   KhatamSchedule copyWith({
@@ -36,6 +41,8 @@ class KhatamSchedule extends Equatable {
     String? status,
     int? verseCount,
     String? estimatedReading,
+    SessionSummary? sessionSummary,
+    List<ReadingSession>? sessions,
   }) {
     return KhatamSchedule(
       id: id ?? this.id,
@@ -47,11 +54,28 @@ class KhatamSchedule extends Equatable {
       status: status ?? this.status,
       verseCount: verseCount ?? this.verseCount,
       estimatedReading: estimatedReading ?? this.estimatedReading,
+      sessionSummary: sessionSummary ?? this.sessionSummary,
+      sessions: sessions ?? this.sessions,
     );
   }
 
   bool get isCompleted => status == 'completed';
   bool get isMissed => status == 'missed';
+
+  bool get hasSessions =>
+      (sessionSummary != null && sessionSummary!.sessionCount > 0) ||
+      sessions.isNotEmpty;
+
+  int get sessionCount => sessionSummary?.sessionCount ?? sessions.length;
+
+  int get totalSessionMinutes => sessionSummary != null
+      ? sessionSummary!.totalDurationMinutes
+      : (sessions.fold<int>(0, (sum, s) => sum + s.durationSeconds) / 60)
+            .ceil();
+
+  ReadingPosition? get lastReadPosition =>
+      sessionSummary?.lastReadPosition ??
+      (sessions.isNotEmpty ? sessions.last.endPosition : null);
 
   int get targetPagesCount =>
       ((endPosition.page ?? 1) - (startPosition.page ?? 1)) + 1;
@@ -99,5 +123,7 @@ class KhatamSchedule extends Equatable {
     status,
     verseCount,
     estimatedReading,
+    sessionSummary,
+    sessions,
   ];
 }

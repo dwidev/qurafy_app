@@ -4,20 +4,28 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 
 class QuickReadingCard extends StatefulWidget {
   final VoidCallback? onTap;
+  final VoidCallback? onViewSessions;
   final String? tagText;
   final String? rangeText;
   final String? pageText;
   final String? juzText;
   final String? timeText;
+  final int sessionCount;
+  final int totalSessionMinutes;
+  final String? lastReadDescription;
 
   const QuickReadingCard({
     super.key,
     this.onTap,
+    this.onViewSessions,
     this.tagText,
     this.rangeText,
     this.pageText,
     this.juzText,
     this.timeText,
+    this.sessionCount = 0,
+    this.totalSessionMinutes = 0,
+    this.lastReadDescription,
   });
 
   @override
@@ -53,6 +61,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
     final colors = context.colors;
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
+    final hasSessions = widget.sessionCount > 0;
 
     return Container(
       width: double.infinity,
@@ -143,6 +152,56 @@ class _QuickReadingCardState extends State<QuickReadingCard>
               _buildMetaPill(widget.juzText ?? 'Juz 1'),
             ],
           ),
+
+          // Session Info Strip (if sessions exist)
+          if (hasSessions) ...[
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: widget.onViewSessions,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.06),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.history,
+                      size: 13,
+                      color: Colors.white.withValues(alpha: 0.75),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${widget.sessionCount} Sesi (${widget.totalSessionMinutes} mnt)${widget.lastReadDescription != null ? ' • Terakhir: ${widget.lastReadDescription}' : ''}',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (widget.onViewSessions != null)
+                      Icon(
+                        LucideIcons.chevronRight,
+                        size: 13,
+                        color: Colors.white.withValues(alpha: 0.5),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+
           const SizedBox(height: 16),
 
           // Action Bar Button with Animated Arrow Action Indicator
@@ -172,7 +231,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Lanjutkan Membaca',
+                        hasSessions ? 'Lanjutkan Membaca' : 'Mulai Membaca',
                         style: typography.body.copyWith(
                           color: const Color(0xFF0A0A0A),
                           fontWeight: FontWeight.bold,

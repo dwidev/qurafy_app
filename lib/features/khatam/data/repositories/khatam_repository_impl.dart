@@ -4,6 +4,7 @@ import '../../domain/entities/complete_schedule_result.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/reading_session.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../datasources/khatam_remote_data_source.dart';
 
@@ -72,6 +73,18 @@ class KhatamRepositoryImpl implements KhatamRepository {
     CompleteScheduleParams params,
   ) {
     return _remoteDataSource.completeSchedule(params);
+  }
+
+  @override
+  Future<ReadingSession> createReadingSession(
+    CreateReadingSessionParams params,
+  ) {
+    return _remoteDataSource.createReadingSession(params);
+  }
+
+  @override
+  Future<List<ReadingSession>> getScheduleSessions(String scheduleId) {
+    return _remoteDataSource.getScheduleSessions(scheduleId);
   }
 
   @override

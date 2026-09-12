@@ -48,12 +48,17 @@ class AppRouter {
           final scheduleId = state.uri.queryParameters['scheduleId'];
           final isFocus = state.uri.queryParameters['focus'] == 'true';
 
+          final initialVerse =
+              int.tryParse(state.uri.queryParameters['initialVerse'] ?? '') ??
+              1;
+
           return ReaderPage(
             surahName: surahName,
             chapterNumber: chapter,
             scheduleId: scheduleId,
             isKhatamMode: mode == 'khatam',
             initialFocusMode: isFocus,
+            initialVerse: initialVerse,
           );
         },
       ),

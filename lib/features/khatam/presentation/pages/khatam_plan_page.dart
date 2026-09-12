@@ -15,6 +15,7 @@ import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_
 import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_sheet.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/khatam_empty_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_list.dart';
+import 'package:qurafy_app/features/khatam/presentation/widgets/reading_session_history_sheet.dart';
 import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
 
 class KhatamPlanPage extends StatelessWidget {
@@ -576,6 +577,64 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                                   ],
                                 ),
                               ),
+                              if (schedule != null &&
+                                  !schedule.isCompleted) ...[
+                                const SizedBox(height: 10),
+                                GestureDetector(
+                                  onTap: () {
+                                    ReadingSessionHistorySheet.show(
+                                      context,
+                                      dayNumber: schedule.dayNumber,
+                                      scheduleTitle: scheduleVerseRange,
+                                      onContinueReading: () =>
+                                          _openFocusModeForSchedule(schedule),
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          LucideIcons.history,
+                                          size: 13,
+                                          color: Colors.white.withValues(
+                                            alpha: 0.7,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            '2 Sesi Tercatat • 18 mnt (Terakhir: Al-Baqarah: 25)',
+                                            style: TextStyle(
+                                              color: Colors.white.withValues(
+                                                alpha: 0.85,
+                                              ),
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                        Icon(
+                                          LucideIcons.chevronRight,
+                                          size: 13,
+                                          color: Colors.white.withValues(
+                                            alpha: 0.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 16),
                               SizedBox(
                                 width: double.infinity,
@@ -593,9 +652,11 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
-                                  child: const Text(
-                                    'Mulai Membaca',
-                                    style: TextStyle(
+                                  child: Text(
+                                    (schedule != null && !schedule.isCompleted)
+                                        ? 'Lanjutkan Membaca'
+                                        : 'Mulai Membaca',
+                                    style: const TextStyle(
                                       color: Colors.black,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 15,
