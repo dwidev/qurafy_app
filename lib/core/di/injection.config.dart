@@ -56,6 +56,12 @@ import '../../features/khatam/domain/usecases/get_today_schedule_use_case.dart'
     as _i927;
 import '../../features/khatam/domain/usecases/regenerate_plan_use_case.dart'
     as _i214;
+import '../../features/khatam/domain/usecases/watch_plan_cancelled_use_case.dart'
+    as _i329;
+import '../../features/khatam/domain/usecases/watch_plan_updated_use_case.dart'
+    as _i644;
+import '../../features/khatam/domain/usecases/watch_schedule_completed_use_case.dart'
+    as _i969;
 import '../../features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart'
     as _i828;
 import '../../features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart'
@@ -244,8 +250,35 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i214.RegeneratePlanUseCase>(
       () => _i214.RegeneratePlanUseCase(gh<_i652.KhatamRepository>()),
     );
+    gh.factory<_i329.WatchPlanCancelledUseCase>(
+      () => _i329.WatchPlanCancelledUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i644.WatchPlanUpdatedUseCase>(
+      () => _i644.WatchPlanUpdatedUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i969.WatchScheduleCompletedUseCase>(
+      () => _i969.WatchScheduleCompletedUseCase(gh<_i652.KhatamRepository>()),
+    );
     gh.lazySingleton<_i498.QuranRepository>(
       () => _i82.QuranRepositoryImpl(gh<_i704.QuranRemoteDataSource>()),
+    );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+      ),
+    );
+    gh.factory<_i828.KhatamPlanBloc>(
+      () => _i828.KhatamPlanBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i519.GetPlanOverviewUseCase>(),
+        gh<_i396.CreateKhatamPlanUseCase>(),
+        gh<_i214.RegeneratePlanUseCase>(),
+        gh<_i89.CancelPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+      ),
     );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),
@@ -277,18 +310,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i927.GetTodayScheduleUseCase>(),
         gh<_i476.CompleteScheduleUseCase>(),
       ),
-    );
-    gh.factory<_i828.KhatamPlanBloc>(
-      () => _i828.KhatamPlanBloc(
-        gh<_i142.GetActiveKhatamPlanUseCase>(),
-        gh<_i519.GetPlanOverviewUseCase>(),
-        gh<_i396.CreateKhatamPlanUseCase>(),
-        gh<_i214.RegeneratePlanUseCase>(),
-        gh<_i89.CancelPlanUseCase>(),
-      ),
-    );
-    gh.factory<_i202.HomeBloc>(
-      () => _i202.HomeBloc(gh<_i142.GetActiveKhatamPlanUseCase>()),
     );
     gh.factory<_i442.SplashBloc>(
       () => _i442.SplashBloc(

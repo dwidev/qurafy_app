@@ -9,6 +9,13 @@ class KhatamConsistencyDay extends Equatable {
 
   const KhatamConsistencyDay({required this.date, required this.status});
 
+  KhatamConsistencyDay copyWith({String? date, String? status}) {
+    return KhatamConsistencyDay(
+      date: date ?? this.date,
+      status: status ?? this.status,
+    );
+  }
+
   @override
   List<Object?> get props => [date, status];
 }
@@ -47,6 +54,42 @@ class KhatamOverview extends Equatable {
     required this.status,
     required this.streakDays,
   });
+
+  KhatamOverview copyWith({
+    KhatamPlan? plan,
+    KhatamSchedule? todaySchedule,
+    List<KhatamSchedule>? schedules,
+    List<KhatamConsistencyDay>? consistency,
+    int? totalDays,
+    int? completedDays,
+    int? exactDaysDone,
+    int? missedDays,
+    int? remainingDays,
+    int? currentDay,
+    int? totalPages,
+    int? readPages,
+    double? progressPercentage,
+    String? status,
+    int? streakDays,
+  }) {
+    return KhatamOverview(
+      plan: plan ?? this.plan,
+      todaySchedule: todaySchedule ?? this.todaySchedule,
+      schedules: schedules ?? this.schedules,
+      consistency: consistency ?? this.consistency,
+      totalDays: totalDays ?? this.totalDays,
+      completedDays: completedDays ?? this.completedDays,
+      exactDaysDone: exactDaysDone ?? this.exactDaysDone,
+      missedDays: missedDays ?? this.missedDays,
+      remainingDays: remainingDays ?? this.remainingDays,
+      currentDay: currentDay ?? this.currentDay,
+      totalPages: totalPages ?? this.totalPages,
+      readPages: readPages ?? this.readPages,
+      progressPercentage: progressPercentage ?? this.progressPercentage,
+      status: status ?? this.status,
+      streakDays: streakDays ?? this.streakDays,
+    );
+  }
 
   @override
   List<Object?> get props => [

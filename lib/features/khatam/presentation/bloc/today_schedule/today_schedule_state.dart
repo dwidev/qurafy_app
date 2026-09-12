@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../domain/entities/complete_schedule_result.dart';
 import '../../../domain/entities/khatam_schedule.dart';
 
 abstract class TodayScheduleState extends Equatable {
@@ -27,7 +28,12 @@ class TodayScheduleLoaded extends TodayScheduleState {
 }
 
 class TodayScheduleCompleteSuccess extends TodayScheduleState {
-  const TodayScheduleCompleteSuccess();
+  final CompleteScheduleResult result;
+
+  const TodayScheduleCompleteSuccess(this.result);
+
+  @override
+  List<Object?> get props => [result];
 }
 
 class TodayScheduleError extends TodayScheduleState {

@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../khatam/domain/entities/complete_schedule_result.dart';
+
 abstract class HomeEvent extends Equatable {
   const HomeEvent();
 
@@ -14,4 +16,17 @@ class LoadHomeDataEvent extends HomeEvent {
 
   @override
   List<Object?> get props => [forceRefresh];
+}
+
+class ApplyHomeScheduleCompletedEvent extends HomeEvent {
+  final CompleteScheduleResult result;
+
+  const ApplyHomeScheduleCompletedEvent(this.result);
+
+  @override
+  List<Object?> get props => [result];
+}
+
+class HomePlanCancelledEvent extends HomeEvent {
+  const HomePlanCancelledEvent();
 }

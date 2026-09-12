@@ -1,15 +1,25 @@
+import 'dart:async';
+
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../domain/entities/complete_schedule_result.dart';
+import '../../domain/entities/khatam_overview.dart';
+import '../../domain/entities/khatam_plan.dart';
 import '../../domain/repositories/khatam_repository.dart';
+import '../models/complete_schedule_result_model.dart';
 import '../models/khatam_overview_model.dart';
 import '../models/khatam_plan_model.dart';
 import '../models/khatam_schedule_model.dart';
 import '../models/reading_position_model.dart';
 
 abstract class KhatamRemoteDataSource {
+  Stream<CompleteScheduleResult> get onScheduleCompleted;
+  Stream<String> get onPlanCancelled;
+  Stream<KhatamPlan> get onPlanUpdated;
+
   Future<
     ({
       KhatamPlanModel plan,
@@ -30,7 +40,9 @@ abstract class KhatamRemoteDataSource {
     int page = 1,
     int limit = 10,
   });
-  Future<void> completeSchedule(CompleteScheduleParams params);
+  Future<CompleteScheduleResultModel> completeSchedule(
+    CompleteScheduleParams params,
+  );
   Future<KhatamPlanModel> regeneratePlan(String planId, String targetDate);
   Future<void> cancelPlan(String planId);
   void clearCache();
@@ -39,6 +51,23 @@ abstract class KhatamRemoteDataSource {
 @LazySingleton(as: KhatamRemoteDataSource)
 class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   final DioClient _client;
+
+  final StreamController<CompleteScheduleResult> _scheduleCompletedController =
+      StreamController<CompleteScheduleResult>.broadcast();
+  final StreamController<String> _planCancelledController =
+      StreamController<String>.broadcast();
+  final StreamController<KhatamPlan> _planUpdatedController =
+      StreamController<KhatamPlan>.broadcast();
+
+  @override
+  Stream<CompleteScheduleResult> get onScheduleCompleted =>
+      _scheduleCompletedController.stream;
+
+  @override
+  Stream<String> get onPlanCancelled => _planCancelledController.stream;
+
+  @override
+  Stream<KhatamPlan> get onPlanUpdated => _planUpdatedController.stream;
 
   // In-memory cache to prevent redundant API hits across navigation
   ({
@@ -56,6 +85,115 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   void clearCache() {
     _cachedActivePlan = null;
     _cachedOverviews.clear();
+  }
+
+  void _updateCachedDataOnComplete(CompleteScheduleResultModel result) {
+    // 1. Update _cachedOverviews
+    for (final entry in _cachedOverviews.entries.toList()) {
+      final planId = entry.key;
+      final overview = entry.value;
+
+      final updatedSchedules = overview.schedules.map((s) {
+        if (s.id == result.scheduleId) {
+          return (s is KhatamScheduleModel)
+              ? s.copyWith(status: result.status)
+              : KhatamScheduleModel(
+                  id: s.id,
+                  planId: s.planId,
+                  dayNumber: s.dayNumber,
+                  scheduledDate: s.scheduledDate,
+                  startPosition: s.startPosition is ReadingPositionModel
+                      ? s.startPosition as ReadingPositionModel
+                      : ReadingPositionModel(
+                          page: s.startPosition.page,
+                          surah: s.startPosition.surah,
+                          verse: s.startPosition.verse,
+                          juz: s.startPosition.juz,
+                          surahName: s.startPosition.surahName,
+                        ),
+                  endPosition: s.endPosition is ReadingPositionModel
+                      ? s.endPosition as ReadingPositionModel
+                      : ReadingPositionModel(
+                          page: s.endPosition.page,
+                          surah: s.endPosition.surah,
+                          verse: s.endPosition.verse,
+                          juz: s.endPosition.juz,
+                          surahName: s.endPosition.surahName,
+                        ),
+                  status: result.status,
+                  verseCount: s.verseCount,
+                  estimatedReading: s.estimatedReading,
+                );
+        }
+        return s;
+      }).toList();
+
+      final updatedToday =
+          (overview.todaySchedule != null &&
+              overview.todaySchedule!.id == result.scheduleId)
+          ? ((overview.todaySchedule is KhatamScheduleModel)
+                ? (overview.todaySchedule as KhatamScheduleModel).copyWith(
+                    status: result.status,
+                  )
+                : overview.todaySchedule?.copyWith(status: result.status))
+          : overview.todaySchedule;
+
+      final updatedConsistency = overview.consistency.map((c) {
+        if (c.status == 'today' || c.status == 'pending') {
+          return KhatamConsistencyDay(date: c.date, status: 'completed');
+        }
+        return c;
+      }).toList();
+
+      _cachedOverviews[planId] = KhatamOverviewModel(
+        plan: overview.plan is KhatamPlanModel
+            ? (overview.plan as KhatamPlanModel).copyWith(
+                status: result.isPlanCompleted
+                    ? 'completed'
+                    : overview.plan?.status,
+              )
+            : overview.plan,
+        todaySchedule: updatedToday,
+        schedules: updatedSchedules,
+        consistency: updatedConsistency,
+        totalDays: result.progress.totalDays,
+        completedDays: result.progress.exactDaysDone,
+        exactDaysDone: result.progress.exactDaysDone,
+        missedDays: overview.missedDays,
+        remainingDays: result.progress.daysRemaining,
+        currentDay: result.progress.dayNumber,
+        totalPages: overview.totalPages,
+        readPages: overview.readPages,
+        progressPercentage: result.progress.percentCompleted,
+        status: result.isPlanCompleted ? 'completed' : overview.status,
+        streakDays: result.progress.streak,
+      );
+    }
+
+    // 2. Update _cachedActivePlan
+    if (_cachedActivePlan != null) {
+      final curPlan = _cachedActivePlan!.plan;
+      final curSchedule = _cachedActivePlan!.currentSchedule;
+      final curOverview = _cachedActivePlan!.overview;
+
+      final updatedSchedule =
+          (curSchedule != null && curSchedule.id == result.scheduleId)
+          ? curSchedule.copyWith(status: result.status)
+          : curSchedule;
+
+      final updatedOverview =
+          (curOverview != null && _cachedOverviews.containsKey(curPlan.id))
+          ? _cachedOverviews[curPlan.id]
+          : curOverview;
+
+      _cachedActivePlan = (
+        plan: curPlan.copyWith(
+          status: result.isPlanCompleted ? 'completed' : curPlan.status,
+        ),
+        currentSchedule: updatedSchedule,
+        overview: updatedOverview,
+      );
+    }
   }
 
   @override
@@ -199,6 +337,8 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       );
       _cachedOverviews.clear();
 
+      _planUpdatedController.add(plan);
+
       return (plan: plan, schedules: schedules);
     }
 
@@ -274,8 +414,10 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   }
 
   @override
-  Future<void> completeSchedule(CompleteScheduleParams params) async {
-    await _client.post(
+  Future<CompleteScheduleResultModel> completeSchedule(
+    CompleteScheduleParams params,
+  ) async {
+    final response = await _client.post(
       ApiEndpoints.khatamScheduleComplete(params.scheduleId),
       data: {
         'endPosition': {
@@ -294,8 +436,15 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       },
     );
 
-    // Invalidate in-memory cache on completion so dashboard & plan reload fresh progress
-    clearCache();
+    final raw = response.data;
+    if (raw is Map<String, dynamic>) {
+      final resultModel = CompleteScheduleResultModel.fromJson(raw);
+      _updateCachedDataOnComplete(resultModel);
+      _scheduleCompletedController.add(resultModel);
+      return resultModel;
+    }
+
+    throw const ServerException(message: 'Gagal menyelesaikan target bacaan.');
   }
 
   @override
@@ -316,7 +465,9 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
 
       final planRaw = data['plan'] ?? data;
       clearCache();
-      return KhatamPlanModel.fromJson(planRaw as Map<String, dynamic>);
+      final plan = KhatamPlanModel.fromJson(planRaw as Map<String, dynamic>);
+      _planUpdatedController.add(plan);
+      return plan;
     }
 
     throw const ServerException(message: 'Gagal mengatur ulang jadwal khatam.');
@@ -326,5 +477,6 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   Future<void> cancelPlan(String planId) async {
     await _client.post(ApiEndpoints.khatamPlanCancel(planId));
     clearCache();
+    _planCancelledController.add(planId);
   }
 }

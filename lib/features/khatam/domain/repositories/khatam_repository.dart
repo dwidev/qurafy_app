@@ -1,3 +1,4 @@
+import '../entities/complete_schedule_result.dart';
 import '../entities/khatam_overview.dart';
 import '../entities/khatam_plan.dart';
 import '../entities/khatam_schedule.dart';
@@ -36,6 +37,10 @@ class CompleteScheduleParams {
 }
 
 abstract class KhatamRepository {
+  Stream<CompleteScheduleResult> get onScheduleCompleted;
+  Stream<String> get onPlanCancelled;
+  Stream<KhatamPlan> get onPlanUpdated;
+
   Future<
     ({
       KhatamPlan plan,
@@ -57,7 +62,9 @@ abstract class KhatamRepository {
     int page = 1,
     int limit = 10,
   });
-  Future<void> completeSchedule(CompleteScheduleParams params);
+  Future<CompleteScheduleResult> completeSchedule(
+    CompleteScheduleParams params,
+  );
   Future<KhatamPlan> regeneratePlan(String planId, String targetDate);
   Future<void> cancelPlan(String planId);
   void clearCache();

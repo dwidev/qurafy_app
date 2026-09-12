@@ -1,5 +1,6 @@
 import 'package:injectable/injectable.dart';
 
+import '../../domain/entities/complete_schedule_result.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
@@ -11,6 +12,16 @@ class KhatamRepositoryImpl implements KhatamRepository {
   final KhatamRemoteDataSource _remoteDataSource;
 
   const KhatamRepositoryImpl(this._remoteDataSource);
+
+  @override
+  Stream<CompleteScheduleResult> get onScheduleCompleted =>
+      _remoteDataSource.onScheduleCompleted;
+
+  @override
+  Stream<String> get onPlanCancelled => _remoteDataSource.onPlanCancelled;
+
+  @override
+  Stream<KhatamPlan> get onPlanUpdated => _remoteDataSource.onPlanUpdated;
 
   @override
   Future<
@@ -57,7 +68,9 @@ class KhatamRepositoryImpl implements KhatamRepository {
   }
 
   @override
-  Future<void> completeSchedule(CompleteScheduleParams params) {
+  Future<CompleteScheduleResult> completeSchedule(
+    CompleteScheduleParams params,
+  ) {
     return _remoteDataSource.completeSchedule(params);
   }
 

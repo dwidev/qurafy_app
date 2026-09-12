@@ -139,21 +139,14 @@ class _HomePageViewState extends State<_HomePageView> {
                                   dayNumber: schedule?.dayNumber,
                                   targetTitle: scheduleRange,
                                   estimatedReading: schedule?.estimatedReading,
-                                  onStart: (isPhysical, isFocusMode) async {
+                                  onStart: (isPhysical, isFocusMode) {
                                     if (isPhysical) {
                                       final scheduleQuery = schedule != null
                                           ? '&scheduleId=${schedule.id}&endSurah=${schedule.endPosition.surah ?? ''}&endVerse=${schedule.endPosition.verse ?? ''}&endPage=${schedule.endPosition.page}&targetTitle=${Uri.encodeComponent(scheduleRange)}'
                                           : '';
-                                      final result = await context.push(
+                                      context.push(
                                         '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
                                       );
-                                      if (result == true && context.mounted) {
-                                        context.read<HomeBloc>().add(
-                                          const LoadHomeDataEvent(
-                                            forceRefresh: true,
-                                          ),
-                                        );
-                                      }
                                     } else {
                                       final scheduleQuery = schedule != null
                                           ? '&scheduleId=${schedule.id}'

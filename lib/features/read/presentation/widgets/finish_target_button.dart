@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
 class FinishTargetButton extends StatelessWidget {
-  const FinishTargetButton({super.key});
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
+  const FinishTargetButton({super.key, this.onPressed, this.isLoading = false});
 
   @override
   Widget build(BuildContext context) {
@@ -64,14 +66,7 @@ class FinishTargetButton extends StatelessWidget {
 
           // Mark as Complete button (using native ElevatedButton style)
           ElevatedButton(
-            onPressed: () {
-              context.pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Target bacaan hari ini selesai!'),
-                ),
-              );
-            },
+            onPressed: isLoading ? null : onPressed,
             style: ElevatedButton.styleFrom(
               backgroundColor: isDark ? Colors.white : const Color(0xFF171717),
               foregroundColor: isDark ? Colors.black : Colors.white,
@@ -81,14 +76,20 @@ class FinishTargetButton extends StatelessWidget {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
-            child: Text(
-              'Mark as complete',
-              style: typography.body.copyWith(
-                color: isDark ? Colors.black : Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-              ),
-            ),
+            child: isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(
+                    'Mark as complete',
+                    style: typography.body.copyWith(
+                      color: isDark ? Colors.black : Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
           ),
         ],
       ),

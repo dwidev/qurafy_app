@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/error/exceptions.dart';
 import 'package:qurafy_app/core/error/failures.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
@@ -128,6 +129,43 @@ void main() {
         expect(failure.message, contains('1-604'));
       }, (_) => fail('Should fail validation'));
       verifyNever(() => mockRepository.completeSchedule(any()));
+    });
+
+    test('Rule 2 (Success): Completes schedule within valid boundary and returns CompleteScheduleResult', () async {
+      const mockResult = CompleteScheduleResult(
+        scheduleId: 's1',
+        status: 'completed',
+        isPlanCompleted: false,
+        progress: CompleteScheduleProgress(
+          dayNumber: 1,
+          totalDays: 30,
+          percentCompleted: 3.3,
+          daysRemaining: 29,
+          streak: 1,
+          exactDaysDone: 1,
+        ),
+      );
+
+      when(() => mockRepository.completeSchedule(any()))
+          .thenAnswer((_) async => mockResult);
+
+      final result = await completeScheduleUseCase(
+        const CompleteScheduleParams(
+          scheduleId: 's1',
+          endPosition: ReadingPosition(page: 20),
+          endedAt: '2026-09-06T12:00:00Z',
+          durationSeconds: 600,
+          requestId: 'req-1',
+        ),
+      );
+
+      expect(result.isRight(), isTrue);
+      result.fold((_) => fail('Should succeed'), (data) {
+        expect(data.scheduleId, 's1');
+        expect(data.status, 'completed');
+        expect(data.progress.exactDaysDone, 1);
+      });
+      verify(() => mockRepository.completeSchedule(any())).called(1);
     });
 
     test('Rule 4: Regenerating plan adjusts targetDate without failing repository contract', () async {

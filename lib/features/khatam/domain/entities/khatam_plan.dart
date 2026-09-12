@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import 'package:equatable/equatable.dart';
 
 import 'reading_position.dart';
@@ -25,15 +27,53 @@ class KhatamPlan extends Equatable {
     String? title,
     this.startPosition = const ReadingPosition(page: 1),
     this.startSource = 'manual',
-    this._startDate,
-    this._targetDate,
+    DateTime? startDate,
+    DateTime? targetDate,
     this.status = 'active',
     this.completedDate,
-    this._targetDays,
-    this._currentDay,
-    this._totalPages,
-    this._readPages,
-  }) : name = name ?? title ?? 'Target Khatam';
+    int? targetDays,
+    int? currentDay,
+    int? totalPages,
+    int? readPages,
+  }) : name = name ?? title ?? 'Target Khatam',
+       _startDate = startDate,
+       _targetDate = targetDate,
+       _targetDays = targetDays,
+       _currentDay = currentDay,
+       _totalPages = totalPages,
+       _readPages = readPages;
+
+  KhatamPlan copyWith({
+    String? id,
+    String? userId,
+    String? name,
+    ReadingPosition? startPosition,
+    String? startSource,
+    DateTime? startDate,
+    DateTime? targetDate,
+    String? status,
+    DateTime? completedDate,
+    int? targetDays,
+    int? currentDay,
+    int? totalPages,
+    int? readPages,
+  }) {
+    return KhatamPlan(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      name: name ?? this.name,
+      startPosition: startPosition ?? this.startPosition,
+      startSource: startSource ?? this.startSource,
+      startDate: startDate ?? _startDate,
+      targetDate: targetDate ?? _targetDate,
+      status: status ?? this.status,
+      completedDate: completedDate ?? this.completedDate,
+      targetDays: targetDays ?? _targetDays,
+      currentDay: currentDay ?? _currentDay,
+      totalPages: totalPages ?? _totalPages,
+      readPages: readPages ?? _readPages,
+    );
+  }
 
   DateTime get startDate => _startDate ?? DateTime(2026, 1, 1);
   DateTime get targetDate =>

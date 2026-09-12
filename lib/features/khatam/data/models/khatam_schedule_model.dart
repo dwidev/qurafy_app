@@ -1,4 +1,5 @@
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/reading_position.dart';
 import 'reading_position_model.dart';
 
 class KhatamScheduleModel extends KhatamSchedule {
@@ -13,6 +14,55 @@ class KhatamScheduleModel extends KhatamSchedule {
     super.verseCount,
     super.estimatedReading,
   });
+
+  @override
+  KhatamScheduleModel copyWith({
+    String? id,
+    String? planId,
+    int? dayNumber,
+    DateTime? scheduledDate,
+    ReadingPosition? startPosition,
+    ReadingPosition? endPosition,
+    String? status,
+    int? verseCount,
+    String? estimatedReading,
+  }) {
+    return KhatamScheduleModel(
+      id: id ?? this.id,
+      planId: planId ?? this.planId,
+      dayNumber: dayNumber ?? this.dayNumber,
+      scheduledDate: scheduledDate ?? this.scheduledDate,
+      startPosition:
+          (startPosition is ReadingPositionModel
+                  ? startPosition
+                  : startPosition != null
+                  ? ReadingPositionModel(
+                      page: startPosition.page,
+                      surah: startPosition.surah,
+                      verse: startPosition.verse,
+                      juz: startPosition.juz,
+                      surahName: startPosition.surahName,
+                    )
+                  : this.startPosition)
+              as ReadingPositionModel,
+      endPosition:
+          (endPosition is ReadingPositionModel
+                  ? endPosition
+                  : endPosition != null
+                  ? ReadingPositionModel(
+                      page: endPosition.page,
+                      surah: endPosition.surah,
+                      verse: endPosition.verse,
+                      juz: endPosition.juz,
+                      surahName: endPosition.surahName,
+                    )
+                  : this.endPosition)
+              as ReadingPositionModel,
+      status: status ?? this.status,
+      verseCount: verseCount ?? this.verseCount,
+      estimatedReading: estimatedReading ?? this.estimatedReading,
+    );
+  }
 
   factory KhatamScheduleModel.fromJson(Map<String, dynamic> json) {
     final startPosRaw =

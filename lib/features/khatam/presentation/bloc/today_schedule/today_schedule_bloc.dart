@@ -38,9 +38,8 @@ class TodayScheduleBloc extends Bloc<TodayScheduleEvent, TodayScheduleState> {
     emit(const TodayScheduleLoading());
     final result = await _completeSchedule(event.params);
 
-    result.fold((failure) => emit(TodayScheduleError(failure.message)), (_) {
-      emit(const TodayScheduleCompleteSuccess());
-      add(const LoadTodayScheduleEvent());
+    result.fold((failure) => emit(TodayScheduleError(failure.message)), (data) {
+      emit(TodayScheduleCompleteSuccess(data));
     });
   }
 }

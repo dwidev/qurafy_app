@@ -26,6 +26,30 @@ class KhatamSchedule extends Equatable {
     this.estimatedReading,
   });
 
+  KhatamSchedule copyWith({
+    String? id,
+    String? planId,
+    int? dayNumber,
+    DateTime? scheduledDate,
+    ReadingPosition? startPosition,
+    ReadingPosition? endPosition,
+    String? status,
+    int? verseCount,
+    String? estimatedReading,
+  }) {
+    return KhatamSchedule(
+      id: id ?? this.id,
+      planId: planId ?? this.planId,
+      dayNumber: dayNumber ?? this.dayNumber,
+      scheduledDate: scheduledDate ?? this.scheduledDate,
+      startPosition: startPosition ?? this.startPosition,
+      endPosition: endPosition ?? this.endPosition,
+      status: status ?? this.status,
+      verseCount: verseCount ?? this.verseCount,
+      estimatedReading: estimatedReading ?? this.estimatedReading,
+    );
+  }
+
   bool get isCompleted => status == 'completed';
   bool get isMissed => status == 'missed';
 

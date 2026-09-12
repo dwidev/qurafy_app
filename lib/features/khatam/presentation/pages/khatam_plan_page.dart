@@ -71,18 +71,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
         dayNumber: targetSchedule.dayNumber,
         targetTitle: targetSchedule.formattedVerseRange,
         estimatedReading: targetSchedule.estimatedReading,
-        onStart: (isPhysical, isFocusMode) async {
+        onStart: (isPhysical, isFocusMode) {
           if (isPhysical) {
             final scheduleQuery =
                 '&scheduleId=${targetSchedule.id}&endSurah=${targetSchedule.endPosition.surah ?? ''}&endVerse=${targetSchedule.endPosition.verse ?? ''}&endPage=${targetSchedule.endPosition.page ?? 1}&targetTitle=${Uri.encodeComponent(targetSchedule.formattedVerseRange)}';
-            final result = await context.push(
+            context.push(
               '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
             );
-            if (result == true && context.mounted) {
-              context.read<KhatamPlanBloc>().add(
-                const LoadActiveKhatamPlanEvent(),
-              );
-            }
           } else {
             final scheduleQuery = '&scheduleId=${targetSchedule.id}';
             context.push(

@@ -1,4 +1,6 @@
 import '../../domain/entities/khatam_overview.dart';
+import '../../domain/entities/khatam_plan.dart';
+import '../../domain/entities/khatam_schedule.dart';
 import 'khatam_plan_model.dart';
 import 'khatam_schedule_model.dart';
 
@@ -20,6 +22,43 @@ class KhatamOverviewModel extends KhatamOverview {
     required super.status,
     required super.streakDays,
   });
+
+  @override
+  KhatamOverviewModel copyWith({
+    KhatamPlan? plan,
+    KhatamSchedule? todaySchedule,
+    List<KhatamSchedule>? schedules,
+    List<KhatamConsistencyDay>? consistency,
+    int? totalDays,
+    int? completedDays,
+    int? exactDaysDone,
+    int? missedDays,
+    int? remainingDays,
+    int? currentDay,
+    int? totalPages,
+    int? readPages,
+    double? progressPercentage,
+    String? status,
+    int? streakDays,
+  }) {
+    return KhatamOverviewModel(
+      plan: plan ?? this.plan,
+      todaySchedule: todaySchedule ?? this.todaySchedule,
+      schedules: schedules ?? this.schedules,
+      consistency: consistency ?? this.consistency,
+      totalDays: totalDays ?? this.totalDays,
+      completedDays: completedDays ?? this.completedDays,
+      exactDaysDone: exactDaysDone ?? this.exactDaysDone,
+      missedDays: missedDays ?? this.missedDays,
+      remainingDays: remainingDays ?? this.remainingDays,
+      currentDay: currentDay ?? this.currentDay,
+      totalPages: totalPages ?? this.totalPages,
+      readPages: readPages ?? this.readPages,
+      progressPercentage: progressPercentage ?? this.progressPercentage,
+      status: status ?? this.status,
+      streakDays: streakDays ?? this.streakDays,
+    );
+  }
 
   factory KhatamOverviewModel.fromJson(Map<String, dynamic> json) {
     // 1. Plan

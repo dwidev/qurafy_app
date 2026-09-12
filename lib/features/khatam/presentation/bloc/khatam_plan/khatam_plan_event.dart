@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../domain/entities/complete_schedule_result.dart';
 import '../../../domain/repositories/khatam_repository.dart';
 
 abstract class KhatamPlanEvent extends Equatable {
@@ -35,6 +36,15 @@ class LoadPlanOverviewEvent extends KhatamPlanEvent {
 
   @override
   List<Object?> get props => [planId, forceRefresh];
+}
+
+class ApplyScheduleCompletedEvent extends KhatamPlanEvent {
+  final CompleteScheduleResult result;
+
+  const ApplyScheduleCompletedEvent(this.result);
+
+  @override
+  List<Object?> get props => [result];
 }
 
 class CreateNewKhatamPlanEvent extends KhatamPlanEvent {

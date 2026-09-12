@@ -235,7 +235,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
     );
 
     if (!mounted) return;
-    context.pop(true);
+    context.pop();
   }
 
   void _completeReading() {

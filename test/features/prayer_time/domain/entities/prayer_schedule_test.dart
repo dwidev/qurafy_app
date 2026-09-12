@@ -3,7 +3,6 @@ import 'package:qurafy_app/features/prayer_time/domain/entities/prayer_schedule.
 
 void main() {
   group('PrayerSchedule Entity', () {
-    final baseDate = DateTime(2026, 9, 11);
     final subuh = DateTime(2026, 9, 11, 4, 35);
     final terbit = DateTime(2026, 9, 11, 5, 50);
     final dzuhur = DateTime(2026, 9, 11, 11, 55);

@@ -1,4 +1,5 @@
 import '../../domain/entities/khatam_plan.dart';
+import '../../domain/entities/reading_position.dart';
 import 'reading_position_model.dart';
 
 class KhatamPlanModel extends KhatamPlan {
@@ -13,6 +14,47 @@ class KhatamPlanModel extends KhatamPlan {
     required super.status,
     super.completedDate,
   });
+
+  @override
+  KhatamPlanModel copyWith({
+    String? id,
+    String? userId,
+    String? name,
+    ReadingPosition? startPosition,
+    String? startSource,
+    DateTime? startDate,
+    DateTime? targetDate,
+    String? status,
+    DateTime? completedDate,
+    int? targetDays,
+    int? currentDay,
+    int? totalPages,
+    int? readPages,
+  }) {
+    return KhatamPlanModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      name: name ?? this.name,
+      startPosition:
+          (startPosition is ReadingPositionModel
+                  ? startPosition
+                  : startPosition != null
+                  ? ReadingPositionModel(
+                      page: startPosition.page,
+                      surah: startPosition.surah,
+                      verse: startPosition.verse,
+                      juz: startPosition.juz,
+                      surahName: startPosition.surahName,
+                    )
+                  : this.startPosition)
+              as ReadingPositionModel,
+      startSource: startSource ?? this.startSource,
+      startDate: startDate ?? this.startDate,
+      targetDate: targetDate ?? this.targetDate,
+      status: status ?? this.status,
+      completedDate: completedDate ?? this.completedDate,
+    );
+  }
 
   factory KhatamPlanModel.fromJson(Map<String, dynamic> json) {
     final startPosRaw =

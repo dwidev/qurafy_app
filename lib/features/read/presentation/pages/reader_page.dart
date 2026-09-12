@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_verse_card.dart';
+import '../../../khatam/domain/entities/reading_position.dart';
+import '../../../khatam/domain/repositories/khatam_repository.dart';
+import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
+import '../../../khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
+import '../../../khatam/presentation/bloc/today_schedule/today_schedule_state.dart';
 import '../widgets/finish_target_button.dart';
 import '../widgets/schedule_boundary_lock.dart';
 
@@ -30,6 +38,7 @@ class ReaderPage extends StatefulWidget {
 
 class _ReaderPageState extends State<ReaderPage> {
   late bool _isFocusMode;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -82,8 +91,38 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
+  void _onFinishTargetPressed(BuildContext blocContext) {
+    final scheduleId = widget.scheduleId;
+    if (scheduleId == null || scheduleId.isEmpty) {
+      context.pop();
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    blocContext.read<TodayScheduleBloc>().add(
+      CompleteTodayScheduleEvent(
+        CompleteScheduleParams(
+          scheduleId: scheduleId,
+          endPosition: const ReadingPosition(page: 21, surah: 2, verse: 30),
+          endedAt: DateTime.now().toUtc().toIso8601String(),
+          durationSeconds: 900,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => getIt<TodayScheduleBloc>(),
+      child: Builder(builder: (blocContext) => _buildView(blocContext)),
+    );
+  }
+
+  Widget _buildView(BuildContext blocContext) {
     final colors = context.colors;
     final typography = context.typography;
     final statusBarHeight = MediaQuery.paddingOf(context).top;
@@ -142,7 +181,10 @@ class _ReaderPageState extends State<ReaderPage> {
 
               // Finished Today's Reading Card (Only in Khatam mode)
               if (widget.isKhatamMode) ...[
-                const FinishTargetButton(),
+                FinishTargetButton(
+                  isLoading: _isSubmitting,
+                  onPressed: () => _onFinishTargetPressed(blocContext),
+                ),
                 const SizedBox(height: QurafySpacing.space6),
               ],
             ]),
@@ -160,47 +202,69 @@ class _ReaderPageState extends State<ReaderPage> {
           context.pop();
         }
       },
-      child: Scaffold(
-        backgroundColor: colors.paper,
-        body: SafeArea(
-          top: false,
-          child: _isFocusMode
-              ? Column(
-                  children: [
-                    Container(
-                      color: colors.accent,
-                      padding: EdgeInsets.only(
-                        top: statusBarHeight + 6,
-                        bottom: 8,
-                      ),
-                      width: double.infinity,
-                      child: Center(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              LucideIcons.lock,
-                              color: colors.onAccent,
-                              size: 14,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'FOCUS MODE AKTIF • PERANGKAT DIKUNCI',
-                              style: typography.caption.copyWith(
+      child: BlocListener<TodayScheduleBloc, TodayScheduleState>(
+        listener: (context, state) {
+          if (state is TodayScheduleLoading) {
+            if (_isSubmitting) {
+              QfLoadingDialog.show(context);
+            }
+          } else if (state is TodayScheduleCompleteSuccess) {
+            if (_isSubmitting) {
+              _isSubmitting = false;
+              QfLoadingDialog.hide(context);
+              context.pop();
+            }
+          } else if (state is TodayScheduleError) {
+            if (_isSubmitting) {
+              _isSubmitting = false;
+              QfLoadingDialog.hide(context);
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(state.message)));
+            }
+          }
+        },
+        child: Scaffold(
+          backgroundColor: colors.paper,
+          body: SafeArea(
+            top: false,
+            child: _isFocusMode
+                ? Column(
+                    children: [
+                      Container(
+                        color: colors.accent,
+                        padding: EdgeInsets.only(
+                          top: statusBarHeight + 6,
+                          bottom: 8,
+                        ),
+                        width: double.infinity,
+                        child: Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                LucideIcons.lock,
                                 color: colors.onAccent,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 10,
-                                letterSpacing: 0.5,
+                                size: 14,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 6),
+                              Text(
+                                'FOCUS MODE ACTIVE',
+                                style: typography.caption.copyWith(
+                                  color: colors.onAccent,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.0,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(child: mainContent),
-                  ],
-                )
-              : mainContent,
+                      Expanded(child: mainContent),
+                    ],
+                  )
+                : mainContent,
+          ),
         ),
       ),
     );
