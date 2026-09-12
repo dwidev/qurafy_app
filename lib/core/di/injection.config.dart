@@ -200,9 +200,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i75.GetCurrentUserUseCase>(
       () => _i75.GetCurrentUserUseCase(gh<_i787.AuthRepository>()),
     );
-    gh.factory<_i711.LogoutUseCase>(
-      () => _i711.LogoutUseCase(gh<_i787.AuthRepository>()),
-    );
     gh.factory<_i1014.SignInWithGoogleUseCase>(
       () => _i1014.SignInWithGoogleUseCase(gh<_i787.AuthRepository>()),
     );
@@ -210,6 +207,12 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i585.SettingsBloc(
         gh<_i1064.GetSettingsUseCase>(),
         gh<_i932.UpdateSettingsUseCase>(),
+      ),
+    );
+    gh.factory<_i711.LogoutUseCase>(
+      () => _i711.LogoutUseCase(
+        gh<_i787.AuthRepository>(),
+        gh<_i652.KhatamRepository>(),
       ),
     );
     gh.factory<_i797.AuthBloc>(

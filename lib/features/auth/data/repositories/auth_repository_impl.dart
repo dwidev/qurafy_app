@@ -45,8 +45,11 @@ class AuthRepositoryImpl implements AuthRepository {
         await _remoteDataSource.logout(refreshToken);
       } catch (_) {}
     }
-    await _firebaseAuthRemoteDataSource.signOut();
-    await _localDataSource.clearAuthData();
+
+    await Future.wait([
+      _firebaseAuthRemoteDataSource.signOut(),
+      _localDataSource.clearAuthData(),
+    ]);
   }
 
   @override
