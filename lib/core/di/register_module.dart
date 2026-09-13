@@ -11,9 +11,7 @@ abstract class RegisterModule {
   Dio get dio => Dio();
 
   @lazySingleton
-  FlutterSecureStorage get secureStorage => const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  );
+  FlutterSecureStorage get secureStorage => const FlutterSecureStorage();
 
   @preResolve
   Future<SharedPreferences> get sharedPreferences =>

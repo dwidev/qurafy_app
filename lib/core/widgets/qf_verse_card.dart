@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
-
+import 'package:qurafy_app/core/design_system/typography.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
@@ -11,6 +11,8 @@ class QfVerseCard extends StatefulWidget {
   final String translation;
   final bool isInteractive;
   final bool showBottomBorder;
+  final String? arabicFontFamily;
+  final double? arabicFontSize;
   final VoidCallback? onPlayPressed;
   final VoidCallback? onBookmarkPressed;
 
@@ -21,6 +23,8 @@ class QfVerseCard extends StatefulWidget {
     required this.translation,
     this.isInteractive = true,
     this.showBottomBorder = true,
+    this.arabicFontFamily,
+    this.arabicFontSize,
     this.onPlayPressed,
     this.onBookmarkPressed,
   });
@@ -38,8 +42,17 @@ class _QfVerseCardState extends State<QfVerseCard> {
     final colors = context.colors;
     final typography = context.typography;
 
+    final arabicStyle =
+        widget.arabicFontFamily != null || widget.arabicFontSize != null
+        ? QurafyTypography.getArabicTextStyle(
+            fontFamilyKey: widget.arabicFontFamily,
+            fontSize: widget.arabicFontSize,
+            color: colors.ink,
+          )
+        : typography.arabic.copyWith(color: colors.ink);
+
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space4),
+      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space6),
       decoration: BoxDecoration(
         color: colors.paper,
         border: widget.showBottomBorder
@@ -97,7 +110,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
                 ),
             ],
           ),
-          const SizedBox(height: QurafySpacing.space3),
+          const SizedBox(height: QurafySpacing.space4),
 
           // Arabic Text (RTL)
           Container(
@@ -105,17 +118,21 @@ class _QfVerseCardState extends State<QfVerseCard> {
             alignment: Alignment.centerRight,
             child: Text(
               widget.arabicText,
-              style: typography.arabic,
+              style: arabicStyle,
               textDirection: TextDirection.rtl,
               textAlign: TextAlign.right,
             ),
           ),
-          const SizedBox(height: QurafySpacing.space3),
+          const SizedBox(height: QurafySpacing.space4),
 
           // Translation Text (Relaxed leading)
           Text(
             widget.translation,
-            style: typography.body.copyWith(color: colors.body),
+            style: typography.body.copyWith(
+              color: colors.ink.withValues(alpha: 0.82),
+              fontSize: 15.0,
+              height: 1.6,
+            ),
           ),
         ],
       ),

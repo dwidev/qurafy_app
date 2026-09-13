@@ -32,6 +32,318 @@ class SettingsPage extends StatelessWidget {
 class _SettingsPageView extends StatelessWidget {
   const _SettingsPageView();
 
+  String _getFontLabel(String fontKey) {
+    switch (fontKey) {
+      case 'amiri':
+        return 'Amiri Quran';
+      case 'scheherazade':
+        return 'Scheherazade New';
+      case 'indopak':
+        return 'IndoPak';
+      case 'uthmanic':
+      default:
+        return 'Mushaf Madinah';
+    }
+  }
+
+  String _getFontSizeLabel(double size) {
+    if (size <= 30.0) return 'Kecil';
+    if (size <= 38.0) return 'Sedang';
+    if (size <= 46.0) return 'Besar';
+    return 'Ekstra Besar';
+  }
+
+  void _showArabicFontPicker(
+    BuildContext context,
+    UserSettings currentSettings,
+  ) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final fonts = [
+      {
+        'key': 'uthmanic',
+        'title': 'Mushaf Madinah',
+        'subtitle': 'Standar Utsmani resmi Kompleks Raja Fahd',
+      },
+      {
+        'key': 'amiri',
+        'title': 'Amiri Quran',
+        'subtitle': 'Khat Naskh klasik tebal & sangat jelas',
+      },
+      {
+        'key': 'scheherazade',
+        'title': 'Scheherazade New',
+        'subtitle': 'Khat Naskh modern & bersih',
+      },
+      {
+        'key': 'indopak',
+        'title': 'IndoPak',
+        'subtitle': 'Gaya tulisan Asia Selatan / Kemenag klasik',
+      },
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: colors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setModalState) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 32,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: colors.edgeSoft,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Pilih Jenis Font Arab',
+                    style: typography.heading.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colors.ink,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Pilih gaya kaligrafi teks Arab yang paling nyaman dibaca.',
+                    style: typography.caption.copyWith(color: colors.muted),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Live Preview Card
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: colors.paper,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colors.edgeSoft),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                          style: QurafyTypography.getArabicTextStyle(
+                            fontFamilyKey: currentSettings.arabicFontFamily,
+                            fontSize: currentSettings.arabicFontSize,
+                            color: colors.ink,
+                          ),
+                          textDirection: TextDirection.rtl,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 11,
+                          ),
+                          textAlign: TextAlign.left,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Options List
+                  ...fonts.map((f) {
+                    final isSelected =
+                        currentSettings.arabicFontFamily == f['key'];
+                    return InkWell(
+                      onTap: () {
+                        final updated = currentSettings.copyWith(
+                          arabicFontFamily: f['key'],
+                        );
+                        context.read<SettingsBloc>().add(
+                          UpdateSettingsEvent(updated),
+                        );
+                        Navigator.of(sheetContext).pop();
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        margin: const EdgeInsets.only(bottom: 6),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? colors.accentSoft
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSelected ? colors.accent : colors.edgeSoft,
+                            width: isSelected ? 1.5 : 1.0,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    f['title']!,
+                                    style: typography.body.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: colors.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    f['subtitle']!,
+                                    style: typography.caption.copyWith(
+                                      color: colors.muted,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (isSelected)
+                              Icon(
+                                Icons.check_circle,
+                                color: colors.accent,
+                                size: 20,
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showArabicFontSizePicker(
+    BuildContext context,
+    UserSettings currentSettings,
+  ) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final sizes = [
+      {'label': 'Kecil', 'size': 28.0},
+      {'label': 'Sedang (Standar)', 'size': 36.0},
+      {'label': 'Besar', 'size': 44.0},
+      {'label': 'Ekstra Besar', 'size': 52.0},
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: colors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 32,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.edgeSoft,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Ukuran Teks Arab',
+                style: typography.heading.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colors.ink,
+                  fontSize: 18,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ...sizes.map((s) {
+                final double sizeVal = s['size'] as double;
+                final isSelected =
+                    (currentSettings.arabicFontSize - sizeVal).abs() < 1.0;
+                return InkWell(
+                  onTap: () {
+                    final updated = currentSettings.copyWith(
+                      arabicFontSize: sizeVal,
+                    );
+                    context.read<SettingsBloc>().add(
+                      UpdateSettingsEvent(updated),
+                    );
+                    Navigator.of(sheetContext).pop();
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    margin: const EdgeInsets.only(bottom: 6),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? colors.accentSoft
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isSelected ? colors.accent : colors.edgeSoft,
+                        width: isSelected ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          s['label'] as String,
+                          style: typography.body.copyWith(
+                            fontWeight: isSelected
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: colors.ink,
+                          ),
+                        ),
+                        Text(
+                          '${sizeVal.toInt()} px',
+                          style: typography.caption.copyWith(
+                            color: isSelected ? colors.accent : colors.muted,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   String _getThemeLabel(String theme) {
     switch (theme) {
       case 'light':
@@ -403,37 +715,37 @@ class _SettingsPageView extends StatelessWidget {
                             trailingText: 'Per Ayat',
                           ),
                           SettingsItem(
+                            icon: LucideIcons.penTool,
+                            title: 'Jenis font Arab',
+                            trailingText: (settingsState is SettingsLoaded)
+                                ? _getFontLabel(
+                                    settingsState.settings.arabicFontFamily,
+                                  )
+                                : 'Mushaf Madinah',
+                            onTap: () {
+                              if (settingsState is SettingsLoaded) {
+                                _showArabicFontPicker(
+                                  context,
+                                  settingsState.settings,
+                                );
+                              }
+                            },
+                          ),
+                          SettingsItem(
                             icon: LucideIcons.type,
                             title: 'Ukuran font Arab',
-                            trailingWidget: SizedBox(
-                              width: 60,
-                              height: 4,
-                              child: Container(
-                                width: double.infinity,
-                                decoration: BoxDecoration(
-                                  color: colors.edgeSoft,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                                child: FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor: 0.5,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: colors.accent,
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            trailingText: (settingsState is SettingsLoaded)
+                                ? _getFontSizeLabel(
+                                    settingsState.settings.arabicFontSize,
+                                  )
+                                : 'Sedang',
                             onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Ukuran font Arab dapat disesuaikan di reader.',
-                                  ),
-                                ),
-                              );
+                              if (settingsState is SettingsLoaded) {
+                                _showArabicFontSizePicker(
+                                  context,
+                                  settingsState.settings,
+                                );
+                              }
                             },
                           ),
                           SettingsItem(

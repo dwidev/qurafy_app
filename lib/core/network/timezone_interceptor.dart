@@ -9,7 +9,8 @@ class TimezoneInterceptor extends Interceptor {
       return _cachedTimezone!;
     }
     try {
-      _cachedTimezone = await FlutterTimezone.getLocalTimezone();
+      final timezoneInfo = await FlutterTimezone.getLocalTimezone();
+      _cachedTimezone = timezoneInfo.identifier;
       if (_cachedTimezone != null && _cachedTimezone!.isNotEmpty) {
         return _cachedTimezone!;
       }

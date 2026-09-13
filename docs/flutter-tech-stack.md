@@ -18,7 +18,7 @@ Dokumen spesifikasi teknis, standar arsitektur Clean Architecture, state managem
 | **Networking** | `dio` | `^5.4.0` | HTTP client, interceptors (auth token, basic auth header, auto-refresh, Alice) |
 | **Functional Error Handling**| `fpdart` | `^1.1.0` | `Either<Failure, T>` return type pada UseCases untuk konsumsi BLoC |
 | **Routing** | `go_router` | `^14.0.0` | Declarative routing, auth redirect guards, shell route bottom navigation |
-| **Secure Token Storage** | `flutter_secure_storage` | `^9.0.0` | Menyimpan JWT `accessToken` & `refreshToken` secara terenkripsi |
+| **Secure Token Storage** | `flutter_secure_storage` | `^10.3.2` | Menyimpan JWT `accessToken` & `refreshToken` secara terenkripsi |
 | **Local Key-Value Cache** | `shared_preferences` | `^2.2.2` | Menyimpan preferensi user lokal (theme, reader settings, cache ringan) |
 | **Icons & UI System** | `lucide_icons_flutter`, `google_fonts` | `^3.1.17`, `^6.1.0` | Iconography outline konsisten, typography tokens (`docs/design-system.md`) |
 | **Testing** | `flutter_test`, `bloc_test`, `mocktail` | dev | Unit testing domain logic, repository mocking, BLoC state stream testing |

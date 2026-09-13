@@ -7,6 +7,8 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/reader/qf_verse_list_view.dart';
+import '../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../settings/presentation/bloc/settings_state.dart';
 import '../../domain/entities/verse.dart';
 import '../bloc/reader/reader_bloc.dart';
 import '../bloc/reader/reader_event.dart';
@@ -74,14 +76,18 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
     final colors = context.colors;
     final statusBarHeight = MediaQuery.paddingOf(context).top;
 
-    return BlocProvider(
-      create: (_) => getIt<ReaderBloc>()
-        ..add(
-          LoadSurahReaderEvent(
-            chapterNumber: widget.chapterNumber,
-            surahName: widget.surahName,
-          ),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => getIt<ReaderBloc>()
+            ..add(
+              LoadSurahReaderEvent(
+                chapterNumber: widget.chapterNumber,
+                surahName: widget.surahName,
+              ),
+            ),
         ),
+      ],
       child: BlocConsumer<ReaderBloc, ReaderState>(
         listener: (context, state) {
           if (state is ReaderLoaded &&
@@ -114,22 +120,35 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
                       onBackPressed: () => context.pop(),
                     ),
                   ),
-                  QfVerseListView(
-                    verses: verses,
-                    isLoading: isLoading,
-                    errorMessage: errorMessage,
-                    verseKeys: _verseKeys,
-                    onRetry: () {
-                      context.read<ReaderBloc>().add(
-                        LoadSurahReaderEvent(
-                          chapterNumber: widget.chapterNumber,
-                          surahName: widget.surahName,
-                        ),
+                  BlocBuilder<SettingsBloc, SettingsState>(
+                    builder: (context, settingsState) {
+                      final fontFamily = (settingsState is SettingsLoaded)
+                          ? settingsState.settings.arabicFontFamily
+                          : null;
+                      final fontSize = (settingsState is SettingsLoaded)
+                          ? settingsState.settings.arabicFontSize
+                          : null;
+
+                      return QfVerseListView(
+                        verses: verses,
+                        isLoading: isLoading,
+                        errorMessage: errorMessage,
+                        verseKeys: _verseKeys,
+                        arabicFontFamily: fontFamily,
+                        arabicFontSize: fontSize,
+                        onRetry: () {
+                          context.read<ReaderBloc>().add(
+                            LoadSurahReaderEvent(
+                              chapterNumber: widget.chapterNumber,
+                              surahName: widget.surahName,
+                            ),
+                          );
+                        },
+                        footerWidgets: const [
+                          SizedBox(height: QurafySpacing.space8),
+                        ],
                       );
                     },
-                    footerWidgets: const [
-                      SizedBox(height: QurafySpacing.space8),
-                    ],
                   ),
                 ],
               ),

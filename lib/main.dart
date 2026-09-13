@@ -1,3 +1,4 @@
+import 'package:overlay_support/overlay_support.dart';
 import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -72,12 +73,14 @@ class MyApp extends StatelessWidget {
             themeMode = ThemeMode.system;
           }
 
-          return MaterialApp.router(
-            title: 'Qurafy',
-            theme: QurafyTheme.light,
-            darkTheme: QurafyTheme.dark,
-            themeMode: themeMode,
-            routerConfig: AppRouter.router,
+          return OverlaySupport.global(
+            child: MaterialApp.router(
+              title: 'Qurafy',
+              theme: QurafyTheme.light,
+              darkTheme: QurafyTheme.dark,
+              themeMode: themeMode,
+              routerConfig: AppRouter.router,
+            ),
           );
         },
       ),

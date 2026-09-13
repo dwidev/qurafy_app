@@ -14,6 +14,8 @@ class QfVerseListView extends StatelessWidget {
   final VoidCallback? onRetry;
   final Map<int, GlobalKey>? verseKeys;
   final List<Widget>? footerWidgets;
+  final String? arabicFontFamily;
+  final double? arabicFontSize;
 
   const QfVerseListView({
     super.key,
@@ -23,6 +25,8 @@ class QfVerseListView extends StatelessWidget {
     this.onRetry,
     this.verseKeys,
     this.footerWidgets,
+    this.arabicFontFamily,
+    this.arabicFontSize,
   });
 
   @override
@@ -93,6 +97,8 @@ class QfVerseListView extends StatelessWidget {
               verseNumber: '${v.verseNumber}',
               arabicText: v.textUthmani,
               translation: v.translation,
+              arabicFontFamily: arabicFontFamily,
+              arabicFontSize: arabicFontSize,
             ),
           ),
           if (footerWidgets != null && footerWidgets!.isNotEmpty)

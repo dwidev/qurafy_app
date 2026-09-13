@@ -1,6 +1,4 @@
-import 'package:alice/alice.dart';
-import 'package:alice/model/alice_configuration.dart';
-import 'package:alice_dio/alice_dio_adapter.dart';
+import 'package:flutter_alice/alice.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:injectable/injectable.dart';
@@ -14,7 +12,6 @@ class _MyAlice {
   static final _MyAlice instance = _MyAlice._();
 
   Alice? alice;
-  AliceDioAdapter? dioAdapter;
   bool _initialized = false;
 
   void init() {
@@ -22,20 +19,14 @@ class _MyAlice {
     _initialized = true;
 
     if (!AppEnv.isProd) {
-      dioAdapter = AliceDioAdapter();
       alice = Alice(
-        configuration: AliceConfiguration(
-          navigatorKey: navigatorKey,
-          showNotification: true,
-          showInspectorOnShake: true,
-          notificationIcon: '@mipmap/ic_launcher',
-          showShareButton: true,
-        ),
+        navigatorKey: navigatorKey,
+        showNotification: true,
+        showInspectorOnShake: true,
+        notificationIcon: '@mipmap/ic_launcher',
       );
-      alice!.addAdapter(dioAdapter!);
     } else {
       alice = null;
-      dioAdapter = null;
     }
   }
 }
@@ -54,8 +45,8 @@ class AliceService {
 
   /// Memasang interceptor ke instance Dio
   void addInterceptor({required Dio dio}) {
-    if (isEnabled && _MyAlice.instance.dioAdapter != null) {
-      dio.interceptors.add(_MyAlice.instance.dioAdapter!);
+    if (isEnabled && alice != null) {
+      dio.interceptors.add(alice!.getDioInterceptor());
     }
   }
 
@@ -72,10 +63,6 @@ class AliceService {
     required StackTrace? stackTrace,
     required String reason,
   }) {
-    if (isEnabled && alice != null && exception is! DioException) {
-      alice!.addLog(
-        AliceLog(message: reason, error: exception, stackTrace: stackTrace),
-      );
-    }
+    // Non-HTTP logging is handled via Crashlytics and debug print
   }
 }

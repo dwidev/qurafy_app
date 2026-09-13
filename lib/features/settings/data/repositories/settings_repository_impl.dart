@@ -22,6 +22,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
       userId: settings.userId,
       theme: settings.theme,
       readerMode: settings.readerMode,
+      arabicFontFamily: settings.arabicFontFamily,
       arabicFontSize: settings.arabicFontSize,
       showTranslation: settings.showTranslation,
       showTransliteration: settings.showTransliteration,

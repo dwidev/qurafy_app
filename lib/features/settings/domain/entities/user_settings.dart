@@ -4,6 +4,7 @@ class UserSettings extends Equatable {
   final String userId;
   final String theme;
   final String readerMode;
+  final String arabicFontFamily;
   final double arabicFontSize;
   final bool showTranslation;
   final bool showTransliteration;
@@ -12,7 +13,8 @@ class UserSettings extends Equatable {
     this.userId = '',
     this.theme = 'system',
     this.readerMode = 'verse',
-    this.arabicFontSize = 28.0,
+    this.arabicFontFamily = 'scheherazade',
+    this.arabicFontSize = 36.0,
     this.showTranslation = true,
     this.showTransliteration = false,
   });
@@ -21,6 +23,7 @@ class UserSettings extends Equatable {
     String? userId,
     String? theme,
     String? readerMode,
+    String? arabicFontFamily,
     double? arabicFontSize,
     bool? showTranslation,
     bool? showTransliteration,
@@ -29,6 +32,7 @@ class UserSettings extends Equatable {
       userId: userId ?? this.userId,
       theme: theme ?? this.theme,
       readerMode: readerMode ?? this.readerMode,
+      arabicFontFamily: arabicFontFamily ?? this.arabicFontFamily,
       arabicFontSize: arabicFontSize ?? this.arabicFontSize,
       showTranslation: showTranslation ?? this.showTranslation,
       showTransliteration: showTransliteration ?? this.showTransliteration,
@@ -40,6 +44,7 @@ class UserSettings extends Equatable {
     userId,
     theme,
     readerMode,
+    arabicFontFamily,
     arabicFontSize,
     showTranslation,
     showTransliteration,

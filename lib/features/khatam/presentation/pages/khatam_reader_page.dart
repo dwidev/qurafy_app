@@ -21,6 +21,9 @@ import '../../../read/presentation/widgets/ready_to_read_sheet.dart';
 import '../../../read/presentation/widgets/schedule_boundary_lock.dart';
 import '../../domain/entities/reading_position.dart';
 import '../../domain/repositories/khatam_repository.dart';
+import '../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../settings/presentation/bloc/settings_event.dart';
+import '../../../settings/presentation/bloc/settings_state.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
@@ -625,6 +628,9 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
           },
         ),
         BlocProvider(create: (_) => getIt<TodayScheduleBloc>()),
+        BlocProvider(
+          create: (_) => getIt<SettingsBloc>()..add(const LoadSettingsEvent()),
+        ),
       ],
       child: Builder(builder: (blocContext) => _buildView(blocContext)),
     );
@@ -767,50 +773,63 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                   },
                 ),
               ),
-              QfVerseListView(
-                verses: verses,
-                isLoading: isLoading,
-                errorMessage: errorMessage,
-                verseKeys: _verseKeys,
-                onRetry: () {
-                  if (widget.scheduleId != null) {
-                    context.read<ReaderBloc>().add(
-                      LoadScheduleReaderEvent(
-                        scheduleId: widget.scheduleId!,
-                        title: widget.surahName,
+              BlocBuilder<SettingsBloc, SettingsState>(
+                builder: (context, settingsState) {
+                  final fontFamily = (settingsState is SettingsLoaded)
+                      ? settingsState.settings.arabicFontFamily
+                      : null;
+                  final fontSize = (settingsState is SettingsLoaded)
+                      ? settingsState.settings.arabicFontSize
+                      : null;
+
+                  return QfVerseListView(
+                    verses: verses,
+                    isLoading: isLoading,
+                    errorMessage: errorMessage,
+                    verseKeys: _verseKeys,
+                    arabicFontFamily: fontFamily,
+                    arabicFontSize: fontSize,
+                    onRetry: () {
+                      if (widget.scheduleId != null) {
+                        context.read<ReaderBloc>().add(
+                          LoadScheduleReaderEvent(
+                            scheduleId: widget.scheduleId!,
+                            title: widget.surahName,
+                          ),
+                        );
+                      } else {
+                        context.read<ReaderBloc>().add(
+                          LoadSurahReaderEvent(
+                            chapterNumber: widget.chapterNumber,
+                            surahName: widget.surahName,
+                          ),
+                        );
+                      }
+                    },
+                    footerWidgets: [
+                      if (nextVerse != null) ...[
+                        const SizedBox(height: QurafySpacing.space4),
+                        ScheduleBoundaryLock(
+                          isLocked: true,
+                          child: QfVerseCard(
+                            verseNumber: '${nextVerse.verse}',
+                            arabicText: nextVerse.textUthmani,
+                            translation: nextVerse.translation ?? '',
+                            isInteractive: false,
+                            showBottomBorder: false,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: QurafySpacing.space4),
+                      FinishTargetButton(
+                        isLoading: _isSubmitting,
+                        onPressed: () =>
+                            _onFinishTargetPressed(blocContext, verses),
                       ),
-                    );
-                  } else {
-                    context.read<ReaderBloc>().add(
-                      LoadSurahReaderEvent(
-                        chapterNumber: widget.chapterNumber,
-                        surahName: widget.surahName,
-                      ),
-                    );
-                  }
+                      const SizedBox(height: QurafySpacing.space6),
+                    ],
+                  );
                 },
-                footerWidgets: [
-                  if (nextVerse != null) ...[
-                    const SizedBox(height: QurafySpacing.space4),
-                    ScheduleBoundaryLock(
-                      isLocked: true,
-                      child: QfVerseCard(
-                        verseNumber: '${nextVerse.verse}',
-                        arabicText: nextVerse.textUthmani,
-                        translation: nextVerse.translation ?? '',
-                        isInteractive: false,
-                        showBottomBorder: false,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: QurafySpacing.space4),
-                  FinishTargetButton(
-                    isLoading: _isSubmitting,
-                    onPressed: () =>
-                        _onFinishTargetPressed(blocContext, verses),
-                  ),
-                  const SizedBox(height: QurafySpacing.space6),
-                ],
               ),
             ],
           ),

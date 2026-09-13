@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+const defaulQuranFont = 'scheherazade';
+
 class QurafyTypography extends ThemeExtension<QurafyTypography> {
   final TextStyle arabic;
   final TextStyle heading;
@@ -17,9 +19,70 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
     required this.fontVoice,
   });
 
+  static TextStyle getArabicTextStyle({
+    String? fontFamilyKey,
+    double? fontSize,
+    Color? color,
+  }) {
+    String primaryFont;
+    List<String> fallbacks;
+
+    switch (fontFamilyKey) {
+      case 'scheherazade':
+        primaryFont = 'Scheherazade New';
+        fallbacks = const [
+          'KFGQPC Uthmanic Hafs',
+          'Amiri Quran',
+          'Noto Naskh Arabic',
+          'serif',
+        ];
+        break;
+      case 'uthmanic':
+        primaryFont = 'KFGQPC Uthmanic Hafs';
+        fallbacks = const [
+          'Amiri Quran',
+          'Scheherazade New',
+          'Noto Naskh Arabic',
+          'serif',
+        ];
+        break;
+      case 'indopak':
+        primaryFont = 'IndoPak';
+        fallbacks = const ['Amiri Quran', 'Scheherazade New', 'serif'];
+        break;
+      case 'amiri':
+        primaryFont = 'Amiri Quran';
+        fallbacks = const [
+          'Amiri',
+          'Scheherazade New',
+          'Noto Naskh Arabic',
+          'serif',
+        ];
+        break;
+      default:
+        primaryFont = 'scheherazade';
+        fallbacks = const [
+          'KFGQPC Uthmanic Hafs',
+          'Amiri Quran',
+          'Noto Naskh Arabic',
+          'serif',
+        ];
+        break;
+    }
+
+    return TextStyle(
+      fontSize: fontSize ?? 36.0,
+      fontFamily: primaryFont,
+      fontFamilyFallback: fallbacks,
+      height: 2.2,
+      letterSpacing: 0.0,
+      color: color,
+    );
+  }
+
   static const QurafyTypography standard = QurafyTypography(
     arabic: TextStyle(
-      fontSize: 28.0,
+      fontSize: 36.0,
       fontFamily: 'KFGQPC Uthmanic Hafs',
       fontFamilyFallback: [
         'Amiri Quran',
@@ -27,30 +90,30 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
         'Noto Naskh Arabic',
         'serif',
       ],
-      height: 2.0, // loose leading
-      letterSpacing: 0.0, // strict no letter spacing
+      height: 2.2, // loose leading for clear harakat
+      letterSpacing: 0.0,
     ),
     heading: TextStyle(
-      fontSize: 18.0,
+      fontSize: 20.0,
       fontWeight: FontWeight.w600,
       fontFamily: 'Inter',
       fontFamilyFallback: ['sans-serif'],
     ),
     body: TextStyle(
-      fontSize: 13.0,
+      fontSize: 15.0,
       fontWeight: FontWeight.w400,
       fontFamily: 'Inter',
       fontFamilyFallback: ['sans-serif'],
-      height: 1.5, // relaxed leading
+      height: 1.6, // relaxed leading
     ),
     label: TextStyle(
-      fontSize: 12.0,
+      fontSize: 13.0,
       fontWeight: FontWeight.w500,
       fontFamily: 'Inter',
       fontFamilyFallback: ['sans-serif'],
     ),
     caption: TextStyle(
-      fontSize: 11.0,
+      fontSize: 12.0,
       fontWeight: FontWeight.w400,
       fontFamily: 'Inter',
       fontFamilyFallback: ['sans-serif'],

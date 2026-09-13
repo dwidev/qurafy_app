@@ -1,3 +1,4 @@
+import '../../../../core/design_system/typography.dart';
 import '../../domain/entities/user_settings.dart';
 
 class UserSettingsModel extends UserSettings {
@@ -5,6 +6,7 @@ class UserSettingsModel extends UserSettings {
     super.userId,
     super.theme,
     super.readerMode,
+    super.arabicFontFamily,
     super.arabicFontSize,
     super.showTranslation,
     super.showTransliteration,
@@ -14,12 +16,13 @@ class UserSettingsModel extends UserSettings {
     final rawFontSize = json['arabicFontSize'];
     final double parsedFontSize = (rawFontSize is num)
         ? rawFontSize.toDouble()
-        : (double.tryParse(rawFontSize?.toString() ?? '') ?? 28.0);
+        : (double.tryParse(rawFontSize?.toString() ?? '') ?? 36.0);
 
     return UserSettingsModel(
       userId: json['userId'] as String? ?? '',
       theme: json['theme'] as String? ?? 'system',
       readerMode: json['readerMode'] as String? ?? 'verse',
+      arabicFontFamily: json['arabicFontFamily'] as String? ?? defaulQuranFont,
       arabicFontSize: parsedFontSize,
       showTranslation: json['showTranslation'] as bool? ?? true,
       showTransliteration: json['showTransliteration'] as bool? ?? false,
@@ -30,6 +33,7 @@ class UserSettingsModel extends UserSettings {
     return {
       'theme': theme,
       'readerMode': readerMode,
+      'arabicFontFamily': arabicFontFamily,
       'arabicFontSize': arabicFontSize,
       'showTranslation': showTranslation,
       'showTransliteration': showTransliteration,
