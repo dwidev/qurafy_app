@@ -104,7 +104,7 @@ class _HomePageViewState extends State<_HomePageView> {
             final scheduleQuery =
                 '&scheduleId=${schedule.id}&chapter=$startSurah&initialVerse=$startVerse';
             context.push(
-              '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode$scheduleQuery&surahName=${schedule.formattedVerseRange}',
+              '${AppRouter.khatamReaderPath}?focus=$isFocusMode$scheduleQuery&surahName=${schedule.formattedVerseRange}',
             );
           }
         },

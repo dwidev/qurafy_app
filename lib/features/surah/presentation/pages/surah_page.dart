@@ -198,7 +198,7 @@ class _SurahPageViewState extends State<_SurahPageView> {
                       return InkWell(
                         onTap: () {
                           context.push(
-                            '${AppRouter.readerPath}?surah=${Uri.encodeComponent(surah.name)}&chapter=${surah.number}',
+                            '${AppRouter.quranReaderPath}?surahName=${Uri.encodeComponent(surah.name)}&chapter=${surah.number}',
                           );
                         },
                         child: Container(

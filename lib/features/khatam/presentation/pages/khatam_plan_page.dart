@@ -92,7 +92,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
             final scheduleQuery =
                 '&scheduleId=${targetSchedule.id}&chapter=$startSurah&initialVerse=$startVerse&surahName=${targetSchedule.formattedVerseRange}';
             context.push(
-              '${AppRouter.readerPath}?mode=khatam&focus=$isFocusMode$scheduleQuery',
+              '${AppRouter.khatamReaderPath}?focus=$isFocusMode$scheduleQuery',
             );
           }
         },

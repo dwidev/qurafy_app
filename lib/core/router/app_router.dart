@@ -4,9 +4,10 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
+import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
+import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
-import '../../features/read/presentation/pages/reader_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
@@ -22,7 +23,8 @@ class AppRouter {
   static const String planPath = '/home/plan';
   static const String surahPath = '/home/surah';
   static const String settingsPath = '/home/settings';
-  static const String readerPath = '/read/reader';
+  static const String quranReaderPath = '/quran/reader';
+  static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
 
   static final GoRouter router = GoRouter(
@@ -39,24 +41,38 @@ class AppRouter {
         builder: (context, state) => const NotificationPage(),
       ),
       GoRoute(
-        path: readerPath,
+        path: quranReaderPath,
         builder: (context, state) {
           final surahName = state.uri.queryParameters['surahName'] ?? '';
           final chapter =
               int.tryParse(state.uri.queryParameters['chapter'] ?? '') ?? 0;
-          final mode = state.uri.queryParameters['mode'] ?? 'surah';
-          final scheduleId = state.uri.queryParameters['scheduleId'];
-          final isFocus = state.uri.queryParameters['focus'] == 'true';
-
           final initialVerse =
               int.tryParse(state.uri.queryParameters['initialVerse'] ?? '') ??
               1;
 
-          return ReaderPage(
+          return QuranReaderPage(
+            surahName: surahName,
+            chapterNumber: chapter,
+            initialVerse: initialVerse,
+          );
+        },
+      ),
+      GoRoute(
+        path: khatamReaderPath,
+        builder: (context, state) {
+          final surahName = state.uri.queryParameters['surahName'] ?? '';
+          final chapter =
+              int.tryParse(state.uri.queryParameters['chapter'] ?? '') ?? 0;
+          final scheduleId = state.uri.queryParameters['scheduleId'];
+          final isFocus = state.uri.queryParameters['focus'] == 'true';
+          final initialVerse =
+              int.tryParse(state.uri.queryParameters['initialVerse'] ?? '') ??
+              1;
+
+          return KhatamReaderPage(
             surahName: surahName,
             chapterNumber: chapter,
             scheduleId: scheduleId,
-            isKhatamMode: mode == 'khatam',
             initialFocusMode: isFocus,
             initialVerse: initialVerse,
           );

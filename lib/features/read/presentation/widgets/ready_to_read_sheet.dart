@@ -8,6 +8,10 @@ class ReadyToReadSheet extends StatelessWidget {
   final String title;
   final int totalVerses;
   final bool isKhatamMode;
+  final bool isResume;
+  final int? startVerse;
+  final int? endVerse;
+  final int? remainingVerses;
   final VoidCallback onStart;
 
   const ReadyToReadSheet({
@@ -15,6 +19,10 @@ class ReadyToReadSheet extends StatelessWidget {
     required this.title,
     required this.totalVerses,
     this.isKhatamMode = false,
+    this.isResume = false,
+    this.startVerse,
+    this.endVerse,
+    this.remainingVerses,
     required this.onStart,
   });
 
@@ -23,6 +31,26 @@ class ReadyToReadSheet extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
+
+    final sheetTitle = isResume
+        ? 'Lanjutkan Sesi Membaca?'
+        : (isKhatamMode ? 'Siap Menyelesaikan Target?' : 'Siap Membaca?');
+
+    final sheetSubtitle = isResume
+        ? (startVerse != null && endVerse != null
+              ? 'Lanjutkan membaca dari ayat $startVerse ke ayat $endVerse. Waktu fokus Anda akan kembali dicatat.'
+              : 'Lanjutkan membaca target Anda. Waktu fokus Anda akan kembali dicatat.')
+        : (isKhatamMode
+              ? 'Target bacaan hari ini telah siap. Tekan tombol di bawah untuk memulai pencatatan waktu fokus Anda.'
+              : 'Daftar ayat telah selesai dimuat. Waktu membaca akan mulai dicatat setelah Anda menekan tombol di bawah.');
+
+    final summarySubtitle = isResume
+        ? (startVerse != null && endVerse != null
+              ? 'Ayat $startVerse sampai $endVerse (${remainingVerses ?? (endVerse! - startVerse! + 1)} ayat tersisa)'
+              : '${remainingVerses ?? totalVerses} Ayat tersisa untuk dibaca')
+        : '$totalVerses Ayat siap dibaca';
+
+    final buttonLabel = isResume ? 'Lanjutkan Membaca' : 'Mulai Membaca';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -63,7 +91,9 @@ class ReadyToReadSheet extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              isKhatamMode ? LucideIcons.target : LucideIcons.bookOpen,
+              isResume
+                  ? LucideIcons.bookmarkCheck
+                  : (isKhatamMode ? LucideIcons.target : LucideIcons.bookOpen),
               color: colors.accent,
               size: 26,
             ),
@@ -72,7 +102,7 @@ class ReadyToReadSheet extends StatelessWidget {
 
           // Title
           Text(
-            isKhatamMode ? 'Siap Menyelesaikan Target?' : 'Siap Membaca?',
+            sheetTitle,
             style: typography.heading.copyWith(
               fontWeight: FontWeight.bold,
               color: colors.ink,
@@ -84,9 +114,7 @@ class ReadyToReadSheet extends StatelessWidget {
 
           // Subtitle
           Text(
-            isKhatamMode
-                ? 'Target bacaan hari ini telah siap. Tekan tombol di bawah untuk memulai pencatatan waktu fokus Anda.'
-                : 'Daftar ayat telah selesai dimuat. Waktu membaca akan mulai dicatat setelah Anda menekan tombol di bawah.',
+            sheetSubtitle,
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12,
@@ -123,7 +151,7 @@ class ReadyToReadSheet extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$totalVerses Ayat siap dibaca',
+                        summarySubtitle,
                         style: typography.caption.copyWith(
                           color: colors.muted,
                           fontSize: 11,
@@ -155,7 +183,7 @@ class ReadyToReadSheet extends StatelessWidget {
                 elevation: 0,
               ),
               child: Text(
-                'Mulai Membaca',
+                buttonLabel,
                 style: typography.body.copyWith(
                   color: isDark ? Colors.black : Colors.white,
                   fontWeight: FontWeight.bold,
