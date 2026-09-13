@@ -2,7 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:qurafy_app/core/error/failures.dart';
+import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/domain/usecases/check_auth_status_use_case.dart';

@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:qurafy_app/core/error/exceptions.dart';
-import 'package:qurafy_app/core/error/failures.dart';
+import 'package:qurafy_app/core/network/error/exceptions.dart';
+import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
@@ -70,7 +71,7 @@ void main() {
             forceRefresh: any(named: 'forceRefresh'),
           ),
         ).thenAnswer(
-          (_) async => (plan: testPlan, currentSchedule: null, overview: null),
+          (_) async => (plan: testPlan, currentSchedule: null, progress: null),
         );
 
         final result = await getActivePlanUseCase(false);
@@ -136,10 +137,10 @@ void main() {
         scheduleId: 's1',
         status: 'completed',
         isPlanCompleted: false,
-        progress: CompleteScheduleProgress(
+        progress: KhatamProgress(
           dayNumber: 1,
           totalDays: 30,
-          percentCompleted: 3.3,
+          percentCompleted: 3,
           daysRemaining: 29,
           streak: 1,
           exactDaysDone: 1,

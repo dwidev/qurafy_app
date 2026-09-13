@@ -2,7 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../../../core/error/exceptions.dart';
+import '../../../../core/network/error/exceptions.dart';
 
 abstract class FirebaseAuthRemoteDataSource {
   Future<String> getFirebaseIdToken();

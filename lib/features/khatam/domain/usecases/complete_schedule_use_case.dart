@@ -1,6 +1,6 @@
 import 'package:injectable/injectable.dart';
 
-import '../../../../core/error/exceptions.dart';
+import '../../../../core/network/error/exceptions.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../entities/complete_schedule_result.dart';
 import '../repositories/khatam_repository.dart';

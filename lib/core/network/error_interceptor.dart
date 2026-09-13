@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-import '../error/exceptions.dart';
+import 'error/exceptions.dart';
 
 class ErrorInterceptor extends Interceptor {
   @override
@@ -9,7 +9,7 @@ class ErrorInterceptor extends Interceptor {
         err.type == DioExceptionType.sendTimeout ||
         err.type == DioExceptionType.receiveTimeout ||
         err.type == DioExceptionType.connectionError) {
-      throw const NetworkException();
+      return handler.reject(err.copyWith(error: const NetworkException()));
     }
 
     if (err.response != null) {
@@ -25,13 +25,21 @@ class ErrorInterceptor extends Interceptor {
       }
 
       if (statusCode == 401) {
-        throw UnauthorizedException(message: message, code: code);
+        return handler.reject(
+          err.copyWith(
+            error: UnauthorizedException(message: message, code: code),
+          ),
+        );
       }
 
-      throw ServerException(
-        statusCode: statusCode,
-        message: message,
-        code: code,
+      return handler.reject(
+        err.copyWith(
+          error: ServerException(
+            statusCode: statusCode,
+            message: message,
+            code: code,
+          ),
+        ),
       );
     }
 

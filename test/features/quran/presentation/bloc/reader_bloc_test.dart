@@ -2,7 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:qurafy_app/core/error/failures.dart';
+import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/features/quran/domain/entities/schedule_verses.dart';
 import 'package:qurafy_app/features/quran/domain/entities/verse.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_chapter_verses_use_case.dart';

@@ -4,12 +4,13 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:qurafy_app/core/error/failures.dart';
+import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_bloc.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_event.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_state.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
@@ -93,6 +94,15 @@ void main() {
     status: 'today',
   );
 
+  const testProgress = KhatamProgress(
+    dayNumber: 1,
+    totalDays: 30,
+    percentCompleted: 3,
+    daysRemaining: 29,
+    streak: 1,
+    exactDaysDone: 1,
+  );
+
   group('HomeBloc', () {
     test('initial state is HomeInitial', () {
       expect(homeBloc.state, const HomeInitial());
@@ -105,7 +115,7 @@ void main() {
           (_) async => Right((
             plan: testPlan,
             currentSchedule: testSchedule,
-            overview: null,
+            progress: null,
           )),
         );
         return homeBloc;
@@ -116,7 +126,7 @@ void main() {
         HomeLoaded(
           plan: testPlan,
           currentSchedule: testSchedule,
-          overview: null,
+          progress: null,
         ),
       ],
     );
@@ -149,7 +159,7 @@ void main() {
       seed: () => HomeLoaded(
         plan: testPlan,
         currentSchedule: testSchedule,
-        overview: null,
+        progress: null,
       ),
       build: () => homeBloc,
       act: (bloc) {
@@ -158,14 +168,7 @@ void main() {
             scheduleId: 'sch-1',
             status: 'completed',
             isPlanCompleted: false,
-            progress: CompleteScheduleProgress(
-              dayNumber: 1,
-              totalDays: 30,
-              percentCompleted: 3.3,
-              daysRemaining: 29,
-              streak: 1,
-              exactDaysDone: 1,
-            ),
+            progress: testProgress,
           ),
         );
       },
@@ -173,7 +176,7 @@ void main() {
         HomeLoaded(
           plan: testPlan,
           currentSchedule: testSchedule.copyWith(status: 'completed'),
-          overview: null,
+          progress: testProgress,
         ),
       ],
     );
@@ -183,7 +186,7 @@ void main() {
       seed: () => HomeLoaded(
         plan: testPlan,
         currentSchedule: testSchedule,
-        overview: null,
+        progress: null,
       ),
       build: () => homeBloc,
       act: (bloc) {

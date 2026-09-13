@@ -1,7 +1,7 @@
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
-import '../../../../core/error/exceptions.dart';
+import '../../../../core/network/error/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../models/complete_schedule_result_model.dart';

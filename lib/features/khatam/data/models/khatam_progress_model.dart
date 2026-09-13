@@ -12,12 +12,12 @@ class KhatamProgressModel extends KhatamProgress {
 
   factory KhatamProgressModel.fromJson(Map<String, dynamic> json) {
     return KhatamProgressModel(
-      dayNumber: json['dayNumber'] as int,
-      totalDays: json['totalDays'] as int,
-      percentCompleted: json['percentCompleted'] as int? ?? 0,
-      daysRemaining: json['daysRemaining'] as int,
-      streak: json['streak'] as int,
-      exactDaysDone: json['exactDaysDone'] as int,
+      dayNumber: (json['dayNumber'] as num?)?.toInt() ?? 0,
+      totalDays: (json['totalDays'] as num?)?.toInt() ?? 0,
+      percentCompleted: (json['percentCompleted'] as num?)?.round() ?? 0,
+      daysRemaining: (json['daysRemaining'] as num?)?.toInt() ?? 0,
+      streak: (json['streak'] as num?)?.toInt() ?? 0,
+      exactDaysDone: (json['exactDaysDone'] as num?)?.toInt() ?? 0,
     );
   }
 

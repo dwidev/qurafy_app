@@ -1,11 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:flutter/foundation.dart' show protected;
+import 'package:flutter/foundation.dart' show kDebugMode, protected, debugPrint;
 import 'package:fpdart/fpdart.dart';
 
 import '../di/injection.dart';
-import '../error/exceptions.dart';
-import '../error/failures.dart';
+import '../network/error/exceptions.dart';
+import '../network/error/failures.dart';
 import '../monitoring/alice_service.dart';
 
 abstract class UseCase<T, Params> {
@@ -13,12 +13,15 @@ abstract class UseCase<T, Params> {
 
   Future<Either<Failure, T>> call(Params params) async {
     final useCaseName = runtimeType.toString();
+    final context = _buildLogContext(useCaseName, params);
 
     try {
       final result = await processCall(params);
       return Right(result);
+    } on UnauthorizedException catch (e) {
+      return Left(UnauthorizedFailure(message: e.message, code: e.code));
     } on ServerException catch (e, stack) {
-      _logErrorToAlice(e, stack, '$useCaseName: ${e.message}');
+      _logErrorToAlice(e, stack, '$context: ${e.message}');
       _recordNonFatalError(e, stack);
       return Left(
         ServerFailure(
@@ -27,21 +30,26 @@ abstract class UseCase<T, Params> {
           statusCode: e.statusCode,
         ),
       );
-    } on UnauthorizedException catch (e, stack) {
-      _logErrorToAlice(e, stack, '$useCaseName: ${e.message}');
-      _recordNonFatalError(e, stack);
-      return Left(UnauthorizedFailure(message: e.message, code: e.code));
     } on NetworkException catch (e, stack) {
-      _logErrorToAlice(e, stack, '$useCaseName: ${e.message}');
+      _logErrorToAlice(e, stack, '$context: ${e.message}');
       return Left(NetworkFailure(message: e.message));
     } on CacheException catch (e, stack) {
-      _logErrorToAlice(e, stack, '$useCaseName: ${e.message}');
+      _logErrorToAlice(e, stack, '$context: ${e.message}');
       _recordNonFatalError(e, stack);
       return Left(CacheFailure(message: e.message));
     } catch (e, stack) {
-      _logErrorToAlice(e, stack, '$useCaseName: $e');
+      _logErrorToAlice(e, stack, '$context: $e');
       _recordNonFatalError(e, stack);
       return Left(ServerFailure(message: 'Unexpected error: $e'));
+    }
+  }
+
+  String _buildLogContext(String useCaseName, Params params) {
+    if (params is NoParams) return useCaseName;
+    try {
+      return '$useCaseName(${params.toString()})';
+    } catch (_) {
+      return '$useCaseName(${params.runtimeType})';
     }
   }
 
@@ -55,10 +63,16 @@ abstract class UseCase<T, Params> {
     }
   }
 
-  void _recordNonFatalError(dynamic error, StackTrace stack) {
+  void _recordNonFatalError(Object error, StackTrace stack) {
     try {
       FirebaseCrashlytics.instance.recordError(error, stack, fatal: false);
-    } catch (_) {}
+    } catch (loggingError) {
+      if (kDebugMode) {
+        debugPrint(
+          '[UseCase] Failed to record error to Crashlytics: $loggingError',
+        );
+      }
+    }
   }
 
   @protected

@@ -41,6 +41,14 @@ void main() {
           'endPosition': {'page': 10, 'surah': 2, 'verse': 62, 'juz': 1},
           'status': 'today',
         },
+        'progress': {
+          'dayNumber': 1,
+          'totalDays': 30,
+          'percentCompleted': 0,
+          'daysRemaining': 29,
+          'streak': 0,
+          'exactDaysDone': 0,
+        },
       },
     };
 

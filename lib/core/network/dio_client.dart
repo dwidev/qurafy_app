@@ -6,6 +6,7 @@ import '../monitoring/alice_service.dart';
 import '../storage/secure_storage_service.dart';
 import 'auth_interceptor.dart';
 import 'basic_auth_interceptor.dart';
+import 'dio_exception_extensions.dart';
 import 'error_interceptor.dart';
 import 'timezone_interceptor.dart';
 
@@ -28,7 +29,7 @@ class DioClient {
     _dio.interceptors.addAll([
       BasicAuthInterceptor(),
       TimezoneInterceptor(),
-      AuthInterceptor(_storageService),
+      AuthInterceptor(_storageService, _aliceService),
     ]);
 
     // 2. Alice Interceptor (diletakkan setelah header interceptors agar mencatat semua headers lengkap)
@@ -46,11 +47,15 @@ class DioClient {
     Options? options,
     CancelToken? cancelToken,
   }) {
-    return _dio.get<T>(
-      path,
-      queryParameters: queryParameters,
-      options: options,
-      cancelToken: cancelToken,
+    return _safeCall(
+      call: () {
+        return _dio.get<T>(
+          path,
+          queryParameters: queryParameters,
+          options: options,
+          cancelToken: cancelToken,
+        );
+      },
     );
   }
 
@@ -61,12 +66,16 @@ class DioClient {
     Options? options,
     CancelToken? cancelToken,
   }) {
-    return _dio.post<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-      cancelToken: cancelToken,
+    return _safeCall(
+      call: () {
+        return _dio.post<T>(
+          path,
+          data: data,
+          queryParameters: queryParameters,
+          options: options,
+          cancelToken: cancelToken,
+        );
+      },
     );
   }
 
@@ -77,12 +86,16 @@ class DioClient {
     Options? options,
     CancelToken? cancelToken,
   }) {
-    return _dio.patch<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-      cancelToken: cancelToken,
+    return _safeCall(
+      call: () {
+        return _dio.patch<T>(
+          path,
+          data: data,
+          queryParameters: queryParameters,
+          options: options,
+          cancelToken: cancelToken,
+        );
+      },
     );
   }
 
@@ -93,12 +106,26 @@ class DioClient {
     Options? options,
     CancelToken? cancelToken,
   }) {
-    return _dio.delete<T>(
-      path,
-      data: data,
-      queryParameters: queryParameters,
-      options: options,
-      cancelToken: cancelToken,
+    return _safeCall(
+      call: () {
+        return _dio.delete<T>(
+          path,
+          data: data,
+          queryParameters: queryParameters,
+          options: options,
+          cancelToken: cancelToken,
+        );
+      },
     );
+  }
+
+  Future<Response<T>> _safeCall<T>({
+    required Future<Response<T>> Function() call,
+  }) async {
+    try {
+      return await call();
+    } on DioException catch (e) {
+      throw e.toDomainException();
+    }
   }
 }

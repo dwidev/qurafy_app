@@ -4,7 +4,7 @@ import 'package:injectable/injectable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/storage_keys.dart';
-import '../../../../core/error/exceptions.dart';
+import '../../../../core/network/error/exceptions.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../models/auth_token_model.dart';
 import '../models/user_model.dart';

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../features/auth/data/models/auth_token_model.dart';
 import '../constants/api_endpoints.dart';
+import '../monitoring/alice_service.dart';
 import '../storage/secure_storage_service.dart';
 import 'basic_auth_interceptor.dart';
 import 'timezone_interceptor.dart';
@@ -10,22 +11,26 @@ class AuthInterceptor extends QueuedInterceptor {
   final SecureStorageService _storageService;
   final Dio _tokenDio;
 
-  AuthInterceptor(this._storageService, [Dio? tokenDio])
-    : _tokenDio =
-          tokenDio ??
-          (Dio(
-              BaseOptions(
-                baseUrl: ApiEndpoints.baseUrl,
-                connectTimeout: const Duration(seconds: 15),
-                receiveTimeout: const Duration(seconds: 15),
-                sendTimeout: const Duration(seconds: 15),
-                responseType: ResponseType.json,
-              ),
-            )
-            ..interceptors.addAll([
-              BasicAuthInterceptor(),
-              TimezoneInterceptor(),
-            ]));
+  AuthInterceptor(
+    this._storageService,
+    AliceService aliceService, [
+    Dio? tokenDio,
+  ]) : _tokenDio = tokenDio ?? _buildDio(aliceService);
+
+  static Dio _buildDio(AliceService aliceService) {
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: ApiEndpoints.baseUrl,
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 15),
+        sendTimeout: const Duration(seconds: 15),
+        responseType: ResponseType.json,
+      ),
+    );
+    dio.interceptors.addAll([BasicAuthInterceptor(), TimezoneInterceptor()]);
+    aliceService.addInterceptor(dio: dio);
+    return dio;
+  }
 
   @override
   Future<void> onRequest(
