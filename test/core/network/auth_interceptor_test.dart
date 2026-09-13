@@ -1,12 +1,15 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/monitoring/alice_service.dart';
 import 'package:qurafy_app/core/network/auth_interceptor.dart';
 import 'package:qurafy_app/core/storage/secure_storage_service.dart';
 
 class MockSecureStorageService extends Mock implements SecureStorageService {}
 
 class MockDio extends Mock implements Dio {}
+
+class MockAlice extends Mock implements AliceService {}
 
 class MockRequestInterceptorHandler extends Mock
     implements RequestInterceptorHandler {}
@@ -17,6 +20,7 @@ class MockErrorInterceptorHandler extends Mock
 void main() {
   late MockSecureStorageService mockStorage;
   late MockDio mockTokenDio;
+  late MockAlice mockAlice;
   late AuthInterceptor interceptor;
 
   setUpAll(() {
@@ -36,9 +40,10 @@ void main() {
   setUp(() {
     mockStorage = MockSecureStorageService();
     mockTokenDio = MockDio();
+    mockAlice = MockAlice();
     when(() => mockTokenDio.options).thenReturn(BaseOptions());
     when(() => mockStorage.clearTokens()).thenAnswer((_) async {});
-    interceptor = AuthInterceptor(mockStorage, mockTokenDio);
+    interceptor = AuthInterceptor(mockStorage, mockAlice, mockTokenDio);
   });
 
   group('AuthInterceptor', () {
