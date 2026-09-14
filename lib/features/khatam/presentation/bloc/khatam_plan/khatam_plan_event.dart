@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../domain/entities/complete_schedule_result.dart';
+import '../../../domain/entities/reading_session.dart';
 import '../../../domain/repositories/khatam_repository.dart';
 
 abstract class KhatamPlanEvent extends Equatable {
@@ -29,13 +30,12 @@ class LoadActivePlanOverviewEvent extends KhatamPlanEvent {
 }
 
 class LoadPlanOverviewEvent extends KhatamPlanEvent {
-  final String planId;
-  final bool forceRefresh;
+  final String? planId;
 
-  const LoadPlanOverviewEvent(this.planId, {this.forceRefresh = false});
+  const LoadPlanOverviewEvent({this.planId});
 
   @override
-  List<Object?> get props => [planId, forceRefresh];
+  List<Object?> get props => [planId];
 }
 
 class ApplyScheduleCompletedEvent extends KhatamPlanEvent {
@@ -83,4 +83,13 @@ class PlanCancelledNotificationEvent extends KhatamPlanEvent {
 
   @override
   List<Object?> get props => [];
+}
+
+class ApplyScheduleSessionCreatedEvent extends KhatamPlanEvent {
+  final ReadingSession session;
+
+  const ApplyScheduleSessionCreatedEvent(this.session);
+
+  @override
+  List<Object?> get props => [session];
 }

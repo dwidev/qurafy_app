@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../khatam/domain/entities/complete_schedule_result.dart';
+import '../../../khatam/domain/entities/reading_session.dart';
 
 abstract class HomeEvent extends Equatable {
   const HomeEvent();
@@ -29,4 +30,13 @@ class ApplyHomeScheduleCompletedEvent extends HomeEvent {
 
 class HomePlanCancelledEvent extends HomeEvent {
   const HomePlanCancelledEvent();
+}
+
+class ApplyHomeSessionCreatedEvent extends HomeEvent {
+  final ReadingSession session;
+
+  const ApplyHomeSessionCreatedEvent(this.session);
+
+  @override
+  List<Object?> get props => [session];
 }

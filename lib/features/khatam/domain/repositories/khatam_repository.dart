@@ -63,6 +63,7 @@ abstract class KhatamRepository {
   Stream<CompleteScheduleResult> get onScheduleCompleted;
   Stream<String> get onPlanCancelled;
   Stream<KhatamPlan> get onPlanUpdated;
+  Stream<ReadingSession> get onSessionCreated;
 
   Future<
     ({
@@ -76,10 +77,7 @@ abstract class KhatamRepository {
   Future<({KhatamPlan plan, List<KhatamSchedule> schedules})> createPlan(
     CreatePlanParams params,
   );
-  Future<KhatamOverview> getPlanOverview(
-    String planId, {
-    bool forceRefresh = false,
-  });
+  Future<KhatamOverview> getPlanOverview({String? planId});
   Future<List<KhatamSchedule>> getPlanSchedules(
     String planId, {
     int page = 1,

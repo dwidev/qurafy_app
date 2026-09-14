@@ -179,3 +179,27 @@ class KhatamSchedule extends Equatable {
     sessions,
   ];
 }
+
+extension KhatamScheduleMutationX on KhatamSchedule {
+  KhatamSchedule applyReadingSession(ReadingSession session) {
+    if (id != session.scheduleId) return this;
+
+    final prevSummary = sessionSummary;
+    final newCount = (prevSummary?.sessionCount ?? sessions.length) + 1;
+    final newDurationSeconds =
+        (prevSummary?.totalDurationSeconds ??
+            sessions.fold<int>(0, (sum, s) => sum + s.durationSeconds)) +
+        session.durationSeconds;
+
+    final updatedSummary = SessionSummary(
+      sessionCount: newCount,
+      totalDurationSeconds: newDurationSeconds,
+      lastReadPosition: session.endPosition,
+    );
+
+    return copyWith(
+      sessionSummary: updatedSummary,
+      sessions: [...sessions, session],
+    );
+  }
+}

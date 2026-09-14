@@ -7,6 +7,8 @@ import '../../../khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
 import '../../../khatam/domain/usecases/watch_plan_cancelled_use_case.dart';
 import '../../../khatam/domain/usecases/watch_plan_updated_use_case.dart';
 import '../../../khatam/domain/usecases/watch_schedule_completed_use_case.dart';
+import '../../../khatam/domain/usecases/watch_session_created_use_case.dart';
+import '../../../khatam/domain/entities/khatam_schedule.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
@@ -16,20 +18,24 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final WatchScheduleCompletedUseCase _watchScheduleCompleted;
   final WatchPlanCancelledUseCase _watchPlanCancelled;
   final WatchPlanUpdatedUseCase _watchPlanUpdated;
+  final WatchSessionCreatedUseCase _watchSessionCreated;
 
   StreamSubscription? _scheduleSubscription;
   StreamSubscription? _planCancelledSubscription;
   StreamSubscription? _planUpdatedSubscription;
+  StreamSubscription? _sessionCreatedSubscription;
 
   HomeBloc(
     this._getActivePlan,
     this._watchScheduleCompleted,
     this._watchPlanCancelled,
     this._watchPlanUpdated,
+    this._watchSessionCreated,
   ) : super(const HomeInitial()) {
     on<LoadHomeDataEvent>(_onLoadHomeData);
     on<ApplyHomeScheduleCompletedEvent>(_onApplyHomeScheduleCompleted);
     on<HomePlanCancelledEvent>(_onHomePlanCancelled);
+    on<ApplyHomeSessionCreatedEvent>(_onApplyHomeSessionCreated);
 
     _scheduleSubscription = _watchScheduleCompleted().listen((result) {
       add(ApplyHomeScheduleCompletedEvent(result));
@@ -42,6 +48,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     _planUpdatedSubscription = _watchPlanUpdated().listen((_) {
       add(const LoadHomeDataEvent(forceRefresh: false));
     });
+
+    _sessionCreatedSubscription = _watchSessionCreated().listen((session) {
+      add(ApplyHomeSessionCreatedEvent(session));
+    });
   }
 
   @override
@@ -49,7 +59,31 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     _scheduleSubscription?.cancel();
     _planCancelledSubscription?.cancel();
     _planUpdatedSubscription?.cancel();
+    _sessionCreatedSubscription?.cancel();
     return super.close();
+  }
+
+  void _onApplyHomeSessionCreated(
+    ApplyHomeSessionCreatedEvent event,
+    Emitter<HomeState> emit,
+  ) {
+    if (state is! HomeLoaded) return;
+
+    final currentState = state as HomeLoaded;
+    final currentSched = currentState.currentSchedule;
+    if (currentSched == null || currentSched.id != event.session.scheduleId) {
+      return;
+    }
+
+    final updatedSchedule = currentSched.applyReadingSession(event.session);
+
+    emit(
+      HomeLoaded(
+        plan: currentState.plan,
+        currentSchedule: updatedSchedule,
+        progress: currentState.progress,
+      ),
+    );
   }
 
   void _onHomePlanCancelled(

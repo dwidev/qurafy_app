@@ -9,21 +9,19 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart'
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
-import 'package:qurafy_app/features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_overview_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/regenerate_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_cancelled_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_updated_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_schedule_completed_use_case.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/watch_session_created_use_case.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
-
-class MockGetActiveKhatamPlanUseCase extends Mock
-    implements GetActiveKhatamPlanUseCase {}
 
 class MockGetPlanOverviewUseCase extends Mock
     implements GetPlanOverviewUseCase {}
@@ -44,8 +42,10 @@ class MockWatchPlanCancelledUseCase extends Mock
 class MockWatchPlanUpdatedUseCase extends Mock
     implements WatchPlanUpdatedUseCase {}
 
+class MockWatchSessionCreatedUseCase extends Mock
+    implements WatchSessionCreatedUseCase {}
+
 void main() {
-  late MockGetActiveKhatamPlanUseCase mockGetActivePlan;
   late MockGetPlanOverviewUseCase mockGetPlanOverview;
   late MockCreateKhatamPlanUseCase mockCreatePlan;
   late MockRegeneratePlanUseCase mockRegeneratePlan;
@@ -53,10 +53,12 @@ void main() {
   late MockWatchScheduleCompletedUseCase mockWatchScheduleCompleted;
   late MockWatchPlanCancelledUseCase mockWatchPlanCancelled;
   late MockWatchPlanUpdatedUseCase mockWatchPlanUpdated;
+  late MockWatchSessionCreatedUseCase mockWatchSessionCreated;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
   late StreamController<KhatamPlan> planUpdatedStreamController;
+  late StreamController<ReadingSession> sessionCreatedStreamController;
   late KhatamPlanBloc khatamPlanBloc;
 
   final testPlan = KhatamPlan(
@@ -96,7 +98,6 @@ void main() {
   );
 
   setUp(() {
-    mockGetActivePlan = MockGetActiveKhatamPlanUseCase();
     mockGetPlanOverview = MockGetPlanOverviewUseCase();
     mockCreatePlan = MockCreateKhatamPlanUseCase();
     mockRegeneratePlan = MockRegeneratePlanUseCase();
@@ -104,11 +105,14 @@ void main() {
     mockWatchScheduleCompleted = MockWatchScheduleCompletedUseCase();
     mockWatchPlanCancelled = MockWatchPlanCancelledUseCase();
     mockWatchPlanUpdated = MockWatchPlanUpdatedUseCase();
+    mockWatchSessionCreated = MockWatchSessionCreatedUseCase();
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
     planCancelledStreamController = StreamController<String>.broadcast();
     planUpdatedStreamController = StreamController<KhatamPlan>.broadcast();
+    sessionCreatedStreamController =
+        StreamController<ReadingSession>.broadcast();
 
     when(() => mockWatchScheduleCompleted())
         .thenAnswer((_) => scheduleStreamController.stream);
@@ -116,9 +120,10 @@ void main() {
         .thenAnswer((_) => planCancelledStreamController.stream);
     when(() => mockWatchPlanUpdated())
         .thenAnswer((_) => planUpdatedStreamController.stream);
+    when(() => mockWatchSessionCreated())
+        .thenAnswer((_) => sessionCreatedStreamController.stream);
 
     khatamPlanBloc = KhatamPlanBloc(
-      mockGetActivePlan,
       mockGetPlanOverview,
       mockCreatePlan,
       mockRegeneratePlan,
@@ -126,6 +131,7 @@ void main() {
       mockWatchScheduleCompleted,
       mockWatchPlanCancelled,
       mockWatchPlanUpdated,
+      mockWatchSessionCreated,
     );
   });
 
@@ -134,6 +140,7 @@ void main() {
     scheduleStreamController.close();
     planCancelledStreamController.close();
     planUpdatedStreamController.close();
+    sessionCreatedStreamController.close();
   });
 
   group('KhatamPlanBloc Reactivity', () {
@@ -144,11 +151,8 @@ void main() {
     blocTest<KhatamPlanBloc, KhatamPlanState>(
       'reacts to WatchPlanUpdatedUseCase stream and reloads active plan overview',
       build: () {
-        when(
-          () => mockGetPlanOverview(
-            const GetPlanOverviewParams('plan-1', forceRefresh: false),
-          ),
-        ).thenAnswer((_) async => Right(testOverview));
+        when(() => mockGetPlanOverview('plan-1'))
+            .thenAnswer((_) async => Right(testOverview));
         return khatamPlanBloc;
       },
       act: (bloc) {
@@ -193,11 +197,8 @@ void main() {
         ).thenAnswer(
           (_) async => Right((plan: testPlan, schedules: [testSchedule])),
         );
-        when(
-          () => mockGetPlanOverview(
-            const GetPlanOverviewParams('plan-1', forceRefresh: false),
-          ),
-        ).thenAnswer((_) async => Right(testOverview));
+        when(() => mockGetPlanOverview('plan-1'))
+            .thenAnswer((_) async => Right(testOverview));
         return khatamPlanBloc;
       },
       act: (bloc) {

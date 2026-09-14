@@ -2,6 +2,8 @@ import 'package:equatable/equatable.dart';
 
 import 'khatam_plan.dart';
 import 'khatam_schedule.dart';
+import 'complete_schedule_result.dart';
+import 'reading_session.dart';
 
 class KhatamConsistencyDay extends Equatable {
   final String date;
@@ -109,4 +111,57 @@ class KhatamOverview extends Equatable {
     status,
     streakDays,
   ];
+}
+
+extension KhatamOverviewMutationX on KhatamOverview {
+  KhatamOverview applyReadingSession(ReadingSession session) {
+    final updatedToday = todaySchedule?.id == session.scheduleId
+        ? todaySchedule?.applyReadingSession(session)
+        : todaySchedule;
+
+    final updatedSchedules = schedules
+        .map((s) => s.applyReadingSession(session))
+        .toList();
+
+    return copyWith(todaySchedule: updatedToday, schedules: updatedSchedules);
+  }
+
+  KhatamOverview applyScheduleCompleted(CompleteScheduleResult result) {
+    final updatedSchedules = schedules.map((s) {
+      return s.id == result.scheduleId ? s.copyWith(status: result.status) : s;
+    }).toList();
+
+    final updatedToday = todaySchedule?.id == result.scheduleId
+        ? todaySchedule?.copyWith(status: result.status)
+        : todaySchedule;
+
+    final updatedConsistency = consistency.map((c) {
+      if (c.status == 'today' || c.status == 'pending') {
+        return const KhatamConsistencyDay(
+          date: '',
+          status: 'completed',
+        ).copyWith(date: c.date);
+      }
+      return c;
+    }).toList();
+
+    final updatedPlan = plan?.copyWith(
+      status: result.isPlanCompleted ? 'completed' : plan?.status,
+    );
+
+    return copyWith(
+      plan: updatedPlan,
+      todaySchedule: updatedToday,
+      schedules: updatedSchedules,
+      consistency: updatedConsistency,
+      totalDays: result.progress.totalDays,
+      completedDays: result.progress.exactDaysDone,
+      exactDaysDone: result.progress.exactDaysDone,
+      remainingDays: result.progress.daysRemaining,
+      currentDay: result.progress.dayNumber,
+      progressPercentage: result.progress.percentCompleted.toDouble(),
+      streakDays: result.progress.streak,
+      status: result.isPlanCompleted ? 'completed' : status,
+    );
+  }
 }

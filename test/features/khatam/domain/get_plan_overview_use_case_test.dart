@@ -28,22 +28,17 @@ void main() {
     streakDays: 0,
   );
 
-  test(
-    'GetPlanOverviewUseCase calls repository getPlanOverview with params',
-    () async {
-      when(() => mockRepository.getPlanOverview('plan-1', forceRefresh: false))
-          .thenAnswer((_) async => testOverview);
+  test('GetPlanOverviewUseCase calls repository getPlanOverview with optional planId', () async {
+    when(() => mockRepository.getPlanOverview(planId: 'plan-1'))
+        .thenAnswer((_) async => testOverview);
 
-      final result = await useCase(const GetPlanOverviewParams('plan-1'));
+    final result = await useCase('plan-1');
 
-      expect(result.isRight(), isTrue);
-      result.fold((_) => fail('Should succeed'), (data) {
-        expect(data.totalDays, 30);
-        expect(data.status, 'active');
-      });
-      verify(
-        () => mockRepository.getPlanOverview('plan-1', forceRefresh: false),
-      ).called(1);
-    },
-  );
+    expect(result.isRight(), isTrue);
+    result.fold((_) => fail('Should succeed'), (data) {
+      expect(data.totalDays, 30);
+      expect(data.status, 'active');
+    });
+    verify(() => mockRepository.getPlanOverview(planId: 'plan-1')).called(1);
+  });
 }
