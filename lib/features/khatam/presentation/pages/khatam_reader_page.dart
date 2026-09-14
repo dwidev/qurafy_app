@@ -216,11 +216,6 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     final endVerse = _currentVerseNumber > 0 ? _currentVerseNumber : startVerse;
     final endPage = _currentPageNumber > 0 ? _currentPageNumber : startPage;
 
-    _startChapterNumber = endSurah;
-    _startVerseNumber = endVerse;
-    _startPageNumber = endPage;
-    _secondsElapsed = 0;
-
     unawaited(
       getIt<KhatamRepository>()
           .createReadingSession(
