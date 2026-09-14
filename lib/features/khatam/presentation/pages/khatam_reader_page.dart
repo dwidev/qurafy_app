@@ -216,6 +216,11 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     final endVerse = _currentVerseNumber > 0 ? _currentVerseNumber : startVerse;
     final endPage = _currentPageNumber > 0 ? _currentPageNumber : startPage;
 
+    _startChapterNumber = endSurah;
+    _startVerseNumber = endVerse;
+    _startPageNumber = endPage;
+    _secondsElapsed = 0;
+
     unawaited(
       getIt<KhatamRepository>()
           .createReadingSession(
@@ -526,8 +531,6 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
               endVerse: last.verseNumber,
               remainingVerses: remainingCount,
               onStart: () {
-                final first = state.verses.first;
-                final firstSurah = _extractSurahNumber(first);
                 final targetIndex = state.verses.indexWhere(
                   (v) => v.verseNumber >= widget.initialVerse,
                 );
@@ -537,9 +540,9 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
 
                 setState(() {
                   _isStarted = true;
-                  _startChapterNumber = firstSurah;
-                  _startVerseNumber = first.verseNumber;
-                  _startPageNumber = first.pageNumber;
+                  _startChapterNumber = activeSurah;
+                  _startVerseNumber = activeVerse.verseNumber;
+                  _startPageNumber = activeVerse.pageNumber;
                   _currentChapterNumber = activeSurah;
                   _currentVerseNumber = activeVerse.verseNumber;
                   _currentPageNumber = activeVerse.pageNumber;
