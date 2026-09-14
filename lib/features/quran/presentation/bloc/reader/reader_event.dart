@@ -29,6 +29,10 @@ class LoadJuzReaderEvent extends ReaderEvent {
   List<Object?> get props => [juzNumber];
 }
 
+class LoadMoreSurahReaderEvent extends ReaderEvent {
+  const LoadMoreSurahReaderEvent();
+}
+
 class LoadScheduleReaderEvent extends ReaderEvent {
   final String scheduleId;
   final String title;

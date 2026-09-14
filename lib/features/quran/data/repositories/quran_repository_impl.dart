@@ -6,6 +6,7 @@ import '../../domain/entities/quran_metadata.dart';
 import '../../domain/entities/schedule_verses.dart';
 import '../../domain/entities/surah.dart';
 import '../../domain/entities/verse.dart';
+import '../../domain/entities/verse_page.dart';
 import '../../domain/repositories/quran_repository.dart';
 import '../datasources/quran_remote_data_source.dart';
 
@@ -35,8 +36,8 @@ class QuranRepositoryImpl implements QuranRepository {
   }
 
   @override
-  Future<List<Verse>> getChapterVerses(int chapterNumber) {
-    return _remoteDataSource.getChapterVerses(chapterNumber);
+  Future<VersePage> getChapterVerses(int chapterNumber, {required int page}) {
+    return _remoteDataSource.getChapterVerses(chapterNumber, page: page);
   }
 
   @override

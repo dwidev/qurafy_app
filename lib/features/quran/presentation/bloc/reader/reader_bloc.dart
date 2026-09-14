@@ -12,6 +12,9 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
   final GetChapterVersesUseCase _getChapterVerses;
   final GetJuzVersesUseCase _getJuzVerses;
   final GetScheduleVersesUseCase _getScheduleVerses;
+  int? _chapterNumber;
+  int _nextPage = 1;
+  int _requestId = 0;
 
   ReaderBloc(
     this._getChapterVerses,
@@ -20,6 +23,7 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
   ) : super(const ReaderInitial()) {
     on<LoadSurahReaderEvent>(_onLoadSurahReader);
     on<LoadJuzReaderEvent>(_onLoadJuzReader);
+    on<LoadMoreSurahReaderEvent>(_onLoadMoreSurahReader);
     on<LoadScheduleReaderEvent>(_onLoadScheduleReader);
     on<ToggleReaderFocusModeEvent>(_onToggleFocusMode);
   }
@@ -28,11 +32,65 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     LoadSurahReaderEvent event,
     Emitter<ReaderState> emit,
   ) async {
+    final requestId = ++_requestId;
     emit(const ReaderLoading());
-    final result = await _getChapterVerses(event.chapterNumber);
+    _chapterNumber = event.chapterNumber;
+    _nextPage = 1;
+    final result = await _getChapterVerses(
+      GetChapterVersesParams(chapterNumber: event.chapterNumber, page: 1),
+    );
     result.fold(
-      (failure) => emit(ReaderError(failure.message)),
-      (verses) => emit(ReaderLoaded(verses: verses, title: event.surahName)),
+      (failure) {
+        if (requestId == _requestId) emit(ReaderError(failure.message));
+      },
+      (versePage) {
+        if (requestId != _requestId) return;
+        _nextPage = versePage.currentPage + 1;
+        emit(
+          ReaderLoaded(
+            verses: versePage.verses,
+            title: event.surahName,
+            hasNextPage: versePage.hasNextPage,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onLoadMoreSurahReader(
+    LoadMoreSurahReaderEvent event,
+    Emitter<ReaderState> emit,
+  ) async {
+    final current = state;
+    if (current is! ReaderLoaded ||
+        !current.hasNextPage ||
+        current.isLoadingMore ||
+        _chapterNumber == null) {
+      return;
+    }
+
+    final requestId = _requestId;
+    emit(current.copyWith(isLoadingMore: true));
+    final result = await _getChapterVerses(
+      GetChapterVersesParams(chapterNumber: _chapterNumber!, page: _nextPage),
+    );
+    result.fold(
+      (_) {
+        if (requestId == _requestId) {
+          emit(current.copyWith(isLoadingMore: false));
+        }
+      },
+      (versePage) {
+        if (requestId != _requestId) return;
+        _nextPage = versePage.currentPage + 1;
+        emit(
+          current.copyWith(
+            verses: [...current.verses, ...versePage.verses],
+            hasNextPage: versePage.hasNextPage,
+            isLoadingMore: false,
+          ),
+        );
+      },
     );
   }
 
@@ -40,12 +98,19 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     LoadJuzReaderEvent event,
     Emitter<ReaderState> emit,
   ) async {
+    final requestId = ++_requestId;
+    _chapterNumber = null;
     emit(const ReaderLoading());
     final result = await _getJuzVerses(event.juzNumber);
     result.fold(
-      (failure) => emit(ReaderError(failure.message)),
-      (verses) =>
-          emit(ReaderLoaded(verses: verses, title: 'Juz ${event.juzNumber}')),
+      (failure) {
+        if (requestId == _requestId) emit(ReaderError(failure.message));
+      },
+      (verses) {
+        if (requestId == _requestId) {
+          emit(ReaderLoaded(verses: verses, title: 'Juz ${event.juzNumber}'));
+        }
+      },
     );
   }
 
@@ -53,19 +118,27 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     LoadScheduleReaderEvent event,
     Emitter<ReaderState> emit,
   ) async {
+    final requestId = ++_requestId;
+    _chapterNumber = null;
     emit(const ReaderLoading());
     final result = await _getScheduleVerses(event.scheduleId);
     result.fold(
-      (failure) => emit(ReaderError(failure.message)),
-      (scheduleVerses) => emit(
-        ReaderLoaded(
-          verses: scheduleVerses.verses,
-          title: event.title,
-          isKhatamMode: true,
-          isFocusMode: true,
-          nextVerse: scheduleVerses.nextVerse,
-        ),
-      ),
+      (failure) {
+        if (requestId == _requestId) emit(ReaderError(failure.message));
+      },
+      (scheduleVerses) {
+        if (requestId == _requestId) {
+          emit(
+            ReaderLoaded(
+              verses: scheduleVerses.verses,
+              title: event.title,
+              isKhatamMode: true,
+              isFocusMode: true,
+              nextVerse: scheduleVerses.nextVerse,
+            ),
+          );
+        }
+      },
     );
   }
 

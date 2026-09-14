@@ -7,11 +7,15 @@ import '../models/quran_metadata_model.dart';
 import '../models/schedule_verses_model.dart';
 import '../models/surah_model.dart';
 import '../models/verse_model.dart';
+import '../models/verse_page_model.dart';
 
 abstract class QuranRemoteDataSource {
   Future<QuranMetadataModel> getMetadata();
   Future<List<SurahModel>> getChapters();
-  Future<List<VerseModel>> getChapterVerses(int chapterNumber);
+  Future<VersePageModel> getChapterVerses(
+    int chapterNumber, {
+    required int page,
+  });
   Future<List<VerseModel>> getJuzVerses(int juzNumber);
   Future<ScheduleVersesModel> getScheduleVerses(String scheduleId);
 }
@@ -71,36 +75,22 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
   }
 
   @override
-  Future<List<VerseModel>> getChapterVerses(int chapterNumber) async {
+  Future<VersePageModel> getChapterVerses(
+    int chapterNumber, {
+    required int page,
+  }) async {
     final response = await _client.get(
       ApiEndpoints.quranChapterVerses(chapterNumber),
+      queryParameters: {'page': page, 'per_page': 20},
     );
 
-    final raw = response.data;
-    List<dynamic>? list;
-
-    if (raw is Map<String, dynamic>) {
-      final data = raw['data'];
-      if (data is Map<String, dynamic>) {
-        list = data['verses'] as List<dynamic>?;
-      } else if (data is List<dynamic>) {
-        list = data;
-      } else {
-        list =
-            (raw['verses'] as List<dynamic>?) ??
-            (raw['items'] as List<dynamic>?);
-      }
-    } else if (raw is List) {
-      list = raw;
+    if (response.data is Map<String, dynamic>) {
+      return VersePageModel.fromJson(response.data as Map<String, dynamic>);
     }
 
-    if (list != null) {
-      return list
-          .map((e) => VerseModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    }
-
-    throw const ServerException(message: 'Format ayat surah tidak valid.');
+    throw const ServerException(
+      message: 'Format halaman ayat surah tidak valid.',
+    );
   }
 
   @override

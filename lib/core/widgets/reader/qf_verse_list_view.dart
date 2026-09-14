@@ -8,6 +8,7 @@ import '../qf_skeleton.dart';
 import '../qf_verse_card.dart';
 
 class QfVerseListView extends StatelessWidget {
+  static const _loadingSkeletonCount = 3;
   final List<Verse> verses;
   final bool isLoading;
   final String? errorMessage;
@@ -16,6 +17,7 @@ class QfVerseListView extends StatelessWidget {
   final List<Widget>? footerWidgets;
   final String? arabicFontFamily;
   final double? arabicFontSize;
+  final bool isLoadingMore;
 
   const QfVerseListView({
     super.key,
@@ -27,6 +29,7 @@ class QfVerseListView extends StatelessWidget {
     this.footerWidgets,
     this.arabicFontFamily,
     this.arabicFontSize,
+    this.isLoadingMore = false,
   });
 
   @override
@@ -89,21 +92,39 @@ class QfVerseListView extends StatelessWidget {
     return SliverPadding(
       padding: QurafySpacing.horizontal4,
       sliver: SliverList(
-        delegate: SliverChildListDelegate([
-          const SizedBox(height: QurafySpacing.space2),
-          ...verses.map(
-            (v) => QfVerseCard(
-              key: verseKeyMap.putIfAbsent(v.verseKey, () => GlobalKey()),
-              verseNumber: '${v.verseNumber}',
-              arabicText: v.textUthmani,
-              translation: v.translation,
-              arabicFontFamily: arabicFontFamily,
-              arabicFontSize: arabicFontSize,
-            ),
-          ),
-          if (footerWidgets != null && footerWidgets!.isNotEmpty)
-            ...footerWidgets!,
-        ]),
+        delegate: SliverChildBuilderDelegate(
+          (context, index) {
+            if (index == 0) return const SizedBox(height: QurafySpacing.space2);
+
+            final verseIndex = index - 1;
+            if (verseIndex < verses.length) {
+              final verse = verses[verseIndex];
+              return QfVerseCard(
+                key: verseKeyMap.putIfAbsent(verse.verseKey, () => GlobalKey()),
+                verseNumber: '${verse.verseNumber}',
+                arabicText: verse.textUthmani,
+                translation: verse.translation,
+                arabicFontFamily: arabicFontFamily,
+                arabicFontSize: arabicFontSize,
+              );
+            }
+
+            final loadingEndIndex = verses.length + _loadingSkeletonCount;
+            if (isLoadingMore && verseIndex < loadingEndIndex) {
+              return const QfShimmer(child: QfVerseCardSkeleton());
+            }
+
+            final footerIndex =
+                verseIndex - verses.length -
+                (isLoadingMore ? _loadingSkeletonCount : 0);
+            return footerWidgets![footerIndex];
+          },
+          childCount:
+              1 +
+              verses.length +
+              (isLoadingMore ? _loadingSkeletonCount : 0) +
+              (footerWidgets?.length ?? 0),
+        ),
       ),
     );
   }

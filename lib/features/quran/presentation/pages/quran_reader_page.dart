@@ -33,6 +33,19 @@ class QuranReaderPage extends StatefulWidget {
 class _QuranReaderPageState extends State<QuranReaderPage> {
   final ScrollController _scrollController = ScrollController();
 
+  void _loadMoreWhenNeeded(BuildContext blocContext) {
+    if (!_scrollController.hasClients) {
+      return;
+  }
+
+    final position = _scrollController.position;
+    final prefetchThreshold = position.viewportDimension * 2.5;
+    if (position.extentAfter > prefetchThreshold) {
+      return;
+    }
+    blocContext.read<ReaderBloc>().add(const LoadMoreSurahReaderEvent());
+  }
+
   @override
   void dispose() {
     _scrollController.dispose();
@@ -57,7 +70,15 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
         ),
       ],
       child: BlocConsumer<ReaderBloc, ReaderState>(
-        listener: (context, state) {},
+        listener: (context, state) {
+          if (state is ReaderLoaded &&
+              state.hasNextPage &&
+              !state.isLoadingMore) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _loadMoreWhenNeeded(context);
+            });
+          }
+        },
         builder: (context, state) {
           final title = (state is ReaderLoaded)
               ? state.title
@@ -70,48 +91,56 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
             backgroundColor: colors.paper,
             body: SafeArea(
               top: false,
-              child: CustomScrollView(
-                controller: _scrollController,
-                slivers: [
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _QuranReaderHeaderDelegate(
-                      surahName: title,
-                      statusBarHeight: statusBarHeight,
-                      onBackPressed: () => context.pop(),
+              child: NotificationListener<ScrollUpdateNotification>(
+                onNotification: (notification) {
+                  _loadMoreWhenNeeded(context);
+                  return false;
+                },
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  slivers: [
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _QuranReaderHeaderDelegate(
+                        surahName: title,
+                        statusBarHeight: statusBarHeight,
+                        onBackPressed: () => context.pop(),
+                      ),
                     ),
-                  ),
-                  BlocBuilder<SettingsBloc, SettingsState>(
-                    builder: (context, settingsState) {
-                      final fontFamily = (settingsState is SettingsLoaded)
-                          ? settingsState.settings.arabicFontFamily
-                          : null;
-                      final fontSize = (settingsState is SettingsLoaded)
-                          ? settingsState.settings.arabicFontSize
-                          : null;
+                    BlocBuilder<SettingsBloc, SettingsState>(
+                      builder: (context, settingsState) {
+                        final fontFamily = (settingsState is SettingsLoaded)
+                            ? settingsState.settings.arabicFontFamily
+                            : null;
+                        final fontSize = (settingsState is SettingsLoaded)
+                            ? settingsState.settings.arabicFontSize
+                            : null;
 
-                      return QfVerseListView(
-                        verses: verses,
-                        verseKeyMap: {},
-                        isLoading: isLoading,
-                        errorMessage: errorMessage,
-                        arabicFontFamily: fontFamily,
-                        arabicFontSize: fontSize,
-                        onRetry: () {
-                          context.read<ReaderBloc>().add(
-                            LoadSurahReaderEvent(
-                              chapterNumber: widget.chapterNumber,
-                              surahName: widget.surahName,
-                            ),
-                          );
-                        },
-                        footerWidgets: const [
-                          SizedBox(height: QurafySpacing.space8),
-                        ],
-                      );
-                    },
-                  ),
-                ],
+                        return QfVerseListView(
+                          verses: verses,
+                          verseKeyMap: {},
+                          isLoading: isLoading,
+                          errorMessage: errorMessage,
+                          arabicFontFamily: fontFamily,
+                          arabicFontSize: fontSize,
+                          isLoadingMore:
+                              state is ReaderLoaded && state.isLoadingMore,
+                          onRetry: () {
+                            context.read<ReaderBloc>().add(
+                              LoadSurahReaderEvent(
+                                chapterNumber: widget.chapterNumber,
+                                surahName: widget.surahName,
+                              ),
+                            );
+                          },
+                          footerWidgets: const [
+                            SizedBox(height: QurafySpacing.space8),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           );

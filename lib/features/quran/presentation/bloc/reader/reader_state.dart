@@ -24,6 +24,8 @@ class ReaderLoaded extends ReaderState {
   final bool isFocusMode;
   final bool isKhatamMode;
   final NextVerse? nextVerse;
+  final bool hasNextPage;
+  final bool isLoadingMore;
 
   const ReaderLoaded({
     required this.verses,
@@ -31,6 +33,8 @@ class ReaderLoaded extends ReaderState {
     this.isFocusMode = false,
     this.isKhatamMode = false,
     this.nextVerse,
+    this.hasNextPage = false,
+    this.isLoadingMore = false,
   });
 
   ReaderLoaded copyWith({
@@ -39,6 +43,8 @@ class ReaderLoaded extends ReaderState {
     bool? isFocusMode,
     bool? isKhatamMode,
     NextVerse? nextVerse,
+    bool? hasNextPage,
+    bool? isLoadingMore,
   }) {
     return ReaderLoaded(
       verses: verses ?? this.verses,
@@ -46,6 +52,8 @@ class ReaderLoaded extends ReaderState {
       isFocusMode: isFocusMode ?? this.isFocusMode,
       isKhatamMode: isKhatamMode ?? this.isKhatamMode,
       nextVerse: nextVerse ?? this.nextVerse,
+      hasNextPage: hasNextPage ?? this.hasNextPage,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
     );
   }
 
@@ -56,6 +64,8 @@ class ReaderLoaded extends ReaderState {
     isFocusMode,
     isKhatamMode,
     nextVerse,
+    hasNextPage,
+    isLoadingMore,
   ];
 }
 
