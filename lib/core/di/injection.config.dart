@@ -321,6 +321,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i78.TodayScheduleBloc(
         gh<_i927.GetTodayScheduleUseCase>(),
         gh<_i476.CompleteScheduleUseCase>(),
+        gh<_i448.CreateReadingSessionUseCase>(),
       ),
     );
     gh.factory<_i442.SplashBloc>(

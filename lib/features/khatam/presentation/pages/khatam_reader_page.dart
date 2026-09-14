@@ -58,6 +58,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
   int _secondsElapsed = 0;
   Timer? _timer;
   bool _isAutoScrolling = false;
+  late final TodayScheduleBloc _todayScheduleBloc;
 
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _verseKeys = {};
@@ -82,6 +83,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
   @override
   void initState() {
     super.initState();
+    _todayScheduleBloc = getIt<TodayScheduleBloc>();
     _isFocusMode = widget.initialFocusMode;
     _currentChapterNumber = widget.chapterNumber > 0 ? widget.chapterNumber : 1;
     _startChapterNumber = _currentChapterNumber;
@@ -94,6 +96,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _todayScheduleBloc.close();
     _scrollController.dispose();
     super.dispose();
   }
@@ -216,27 +219,25 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     final endVerse = _currentVerseNumber > 0 ? _currentVerseNumber : startVerse;
     final endPage = _currentPageNumber > 0 ? _currentPageNumber : startPage;
 
-    unawaited(
-      getIt<KhatamRepository>()
-          .createReadingSession(
-            CreateReadingSessionParams(
-              scheduleId: scheduleId,
-              startPosition: ReadingPosition(
-                page: startPage,
-                surah: startSurah,
-                verse: startVerse,
-              ),
-              endPosition: ReadingPosition(
-                page: endPage,
-                surah: endSurah,
-                verse: endVerse,
-              ),
-              startedAt: startedAt,
-              endedAt: now,
-              durationSeconds: _secondsElapsed,
-            ),
-          )
-          .then((_) => null, onError: (_) => null),
+    _todayScheduleBloc.add(
+      SaveReadingSessionEvent(
+        CreateReadingSessionParams(
+          scheduleId: scheduleId,
+          startPosition: ReadingPosition(
+            page: startPage,
+            surah: startSurah,
+            verse: startVerse,
+          ),
+          endPosition: ReadingPosition(
+            page: endPage,
+            surah: endSurah,
+            verse: endVerse,
+          ),
+          startedAt: startedAt,
+          endedAt: now,
+          durationSeconds: _secondsElapsed,
+        ),
+      ),
     );
   }
 
@@ -625,7 +626,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
             return bloc;
           },
         ),
-        BlocProvider(create: (_) => getIt<TodayScheduleBloc>()),
+        BlocProvider.value(value: _todayScheduleBloc),
         BlocProvider(
           create: (_) => getIt<SettingsBloc>()..add(const LoadSettingsEvent()),
         ),

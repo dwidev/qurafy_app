@@ -21,3 +21,12 @@ class CompleteTodayScheduleEvent extends TodayScheduleEvent {
   @override
   List<Object?> get props => [params];
 }
+
+class SaveReadingSessionEvent extends TodayScheduleEvent {
+  final CreateReadingSessionParams params;
+
+  const SaveReadingSessionEvent(this.params);
+
+  @override
+  List<Object?> get props => [params];
+}

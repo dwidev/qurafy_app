@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../../core/usecase/usecase.dart';
 import '../../../domain/usecases/complete_schedule_use_case.dart';
+import '../../../domain/usecases/create_reading_session_use_case.dart';
 import '../../../domain/usecases/get_today_schedule_use_case.dart';
 import 'today_schedule_event.dart';
 import 'today_schedule_state.dart';
@@ -11,11 +12,16 @@ import 'today_schedule_state.dart';
 class TodayScheduleBloc extends Bloc<TodayScheduleEvent, TodayScheduleState> {
   final GetTodayScheduleUseCase _getTodaySchedule;
   final CompleteScheduleUseCase _completeSchedule;
+  final CreateReadingSessionUseCase _createReadingSession;
 
-  TodayScheduleBloc(this._getTodaySchedule, this._completeSchedule)
-    : super(const TodayScheduleInitial()) {
+  TodayScheduleBloc(
+    this._getTodaySchedule,
+    this._completeSchedule,
+    this._createReadingSession,
+  ) : super(const TodayScheduleInitial()) {
     on<LoadTodayScheduleEvent>(_onLoadTodaySchedule);
     on<CompleteTodayScheduleEvent>(_onCompleteTodaySchedule);
+    on<SaveReadingSessionEvent>(_onSaveReadingSession);
   }
 
   Future<void> _onLoadTodaySchedule(
@@ -41,5 +47,12 @@ class TodayScheduleBloc extends Bloc<TodayScheduleEvent, TodayScheduleState> {
     result.fold((failure) => emit(TodayScheduleError(failure.message)), (data) {
       emit(TodayScheduleCompleteSuccess(data));
     });
+  }
+
+  Future<void> _onSaveReadingSession(
+    SaveReadingSessionEvent event,
+    Emitter<TodayScheduleState> emit,
+  ) async {
+    await _createReadingSession(event.params);
   }
 }
