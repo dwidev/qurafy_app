@@ -29,19 +29,19 @@ import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
 
 class KhatamReaderPage extends StatefulWidget {
-  final String surahName;
-  final int chapterNumber;
+  final String title;
   final String? scheduleId;
+  final ReadingPosition startPosition;
+  final ReadingPosition? endPosition;
   final bool initialFocusMode;
-  final int initialVerse;
 
   const KhatamReaderPage({
     super.key,
-    required this.surahName,
-    required this.chapterNumber,
+    required this.title,
     this.scheduleId,
+    this.startPosition = const ReadingPosition(page: 1, surah: 1, verse: 1),
+    this.endPosition,
     this.initialFocusMode = false,
-    this.initialVerse = 1,
   });
 
   @override
@@ -61,14 +61,10 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
   late final TodayScheduleBloc _todayScheduleBloc;
 
   final ScrollController _scrollController = ScrollController();
-  final Map<int, GlobalKey> _verseKeys = {};
+  final Map<String, GlobalKey> _verseKeys = {};
 
-  late int _currentChapterNumber;
-  int _currentVerseNumber = 1;
-  int _currentPageNumber = 1;
-  int _startChapterNumber = 1;
-  int _startVerseNumber = 1;
-  int _startPageNumber = 1;
+  late ReadingPosition _startPosition;
+  late ReadingPosition _currentPosition;
   double _progressFraction = 0.0;
 
   int _extractSurahNumber(Verse verse) {
@@ -77,7 +73,41 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
       final parsed = int.tryParse(parts.first);
       if (parsed != null && parsed > 0) return parsed;
     }
-    return widget.chapterNumber > 0 ? widget.chapterNumber : 1;
+    return (widget.startPosition.surah != null &&
+            widget.startPosition.surah! > 0)
+        ? widget.startPosition.surah!
+        : 1;
+  }
+
+  int _findInitialVerseIndex(List<Verse> verses) {
+    if (verses.isEmpty) return 0;
+    final targetSurah = widget.startPosition.surah ?? 1;
+    final targetVerse = widget.startPosition.verse ?? 1;
+
+    if (targetSurah > 0 && targetVerse > 0) {
+      final exactIndex = verses.indexWhere((v) {
+        final surah = _extractSurahNumber(v);
+        return surah == targetSurah && v.verseNumber == targetVerse;
+      });
+      if (exactIndex != -1) return exactIndex;
+
+      final surahVerseIndex = verses.indexWhere((v) {
+        final surah = _extractSurahNumber(v);
+        return surah == targetSurah && v.verseNumber >= targetVerse;
+      });
+      if (surahVerseIndex != -1) return surahVerseIndex;
+
+      final surahIndex = verses.indexWhere((v) {
+        final surah = _extractSurahNumber(v);
+        return surah >= targetSurah;
+      });
+      if (surahIndex != -1) return surahIndex;
+    }
+
+    final verseIndex = verses.indexWhere((v) => v.verseNumber >= targetVerse);
+    if (verseIndex != -1) return verseIndex;
+
+    return 0;
   }
 
   @override
@@ -85,10 +115,8 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     super.initState();
     _todayScheduleBloc = getIt<TodayScheduleBloc>();
     _isFocusMode = widget.initialFocusMode;
-    _currentChapterNumber = widget.chapterNumber > 0 ? widget.chapterNumber : 1;
-    _startChapterNumber = _currentChapterNumber;
-    _currentVerseNumber = widget.initialVerse > 0 ? widget.initialVerse : 1;
-    _startVerseNumber = _currentVerseNumber;
+    _startPosition = widget.startPosition;
+    _currentPosition = widget.startPosition;
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -103,19 +131,16 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
 
   void _scrollToInitialVerse(List<Verse> verses) {
     if (verses.isEmpty) return;
-    final firstVerseNum = verses.first.verseNumber;
-    if (widget.initialVerse <= firstVerseNum) return;
 
-    final targetIndex = verses.indexWhere(
-      (v) => v.verseNumber >= widget.initialVerse,
-    );
+    final targetIndex = _findInitialVerseIndex(verses);
     if (targetIndex <= 0) return;
 
     void performScroll() {
       if (!mounted) return;
       _isAutoScrolling = true;
 
-      final key = _verseKeys[widget.initialVerse];
+      final targetVerse = verses[targetIndex];
+      final key = _verseKeys[targetVerse.verseKey];
       if (key?.currentContext != null) {
         Scrollable.ensureVisible(
           key!.currentContext!,
@@ -128,9 +153,13 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
             final activeVerse = verses[targetIndex];
             final activeSurah = _extractSurahNumber(activeVerse);
             setState(() {
-              _currentVerseNumber = activeVerse.verseNumber;
-              _currentChapterNumber = activeSurah;
-              _currentPageNumber = activeVerse.pageNumber;
+              _currentPosition = ReadingPosition(
+                page: activeVerse.pageNumber,
+                surah: activeSurah,
+                verse: activeVerse.verseNumber,
+                juz: activeVerse.juzNumber,
+                surahName: _getSurahName(activeSurah),
+              );
               _isAutoScrolling = false;
             });
           }
@@ -152,9 +181,13 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                 final activeVerse = verses[targetIndex];
                 final activeSurah = _extractSurahNumber(activeVerse);
                 setState(() {
-                  _currentVerseNumber = activeVerse.verseNumber;
-                  _currentChapterNumber = activeSurah;
-                  _currentPageNumber = activeVerse.pageNumber;
+                  _currentPosition = ReadingPosition(
+                    page: activeVerse.pageNumber,
+                    surah: activeSurah,
+                    verse: activeVerse.verseNumber,
+                    juz: activeVerse.juzNumber,
+                    surahName: _getSurahName(activeSurah),
+                  );
                   _isAutoScrolling = false;
                 });
               }
@@ -164,7 +197,8 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final key = _verseKeys[widget.initialVerse];
+      final targetVerse = verses[targetIndex];
+      final key = _verseKeys[targetVerse.verseKey];
       if (key?.currentContext != null) {
         performScroll();
       } else {
@@ -185,9 +219,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     if (chapterNumber > 0 && chapterNumber <= quranSurahs.length) {
       return quranSurahs[chapterNumber - 1].name;
     }
-    return widget.surahName.isNotEmpty
-        ? widget.surahName
-        : 'Surah $chapterNumber';
+    return widget.title.isNotEmpty ? widget.title : 'Surah $chapterNumber';
   }
 
   void _saveReadingSessionSilently({bool force = false}) {
@@ -196,8 +228,8 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
       return;
     }
     final hasProgress =
-        _currentVerseNumber != _startVerseNumber ||
-        _currentChapterNumber != _startChapterNumber ||
+        _currentPosition.verse != _startPosition.verse ||
+        _currentPosition.surah != _startPosition.surah ||
         _progressFraction > 0.05;
 
     if (!force && _secondsElapsed < 15 && !hasProgress) return;
@@ -205,34 +237,12 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     final now = DateTime.now();
     final startedAt = now.subtract(Duration(seconds: _secondsElapsed));
 
-    final startSurah = _startChapterNumber > 0
-        ? _startChapterNumber
-        : (_currentChapterNumber > 0 ? _currentChapterNumber : 1);
-    final startVerse = _startVerseNumber > 0
-        ? _startVerseNumber
-        : (widget.initialVerse > 0 ? widget.initialVerse : 1);
-    final startPage = _startPageNumber > 0 ? _startPageNumber : 1;
-
-    final endSurah = _currentChapterNumber > 0
-        ? _currentChapterNumber
-        : startSurah;
-    final endVerse = _currentVerseNumber > 0 ? _currentVerseNumber : startVerse;
-    final endPage = _currentPageNumber > 0 ? _currentPageNumber : startPage;
-
     _todayScheduleBloc.add(
       SaveReadingSessionEvent(
         CreateReadingSessionParams(
           scheduleId: scheduleId,
-          startPosition: ReadingPosition(
-            page: startPage,
-            surah: startSurah,
-            verse: startVerse,
-          ),
-          endPosition: ReadingPosition(
-            page: endPage,
-            surah: endSurah,
-            verse: endVerse,
-          ),
+          startPosition: _startPosition,
+          endPosition: _currentPosition,
           startedAt: startedAt,
           endedAt: now,
           durationSeconds: _secondsElapsed,
@@ -263,11 +273,11 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     final typography = context.typography;
 
     final hasProgress =
-        _currentVerseNumber != _startVerseNumber ||
-        _currentChapterNumber != _startChapterNumber ||
+        _currentPosition.verse != _startPosition.verse ||
+        _currentPosition.surah != _startPosition.surah ||
         _progressFraction > 0.05;
     final isEligibleToSave = _secondsElapsed >= 15 || hasProgress;
-    final currentSurahName = _getSurahName(_currentChapterNumber);
+    final currentSurahName = _getSurahName(_currentPosition.surah ?? 1);
 
     return showDialog<bool>(
       context: context,
@@ -382,7 +392,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '$currentSurahName : $_currentVerseNumber',
+                              '$currentSurahName : ${_currentPosition.verse ?? 1}',
                               style: typography.body.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: colors.ink,
@@ -469,25 +479,20 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     });
 
     final lastVerse = verses.isNotEmpty ? verses.last : null;
-    final endPage =
-        lastVerse?.pageNumber ??
-        (_currentPageNumber > 0 ? _currentPageNumber : 1);
-    final endSurah = lastVerse != null
-        ? _extractSurahNumber(lastVerse)
-        : (_currentChapterNumber > 0 ? _currentChapterNumber : 1);
-    final endVerse =
-        lastVerse?.verseNumber ??
-        (_currentVerseNumber > 0 ? _currentVerseNumber : 1);
+    final endPos = lastVerse != null
+        ? ReadingPosition(
+            page: lastVerse.pageNumber,
+            surah: _extractSurahNumber(lastVerse),
+            verse: lastVerse.verseNumber,
+            juz: lastVerse.juzNumber,
+          )
+        : (widget.endPosition ?? _currentPosition);
 
     blocContext.read<TodayScheduleBloc>().add(
       CompleteTodayScheduleEvent(
         CompleteScheduleParams(
           scheduleId: scheduleId,
-          endPosition: ReadingPosition(
-            page: endPage,
-            surah: endSurah,
-            verse: endVerse,
-          ),
+          endPosition: endPos,
           endedAt: DateTime.now().toUtc().toIso8601String(),
           durationSeconds: _secondsElapsed > 0 ? _secondsElapsed : 900,
         ),
@@ -509,12 +514,9 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
           isDismissible: false,
           enableDrag: false,
           builder: (_) {
-            final first = state.verses.first;
             final last = state.verses.last;
-            final isResume = widget.initialVerse > first.verseNumber;
-            final targetIndex = state.verses.indexWhere(
-              (v) => v.verseNumber >= widget.initialVerse,
-            );
+            final targetIndex = _findInitialVerseIndex(state.verses);
+            final isResume = targetIndex > 0;
             final validIndex = targetIndex >= 0 ? targetIndex : 0;
             final remainingCount = state.verses.length - validIndex;
 
@@ -523,25 +525,24 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
               totalVerses: state.verses.length,
               isKhatamMode: true,
               isResume: isResume,
-              startVerse: widget.initialVerse,
+              startVerse: widget.startPosition.verse ?? 1,
               endVerse: last.verseNumber,
               remainingVerses: remainingCount,
               onStart: () {
-                final targetIndex = state.verses.indexWhere(
-                  (v) => v.verseNumber >= widget.initialVerse,
-                );
-                final validIndex = targetIndex >= 0 ? targetIndex : 0;
                 final activeVerse = state.verses[validIndex];
                 final activeSurah = _extractSurahNumber(activeVerse);
+                final initialPos = ReadingPosition(
+                  page: activeVerse.pageNumber,
+                  surah: activeSurah,
+                  verse: activeVerse.verseNumber,
+                  juz: activeVerse.juzNumber,
+                  surahName: _getSurahName(activeSurah),
+                );
 
                 setState(() {
                   _isStarted = true;
-                  _startChapterNumber = activeSurah;
-                  _startVerseNumber = activeVerse.verseNumber;
-                  _startPageNumber = activeVerse.pageNumber;
-                  _currentChapterNumber = activeSurah;
-                  _currentVerseNumber = activeVerse.verseNumber;
-                  _currentPageNumber = activeVerse.pageNumber;
+                  _startPosition = initialPos;
+                  _currentPosition = initialPos;
                   _progressFraction = ((validIndex + 1) / state.verses.length)
                       .clamp(0.0, 1.0);
                 });
@@ -564,7 +565,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     int? visibleIndex;
     for (int i = verses.length - 1; i >= 0; i--) {
       final verse = verses[i];
-      final key = _verseKeys[verse.verseNumber];
+      final key = _verseKeys[verse.verseKey];
       final renderBox = key?.currentContext?.findRenderObject() as RenderBox?;
       if (renderBox != null && renderBox.hasSize) {
         final position = renderBox.localToGlobal(Offset.zero);
@@ -584,15 +585,19 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
       );
 
       final isDifferentVerse =
-          activeVerse.verseNumber != _currentVerseNumber ||
-          activeSurah != _currentChapterNumber;
+          activeVerse.verseNumber != _currentPosition.verse ||
+          activeSurah != _currentPosition.surah;
       final shouldUpdateProgress = calculatedProgress > _progressFraction;
 
       if (isDifferentVerse || shouldUpdateProgress) {
         setState(() {
-          _currentVerseNumber = activeVerse.verseNumber;
-          _currentChapterNumber = activeSurah;
-          _currentPageNumber = activeVerse.pageNumber;
+          _currentPosition = ReadingPosition(
+            page: activeVerse.pageNumber,
+            surah: activeSurah,
+            verse: activeVerse.verseNumber,
+            juz: activeVerse.juzNumber,
+            surahName: _getSurahName(activeSurah),
+          );
           if (shouldUpdateProgress) {
             _progressFraction = calculatedProgress;
           }
@@ -612,14 +617,14 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
               bloc.add(
                 LoadScheduleReaderEvent(
                   scheduleId: widget.scheduleId!,
-                  title: widget.surahName,
+                  title: widget.title,
                 ),
               );
             } else {
               bloc.add(
                 LoadSurahReaderEvent(
-                  chapterNumber: widget.chapterNumber,
-                  surahName: widget.surahName,
+                  chapterNumber: widget.startPosition.surah ?? 1,
+                  surahName: widget.title,
                 ),
               );
             }
@@ -733,11 +738,11 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
 
     return BlocBuilder<ReaderBloc, ReaderState>(
       builder: (context, state) {
-        final title = (state is ReaderLoaded) ? state.title : widget.surahName;
+        final title = (state is ReaderLoaded) ? state.title : widget.title;
         final verses = (state is ReaderLoaded) ? state.verses : <Verse>[];
         final nextVerse = (state is ReaderLoaded) ? state.nextVerse : null;
         final totalCount = verses.isNotEmpty ? verses.length : 30;
-        final currentVerse = _currentVerseNumber;
+        final currentVerse = _currentPosition.verse ?? 1;
         final progressFraction = _progressFraction.clamp(0.0, 1.0);
         final isLoading = state is ReaderLoading;
         final errorMessage = (state is ReaderError) ? state.message : null;
@@ -785,7 +790,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                     verses: verses,
                     isLoading: isLoading,
                     errorMessage: errorMessage,
-                    verseKeys: _verseKeys,
+                    verseKeyMap: _verseKeys,
                     arabicFontFamily: fontFamily,
                     arabicFontSize: fontSize,
                     onRetry: () {
@@ -793,14 +798,14 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                         context.read<ReaderBloc>().add(
                           LoadScheduleReaderEvent(
                             scheduleId: widget.scheduleId!,
-                            title: widget.surahName,
+                            title: widget.title,
                           ),
                         );
                       } else {
                         context.read<ReaderBloc>().add(
                           LoadSurahReaderEvent(
-                            chapterNumber: widget.chapterNumber,
-                            surahName: widget.surahName,
+                            chapterNumber: widget.startPosition.surah ?? 1,
+                            surahName: widget.title,
                           ),
                         );
                       }
@@ -821,11 +826,10 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                       ],
                       const SizedBox(height: QurafySpacing.space4),
                       FinishTargetButton(
-                        isLoading: _isSubmitting,
                         onPressed: () =>
                             _onFinishTargetPressed(blocContext, verses),
                       ),
-                      const SizedBox(height: QurafySpacing.space6),
+                      const SizedBox(height: 48),
                     ],
                   );
                 },
@@ -848,7 +852,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double progressFraction;
   final VoidCallback onBackPressed;
 
-  KhatamReaderHeaderDelegate({
+  const KhatamReaderHeaderDelegate({
     required this.surahName,
     required this.isFocusMode,
     required this.statusBarHeight,
@@ -859,13 +863,11 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.onBackPressed,
   });
 
-  double _lerp(double a, double b, double t) => a + (b - a) * t;
-
   @override
   double get minExtent => statusBarHeight + kToolbarHeight;
 
   @override
-  double get maxExtent => minExtent + 110.0;
+  double get maxExtent => isFocusMode ? minExtent : minExtent + 64;
 
   @override
   bool shouldRebuild(covariant KhatamReaderHeaderDelegate oldDelegate) {
@@ -878,6 +880,8 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
         oldDelegate.progressFraction != progressFraction;
   }
 
+  double _lerp(double a, double b, double t) => a + (b - a) * t;
+
   @override
   Widget build(
     BuildContext context,
@@ -887,67 +891,57 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     final colors = context.colors;
     final typography = context.typography;
 
-    final t = maxExtent > minExtent
-        ? ((shrinkOffset) / (maxExtent - minExtent)).clamp(0.0, 1.0)
-        : 0.0;
-
-    final pctCompleted = (progressFraction * 100).toInt();
+    final double shrinkRatio = (maxExtent - minExtent) > 0
+        ? (shrinkOffset / (maxExtent - minExtent)).clamp(0.0, 1.0)
+        : 1.0;
+    final double t = isFocusMode ? 1.0 : shrinkRatio;
+    final int pctCompleted = (progressFraction * 100).toInt();
 
     return Container(
       decoration: BoxDecoration(
         color: colors.paper,
-        border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1.0)),
+        border: Border(
+          bottom: BorderSide(
+            color: t > 0.8 ? colors.edgeSoft : Colors.transparent,
+            width: 1,
+          ),
+        ),
       ),
       child: Stack(
+        fit: StackFit.expand,
         children: [
-          // Back Button
-          Positioned(
-            top: statusBarHeight + 4,
-            left: 4,
-            child: IconButton(
-              icon: Icon(LucideIcons.chevronLeft, color: colors.ink, size: 24),
-              onPressed: onBackPressed,
-            ),
-          ),
-
-          // Action Buttons (Settings)
-          Positioned(
-            top: statusBarHeight + 4,
-            right: 4,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: Icon(LucideIcons.settings, color: colors.ink, size: 20),
-                  onPressed: () {},
-                ),
-              ],
-            ),
-          ),
-
-          // Center header label: "MODE KHATAM · TARGET BACAAN" (Expanded only)
-          Positioned(
-            top: statusBarHeight + 18,
-            left: 56,
-            right: 56,
-            child: Center(
+          // Background Header Card (Visible only when expanded)
+          if (!isFocusMode)
+            Positioned(
+              left: 16,
+              right: 16,
+              top: minExtent - 6,
+              bottom: 8,
               child: Opacity(
-                opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
-                child: Text(
-                  'MODE KHATAM · TARGET BACAAN',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
+                opacity: (1.0 - t * 1.5).clamp(0.0, 1.0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: colors.edgeSoft, width: 1),
                   ),
                 ),
               ),
             ),
+
+          // Back Button (Always visible at top left)
+          Positioned(
+            left: 16,
+            top: statusBarHeight + 4,
+            child: IconButton(
+              icon: Icon(LucideIcons.arrowLeft, color: colors.ink),
+              onPressed: onBackPressed,
+            ),
           ),
 
-          // Collapsing / Sliding Target Title
+          // Title: slides from below back button when expanded to next to back button when collapsed
           Positioned(
-            left: _lerp(72, 56, t),
+            left: _lerp(72, 60, t),
             top: _lerp(minExtent + 20, statusBarHeight + 16, t),
             child: Text(
               surahName,

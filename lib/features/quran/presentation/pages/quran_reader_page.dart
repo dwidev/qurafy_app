@@ -32,43 +32,11 @@ class QuranReaderPage extends StatefulWidget {
 
 class _QuranReaderPageState extends State<QuranReaderPage> {
   final ScrollController _scrollController = ScrollController();
-  final Map<int, GlobalKey> _verseKeys = {};
-  bool _hasAutoScrolled = false;
 
   @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
-  }
-
-  void _scrollToInitialVerse(List<Verse> verses) {
-    if (widget.initialVerse <= 1 || verses.isEmpty) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final key = _verseKeys[widget.initialVerse];
-      if (key?.currentContext != null) {
-        Scrollable.ensureVisible(
-          key!.currentContext!,
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeInOut,
-          alignment: 0.08,
-        );
-      } else {
-        final targetIndex = verses.indexWhere(
-          (v) => v.verseNumber >= widget.initialVerse,
-        );
-        if (targetIndex > 0 && _scrollController.hasClients) {
-          final estimatedOffset = 180.0 + (targetIndex * 190.0);
-          final maxExtent = _scrollController.position.maxScrollExtent;
-          _scrollController.animateTo(
-            estimatedOffset.clamp(0.0, maxExtent),
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeInOut,
-          );
-        }
-      }
-    });
   }
 
   @override
@@ -89,14 +57,7 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
         ),
       ],
       child: BlocConsumer<ReaderBloc, ReaderState>(
-        listener: (context, state) {
-          if (state is ReaderLoaded &&
-              !_hasAutoScrolled &&
-              widget.initialVerse > 1) {
-            _hasAutoScrolled = true;
-            _scrollToInitialVerse(state.verses);
-          }
-        },
+        listener: (context, state) {},
         builder: (context, state) {
           final title = (state is ReaderLoaded)
               ? state.title
@@ -131,9 +92,9 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
 
                       return QfVerseListView(
                         verses: verses,
+                        verseKeyMap: {},
                         isLoading: isLoading,
                         errorMessage: errorMessage,
-                        verseKeys: _verseKeys,
                         arabicFontFamily: fontFamily,
                         arabicFontSize: fontSize,
                         onRetry: () {

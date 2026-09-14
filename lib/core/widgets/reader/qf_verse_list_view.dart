@@ -12,7 +12,7 @@ class QfVerseListView extends StatelessWidget {
   final bool isLoading;
   final String? errorMessage;
   final VoidCallback? onRetry;
-  final Map<int, GlobalKey>? verseKeys;
+  final Map<String, GlobalKey> verseKeyMap;
   final List<Widget>? footerWidgets;
   final String? arabicFontFamily;
   final double? arabicFontSize;
@@ -20,10 +20,10 @@ class QfVerseListView extends StatelessWidget {
   const QfVerseListView({
     super.key,
     required this.verses,
+    required this.verseKeyMap,
     this.isLoading = false,
     this.errorMessage,
     this.onRetry,
-    this.verseKeys,
     this.footerWidgets,
     this.arabicFontFamily,
     this.arabicFontSize,
@@ -93,7 +93,7 @@ class QfVerseListView extends StatelessWidget {
           const SizedBox(height: QurafySpacing.space2),
           ...verses.map(
             (v) => QfVerseCard(
-              key: verseKeys?.putIfAbsent(v.verseNumber, () => GlobalKey()),
+              key: verseKeyMap.putIfAbsent(v.verseKey, () => GlobalKey()),
               verseNumber: '${v.verseNumber}',
               arabicText: v.textUthmani,
               translation: v.translation,

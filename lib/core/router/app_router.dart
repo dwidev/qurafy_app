@@ -1,13 +1,17 @@
 import 'package:go_router/go_router.dart';
+import 'package:flutter/material.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/khatam/domain/entities/reading_position.dart';
+import '../../features/khatam/domain/entities/khatam_schedule.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
+import '../../features/read/presentation/widgets/focus_mode_sheet.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
@@ -26,6 +30,71 @@ class AppRouter {
   static const String quranReaderPath = '/quran/reader';
   static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
+
+  static void navigateToReading({
+    required BuildContext context,
+    required KhatamSchedule schedule,
+    required bool isPhysical,
+    required bool isFocusMode,
+  }) {
+    final resumePos = schedule.resumePosition;
+    final resumeTitle = schedule.formattedResumeVerseRange;
+
+    if (isPhysical) {
+      final endSurah = schedule.endPosition.surah ?? '';
+      final endVerse = schedule.endPosition.verse ?? '';
+      final endPage = schedule.endPosition.page ?? 1;
+      final scheduleQuery =
+          '&scheduleId=${schedule.id}'
+          '&endSurah=$endSurah'
+          '&endVerse=$endVerse'
+          '&endPage=$endPage'
+          '&targetTitle=${Uri.encodeComponent(resumeTitle)}';
+      context.push('$physicalTimerPath?focus=$isFocusMode$scheduleQuery');
+    } else {
+      final startSurah = resumePos.surah ?? schedule.startPosition.surah ?? 1;
+      final startVerse = resumePos.verse ?? schedule.startPosition.verse ?? 1;
+      final startPage = resumePos.page ?? schedule.startPosition.page ?? 1;
+      final endSurah = schedule.endPosition.surah ?? startSurah;
+      final endVerse = schedule.endPosition.verse ?? startVerse;
+      final endPage = schedule.endPosition.page ?? startPage;
+      final scheduleQuery =
+          '&scheduleId=${schedule.id}'
+          '&startSurah=$startSurah'
+          '&startVerse=$startVerse'
+          '&startPage=$startPage'
+          '&endSurah=$endSurah'
+          '&endVerse=$endVerse'
+          '&endPage=$endPage'
+          '&title=${Uri.encodeComponent(schedule.formattedVerseRange)}';
+      context.push('$khatamReaderPath?focus=$isFocusMode$scheduleQuery');
+    }
+  }
+
+  static void openFocusModeSheet({
+    required BuildContext context,
+    required KhatamSchedule schedule,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => FocusModeSheet(
+        dayNumber: schedule.dayNumber,
+        targetTitle: schedule.formattedResumeVerseRange,
+        estimatedReading: schedule.estimatedReading,
+        isResume: schedule.hasSessions,
+        onStart: (isPhysical, isFocusMode) {
+          navigateToReading(
+            context: context,
+            schedule: schedule,
+            isPhysical: isPhysical,
+            isFocusMode: isFocusMode,
+          );
+        },
+      ),
+    );
+  }
 
   static final GoRouter router = GoRouter(
     navigatorKey: navigatorKey,
@@ -60,21 +129,47 @@ class AppRouter {
       GoRoute(
         path: khatamReaderPath,
         builder: (context, state) {
-          final surahName = state.uri.queryParameters['surahName'] ?? '';
-          final chapter =
-              int.tryParse(state.uri.queryParameters['chapter'] ?? '') ?? 0;
+          final title = state.uri.queryParameters['title'] ?? '';
           final scheduleId = state.uri.queryParameters['scheduleId'];
           final isFocus = state.uri.queryParameters['focus'] == 'true';
-          final initialVerse =
-              int.tryParse(state.uri.queryParameters['initialVerse'] ?? '') ??
-              1;
+          final startSurah =
+              int.tryParse(state.uri.queryParameters['startSurah'] ?? '') ?? 1;
+          final startVerse =
+              int.tryParse(state.uri.queryParameters['startVerse'] ?? '') ?? 1;
+          final startPage =
+              int.tryParse(state.uri.queryParameters['startPage'] ?? '') ?? 1;
+          final startJuz = int.tryParse(
+            state.uri.queryParameters['startJuz'] ?? '',
+          );
+
+          final endSurah = int.tryParse(
+            state.uri.queryParameters['endSurah'] ?? '',
+          );
+          final endVerse = int.tryParse(
+            state.uri.queryParameters['endVerse'] ?? '',
+          );
+          final endPage = int.tryParse(
+            state.uri.queryParameters['endPage'] ?? '',
+          );
 
           return KhatamReaderPage(
-            surahName: surahName,
-            chapterNumber: chapter,
+            title: title,
             scheduleId: scheduleId,
             initialFocusMode: isFocus,
-            initialVerse: initialVerse,
+            startPosition: ReadingPosition(
+              page: startPage,
+              surah: startSurah,
+              verse: startVerse,
+              juz: startJuz,
+            ),
+            endPosition:
+                (endPage != null || endSurah != null || endVerse != null)
+                ? ReadingPosition(
+                    page: endPage ?? startPage,
+                    surah: endSurah ?? startSurah,
+                    verse: endVerse ?? startVerse,
+                  )
+                : null,
           );
         },
       ),

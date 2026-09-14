@@ -11,7 +11,6 @@ import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_shee
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_state.dart';
-import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
 
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
@@ -76,40 +75,7 @@ class _HomePageViewState extends State<_HomePageView> {
     String defaultRange,
   ) {
     if (schedule == null) return;
-    final resumePos = schedule.resumePosition;
-    final resumeTitle = schedule.formattedResumeVerseRange;
-    final isResume = schedule.hasSessions;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => FocusModeSheet(
-        dayNumber: schedule.dayNumber,
-        targetTitle: resumeTitle,
-        estimatedReading: schedule.estimatedReading,
-        isResume: isResume,
-        onStart: (isPhysical, isFocusMode) {
-          if (isPhysical) {
-            final scheduleQuery =
-                '&scheduleId=${schedule.id}&endSurah=${schedule.endPosition.surah ?? ''}&endVerse=${schedule.endPosition.verse ?? ''}&endPage=${schedule.endPosition.page}&targetTitle=${Uri.encodeComponent(resumeTitle)}';
-            context.push(
-              '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
-            );
-          } else {
-            final startSurah =
-                resumePos.surah ?? schedule.startPosition.surah ?? 1;
-            final startVerse =
-                resumePos.verse ?? schedule.startPosition.verse ?? 1;
-            final scheduleQuery =
-                '&scheduleId=${schedule.id}&chapter=$startSurah&initialVerse=$startVerse';
-            context.push(
-              '${AppRouter.khatamReaderPath}?focus=$isFocusMode$scheduleQuery&surahName=${schedule.formattedVerseRange}',
-            );
-          }
-        },
-      ),
-    );
+    AppRouter.openFocusModeSheet(context: context, schedule: schedule);
   }
 
   @override

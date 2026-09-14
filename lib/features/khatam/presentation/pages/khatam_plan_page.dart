@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
@@ -16,7 +15,6 @@ import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_shee
 import 'package:qurafy_app/features/khatam/presentation/widgets/khatam_empty_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_list.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/reading_session_history_sheet.dart';
-import 'package:qurafy_app/features/read/presentation/widgets/focus_mode_sheet.dart';
 
 class KhatamPlanPage extends StatelessWidget {
   const KhatamPlanPage({super.key});
@@ -64,40 +62,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
   int _plannerTabIndex = 0; // 0 = Semua, 1 = Sisa Target, 2 = Selesai
 
   void _openFocusModeForSchedule(KhatamSchedule targetSchedule) {
-    final resumePos = targetSchedule.resumePosition;
-    final resumeTitle = targetSchedule.formattedResumeVerseRange;
-    final isResume = targetSchedule.hasSessions;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => FocusModeSheet(
-        dayNumber: targetSchedule.dayNumber,
-        targetTitle: resumeTitle,
-        estimatedReading: targetSchedule.estimatedReading,
-        isResume: isResume,
-        onStart: (isPhysical, isFocusMode) {
-          if (isPhysical) {
-            final scheduleQuery =
-                '&scheduleId=${targetSchedule.id}&endSurah=${targetSchedule.endPosition.surah ?? ''}&endVerse=${targetSchedule.endPosition.verse ?? ''}&endPage=${targetSchedule.endPosition.page ?? 1}&targetTitle=${Uri.encodeComponent(resumeTitle)}';
-            context.push(
-              '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
-            );
-          } else {
-            final startSurah =
-                resumePos.surah ?? targetSchedule.startPosition.surah ?? 1;
-            final startVerse =
-                resumePos.verse ?? targetSchedule.startPosition.verse ?? 1;
-            final scheduleQuery =
-                '&scheduleId=${targetSchedule.id}&chapter=$startSurah&initialVerse=$startVerse&surahName=${targetSchedule.formattedVerseRange}';
-            context.push(
-              '${AppRouter.khatamReaderPath}?focus=$isFocusMode$scheduleQuery',
-            );
-          }
-        },
-      ),
-    );
+    AppRouter.openFocusModeSheet(context: context, schedule: targetSchedule);
   }
 
   void _showCreatePlanSheet({
