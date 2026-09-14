@@ -50,3 +50,8 @@ app.*.map.json
 # Environment files
 .env*
 !.env.example
+
+# FVM Version Cache
+.fvm/
+.fvmrc
+.vscode/*
