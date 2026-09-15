@@ -36,7 +36,7 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
   void _loadMoreWhenNeeded(BuildContext blocContext) {
     if (!_scrollController.hasClients) {
       return;
-  }
+    }
 
     final position = _scrollController.position;
     final prefetchThreshold = position.viewportDimension * 2.5;

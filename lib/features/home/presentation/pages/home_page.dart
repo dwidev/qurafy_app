@@ -6,8 +6,6 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_sheet.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_state.dart';
@@ -198,16 +196,15 @@ class _HomePageViewState extends State<_HomePageView> {
                     )
                   else
                     HomeEmptyState(
-                      onCreatePlanPressed: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (modalContext) => BlocProvider(
-                            create: (_) => getIt<KhatamPlanBloc>(),
-                            child: const CreatePlanSheet(),
-                          ),
+                      onCreatePlanPressed: () async {
+                        final created = await context.push(
+                          AppRouter.createPlanPath,
                         );
+                        if (created == true && context.mounted) {
+                          context.read<HomeBloc>().add(
+                            const LoadHomeDataEvent(),
+                          );
+                        }
                       },
                     ),
                 ],

@@ -7,6 +7,7 @@ import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/khatam/domain/entities/reading_position.dart';
 import '../../features/khatam/domain/entities/khatam_schedule.dart';
+import '../../features/khatam/presentation/pages/create_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
@@ -29,6 +30,7 @@ class AppRouter {
   static const String surahPath = '/home/surah';
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
+  static const String createPlanPath = '/khatam/create';
   static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
 
@@ -125,6 +127,13 @@ class AppRouter {
             chapterNumber: chapter,
             initialVerse: initialVerse,
           );
+        },
+      ),
+      GoRoute(
+        path: createPlanPath,
+        builder: (context, state) {
+          final initialName = state.uri.queryParameters['initialName'];
+          return CreatePlanPage(initialName: initialName);
         },
       ),
       GoRoute(

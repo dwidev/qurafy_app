@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/design_system/typography.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 

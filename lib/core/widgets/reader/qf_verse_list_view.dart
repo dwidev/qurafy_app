@@ -115,7 +115,8 @@ class QfVerseListView extends StatelessWidget {
             }
 
             final footerIndex =
-                verseIndex - verses.length -
+                verseIndex -
+                verses.length -
                 (isLoadingMore ? _loadingSkeletonCount : 0);
             return footerWidgets![footerIndex];
           },

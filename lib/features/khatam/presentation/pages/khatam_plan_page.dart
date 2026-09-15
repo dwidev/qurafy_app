@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,7 +14,6 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart'
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_sheet.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/edit_plan_sheet.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/khatam_empty_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_list.dart';
@@ -68,17 +68,14 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
     AppRouter.openFocusModeSheet(context: context, schedule: targetSchedule);
   }
 
-  void _showCreatePlanSheet({String? initialName}) {
-    final khatamBloc = context.read<KhatamPlanBloc>();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (modalContext) => BlocProvider.value(
-        value: khatamBloc,
-        child: CreatePlanSheet(initialName: initialName),
-      ),
-    );
+  void _navigateToCreatePlan({String? initialName}) async {
+    final uri = initialName != null
+        ? '${AppRouter.createPlanPath}?initialName=${Uri.encodeComponent(initialName)}'
+        : AppRouter.createPlanPath;
+    final created = await context.push(uri);
+    if (created == true && mounted) {
+      context.read<KhatamPlanBloc>().add(const LoadActivePlanOverviewEvent());
+    }
   }
 
   void _showEditPlanSheet(KhatamPlan plan, KhatamOverview? overview) {
@@ -782,7 +779,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                   ),
                 )
               : KhatamEmptyState(
-                  onCreatePlanPressed: () => _showCreatePlanSheet(),
+                  onCreatePlanPressed: () => _navigateToCreatePlan(),
                 ),
         );
       },
