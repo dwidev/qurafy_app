@@ -643,9 +643,24 @@ class _SettingsPageView extends StatelessWidget {
                             },
                           ),
                           SettingsItem(
+                            icon: LucideIcons.slidersHorizontal,
+                            title: 'Pengaturan Mushaf & Bacaan',
+                            trailingText: 'Kustomisasi',
+                            onTap: () {
+                              context.push(AppRouter.readerPreferencesPath);
+                            },
+                          ),
+                          SettingsItem(
                             icon: LucideIcons.bookOpen,
                             title: 'Mode bacaan default',
-                            trailingText: 'Per Ayat',
+                            trailingText:
+                                (settingsState is SettingsLoaded &&
+                                    settingsState.settings.readerMode == 'page')
+                                ? 'Per Halaman'
+                                : 'Per Ayat',
+                            onTap: () {
+                              context.push(AppRouter.readerPreferencesPath);
+                            },
                           ),
                           SettingsItem(
                             icon: LucideIcons.penTool,

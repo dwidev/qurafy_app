@@ -1,3 +1,5 @@
+import '../../../../core/router/app_router.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -212,6 +214,21 @@ class _QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+            ),
+          ),
+          Positioned(
+            top: statusBarHeight + 4,
+            right: 4,
+            child: IconButton(
+              icon: Icon(
+                LucideIcons.slidersHorizontal,
+                color: colors.ink,
+                size: 20,
+              ),
+              tooltip: 'Preferensi Bacaan',
+              onPressed: () {
+                context.push(AppRouter.readerPreferencesPath);
+              },
             ),
           ),
         ],

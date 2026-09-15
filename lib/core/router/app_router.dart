@@ -14,6 +14,7 @@ import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/read/presentation/widgets/focus_mode_sheet.dart';
+import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
@@ -33,6 +34,7 @@ class AppRouter {
   static const String createPlanPath = '/khatam/create';
   static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
+  static const String readerPreferencesPath = '/settings/reader-preferences';
 
   static void navigateToReading({
     required BuildContext context,
@@ -187,6 +189,10 @@ class AppRouter {
                 : null,
           );
         },
+      ),
+      GoRoute(
+        path: readerPreferencesPath,
+        builder: (context, state) => const ReaderPreferencesPage(),
       ),
       GoRoute(
         path: physicalTimerPath,
