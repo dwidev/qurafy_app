@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/buttons/qf_destructive_button.dart';
 
 class ProfileCard extends StatelessWidget {
   final String name;
@@ -206,47 +207,10 @@ class LogoutButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
-
-    const destructiveColor = Color(0xFFEF4444);
-    final destructiveBg = isDark
-        ? const Color(0xFF241414)
-        : const Color(0xFFFEF2F2);
-    final destructiveBorder = isDark
-        ? const Color(0xFF3F1D1D)
-        : const Color(0xFFFEE2E2);
-
-    return Container(
-      width: double.infinity,
-      height: 50,
-      decoration: BoxDecoration(
-        color: destructiveBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: destructiveBorder, width: 1.0),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(LucideIcons.logOut, size: 18, color: destructiveColor),
-              const SizedBox(width: 8),
-              Text(
-                'Keluar dari Akun',
-                style: typography.body.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: destructiveColor,
-                  fontSize: 14.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return QfDestructiveButton(
+      label: 'Keluar dari Akun',
+      icon: LucideIcons.logOut,
+      onPressed: onTap,
     );
   }
 }

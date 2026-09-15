@@ -189,7 +189,14 @@ void main() {
       expect: () => [
         HomeLoaded(
           plan: testPlan,
-          currentSchedule: testSchedule.copyWith(status: 'completed'),
+          currentSchedule: testSchedule.copyWith(
+            status: 'completed',
+            sessionSummary: const SessionSummary(
+              sessionCount: 1,
+              totalDurationSeconds: 0,
+              lastReadPosition: ReadingPosition(page: 20),
+            ),
+          ),
           progress: testProgress,
         ),
       ],

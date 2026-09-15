@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/data/quran_data.dart';
 import 'reading_position.dart';
 import 'reading_session.dart';
+import 'complete_schedule_result.dart';
 
 class KhatamSchedule extends Equatable {
   final String id;
@@ -201,5 +202,17 @@ extension KhatamScheduleMutationX on KhatamSchedule {
       sessionSummary: updatedSummary,
       sessions: [...sessions, session],
     );
+  }
+
+  KhatamSchedule applyScheduleCompleted(CompleteScheduleResult result) {
+    if (id != result.scheduleId) return this;
+
+    final updatedSummary = SessionSummary(
+      sessionCount: sessionCount > 0 ? sessionCount : 1,
+      totalDurationSeconds: sessionSummary?.totalDurationSeconds ?? 0,
+      lastReadPosition: endPosition,
+    );
+
+    return copyWith(status: result.status, sessionSummary: updatedSummary);
   }
 }

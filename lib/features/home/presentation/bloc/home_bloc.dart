@@ -128,7 +128,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     final r = event.result;
 
     final updatedSchedule = (currentState.currentSchedule?.id == r.scheduleId)
-        ? currentState.currentSchedule?.copyWith(status: r.status)
+        ? currentState.currentSchedule?.applyScheduleCompleted(r)
         : currentState.currentSchedule;
 
     final updatedPlan = currentState.plan.copyWith(

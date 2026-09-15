@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'khatam_plan.dart';
 import 'khatam_schedule.dart';
 import 'complete_schedule_result.dart';
+import 'reading_position.dart';
 import 'reading_session.dart';
 
 class KhatamConsistencyDay extends Equatable {
@@ -127,12 +128,18 @@ extension KhatamOverviewMutationX on KhatamOverview {
   }
 
   KhatamOverview applyScheduleCompleted(CompleteScheduleResult result) {
+    ReadingPosition? completedEndPos;
+
     final updatedSchedules = schedules.map((s) {
-      return s.id == result.scheduleId ? s.copyWith(status: result.status) : s;
+      if (s.id == result.scheduleId) {
+        completedEndPos = s.endPosition;
+        return s.applyScheduleCompleted(result);
+      }
+      return s;
     }).toList();
 
     final updatedToday = todaySchedule?.id == result.scheduleId
-        ? todaySchedule?.copyWith(status: result.status)
+        ? todaySchedule?.applyScheduleCompleted(result)
         : todaySchedule;
 
     final updatedConsistency = consistency.map((c) {
@@ -159,6 +166,7 @@ extension KhatamOverviewMutationX on KhatamOverview {
       exactDaysDone: result.progress.exactDaysDone,
       remainingDays: result.progress.daysRemaining,
       currentDay: result.progress.dayNumber,
+      readPages: completedEndPos?.page ?? readPages,
       progressPercentage: result.progress.percentCompleted.toDouble(),
       streakDays: result.progress.streak,
       status: result.isPlanCompleted ? 'completed' : status,

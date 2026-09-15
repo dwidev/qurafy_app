@@ -31,28 +31,9 @@ const List<String> _monthNames = [
 ];
 
 class CreatePlanSheet extends StatefulWidget {
-  final String? planId;
   final String? initialName;
-  final int? initialTargetDays;
-  final DateTime? initialStartDate;
-  final DateTime? initialTargetDate;
-  final int? initialStartJuz;
-  final int? initialStartSurah;
-  final int? initialStartVerse;
-  final int? initialStartPage;
 
-  const CreatePlanSheet({
-    super.key,
-    this.planId,
-    this.initialName,
-    this.initialTargetDays,
-    this.initialStartDate,
-    this.initialTargetDate,
-    this.initialStartJuz,
-    this.initialStartSurah,
-    this.initialStartVerse,
-    this.initialStartPage,
-  });
+  const CreatePlanSheet({super.key, this.initialName});
 
   @override
   State<CreatePlanSheet> createState() => _CreatePlanSheetState();
@@ -75,10 +56,7 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
   int _targetDays = 30;
   int? _selectedPresetDays = 30;
 
-  bool _isCanceling = false;
   bool _isSubmitting = false;
-
-  bool get _isEditing => widget.planId != null && widget.planId!.isNotEmpty;
 
   SurahModel get _currentSurah =>
       quranSurahs[(_selectedSurah - 1).clamp(0, quranSurahs.length - 1)];
@@ -93,58 +71,12 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
       text: widget.initialName ?? 'Ramadan Challenge',
     );
 
-    _startDate = widget.initialStartDate != null
-        ? DateTime(
-            widget.initialStartDate!.year,
-            widget.initialStartDate!.month,
-            widget.initialStartDate!.day,
-          )
-        : today;
-
-    if (widget.initialTargetDate != null) {
-      _targetDate = DateTime(
-        widget.initialTargetDate!.year,
-        widget.initialTargetDate!.month,
-        widget.initialTargetDate!.day,
-      );
-      _targetDays = _targetDate.difference(_startDate).inDays + 1;
-      if (_targetDays < 1) _targetDays = 1;
-      _selectedPresetDays = [30, 60, 90, 180].contains(_targetDays)
-          ? _targetDays
-          : null;
-    } else if (widget.initialTargetDays != null) {
-      _targetDays = widget.initialTargetDays!;
-      _targetDate = _startDate.add(Duration(days: _targetDays - 1));
-      _selectedPresetDays = [30, 60, 90, 180].contains(_targetDays)
-          ? _targetDays
-          : null;
-    } else {
-      _targetDays = 30;
-      _targetDate = _startDate.add(const Duration(days: 29));
-      _selectedPresetDays = 30;
-    }
-
-    if (widget.initialStartSurah != null) {
-      _startMode = StartMode.surahAyat;
-      _selectedSurah = widget.initialStartSurah!.clamp(1, 114);
-      _selectedVerse = (widget.initialStartVerse ?? 1).clamp(
-        1,
-        _currentSurah.totalVerses,
-      );
-    } else if (widget.initialStartPage != null &&
-        widget.initialStartJuz == null) {
-      _startMode = StartMode.halaman;
-      _selectedPage = widget.initialStartPage!.clamp(
-        1,
-        KhatamPlanCalculator.defaultTotalPages,
-      );
-    } else if (widget.initialStartJuz != null) {
-      _startMode = StartMode.juz;
-      _selectedJuz = widget.initialStartJuz!;
-    } else {
-      _startMode = StartMode.juz;
-      _selectedJuz = 1;
-    }
+    _startDate = today;
+    _targetDays = 30;
+    _targetDate = _startDate.add(const Duration(days: 29));
+    _selectedPresetDays = 30;
+    _startMode = StartMode.juz;
+    _selectedJuz = 1;
 
     _verseController = TextEditingController(text: '$_selectedVerse');
     _pageController = TextEditingController(text: '$_selectedPage');
@@ -307,52 +239,6 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
     }
   }
 
-  Future<bool?> _showCancelConfirmDialog() {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colors.edge, width: 1),
-        ),
-        title: Text(
-          'Batalkan Target Khatam?',
-          style: typography.heading.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colors.ink,
-          ),
-        ),
-        content: Text(
-          'Apakah Anda yakin ingin membatalkan rencana khatam ini? Riwayat bacaan yang sudah tercatat akan tetap tersimpan.',
-          style: typography.body.copyWith(color: colors.muted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              'Kembali',
-              style: typography.body.copyWith(color: colors.muted),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(
-              'Ya, Batalkan',
-              style: typography.body.copyWith(
-                color: colors.accent,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _showConflictDialog() {
     final colors = context.colors;
     final typography = context.typography;
@@ -392,18 +278,6 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
     );
   }
 
-  Future<void> _handleCancelPlan() async {
-    final confirm = await _showCancelConfirmDialog();
-    if (!mounted || confirm != true) return;
-
-    setState(() {
-      _isCanceling = true;
-    });
-
-    QfLoadingDialog.show(context);
-    context.read<KhatamPlanBloc>().add(CancelKhatamPlanEvent(widget.planId!));
-  }
-
   void _handleSubmitPlan() {
     final planName = _nameController.text.trim().isNotEmpty
         ? _nameController.text.trim()
@@ -435,26 +309,17 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
 
     QfLoadingDialog.show(context);
 
-    if (_isEditing) {
-      context.read<KhatamPlanBloc>().add(
-        RegenerateKhatamPlanEvent(
-          planId: widget.planId!,
+    context.read<KhatamPlanBloc>().add(
+      CreateNewKhatamPlanEvent(
+        CreatePlanParams(
+          name: planName,
+          startDate: startDateStr,
           targetDate: targetDateStr,
+          startPosition: startPos,
+          startSource: 'manual',
         ),
-      );
-    } else {
-      context.read<KhatamPlanBloc>().add(
-        CreateNewKhatamPlanEvent(
-          CreatePlanParams(
-            name: planName,
-            startDate: startDateStr,
-            targetDate: targetDateStr,
-            startPosition: startPos,
-            startSource: 'manual',
-          ),
-        ),
-      );
-    }
+      ),
+    );
   }
 
   @override
@@ -475,34 +340,19 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
     return BlocListener<KhatamPlanBloc, KhatamPlanState>(
       listener: (context, state) {
         if (state is KhatamPlanEmpty) {
-          if (_isCanceling) {
-            _isCanceling = false;
-            QfLoadingDialog.hide(context);
-            Navigator.of(context).pop();
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Target khatam berhasil dibatalkan.'),
-              ),
-            );
-          }
         } else if (state is KhatamPlanLoaded) {
           if (_isSubmitting) {
             _isSubmitting = false;
             QfLoadingDialog.hide(context);
             Navigator.of(context).pop();
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  _isEditing
-                      ? 'Target khatam berhasil diperbarui.'
-                      : 'Target khatam baru berhasil dibuat.',
-                ),
+              const SnackBar(
+                content: Text('Target khatam baru berhasil dibuat.'),
               ),
             );
           }
         } else if (state is KhatamPlanError) {
-          if (_isCanceling || _isSubmitting) {
-            _isCanceling = false;
+          if (_isSubmitting) {
             _isSubmitting = false;
             QfLoadingDialog.hide(context);
 
@@ -560,9 +410,7 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _isEditing
-                                    ? 'Ubah Target Khatam'
-                                    : 'Target Khatam Baru',
+                                'Target Khatam Baru',
                                 style: typography.heading.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: colors.ink,
@@ -571,9 +419,7 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                _isEditing
-                                    ? 'Perbarui jadwal rencana khatam Anda.'
-                                    : 'Tentukan jadwal & target khatam harian.',
+                                'Tentukan jadwal & target khatam harian.',
                                 style: typography.caption.copyWith(
                                   color: colors.muted,
                                 ),
@@ -632,27 +478,21 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
                             vertical: 12,
                           ),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              QurafySpacing.radiusMd,
-                            ),
+                            borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide(
                               color: colors.edge,
                               width: 1,
                             ),
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              QurafySpacing.radiusMd,
-                            ),
+                            borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide(
                               color: colors.edge,
                               width: 1,
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              QurafySpacing.radiusMd,
-                            ),
+                            borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide(
                               color: colors.accent,
                               width: 1.5,
@@ -1098,16 +938,31 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
 
                       // 5. RINGKASAN PLAN (Jadwal Harian)
                       Container(
+                        width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: colors.accentSoft,
-                          borderRadius: BorderRadius.circular(
-                            QurafySpacing.radiusLg,
+                          borderRadius: BorderRadius.circular(20),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors:
+                                (context.theme.brightness == Brightness.dark)
+                                ? const [Color(0xFF26292E), Color(0xFF141517)]
+                                : const [Color(0xFF2A2D33), Color(0xFF111315)],
                           ),
                           border: Border.all(
-                            color: colors.accent.withValues(alpha: 0.25),
+                            color: (context.theme.brightness == Brightness.dark)
+                                ? colors.edge.withValues(alpha: 0.7)
+                                : Colors.white.withValues(alpha: 0.12),
                             width: 1,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.12),
+                              blurRadius: 16,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1115,37 +970,125 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      LucideIcons.bookOpen,
-                                      size: 16,
-                                      color: colors.accent,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Jadwal Harian',
-                                      style: typography.body.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: colors.ink,
-                                      ),
-                                    ),
-                                  ],
+                                Text(
+                                  'ESTIMASI TARGET',
+                                  style: typography.caption.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white.withValues(alpha: 0.6),
+                                    fontSize: 10.5,
+                                    letterSpacing: 0.8,
+                                  ),
                                 ),
-                                QfChip(
-                                  label: '$_targetDays Hari',
-                                  variant: QfChipVariant.completed,
-                                  shape: QfChipShape.square,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colors.accent.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: colors.accent.withValues(
+                                        alpha: 0.4,
+                                      ),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '$_targetDays Hari',
+                                    style: typography.caption.copyWith(
+                                      color: colors.accent,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              summary.description,
-                              style: typography.body.copyWith(
-                                color: colors.body,
-                                height: 1.45,
-                                fontSize: 13,
+                            const SizedBox(height: 14),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'TARGET SELESAI',
+                                        style: typography.caption.copyWith(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.5,
+                                          ),
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        _formatDateDisplay(_targetDate),
+                                        style: typography.body.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  width: 1,
+                                  height: 32,
+                                  color: Colors.white.withValues(alpha: 0.15),
+                                ),
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(left: 16),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'KECEPATAN BACA',
+                                          style: typography.caption.copyWith(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.5,
+                                            ),
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.bold,
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '~${summary.pagesPerDay > 0 ? summary.pagesPerDay.ceil() : 1} hal / hari',
+                                          style: typography.body.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: colors.accent,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                summary.description,
+                                style: typography.caption.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  height: 1.4,
+                                  fontSize: 12,
+                                ),
                               ),
                             ),
                           ],
@@ -1169,20 +1112,16 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
                     children: [
                       SizedBox(
                         width: double.infinity,
-                        height: 48,
+                        height: 50,
                         child: ElevatedButton(
-                          onPressed: _isSubmitting || _isCanceling
-                              ? null
-                              : _handleSubmitPlan,
+                          onPressed: _isSubmitting ? null : _handleSubmitPlan,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: colors.ink,
                             foregroundColor: colors.paper,
                             disabledBackgroundColor: colors.edgeSoft,
                             disabledForegroundColor: colors.faint,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                QurafySpacing.radiusMd,
-                              ),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                             elevation: 0,
                           ),
@@ -1198,43 +1137,15 @@ class _CreatePlanSheetState extends State<CreatePlanSheet> {
                                   ),
                                 )
                               : Text(
-                                  _isEditing ? 'Perbarui Plan' : 'Mulai Plan',
+                                  'Mulai Target Khatam',
                                   style: typography.body.copyWith(
                                     color: colors.paper,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 15,
+                                    fontSize: 14.5,
                                   ),
                                 ),
                         ),
                       ),
-                      if (_isEditing) ...[
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: OutlinedButton(
-                            onPressed: _isSubmitting || _isCanceling
-                                ? null
-                                : _handleCancelPlan,
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: colors.edge, width: 1.0),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  QurafySpacing.radiusMd,
-                                ),
-                              ),
-                            ),
-                            child: Text(
-                              'Batalkan Target Khatam',
-                              style: typography.body.copyWith(
-                                color: colors.muted,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),

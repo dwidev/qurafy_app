@@ -10,6 +10,7 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/monitoring/alice_service.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/qf_loading_dialog.dart';
+import 'package:qurafy_app/core/widgets/qf_native_confirm_dialog.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
@@ -534,86 +535,18 @@ class _SettingsPageView extends StatelessWidget {
   }
 
   void _showLogoutDialog(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-
-    if (isIOS) {
-      showCupertinoModalPopup(
-        context: context,
-        builder: (dialogContext) => CupertinoActionSheet(
-          title: const Text('Keluar dari Akun'),
-          message: const Text('Apakah kamu yakin ingin keluar dari Qurafy?'),
-          actions: [
-            CupertinoActionSheetAction(
-              isDestructiveAction: true,
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                context.read<AuthBloc>().add(const AuthLogoutRequested());
-              },
-              child: const Text('Keluar'),
-            ),
-          ],
-          cancelButton: CupertinoActionSheetAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Batal'),
-          ),
-        ),
-      );
-      return;
-    }
-
-    showDialog(
+    QfNativeConfirmDialog.show(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colors.edgeSoft, width: 1),
-        ),
-        title: Text(
-          'Keluar dari Akun',
-          style: typography.body.copyWith(
-            fontWeight: FontWeight.bold,
-            fontSize: 18.0,
-            color: colors.ink,
-          ),
-        ),
-        content: Text(
-          'Apakah kamu yakin ingin keluar dari Qurafy?',
-          style: typography.caption.copyWith(
-            color: colors.body,
-            fontSize: 14.0,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(
-              'Batal',
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              context.read<AuthBloc>().add(const AuthLogoutRequested());
-            },
-            child: Text(
-              'Keluar',
-              style: typography.caption.copyWith(
-                color: colors.ink,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+      title: 'Keluar dari Akun',
+      message: 'Apakah kamu yakin ingin keluar dari Qurafy?',
+      confirmLabel: 'Keluar',
+      cancelLabel: 'Batal',
+      isDestructive: true,
+    ).then((confirm) {
+      if (confirm == true && context.mounted) {
+        context.read<AuthBloc>().add(const AuthLogoutRequested());
+      }
+    });
   }
 
   @override

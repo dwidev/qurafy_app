@@ -13,6 +13,7 @@ class QuickReadingCard extends StatefulWidget {
   final int sessionCount;
   final int totalSessionMinutes;
   final String? lastReadDescription;
+  final bool isCompleted;
 
   const QuickReadingCard({
     super.key,
@@ -26,6 +27,7 @@ class QuickReadingCard extends StatefulWidget {
     this.sessionCount = 0,
     this.totalSessionMinutes = 0,
     this.lastReadDescription,
+    this.isCompleted = false,
   });
 
   @override
@@ -92,7 +94,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top Row: Tag + Quick Info
+          // Top Row: Tag & Estimated Time
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -102,21 +104,35 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(100),
+                  color: colors.accent.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.15),
+                    color: colors.accent.withValues(alpha: 0.4),
                     width: 1,
                   ),
                 ),
-                child: Text(
-                  widget.tagText ?? 'HARI KE-1 • TARGET HARI INI',
-                  style: typography.caption.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10,
-                    letterSpacing: 0.5,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: colors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      widget.tagText ?? 'TARGET HARI INI',
+                      style: TextStyle(
+                        color: colors.accent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (widget.timeText != null && widget.timeText!.isNotEmpty)
@@ -204,67 +220,112 @@ class _QuickReadingCardState extends State<QuickReadingCard>
 
           const SizedBox(height: 16),
 
-          // Action Bar Button with Animated Arrow Action Indicator
+          // Action Bar Button (Active State or Completed State)
           SizedBox(
             width: double.infinity,
             height: 50,
-            child: ElevatedButton(
-              onPressed: widget.onTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF0A0A0A),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        LucideIcons.bookOpen,
-                        size: 16,
-                        color: Color(0xFF0A0A0A),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        hasSessions ? 'Lanjutkan Membaca' : 'Mulai Membaca',
-                        style: typography.body.copyWith(
-                          color: const Color(0xFF0A0A0A),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                  AnimatedBuilder(
-                    animation: _arrowAnimation,
-                    builder: (context, child) {
-                      return Transform.translate(
-                        offset: Offset(_arrowAnimation.value, 0),
-                        child: child,
-                      );
-                    },
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF0A0A0A),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        LucideIcons.arrowRight,
-                        size: 15,
-                        color: Colors.white,
+            child: widget.isCompleted
+                ? Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: colors.accent.withValues(alpha: 0.25),
+                        width: 1,
                       ),
                     ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              LucideIcons.checkCircle2,
+                              size: 17,
+                              color: colors.accent,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Target Hari Ini Selesai',
+                              style: typography.body.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          'Alhamdulillah',
+                          style: typography.caption.copyWith(
+                            color: colors.accent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : ElevatedButton(
+                    onPressed: widget.onTap,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF0A0A0A),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              LucideIcons.bookOpen,
+                              size: 16,
+                              color: Color(0xFF0A0A0A),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              hasSessions
+                                  ? 'Lanjutkan Membaca'
+                                  : 'Mulai Membaca',
+                              style: typography.body.copyWith(
+                                color: const Color(0xFF0A0A0A),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                        AnimatedBuilder(
+                          animation: _arrowAnimation,
+                          builder: (context, child) {
+                            return Transform.translate(
+                              offset: Offset(_arrowAnimation.value, 0),
+                              child: child,
+                            );
+                          },
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF0A0A0A),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              LucideIcons.arrowRight,
+                              size: 15,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
-            ),
           ),
         ],
       ),

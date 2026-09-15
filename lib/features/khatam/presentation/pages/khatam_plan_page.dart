@@ -7,11 +7,14 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/qf_consistency_heatmap.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/create_plan_sheet.dart';
+import 'package:qurafy_app/features/khatam/presentation/widgets/edit_plan_sheet.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/khatam_empty_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_list.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/reading_session_history_sheet.dart';
@@ -65,12 +68,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
     AppRouter.openFocusModeSheet(context: context, schedule: targetSchedule);
   }
 
-  void _showCreatePlanSheet({
-    String? planId,
-    String? initialName,
-    int? initialTargetDays,
-    int? initialStartJuz,
-  }) {
+  void _showCreatePlanSheet({String? initialName}) {
     final khatamBloc = context.read<KhatamPlanBloc>();
     showModalBottomSheet(
       context: context,
@@ -78,12 +76,20 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
       backgroundColor: Colors.transparent,
       builder: (modalContext) => BlocProvider.value(
         value: khatamBloc,
-        child: CreatePlanSheet(
-          planId: planId,
-          initialName: initialName,
-          initialTargetDays: initialTargetDays,
-          initialStartJuz: initialStartJuz,
-        ),
+        child: CreatePlanSheet(initialName: initialName),
+      ),
+    );
+  }
+
+  void _showEditPlanSheet(KhatamPlan plan, KhatamOverview? overview) {
+    final khatamBloc = context.read<KhatamPlanBloc>();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalContext) => BlocProvider.value(
+        value: khatamBloc,
+        child: EditPlanSheet(plan: plan, overview: overview),
       ),
     );
   }
@@ -183,12 +189,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                     Container(
                       margin: EdgeInsets.only(right: QurafySpacing.space3),
                       child: IconButton(
-                        onPressed: () => _showCreatePlanSheet(
-                          planId: plan?.id,
-                          initialName: plan?.name,
-                          initialTargetDays: totalDays,
-                          initialStartJuz: plan?.startPosition.juz,
-                        ),
+                        onPressed: plan != null
+                            ? () => _showEditPlanSheet(plan, overview)
+                            : null,
                         icon: Icon(
                           LucideIcons.edit2,
                           color: colors.body,
@@ -616,31 +619,91 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView>
                               const SizedBox(height: 16),
                               SizedBox(
                                 width: double.infinity,
-                                height: 48,
-                                child: ElevatedButton(
-                                  onPressed: schedule != null
-                                      ? () =>
-                                            _openFocusModeForSchedule(schedule)
-                                      : null,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: Colors.black,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    (schedule != null && !schedule.isCompleted)
-                                        ? 'Lanjutkan Membaca'
-                                        : 'Mulai Membaca',
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                ),
+                                height: 50,
+                                child:
+                                    (schedule != null && schedule.isCompleted)
+                                    ? Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.08,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          border: Border.all(
+                                            color: colors.accent.withValues(
+                                              alpha: 0.25,
+                                            ),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Icon(
+                                                  LucideIcons.checkCircle2,
+                                                  size: 17,
+                                                  color: colors.accent,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  'Target Hari Ini Selesai',
+                                                  style: typography.body
+                                                      .copyWith(
+                                                        color: Colors.white,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        fontSize: 14,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                            Text(
+                                              'Alhamdulillah',
+                                              style: typography.caption
+                                                  .copyWith(
+                                                    color: colors.accent,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 12,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    : ElevatedButton(
+                                        onPressed: schedule != null
+                                            ? () => _openFocusModeForSchedule(
+                                                schedule,
+                                              )
+                                            : null,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.white,
+                                          foregroundColor: Colors.black,
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          (schedule != null &&
+                                                  schedule.hasSessions)
+                                              ? 'Lanjutkan Membaca'
+                                              : 'Mulai Membaca',
+                                          style: const TextStyle(
+                                            color: Colors.black,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14.5,
+                                          ),
+                                        ),
+                                      ),
                               ),
                             ],
                           ),

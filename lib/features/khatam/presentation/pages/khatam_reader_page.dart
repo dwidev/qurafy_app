@@ -762,7 +762,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                 delegate: KhatamReaderHeaderDelegate(
                   surahName: title,
                   isFocusMode: _isFocusMode,
-                  statusBarHeight: _isFocusMode ? 0 : statusBarHeight,
+                  statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
                   timerText: _formatTimer(_secondsElapsed),
                   currentVerseNumber: currentVerse,
                   totalVersesCount: totalCount,
@@ -851,6 +851,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   final int totalVersesCount;
   final double progressFraction;
   final VoidCallback onBackPressed;
+  final VoidCallback? onSettingsPressed;
 
   const KhatamReaderHeaderDelegate({
     required this.surahName,
@@ -861,13 +862,14 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.totalVersesCount,
     required this.progressFraction,
     required this.onBackPressed,
+    this.onSettingsPressed,
   });
 
   @override
   double get minExtent => statusBarHeight + kToolbarHeight;
 
   @override
-  double get maxExtent => isFocusMode ? minExtent : minExtent + 64;
+  double get maxExtent => minExtent + 110.0;
 
   @override
   bool shouldRebuild(covariant KhatamReaderHeaderDelegate oldDelegate) {
@@ -891,57 +893,62 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     final colors = context.colors;
     final typography = context.typography;
 
-    final double shrinkRatio = (maxExtent - minExtent) > 0
-        ? (shrinkOffset / (maxExtent - minExtent)).clamp(0.0, 1.0)
-        : 1.0;
-    final double t = isFocusMode ? 1.0 : shrinkRatio;
-    final int pctCompleted = (progressFraction * 100).toInt();
+    final t = maxExtent > minExtent
+        ? ((shrinkOffset) / (maxExtent - minExtent)).clamp(0.0, 1.0)
+        : 0.0;
+
+    final pctCompleted = (progressFraction * 100).toInt();
 
     return Container(
       decoration: BoxDecoration(
         color: colors.paper,
-        border: Border(
-          bottom: BorderSide(
-            color: t > 0.8 ? colors.edgeSoft : Colors.transparent,
-            width: 1,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1.0)),
       ),
       child: Stack(
-        fit: StackFit.expand,
         children: [
-          // Background Header Card (Visible only when expanded)
-          if (!isFocusMode)
-            Positioned(
-              left: 16,
-              right: 16,
-              top: minExtent - 6,
-              bottom: 8,
-              child: Opacity(
-                opacity: (1.0 - t * 1.5).clamp(0.0, 1.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: colors.edgeSoft, width: 1),
-                  ),
-                ),
-              ),
-            ),
-
-          // Back Button (Always visible at top left)
+          // Back Button
           Positioned(
-            left: 16,
             top: statusBarHeight + 4,
+            left: 4,
             child: IconButton(
-              icon: Icon(LucideIcons.arrowLeft, color: colors.ink),
+              icon: Icon(LucideIcons.chevronLeft, color: colors.ink, size: 24),
               onPressed: onBackPressed,
             ),
           ),
 
-          // Title: slides from below back button when expanded to next to back button when collapsed
+          // Action Button (Settings)
           Positioned(
-            left: _lerp(72, 60, t),
+            top: statusBarHeight + 4,
+            right: 4,
+            child: IconButton(
+              icon: Icon(LucideIcons.settings, color: colors.ink, size: 20),
+              onPressed: onSettingsPressed ?? () {},
+            ),
+          ),
+
+          // Center header label: "MODE KHATAM · TARGET BACAAN" (Expanded only)
+          Positioned(
+            top: statusBarHeight + 18,
+            left: 56,
+            right: 56,
+            child: Center(
+              child: Opacity(
+                opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
+                child: Text(
+                  'MODE KHATAM · TARGET BACAAN',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Collapsing / Sliding Target Title
+          Positioned(
+            left: _lerp(72, 56, t),
             top: _lerp(minExtent + 20, statusBarHeight + 16, t),
             child: Text(
               surahName,

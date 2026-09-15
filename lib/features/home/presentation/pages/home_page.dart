@@ -135,6 +135,7 @@ class _HomePageViewState extends State<_HomePageView> {
                           QuickReadingCard(
                             tagText: scheduleTag,
                             rangeText: scheduleRange,
+                            isCompleted: schedule?.isCompleted ?? false,
                             pageText:
                                 '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
                             juzText: 'Juz ${schedule?.startPosition.juz ?? 1}',
