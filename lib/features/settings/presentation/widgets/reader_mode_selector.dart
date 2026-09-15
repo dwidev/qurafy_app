@@ -15,6 +15,7 @@ class ReaderModeSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isMushaf = currentMode == 'mushaf' || currentMode == 'page';
 
     return Container(
       padding: const EdgeInsets.all(4),
@@ -27,14 +28,14 @@ class ReaderModeSelector extends StatelessWidget {
           _ModeTabItem(
             label: 'Per Ayat',
             icon: LucideIcons.list,
-            isSelected: currentMode != 'page',
+            isSelected: !isMushaf,
             onTap: () => onModeChanged('verse'),
           ),
           _ModeTabItem(
             label: 'Per Halaman (Mushaf)',
             icon: LucideIcons.bookOpen,
-            isSelected: currentMode == 'page',
-            onTap: () => onModeChanged('page'),
+            isSelected: isMushaf,
+            onTap: () => onModeChanged('mushaf'),
           ),
         ],
       ),

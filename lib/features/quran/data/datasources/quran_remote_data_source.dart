@@ -4,6 +4,7 @@ import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/error/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/quran_metadata_model.dart';
+import '../models/reciter_model.dart';
 import '../models/schedule_verses_model.dart';
 import '../models/surah_model.dart';
 import '../models/verse_model.dart';
@@ -12,12 +13,17 @@ import '../models/verse_page_model.dart';
 abstract class QuranRemoteDataSource {
   Future<QuranMetadataModel> getMetadata();
   Future<List<SurahModel>> getChapters();
+  Future<List<ReciterModel>> getRecitations({String language = 'id'});
   Future<VersePageModel> getChapterVerses(
     int chapterNumber, {
     required int page,
+    int? recitationId,
   });
-  Future<List<VerseModel>> getJuzVerses(int juzNumber);
-  Future<ScheduleVersesModel> getScheduleVerses(String scheduleId);
+  Future<List<VerseModel>> getJuzVerses(int juzNumber, {int? recitationId});
+  Future<ScheduleVersesModel> getScheduleVerses(
+    String scheduleId, {
+    int? recitationId,
+  });
 }
 
 @LazySingleton(as: QuranRemoteDataSource)
@@ -75,13 +81,51 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
   }
 
   @override
+  Future<List<ReciterModel>> getRecitations({String language = 'id'}) async {
+    final response = await _client.get(
+      ApiEndpoints.quranRecitations,
+      queryParameters: {'language': language},
+    );
+
+    final raw = response.data;
+    List<dynamic>? list;
+
+    if (raw is Map<String, dynamic>) {
+      final data = raw['data'];
+      if (data is Map<String, dynamic>) {
+        list = data['recitations'] as List<dynamic>?;
+      } else if (data is List<dynamic>) {
+        list = data;
+      } else {
+        list = raw['recitations'] as List<dynamic>?;
+      }
+    } else if (raw is List) {
+      list = raw;
+    }
+
+    if (list != null) {
+      return list
+          .map((e) => ReciterModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+
+    throw const ServerException(message: 'Format daftar qari tidak valid.');
+  }
+
+  @override
   Future<VersePageModel> getChapterVerses(
     int chapterNumber, {
     required int page,
+    int? recitationId,
   }) async {
+    final query = <String, dynamic>{'page': page, 'per_page': 20};
+    if (recitationId != null) {
+      query['audio'] = recitationId;
+    }
+
     final response = await _client.get(
       ApiEndpoints.quranChapterVerses(chapterNumber),
-      queryParameters: {'page': page, 'per_page': 20},
+      queryParameters: query,
     );
 
     if (response.data is Map<String, dynamic>) {
@@ -94,8 +138,19 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
   }
 
   @override
-  Future<List<VerseModel>> getJuzVerses(int juzNumber) async {
-    final response = await _client.get(ApiEndpoints.quranJuzVerses(juzNumber));
+  Future<List<VerseModel>> getJuzVerses(
+    int juzNumber, {
+    int? recitationId,
+  }) async {
+    final query = <String, dynamic>{};
+    if (recitationId != null) {
+      query['audio'] = recitationId;
+    }
+
+    final response = await _client.get(
+      ApiEndpoints.quranJuzVerses(juzNumber),
+      queryParameters: query.isNotEmpty ? query : null,
+    );
 
     final raw = response.data;
     List<dynamic>? list;
@@ -125,9 +180,18 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
   }
 
   @override
-  Future<ScheduleVersesModel> getScheduleVerses(String scheduleId) async {
+  Future<ScheduleVersesModel> getScheduleVerses(
+    String scheduleId, {
+    int? recitationId,
+  }) async {
+    final query = <String, dynamic>{};
+    if (recitationId != null) {
+      query['audio'] = recitationId;
+    }
+
     final response = await _client.get(
       ApiEndpoints.quranScheduleVerses(scheduleId),
+      queryParameters: query.isNotEmpty ? query : null,
     );
 
     final raw = response.data;

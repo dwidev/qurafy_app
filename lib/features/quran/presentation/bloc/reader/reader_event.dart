@@ -10,23 +10,26 @@ abstract class ReaderEvent extends Equatable {
 class LoadSurahReaderEvent extends ReaderEvent {
   final int chapterNumber;
   final String surahName;
+  final int? recitationId;
 
   const LoadSurahReaderEvent({
     required this.chapterNumber,
     required this.surahName,
+    this.recitationId,
   });
 
   @override
-  List<Object?> get props => [chapterNumber, surahName];
+  List<Object?> get props => [chapterNumber, surahName, recitationId];
 }
 
 class LoadJuzReaderEvent extends ReaderEvent {
   final int juzNumber;
+  final int? recitationId;
 
-  const LoadJuzReaderEvent(this.juzNumber);
+  const LoadJuzReaderEvent(this.juzNumber, {this.recitationId});
 
   @override
-  List<Object?> get props => [juzNumber];
+  List<Object?> get props => [juzNumber, recitationId];
 }
 
 class LoadMoreSurahReaderEvent extends ReaderEvent {
@@ -36,14 +39,16 @@ class LoadMoreSurahReaderEvent extends ReaderEvent {
 class LoadScheduleReaderEvent extends ReaderEvent {
   final String scheduleId;
   final String title;
+  final int? recitationId;
 
   const LoadScheduleReaderEvent({
     required this.scheduleId,
     required this.title,
+    this.recitationId,
   });
 
   @override
-  List<Object?> get props => [scheduleId, title];
+  List<Object?> get props => [scheduleId, title, recitationId];
 }
 
 class ToggleReaderFocusModeEvent extends ReaderEvent {

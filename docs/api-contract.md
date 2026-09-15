@@ -180,15 +180,21 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
 
 - **Endpoint:** `GET /api/v1/quran/chapters/:chapter/verses`
 - **Auth:** API Security Headers
-- **Query Params:** `page` (optional int, default: 1), `per_page` (optional int, default: 20, max: 50)
-- **Response:** Raw Quran.com proxy `/verses/by_chapter/:chapter` response.
+- **Query Params:**
+  - `page` (optional int, default: 1)
+  - `per_page` (optional int, default: 20, max: 50)
+  - `audio` (optional int, default: 7 - recitation ID)
+- **Response:** Raw Quran.com proxy `/verses/by_chapter/:chapter` response (termasuk translation ID 33 Kemenag, transliteration Latin ID 57, word transliteration, dan audio per ayat).
 
 ### 2.4 Verses by Juz
 
 - **Endpoint:** `GET /api/v1/quran/juz/:juz/verses`
 - **Auth:** API Security Headers
-- **Query Params:** `page` (int), `per_page` (int, default: 20)
-- **Response:** Raw Quran.com proxy `/verses/by_juz/:juz` response.
+- **Query Params:**
+  - `page` (optional int, default: 1)
+  - `per_page` (optional int, default: 20)
+  - `audio` (optional int, default: 7 - recitation ID)
+- **Response:** Raw Quran.com proxy `/verses/by_juz/:juz` response (termasuk translation ID 33 Kemenag, transliteration Latin ID 57, word transliteration, dan audio per ayat).
 
 ### 2.5 Verses by Schedule (Focus Mode / Reader)
 
@@ -197,6 +203,7 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
 - **Query Params:**
   - `page` (optional int, default `1`)
   - `per_page` (optional int, default `20`, max `50`)
+  - `audio` (optional int, default: 7 - recitation ID)
 - **Description:** Mengembalikan ayat-ayat yang masuk ke dalam rentang `startPosition` s/d `endPosition` dari sebuah `PlanSchedule`. Digunakan oleh screen Focus / Reader saat user membaca tilawah harian.
 
 **Response `200 OK`:**
@@ -220,6 +227,35 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
             "id": 33,
             "resourceId": 33,
             "text": "Dengan nama Allah Yang Maha Pengasih, Maha Penyayang."
+          },
+          {
+            "id": 57,
+            "resourceId": 57,
+            "text": "Bismi Allāhi ar-raḥmāni ar-raḥīmi"
+          }
+        ],
+        "audio": {
+          "url": "verses/Alafasy/mp3/001001.mp3",
+          "segments": [
+            [1, 0, 480],
+            [2, 480, 1100],
+            [3, 1100, 2500],
+            [4, 2500, 4200]
+          ]
+        },
+        "words": [
+          {
+            "id": 1,
+            "position": 1,
+            "textUthmani": "بِسْمِ",
+            "transliteration": {
+              "text": "bis'mi",
+              "languageName": "english"
+            },
+            "translation": {
+              "text": "Dengan nama",
+              "languageName": "indonesian"
+            }
           }
         ]
       }
@@ -231,6 +267,72 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
       "totalPages": 11
     }
   }
+}
+```
+
+---
+
+### 2.6 List Recitations (Qari Murottal)
+
+- **Endpoint:** `GET /api/v1/quran/recitations`
+- **Query Params:** `language` (optional string, e.g. `id`, `en`)
+- **Description:** Mengembalikan daftar qari/reciter murottal dari Quran API eksternal (dengan Redis caching) beserta URL contoh audio `sampleAudioUrl` (Surah Al-Fatihah ayat 1:1).
+
+**Response `200 OK`:**
+
+```json
+{
+  "recitations": [
+    {
+      "id": 7,
+      "reciterName": "Mishari Rashid al-`Afasy",
+      "style": "Murattal",
+      "translatedName": {
+        "name": "Mishari Rashid al-`Afasy",
+        "languageName": "indonesian"
+      },
+      "sampleAudioUrl": "https://verses.quran.com/Alafasy/mp3/001001.mp3"
+    }
+  ]
+}
+```
+
+### 2.7 Chapter Recitation Audio
+
+- **Endpoint:** `GET /api/v1/quran/recitations/:recitationId/chapters/:chapter`
+- **Description:** Mengembalikan audio file streaming per surah untuk qari tertentu.
+
+**Response `200 OK`:**
+
+```json
+{
+  "audioFile": {
+    "id": 911,
+    "chapterId": 1,
+    "fileSize": 141979,
+    "format": "mp3",
+    "audioUrl": "https://download.quranicaudio.com/quran/mishaari_raashid_al_3afaasee/001.mp3",
+    "duration": 35000
+  }
+}
+```
+
+### 2.8 Ayah Recitation Audio
+
+- **Endpoint:** `GET /api/v1/quran/recitations/:recitationId/verses/:verseKey`
+- **Description:** Mengembalikan audio file per ayat (e.g. `1:1`) untuk qari tertentu.
+
+**Response `200 OK`:**
+
+```json
+{
+  "audioFiles": [
+    {
+      "verseKey": "1:1",
+      "url": "Alafasy/mp3/001001.mp3",
+      "audioUrl": "https://verses.quran.com/Alafasy/mp3/001001.mp3"
+    }
+  ]
 }
 ```
 
@@ -802,7 +904,9 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
     "userId": "a3b8c9d0-1234-5678-90ab-cdef12345678",
     "theme": "system",
     "readerMode": "verse",
-    "arabicFontSize": 4,
+    "arabicFontSize": 36,
+    "arabicFontFamily": "indopak",
+    "recitationId": 7,
     "showTranslation": true,
     "showTransliteration": true,
     "updatedAt": "2026-09-06T15:00:00Z"
@@ -820,7 +924,9 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
 {
   "theme": "dark",
   "readerMode": "mushaf",
-  "arabicFontSize": 5,
+  "arabicFontSize": 28,
+  "arabicFontFamily": "uthmanic",
+  "recitationId": 7,
   "showTranslation": true,
   "showTransliteration": false
 }
@@ -851,6 +957,9 @@ GET /api/v1/quran/chapters
 GET /api/v1/quran/chapters/:chapter/verses
 GET /api/v1/quran/juz/:juz/verses
 GET /api/v1/quran/schedules/:id/verses
+GET /api/v1/quran/recitations
+GET /api/v1/quran/recitations/:recitationId/chapters/:chapter
+GET /api/v1/quran/recitations/:recitationId/verses/:verseKey
 
 # Reading (generic reader progress, non-khatam)
 GET /api/v1/read/progress

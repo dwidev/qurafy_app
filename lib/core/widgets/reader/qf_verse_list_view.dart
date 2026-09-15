@@ -17,6 +17,13 @@ class QfVerseListView extends StatelessWidget {
   final List<Widget>? footerWidgets;
   final String? arabicFontFamily;
   final double? arabicFontSize;
+  final bool showTranslation;
+  final bool showTransliteration;
+  final String? activeVerseKey;
+  final int? activeWordPosition;
+  final bool isAudioPlaying;
+  final ValueChanged<Verse>? onPlayVerse;
+  final ValueChanged<Verse>? onBookmarkVerse;
   final bool isLoadingMore;
 
   const QfVerseListView({
@@ -29,6 +36,13 @@ class QfVerseListView extends StatelessWidget {
     this.footerWidgets,
     this.arabicFontFamily,
     this.arabicFontSize,
+    this.showTranslation = true,
+    this.showTransliteration = false,
+    this.activeVerseKey,
+    this.activeWordPosition,
+    this.isAudioPlaying = false,
+    this.onPlayVerse,
+    this.onBookmarkVerse,
     this.isLoadingMore = false,
   });
 
@@ -99,13 +113,30 @@ class QfVerseListView extends StatelessWidget {
             final verseIndex = index - 1;
             if (verseIndex < verses.length) {
               final verse = verses[verseIndex];
+              final isThisVerseActive = activeVerseKey == verse.verseKey;
+
               return QfVerseCard(
                 key: verseKeyMap.putIfAbsent(verse.verseKey, () => GlobalKey()),
                 verseNumber: '${verse.verseNumber}',
                 arabicText: verse.textUthmani,
-                translation: verse.translation,
+                translation: verse.translationIndo,
+                latinTransliteration: verse.latinTransliteration,
+                words: verse.words,
+                activeWordPosition: isThisVerseActive
+                    ? activeWordPosition
+                    : null,
+                isPlaying: isThisVerseActive && isAudioPlaying,
+                isActive: isThisVerseActive,
+                showTranslation: showTranslation,
+                showTransliteration: showTransliteration,
                 arabicFontFamily: arabicFontFamily,
                 arabicFontSize: arabicFontSize,
+                onPlayPressed: onPlayVerse != null
+                    ? () => onPlayVerse!(verse)
+                    : null,
+                onBookmarkPressed: onBookmarkVerse != null
+                    ? () => onBookmarkVerse!(verse)
+                    : null,
               );
             }
 

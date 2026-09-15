@@ -13,6 +13,7 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
   final GetJuzVersesUseCase _getJuzVerses;
   final GetScheduleVersesUseCase _getScheduleVerses;
   int? _chapterNumber;
+  int? _recitationId;
   int _nextPage = 1;
   int _requestId = 0;
 
@@ -35,9 +36,14 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     final requestId = ++_requestId;
     emit(const ReaderLoading());
     _chapterNumber = event.chapterNumber;
+    _recitationId = event.recitationId;
     _nextPage = 1;
     final result = await _getChapterVerses(
-      GetChapterVersesParams(chapterNumber: event.chapterNumber, page: 1),
+      GetChapterVersesParams(
+        chapterNumber: event.chapterNumber,
+        page: 1,
+        recitationId: event.recitationId,
+      ),
     );
     result.fold(
       (failure) {
@@ -72,7 +78,11 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     final requestId = _requestId;
     emit(current.copyWith(isLoadingMore: true));
     final result = await _getChapterVerses(
-      GetChapterVersesParams(chapterNumber: _chapterNumber!, page: _nextPage),
+      GetChapterVersesParams(
+        chapterNumber: _chapterNumber!,
+        page: _nextPage,
+        recitationId: _recitationId,
+      ),
     );
     result.fold(
       (_) {
@@ -100,8 +110,14 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
   ) async {
     final requestId = ++_requestId;
     _chapterNumber = null;
+    _recitationId = event.recitationId;
     emit(const ReaderLoading());
-    final result = await _getJuzVerses(event.juzNumber);
+    final result = await _getJuzVerses(
+      GetJuzVersesParams(
+        juzNumber: event.juzNumber,
+        recitationId: event.recitationId,
+      ),
+    );
     result.fold(
       (failure) {
         if (requestId == _requestId) emit(ReaderError(failure.message));
@@ -120,8 +136,14 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
   ) async {
     final requestId = ++_requestId;
     _chapterNumber = null;
+    _recitationId = event.recitationId;
     emit(const ReaderLoading());
-    final result = await _getScheduleVerses(event.scheduleId);
+    final result = await _getScheduleVerses(
+      GetScheduleVersesParams(
+        scheduleId: event.scheduleId,
+        recitationId: event.recitationId,
+      ),
+    );
     result.fold(
       (failure) {
         if (requestId == _requestId) emit(ReaderError(failure.message));

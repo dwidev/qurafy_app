@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-const defaulQuranFont = 'scheherazade';
+const defaulQuranFont = 'indopak';
 
 class QurafyTypography extends ThemeExtension<QurafyTypography> {
   final TextStyle arabic;
@@ -27,16 +27,7 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
     String primaryFont;
     List<String> fallbacks;
 
-    switch (fontFamilyKey) {
-      case 'scheherazade':
-        primaryFont = 'Scheherazade New';
-        fallbacks = const [
-          'KFGQPC Uthmanic Hafs',
-          'Amiri Quran',
-          'Noto Naskh Arabic',
-          'serif',
-        ];
-        break;
+    switch (fontFamilyKey?.toLowerCase()) {
       case 'uthmanic':
         primaryFont = 'KFGQPC Uthmanic Hafs';
         fallbacks = const [
@@ -46,22 +37,29 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
           'serif',
         ];
         break;
-      case 'indopak':
-        primaryFont = 'IndoPak';
-        fallbacks = const ['Amiri Quran', 'Scheherazade New', 'serif'];
-        break;
       case 'amiri':
         primaryFont = 'Amiri Quran';
         fallbacks = const [
-          'Amiri',
           'Scheherazade New',
+          'KFGQPC Uthmanic Hafs',
           'Noto Naskh Arabic',
           'serif',
         ];
         break;
-      default:
-        primaryFont = 'scheherazade';
+      case 'scheherazade':
+        primaryFont = 'Scheherazade New';
         fallbacks = const [
+          'KFGQPC Uthmanic Hafs',
+          'Amiri Quran',
+          'Noto Naskh Arabic',
+          'serif',
+        ];
+        break;
+      case 'indopak':
+      default:
+        primaryFont = 'Scheherazade New';
+        fallbacks = const [
+          'IndoPak',
           'KFGQPC Uthmanic Hafs',
           'Amiri Quran',
           'Noto Naskh Arabic',
@@ -90,7 +88,7 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
         'Noto Naskh Arabic',
         'serif',
       ],
-      height: 2.2, // loose leading for clear harakat
+      height: 2.2,
       letterSpacing: 0.0,
     ),
     heading: TextStyle(
@@ -104,7 +102,7 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
       fontWeight: FontWeight.w400,
       fontFamily: 'Inter',
       fontFamilyFallback: ['sans-serif'],
-      height: 1.6, // relaxed leading
+      height: 1.6,
     ),
     label: TextStyle(
       fontSize: 13.0,

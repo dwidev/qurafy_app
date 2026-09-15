@@ -1,0 +1,181 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:injectable/injectable.dart';
+import 'package:just_audio/just_audio.dart';
+
+import '../../../features/quran/domain/entities/verse.dart';
+
+@lazySingleton
+class QuranAudioPlayerService {
+  final AudioPlayer _player = AudioPlayer();
+
+  List<Verse> _currentPlaylistVerses = [];
+  int? _currentVerseIndex;
+  StreamSubscription? _positionSub;
+  StreamSubscription? _indexSub;
+
+  final _wordPositionController = StreamController<int?>.broadcast();
+  final _activeVerseController = StreamController<Verse?>.broadcast();
+
+  AudioPlayer get player => _player;
+  List<Verse> get currentPlaylistVerses => _currentPlaylistVerses;
+  int? get currentVerseIndex => _currentVerseIndex;
+  Verse? get currentVerse =>
+      (_currentVerseIndex != null &&
+          _currentVerseIndex! >= 0 &&
+          _currentVerseIndex! < _currentPlaylistVerses.length)
+      ? _currentPlaylistVerses[_currentVerseIndex!]
+      : null;
+
+  Stream<PlayerState> get playerStateStream => _player.playerStateStream;
+  Stream<Duration> get positionStream => _player.positionStream;
+  Stream<Duration?> get durationStream => _player.durationStream;
+  Stream<int?> get activeVerseIndexStream => _player.currentIndexStream;
+  Stream<int?> get activeWordPositionStream => _wordPositionController.stream;
+  Stream<Verse?> get activeVerseStream => _activeVerseController.stream;
+
+  QuranAudioPlayerService() {
+    _initStreams();
+  }
+
+  void _initStreams() {
+    _indexSub = _player.currentIndexStream.listen((index) {
+      _currentVerseIndex = index;
+      if (index != null &&
+          index >= 0 &&
+          index < _currentPlaylistVerses.length) {
+        _activeVerseController.add(_currentPlaylistVerses[index]);
+      } else {
+        _activeVerseController.add(null);
+      }
+      _wordPositionController.add(null);
+    });
+
+    _positionSub = _player.positionStream.listen((pos) {
+      final verse = currentVerse;
+      if (verse == null || verse.audio == null) {
+        _wordPositionController.add(null);
+        return;
+      }
+
+      final currentMs = pos.inMilliseconds;
+      int? activeWord;
+      for (final segment in verse.audio!.segments) {
+        if (currentMs >= segment.startMs && currentMs <= segment.endMs) {
+          activeWord = segment.wordPosition;
+          break;
+        }
+      }
+      _wordPositionController.add(activeWord);
+    });
+  }
+
+  Future<void> playVerseList(
+    List<Verse> verses, {
+    int startIndex = 0,
+    bool autoPlay = true,
+  }) async {
+    final validVerses = verses.where((v) => v.fullAudioUrl != null).toList();
+    if (validVerses.isEmpty) return;
+
+    _currentPlaylistVerses = validVerses;
+
+    int targetIndex = 0;
+    if (startIndex < verses.length) {
+      final targetVerse = verses[startIndex];
+      final found = validVerses.indexWhere((v) => v.id == targetVerse.id);
+      if (found != -1) targetIndex = found;
+    }
+
+    try {
+      final audioSources = validVerses.map((v) {
+        return AudioSource.uri(Uri.parse(v.fullAudioUrl!), tag: v);
+      }).toList();
+
+      await _player.setAudioSources(audioSources, initialIndex: targetIndex);
+
+      if (autoPlay) {
+        await _player.play();
+      }
+    } catch (e) {
+      debugPrint("$e");
+      // Audio playback initialization error handled silently
+    }
+  }
+
+  Future<void> playVerse(Verse verse) async {
+    final url = verse.fullAudioUrl;
+    if (url == null) return;
+
+    _currentPlaylistVerses = [verse];
+    _currentVerseIndex = 0;
+    _activeVerseController.add(verse);
+
+    try {
+      await _player.setUrl(url);
+      await _player.play();
+    } catch (_) {
+      // Silent error fallback
+    }
+  }
+
+  Future<void> playSample(String sampleUrl) async {
+    try {
+      await _player.stop();
+      _currentPlaylistVerses = [];
+      _currentVerseIndex = null;
+      _activeVerseController.add(null);
+      await _player.setUrl(sampleUrl);
+      await _player.play();
+    } catch (_) {
+      // Silent error fallback
+    }
+  }
+
+  Future<void> play() async {
+    await _player.play();
+  }
+
+  Future<void> pause() async {
+    await _player.pause();
+  }
+
+  Future<void> togglePlay() async {
+    if (_player.playing) {
+      await _player.pause();
+    } else {
+      await _player.play();
+    }
+  }
+
+  Future<void> stop() async {
+    await _player.stop();
+    _wordPositionController.add(null);
+  }
+
+  Future<void> seekToNext() async {
+    if (_player.hasNext) {
+      await _player.seekToNext();
+    }
+  }
+
+  Future<void> seekToPrevious() async {
+    if (_player.hasPrevious) {
+      await _player.seekToPrevious();
+    }
+  }
+
+  Future<void> seek(Duration position) async {
+    await _player.seek(position);
+  }
+
+  @disposeMethod
+  void dispose() {
+    _positionSub?.cancel();
+    _indexSub?.cancel();
+    _wordPositionController.close();
+    _activeVerseController.close();
+    _player.dispose();
+  }
+}

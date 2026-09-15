@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/features/settings/presentation/widgets/reader_preferences_constants.dart';
+import 'package:qurafy_app/core/services/audio/quran_audio_player_service.dart';
+import 'package:qurafy_app/features/quran/domain/entities/reciter.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_cubit.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_state.dart';
 
 class ReciterPickerBottomSheet extends StatefulWidget {
-  final String selectedReciterId;
-  final ValueChanged<String> onReciterSelected;
+  final int selectedReciterId;
+  final ValueChanged<Reciter> onReciterSelected;
 
   const ReciterPickerBottomSheet({
     super.key,
@@ -16,8 +20,8 @@ class ReciterPickerBottomSheet extends StatefulWidget {
 
   static Future<void> show({
     required BuildContext context,
-    required String selectedReciterId,
-    required ValueChanged<String> onReciterSelected,
+    required int selectedReciterId,
+    required ValueChanged<Reciter> onReciterSelected,
   }) {
     final colors = context.colors;
     return showModalBottomSheet(
@@ -27,9 +31,12 @@ class ReciterPickerBottomSheet extends StatefulWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (modalContext) => ReciterPickerBottomSheet(
-        selectedReciterId: selectedReciterId,
-        onReciterSelected: onReciterSelected,
+      builder: (modalContext) => BlocProvider(
+        create: (_) => getIt<RecitersCubit>()..loadReciters(),
+        child: ReciterPickerBottomSheet(
+          selectedReciterId: selectedReciterId,
+          onReciterSelected: onReciterSelected,
+        ),
       ),
     );
   }
@@ -40,26 +47,48 @@ class ReciterPickerBottomSheet extends StatefulWidget {
 }
 
 class _ReciterPickerBottomSheetState extends State<ReciterPickerBottomSheet> {
-  String? _playingReciterId;
+  int? _playingReciterId;
+  late final QuranAudioPlayerService _audioService;
 
-  void _togglePlaySample(String reciterId) {
-    setState(() {
-      if (_playingReciterId == reciterId) {
+  @override
+  void initState() {
+    super.initState();
+    _audioService = getIt<QuranAudioPlayerService>();
+  }
+
+  @override
+  void dispose() {
+    _audioService.stop();
+    super.dispose();
+  }
+
+  void _togglePlaySample(Reciter reciter) {
+    if (_playingReciterId == reciter.id) {
+      _audioService.stop();
+      setState(() {
         _playingReciterId = null;
-      } else {
-        _playingReciterId = reciterId;
+      });
+    } else {
+      final sampleUrl = reciter.sampleAudioUrl;
+      if (sampleUrl != null && sampleUrl.isNotEmpty) {
+        setState(() {
+          _playingReciterId = reciter.id;
+        });
+        _audioService.playSample(sampleUrl);
       }
-    });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final reciters = ReaderPreferencesConstants.availableReciters;
 
     return SafeArea(
-      child: Padding(
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.75,
+        ),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -93,7 +122,7 @@ class _ReciterPickerBottomSheetState extends State<ReciterPickerBottomSheet> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Dengarkan cuplikan suara qari sebelum memilih.',
+                        'Dengarkan cuplikan murottal pilihan.',
                         style: typography.caption.copyWith(color: colors.muted),
                       ),
                     ],
@@ -107,7 +136,7 @@ class _ReciterPickerBottomSheetState extends State<ReciterPickerBottomSheet> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: colors.accentSoft.withValues(alpha: 0.15),
+                      color: colors.accent.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(
@@ -132,118 +161,187 @@ class _ReciterPickerBottomSheetState extends State<ReciterPickerBottomSheet> {
                 ],
               ],
             ),
-            const SizedBox(height: 14),
-            Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: reciters.length,
-                separatorBuilder: (context, index) =>
-                    Divider(color: colors.edgeSoft, height: 1),
-                itemBuilder: (context, index) {
-                  final reciter = reciters[index];
-                  final isSelected = reciter['id'] == widget.selectedReciterId;
-                  final isPlaying = reciter['id'] == _playingReciterId;
-
-                  return InkWell(
-                    onTap: () {
-                      widget.onReciterSelected(reciter['id']!);
-                      Navigator.pop(context);
-                    },
-                    borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? colors.accentSoft.withValues(alpha: 0.08)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(
-                          QurafySpacing.radiusMd,
+            const SizedBox(height: 16),
+            Expanded(
+              child: BlocBuilder<RecitersCubit, RecitersState>(
+                builder: (context, state) {
+                  if (state is RecitersLoading) {
+                    return Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          colors.accent,
                         ),
                       ),
-                      child: Row(
+                    );
+                  }
+
+                  if (state is RecitersError) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          // Play / Pause Sample Button
-                          InkWell(
-                            onTap: () => _togglePlaySample(reciter['id']!),
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              width: 40,
-                              height: 40,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: isPlaying
-                                    ? colors.accent
-                                    : colors.edgeSoft,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: isPlaying
-                                      ? colors.accent
-                                      : colors.edge,
-                                  width: 1,
-                                ),
-                              ),
-                              child: Icon(
-                                isPlaying
-                                    ? LucideIcons.pause
-                                    : LucideIcons.play,
-                                size: 16,
-                                color: isPlaying ? colors.onAccent : colors.ink,
+                          Icon(
+                            LucideIcons.alertCircle,
+                            size: 36,
+                            color: colors.muted,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            state.message,
+                            style: typography.body.copyWith(
+                              color: colors.muted,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton.icon(
+                            onPressed: () {
+                              context.read<RecitersCubit>().loadReciters();
+                            },
+                            icon: Icon(
+                              LucideIcons.refreshCw,
+                              size: 16,
+                              color: colors.accent,
+                            ),
+                            label: Text(
+                              'Coba Lagi',
+                              style: typography.caption.copyWith(
+                                color: colors.accent,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                        ],
+                      ),
+                    );
+                  }
+
+                  if (state is RecitersLoaded) {
+                    final reciters = state.reciters;
+
+                    if (reciters.isEmpty) {
+                      return Center(
+                        child: Text(
+                          'Daftar qari tidak tersedia.',
+                          style: typography.body.copyWith(color: colors.muted),
+                        ),
+                      );
+                    }
+
+                    return ListView.separated(
+                      itemCount: reciters.length,
+                      separatorBuilder: (context, index) =>
+                          Divider(color: colors.edgeSoft, height: 1),
+                      itemBuilder: (context, index) {
+                        final reciter = reciters[index];
+                        final isSelected =
+                            widget.selectedReciterId == reciter.id;
+                        final isPlaying = _playingReciterId == reciter.id;
+                        final hasSampleAudio =
+                            reciter.sampleAudioUrl != null &&
+                            reciter.sampleAudioUrl!.isNotEmpty;
+
+                        return InkWell(
+                          onTap: () {
+                            widget.onReciterSelected(reciter);
+                            Navigator.of(context).pop();
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                              horizontal: 8,
+                            ),
+                            child: Row(
                               children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        reciter['name']!,
+                                GestureDetector(
+                                  onTap: hasSampleAudio
+                                      ? () => _togglePlaySample(reciter)
+                                      : null,
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: isPlaying
+                                          ? colors.accent
+                                          : isSelected
+                                          ? colors.accent.withValues(
+                                              alpha: 0.12,
+                                            )
+                                          : colors.edgeSoft,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      isPlaying
+                                          ? LucideIcons.pause
+                                          : hasSampleAudio
+                                          ? LucideIcons.play
+                                          : LucideIcons.mic,
+                                      size: 18,
+                                      color: isPlaying
+                                          ? colors.surface
+                                          : isSelected
+                                          ? colors.accent
+                                          : colors.ink,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        reciter.displayName,
                                         style: typography.body.copyWith(
                                           fontWeight: isSelected
                                               ? FontWeight.bold
-                                              : FontWeight.w500,
+                                              : FontWeight.w600,
                                           color: isSelected
                                               ? colors.accent
                                               : colors.ink,
+                                          fontSize: 14.5,
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${reciter['style']!} • ${reciter['sampleAyah']!}',
-                                  style: typography.caption.copyWith(
-                                    color: colors.muted,
-                                    fontSize: 11.5,
+                                      if (reciter.style != null &&
+                                          reciter.style!.isNotEmpty) ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          reciter.style!,
+                                          style: typography.caption.copyWith(
+                                            color: colors.muted,
+                                            fontSize: 12.0,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
+                                if (isSelected)
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: colors.accent,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      LucideIcons.check,
+                                      size: 14,
+                                      color: colors.surface,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          if (isSelected)
-                            Icon(
-                              LucideIcons.circleCheck,
-                              size: 20,
-                              color: colors.accent,
-                            )
-                          else
-                            Icon(
-                              LucideIcons.circle,
-                              size: 20,
-                              color: colors.edge,
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
+                        );
+                      },
+                    );
+                  }
+
+                  return const SizedBox.shrink();
                 },
               ),
             ),

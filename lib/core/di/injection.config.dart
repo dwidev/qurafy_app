@@ -98,8 +98,12 @@ import '../../features/quran/domain/usecases/get_juz_verses_use_case.dart'
     as _i484;
 import '../../features/quran/domain/usecases/get_quran_metadata_use_case.dart'
     as _i126;
+import '../../features/quran/domain/usecases/get_recitations_use_case.dart'
+    as _i703;
 import '../../features/quran/domain/usecases/get_schedule_verses_use_case.dart'
     as _i1018;
+import '../../features/quran/presentation/bloc/audio/quran_audio_cubit.dart'
+    as _i860;
 import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
     as _i136;
 import '../../features/quran/presentation/bloc/surah_list/surah_list_bloc.dart'
@@ -114,10 +118,13 @@ import '../../features/settings/domain/usecases/get_settings_use_case.dart'
     as _i1064;
 import '../../features/settings/domain/usecases/update_settings_use_case.dart'
     as _i932;
+import '../../features/settings/presentation/bloc/reciters/reciters_cubit.dart'
+    as _i672;
 import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
 import '../../features/splash/presentation/bloc/splash_bloc.dart' as _i442;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
+import '../services/audio/quran_audio_player_service.dart' as _i715;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
 
@@ -140,6 +147,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i59.FirebaseAuth>(() => registerModule.firebaseAuth);
     gh.lazySingleton<_i116.GoogleSignIn>(() => registerModule.googleSignIn);
     gh.lazySingleton<_i630.AliceService>(() => _i630.AliceService());
+    gh.lazySingleton<_i715.QuranAudioPlayerService>(
+      () => _i715.QuranAudioPlayerService(),
+      dispose: (i) => i.dispose(),
+    );
     gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
       () => _i912.PrayerTimeLocalDataSourceImpl(),
     );
@@ -162,6 +173,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i568.PrayerTimeRepository>(
       () =>
           _i414.PrayerTimeRepositoryImpl(gh<_i912.PrayerTimeLocalDataSource>()),
+    );
+    gh.factory<_i860.QuranAudioCubit>(
+      () => _i860.QuranAudioCubit(gh<_i715.QuranAudioPlayerService>()),
     );
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
       () => _i107.AuthRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -292,6 +306,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i126.GetQuranMetadataUseCase>(
       () => _i126.GetQuranMetadataUseCase(gh<_i498.QuranRepository>()),
     );
+    gh.factory<_i703.GetRecitationsUseCase>(
+      () => _i703.GetRecitationsUseCase(gh<_i498.QuranRepository>()),
+    );
     gh.factory<_i1018.GetScheduleVersesUseCase>(
       () => _i1018.GetScheduleVersesUseCase(gh<_i498.QuranRepository>()),
     );
@@ -342,6 +359,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i658.GetChaptersUseCase>(),
         gh<_i708.GetJuzListUseCase>(),
       ),
+    );
+    gh.factory<_i672.RecitersCubit>(
+      () => _i672.RecitersCubit(gh<_i703.GetRecitationsUseCase>()),
     );
     return this;
   }

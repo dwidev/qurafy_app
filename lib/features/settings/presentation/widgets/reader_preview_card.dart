@@ -28,7 +28,8 @@ class ReaderPreviewCard extends StatelessWidget {
     final currentFontTitle = ReaderPreferencesConstants.getFontTitle(
       settings.arabicFontFamily,
     );
-    final isPageMode = settings.readerMode == 'page';
+    final isPageMode =
+        settings.readerMode == 'mushaf' || settings.readerMode == 'page';
 
     return Container(
       width: double.infinity,
@@ -147,7 +148,9 @@ class ReaderPreviewCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      isPageMode ? 'Mushaf Halaman' : 'Daftar Ayat',
+                      isPageMode ? 'Mushaf (Per Halaman)' : 'Per Ayat',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: typography.body.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -157,41 +160,34 @@ class ReaderPreviewCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                width: 1,
-                height: 32,
-                color: Colors.white.withValues(alpha: 0.15),
-              ),
+              const SizedBox(width: 12),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'AUDIO MUROTTAL',
-                        style: typography.caption.copyWith(
-                          color: Colors.white.withValues(alpha: 0.5),
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'QARI MUROTTAL',
+                      style: typography.caption.copyWith(
+                        color: Colors.white.withValues(alpha: 0.5),
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        showAudioPlayer ? reciterName : 'Nonaktif',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: typography.body.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: showAudioPlayer
-                              ? colors.accent
-                              : Colors.white.withValues(alpha: 0.6),
-                          fontSize: 14.0,
-                        ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      showAudioPlayer ? reciterName : 'Nonaktif',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.body.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: showAudioPlayer
+                            ? colors.accent
+                            : Colors.white.withValues(alpha: 0.6),
+                        fontSize: 14.0,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/data/quran_data.dart';
 import '../../domain/entities/juz.dart';
 import '../../domain/entities/quran_metadata.dart';
+import '../../domain/entities/reciter.dart';
 import '../../domain/entities/schedule_verses.dart';
 import '../../domain/entities/surah.dart';
 import '../../domain/entities/verse.dart';
@@ -36,18 +37,40 @@ class QuranRepositoryImpl implements QuranRepository {
   }
 
   @override
-  Future<VersePage> getChapterVerses(int chapterNumber, {required int page}) {
-    return _remoteDataSource.getChapterVerses(chapterNumber, page: page);
+  Future<List<Reciter>> getRecitations({String language = 'id'}) {
+    return _remoteDataSource.getRecitations(language: language);
   }
 
   @override
-  Future<List<Verse>> getJuzVerses(int juzNumber) {
-    return _remoteDataSource.getJuzVerses(juzNumber);
+  Future<VersePage> getChapterVerses(
+    int chapterNumber, {
+    required int page,
+    int? recitationId,
+  }) {
+    return _remoteDataSource.getChapterVerses(
+      chapterNumber,
+      page: page,
+      recitationId: recitationId,
+    );
   }
 
   @override
-  Future<ScheduleVerses> getScheduleVerses(String scheduleId) {
-    return _remoteDataSource.getScheduleVerses(scheduleId);
+  Future<List<Verse>> getJuzVerses(int juzNumber, {int? recitationId}) {
+    return _remoteDataSource.getJuzVerses(
+      juzNumber,
+      recitationId: recitationId,
+    );
+  }
+
+  @override
+  Future<ScheduleVerses> getScheduleVerses(
+    String scheduleId, {
+    int? recitationId,
+  }) {
+    return _remoteDataSource.getScheduleVerses(
+      scheduleId,
+      recitationId: recitationId,
+    );
   }
 
   @override

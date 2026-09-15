@@ -87,7 +87,7 @@ void main() {
       expect(find.text('MULAI DARI'), findsOneWidget);
       expect(find.text('TARGET WAKTU'), findsOneWidget);
 
-      final saveButtonFinder = find.text('Simpan & Buat Target');
+      final saveButtonFinder = find.text('Simpan');
       await tester.drag(find.byType(ListView).first, const Offset(0, -600));
       await tester.pumpAndSettle();
 

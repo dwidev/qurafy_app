@@ -17,6 +17,7 @@ class GetChapterVersesUseCase
     return _repository.getChapterVerses(
       params.chapterNumber,
       page: params.page,
+      recitationId: params.recitationId,
     );
   }
 }
@@ -24,12 +25,14 @@ class GetChapterVersesUseCase
 class GetChapterVersesParams extends Equatable {
   final int chapterNumber;
   final int page;
+  final int? recitationId;
 
   const GetChapterVersesParams({
     required this.chapterNumber,
     required this.page,
+    this.recitationId,
   });
 
   @override
-  List<Object?> get props => [chapterNumber, page];
+  List<Object?> get props => [chapterNumber, page, recitationId];
 }

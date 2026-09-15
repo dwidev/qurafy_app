@@ -13,6 +13,7 @@ class ApiEndpoints {
   // Quran Proxy
   static const String quranMetadata = '/api/v1/quran/metadata';
   static const String quranChapters = '/api/v1/quran/chapters';
+  static const String quranRecitations = '/api/v1/quran/recitations';
   static String quranChapterVerses(int chapter) =>
       '/api/v1/quran/chapters/$chapter/verses';
   static String quranJuzVerses(int juz) => '/api/v1/quran/juz/$juz/verses';

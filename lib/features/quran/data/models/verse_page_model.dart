@@ -9,8 +9,11 @@ class VersePageModel extends VersePage {
   });
 
   factory VersePageModel.fromJson(Map<String, dynamic> json) {
-    final verses = json['data']['verses'];
-    final pagination = json['data']['pagination'];
+    final data = (json['data'] is Map<String, dynamic>)
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    final verses = data['verses'];
+    final pagination = data['pagination'];
 
     if (verses is! List<dynamic> || pagination is! Map<String, dynamic>) {
       throw const FormatException('Format halaman ayat tidak valid.');
