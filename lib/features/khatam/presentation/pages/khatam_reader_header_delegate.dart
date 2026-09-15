@@ -1,0 +1,263 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/extensions/context_extension.dart';
+
+/// Collapsing header for the khatam reader: back/settings buttons, the
+/// target surah title, a live timer pill, and a progress bar — all of which
+/// animate between expanded and collapsed states as the sliver shrinks.
+class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final String surahName;
+  final bool isFocusMode;
+  final double statusBarHeight;
+  final String timerText;
+  final int currentVerseNumber;
+  final int totalVersesCount;
+  final double progressFraction;
+  final VoidCallback onBackPressed;
+  final VoidCallback? onSettingsPressed;
+
+  const KhatamReaderHeaderDelegate({
+    required this.surahName,
+    required this.isFocusMode,
+    required this.statusBarHeight,
+    required this.timerText,
+    required this.currentVerseNumber,
+    required this.totalVersesCount,
+    required this.progressFraction,
+    required this.onBackPressed,
+    this.onSettingsPressed,
+  });
+
+  @override
+  double get minExtent => statusBarHeight + kToolbarHeight;
+
+  @override
+  double get maxExtent => minExtent + 110.0;
+
+  @override
+  bool shouldRebuild(covariant KhatamReaderHeaderDelegate oldDelegate) {
+    return oldDelegate.surahName != surahName ||
+        oldDelegate.isFocusMode != isFocusMode ||
+        oldDelegate.statusBarHeight != statusBarHeight ||
+        oldDelegate.timerText != timerText ||
+        oldDelegate.currentVerseNumber != currentVerseNumber ||
+        oldDelegate.totalVersesCount != totalVersesCount ||
+        oldDelegate.progressFraction != progressFraction;
+  }
+
+  double _lerp(double a, double b, double t) => a + (b - a) * t;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final t = maxExtent > minExtent
+        ? ((shrinkOffset) / (maxExtent - minExtent)).clamp(0.0, 1.0)
+        : 0.0;
+
+    final pctCompleted = (progressFraction * 100).toInt();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.paper,
+        border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1.0)),
+      ),
+      child: Stack(
+        children: [
+          // Back Button
+          Positioned(
+            top: statusBarHeight + 4,
+            left: 4,
+            child: IconButton(
+              icon: Icon(LucideIcons.chevronLeft, color: colors.ink, size: 24),
+              onPressed: onBackPressed,
+            ),
+          ),
+
+          // Action Button (Settings)
+          Positioned(
+            top: statusBarHeight + 4,
+            right: 4,
+            child: IconButton(
+              icon: Icon(LucideIcons.settings, color: colors.ink, size: 20),
+              onPressed: onSettingsPressed ?? () {},
+            ),
+          ),
+
+          // Center header label: "MODE KHATAM · TARGET BACAAN" (Expanded only)
+          Positioned(
+            top: statusBarHeight + 18,
+            left: 56,
+            right: 56,
+            child: Center(
+              child: Opacity(
+                opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
+                child: Text(
+                  'MODE KHATAM · TARGET BACAAN',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Collapsing / Sliding Target Title
+          Positioned(
+            left: _lerp(72, 56, t),
+            top: _lerp(minExtent + 20, statusBarHeight + 16, t),
+            child: Text(
+              surahName,
+              style: typography.heading.copyWith(
+                color: colors.ink,
+                fontWeight: FontWeight.bold,
+                fontSize: _lerp(16, 14, t),
+              ),
+            ),
+          ),
+
+          // Left Target Icon & "TARGET HARI INI" Label (Expanded only)
+          Positioned(
+            left: 16,
+            top: minExtent + 12,
+            child: Opacity(
+              opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: colors.accentSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(LucideIcons.target, color: colors.accent, size: 20),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 72,
+            top: minExtent + 6,
+            child: Opacity(
+              opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
+              child: Text(
+                'TARGET HARI INI',
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 10,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ),
+
+          // Timer Pill: sliding from right of card to before settings button
+          Positioned(
+            right: _lerp(16, 48, t),
+            top: _lerp(minExtent + 12, statusBarHeight + 12, t),
+            child: Transform.scale(
+              scale: _lerp(1.0, 0.85, t),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.edgeSoft,
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: colors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      timerText,
+                      style: typography.caption.copyWith(
+                        color: colors.ink,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Progress Bar: transitions smoothly with TweenAnimationBuilder
+          Positioned(
+            left: _lerp(16, 0, t),
+            right: _lerp(16, 0, t),
+            top: _lerp(minExtent + 64, minExtent - _lerp(6, 3, t), t),
+            child: Container(
+              height: _lerp(6, 3, t),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(
+                  t > 0.8 ? 0 : QurafySpacing.radiusPill,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0.0, end: progressFraction),
+                duration: const Duration(milliseconds: 150),
+                curve: Curves.easeOut,
+                builder: (context, animatedValue, _) {
+                  return LinearProgressIndicator(
+                    value: animatedValue,
+                    backgroundColor: colors.edgeSoft,
+                    color: colors.accent,
+                    minHeight: _lerp(6, 3, t),
+                  );
+                },
+              ),
+            ),
+          ),
+
+          // Progress Labels below Progress Bar (Expanded only)
+          Positioned(
+            left: 16,
+            right: 16,
+            top: minExtent + 80,
+            child: Opacity(
+              opacity: (1.0 - t * 3.0).clamp(0.0, 1.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Ayat $currentVerseNumber dari $totalVersesCount',
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 11,
+                    ),
+                  ),
+                  Text(
+                    '$pctCompleted% selesai',
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

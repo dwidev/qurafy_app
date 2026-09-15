@@ -1,4 +1,8 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter_alice/core/alice_core.dart';
+import 'package:qurafy_app/core/data/quran_data.dart';
+
+import '../../../khatam/domain/entities/reading_position.dart';
 
 class Verse extends Equatable {
   final int id;
@@ -20,6 +24,31 @@ class Verse extends Equatable {
     required this.juzNumber,
     this.audioUrl,
   });
+
+  int get surahNumber {
+    final parts = verseKey.split(':');
+    if (parts.isNotEmpty) {
+      final parsed = int.tryParse(parts.first);
+      if (parsed != null && parsed > 0) return parsed;
+    }
+
+    return 0; // its not valid
+  }
+
+  ReadingPosition toReadingPosition() {
+    final surah = surahNumber;
+    final surahName = quranSurahs
+        .firstWhereOrNull((e) => e.number == surah)
+        ?.name;
+
+    return ReadingPosition(
+      page: pageNumber,
+      surah: surah,
+      verse: verseNumber,
+      juz: juzNumber,
+      surahName: surahName,
+    );
+  }
 
   @override
   List<Object?> get props => [

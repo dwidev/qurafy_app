@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 
@@ -152,9 +153,14 @@ class AppRouter {
             state.uri.queryParameters['endPage'] ?? '',
           );
 
+          final schedule = scheduleId;
+          if (schedule == null) {
+            throw MissingPluginException("Missing Schedule id");
+          }
+
           return KhatamReaderPage(
             title: title,
-            scheduleId: scheduleId,
+            scheduleId: schedule,
             initialFocusMode: isFocus,
             startPosition: ReadingPosition(
               page: startPage,

@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
-import '../../../../core/data/quran_data.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -19,18 +16,21 @@ import '../../../quran/presentation/bloc/reader/reader_state.dart';
 import '../../../read/presentation/widgets/finish_target_button.dart';
 import '../../../read/presentation/widgets/ready_to_read_sheet.dart';
 import '../../../read/presentation/widgets/schedule_boundary_lock.dart';
+import '../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../settings/presentation/bloc/settings_state.dart';
 import '../../domain/entities/reading_position.dart';
 import '../../domain/repositories/khatam_repository.dart';
-import '../../../settings/presentation/bloc/settings_bloc.dart';
-import '../../../settings/presentation/bloc/settings_event.dart';
-import '../../../settings/presentation/bloc/settings_state.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
+import '../widgets/save_session_dialog.dart';
+import 'khatam_reader_header_delegate.dart';
+import 'khatam_reader_scroll_tracker.dart';
+import 'reading_session_controller.dart';
 
 class KhatamReaderPage extends StatefulWidget {
   final String title;
-  final String? scheduleId;
+  final String scheduleId;
   final ReadingPosition startPosition;
   final ReadingPosition? endPosition;
   final bool initialFocusMode;
@@ -38,7 +38,7 @@ class KhatamReaderPage extends StatefulWidget {
   const KhatamReaderPage({
     super.key,
     required this.title,
-    this.scheduleId,
+    required this.scheduleId,
     this.startPosition = const ReadingPosition(page: 1, surah: 1, verse: 1),
     this.endPosition,
     this.initialFocusMode = false,
@@ -53,94 +53,99 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
   late bool _isFocusMode;
   bool _isSubmitting = false;
   bool _hasShownReadySheet = false;
-  bool _isStarted = false;
 
-  int _secondsElapsed = 0;
-  Timer? _timer;
-  bool _isAutoScrolling = false;
   late final TodayScheduleBloc _todayScheduleBloc;
+  late final ReadingSessionController _session;
+  late final VerseScrollOptions _scrollOptions;
+  late final VerseScrollTracker _scrollTracker;
 
   final ScrollController _scrollController = ScrollController();
   final Map<String, GlobalKey> _verseKeys = {};
-
-  late ReadingPosition _startPosition;
-  late ReadingPosition _currentPosition;
-  double _progressFraction = 0.0;
-
-  int _extractSurahNumber(Verse verse) {
-    final parts = verse.verseKey.split(':');
-    if (parts.isNotEmpty) {
-      final parsed = int.tryParse(parts.first);
-      if (parsed != null && parsed > 0) return parsed;
-    }
-    return (widget.startPosition.surah != null &&
-            widget.startPosition.surah! > 0)
-        ? widget.startPosition.surah!
-        : 1;
-  }
-
-  int _findInitialVerseIndex(List<Verse> verses) {
-    if (verses.isEmpty) return 0;
-    final targetSurah = widget.startPosition.surah ?? 1;
-    final targetVerse = widget.startPosition.verse ?? 1;
-
-    if (targetSurah > 0 && targetVerse > 0) {
-      final exactIndex = verses.indexWhere((v) {
-        final surah = _extractSurahNumber(v);
-        return surah == targetSurah && v.verseNumber == targetVerse;
-      });
-      if (exactIndex != -1) return exactIndex;
-
-      final surahVerseIndex = verses.indexWhere((v) {
-        final surah = _extractSurahNumber(v);
-        return surah == targetSurah && v.verseNumber >= targetVerse;
-      });
-      if (surahVerseIndex != -1) return surahVerseIndex;
-
-      final surahIndex = verses.indexWhere((v) {
-        final surah = _extractSurahNumber(v);
-        return surah >= targetSurah;
-      });
-      if (surahIndex != -1) return surahIndex;
-    }
-
-    final verseIndex = verses.indexWhere((v) => v.verseNumber >= targetVerse);
-    if (verseIndex != -1) return verseIndex;
-
-    return 0;
-  }
 
   @override
   void initState() {
     super.initState();
     _todayScheduleBloc = getIt<TodayScheduleBloc>();
     _isFocusMode = widget.initialFocusMode;
-    _startPosition = widget.startPosition;
-    _currentPosition = widget.startPosition;
+
+    _session = ReadingSessionController(
+      todayScheduleBloc: _todayScheduleBloc,
+      scheduleId: widget.scheduleId,
+      startPosition: widget.startPosition,
+    )..addListener(_onSessionChanged);
+
+    _scrollOptions = VerseScrollOptions(verseKeys: _verseKeys);
+    _scrollTracker = VerseScrollTracker(options: _scrollOptions);
+
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _onSessionChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
+    _session.removeListener(_onSessionChanged);
+    _session.dispose();
     _todayScheduleBloc.close();
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _scrollToInitialVerse(List<Verse> verses) {
-    if (verses.isEmpty) return;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      _session.saveSilently();
+    }
+  }
 
-    final targetIndex = _findInitialVerseIndex(verses);
-    if (targetIndex <= 0) return;
+  void _onScrollNotification(List<Verse> verses) {
+    if (verses.isEmpty || !_session.isStarted) return;
+
+    final statusBarHeight = MediaQuery.paddingOf(context).top;
+    final headerHeight = statusBarHeight + kToolbarHeight + 8;
+
+    final result = _scrollTracker.evaluate(
+      context: context,
+      verses: verses,
+      currentPosition: _session.currentPosition,
+      progressFraction: _session.progressFraction,
+      headerHeight: headerHeight,
+    );
+
+    if (result != null) {
+      _session.updatePosition(result.position, result.progress);
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Auto-scroll to the initial / resume position
+  // ---------------------------------------------------------------------
+
+  void _scrollToInitialVerse(List<Verse> verses, int targetIndex) {
+    if (verses.isEmpty || targetIndex <= 0) return;
 
     void performScroll() {
       if (!mounted) return;
-      _isAutoScrolling = true;
+      _scrollOptions.isAutoScrolling = true;
 
       final targetVerse = verses[targetIndex];
       final key = _verseKeys[targetVerse.verseKey];
+
+      void finishAutoScroll() {
+        if (!mounted) return;
+        final activeVerse = verses[targetIndex];
+        _session.updatePosition(
+          activeVerse.toReadingPosition(),
+          _session.progressFraction,
+        );
+        _scrollOptions.isAutoScrolling = false;
+        _scrollTracker.reset();
+      }
+
       if (key?.currentContext != null) {
         Scrollable.ensureVisible(
           key!.currentContext!,
@@ -148,22 +153,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
           curve: Curves.easeInOut,
           alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
           alignment: 0.0,
-        ).then((_) {
-          if (mounted) {
-            final activeVerse = verses[targetIndex];
-            final activeSurah = _extractSurahNumber(activeVerse);
-            setState(() {
-              _currentPosition = ReadingPosition(
-                page: activeVerse.pageNumber,
-                surah: activeSurah,
-                verse: activeVerse.verseNumber,
-                juz: activeVerse.juzNumber,
-                surahName: _getSurahName(activeSurah),
-              );
-              _isAutoScrolling = false;
-            });
-          }
-        });
+        ).then((_) => finishAutoScroll());
         return;
       }
 
@@ -176,22 +166,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
               duration: const Duration(milliseconds: 400),
               curve: Curves.easeInOut,
             )
-            .then((_) {
-              if (mounted) {
-                final activeVerse = verses[targetIndex];
-                final activeSurah = _extractSurahNumber(activeVerse);
-                setState(() {
-                  _currentPosition = ReadingPosition(
-                    page: activeVerse.pageNumber,
-                    surah: activeSurah,
-                    verse: activeVerse.verseNumber,
-                    juz: activeVerse.juzNumber,
-                    surahName: _getSurahName(activeSurah),
-                  );
-                  _isAutoScrolling = false;
-                });
-              }
-            });
+            .then((_) => finishAutoScroll());
       }
     }
 
@@ -207,306 +182,18 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     });
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
-      _saveReadingSessionSilently();
-    }
-  }
-
-  String _getSurahName(int chapterNumber) {
-    if (chapterNumber > 0 && chapterNumber <= quranSurahs.length) {
-      return quranSurahs[chapterNumber - 1].name;
-    }
-    return widget.title.isNotEmpty ? widget.title : 'Surah $chapterNumber';
-  }
-
-  void _saveReadingSessionSilently({bool force = false}) {
-    final scheduleId = widget.scheduleId;
-    if (scheduleId == null || scheduleId.isEmpty) {
-      return;
-    }
-    final hasProgress =
-        _currentPosition.verse != _startPosition.verse ||
-        _currentPosition.surah != _startPosition.surah ||
-        _progressFraction > 0.05;
-
-    if (!force && _secondsElapsed < 15 && !hasProgress) return;
-
-    final now = DateTime.now();
-    final startedAt = now.subtract(Duration(seconds: _secondsElapsed));
-
-    _todayScheduleBloc.add(
-      SaveReadingSessionEvent(
-        CreateReadingSessionParams(
-          scheduleId: scheduleId,
-          startPosition: _startPosition,
-          endPosition: _currentPosition,
-          startedAt: startedAt,
-          endedAt: now,
-          durationSeconds: _secondsElapsed,
-        ),
-      ),
-    );
-  }
-
-  void _startTimer() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _isStarted) {
-        setState(() {
-          _secondsElapsed++;
-        });
-      }
-    });
-  }
-
-  String _formatTimer(int totalSeconds) {
-    final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
-    final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
-    return '$minutes:$seconds';
-  }
-
-  Future<bool?> _showSaveSessionDialog(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final hasProgress =
-        _currentPosition.verse != _startPosition.verse ||
-        _currentPosition.surah != _startPosition.surah ||
-        _progressFraction > 0.05;
-    final isEligibleToSave = _secondsElapsed >= 15 || hasProgress;
-    final currentSurahName = _getSurahName(_currentPosition.surah ?? 1);
-
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: colors.edgeSoft, width: 1),
-        ),
-        titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-        contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: isEligibleToSave ? colors.accentSoft : colors.edgeSoft,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                isEligibleToSave
-                    ? LucideIcons.bookmarkCheck
-                    : LucideIcons.logOut,
-                size: 18,
-                color: isEligibleToSave ? colors.accent : colors.muted,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                isEligibleToSave
-                    ? 'Simpan Sesi Membaca?'
-                    : 'Keluar Tanpa Menyimpan?',
-                style: typography.heading.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.ink,
-                  fontSize: 17,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              isEligibleToSave
-                  ? 'Progres ayat dan waktu baca akan disimpan ke riwayat sesi target khatam Anda.'
-                  : 'Sesi membaca belum mencapai 15 detik dan belum ada progres ayat yang dibaca. Riwayat sesi tidak akan disimpan.',
-              style: typography.body.copyWith(
-                color: colors.muted,
-                fontSize: 13,
-                height: 1.4,
-              ),
-            ),
-            if (isEligibleToSave) ...[
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: colors.paper,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.edgeSoft, width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'WAKTU BACA',
-                            style: typography.caption.copyWith(
-                              color: colors.muted,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _secondsElapsed > 0
-                                ? _formatTimer(_secondsElapsed)
-                                : '< 15 dtk',
-                            style: typography.body.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: colors.ink,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(width: 1, height: 28, color: colors.edgeSoft),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'AYAT TERAKHIR',
-                              style: typography.caption.copyWith(
-                                color: colors.muted,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '$currentSurahName : ${_currentPosition.verse ?? 1}',
-                              style: typography.body.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: colors.ink,
-                                fontSize: 13,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: colors.muted,
-                    side: BorderSide(color: colors.edge, width: 1),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
-                  child: const Text(
-                    'Lanjut Baca',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isEligibleToSave
-                        ? colors.ink
-                        : colors.surface,
-                    foregroundColor: isEligibleToSave
-                        ? colors.paper
-                        : colors.ink,
-                    side: isEligibleToSave
-                        ? null
-                        : BorderSide(color: colors.edgeSoft),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
-                  child: Text(
-                    isEligibleToSave ? 'Simpan & Keluar' : 'Keluar',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _onFinishTargetPressed(BuildContext blocContext, List<Verse> verses) {
-    final scheduleId = widget.scheduleId;
-    if (scheduleId == null || scheduleId.isEmpty) {
-      context.pop();
-      return;
-    }
-
-    setState(() {
-      _isSubmitting = true;
-    });
-
-    final lastVerse = verses.isNotEmpty ? verses.last : null;
-    final endPos = lastVerse != null
-        ? ReadingPosition(
-            page: lastVerse.pageNumber,
-            surah: _extractSurahNumber(lastVerse),
-            verse: lastVerse.verseNumber,
-            juz: lastVerse.juzNumber,
-          )
-        : (widget.endPosition ?? _currentPosition);
-
-    blocContext.read<TodayScheduleBloc>().add(
-      CompleteTodayScheduleEvent(
-        CompleteScheduleParams(
-          scheduleId: scheduleId,
-          endPosition: endPos,
-          endedAt: DateTime.now().toUtc().toIso8601String(),
-          durationSeconds: _secondsElapsed > 0 ? _secondsElapsed : 900,
-        ),
-      ),
-    );
-  }
-
   void _checkAndShowReadySheet(BuildContext context, ReaderState state) {
-    if (state is ReaderLoaded &&
+    final valid =
+        state is ReaderLoaded &&
         !_hasShownReadySheet &&
-        state.verses.isNotEmpty) {
+        state.verses.isNotEmpty;
+
+    if (valid) {
       _hasShownReadySheet = true;
+
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+
         showModalBottomSheet(
           context: context,
           isScrollControlled: true,
@@ -515,7 +202,10 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
           enableDrag: false,
           builder: (_) {
             final last = state.verses.last;
-            final targetIndex = _findInitialVerseIndex(state.verses);
+            final targetIndex = findInitialVerseIndex(
+              state.verses,
+              widget.startPosition,
+            );
             final isResume = targetIndex > 0;
             final validIndex = targetIndex >= 0 ? targetIndex : 0;
             final remainingCount = state.verses.length - validIndex;
@@ -528,27 +218,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
               startVerse: widget.startPosition.verse ?? 1,
               endVerse: last.verseNumber,
               remainingVerses: remainingCount,
-              onStart: () {
-                final activeVerse = state.verses[validIndex];
-                final activeSurah = _extractSurahNumber(activeVerse);
-                final initialPos = ReadingPosition(
-                  page: activeVerse.pageNumber,
-                  surah: activeSurah,
-                  verse: activeVerse.verseNumber,
-                  juz: activeVerse.juzNumber,
-                  surahName: _getSurahName(activeSurah),
-                );
-
-                setState(() {
-                  _isStarted = true;
-                  _startPosition = initialPos;
-                  _currentPosition = initialPos;
-                  _progressFraction = ((validIndex + 1) / state.verses.length)
-                      .clamp(0.0, 1.0);
-                });
-                _startTimer();
-                _scrollToInitialVerse(state.verses);
-              },
+              onStart: () => _onReadyToStart(state.verses, validIndex),
             );
           },
         );
@@ -556,53 +226,97 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     }
   }
 
-  void _updateActiveVerseOnScroll(List<Verse> verses) {
-    if (!_isStarted || verses.isEmpty || _isAutoScrolling) return;
+  /// Finds the index in [verses] that best matches [startPosition].
+  ///
+  /// Falls through several strategies in order of precision:
+  /// 1. exact surah + verse match
+  /// 2. same surah, first verse >= target verse
+  /// 3. first verse of the next surah >= target surah
+  /// 4. first verse overall >= target verse
+  /// 5. index 0
+  int findInitialVerseIndex(List<Verse> verses, ReadingPosition startPosition) {
+    if (verses.isEmpty) return 0;
 
-    final statusBarHeight = MediaQuery.paddingOf(context).top;
-    final headerHeight = statusBarHeight + kToolbarHeight + 8;
+    final targetSurah = startPosition.surah ?? 1;
+    final targetVerse = startPosition.verse ?? 1;
 
-    int? visibleIndex;
-    for (int i = verses.length - 1; i >= 0; i--) {
-      final verse = verses[i];
-      final key = _verseKeys[verse.verseKey];
-      final renderBox = key?.currentContext?.findRenderObject() as RenderBox?;
-      if (renderBox != null && renderBox.hasSize) {
-        final position = renderBox.localToGlobal(Offset.zero);
-        if (position.dy <= headerHeight + 20) {
-          visibleIndex = i;
-          break;
-        }
-      }
+    if (targetSurah > 0 && targetVerse > 0) {
+      final exactIndex = verses.indexWhere((v) {
+        return v.surahNumber == targetSurah && v.verseNumber == targetVerse;
+      });
+      if (exactIndex != -1) return exactIndex;
+
+      final surahVerseIndex = verses.indexWhere((v) {
+        return v.surahNumber == targetSurah && v.verseNumber >= targetVerse;
+      });
+      if (surahVerseIndex != -1) return surahVerseIndex;
+
+      final surahIndex = verses.indexWhere((v) {
+        return v.surahNumber >= targetSurah;
+      });
+      if (surahIndex != -1) return surahIndex;
     }
 
-    if (visibleIndex != null) {
-      final activeVerse = verses[visibleIndex];
-      final activeSurah = _extractSurahNumber(activeVerse);
-      final calculatedProgress = ((visibleIndex + 1) / verses.length).clamp(
-        0.0,
-        1.0,
-      );
+    final verseIndex = verses.indexWhere((v) => v.verseNumber >= targetVerse);
+    if (verseIndex != -1) return verseIndex;
 
-      final isDifferentVerse =
-          activeVerse.verseNumber != _currentPosition.verse ||
-          activeSurah != _currentPosition.surah;
-      final shouldUpdateProgress = calculatedProgress > _progressFraction;
+    return 0;
+  }
 
-      if (isDifferentVerse || shouldUpdateProgress) {
-        setState(() {
-          _currentPosition = ReadingPosition(
-            page: activeVerse.pageNumber,
-            surah: activeSurah,
-            verse: activeVerse.verseNumber,
-            juz: activeVerse.juzNumber,
-            surahName: _getSurahName(activeSurah),
-          );
-          if (shouldUpdateProgress) {
-            _progressFraction = calculatedProgress;
-          }
-        });
-      }
+  void _onReadyToStart(List<Verse> verses, int validIndex) {
+    final activeVerse = verses[validIndex];
+    final initialPosition = activeVerse.toReadingPosition();
+    final initialProgress = ((validIndex + 1) / verses.length).clamp(0.0, 1.0);
+
+    _session.start(initialPosition, initialProgress);
+    _scrollOptions.isStarted = true;
+    _scrollTracker.reset();
+    _scrollToInitialVerse(verses, validIndex);
+  }
+
+  // ---------------------------------------------------------------------
+  // Finish target / back navigation
+  // ---------------------------------------------------------------------
+
+  void _onFinishTargetPressed(BuildContext blocContext, List<Verse> verses) {
+    final scheduleId = widget.scheduleId;
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    final lastVerse = verses.isNotEmpty ? verses.last : null;
+    final endPos = lastVerse != null
+        ? lastVerse.toReadingPosition()
+        : (widget.endPosition ?? _session.currentPosition);
+
+    blocContext.read<TodayScheduleBloc>().add(
+      CompleteTodayScheduleEvent(
+        CompleteScheduleParams(
+          scheduleId: scheduleId,
+          endPosition: endPos,
+          endedAt: DateTime.now().toUtc().toIso8601String(),
+          durationSeconds: _session.secondsElapsed > 0
+              ? _session.secondsElapsed
+              : 900,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onBack() async {
+    final navigator = Navigator.of(context);
+    final currentSurahName = _session.currentPosition.surahName ?? "";
+
+    final confirmed = await SaveSessionDialog.show(
+      context,
+      session: _session,
+      currentSurahName: currentSurahName,
+    );
+
+    if (confirmed) {
+      if (_session.isEligibleToSave) _session.saveSilently(force: true);
+      navigator.pop();
     }
   }
 
@@ -613,28 +327,16 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
         BlocProvider(
           create: (_) {
             final bloc = getIt<ReaderBloc>();
-            if (widget.scheduleId != null && widget.scheduleId!.isNotEmpty) {
-              bloc.add(
-                LoadScheduleReaderEvent(
-                  scheduleId: widget.scheduleId!,
-                  title: widget.title,
-                ),
-              );
-            } else {
-              bloc.add(
-                LoadSurahReaderEvent(
-                  chapterNumber: widget.startPosition.surah ?? 1,
-                  surahName: widget.title,
-                ),
-              );
-            }
+            bloc.add(
+              LoadScheduleReaderEvent(
+                scheduleId: widget.scheduleId,
+                title: widget.title,
+              ),
+            );
             return bloc;
           },
         ),
         BlocProvider.value(value: _todayScheduleBloc),
-        BlocProvider(
-          create: (_) => getIt<SettingsBloc>()..add(const LoadSettingsEvent()),
-        ),
       ],
       child: Builder(builder: (blocContext) => _buildView(blocContext)),
     );
@@ -677,14 +379,9 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
       ],
       child: PopScope(
         canPop: false,
-        onPopInvokedWithResult: (didPop, result) async {
+        onPopInvokedWithResult: (didPop, result) {
           if (didPop) return;
-          final navigator = Navigator.of(context);
-          final confirm = await _showSaveSessionDialog(context);
-          if (confirm == true) {
-            _saveReadingSessionSilently(force: true);
-            navigator.pop();
-          }
+          _onBack();
         },
         child: Scaffold(
           backgroundColor: colors.paper,
@@ -742,16 +439,14 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
         final verses = (state is ReaderLoaded) ? state.verses : <Verse>[];
         final nextVerse = (state is ReaderLoaded) ? state.nextVerse : null;
         final totalCount = verses.isNotEmpty ? verses.length : 30;
-        final currentVerse = _currentPosition.verse ?? 1;
-        final progressFraction = _progressFraction.clamp(0.0, 1.0);
+        final currentVerse = _session.currentPosition.verse ?? 1;
+        final progressFraction = _session.progressFraction.clamp(0.0, 1.0);
         final isLoading = state is ReaderLoading;
         final errorMessage = (state is ReaderError) ? state.message : null;
 
         return NotificationListener<ScrollNotification>(
           onNotification: (scrollInfo) {
-            if (verses.isNotEmpty && _isStarted) {
-              _updateActiveVerseOnScroll(verses);
-            }
+            _onScrollNotification(verses);
             return false;
           },
           child: CustomScrollView(
@@ -763,18 +458,11 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                   surahName: title,
                   isFocusMode: _isFocusMode,
                   statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
-                  timerText: _formatTimer(_secondsElapsed),
+                  timerText: _session.formattedTimer,
                   currentVerseNumber: currentVerse,
                   totalVersesCount: totalCount,
                   progressFraction: progressFraction,
-                  onBackPressed: () async {
-                    final navigator = Navigator.of(context);
-                    final confirm = await _showSaveSessionDialog(context);
-                    if (confirm == true) {
-                      _saveReadingSessionSilently(force: true);
-                      navigator.pop();
-                    }
-                  },
+                  onBackPressed: _onBack,
                 ),
               ),
               BlocBuilder<SettingsBloc, SettingsState>(
@@ -794,21 +482,12 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                     arabicFontFamily: fontFamily,
                     arabicFontSize: fontSize,
                     onRetry: () {
-                      if (widget.scheduleId != null) {
-                        context.read<ReaderBloc>().add(
-                          LoadScheduleReaderEvent(
-                            scheduleId: widget.scheduleId!,
-                            title: widget.title,
-                          ),
-                        );
-                      } else {
-                        context.read<ReaderBloc>().add(
-                          LoadSurahReaderEvent(
-                            chapterNumber: widget.startPosition.surah ?? 1,
-                            surahName: widget.title,
-                          ),
-                        );
-                      }
+                      context.read<ReaderBloc>().add(
+                        LoadScheduleReaderEvent(
+                          scheduleId: widget.scheduleId,
+                          title: widget.title,
+                        ),
+                      );
                     },
                     footerWidgets: [
                       if (nextVerse != null) ...[
@@ -838,261 +517,6 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
           ),
         );
       },
-    );
-  }
-}
-
-class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final String surahName;
-  final bool isFocusMode;
-  final double statusBarHeight;
-  final String timerText;
-  final int currentVerseNumber;
-  final int totalVersesCount;
-  final double progressFraction;
-  final VoidCallback onBackPressed;
-  final VoidCallback? onSettingsPressed;
-
-  const KhatamReaderHeaderDelegate({
-    required this.surahName,
-    required this.isFocusMode,
-    required this.statusBarHeight,
-    required this.timerText,
-    required this.currentVerseNumber,
-    required this.totalVersesCount,
-    required this.progressFraction,
-    required this.onBackPressed,
-    this.onSettingsPressed,
-  });
-
-  @override
-  double get minExtent => statusBarHeight + kToolbarHeight;
-
-  @override
-  double get maxExtent => minExtent + 110.0;
-
-  @override
-  bool shouldRebuild(covariant KhatamReaderHeaderDelegate oldDelegate) {
-    return oldDelegate.surahName != surahName ||
-        oldDelegate.isFocusMode != isFocusMode ||
-        oldDelegate.statusBarHeight != statusBarHeight ||
-        oldDelegate.timerText != timerText ||
-        oldDelegate.currentVerseNumber != currentVerseNumber ||
-        oldDelegate.totalVersesCount != totalVersesCount ||
-        oldDelegate.progressFraction != progressFraction;
-  }
-
-  double _lerp(double a, double b, double t) => a + (b - a) * t;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final t = maxExtent > minExtent
-        ? ((shrinkOffset) / (maxExtent - minExtent)).clamp(0.0, 1.0)
-        : 0.0;
-
-    final pctCompleted = (progressFraction * 100).toInt();
-
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.paper,
-        border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1.0)),
-      ),
-      child: Stack(
-        children: [
-          // Back Button
-          Positioned(
-            top: statusBarHeight + 4,
-            left: 4,
-            child: IconButton(
-              icon: Icon(LucideIcons.chevronLeft, color: colors.ink, size: 24),
-              onPressed: onBackPressed,
-            ),
-          ),
-
-          // Action Button (Settings)
-          Positioned(
-            top: statusBarHeight + 4,
-            right: 4,
-            child: IconButton(
-              icon: Icon(LucideIcons.settings, color: colors.ink, size: 20),
-              onPressed: onSettingsPressed ?? () {},
-            ),
-          ),
-
-          // Center header label: "MODE KHATAM · TARGET BACAAN" (Expanded only)
-          Positioned(
-            top: statusBarHeight + 18,
-            left: 56,
-            right: 56,
-            child: Center(
-              child: Opacity(
-                opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
-                child: Text(
-                  'MODE KHATAM · TARGET BACAAN',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // Collapsing / Sliding Target Title
-          Positioned(
-            left: _lerp(72, 56, t),
-            top: _lerp(minExtent + 20, statusBarHeight + 16, t),
-            child: Text(
-              surahName,
-              style: typography.heading.copyWith(
-                color: colors.ink,
-                fontWeight: FontWeight.bold,
-                fontSize: _lerp(16, 14, t),
-              ),
-            ),
-          ),
-
-          // Left Target Icon & "TARGET HARI INI" Label (Expanded only)
-          Positioned(
-            left: 16,
-            top: minExtent + 12,
-            child: Opacity(
-              opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: colors.accentSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(LucideIcons.target, color: colors.accent, size: 20),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 72,
-            top: minExtent + 6,
-            child: Opacity(
-              opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
-              child: Text(
-                'TARGET HARI INI',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 10,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-          ),
-
-          // Timer Pill: sliding from right of card to before settings button
-          Positioned(
-            right: _lerp(16, 48, t),
-            top: _lerp(minExtent + 12, statusBarHeight + 12, t),
-            child: Transform.scale(
-              scale: _lerp(1.0, 0.85, t),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.edgeSoft,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: colors.accent,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      timerText,
-                      style: typography.caption.copyWith(
-                        color: colors.ink,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Progress Bar: transitions smoothly with TweenAnimationBuilder
-          Positioned(
-            left: _lerp(16, 0, t),
-            right: _lerp(16, 0, t),
-            top: _lerp(minExtent + 64, minExtent - _lerp(6, 3, t), t),
-            child: Container(
-              height: _lerp(6, 3, t),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(
-                  t > 0.8 ? 0 : QurafySpacing.radiusPill,
-                ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0.0, end: progressFraction),
-                duration: const Duration(milliseconds: 150),
-                curve: Curves.easeOut,
-                builder: (context, animatedValue, _) {
-                  return LinearProgressIndicator(
-                    value: animatedValue,
-                    backgroundColor: colors.edgeSoft,
-                    color: colors.accent,
-                    minHeight: _lerp(6, 3, t),
-                  );
-                },
-              ),
-            ),
-          ),
-
-          // Progress Labels below Progress Bar (Expanded only)
-          Positioned(
-            left: 16,
-            right: 16,
-            top: minExtent + 80,
-            child: Opacity(
-              opacity: (1.0 - t * 3.0).clamp(0.0, 1.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Ayat $currentVerseNumber dari $totalVersesCount',
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 11,
-                    ),
-                  ),
-                  Text(
-                    '$pctCompleted% selesai',
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
