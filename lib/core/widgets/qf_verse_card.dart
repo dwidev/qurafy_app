@@ -143,16 +143,19 @@ class _QfVerseCardState extends State<QfVerseCard> {
               if (widget.isInteractive)
                 Row(
                   children: [
-                    IconButton(
-                      icon: Icon(
-                        widget.isPlaying
-                            ? Icons.pause_circle_outline
-                            : Icons.play_circle_outline,
-                        size: 22,
-                        color: widget.isPlaying ? colors.accent : colors.muted,
+                    if (widget.onPlayPressed != null)
+                      IconButton(
+                        icon: Icon(
+                          widget.isPlaying
+                              ? Icons.pause_circle_outline
+                              : Icons.play_circle_outline,
+                          size: 22,
+                          color: widget.isPlaying
+                              ? colors.accent
+                              : colors.muted,
+                        ),
+                        onPressed: widget.onPlayPressed,
                       ),
-                      onPressed: widget.onPlayPressed,
-                    ),
                     IconButton(
                       icon: Icon(
                         _isBookmarked ? Icons.bookmark : Icons.bookmark_border,

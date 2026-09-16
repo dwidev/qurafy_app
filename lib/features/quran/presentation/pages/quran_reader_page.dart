@@ -64,8 +64,7 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
     if (key?.currentContext != null) {
       Scrollable.ensureVisible(
         key!.currentContext!,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
+        duration: Duration.zero,
         alignment: 0.15,
       );
     }
@@ -148,9 +147,13 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
                   final recitationId = settings?.recitationId ?? 7;
 
                   return BlocConsumer<QuranAudioCubit, QuranAudioState>(
+                    listenWhen: (previous, current) =>
+                        previous.activeVerse?.verseKey !=
+                        current.activeVerse?.verseKey,
                     listener: (context, audioState) {
-                      if (audioState.activeVerse != null) {
-                        _scrollToVerseKey(audioState.activeVerse!.verseKey);
+                      final activeVerse = audioState.activeVerse;
+                      if (activeVerse != null) {
+                        _scrollToVerseKey(activeVerse.verseKey);
                       }
                     },
                     builder: (context, audioState) {
@@ -168,6 +171,9 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
                             },
                             child: CustomScrollView(
                               controller: _scrollController,
+                              physics: hasActiveAudio
+                                  ? const NeverScrollableScrollPhysics()
+                                  : const AlwaysScrollableScrollPhysics(),
                               slivers: [
                                 SliverPersistentHeader(
                                   pinned: true,

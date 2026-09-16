@@ -1,23 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
-import 'package:qurafy_app/features/settings/presentation/widgets/reader_preferences_constants.dart';
+
+import '../../../../core/extensions/context_extension.dart';
+import '../../domain/entities/user_settings.dart';
+import 'reader_preferences_constants.dart';
 
 class ReaderPreviewCard extends StatelessWidget {
   final UserSettings settings;
   final bool showAudioPlayer;
   final String reciterName;
-  final bool? isFloatingHidden;
-  final VoidCallback? onToggleHide;
 
   const ReaderPreviewCard({
     super.key,
     required this.settings,
     required this.showAudioPlayer,
     required this.reciterName,
-    this.isFloatingHidden,
-    this.onToggleHide,
   });
 
   @override
@@ -98,34 +94,6 @@ class ReaderPreviewCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (onToggleHide != null && isFloatingHidden != null) ...[
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: onToggleHide,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        width: 1,
-                      ),
-                    ),
-                    child: Icon(
-                      isFloatingHidden!
-                          ? LucideIcons.chevronUp
-                          : LucideIcons.chevronDown,
-                      size: 15,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
           const SizedBox(height: 14),

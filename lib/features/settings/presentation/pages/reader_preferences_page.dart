@@ -38,40 +38,16 @@ class _ReaderPreferencesView extends StatefulWidget {
 }
 
 class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
-  late final ScrollController _scrollController;
   UserSettings? _overrideSettings;
   String? _selectedReciterName;
-
-  bool _showFloatingPreview = false;
-  bool _isFloatingHidden = false;
   bool _showAudioPlayer = true;
 
   @override
   void initState() {
     super.initState();
-    _scrollController = ScrollController();
-    _scrollController.addListener(_onScroll);
-
     final bloc = context.read<SettingsBloc>();
     if (bloc.state is SettingsInitial) {
       bloc.add(const LoadSettingsEvent());
-    }
-  }
-
-  @override
-  void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    final offset = _scrollController.offset;
-    final shouldShow = offset > 120.0;
-    if (shouldShow != _showFloatingPreview) {
-      setState(() {
-        _showFloatingPreview = shouldShow;
-      });
     }
   }
 
@@ -184,142 +160,84 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   ),
                 ],
               ),
-              body: Stack(
+              body: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                 children: [
-                  ListView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                    children: [
-                      // 1. Live Preview Card at Top
-                      ReaderPreviewCard(
-                        settings: settings,
-                        showAudioPlayer: _showAudioPlayer,
-                        reciterName: reciterName,
-                        isFloatingHidden: _isFloatingHidden,
-                        onToggleHide: () {
-                          setState(() {
-                            _isFloatingHidden = !_isFloatingHidden;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 24),
-
-                      // 2. Reader Mode Selector
-                      const ReaderSectionHeader(title: 'MODE PEMBACA'),
-                      const SizedBox(height: 8),
-                      ReaderModeSelector(
-                        currentMode: currentMode,
-                        onModeChanged: (mode) {
-                          _updateSettings(settings.copyWith(readerMode: mode));
-                        },
-                      ),
-                      const SizedBox(height: 24),
-
-                      // 3. Arabic Font Family Selector
-                      const ReaderSectionHeader(title: 'JENIS KHAT ARAB'),
-                      const SizedBox(height: 8),
-                      ArabicFontSelector(
-                        currentFontKey: currentFontKey,
-                        onFontSelected: (fontKey) {
-                          _updateSettings(
-                            settings.copyWith(arabicFontFamily: fontKey),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 24),
-
-                      // 4. Arabic Font Size Slider
-                      const ReaderSectionHeader(title: 'UKURAN TEKS ARAB'),
-                      const SizedBox(height: 8),
-                      ArabicFontSizeSlider(
-                        currentFontSize: currentFontSize,
-                        onFontSizeChanged: (newSize) {
-                          _updateSettings(
-                            settings.copyWith(arabicFontSize: newSize),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 24),
-
-                      // 5. Content Elements (Translation & Transliteration)
-                      const ReaderSectionHeader(title: 'KONTEN AYAT'),
-                      const SizedBox(height: 8),
-                      ReaderContentToggles(
-                        showTranslation: showTranslation,
-                        showTransliteration: showTransliteration,
-                        onTranslationChanged: (val) {
-                          _updateSettings(
-                            settings.copyWith(showTranslation: val),
-                          );
-                        },
-                        onTransliterationChanged: (val) {
-                          _updateSettings(
-                            settings.copyWith(showTransliteration: val),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 24),
-
-                      // 6. Audio Murottal Settings
-                      const ReaderSectionHeader(title: 'AUDIO MUROTTAL'),
-                      const SizedBox(height: 8),
-                      AudioMurottalSection(
-                        showAudioPlayer: _showAudioPlayer,
-                        reciterName: reciterName,
-                        onToggleAudioPlayer: (val) {
-                          setState(() {
-                            _showAudioPlayer = val;
-                          });
-                        },
-                        onSelectReciter: () =>
-                            _openReciterPicker(context, recitationId, settings),
-                      ),
-                    ],
+                  // 1. Live Preview Card at Top
+                  ReaderPreviewCard(
+                    settings: settings,
+                    showAudioPlayer: _showAudioPlayer,
+                    reciterName: reciterName,
                   ),
+                  const SizedBox(height: 24),
 
-                  // Floating Bottom Animated Preview Bar
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: MediaQuery.of(context).padding.bottom,
-                    child: IgnorePointer(
-                      ignoring: !_showFloatingPreview,
-                      child: AnimatedSlide(
-                        duration: const Duration(milliseconds: 280),
-                        curve: Curves.easeInOutCubic,
-                        offset: _showFloatingPreview
-                            ? (_isFloatingHidden
-                                  ? const Offset(0, 0.78)
-                                  : Offset.zero)
-                            : const Offset(0, 1.4),
-                        child: AnimatedOpacity(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeInOut,
-                          opacity: _showFloatingPreview ? 1.0 : 0.0,
-                          child: GestureDetector(
-                            onTap: _isFloatingHidden
-                                ? () {
-                                    setState(() {
-                                      _isFloatingHidden = false;
-                                    });
-                                  }
-                                : null,
-                            behavior: HitTestBehavior.opaque,
-                            child: ReaderPreviewCard(
-                              settings: settings,
-                              showAudioPlayer: _showAudioPlayer,
-                              reciterName: reciterName,
-                              isFloatingHidden: _isFloatingHidden,
-                              onToggleHide: () {
-                                setState(() {
-                                  _isFloatingHidden = !_isFloatingHidden;
-                                });
-                              },
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                  // 2. Reader Mode Selector
+                  const ReaderSectionHeader(title: 'MODE PEMBACA'),
+                  const SizedBox(height: 8),
+                  ReaderModeSelector(
+                    currentMode: currentMode,
+                    onModeChanged: (mode) {
+                      _updateSettings(settings.copyWith(readerMode: mode));
+                    },
+                  ),
+                  const SizedBox(height: 24),
+
+                  // 3. Arabic Font Family Selector
+                  const ReaderSectionHeader(title: 'JENIS KHAT ARAB'),
+                  const SizedBox(height: 8),
+                  ArabicFontSelector(
+                    currentFontKey: currentFontKey,
+                    onFontSelected: (fontKey) {
+                      _updateSettings(
+                        settings.copyWith(arabicFontFamily: fontKey),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+
+                  // 4. Arabic Font Size Slider
+                  const ReaderSectionHeader(title: 'UKURAN TEKS ARAB'),
+                  const SizedBox(height: 8),
+                  ArabicFontSizeSlider(
+                    currentFontSize: currentFontSize,
+                    onFontSizeChanged: (newSize) {
+                      _updateSettings(
+                        settings.copyWith(arabicFontSize: newSize),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+
+                  // 5. Content Elements (Translation & Transliteration)
+                  const ReaderSectionHeader(title: 'KONTEN AYAT'),
+                  const SizedBox(height: 8),
+                  ReaderContentToggles(
+                    showTranslation: showTranslation,
+                    showTransliteration: showTransliteration,
+                    onTranslationChanged: (val) {
+                      _updateSettings(settings.copyWith(showTranslation: val));
+                    },
+                    onTransliterationChanged: (val) {
+                      _updateSettings(
+                        settings.copyWith(showTransliteration: val),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+
+                  // 6. Audio Murottal Settings
+                  const ReaderSectionHeader(title: 'AUDIO MUROTTAL'),
+                  const SizedBox(height: 8),
+                  AudioMurottalSection(
+                    showAudioPlayer: _showAudioPlayer,
+                    reciterName: reciterName,
+                    onToggleAudioPlayer: (val) {
+                      setState(() {
+                        _showAudioPlayer = val;
+                      });
+                    },
+                    onSelectReciter: () =>
+                        _openReciterPicker(context, recitationId, settings),
                   ),
                 ],
               ),
