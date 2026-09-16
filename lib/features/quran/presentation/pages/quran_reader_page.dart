@@ -72,9 +72,10 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
 
   @override
   void dispose() {
-    _audioCubit.stop();
-    _audioCubit.close();
-    _scrollController.dispose();
+    _audioCubit.stop().then((_) {
+      _audioCubit.close();
+      _scrollController.dispose();
+    });
     super.dispose();
   }
 

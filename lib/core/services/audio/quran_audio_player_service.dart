@@ -46,7 +46,7 @@ class QuranAudioPlayerService {
           index >= 0 &&
           index < _currentPlaylistVerses.length) {
         _activeVerseController.add(_currentPlaylistVerses[index]);
-      } else {
+      } else if (index == null && _currentPlaylistVerses.isEmpty) {
         _activeVerseController.add(null);
       }
       _wordPositionController.add(null);
@@ -59,14 +59,22 @@ class QuranAudioPlayerService {
         return;
       }
 
+      final segments = verse.audio?.segments ?? [];
+      if (segments.isEmpty) {
+        _wordPositionController.add(null);
+        return;
+      }
+
       final currentMs = pos.inMilliseconds;
       int? activeWord;
-      for (final segment in verse.audio!.segments) {
+      for (var i = 0; i < segments.length; i++) {
+        final segment = segments[i];
         if (currentMs >= segment.startMs && currentMs <= segment.endMs) {
           activeWord = segment.wordPosition;
           break;
         }
       }
+
       _wordPositionController.add(activeWord);
     });
   }

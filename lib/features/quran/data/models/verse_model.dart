@@ -9,6 +9,14 @@ class AudioSegmentModel extends AudioSegment {
 
   factory AudioSegmentModel.fromJson(dynamic json) {
     if (json is List) {
+      // Handles 4-element [rawIndex, wordPos, startMs, endMs] or 3-element [wordPos, startMs, endMs]
+      if (json.length >= 4) {
+        return AudioSegmentModel(
+          wordPosition: json[1] as int? ?? 0,
+          startMs: json[2] as int? ?? 0,
+          endMs: json[3] as int? ?? 0,
+        );
+      }
       return AudioSegmentModel(
         wordPosition: json.isNotEmpty ? (json[0] as int? ?? 0) : 0,
         startMs: json.length > 1 ? (json[1] as int? ?? 0) : 0,
@@ -23,6 +31,7 @@ class AudioSegmentModel extends AudioSegment {
         endMs: json['end_ms'] as int? ?? json['endMs'] as int? ?? 0,
       );
     }
+
     return const AudioSegmentModel(wordPosition: 0, startMs: 0, endMs: 0);
   }
 

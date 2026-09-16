@@ -53,7 +53,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
   Widget _buildArabicContent(
     BuildContext context,
     TextStyle arabicStyle,
-    dynamic colors,
+    QurafyColors colors,
   ) {
     if (widget.words.isNotEmpty) {
       return Text.rich(
@@ -133,13 +133,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              QfChip(
-                label: widget.verseNumber,
-                variant: widget.isActive
-                    ? QfChipVariant.activeToday
-                    : QfChipVariant.neutral,
-                shape: QfChipShape.square,
-              ),
+              QfChip(label: widget.verseNumber, shape: QfChipShape.square),
               if (widget.isInteractive)
                 Row(
                   children: [
