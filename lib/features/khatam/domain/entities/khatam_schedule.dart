@@ -12,7 +12,7 @@ class KhatamSchedule extends Equatable {
   final DateTime scheduledDate;
   final ReadingPosition startPosition;
   final ReadingPosition endPosition;
-  final String? status; // 'completed', 'missed', or null
+  final String? status; // 'completed', 'missed', 'upcoming', or null
   final int? verseCount;
   final String? estimatedReading;
   final SessionSummary? sessionSummary;
@@ -62,6 +62,7 @@ class KhatamSchedule extends Equatable {
 
   bool get isCompleted => status == 'completed';
   bool get isMissed => status == 'missed';
+  bool get isUpcoming => status == 'upcoming';
 
   bool get hasSessions =>
       (sessionSummary != null && sessionSummary!.sessionCount > 0) ||

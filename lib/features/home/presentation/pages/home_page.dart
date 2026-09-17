@@ -97,7 +97,12 @@ class _HomePageViewState extends State<_HomePageView> {
           final schedule = state is HomeLoaded ? state.currentSchedule : null;
           final progress = state is HomeLoaded ? state.progress : null;
 
-          final scheduleTag = schedule != null
+          final isUpcoming =
+              schedule?.isUpcoming ?? (schedule?.status == 'upcoming');
+
+          final scheduleTag = isUpcoming
+              ? 'JADWAL HARI ESOK • HARI KE-${schedule?.dayNumber ?? 1}'
+              : schedule != null
               ? 'HARI KE-${schedule.dayNumber} • ${(schedule.status ?? 'PENDING').toUpperCase()}'
               : 'HARI KE-1 • PENDING';
 
@@ -134,6 +139,7 @@ class _HomePageViewState extends State<_HomePageView> {
                             tagText: scheduleTag,
                             rangeText: scheduleRange,
                             isCompleted: schedule?.isCompleted ?? false,
+                            isUpcoming: isUpcoming,
                             pageText:
                                 '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
                             juzText: 'Juz ${schedule?.startPosition.juz ?? 1}',
@@ -166,11 +172,13 @@ class _HomePageViewState extends State<_HomePageView> {
                                     );
                                   }
                                 : null,
-                            onTap: () => _openFocusMode(
-                              context,
-                              schedule,
-                              scheduleRange,
-                            ),
+                            onTap: isUpcoming
+                                ? null
+                                : () => _openFocusMode(
+                                    context,
+                                    schedule,
+                                    scheduleRange,
+                                  ),
                           ),
                           const SizedBox(height: QurafySpacing.space4),
                           KhatamAnalyticsCard(

@@ -31,8 +31,22 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
-class _SettingsPageView extends StatelessWidget {
+class _SettingsPageView extends StatefulWidget {
   const _SettingsPageView();
+
+  @override
+  State<_SettingsPageView> createState() => _SettingsPageViewState();
+}
+
+class _SettingsPageViewState extends State<_SettingsPageView> {
+  @override
+  void initState() {
+    super.initState();
+    final authState = context.read<AuthBloc>().state;
+    if (authState is! Authenticated && authState is! AuthLoading) {
+      context.read<AuthBloc>().add(const AuthCheckRequested());
+    }
+  }
 
   String _getThemeLabel(String theme) {
     switch (theme) {
@@ -135,47 +149,55 @@ class _SettingsPageView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Pilih Tema Tampilan',
-                style: typography.body.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16.0,
-                  color: colors.ink,
-                ),
+              Row(
+                children: [
+                  Text(
+                    'Pilih Tema Tampilan',
+                    style: typography.body.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colors.ink,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    icon: Icon(Icons.close, color: colors.muted),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              _buildThemeModalTile(
-                title: 'Terang (Light)',
-                isSelected: currentSettings.theme == 'light',
+              const SizedBox(height: 12),
+              ListTile(
+                title: const Text('Terang (Light)'),
+                trailing: currentSettings.theme == 'light'
+                    ? Icon(Icons.check_circle, color: colors.accent)
+                    : null,
                 onTap: () {
-                  Navigator.pop(sheetContext);
+                  Navigator.of(sheetContext).pop();
                   updateTheme('light');
                 },
-                colors: colors,
-                typography: typography,
               ),
-              const SizedBox(height: 8),
-              _buildThemeModalTile(
-                title: 'Gelap (Dark)',
-                isSelected: currentSettings.theme == 'dark',
+              ListTile(
+                title: const Text('Gelap (Dark)'),
+                trailing: currentSettings.theme == 'dark'
+                    ? Icon(Icons.check_circle, color: colors.accent)
+                    : null,
                 onTap: () {
-                  Navigator.pop(sheetContext);
+                  Navigator.of(sheetContext).pop();
                   updateTheme('dark');
                 },
-                colors: colors,
-                typography: typography,
               ),
-              const SizedBox(height: 8),
-              _buildThemeModalTile(
-                title: 'Mengikuti Sistem (System)',
-                isSelected: currentSettings.theme == 'system',
+              ListTile(
+                title: const Text('Mengikuti Sistem (System)'),
+                trailing: currentSettings.theme == 'system'
+                    ? Icon(Icons.check_circle, color: colors.accent)
+                    : null,
                 onTap: () {
-                  Navigator.pop(sheetContext);
+                  Navigator.of(sheetContext).pop();
                   updateTheme('system');
                 },
-                colors: colors,
-                typography: typography,
               ),
             ],
           ),
@@ -184,60 +206,20 @@ class _SettingsPageView extends StatelessWidget {
     );
   }
 
-  Widget _buildThemeModalTile({
-    required String title,
-    required bool isSelected,
-    required VoidCallback onTap,
-    required dynamic colors,
-    required dynamic typography,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? colors.accentSoft.withValues(alpha: 0.1)
-              : colors.paper,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? colors.accent : colors.edgeSoft,
-            width: isSelected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              title,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 14.0,
-              ),
-            ),
-            if (isSelected)
-              Icon(LucideIcons.check, color: colors.accent, size: 18),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showLogoutDialog(BuildContext context) {
-    QfNativeConfirmDialog.show(
+  Future<void> _showLogoutDialog(BuildContext context) async {
+    final confirmed = await QfNativeConfirmDialog.show(
       context: context,
       title: 'Keluar dari Akun',
-      message: 'Apakah kamu yakin ingin keluar dari Qurafy?',
+      message: 'Apakah Anda yakin ingin keluar? Anda perlu login kembali untuk mengakses target khatam Anda.',
       confirmLabel: 'Keluar',
       cancelLabel: 'Batal',
       isDestructive: true,
-    ).then((confirm) {
-      if (confirm == true && context.mounted) {
-        context.read<AuthBloc>().add(const AuthLogoutRequested());
-      }
-    });
+    );
+
+    if (confirmed == true && context.mounted) {
+      QfLoadingDialog.show(context);
+      context.read<AuthBloc>().add(const AuthLogoutRequested());
+    }
   }
 
   @override
@@ -247,21 +229,18 @@ class _SettingsPageView extends StatelessWidget {
 
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
-        if (state is AuthLoading) {
-          QfLoadingDialog.show(context);
-        } else {
-          QfLoadingDialog.hide(context);
-        }
-
         if (state is Unauthenticated) {
+          QfLoadingDialog.hide(context);
           context.go(AppRouter.loginPath);
         }
       },
       builder: (context, authState) {
-        final userName = (authState is Authenticated)
+        final userName =
+            (authState is Authenticated && authState.user.name.isNotEmpty)
             ? authState.user.name
             : 'Pengguna Qurafy';
-        final userEmail = (authState is Authenticated)
+        final userEmail =
+            (authState is Authenticated && authState.user.email.isNotEmpty)
             ? authState.user.email
             : 'Belum masuk';
 
