@@ -316,6 +316,14 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                               _showThemePicker(context, settings);
                             },
                           ),
+                          SettingsItem(
+                            icon: LucideIcons.bell,
+                            title: 'Pemberitahuan & Pengingat',
+                            trailingText: 'Atur Jadwal',
+                            onTap: () {
+                              context.push(AppRouter.notificationSettingsPath);
+                            },
+                          ),
                         ],
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),
