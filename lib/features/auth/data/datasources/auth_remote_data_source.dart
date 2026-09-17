@@ -1,7 +1,6 @@
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
-import '../../../../core/network/error/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/auth_token_model.dart';
 import '../models/user_model.dart';
@@ -29,23 +28,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       data: {'idToken': idToken},
     );
 
-    final raw = response.data;
-    if (raw is Map<String, dynamic>) {
-      final payload = (raw['data'] is Map<String, dynamic>)
-          ? raw['data'] as Map<String, dynamic>
-          : raw;
+    final raw = response.data as Map<String, dynamic>;
+    final payload = raw['data'] as Map<String, dynamic>;
 
-      final token = AuthTokenModel.fromJson(payload);
-      final user = UserModel.fromJson(
-        payload['user'] as Map<String, dynamic>? ?? {},
-      );
+    final token = AuthTokenModel.fromJson(payload);
+    final user = UserModel.fromJson(payload['user'] as Map<String, dynamic>);
 
-      return (token: token, user: user);
-    }
-
-    throw const ServerException(
-      message: 'Format data autentikasi tidak valid.',
-    );
+    return (token: token, user: user);
   }
 
   @override
@@ -55,18 +44,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       data: {'refreshToken': refreshToken},
     );
 
-    final raw = response.data;
-    if (raw is Map<String, dynamic>) {
-      final payload = (raw['data'] is Map<String, dynamic>)
-          ? raw['data'] as Map<String, dynamic>
-          : raw;
+    final raw = response.data as Map<String, dynamic>;
+    final payload = raw['data'] as Map<String, dynamic>;
 
-      return AuthTokenModel.fromJson(payload);
-    }
-
-    throw const ServerException(
-      message: 'Gagal memperbarui token autentikasi.',
-    );
+    return AuthTokenModel.fromJson(payload);
   }
 
   @override

@@ -14,10 +14,15 @@ class ReadingSessionModel extends ReadingSession {
   });
 
   factory ReadingSessionModel.fromJson(Map<String, dynamic> json) {
+    final sessionId =
+        json['sessionId'] as String? ?? json['id'] as String? ?? '';
+    final scheduleId = json['scheduleId'] as String? ?? '';
+    final sessionNumber = json['sessionNumber'] as int? ?? 1;
+
     return ReadingSessionModel(
-      id: json['id'] as String? ?? json['sessionId'] as String? ?? '',
-      scheduleId: json['scheduleId'] as String? ?? '',
-      sessionNumber: json['sessionNumber'] as int? ?? 1,
+      id: sessionId,
+      scheduleId: scheduleId,
+      sessionNumber: sessionNumber,
       startPosition: json['startPosition'] is Map<String, dynamic>
           ? ReadingPositionModel.fromJson(
               json['startPosition'] as Map<String, dynamic>,
@@ -39,7 +44,7 @@ class ReadingSessionModel extends ReadingSession {
 
   Map<String, dynamic> toJson() {
     return {
-      'id': id,
+      'sessionId': id,
       'scheduleId': scheduleId,
       'sessionNumber': sessionNumber,
       'startPosition': (startPosition as ReadingPositionModel).toJson(),

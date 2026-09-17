@@ -9,25 +9,16 @@ class VersePageModel extends VersePage {
   });
 
   factory VersePageModel.fromJson(Map<String, dynamic> json) {
-    final data = (json['data'] is Map<String, dynamic>)
-        ? json['data'] as Map<String, dynamic>
-        : json;
-    final verses = data['verses'];
-    final pagination = data['pagination'];
+    final versesRaw = json['data'] as List<dynamic>? ?? [];
+    final pagination = json['pagination'] as Map<String, dynamic>? ?? {};
 
-    if (verses is! List<dynamic> || pagination is! Map<String, dynamic>) {
-      throw const FormatException('Format halaman ayat tidak valid.');
-    }
-
-    final currentPage = pagination['current_page'];
-    final totalPages = pagination['total_pages'];
-    if (currentPage is! int || totalPages is! int) {
-      throw const FormatException('Metadata pagination ayat tidak valid.');
-    }
+    final currentPage = pagination['page'] as int? ?? 1;
+    final totalPages = pagination['totalPages'] as int? ?? 1;
 
     return VersePageModel(
-      verses: verses
-          .map((verse) => VerseModel.fromJson(verse as Map<String, dynamic>))
+      verses: versesRaw
+          .whereType<Map<String, dynamic>>()
+          .map((verse) => VerseModel.fromJson(verse))
           .toList(),
       currentPage: currentPage,
       totalPages: totalPages,

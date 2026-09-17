@@ -1,8 +1,8 @@
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
-import '../../../../core/network/error/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/network/error/exceptions.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../models/complete_schedule_result_model.dart';
 import '../models/khatam_overview_model.dart';
@@ -61,26 +61,24 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   getActivePlan() async {
     try {
       final response = await _client.get(ApiEndpoints.khatamActivePlan);
-      final raw = response.data;
+      final raw = response.data as Map<String, dynamic>;
+      final data = raw['data'] as Map<String, dynamic>;
 
-      if (raw is Map<String, dynamic>) {
-        final data = raw['data'];
-        if (data is Map<String, dynamic> && data.isNotEmpty) {
-          final plan = KhatamPlanModel.fromJson(data['plan']);
-          final currentSchedule = KhatamScheduleModel.fromJson(
-            data['currentSchedule'],
-          );
-          final progress = KhatamProgressModel.fromJson(data['progress']);
+      final plan = KhatamPlanModel.fromJson(
+        data['plan'] as Map<String, dynamic>,
+      );
+      final currentSchedule = data['currentSchedule'] != null
+          ? KhatamScheduleModel.fromJson(
+              data['currentSchedule'] as Map<String, dynamic>,
+            )
+          : null;
+      final progress = data['progress'] != null
+          ? KhatamProgressModel.fromJson(
+              data['progress'] as Map<String, dynamic>,
+            )
+          : null;
 
-          return (
-            plan: plan,
-            currentSchedule: currentSchedule,
-            progress: progress,
-          );
-        }
-      }
-
-      return null;
+      return (plan: plan, currentSchedule: currentSchedule, progress: progress);
     } on ServerException catch (e) {
       if (e.statusCode == 404) {
         return null;
@@ -93,15 +91,10 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   Future<KhatamScheduleModel?> getTodaySchedule() async {
     try {
       final response = await _client.get(ApiEndpoints.khatamToday);
-      final raw = response.data;
+      final raw = response.data as Map<String, dynamic>;
+      final data = raw['data'] as Map<String, dynamic>;
 
-      if (raw is Map<String, dynamic>) {
-        final data = raw['data'];
-        if (data is Map<String, dynamic> && data.isNotEmpty) {
-          return KhatamScheduleModel.fromJson(data);
-        }
-      }
-      return null;
+      return KhatamScheduleModel.fromJson(data);
     } on ServerException catch (e) {
       if (e.statusCode == 404) return null;
       rethrow;
@@ -117,36 +110,24 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       data: requestModel.toJson(),
     );
 
-    final raw = response.data;
-    if (raw is Map<String, dynamic> && raw['data'] is Map<String, dynamic>) {
-      final data = raw['data'] as Map<String, dynamic>;
-      final plan = KhatamPlanModel.fromJson(
-        data['plan'] as Map<String, dynamic>,
-      );
-      final rawSchedules = data['schedules'] as List<dynamic>? ?? [];
-      final schedules = rawSchedules
-          .whereType<Map<String, dynamic>>()
-          .map((e) => KhatamScheduleModel.fromJson(e))
-          .toList();
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as Map<String, dynamic>;
 
-      return (plan: plan, schedules: schedules);
-    }
+    final plan = KhatamPlanModel.fromJson(data['plan'] as Map<String, dynamic>);
+    final rawSchedules = data['schedules'] as List<dynamic>;
+    final schedules = rawSchedules
+        .map((e) => KhatamScheduleModel.fromJson(e as Map<String, dynamic>))
+        .toList();
 
-    throw const ServerException(message: 'Gagal membuat target khatam baru.');
+    return (plan: plan, schedules: schedules);
   }
 
   @override
   Future<KhatamOverviewModel> getPlanOverview(String planId) async {
     final response = await _client.get(ApiEndpoints.khatamPlanOverview(planId));
-    final raw = response.data;
+    final raw = response.data as Map<String, dynamic>;
 
-    if (raw is Map<String, dynamic> && raw['data'] is Map<String, dynamic>) {
-      return KhatamOverviewModel.fromJson(raw['data'] as Map<String, dynamic>);
-    }
-
-    throw const ServerException(
-      message: 'Format overview target khatam tidak valid.',
-    );
+    return KhatamOverviewModel.fromJson(raw['data'] as Map<String, dynamic>);
   }
 
   @override
@@ -160,17 +141,12 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       queryParameters: {'page': page, 'limit': limit},
     );
 
-    final raw = response.data;
-    if (raw is Map<String, dynamic> && raw['data'] is Map<String, dynamic>) {
-      final data = raw['data'] as Map<String, dynamic>;
-      final itemsRaw = data['items'] as List<dynamic>? ?? [];
-      return itemsRaw
-          .whereType<Map<String, dynamic>>()
-          .map((e) => KhatamScheduleModel.fromJson(e))
-          .toList();
-    }
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as List<dynamic>;
 
-    return [];
+    return data
+        .map((e) => KhatamScheduleModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   @override
@@ -183,14 +159,11 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       data: requestModel.toJson(),
     );
 
-    final raw = response.data;
-    if (raw is Map<String, dynamic> && raw['data'] is Map<String, dynamic>) {
-      return CompleteScheduleResultModel.fromJson(
-        raw['data'] as Map<String, dynamic>,
-      );
-    }
+    final raw = response.data as Map<String, dynamic>;
 
-    throw const ServerException(message: 'Gagal menyelesaikan target bacaan.');
+    return CompleteScheduleResultModel.fromJson(
+      raw['data'] as Map<String, dynamic>,
+    );
   }
 
   @override
@@ -203,12 +176,9 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       data: requestModel.toJson(),
     );
 
-    final raw = response.data;
-    if (raw is Map<String, dynamic> && raw['data'] is Map<String, dynamic>) {
-      return ReadingSessionModel.fromJson(raw['data'] as Map<String, dynamic>);
-    }
+    final raw = response.data as Map<String, dynamic>;
 
-    throw const ServerException(message: 'Gagal mencatat sesi membaca.');
+    return ReadingSessionModel.fromJson(raw['data'] as Map<String, dynamic>);
   }
 
   @override
@@ -219,19 +189,13 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       ApiEndpoints.khatamScheduleSessions(scheduleId),
     );
 
-    final raw = response.data;
-    if (raw is Map<String, dynamic> && raw['data'] is Map<String, dynamic>) {
-      final data = raw['data'] as Map<String, dynamic>;
-      final rawSessions = data['sessions'] as List<dynamic>? ?? [];
-      return rawSessions
-          .whereType<Map<String, dynamic>>()
-          .map((e) => ReadingSessionModel.fromJson(e))
-          .toList();
-    }
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as Map<String, dynamic>;
+    final rawSessions = data['sessions'] as List<dynamic>;
 
-    throw const ServerException(
-      message: 'Format riwayat sesi membaca tidak valid.',
-    );
+    return rawSessions
+        .map((e) => ReadingSessionModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   @override
@@ -245,13 +209,10 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
       data: requestModel.toJson(),
     );
 
-    final raw = response.data;
-    if (raw is Map<String, dynamic> && raw['data'] is Map<String, dynamic>) {
-      final data = raw['data'] as Map<String, dynamic>;
-      return KhatamPlanModel.fromJson(data['plan'] as Map<String, dynamic>);
-    }
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as Map<String, dynamic>;
 
-    throw const ServerException(message: 'Gagal mengatur ulang jadwal khatam.');
+    return KhatamPlanModel.fromJson(data['plan'] as Map<String, dynamic>);
   }
 
   @override

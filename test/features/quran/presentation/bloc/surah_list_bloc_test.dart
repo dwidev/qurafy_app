@@ -45,7 +45,7 @@ void main() {
       arabicName: 'الفاتحة',
       translation: 'Pembukaan',
       totalVerses: 7,
-      revelation: 'Makkiyah',
+      revelation: 'makkah',
     ),
     Surah(
       number: 2,
@@ -53,7 +53,7 @@ void main() {
       arabicName: 'البقرة',
       translation: 'Sapi Betina',
       totalVerses: 286,
-      revelation: 'Madaniyah',
+      revelation: 'madinah',
     ),
   ];
 

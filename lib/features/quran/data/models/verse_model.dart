@@ -8,30 +8,13 @@ class AudioSegmentModel extends AudioSegment {
   });
 
   factory AudioSegmentModel.fromJson(dynamic json) {
-    if (json is List) {
-      // Handles 4-element [rawIndex, wordPos, startMs, endMs] or 3-element [wordPos, startMs, endMs]
-      if (json.length >= 4) {
-        return AudioSegmentModel(
-          wordPosition: json[1] as int? ?? 0,
-          startMs: json[2] as int? ?? 0,
-          endMs: json[3] as int? ?? 0,
-        );
-      }
+    if (json is List && json.length >= 3) {
       return AudioSegmentModel(
-        wordPosition: json.isNotEmpty ? (json[0] as int? ?? 0) : 0,
-        startMs: json.length > 1 ? (json[1] as int? ?? 0) : 0,
-        endMs: json.length > 2 ? (json[2] as int? ?? 0) : 0,
+        wordPosition: json[0] as int? ?? 0,
+        startMs: json[1] as int? ?? 0,
+        endMs: json[2] as int? ?? 0,
       );
     }
-    if (json is Map<String, dynamic>) {
-      return AudioSegmentModel(
-        wordPosition:
-            json['word_position'] as int? ?? json['wordPosition'] as int? ?? 0,
-        startMs: json['start_ms'] as int? ?? json['startMs'] as int? ?? 0,
-        endMs: json['end_ms'] as int? ?? json['endMs'] as int? ?? 0,
-      );
-    }
-
     return const AudioSegmentModel(wordPosition: 0, startMs: 0, endMs: 0);
   }
 
@@ -47,14 +30,12 @@ class VerseAudioModel extends VerseAudio {
 
   factory VerseAudioModel.fromJson(Map<String, dynamic> json) {
     final rawSegments = json['segments'] as List<dynamic>? ?? [];
-    final parsedSegments = rawSegments.map((s) {
-      return AudioSegmentModel.fromJson(s);
-    }).toList();
+    final parsedSegments = rawSegments
+        .map((s) => AudioSegmentModel.fromJson(s))
+        .toList();
 
-    final url = json['url'] as String? ?? json['audio_url'] as String? ?? '';
-    final audioUrl =
-        (json['audioUrl'] ?? json['audio_url'] ?? json['audio_url_full'])
-            as String?;
+    final url = json['url'] as String? ?? '';
+    final audioUrl = json['audioUrl'] as String?;
 
     return VerseAudioModel(
       url: url,
@@ -74,45 +55,41 @@ class VerseAudioModel extends VerseAudio {
 
 class TranslationItemModel extends TranslationItem {
   const TranslationItemModel({
-    required super.id,
+    super.id = 0,
     required super.resourceId,
+    super.language,
+    super.name,
     required super.text,
   });
 
   factory TranslationItemModel.fromJson(Map<String, dynamic> json) {
     return TranslationItemModel(
       id: json['id'] as int? ?? 0,
-      resourceId:
-          json['resource_id'] as int? ?? json['resourceId'] as int? ?? 0,
+      resourceId: json['resourceId'] as int? ?? 0,
+      language: json['language'] as String?,
+      name: json['name'] as String?,
       text: json['text'] as String? ?? '',
     );
   }
 
   Map<String, dynamic> toJson() => {
     'id': id,
-    'resource_id': resourceId,
+    'resourceId': resourceId,
+    if (language != null) 'language': language,
+    if (name != null) 'name': name,
     'text': text,
   };
 }
 
 class WordItemModel extends WordItem {
   const WordItemModel({
-    required super.id,
     required super.position,
+    super.charTypeName,
     required super.textUthmani,
-    super.transliteration,
     super.translation,
   });
 
   factory WordItemModel.fromJson(Map<String, dynamic> json) {
-    String? translit;
-    if (json['transliteration'] is Map<String, dynamic>) {
-      translit =
-          (json['transliteration'] as Map<String, dynamic>)['text'] as String?;
-    } else if (json['transliteration'] is String) {
-      translit = json['transliteration'] as String;
-    }
-
     String? trans;
     if (json['translation'] is Map<String, dynamic>) {
       trans = (json['translation'] as Map<String, dynamic>)['text'] as String?;
@@ -121,20 +98,17 @@ class WordItemModel extends WordItem {
     }
 
     return WordItemModel(
-      id: json['id'] as int? ?? 0,
       position: json['position'] as int? ?? 0,
-      textUthmani:
-          json['text_uthmani'] as String? ?? json['text'] as String? ?? '',
-      transliteration: translit,
+      charTypeName: json['charTypeName'] as String?,
+      textUthmani: json['qpcUthmaniHafs'] as String? ?? '',
       translation: trans,
     );
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id,
     'position': position,
-    'text_uthmani': textUthmani,
-    if (transliteration != null) 'transliteration': {'text': transliteration},
+    if (charTypeName != null) 'charTypeName': charTypeName,
+    'qpcUthmaniHafs': textUthmani,
     if (translation != null) 'translation': {'text': translation},
   };
 }
@@ -145,6 +119,13 @@ class VerseModel extends Verse {
     required super.verseNumber,
     required super.verseKey,
     required super.textUthmani,
+    super.textUthmaniSimple,
+    super.textUthmaniTajweed,
+    super.textIndopak,
+    super.textImlaei,
+    super.textImlaeiSimple,
+    super.qpcUthmaniHafs,
+    super.transliteration,
     required super.pageNumber,
     required super.juzNumber,
     super.translations = const [],
@@ -154,28 +135,19 @@ class VerseModel extends Verse {
 
   factory VerseModel.fromJson(Map<String, dynamic> json) {
     final id = json['id'] as int? ?? 0;
-    final verseNumber =
-        json['verse_number'] as int? ?? json['verseNumber'] as int? ?? 1;
-    final verseKey =
-        json['verse_key'] as String? ??
-        json['verseKey'] as String? ??
-        '1:$verseNumber';
-    final textUthmani =
-        json['text_uthmani'] as String? ??
-        json['text'] as String? ??
-        json['textUthmani'] as String? ??
-        '';
+    final verseNumber = json['verseNumber'] as int? ?? 1;
+    final verseKey = json['verseKey'] as String? ?? '1:$verseNumber';
+    final textUthmani = json['textUthmani'] as String? ?? '';
+    final textUthmaniSimple = json['textUthmaniSimple'] as String?;
+    final textUthmaniTajweed = json['textUthmaniTajweed'] as String?;
+    final textIndopak = json['textIndopak'] as String?;
+    final textImlaei = json['textImlaei'] as String?;
+    final textImlaeiSimple = json['textImlaeiSimple'] as String?;
+    final qpcUthmaniHafs = json['qpcUthmaniHafs'] as String?;
+    final transliteration = json['transliteration'] as String?;
 
-    final pageNumber =
-        json['page_number'] as int? ??
-        json['page'] as int? ??
-        json['pageNumber'] as int? ??
-        1;
-    final juzNumber =
-        json['juz_number'] as int? ??
-        json['juz'] as int? ??
-        json['juzNumber'] as int? ??
-        1;
+    final pageNumber = json['pageNumber'] as int? ?? 1;
+    final juzNumber = json['juzNumber'] as int? ?? 1;
 
     final List<TranslationItem> parsedTranslations = [];
     if (json['translations'] is List) {
@@ -184,18 +156,10 @@ class VerseModel extends Verse {
           parsedTranslations.add(TranslationItemModel.fromJson(tr));
         } else if (tr is String) {
           parsedTranslations.add(
-            TranslationItemModel(id: 0, resourceId: 33, text: tr),
+            TranslationItemModel(resourceId: 33, text: tr),
           );
         }
       }
-    } else if (json['translation'] is String) {
-      parsedTranslations.add(
-        TranslationItemModel(
-          id: 0,
-          resourceId: 33,
-          text: json['translation'] as String,
-        ),
-      );
     }
 
     VerseAudio? parsedAudio;
@@ -203,9 +167,6 @@ class VerseModel extends Verse {
       parsedAudio = VerseAudioModel.fromJson(
         json['audio'] as Map<String, dynamic>,
       );
-    } else if (json['audio_url'] is String || json['audioUrl'] is String) {
-      final url = (json['audio_url'] ?? json['audioUrl']) as String;
-      parsedAudio = VerseAudioModel(url: url, audioUrl: url);
     }
 
     final List<WordItem> parsedWords = [];
@@ -222,6 +183,13 @@ class VerseModel extends Verse {
       verseNumber: verseNumber,
       verseKey: verseKey,
       textUthmani: textUthmani,
+      textUthmaniSimple: textUthmaniSimple,
+      textUthmaniTajweed: textUthmaniTajweed,
+      textIndopak: textIndopak,
+      textImlaei: textImlaei,
+      textImlaeiSimple: textImlaeiSimple,
+      qpcUthmaniHafs: qpcUthmaniHafs,
+      transliteration: transliteration,
       pageNumber: pageNumber,
       juzNumber: juzNumber,
       translations: parsedTranslations,
@@ -236,10 +204,27 @@ class VerseModel extends Verse {
       'verseNumber': verseNumber,
       'verseKey': verseKey,
       'textUthmani': textUthmani,
+      if (textUthmaniSimple != null) 'textUthmaniSimple': textUthmaniSimple,
+      if (textUthmaniTajweed != null) 'textUthmaniTajweed': textUthmaniTajweed,
+      if (textIndopak != null) 'textIndopak': textIndopak,
+      if (textImlaei != null) 'textImlaei': textImlaei,
+      if (textImlaeiSimple != null) 'textImlaeiSimple': textImlaeiSimple,
+      if (qpcUthmaniHafs != null) 'qpcUthmaniHafs': qpcUthmaniHafs,
+      if (transliteration != null) 'transliteration': transliteration,
       'pageNumber': pageNumber,
       'juzNumber': juzNumber,
       'translations': translations
-          .map((t) => {'id': t.id, 'resource_id': t.resourceId, 'text': t.text})
+          .map(
+            (t) => t is TranslationItemModel
+                ? t.toJson()
+                : {
+                    'id': t.id,
+                    'resourceId': t.resourceId,
+                    if (t.language != null) 'language': t.language,
+                    if (t.name != null) 'name': t.name,
+                    'text': t.text,
+                  },
+          )
           .toList(),
       if (audio != null)
         'audio': {
@@ -251,14 +236,15 @@ class VerseModel extends Verse {
         },
       'words': words
           .map(
-            (w) => {
-              'id': w.id,
-              'position': w.position,
-              'text_uthmani': w.textUthmani,
-              if (w.transliteration != null)
-                'transliteration': {'text': w.transliteration},
-              if (w.translation != null) 'translation': {'text': w.translation},
-            },
+            (w) => w is WordItemModel
+                ? w.toJson()
+                : {
+                    'position': w.position,
+                    if (w.charTypeName != null) 'charTypeName': w.charTypeName,
+                    'qpcUthmaniHafs': w.textUthmani,
+                    if (w.translation != null)
+                      'translation': {'text': w.translation},
+                  },
           )
           .toList(),
     };

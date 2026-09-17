@@ -17,38 +17,35 @@ class UserSettingsModel extends UserSettings {
   });
 
   factory UserSettingsModel.fromJson(Map<String, dynamic> json) {
-    final rawFontSize = json['arabicFontSize'] ?? json['arabic_font_size'];
+    final rawFontSize = json['arabicFontSize'];
     final double parsedFontSize = (rawFontSize is num)
         ? rawFontSize.toDouble()
         : (double.tryParse(rawFontSize?.toString() ?? '') ?? 36.0);
 
-    final rawRecitationId = json['recitationId'] ?? json['recitation_id'];
+    final rawRecitationId = json['recitationId'];
     final int parsedRecitationId = (rawRecitationId is int)
         ? rawRecitationId
         : (int.tryParse(rawRecitationId?.toString() ?? '') ?? 7);
 
-    final rawMode = json['readerMode'] ?? json['reader_mode'];
+    final rawMode = json['readerMode'];
     final String parsedMode = (rawMode == 'mushaf' || rawMode == 'page')
         ? 'mushaf'
         : 'verse';
 
-    final rawFontFamily =
-        json['arabicFontFamily'] ?? json['arabic_font_family'];
-    final rawShowTranslation =
-        json['showTranslation'] ?? json['show_translation'];
-    final rawShowTransliteration =
-        json['showTransliteration'] ?? json['show_transliteration'];
-    final rawUpdatedAt = (json['updatedAt'] ?? json['updated_at']) as String?;
+    final rawFontFamily = json['arabicFontFamily'] as String?;
+    final rawShowTranslation = json['showTranslation'] as bool?;
+    final rawShowTransliteration = json['showTransliteration'] as bool?;
+    final rawUpdatedAt = json['updatedAt'] as String?;
 
     return UserSettingsModel(
-      userId: (json['userId'] ?? json['user_id']) as String? ?? '',
+      userId: json['userId'] as String? ?? '',
       theme: json['theme'] as String? ?? 'light',
       readerMode: parsedMode,
-      arabicFontFamily: rawFontFamily as String? ?? defaulQuranFont,
+      arabicFontFamily: rawFontFamily ?? defaulQuranFont,
       arabicFontSize: parsedFontSize,
       recitationId: parsedRecitationId,
-      showTranslation: rawShowTranslation as bool? ?? true,
-      showTransliteration: rawShowTransliteration as bool? ?? false,
+      showTranslation: rawShowTranslation ?? true,
+      showTransliteration: rawShowTransliteration ?? false,
       updatedAt: rawUpdatedAt != null ? DateTime.tryParse(rawUpdatedAt) : null,
     );
   }
@@ -61,17 +58,11 @@ class UserSettingsModel extends UserSettings {
     return {
       'theme': theme,
       'readerMode': mode,
-      'reader_mode': mode,
       'arabicFontFamily': arabicFontFamily,
-      'arabic_font_family': arabicFontFamily,
       'arabicFontSize': arabicFontSize.toInt(),
-      'arabic_font_size': arabicFontSize.toInt(),
       'recitationId': recitationId,
-      'recitation_id': recitationId,
       'showTranslation': showTranslation,
-      'show_translation': showTranslation,
       'showTransliteration': showTransliteration,
-      'show_transliteration': showTransliteration,
     };
   }
 }

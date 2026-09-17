@@ -8,11 +8,9 @@ class JuzModel extends Juz {
   });
 
   factory JuzModel.fromJson(Map<String, dynamic> json) {
-    final id = json['id'] as int? ?? json['juz_number'] as int? ?? 1;
-    final juzNumber =
-        json['juz_number'] as int? ?? json['juzNumber'] as int? ?? id;
-    final versesCount =
-        json['verses_count'] as int? ?? json['versesCount'] as int? ?? 0;
+    final id = json['id'] as int? ?? 1;
+    final juzNumber = json['juzNumber'] as int? ?? id;
+    final versesCount = json['versesCount'] as int? ?? 0;
 
     return JuzModel(id: id, juzNumber: juzNumber, versesCount: versesCount);
   }

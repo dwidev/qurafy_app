@@ -7,21 +7,32 @@ void main() {
     test('parses verse with translations, transliteration, words and audio segments correctly', () {
       final json = {
         'id': 1,
-        'verse_number': 1,
-        'verse_key': '1:1',
-        'juz_number': 1,
-        'page_number': 1,
-        'text_uthmani': 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+        'verseNumber': 1,
+        'verseKey': '1:1',
+        'juzNumber': 1,
+        'pageNumber': 1,
+        'textUthmani': 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+        'textUthmaniSimple': 'بسم الله الرحمن الرحيم',
+        'textUthmaniTajweed': 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+        'textIndopak': 'بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ',
+        'textImlaei': 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+        'textImlaeiSimple': 'بسم الله الرحمن الرحيم',
+        'qpcUthmaniHafs': 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+        'transliteration': 'Bismillāhir-raḥmānir-raḥīm',
         'translations': [
           {
             'id': 33,
-            'resource_id': 33,
+            'resourceId': 33,
+            'language': 'id',
+            'name': 'Kemenag RI',
             'text': 'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.',
           },
           {
-            'id': 57,
-            'resource_id': 57,
-            'text': 'Bismi Allāhi ar-raḥmāni ar-raḥīmi',
+            'id': 20,
+            'resourceId': 20,
+            'language': 'en',
+            'name': 'Saheeh International',
+            'text': 'In the name of Allah, the Entirely Merciful, the Especially Merciful.',
           },
         ],
         'audio': {
@@ -35,21 +46,16 @@ void main() {
         },
         'words': [
           {
-            'id': 1,
             'position': 1,
-            'text_uthmani': 'بِسْمِ',
-            'transliteration': {'text': "bis'mi", 'language_name': 'english'},
-            'translation': {
-              'text': 'Dengan nama',
-              'language_name': 'indonesian',
-            },
+            'charTypeName': 'word',
+            'qpcUthmaniHafs': 'بِسْمِ',
+            'translation': {'text': 'Dengan nama'},
           },
           {
-            'id': 2,
             'position': 2,
-            'text_uthmani': 'ٱللَّهِ',
-            'transliteration': {'text': 'l-lahi', 'language_name': 'english'},
-            'translation': {'text': 'Allah', 'language_name': 'indonesian'},
+            'charTypeName': 'word',
+            'qpcUthmaniHafs': 'ٱللَّهِ',
+            'translation': {'text': 'Allah'},
           },
         ],
       };
@@ -59,11 +65,15 @@ void main() {
       expect(model.id, 1);
       expect(model.verseNumber, 1);
       expect(model.verseKey, '1:1');
+      expect(model.textUthmani, 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ');
+      expect(model.textUthmaniSimple, 'بسم الله الرحمن الرحيم');
+      expect(model.textIndopak, 'بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ');
+      expect(model.textImlaei, 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ');
       expect(
         model.translationIndo,
         'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.',
       );
-      expect(model.latinTransliteration, 'Bismi Allāhi ar-raḥmāni ar-raḥīmi');
+      expect(model.latinTransliteration, 'Bismillāhir-raḥmānir-raḥīm');
       expect(
         model.fullAudioUrl,
         'https://verses.quran.com/Alafasy/mp3/001001.mp3',
@@ -73,7 +83,10 @@ void main() {
       expect(model.audio?.segments.first.startMs, 0);
       expect(model.audio?.segments.first.endMs, 480);
       expect(model.words.length, 2);
+      expect(model.words.first.position, 1);
+      expect(model.words.first.charTypeName, 'word');
       expect(model.words.first.textUthmani, 'بِسْمِ');
+      expect(model.words.first.translation, 'Dengan nama');
     });
 
     test('parses ReciterModel from json with sampleAudioUrl', () {

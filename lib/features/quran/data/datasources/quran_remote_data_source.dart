@@ -1,7 +1,6 @@
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
-import '../../../../core/network/error/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/quran_metadata_model.dart';
 import '../models/reciter_model.dart';
@@ -35,49 +34,19 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
   @override
   Future<QuranMetadataModel> getMetadata() async {
     final response = await _client.get(ApiEndpoints.quranMetadata);
-    final raw = response.data;
-
-    if (raw is Map<String, dynamic>) {
-      final data = (raw['data'] is Map<String, dynamic>)
-          ? raw['data'] as Map<String, dynamic>
-          : raw;
-      return QuranMetadataModel.fromJson(data);
-    }
-
-    throw const ServerException(
-      message: 'Format master data Al-Qur\'an tidak valid.',
-    );
+    final raw = response.data as Map<String, dynamic>;
+    return QuranMetadataModel.fromJson(raw['data'] as Map<String, dynamic>);
   }
 
   @override
   Future<List<SurahModel>> getChapters() async {
     final response = await _client.get(ApiEndpoints.quranChapters);
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as List<dynamic>;
 
-    final raw = response.data;
-    List<dynamic>? list;
-
-    if (raw is Map<String, dynamic>) {
-      final data = raw['data'];
-      if (data is Map<String, dynamic>) {
-        list = data['chapters'] as List<dynamic>?;
-      } else if (data is List<dynamic>) {
-        list = data;
-      } else {
-        list =
-            (raw['chapters'] as List<dynamic>?) ??
-            (raw['items'] as List<dynamic>?);
-      }
-    } else if (raw is List) {
-      list = raw;
-    }
-
-    if (list != null) {
-      return list
-          .map((e) => SurahModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    }
-
-    throw const ServerException(message: 'Format daftar surah tidak valid.');
+    return data
+        .map((e) => SurahModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   @override
@@ -86,30 +55,12 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
       ApiEndpoints.quranRecitations,
       queryParameters: {'language': language},
     );
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as List<dynamic>;
 
-    final raw = response.data;
-    List<dynamic>? list;
-
-    if (raw is Map<String, dynamic>) {
-      final data = raw['data'];
-      if (data is Map<String, dynamic>) {
-        list = data['recitations'] as List<dynamic>?;
-      } else if (data is List<dynamic>) {
-        list = data;
-      } else {
-        list = raw['recitations'] as List<dynamic>?;
-      }
-    } else if (raw is List) {
-      list = raw;
-    }
-
-    if (list != null) {
-      return list
-          .map((e) => ReciterModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    }
-
-    throw const ServerException(message: 'Format daftar qari tidak valid.');
+    return data
+        .map((e) => ReciterModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   @override
@@ -128,13 +79,7 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
       queryParameters: query,
     );
 
-    if (response.data is Map<String, dynamic>) {
-      return VersePageModel.fromJson(response.data as Map<String, dynamic>);
-    }
-
-    throw const ServerException(
-      message: 'Format halaman ayat surah tidak valid.',
-    );
+    return VersePageModel.fromJson(response.data as Map<String, dynamic>);
   }
 
   @override
@@ -152,31 +97,12 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
       queryParameters: query.isNotEmpty ? query : null,
     );
 
-    final raw = response.data;
-    List<dynamic>? list;
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as List<dynamic>;
 
-    if (raw is Map<String, dynamic>) {
-      final data = raw['data'];
-      if (data is Map<String, dynamic>) {
-        list = data['verses'] as List<dynamic>?;
-      } else if (data is List<dynamic>) {
-        list = data;
-      } else {
-        list =
-            (raw['verses'] as List<dynamic>?) ??
-            (raw['items'] as List<dynamic>?);
-      }
-    } else if (raw is List) {
-      list = raw;
-    }
-
-    if (list != null) {
-      return list
-          .map((e) => VerseModel.fromJson(e as Map<String, dynamic>))
-          .toList();
-    }
-
-    throw const ServerException(message: 'Format ayat juz tidak valid.');
+    return data
+        .map((e) => VerseModel.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   @override
@@ -194,38 +120,7 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
       queryParameters: query.isNotEmpty ? query : null,
     );
 
-    final raw = response.data;
-    if (raw is Map<String, dynamic>) {
-      final data = raw['data'];
-      if (data is Map<String, dynamic>) {
-        return ScheduleVersesModel.fromJson(data);
-      } else if (data is List<dynamic>) {
-        final verses = data
-            .whereType<Map<String, dynamic>>()
-            .map((e) => VerseModel.fromJson(e))
-            .toList();
-        return ScheduleVersesModel(
-          scheduleId: scheduleId,
-          totalVerses: verses.length,
-          verses: verses,
-        );
-      } else if (raw.containsKey('verses')) {
-        return ScheduleVersesModel.fromJson(raw);
-      }
-    } else if (raw is List) {
-      final verses = raw
-          .whereType<Map<String, dynamic>>()
-          .map((e) => VerseModel.fromJson(e))
-          .toList();
-      return ScheduleVersesModel(
-        scheduleId: scheduleId,
-        totalVerses: verses.length,
-        verses: verses,
-      );
-    }
-
-    throw const ServerException(
-      message: 'Format ayat target bacaan tidak valid.',
-    );
+    final raw = response.data as Map<String, dynamic>;
+    return ScheduleVersesModel.fromJson(raw['data'] as Map<String, dynamic>);
   }
 }

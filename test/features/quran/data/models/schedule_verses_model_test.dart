@@ -20,30 +20,25 @@ void main() {
         'surahName': 'Al-Baqarah',
       },
       'nextVerse': {
-        'page': 8,
-        'surah': 2,
-        'verse': 57,
-        'juz': 1,
+        'pageNumber': 8,
+        'chapterId': 2,
+        'verseNumber': 57,
+        'juzNumber': 1,
         'surahName': 'Al-Baqarah',
         'textUthmani': 'وَظَلَّلْنَا عَلَيْكُمُ ٱلْغَمَامَ...',
-        'data': {
-          'id': 64,
-          'verse_number': 57,
-          'verse_key': '2:57',
-          'text_uthmani': 'وَظَلَّلْنَا عَلَيْكُمُ ٱلْغَمَامَ...',
-          'page_number': 8,
-          'juz_number': 1,
-        },
+        'translations': [
+          {'resourceId': 33, 'text': 'Dan Kami menaungi kamu...'},
+        ],
       },
       'totalVerses': 63,
       'verses': [
         {
           'id': 1,
-          'verse_number': 1,
-          'verse_key': '1:1',
-          'text_uthmani': 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
-          'page_number': 1,
-          'juz_number': 1,
+          'verseNumber': 1,
+          'verseKey': '1:1',
+          'textUthmani': 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+          'pageNumber': 1,
+          'juzNumber': 1,
           'translation':
               'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.',
         },
@@ -77,7 +72,7 @@ void main() {
       expect(json['scheduleId'], 's1234567-1234-5678-90ab-cdef12345678');
       expect(json['totalVerses'], 63);
       expect(json['nextVerse'], isNotNull);
-      expect((json['nextVerse'] as Map)['verse'], 57);
+      expect((json['nextVerse'] as Map)['verseNumber'], 57);
     });
   });
 }

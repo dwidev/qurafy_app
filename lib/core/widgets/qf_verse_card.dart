@@ -68,7 +68,9 @@ class _QfVerseCardState extends State<QfVerseCard> {
         child: Wrap(
           alignment: WrapAlignment.start,
           crossAxisAlignment: WrapCrossAlignment.center,
-          children: widget.words.map((word) {
+          children: widget.words.asMap().entries.map((entry) {
+            final index = entry.key;
+            final word = entry.value;
             final isCurrent = currentPos != null && currentPos == word.position;
             final isPast = currentPos != null && word.position < currentPos;
 
@@ -87,7 +89,9 @@ class _QfVerseCardState extends State<QfVerseCard> {
             }
 
             return QfFlowingWord(
-              key: ValueKey('word_${widget.verseNumber}_${word.position}'),
+              key: ValueKey(
+                'word_${widget.verseNumber}_${word.position}_$index',
+              ),
               text: word.textUthmani,
               isCurrent: isCurrent,
               isPast: isPast,

@@ -36,41 +36,37 @@ class VerseAudio extends Equatable {
 class TranslationItem extends Equatable {
   final int id;
   final int resourceId;
+  final String? language;
+  final String? name;
   final String text;
 
   const TranslationItem({
-    required this.id,
+    this.id = 0,
     required this.resourceId,
+    this.language,
+    this.name,
     required this.text,
   });
 
   @override
-  List<Object?> get props => [id, resourceId, text];
+  List<Object?> get props => [id, resourceId, language, name, text];
 }
 
 class WordItem extends Equatable {
-  final int id;
   final int position;
+  final String? charTypeName;
   final String textUthmani;
-  final String? transliteration;
   final String? translation;
 
   const WordItem({
-    required this.id,
     required this.position,
+    this.charTypeName,
     required this.textUthmani,
-    this.transliteration,
     this.translation,
   });
 
   @override
-  List<Object?> get props => [
-    id,
-    position,
-    textUthmani,
-    transliteration,
-    translation,
-  ];
+  List<Object?> get props => [position, charTypeName, textUthmani, translation];
 }
 
 class Verse extends Equatable {
@@ -78,6 +74,13 @@ class Verse extends Equatable {
   final int verseNumber;
   final String verseKey;
   final String textUthmani;
+  final String? textUthmaniSimple;
+  final String? textUthmaniTajweed;
+  final String? textIndopak;
+  final String? textImlaei;
+  final String? textImlaeiSimple;
+  final String? qpcUthmaniHafs;
+  final String? transliteration;
   final int pageNumber;
   final int juzNumber;
   final List<TranslationItem> translations;
@@ -89,6 +92,13 @@ class Verse extends Equatable {
     required this.verseNumber,
     required this.verseKey,
     required this.textUthmani,
+    this.textUthmaniSimple,
+    this.textUthmaniTajweed,
+    this.textIndopak,
+    this.textImlaei,
+    this.textImlaeiSimple,
+    this.qpcUthmaniHafs,
+    this.transliteration,
     required this.pageNumber,
     required this.juzNumber,
     this.translations = const [],
@@ -105,10 +115,9 @@ class Verse extends Equatable {
     return 0;
   }
 
-  // Indonesian translation (Kemenag resource_id 33 or first available)
   String get translationIndo {
     for (final t in translations) {
-      if (t.resourceId == 33 && t.text.isNotEmpty) {
+      if ((t.resourceId == 33 || t.language == 'id') && t.text.isNotEmpty) {
         return t.text.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '');
       }
     }
@@ -120,11 +129,12 @@ class Verse extends Equatable {
     return '';
   }
 
-  // Alias for backward compatibility
   String get translation => translationIndo;
 
-  // Latin transliteration per ayat (resource_id 57)
   String get latinTransliteration {
+    if (transliteration != null && transliteration!.isNotEmpty) {
+      return transliteration!;
+    }
     for (final t in translations) {
       if (t.resourceId == 57 && t.text.isNotEmpty) {
         return t.text.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '');
@@ -133,7 +143,6 @@ class Verse extends Equatable {
     return '';
   }
 
-  // Streaming URL langsung dari verse.audio.url / verse.audio.audioUrl
   String? get fullAudioUrl {
     if (audio == null) return null;
     final directUrl = (audio!.audioUrl != null && audio!.audioUrl!.isNotEmpty)
@@ -170,6 +179,13 @@ class Verse extends Equatable {
     verseNumber,
     verseKey,
     textUthmani,
+    textUthmaniSimple,
+    textUthmaniTajweed,
+    textIndopak,
+    textImlaei,
+    textImlaeiSimple,
+    qpcUthmaniHafs,
+    transliteration,
     pageNumber,
     juzNumber,
     translations,
