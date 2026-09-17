@@ -12,6 +12,7 @@ import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/notification/presentation/pages/notification_settings_page.dart';
+import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/read/presentation/widgets/focus_mode_sheet.dart';
@@ -28,6 +29,7 @@ class AppRouter {
   static const String loginPath = '/login';
   static const String notificationPath = '/notifications';
   static const String notificationSettingsPath = '/settings/notifications';
+  static const String analyticsPath = '/analytics';
   static const String dashboardPath = '/home/dashboard';
   static const String planPath = '/home/plan';
   static const String surahPath = '/home/surah';
@@ -120,6 +122,10 @@ class AppRouter {
       GoRoute(
         path: notificationSettingsPath,
         builder: (context, state) => const NotificationSettingsPage(),
+      ),
+      GoRoute(
+        path: analyticsPath,
+        builder: (context, state) => const AnalyticsPage(),
       ),
       GoRoute(
         path: quranReaderPath,

@@ -17,6 +17,7 @@ import '../bloc/home_state.dart';
 import '../widgets/home_empty_state.dart';
 import '../widgets/inspiration_card.dart';
 import '../widgets/khatam_analytics_card.dart';
+import '../widgets/home_analytics_tile.dart';
 import '../widgets/prayer_widget.dart';
 import '../widgets/quick_reading_card.dart';
 
@@ -135,6 +136,10 @@ class _HomePageViewState extends State<_HomePageView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          HomeAnalyticsTile(
+                            onTap: () => context.push(AppRouter.analyticsPath),
+                          ),
+                          const SizedBox(height: QurafySpacing.space3),
                           QuickReadingCard(
                             tagText: scheduleTag,
                             rangeText: scheduleRange,

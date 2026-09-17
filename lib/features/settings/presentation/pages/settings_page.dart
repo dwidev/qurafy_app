@@ -287,7 +287,39 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
-                      // 3. Preferensi Baca
+                      // 3. Aktivitas & Statistik
+                      Text(
+                        'AKTIVITAS & PENGINGAT',
+                        style: typography.caption.copyWith(
+                          color: colors.faint,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      const SizedBox(height: QurafySpacing.space2),
+                      SettingsGroup(
+                        children: [
+                          SettingsItem(
+                            icon: LucideIcons.barChart2,
+                            title: 'Statistik & Analisis',
+                            trailingText: 'Lihat Detail',
+                            onTap: () {
+                              context.push(AppRouter.analyticsPath);
+                            },
+                          ),
+                          SettingsItem(
+                            icon: LucideIcons.bell,
+                            title: 'Pemberitahuan & Pengingat',
+                            trailingText: 'Atur Jadwal',
+                            onTap: () {
+                              context.push(AppRouter.notificationSettingsPath);
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: QurafySpacing.space4 + 4),
+
+                      // 4. Preferensi Baca
                       Text(
                         'PREFERENSI BACA',
                         style: typography.caption.copyWith(
@@ -314,14 +346,6 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                             trailingText: _getThemeLabel(settings.theme),
                             onTap: () {
                               _showThemePicker(context, settings);
-                            },
-                          ),
-                          SettingsItem(
-                            icon: LucideIcons.bell,
-                            title: 'Pemberitahuan & Pengingat',
-                            trailingText: 'Atur Jadwal',
-                            onTap: () {
-                              context.push(AppRouter.notificationSettingsPath);
                             },
                           ),
                         ],
