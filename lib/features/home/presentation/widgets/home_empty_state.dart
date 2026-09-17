@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
+
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
+
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 
 class HomeEmptyState extends StatelessWidget {
   final VoidCallback? onCreatePlanPressed;
@@ -76,13 +81,17 @@ class HomeEmptyState extends StatelessWidget {
                   fontSize: 14.5,
                 ),
               ),
-              Text(
-                'Fahmi',
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14.5,
-                ),
+              BlocBuilder<AuthBloc, AuthState>(
+                builder: (context, state) {
+                  return Text(
+                    state is Authenticated ? state.user.name : '',
+                    style: typography.body.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14.5,
+                    ),
+                  );
+                },
               ),
             ],
           ),

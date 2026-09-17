@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/extensions/context_extension.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 
 class DashboardGreeting extends StatelessWidget {
   final bool isDarkBg;
@@ -22,13 +26,17 @@ class DashboardGreeting extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          'Fahmi',
-          style: typography.fontVoice.copyWith(
-            color: isDarkBg ? colors.ink.withAlpha(150) : colors.ink,
-            fontSize: 32,
-            fontWeight: FontWeight.bold,
-          ),
+        BlocBuilder<AuthBloc, AuthState>(
+          builder: (context, state) {
+            return Text(
+              state is Authenticated ? state.user.name.split(' ')[0] : '',
+              style: typography.fontVoice.copyWith(
+                color: isDarkBg ? colors.ink.withAlpha(150) : colors.ink,
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+              ),
+            );
+          },
         ),
       ],
     );
