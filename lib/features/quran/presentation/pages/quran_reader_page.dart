@@ -9,9 +9,13 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/reader/qf_audio_player_bar.dart';
 import '../../../../core/widgets/reader/qf_verse_list_view.dart';
+import '../../../saved_verses/presentation/bloc/saved_verses_state.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
 import '../../domain/entities/verse.dart';
+import '../../../saved_verses/presentation/bloc/saved_verses_bloc.dart';
+import '../../../saved_verses/presentation/bloc/saved_verses_event.dart';
+import '../../../saved_verses/presentation/widgets/add_bookmark_note_sheet.dart';
 import '../bloc/audio/quran_audio_cubit.dart';
 import '../bloc/audio/quran_audio_state.dart';
 import '../bloc/reader/reader_bloc.dart';
@@ -101,6 +105,11 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
               ),
             );
           },
+        ),
+        BlocProvider(
+          create: (_) =>
+              getIt<SavedVersesBloc>()
+                ..add(LoadSurahSavedStatusEvent(widget.chapterNumber)),
         ),
         BlocProvider.value(value: _audioCubit),
       ],
@@ -194,51 +203,123 @@ class _QuranReaderPageState extends State<QuranReaderPage> {
                                     isPlayingAll: audioState.isPlaying,
                                   ),
                                 ),
-                                QfVerseListView(
-                                  verses: verses,
-                                  verseKeyMap: _verseKeyMap,
-                                  isLoading: isLoading,
-                                  errorMessage: errorMessage,
-                                  arabicFontFamily: fontFamily,
-                                  arabicFontSize: fontSize,
-                                  showTranslation: showTranslation,
-                                  showTransliteration: showTransliteration,
-                                  activeVerseKey: activeVerseKey,
-                                  activeWordPosition: activeWordPos,
-                                  isAudioPlaying: isPlaying,
-                                  onPlayVerse: (v) {
-                                    if (activeVerseKey == v.verseKey &&
-                                        audioState.isPlaying) {
-                                      _audioCubit.pause();
-                                    } else {
-                                      final targetIndex = verses.indexOf(v);
-                                      _audioCubit.playVerses(
-                                        verses,
-                                        initialIndex: targetIndex >= 0
-                                            ? targetIndex
-                                            : 0,
-                                      );
-                                    }
-                                  },
-                                  isLoadingMore:
-                                      state is ReaderLoaded &&
-                                      state.isLoadingMore,
-                                  onRetry: () {
-                                    context.read<ReaderBloc>().add(
-                                      LoadSurahReaderEvent(
-                                        chapterNumber: widget.chapterNumber,
-                                        surahName: widget.surahName,
-                                        recitationId: recitationId,
-                                      ),
+                                BlocBuilder<SavedVersesBloc, SavedVersesState>(
+                                  builder: (context, savedState) {
+                                    return QfVerseListView(
+                                      verses: verses,
+                                      verseKeyMap: _verseKeyMap,
+                                      isLoading: isLoading,
+                                      errorMessage: errorMessage,
+                                      arabicFontFamily: fontFamily,
+                                      arabicFontSize: fontSize,
+                                      showTranslation: showTranslation,
+                                      showTransliteration: showTransliteration,
+                                      activeVerseKey: activeVerseKey,
+                                      activeWordPosition: activeWordPos,
+                                      isAudioPlaying: isPlaying,
+                                      favoriteVerseNumbers:
+                                          savedState.currentSurahFavorites,
+                                      bookmarkedVerseNumbers:
+                                          savedState.currentSurahBookmarks,
+                                      onPlayVerse: (v) {
+                                        if (activeVerseKey == v.verseKey &&
+                                            audioState.isPlaying) {
+                                          _audioCubit.pause();
+                                        } else {
+                                          final targetIndex = verses.indexOf(v);
+                                          _audioCubit.playVerses(
+                                            verses,
+                                            initialIndex: targetIndex >= 0
+                                                ? targetIndex
+                                                : 0,
+                                          );
+                                        }
+                                      },
+                                      onFavoriteVerse: (v) {
+                                        context.read<SavedVersesBloc>().add(
+                                          ToggleFavoriteVerseEvent(
+                                            surahNumber: widget.chapterNumber,
+                                            verseNumber: v.verseNumber,
+                                          ),
+                                        );
+                                      },
+                                      onBookmarkVerse: (v) {
+                                        final isBookmarked = savedState
+                                            .currentSurahBookmarks
+                                            .contains(v.verseNumber);
+                                        if (isBookmarked) {
+                                          // Unbookmark immediately
+                                          context.read<SavedVersesBloc>().add(
+                                            RemoveBookmarkVerseEvent(
+                                              surahNumber: widget.chapterNumber,
+                                              verseNumber: v.verseNumber,
+                                            ),
+                                          );
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Bookmark berhasil dihapus',
+                                              ),
+                                              duration: Duration(seconds: 2),
+                                            ),
+                                          );
+                                        } else {
+                                          // Show note sheet to add bookmark
+                                          AddBookmarkNoteSheet.show(
+                                            context,
+                                            surahNumber: widget.chapterNumber,
+                                            surahName: widget.surahName,
+                                            verseNumber: v.verseNumber,
+                                            onSave: (note) {
+                                              context
+                                                  .read<SavedVersesBloc>()
+                                                  .add(
+                                                    CreateBookmarkVerseEvent(
+                                                      surahNumber:
+                                                          widget.chapterNumber,
+                                                      verseNumber:
+                                                          v.verseNumber,
+                                                      note: note,
+                                                    ),
+                                                  );
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                    const SnackBar(
+                                                      content: Text(
+                                                        'Bookmark berhasil disimpan',
+                                                      ),
+                                                      duration: Duration(
+                                                        seconds: 2,
+                                                      ),
+                                                    ),
+                                                  );
+                                            },
+                                          );
+                                        }
+                                      },
+                                      isLoadingMore:
+                                          state is ReaderLoaded &&
+                                          state.isLoadingMore,
+                                      onRetry: () {
+                                        context.read<ReaderBloc>().add(
+                                          LoadSurahReaderEvent(
+                                            chapterNumber: widget.chapterNumber,
+                                            surahName: widget.surahName,
+                                            recitationId: recitationId,
+                                          ),
+                                        );
+                                      },
+                                      footerWidgets: [
+                                        SizedBox(
+                                          height: hasActiveAudio
+                                              ? 90
+                                              : QurafySpacing.space8,
+                                        ),
+                                      ],
                                     );
                                   },
-                                  footerWidgets: [
-                                    SizedBox(
-                                      height: hasActiveAudio
-                                          ? 90
-                                          : QurafySpacing.space8,
-                                    ),
-                                  ],
                                 ),
                               ],
                             ),

@@ -1,87 +1,90 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
 
-import '../widgets/bookmark_item_tile.dart';
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/qf_skeleton.dart';
+import '../../../saved_verses/domain/entities/saved_verse.dart';
+import '../../../saved_verses/presentation/bloc/saved_verses_bloc.dart';
+import '../../../saved_verses/presentation/bloc/saved_verses_event.dart';
+import '../../../saved_verses/presentation/bloc/saved_verses_state.dart';
+import '../../../saved_verses/presentation/widgets/add_bookmark_note_sheet.dart';
+import '../../../saved_verses/presentation/widgets/saved_verse_card.dart';
 
-class BookmarksPage extends StatefulWidget {
+class BookmarksPage extends StatelessWidget {
   const BookmarksPage({super.key});
 
   @override
-  State<BookmarksPage> createState() => _BookmarksPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) =>
+          getIt<SavedVersesBloc>()..add(const LoadSavedVersesEvent()),
+      child: const _BookmarksPageView(),
+    );
+  }
 }
 
-class _BookmarksPageState extends State<BookmarksPage> {
-  int _selectedTabIndex = 0; // 0: Favorit (Love), 1: Bookmark & Catatan
+class _BookmarksPageView extends StatefulWidget {
+  const _BookmarksPageView();
 
-  late List<SavedVerseItem> _allVerses;
+  @override
+  State<_BookmarksPageView> createState() => _BookmarksPageViewState();
+}
+
+class _BookmarksPageViewState extends State<_BookmarksPageView> {
+  final ScrollController _scrollController = ScrollController();
+  int _selectedTabIndex = 0; // 0: Favorit (Love), 1: Bookmark & Catatan
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _allVerses = [
-      SavedVerseItem(
-        id: 'sv-1',
-        surahName: 'Al-Baqarah',
-        surahNumber: 2,
-        verseNumber: 286,
-        pageNumber: 49,
-        juzNumber: 3,
-        arabicText: 'لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ ۗ',
-        translationText: 'Allah tidak membebani seseorang melainkan sesuai dengan kesanggupannya. Dia mendapat (pahala) dari (kebajikan) yang dikerjakannya...',
-        note:
-            'Pengingat utama saat merasa lelah menghadapi tantangan pekerjaan.',
-        type: SavedItemType.bookmark,
-        createdAt: now.subtract(const Duration(days: 2)),
-      ),
-      SavedVerseItem(
-        id: 'sv-2',
-        surahName: 'Ar-Ra\'d',
-        surahNumber: 13,
-        verseNumber: 28,
-        pageNumber: 252,
-        juzNumber: 13,
-        arabicText: 'ٱلَّذِينَ ءَامَنُوا۟ وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ ٱللَّهِ ۗ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ',
-        translationText: '(Yaitu) orang-orang yang beriman dan hati mereka menjadi tenteram dengan mengingat Allah. Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram.',
-        type: SavedItemType.favorite,
-        createdAt: now.subtract(const Duration(days: 5)),
-      ),
-      SavedVerseItem(
-        id: 'sv-3',
-        surahName: 'Al-Kahf',
-        surahNumber: 18,
-        verseNumber: 10,
-        pageNumber: 293,
-        juzNumber: 15,
-        arabicText: 'إِذْ أَوَى ٱلْفِتْيَةُ إِلَى ٱلْكَهْفِ فَقَالُوا۟ رَبَّنَآ ءَاتِنَا مِن لَّدُنكَ رَحْمَةًۭ وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًۭا',
-        translationText: '(Ingatlah) ketika pemuda-pemuda itu berlindung ke dalam gua lalu mereka berdoa...',
-        type: SavedItemType.favorite,
-        createdAt: now.subtract(const Duration(days: 8)),
-      ),
-      SavedVerseItem(
-        id: 'sv-4',
-        surahName: 'Ali \'Imran',
-        surahNumber: 3,
-        verseNumber: 139,
-        pageNumber: 67,
-        juzNumber: 4,
-        arabicText: 'وَلَا تَهِنُوا۟ وَلَا تَحْزَنُوا۟ وَأَنتُمُ ٱلْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ',
-        translationText: 'Dan janganlah kamu (merasa) lemah, dan janganlah (pula) bersedih hati, sebab kamu paling tinggi (derajatnya), jika kamu orang yang beriman.',
-        note: 'Penenang hati dan penyemangat tekad berjuang.',
-        type: SavedItemType.bookmark,
-        createdAt: now.subtract(const Duration(days: 14)),
-      ),
-    ];
+    _scrollController.addListener(_onScroll);
   }
 
-  void _deleteItem(String id) {
-    setState(() {
-      _allVerses.removeWhere((item) => item.id == id);
-    });
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.position.pixels;
+
+    if (currentScroll >= (maxScroll - 200)) {
+      context.read<SavedVersesBloc>().add(const LoadMoreSavedVersesEvent());
+    }
+  }
+
+  void _openReader(SavedVerse item) {
+    context.push(
+      '${AppRouter.quranReaderPath}?chapter=${item.surahNumber}&surahName=${Uri.encodeComponent(item.surahName)}&initialVerse=${item.verseNumber}',
+    );
+  }
+
+  void _editNote(BuildContext blocContext, SavedVerse item) {
+    AddBookmarkNoteSheet.show(
+      context,
+      surahNumber: item.surahNumber,
+      surahName: item.surahName,
+      verseNumber: item.verseNumber,
+      initialNote: item.note,
+      onSave: (newNote) {
+        blocContext.read<SavedVersesBloc>().add(
+          UpdateBookmarkNoteEvent(id: item.id, note: newNote),
+        );
+      },
+    );
+  }
+
+  void _deleteVerse(BuildContext blocContext, SavedVerse item) {
+    blocContext.read<SavedVersesBloc>().add(DeleteSavedVerseEvent(item.id));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Ayat berhasil dihapus dari simpanan.'),
@@ -90,151 +93,10 @@ class _BookmarksPageState extends State<BookmarksPage> {
     );
   }
 
-  void _editNote(SavedVerseItem item) {
-    final controller = TextEditingController(text: item.note ?? '');
-    final colors = context.colors;
-    final typography = context.typography;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: colors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (bottomSheetContext) => Padding(
-        padding: EdgeInsets.only(
-          left: QurafySpacing.space4,
-          right: QurafySpacing.space4,
-          top: QurafySpacing.space4,
-          bottom: MediaQuery.of(bottomSheetContext).viewInsets.bottom + 20,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Catatan Tadabbur',
-                  style: typography.body.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colors.ink,
-                    fontSize: 16.0,
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(LucideIcons.x, size: 18, color: colors.muted),
-                  onPressed: () => Navigator.pop(bottomSheetContext),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'QS. ${item.surahName} : ${item.verseNumber}',
-              style: typography.caption.copyWith(color: colors.muted),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              maxLines: 4,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: 'Tuliskan catatan tadabbur atau refleksi pribadi...',
-                hintStyle: typography.caption.copyWith(color: colors.faint),
-                filled: true,
-                fillColor: colors.paper,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: colors.edgeSoft),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: colors.edgeSoft),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: colors.accent),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 44,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colors.ink,
-                  foregroundColor: colors.paper,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 0,
-                ),
-                onPressed: () {
-                  final newNote = controller.text.trim();
-                  setState(() {
-                    final index = _allVerses.indexWhere((e) => e.id == item.id);
-                    if (index != -1) {
-                      _allVerses[index] = SavedVerseItem(
-                        id: item.id,
-                        surahName: item.surahName,
-                        surahNumber: item.surahNumber,
-                        verseNumber: item.verseNumber,
-                        pageNumber: item.pageNumber,
-                        juzNumber: item.juzNumber,
-                        arabicText: item.arabicText,
-                        translationText: item.translationText,
-                        note: newNote.isNotEmpty ? newNote : null,
-                        type: item.type,
-                        createdAt: item.createdAt,
-                      );
-                    }
-                  });
-                  Navigator.pop(bottomSheetContext);
-                },
-                child: const Text(
-                  'Simpan Catatan',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _openReader(SavedVerseItem item) {
-    context.push(
-      '${AppRouter.quranReaderPath}?chapter=${item.surahNumber}&surahName=${Uri.encodeComponent(item.surahName)}&initialVerse=${item.verseNumber}',
-    );
-  }
-
-  List<SavedVerseItem> get _filteredList {
-    if (_selectedTabIndex == 0) {
-      return _allVerses
-          .where((item) => item.type == SavedItemType.favorite)
-          .toList();
-    }
-    return _allVerses
-        .where((item) => item.type == SavedItemType.bookmark)
-        .toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final filtered = _filteredList;
-
-    final favoriteCount = _allVerses
-        .where((e) => e.type == SavedItemType.favorite)
-        .length;
-    final bookmarkCount = _allVerses
-        .where((e) => e.type == SavedItemType.bookmark)
-        .length;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -255,113 +117,199 @@ class _BookmarksPageState extends State<BookmarksPage> {
           ),
         ),
       ),
-      body: Column(
-        children: [
-          // Top 2-Segment Tab (Favorit Love & Bookmark Notes)
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space4,
-              vertical: 8.0,
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colors.edgeSoft, width: 1.0),
-              ),
-              child: Row(
-                children: [
-                  _buildTab(
-                    icon: LucideIcons.heart,
-                    label: 'Favorit ($favoriteCount)',
-                    index: 0,
-                    colors: colors,
-                    typography: typography,
-                  ),
-                  _buildTab(
-                    icon: LucideIcons.bookmarkCheck,
-                    label: 'Bookmark ($bookmarkCount)',
-                    index: 1,
-                    colors: colors,
-                    typography: typography,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Divider(color: colors.edgeSoft, height: 1.0),
+      body: BlocBuilder<SavedVersesBloc, SavedVersesState>(
+        builder: (context, state) {
+          if (state is SavedVersesLoading) {
+            return const Padding(
+              padding: EdgeInsets.all(QurafySpacing.space4),
+              child: QfShimmer(child: QfVerseCardSkeleton()),
+            );
+          }
 
-          // Items List
-          Expanded(
-            child: filtered.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              color: colors.edgeSoft,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              _selectedTabIndex == 0
-                                  ? LucideIcons.heart
-                                  : LucideIcons.bookmark,
-                              size: 22,
-                              color: colors.faint,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            _selectedTabIndex == 0
-                                ? 'Belum ada ayat favorit'
-                                : 'Belum ada bookmark ayat',
-                            style: typography.body.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: colors.ink,
-                              fontSize: 15.0,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _selectedTabIndex == 0
-                                ? 'Ketuk ikon love pada ayat di pembaca Al-Qur\'an untuk menandai ayat favorit Anda.'
-                                : 'Tandai ayat dengan bookmark dan tambahkan catatan tadabbur pribadi.',
-                            style: typography.caption.copyWith(
-                              color: colors.muted,
-                              fontSize: 12.5,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
+          if (state is SavedVersesError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      LucideIcons.alertCircle,
+                      size: 36,
+                      color: colors.muted,
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(QurafySpacing.space4),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final item = filtered[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12.0),
-                        child: BookmarkItemTile(
-                          item: item,
-                          onTap: () => _openReader(item),
-                          onDelete: () => _deleteItem(item.id),
-                          onEditNote: _selectedTabIndex == 1
-                              ? () => _editNote(item)
-                              : null,
-                        ),
-                      );
-                    },
+                    const SizedBox(height: 12),
+                    Text(
+                      state.message,
+                      style: typography.body.copyWith(color: colors.ink),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: colors.ink,
+                        foregroundColor: colors.paper,
+                      ),
+                      onPressed: () {
+                        context.read<SavedVersesBloc>().add(
+                          const LoadSavedVersesEvent(forceRefresh: true),
+                        );
+                      },
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          final verses = state is SavedVersesLoaded
+              ? state.verses
+              : <SavedVerse>[];
+          final favorites = verses
+              .where((v) => v.type == SavedVerseType.favorite)
+              .toList();
+          final bookmarks = verses
+              .where((v) => v.type == SavedVerseType.bookmark)
+              .toList();
+
+          final currentList = _selectedTabIndex == 0 ? favorites : bookmarks;
+          final isLoadingMore =
+              state is SavedVersesLoaded && state.isLoadingMore;
+
+          return Column(
+            children: [
+              // Segmented Tab Selector (Favorit & Bookmark)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: QurafySpacing.space4,
+                  vertical: 8.0,
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.edgeSoft, width: 1.0),
                   ),
-          ),
-        ],
+                  child: Row(
+                    children: [
+                      _buildTab(
+                        icon: LucideIcons.heart,
+                        label: 'Favorit (${favorites.length})',
+                        index: 0,
+                        colors: colors,
+                        typography: typography,
+                      ),
+                      _buildTab(
+                        icon: LucideIcons.bookmarkCheck,
+                        label: 'Bookmark (${bookmarks.length})',
+                        index: 1,
+                        colors: colors,
+                        typography: typography,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Divider(color: colors.edgeSoft, height: 1.0),
+
+              // Saved Verses List View with Infinite Scrolling Load More
+              Expanded(
+                child: currentList.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32.0),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 52,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  color: colors.edgeSoft,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  _selectedTabIndex == 0
+                                      ? LucideIcons.heart
+                                      : LucideIcons.bookmark,
+                                  size: 22,
+                                  color: colors.faint,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                _selectedTabIndex == 0
+                                    ? 'Belum ada ayat favorit'
+                                    : 'Belum ada bookmark ayat',
+                                style: typography.body.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: colors.ink,
+                                  fontSize: 15.0,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _selectedTabIndex == 0
+                                    ? 'Ketuk ikon love pada ayat di pembaca Al-Qur\'an untuk menandai ayat favorit Anda.'
+                                    : 'Tandai ayat dengan bookmark dan tambahkan catatan tadabbur pribadi.',
+                                style: typography.caption.copyWith(
+                                  color: colors.muted,
+                                  fontSize: 12.5,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () async {
+                          context.read<SavedVersesBloc>().add(
+                            const LoadSavedVersesEvent(forceRefresh: true),
+                          );
+                        },
+                        child: ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.all(QurafySpacing.space4),
+                          itemCount:
+                              currentList.length + (isLoadingMore ? 1 : 0),
+                          itemBuilder: (listContext, index) {
+                            if (index >= currentList.length) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 16.0),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+
+                            final item = currentList[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12.0),
+                              child: SavedVerseCard(
+                                verse: item,
+                                onTap: () => _openReader(item),
+                                onDelete: () => _deleteVerse(context, item),
+                                onEditNote: _selectedTabIndex == 1
+                                    ? () => _editNote(context, item)
+                                    : null,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

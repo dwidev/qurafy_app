@@ -42,4 +42,13 @@ class ApiEndpoints {
 
   // User Settings
   static const String userSettings = '/api/v1/settings';
+
+  // Saved Verses & Bookmarks
+  static const String savedVerses = '/api/v1/saved-verses';
+  static const String savedVersesFavorite = '/api/v1/saved-verses/favorite';
+  static const String savedVersesBookmark = '/api/v1/saved-verses/bookmark';
+  static String savedVersesBookmarkDetail(String id) =>
+      '/api/v1/saved-verses/bookmark/$id';
+  static String savedVerseDetail(String id) => '/api/v1/saved-verses/$id';
+  static const String savedVersesStatus = '/api/v1/saved-verses/status';
 }

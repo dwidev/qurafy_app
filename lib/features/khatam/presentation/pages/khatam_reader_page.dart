@@ -1,3 +1,8 @@
+import 'package:qurafy_app/features/saved_verses/presentation/bloc/saved_verses_bloc.dart';
+import 'package:qurafy_app/features/saved_verses/presentation/bloc/saved_verses_event.dart';
+import 'package:qurafy_app/features/saved_verses/presentation/bloc/saved_verses_state.dart';
+import 'package:qurafy_app/features/saved_verses/presentation/widgets/add_bookmark_note_sheet.dart';
+
 import '../../../../core/router/app_router.dart';
 
 import 'package:flutter/material.dart';
@@ -324,6 +329,10 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
             return bloc;
           },
         ),
+        BlocProvider(
+          create: (_) => getIt<SavedVersesBloc>()
+            ..add(LoadSurahSavedStatusEvent(widget.startPosition.surah ?? 1)),
+        ),
         BlocProvider.value(value: _todayScheduleBloc),
       ],
       child: Builder(builder: (blocContext) => _buildView(blocContext)),
@@ -465,43 +474,104 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                       ? settingsState.settings.arabicFontSize
                       : null;
 
-                  return QfVerseListView(
-                    verses: verses,
-                    isLoading: isLoading,
-                    errorMessage: errorMessage,
-                    verseKeyMap: _verseKeys,
-                    arabicFontFamily: fontFamily,
-                    arabicFontSize: fontSize,
-                    autoScrollController: _scrollController,
-                    onRetry: () {
-                      context.read<ReaderBloc>().add(
-                        LoadScheduleReaderEvent(
-                          scheduleId: widget.scheduleId,
-                          title: widget.title,
-                        ),
+                  return BlocBuilder<SavedVersesBloc, SavedVersesState>(
+                    builder: (context, savedState) {
+                      return QfVerseListView(
+                        verses: verses,
+                        isLoading: isLoading,
+                        errorMessage: errorMessage,
+                        verseKeyMap: _verseKeys,
+                        arabicFontFamily: fontFamily,
+                        arabicFontSize: fontSize,
+                        autoScrollController: _scrollController,
+                        favoriteVerseNumbers: savedState.currentSurahFavorites,
+                        bookmarkedVerseNumbers:
+                            savedState.currentSurahBookmarks,
+                        onFavoriteVerse: (v) {
+                          final surahNum = v.surahNumber > 0
+                              ? v.surahNumber
+                              : (widget.startPosition.surah ?? 1);
+                          blocContext.read<SavedVersesBloc>().add(
+                            ToggleFavoriteVerseEvent(
+                              surahNumber: surahNum,
+                              verseNumber: v.verseNumber,
+                            ),
+                          );
+                        },
+                        onBookmarkVerse: (v) {
+                          final surahNum = v.surahNumber > 0
+                              ? v.surahNumber
+                              : (widget.startPosition.surah ?? 1);
+                          final isBookmarked = savedState.currentSurahBookmarks
+                              .contains(v.verseNumber);
+                          if (isBookmarked) {
+                            blocContext.read<SavedVersesBloc>().add(
+                              RemoveBookmarkVerseEvent(
+                                surahNumber: surahNum,
+                                verseNumber: v.verseNumber,
+                              ),
+                            );
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Bookmark berhasil dihapus'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          } else {
+                            AddBookmarkNoteSheet.show(
+                              context,
+                              surahNumber: surahNum,
+                              surahName: widget.title,
+                              verseNumber: v.verseNumber,
+                              onSave: (note) {
+                                blocContext.read<SavedVersesBloc>().add(
+                                  CreateBookmarkVerseEvent(
+                                    surahNumber: surahNum,
+                                    verseNumber: v.verseNumber,
+                                    note: note,
+                                  ),
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Bookmark berhasil disimpan'),
+                                    duration: Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                            );
+                          }
+                        },
+                        onRetry: () {
+                          context.read<ReaderBloc>().add(
+                            LoadScheduleReaderEvent(
+                              scheduleId: widget.scheduleId,
+                              title: widget.title,
+                            ),
+                          );
+                        },
+                        footerWidgets: [
+                          if (nextVerse != null) ...[
+                            const SizedBox(height: QurafySpacing.space4),
+                            ScheduleBoundaryLock(
+                              isLocked: true,
+                              child: QfVerseCard(
+                                verseNumber: '${nextVerse.verse}',
+                                arabicText: nextVerse.textUthmani,
+                                translation: nextVerse.translation ?? '',
+                                isInteractive: false,
+                                showBottomBorder: false,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: QurafySpacing.space4),
+                          FinishTargetButton(
+                            onPressed: () =>
+                                _onFinishTargetPressed(blocContext, verses),
+                          ),
+                          const SizedBox(height: 48),
+                        ],
                       );
                     },
-                    footerWidgets: [
-                      if (nextVerse != null) ...[
-                        const SizedBox(height: QurafySpacing.space4),
-                        ScheduleBoundaryLock(
-                          isLocked: true,
-                          child: QfVerseCard(
-                            verseNumber: '${nextVerse.verse}',
-                            arabicText: nextVerse.textUthmani,
-                            translation: nextVerse.translation ?? '',
-                            isInteractive: false,
-                            showBottomBorder: false,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: QurafySpacing.space4),
-                      FinishTargetButton(
-                        onPressed: () =>
-                            _onFinishTargetPressed(blocContext, verses),
-                      ),
-                      const SizedBox(height: 48),
-                    ],
                   );
                 },
               ),

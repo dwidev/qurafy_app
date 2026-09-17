@@ -108,6 +108,28 @@ import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
     as _i136;
 import '../../features/quran/presentation/bloc/surah_list/surah_list_bloc.dart'
     as _i930;
+import '../../features/saved_verses/data/datasources/saved_verses_remote_data_source.dart'
+    as _i567;
+import '../../features/saved_verses/data/repositories/saved_verses_repository_impl.dart'
+    as _i311;
+import '../../features/saved_verses/domain/repositories/saved_verses_repository.dart'
+    as _i542;
+import '../../features/saved_verses/domain/usecases/create_bookmark_use_case.dart'
+    as _i378;
+import '../../features/saved_verses/domain/usecases/delete_saved_verse_by_verse_use_case.dart'
+    as _i559;
+import '../../features/saved_verses/domain/usecases/delete_saved_verse_use_case.dart'
+    as _i975;
+import '../../features/saved_verses/domain/usecases/get_saved_verses_use_case.dart'
+    as _i918;
+import '../../features/saved_verses/domain/usecases/get_surah_saved_status_use_case.dart'
+    as _i948;
+import '../../features/saved_verses/domain/usecases/toggle_favorite_use_case.dart'
+    as _i258;
+import '../../features/saved_verses/domain/usecases/update_bookmark_note_use_case.dart'
+    as _i903;
+import '../../features/saved_verses/presentation/bloc/saved_verses_bloc.dart'
+    as _i885;
 import '../../features/settings/data/datasources/settings_remote_data_source.dart'
     as _i188;
 import '../../features/settings/data/repositories/settings_repository_impl.dart'
@@ -170,6 +192,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i630.AliceService>(),
       ),
     );
+    gh.lazySingleton<_i567.SavedVersesRemoteDataSource>(
+      () => _i567.SavedVersesRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i568.PrayerTimeRepository>(
       () =>
           _i414.PrayerTimeRepositoryImpl(gh<_i912.PrayerTimeLocalDataSource>()),
@@ -205,6 +230,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i852.AuthLocalDataSource>(),
       ),
     );
+    gh.lazySingleton<_i542.SavedVersesRepository>(
+      () => _i311.SavedVersesRepositoryImpl(
+        gh<_i567.SavedVersesRemoteDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i704.QuranRemoteDataSource>(
       () => _i704.QuranRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -213,6 +243,29 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i652.KhatamRepository>(
       () => _i361.KhatamRepositoryImpl(gh<_i208.KhatamRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i378.CreateBookmarkUseCase>(
+      () => _i378.CreateBookmarkUseCase(gh<_i542.SavedVersesRepository>()),
+    );
+    gh.lazySingleton<_i559.DeleteSavedVerseByVerseUseCase>(
+      () => _i559.DeleteSavedVerseByVerseUseCase(
+        gh<_i542.SavedVersesRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i975.DeleteSavedVerseUseCase>(
+      () => _i975.DeleteSavedVerseUseCase(gh<_i542.SavedVersesRepository>()),
+    );
+    gh.lazySingleton<_i918.GetSavedVersesUseCase>(
+      () => _i918.GetSavedVersesUseCase(gh<_i542.SavedVersesRepository>()),
+    );
+    gh.lazySingleton<_i948.GetSurahSavedStatusUseCase>(
+      () => _i948.GetSurahSavedStatusUseCase(gh<_i542.SavedVersesRepository>()),
+    );
+    gh.lazySingleton<_i258.ToggleFavoriteUseCase>(
+      () => _i258.ToggleFavoriteUseCase(gh<_i542.SavedVersesRepository>()),
+    );
+    gh.lazySingleton<_i903.UpdateBookmarkNoteUseCase>(
+      () => _i903.UpdateBookmarkNoteUseCase(gh<_i542.SavedVersesRepository>()),
     );
     gh.factory<_i1064.GetSettingsUseCase>(
       () => _i1064.GetSettingsUseCase(gh<_i674.SettingsRepository>()),
@@ -290,6 +343,17 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i498.QuranRepository>(
       () => _i82.QuranRepositoryImpl(gh<_i704.QuranRemoteDataSource>()),
+    );
+    gh.factory<_i885.SavedVersesBloc>(
+      () => _i885.SavedVersesBloc(
+        gh<_i918.GetSavedVersesUseCase>(),
+        gh<_i948.GetSurahSavedStatusUseCase>(),
+        gh<_i258.ToggleFavoriteUseCase>(),
+        gh<_i378.CreateBookmarkUseCase>(),
+        gh<_i559.DeleteSavedVerseByVerseUseCase>(),
+        gh<_i903.UpdateBookmarkNoteUseCase>(),
+        gh<_i975.DeleteSavedVerseUseCase>(),
+      ),
     );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),

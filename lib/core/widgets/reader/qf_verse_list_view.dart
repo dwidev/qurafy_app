@@ -25,6 +25,9 @@ class QfVerseListView extends StatelessWidget {
   final bool isAudioPlaying;
   final ValueChanged<Verse>? onPlayVerse;
   final ValueChanged<Verse>? onBookmarkVerse;
+  final ValueChanged<Verse>? onFavoriteVerse;
+  final Set<int> favoriteVerseNumbers;
+  final Set<int> bookmarkedVerseNumbers;
   final bool isLoadingMore;
   final AutoScrollController? autoScrollController;
 
@@ -45,6 +48,9 @@ class QfVerseListView extends StatelessWidget {
     this.isAudioPlaying = false,
     this.onPlayVerse,
     this.onBookmarkVerse,
+    this.onFavoriteVerse,
+    this.favoriteVerseNumbers = const {},
+    this.bookmarkedVerseNumbers = const {},
     this.isLoadingMore = false,
     this.autoScrollController,
   });
@@ -135,6 +141,10 @@ class QfVerseListView extends StatelessWidget {
                     : null,
                 isPlaying: isThisVerseActive && isAudioPlaying,
                 isActive: isThisVerseActive,
+                isFavorite: favoriteVerseNumbers.contains(verse.verseNumber),
+                isBookmarked: bookmarkedVerseNumbers.contains(
+                  verse.verseNumber,
+                ),
                 showTranslation: showTranslation,
                 showTransliteration: showTransliteration,
                 arabicFontFamily: arabicFontFamily,
@@ -144,6 +154,9 @@ class QfVerseListView extends StatelessWidget {
                     : null,
                 onBookmarkPressed: onBookmarkVerse != null
                     ? () => onBookmarkVerse!(verse)
+                    : null,
+                onFavoritePressed: onFavoriteVerse != null
+                    ? () => onFavoriteVerse!(verse)
                     : null,
               );
 

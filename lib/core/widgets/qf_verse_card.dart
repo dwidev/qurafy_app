@@ -16,6 +16,8 @@ class QfVerseCard extends StatefulWidget {
   final int? activeWordPosition;
   final bool isPlaying;
   final bool isActive;
+  final bool isBookmarked;
+  final bool isFavorite;
   final bool showTranslation;
   final bool showTransliteration;
   final bool isInteractive;
@@ -37,6 +39,8 @@ class QfVerseCard extends StatefulWidget {
     this.activeWordPosition,
     this.isPlaying = false,
     this.isActive = false,
+    this.isBookmarked = false,
+    this.isFavorite = false,
     this.showTranslation = true,
     this.showTransliteration = false,
     this.isInteractive = true,
@@ -53,8 +57,22 @@ class QfVerseCard extends StatefulWidget {
 }
 
 class _QfVerseCardState extends State<QfVerseCard> {
-  bool _isBookmarked = false;
-  bool _isFavorite = false;
+  late bool _isBookmarked;
+  late bool _isFavorite;
+
+  @override
+  void initState() {
+    super.initState();
+    _isBookmarked = widget.isBookmarked;
+    _isFavorite = widget.isFavorite;
+  }
+
+  @override
+  void didUpdateWidget(covariant QfVerseCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _isBookmarked = widget.isBookmarked;
+    _isFavorite = widget.isFavorite;
+  }
 
   Widget _buildArabicContent(
     BuildContext context,
@@ -201,9 +219,6 @@ class _QfVerseCardState extends State<QfVerseCard> {
                         color: _isBookmarked ? colors.accent : colors.muted,
                       ),
                       onPressed: () {
-                        setState(() {
-                          _isBookmarked = !_isBookmarked;
-                        });
                         if (widget.onBookmarkPressed != null) {
                           widget.onBookmarkPressed!();
                         }
