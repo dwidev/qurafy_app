@@ -12,7 +12,7 @@ class UserSettings extends Equatable {
 
   const UserSettings({
     this.userId = '',
-    this.theme = 'system',
+    this.theme = 'light',
     this.readerMode = 'verse',
     this.arabicFontFamily = 'indopak',
     this.arabicFontSize = 36.0,

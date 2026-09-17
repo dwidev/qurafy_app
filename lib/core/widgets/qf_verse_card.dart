@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
+import 'package:qurafy_app/core/widgets/reader/qf_flowing_word.dart';
 import 'package:qurafy_app/features/quran/domain/entities/verse.dart';
 
 class QfVerseCard extends StatefulWidget {
@@ -11,6 +12,7 @@ class QfVerseCard extends StatefulWidget {
   final String translation;
   final String? latinTransliteration;
   final List<WordItem> words;
+  final List<AudioSegment> audioSegments;
   final int? activeWordPosition;
   final bool isPlaying;
   final bool isActive;
@@ -30,6 +32,7 @@ class QfVerseCard extends StatefulWidget {
     required this.translation,
     this.latinTransliteration,
     this.words = const [],
+    this.audioSegments = const [],
     this.activeWordPosition,
     this.isPlaying = false,
     this.isActive = false,
@@ -56,27 +59,44 @@ class _QfVerseCardState extends State<QfVerseCard> {
     QurafyColors colors,
   ) {
     if (widget.words.isNotEmpty) {
-      return Text.rich(
-        TextSpan(
-          children: widget.words.map((word) {
-            final isHighlighted =
-                widget.activeWordPosition != null &&
-                widget.activeWordPosition == word.position;
+      final currentPos = (widget.isActive && widget.activeWordPosition != null)
+          ? widget.activeWordPosition
+          : null;
 
-            return TextSpan(
-              text: '${word.textUthmani} ',
-              style: arabicStyle.copyWith(
-                color: isHighlighted ? colors.accent : colors.ink,
-                backgroundColor: isHighlighted
-                    ? colors.accent.withValues(alpha: 0.15)
-                    : Colors.transparent,
-                fontWeight: isHighlighted ? FontWeight.bold : FontWeight.normal,
-              ),
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: Wrap(
+          alignment: WrapAlignment.start,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: widget.words.map((word) {
+            final isCurrent = currentPos != null && currentPos == word.position;
+            final isPast = currentPos != null && word.position < currentPos;
+
+            Duration? segmentDuration;
+            if (isCurrent && widget.audioSegments.isNotEmpty) {
+              for (final s in widget.audioSegments) {
+                if (s.wordPosition == word.position) {
+                  if (s.endMs > s.startMs) {
+                    segmentDuration = Duration(
+                      milliseconds: s.endMs - s.startMs,
+                    );
+                  }
+                  break;
+                }
+              }
+            }
+
+            return QfFlowingWord(
+              key: ValueKey('word_${widget.verseNumber}_${word.position}'),
+              text: word.textUthmani,
+              isCurrent: isCurrent,
+              isPast: isPast,
+              duration: segmentDuration,
+              baseStyle: arabicStyle,
+              colors: colors,
             );
           }).toList(),
         ),
-        textDirection: TextDirection.rtl,
-        textAlign: TextAlign.right,
       );
     }
 
@@ -171,7 +191,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
           ),
           const SizedBox(height: QurafySpacing.space4),
 
-          // Arabic Text (RTL with Word Highlight support)
+          // Arabic Text (Structured with QfFlowingWord)
           Container(
             width: double.infinity,
             alignment: Alignment.centerRight,

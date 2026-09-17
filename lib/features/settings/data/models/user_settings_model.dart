@@ -42,7 +42,7 @@ class UserSettingsModel extends UserSettings {
 
     return UserSettingsModel(
       userId: (json['userId'] ?? json['user_id']) as String? ?? '',
-      theme: json['theme'] as String? ?? 'system',
+      theme: json['theme'] as String? ?? 'light',
       readerMode: parsedMode,
       arabicFontFamily: rawFontFamily as String? ?? defaulQuranFont,
       arabicFontSize: parsedFontSize,

@@ -63,7 +63,7 @@ class MyApp extends StatelessWidget {
         builder: (context, settingsState) {
           final themeStr = settingsState is SettingsLoaded
               ? settingsState.settings.theme
-              : 'system';
+              : 'light';
 
           final ThemeMode themeMode;
           if (themeStr == 'light') {

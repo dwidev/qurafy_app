@@ -122,6 +122,7 @@ class QfVerseListView extends StatelessWidget {
                 translation: verse.translationIndo,
                 latinTransliteration: verse.latinTransliteration,
                 words: verse.words,
+                audioSegments: verse.audio?.segments ?? const [],
                 activeWordPosition: isThisVerseActive
                     ? activeWordPosition
                     : null,

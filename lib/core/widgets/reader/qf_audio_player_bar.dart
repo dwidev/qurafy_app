@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../design_system/spacing.dart';
 import '../../extensions/context_extension.dart';
 
 class QfAudioPlayerBar extends StatelessWidget {
@@ -47,158 +48,193 @@ class QfAudioPlayerBar extends StatelessWidget {
         : 0.0;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      margin: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space4,
+        vertical: QurafySpacing.space3,
+      ),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 12,
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 16,
             offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Progress bar
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            child: LinearProgressIndicator(
-              value: progress,
-              backgroundColor: colors.edgeSoft,
-              valueColor: AlwaysStoppedAnimation<Color>(colors.accent),
-              minHeight: 3,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Top Slim Progress Indicator
+            Container(
+              height: 2.5,
+              width: double.infinity,
+              color: colors.edgeSoft,
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: progress,
+                child: Container(color: colors.accent),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-            child: Row(
-              children: [
-                // Audio icon
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: colors.accent.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
+              child: Row(
+                children: [
+                  // Animated waveform / audio icon avatar
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: isPlaying ? colors.accentSoft : colors.edgeSoft,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      isPlaying ? LucideIcons.volume2 : LucideIcons.volumeX,
+                      size: 18,
+                      color: isPlaying ? colors.accent : colors.muted,
+                    ),
                   ),
-                  child: Icon(
-                    LucideIcons.volume2,
-                    size: 18,
-                    color: colors.accent,
+                  const SizedBox(width: 12),
+                  // Title, Surah info, & duration timestamp
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: typography.body.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.0,
+                            color: colors.ink,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                subtitle,
+                                style: typography.caption.copyWith(
+                                  color: colors.muted,
+                                  fontSize: 11.0,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (duration.inSeconds > 0) ...[
+                              Text(
+                                ' • ${_formatDuration(position)} / ${_formatDuration(duration)}',
+                                style: typography.caption.copyWith(
+                                  color: colors.muted,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                // Title and time
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const SizedBox(width: 8),
+                  // Compact Modern Controls
+                  Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        title,
-                        style: typography.body.copyWith(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13.5,
+                      // Previous button
+                      IconButton(
+                        icon: Icon(
+                          LucideIcons.skipBack,
+                          size: 16,
                           color: colors.ink,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        onPressed: onPrevious,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 28,
+                          minHeight: 28,
+                        ),
+                        splashRadius: 16,
                       ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              subtitle,
-                              style: typography.caption.copyWith(
-                                color: colors.muted,
-                                fontSize: 11.5,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                      const SizedBox(width: 4),
+                      // Primary Play / Pause Pill Button
+                      GestureDetector(
+                        onTap: onPlayPause,
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: colors.accent,
+                            shape: BoxShape.circle,
                           ),
-                          if (duration.inSeconds > 0) ...[
-                            Text(
-                              ' • ${_formatDuration(position)} / ${_formatDuration(duration)}',
-                              style: typography.caption.copyWith(
-                                color: colors.muted,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ],
+                          alignment: Alignment.center,
+                          child: isBuffering
+                              ? SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      colors.onAccent,
+                                    ),
+                                  ),
+                                )
+                              : Icon(
+                                  isPlaying
+                                      ? LucideIcons.pause
+                                      : LucideIcons.play,
+                                  size: 18,
+                                  color: colors.onAccent,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      // Next button
+                      IconButton(
+                        icon: Icon(
+                          LucideIcons.skipForward,
+                          size: 16,
+                          color: colors.ink,
+                        ),
+                        onPressed: onNext,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 28,
+                          minHeight: 28,
+                        ),
+                        splashRadius: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      // Close button
+                      IconButton(
+                        icon: Icon(
+                          LucideIcons.x,
+                          size: 15,
+                          color: colors.faint,
+                        ),
+                        onPressed: onClose,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 24,
+                          minHeight: 24,
+                        ),
+                        splashRadius: 14,
                       ),
                     ],
                   ),
-                ),
-                // Controls
-                IconButton(
-                  icon: Icon(LucideIcons.skipBack, size: 18, color: colors.ink),
-                  onPressed: onPrevious,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                IconButton(
-                  icon: isBuffering
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              colors.accent,
-                            ),
-                          ),
-                        )
-                      : Icon(
-                          isPlaying ? LucideIcons.pause : LucideIcons.play,
-                          size: 20,
-                          color: colors.accent,
-                        ),
-                  onPressed: onPlayPause,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 36,
-                    minHeight: 36,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                IconButton(
-                  icon: Icon(
-                    LucideIcons.skipForward,
-                    size: 18,
-                    color: colors.ink,
-                  ),
-                  onPressed: onNext,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                IconButton(
-                  icon: Icon(LucideIcons.x, size: 16, color: colors.muted),
-                  onPressed: onClose,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 28,
-                    minHeight: 28,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
