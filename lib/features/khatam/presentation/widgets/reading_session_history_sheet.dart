@@ -132,10 +132,10 @@ class _ReadingSessionHistorySheetState
   }
 
   ReadingSessionItem _mapToSessionItem(ReadingSession s) {
-    final startHour = s.startedAt.hour.toString().padLeft(2, '0');
-    final startMin = s.startedAt.minute.toString().padLeft(2, '0');
-    final endHour = s.endedAt.hour.toString().padLeft(2, '0');
-    final endMin = s.endedAt.minute.toString().padLeft(2, '0');
+    final startHour = s.startedAt.toLocal().hour.toString().padLeft(2, '0');
+    final startMin = s.startedAt.toLocal().minute.toString().padLeft(2, '0');
+    final endHour = s.endedAt.toLocal().hour.toString().padLeft(2, '0');
+    final endMin = s.endedAt.toLocal().minute.toString().padLeft(2, '0');
 
     final startPos =
         'Hal ${s.startPosition.page ?? 1} (${s.startPosition.surahName ?? 'Ayat'}: ${s.startPosition.verse ?? 1})';
