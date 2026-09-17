@@ -24,6 +24,7 @@ class QfVerseCard extends StatefulWidget {
   final double? arabicFontSize;
   final VoidCallback? onPlayPressed;
   final VoidCallback? onBookmarkPressed;
+  final VoidCallback? onFavoritePressed;
 
   const QfVerseCard({
     super.key,
@@ -44,6 +45,7 @@ class QfVerseCard extends StatefulWidget {
     this.arabicFontSize,
     this.onPlayPressed,
     this.onBookmarkPressed,
+    this.onFavoritePressed,
   });
 
   @override
@@ -52,6 +54,7 @@ class QfVerseCard extends StatefulWidget {
 
 class _QfVerseCardState extends State<QfVerseCard> {
   bool _isBookmarked = false;
+  bool _isFavorite = false;
 
   Widget _buildArabicContent(
     BuildContext context,
@@ -174,6 +177,23 @@ class _QfVerseCardState extends State<QfVerseCard> {
                         ),
                         onPressed: widget.onPlayPressed,
                       ),
+                    IconButton(
+                      icon: Icon(
+                        _isFavorite ? Icons.favorite : Icons.favorite_border,
+                        size: 20,
+                        color: _isFavorite
+                            ? const Color(0xFFFB7185) // Soft pink heart
+                            : colors.muted,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isFavorite = !_isFavorite;
+                        });
+                        if (widget.onFavoritePressed != null) {
+                          widget.onFavoritePressed!();
+                        }
+                      },
+                    ),
                     IconButton(
                       icon: Icon(
                         _isBookmarked ? Icons.bookmark : Icons.bookmark_border,

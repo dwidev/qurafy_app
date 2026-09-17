@@ -287,9 +287,9 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
-                      // 3. Aktivitas & Statistik
+                      // 3. Aktivitas & Pengingat
                       Text(
-                        'AKTIVITAS & PENGINGAT',
+                        'AKTIVITAS & SIMPANAN',
                         style: typography.caption.copyWith(
                           color: colors.faint,
                           fontWeight: FontWeight.bold,
@@ -299,6 +299,14 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       const SizedBox(height: QurafySpacing.space2),
                       SettingsGroup(
                         children: [
+                          SettingsItem(
+                            icon: LucideIcons.bookmark,
+                            title: 'Tersimpan & Favorit',
+                            trailingText: 'Lihat Ayat',
+                            onTap: () {
+                              context.push(AppRouter.bookmarksPath);
+                            },
+                          ),
                           SettingsItem(
                             icon: LucideIcons.barChart2,
                             title: 'Statistik & Analisis',

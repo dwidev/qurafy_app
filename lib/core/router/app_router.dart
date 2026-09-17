@@ -18,6 +18,7 @@ import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/read/presentation/widgets/focus_mode_sheet.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../monitoring/alice_service.dart';
@@ -30,6 +31,7 @@ class AppRouter {
   static const String notificationPath = '/notifications';
   static const String notificationSettingsPath = '/settings/notifications';
   static const String analyticsPath = '/analytics';
+  static const String bookmarksPath = '/bookmarks';
   static const String dashboardPath = '/home/dashboard';
   static const String planPath = '/home/plan';
   static const String surahPath = '/home/surah';
@@ -126,6 +128,10 @@ class AppRouter {
       GoRoute(
         path: analyticsPath,
         builder: (context, state) => const AnalyticsPage(),
+      ),
+      GoRoute(
+        path: bookmarksPath,
+        builder: (context, state) => const BookmarksPage(),
       ),
       GoRoute(
         path: quranReaderPath,
