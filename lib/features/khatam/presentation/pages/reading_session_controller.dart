@@ -15,11 +15,15 @@ import '../bloc/today_schedule/today_schedule_event.dart';
 /// `session.addListener(() => setState(() {}))` to stay in sync, or be
 /// wrapped in a `ListenableBuilder` / `AnimatedBuilder`.
 class ReadingSessionController extends ChangeNotifier {
+  static const int maxSessionsPerSchedule = 30;
+
   ReadingSessionController({
     required this.todayScheduleBloc,
     required this.scheduleId,
     required ReadingPosition startPosition,
+    int initialSessionCount = 0,
   }) : _startPosition = startPosition,
+       _sessionCount = initialSessionCount,
        _currentPosition = startPosition;
 
   final TodayScheduleBloc todayScheduleBloc;
@@ -27,6 +31,7 @@ class ReadingSessionController extends ChangeNotifier {
 
   ReadingPosition _startPosition;
   ReadingPosition _currentPosition;
+  int _sessionCount;
   double _progressFraction = 0.0;
   bool _isStarted = false;
   int _secondsElapsed = 0;
@@ -38,16 +43,18 @@ class ReadingSessionController extends ChangeNotifier {
   double get progressFraction => _progressFraction;
   bool get isStarted => _isStarted;
   int get secondsElapsed => _secondsElapsed;
+  int get sessionCount => _sessionCount;
+  bool get isSessionLimitReached => _sessionCount >= maxSessionsPerSchedule;
 
   /// Whether the reader has moved past the starting point in any meaningful
-  /// way (different verse/surah, or more than 5% progress).
+  /// way (different verse/surah).
   bool get hasProgress =>
       _currentPosition.verse != _startPosition.verse ||
-      _currentPosition.surah != _startPosition.surah ||
-      _progressFraction > 0.05;
+      _currentPosition.surah != _startPosition.surah;
 
   /// Whether the session is "worth" saving/prompting about.
-  bool get isEligibleToSave => _secondsElapsed >= 15 || hasProgress;
+  /// Requires progress to a different verse and within session limit.
+  bool get isEligibleToSave => !isSessionLimitReached && hasProgress;
 
   /// Marks the session as started from [initialPosition] /
   /// [initialProgress] and kicks off the elapsed-time timer.
@@ -82,7 +89,8 @@ class ReadingSessionController extends ChangeNotifier {
   void saveSilently({bool force = false}) {
     final id = scheduleId;
     if (id == null || id.isEmpty) return;
-    if (!force && _secondsElapsed < 15 && !hasProgress) return;
+    if (isSessionLimitReached) return;
+    if (!force && !hasProgress) return;
 
     final now = DateTime.now();
     final startedAt = now.subtract(Duration(seconds: _secondsElapsed));
@@ -99,6 +107,8 @@ class ReadingSessionController extends ChangeNotifier {
         ),
       ),
     );
+    _sessionCount++;
+    notifyListeners();
   }
 
   /// Elapsed time formatted as `mm:ss`.

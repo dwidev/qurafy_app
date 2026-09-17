@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:scroll_to_index/scroll_to_index.dart';
 
 import '../../../features/quran/domain/entities/verse.dart';
 import '../../design_system/spacing.dart';
@@ -25,6 +26,7 @@ class QfVerseListView extends StatelessWidget {
   final ValueChanged<Verse>? onPlayVerse;
   final ValueChanged<Verse>? onBookmarkVerse;
   final bool isLoadingMore;
+  final AutoScrollController? autoScrollController;
 
   const QfVerseListView({
     super.key,
@@ -44,6 +46,7 @@ class QfVerseListView extends StatelessWidget {
     this.onPlayVerse,
     this.onBookmarkVerse,
     this.isLoadingMore = false,
+    this.autoScrollController,
   });
 
   @override
@@ -114,9 +117,13 @@ class QfVerseListView extends StatelessWidget {
             if (verseIndex < verses.length) {
               final verse = verses[verseIndex];
               final isThisVerseActive = activeVerseKey == verse.verseKey;
+              final cardKey = verseKeyMap.putIfAbsent(
+                verse.verseKey,
+                () => GlobalKey(),
+              );
 
-              return QfVerseCard(
-                key: verseKeyMap.putIfAbsent(verse.verseKey, () => GlobalKey()),
+              final verseCard = QfVerseCard(
+                key: cardKey,
                 verseNumber: '${verse.verseNumber}',
                 arabicText: verse.textUthmani,
                 translation: verse.translationIndo,
@@ -139,6 +146,17 @@ class QfVerseListView extends StatelessWidget {
                     ? () => onBookmarkVerse!(verse)
                     : null,
               );
+
+              if (autoScrollController != null) {
+                return AutoScrollTag(
+                  key: ValueKey('verse_${verse.verseKey}'),
+                  controller: autoScrollController!,
+                  index: verseIndex,
+                  child: verseCard,
+                );
+              }
+
+              return verseCard;
             }
 
             final loadingEndIndex = verses.length + _loadingSkeletonCount;

@@ -22,6 +22,7 @@ class SaveSessionDialog {
     final typography = context.typography;
 
     final isEligibleToSave = session.isEligibleToSave;
+    final isLimitReached = session.isSessionLimitReached;
     final secondsElapsed = session.secondsElapsed;
     final currentVerse = session.currentPosition.verse ?? 1;
 
@@ -46,17 +47,25 @@ class SaveSessionDialog {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
-                isEligibleToSave
+                isLimitReached
+                    ? LucideIcons.alertTriangle
+                    : isEligibleToSave
                     ? LucideIcons.bookmarkCheck
                     : LucideIcons.logOut,
                 size: 18,
-                color: isEligibleToSave ? colors.accent : colors.muted,
+                color: isLimitReached
+                    ? colors.ink
+                    : isEligibleToSave
+                    ? colors.accent
+                    : colors.muted,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                isEligibleToSave
+                isLimitReached
+                    ? 'Batas Sesi Tercapai'
+                    : isEligibleToSave
                     ? 'Simpan Sesi Membaca?'
                     : 'Keluar Tanpa Menyimpan?',
                 style: typography.heading.copyWith(
@@ -73,9 +82,11 @@ class SaveSessionDialog {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isEligibleToSave
+              isLimitReached
+                  ? 'Anda telah mencapai batas maksimal 30 sesi untuk jadwal ini. Sesi tidak dapat disimpan lagi, silakan selesaikan target jadwal bacaan Anda.'
+                  : isEligibleToSave
                   ? 'Progres ayat dan waktu baca akan disimpan ke riwayat sesi target khatam Anda.'
-                  : 'Sesi membaca belum mencapai 15 detik dan belum ada progres ayat yang dibaca. Riwayat sesi tidak akan disimpan.',
+                  : 'Posisi bacaan masih berada di ayat yang sama. Riwayat sesi tidak akan disimpan.',
               style: typography.body.copyWith(
                 color: colors.muted,
                 fontSize: 13,
@@ -182,13 +193,13 @@ class SaveSessionDialog {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(dialogContext, true),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isEligibleToSave
+                    backgroundColor: (isEligibleToSave && !isLimitReached)
                         ? colors.ink
                         : colors.surface,
-                    foregroundColor: isEligibleToSave
+                    foregroundColor: (isEligibleToSave && !isLimitReached)
                         ? colors.paper
                         : colors.ink,
-                    side: isEligibleToSave
+                    side: (isEligibleToSave && !isLimitReached)
                         ? null
                         : BorderSide(color: colors.edgeSoft),
                     elevation: 0,
@@ -198,7 +209,9 @@ class SaveSessionDialog {
                     padding: const EdgeInsets.symmetric(vertical: 10),
                   ),
                   child: Text(
-                    isEligibleToSave ? 'Simpan & Keluar' : 'Keluar',
+                    (isEligibleToSave && !isLimitReached)
+                        ? 'Simpan & Keluar'
+                        : 'Keluar',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,

@@ -71,7 +71,8 @@ class AppRouter {
           '&endSurah=$endSurah'
           '&endVerse=$endVerse'
           '&endPage=$endPage'
-          '&title=${Uri.encodeComponent(schedule.formattedVerseRange)}';
+          '&title=${Uri.encodeComponent(schedule.formattedVerseRange)}'
+          '&sessionCount=${schedule.sessionCount}';
       context.push('$khatamReaderPath?focus=$isFocusMode$scheduleQuery');
     }
   }
@@ -163,6 +164,9 @@ class AppRouter {
           final endPage = int.tryParse(
             state.uri.queryParameters['endPage'] ?? '',
           );
+          final sessionCount =
+              int.tryParse(state.uri.queryParameters['sessionCount'] ?? '') ??
+              0;
 
           final schedule = scheduleId;
           if (schedule == null) {
@@ -172,6 +176,7 @@ class AppRouter {
           return KhatamReaderPage(
             title: title,
             scheduleId: schedule,
+            initialSessionCount: sessionCount,
             initialFocusMode: isFocus,
             startPosition: ReadingPosition(
               page: startPage,

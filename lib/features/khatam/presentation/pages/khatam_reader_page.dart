@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:scroll_to_index/scroll_to_index.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
@@ -35,12 +36,14 @@ class KhatamReaderPage extends StatefulWidget {
   final String scheduleId;
   final ReadingPosition startPosition;
   final ReadingPosition? endPosition;
+  final int initialSessionCount;
   final bool initialFocusMode;
 
   const KhatamReaderPage({
     super.key,
     required this.title,
     required this.scheduleId,
+    this.initialSessionCount = 0,
     this.startPosition = const ReadingPosition(page: 1, surah: 1, verse: 1),
     this.endPosition,
     this.initialFocusMode = false,
@@ -61,7 +64,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
   late final VerseScrollOptions _scrollOptions;
   late final VerseScrollTracker _scrollTracker;
 
-  final ScrollController _scrollController = ScrollController();
+  final AutoScrollController _scrollController = AutoScrollController();
   final Map<String, GlobalKey> _verseKeys = {};
 
   @override
@@ -73,6 +76,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     _session = ReadingSessionController(
       todayScheduleBloc: _todayScheduleBloc,
       scheduleId: widget.scheduleId,
+      initialSessionCount: widget.initialSessionCount,
       startPosition: widget.startPosition,
     )..addListener(_onSessionChanged);
 
@@ -134,9 +138,6 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
       if (!mounted) return;
       _scrollOptions.isAutoScrolling = true;
 
-      final targetVerse = verses[targetIndex];
-      final key = _verseKeys[targetVerse.verseKey];
-
       void finishAutoScroll() {
         if (!mounted) return;
         final activeVerse = verses[targetIndex];
@@ -148,39 +149,19 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
         _scrollTracker.reset();
       }
 
-      if (key?.currentContext != null) {
-        Scrollable.ensureVisible(
-          key!.currentContext!,
-          duration: const Duration(milliseconds: 400),
-          curve: Curves.easeInOut,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
-          alignment: 0.0,
-        ).then((_) => finishAutoScroll());
-        return;
-      }
-
-      if (_scrollController.hasClients) {
-        final estimatedOffset = targetIndex * 240.0;
-        final maxExtent = _scrollController.position.maxScrollExtent;
-        _scrollController
-            .animateTo(
-              estimatedOffset.clamp(0.0, maxExtent),
-              duration: const Duration(milliseconds: 400),
-              curve: Curves.easeInOut,
-            )
-            .then((_) => finishAutoScroll());
-      }
+      _scrollController
+          .scrollToIndex(
+            targetIndex,
+            preferPosition: AutoScrollPosition.begin,
+            duration: const Duration(milliseconds: 400),
+          )
+          .then((_) => finishAutoScroll())
+          .catchError((_) => finishAutoScroll());
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final targetVerse = verses[targetIndex];
-      final key = _verseKeys[targetVerse.verseKey];
-      if (key?.currentContext != null) {
-        performScroll();
-      } else {
-        Future.delayed(const Duration(milliseconds: 200), performScroll);
-      }
+      performScroll();
     });
   }
 
@@ -308,6 +289,11 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
 
   Future<void> _onBack() async {
     final navigator = Navigator.of(context);
+    if (!_session.isEligibleToSave) {
+      navigator.pop();
+      return;
+    }
+
     final currentSurahName = _session.currentPosition.surahName ?? "";
 
     final confirmed = await SaveSessionDialog.show(
@@ -486,6 +472,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                     verseKeyMap: _verseKeys,
                     arabicFontFamily: fontFamily,
                     arabicFontSize: fontSize,
+                    autoScrollController: _scrollController,
                     onRetry: () {
                       context.read<ReaderBloc>().add(
                         LoadScheduleReaderEvent(
