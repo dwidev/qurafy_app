@@ -8,13 +8,17 @@ enum CalendarDayState { completed, missed, upcoming, today }
 
 class CalendarDayData {
   final int dayNumber;
+  final DateTime date;
   final CalendarDayState state;
   final bool isCurrentMonth;
+  final bool hasActivity;
 
   const CalendarDayData({
     required this.dayNumber,
+    required this.date,
     required this.state,
     this.isCurrentMonth = true,
+    this.hasActivity = false,
   });
 }
 
@@ -23,6 +27,7 @@ class QurafyConsistencyCalendar extends StatelessWidget {
   final int streakDays;
   final int targetDays;
   final List<List<CalendarDayData>> weeks;
+  final ValueChanged<DateTime>? onDayTapped;
 
   const QurafyConsistencyCalendar({
     super.key,
@@ -30,6 +35,7 @@ class QurafyConsistencyCalendar extends StatelessWidget {
     required this.streakDays,
     required this.targetDays,
     required this.weeks,
+    this.onDayTapped,
   });
 
   @override
@@ -111,7 +117,11 @@ class QurafyConsistencyCalendar extends StatelessWidget {
                   children: week.map((day) {
                     return Expanded(
                       child: Center(
-                        child: _buildDayCell(day, colors, typography),
+                        child: _buildInteractiveDayCell(
+                          day,
+                          colors,
+                          typography,
+                        ),
                       ),
                     );
                   }).toList(),
@@ -155,6 +165,23 @@ class QurafyConsistencyCalendar extends StatelessWidget {
     );
   }
 
+  Widget _buildInteractiveDayCell(
+    CalendarDayData day,
+    dynamic colors,
+    dynamic typography,
+  ) {
+    final isClickable = day.hasActivity;
+
+    final cell = _buildDayCell(day, colors, typography);
+    if (!isClickable) return cell;
+
+    return InkWell(
+      onTap: () => onDayTapped?.call(day.date),
+      borderRadius: BorderRadius.circular(17),
+      child: cell,
+    );
+  }
+
   Widget _buildDayCell(
     CalendarDayData day,
     dynamic colors,
@@ -164,7 +191,6 @@ class QurafyConsistencyCalendar extends StatelessWidget {
 
     switch (day.state) {
       case CalendarDayState.completed:
-        // Completed: mushaf page feel - soft subtle paper circle with a neat book icon and serene green indicator dot
         return Container(
           width: size,
           height: size,
@@ -194,7 +220,6 @@ class QurafyConsistencyCalendar extends StatelessWidget {
         );
 
       case CalendarDayState.today:
-        // Today: clean outlined ring with bold day number
         return Container(
           width: size,
           height: size,
@@ -203,20 +228,36 @@ class QurafyConsistencyCalendar extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: colors.ink, width: 1.5),
           ),
-          child: Center(
-            child: Text(
-              '${day.dayNumber}',
-              style: typography.caption.copyWith(
-                fontWeight: FontWeight.bold,
-                color: colors.ink,
-                fontSize: 12.0,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Center(
+                child: Text(
+                  '${day.dayNumber}',
+                  style: typography.caption.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colors.ink,
+                    fontSize: 12.0,
+                  ),
+                ),
               ),
-            ),
+              if (day.hasActivity)
+                Positioned(
+                  bottom: 3,
+                  child: Container(
+                    width: 4,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
 
       case CalendarDayState.missed:
-        // Missed day: faded text number
         return SizedBox(
           width: size,
           height: size,
@@ -232,7 +273,6 @@ class QurafyConsistencyCalendar extends StatelessWidget {
         );
 
       case CalendarDayState.upcoming:
-        // Upcoming day: calm neutral number
         return SizedBox(
           width: size,
           height: size,

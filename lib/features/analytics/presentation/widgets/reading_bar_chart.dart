@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
@@ -16,20 +18,60 @@ class DailyReadingPoint {
   });
 }
 
-class ReadingBarChart extends StatelessWidget {
+class ReadingBarChart extends StatefulWidget {
   final List<DailyReadingPoint> points;
-  final int maxMinutes;
+  final int? maxMinutes;
 
-  const ReadingBarChart({
-    super.key,
-    required this.points,
-    this.maxMinutes = 60,
-  });
+  const ReadingBarChart({super.key, required this.points, this.maxMinutes});
+
+  @override
+  State<ReadingBarChart> createState() => _ReadingBarChartState();
+}
+
+class _ReadingBarChartState extends State<ReadingBarChart>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _animationController;
+  late Animation<double> _curvedAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    _curvedAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeOutCubic,
+    );
+    _animationController.forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant ReadingBarChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.points != widget.points) {
+      _animationController.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+
+    // Hitung max dinamis dari data tertinggi minggu ini + buffer 5 menit
+    final highestMinutes = widget.points.isEmpty
+        ? 0
+        : widget.points.map((p) => p.minutesRead).reduce(math.max);
+    final effectiveMax =
+        widget.maxMinutes ?? (highestMinutes > 0 ? highestMinutes + 5 : 30);
 
     return Container(
       padding: QurafySpacing.all4,
@@ -66,83 +108,94 @@ class ReadingBarChart extends StatelessWidget {
           // Bar chart representation
           SizedBox(
             height: 140,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: points.map((point) {
-                final heightFactor = (point.minutesRead / maxMinutes).clamp(
-                  0.05,
-                  1.0,
-                );
-                final isCompleted = point.minutesRead > 0;
+            child: AnimatedBuilder(
+              animation: _curvedAnimation,
+              builder: (context, child) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: widget.points.map((point) {
+                    final targetHeightFactor =
+                        (point.minutesRead / effectiveMax).clamp(0.05, 1.0);
+                    final animatedHeightFactor =
+                        targetHeightFactor * _curvedAnimation.value;
+                    final isCompleted = point.minutesRead > 0;
 
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        if (point.minutesRead > 0)
-                          Text(
-                            '${point.minutesRead}m',
-                            style: typography.caption.copyWith(
-                              color: point.isToday
-                                  ? colors.accent
-                                  : colors.muted,
-                              fontSize: 10.0,
-                              fontWeight: point.isToday
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
+                    return Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Opacity(
+                              opacity: _curvedAnimation.value,
+                              child: point.minutesRead > 0
+                                  ? Text(
+                                      '${point.minutesRead}m',
+                                      style: typography.caption.copyWith(
+                                        color: point.isToday
+                                            ? colors.accent
+                                            : colors.muted,
+                                        fontSize: 10.0,
+                                        fontWeight: point.isToday
+                                            ? FontWeight.bold
+                                            : FontWeight.w500,
+                                      ),
+                                    )
+                                  : Text(
+                                      '-',
+                                      style: typography.caption.copyWith(
+                                        color: colors.faint,
+                                        fontSize: 10.0,
+                                      ),
+                                    ),
                             ),
-                          )
-                        else
-                          Text(
-                            '-',
-                            style: typography.caption.copyWith(
-                              color: colors.faint,
-                              fontSize: 10.0,
-                            ),
-                          ),
-                        const SizedBox(height: 4),
+                            const SizedBox(height: 4),
 
-                        // Bar
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: FractionallySizedBox(
-                              heightFactor: isCompleted ? heightFactor : 0.04,
-                              child: Container(
-                                width: double.infinity,
-                                decoration: BoxDecoration(
-                                  color: point.isToday
-                                      ? colors.accent
-                                      : isCompleted
-                                      ? colors.ink
-                                      : colors.edgeSoft,
-                                  borderRadius: BorderRadius.circular(4),
+                            // Bar
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.bottomCenter,
+                                child: FractionallySizedBox(
+                                  heightFactor: isCompleted
+                                      ? animatedHeightFactor.clamp(0.04, 1.0)
+                                      : 0.04,
+                                  child: Container(
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
+                                      color: point.isToday
+                                          ? colors.accent
+                                          : isCompleted
+                                          ? colors.body.withValues(alpha: 0.85)
+                                          : colors.edgeSoft,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
+                            const SizedBox(height: 8),
 
-                        // Day label
-                        Text(
-                          point.dayLabel,
-                          style: typography.caption.copyWith(
-                            color: point.isToday ? colors.ink : colors.muted,
-                            fontWeight: point.isToday
-                                ? FontWeight.bold
-                                : FontWeight.w500,
-                            fontSize: 11.0,
-                          ),
+                            // Day label
+                            Text(
+                              point.dayLabel,
+                              style: typography.caption.copyWith(
+                                color: point.isToday
+                                    ? colors.ink
+                                    : colors.muted,
+                                fontWeight: point.isToday
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                fontSize: 11.0,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  }).toList(),
                 );
-              }).toList(),
+              },
             ),
           ),
         ],

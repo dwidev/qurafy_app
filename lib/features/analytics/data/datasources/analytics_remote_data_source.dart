@@ -1,0 +1,38 @@
+import 'package:injectable/injectable.dart';
+
+import '../../../../core/constants/api_endpoints.dart';
+import '../../../../core/network/dio_client.dart';
+import '../models/analytics_response_model.dart';
+
+abstract class AnalyticsRemoteDataSource {
+  Future<AnalyticsResponseModel> getAnalytics({int? days, int? recentLimit});
+}
+
+@LazySingleton(as: AnalyticsRemoteDataSource)
+class AnalyticsRemoteDataSourceImpl implements AnalyticsRemoteDataSource {
+  final DioClient _dioClient;
+
+  AnalyticsRemoteDataSourceImpl(this._dioClient);
+
+  @override
+  Future<AnalyticsResponseModel> getAnalytics({
+    int? days,
+    int? recentLimit,
+  }) async {
+    final queryParams = <String, dynamic>{};
+    if (days != null) {
+      queryParams['days'] = days;
+    }
+    if (recentLimit != null) {
+      queryParams['recentLimit'] = recentLimit;
+    }
+
+    final response = await _dioClient.get(
+      ApiEndpoints.analytics,
+      queryParameters: queryParams.isEmpty ? null : queryParams,
+    );
+
+    final data = response.data['data'] as Map<String, dynamic>;
+    return AnalyticsResponseModel.fromJson(data);
+  }
+}

@@ -18,6 +18,15 @@ class ReadingSpeedInsightCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
+    final hasSpeedData = averageMinutesPerPage > 0;
+    final speedText = hasSpeedData
+        ? '$averageMinutesPerPage mnt / hal'
+        : 'Belum ada data';
+
+    final hasPrimeTime =
+        primeTimeWindow.trim().isNotEmpty && primeTimeWindow.trim() != '-';
+    final primeTimeText = hasPrimeTime ? primeTimeWindow : 'Belum cukup sesi';
+
     return Container(
       padding: QurafySpacing.all4,
       decoration: BoxDecoration(
@@ -48,11 +57,11 @@ class ReadingSpeedInsightCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$averageMinutesPerPage mnt / hal',
+                  speedText,
                   style: typography.body.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: colors.ink,
-                    fontSize: 14.0,
+                    color: hasSpeedData ? colors.ink : colors.muted,
+                    fontSize: hasSpeedData ? 14.0 : 12.5,
                   ),
                 ),
               ],
@@ -82,11 +91,11 @@ class ReadingSpeedInsightCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    primeTimeWindow,
+                    primeTimeText,
                     style: typography.body.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: colors.ink,
-                      fontSize: 14.0,
+                      color: hasPrimeTime ? colors.ink : colors.muted,
+                      fontSize: hasPrimeTime ? 14.0 : 12.5,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

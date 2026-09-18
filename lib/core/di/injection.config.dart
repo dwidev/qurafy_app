@@ -18,6 +18,15 @@ import 'package:google_sign_in/google_sign_in.dart' as _i116;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
+import '../../features/analytics/data/datasources/analytics_remote_data_source.dart'
+    as _i965;
+import '../../features/analytics/data/repositories/analytics_repository_impl.dart'
+    as _i425;
+import '../../features/analytics/domain/repositories/analytics_repository.dart'
+    as _i1044;
+import '../../features/analytics/domain/usecases/get_analytics_use_case.dart'
+    as _i237;
+import '../../features/analytics/presentation/bloc/analytics_bloc.dart' as _i70;
 import '../../features/auth/data/datasources/auth_local_data_source.dart'
     as _i852;
 import '../../features/auth/data/datasources/auth_remote_data_source.dart'
@@ -192,6 +201,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i630.AliceService>(),
       ),
     );
+    gh.lazySingleton<_i965.AnalyticsRemoteDataSource>(
+      () => _i965.AnalyticsRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i567.SavedVersesRemoteDataSource>(
       () => _i567.SavedVersesRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -243,6 +255,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i652.KhatamRepository>(
       () => _i361.KhatamRepositoryImpl(gh<_i208.KhatamRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i1044.AnalyticsRepository>(
+      () =>
+          _i425.AnalyticsRepositoryImpl(gh<_i965.AnalyticsRemoteDataSource>()),
     );
     gh.lazySingleton<_i378.CreateBookmarkUseCase>(
       () => _i378.CreateBookmarkUseCase(gh<_i542.SavedVersesRepository>()),
@@ -355,6 +371,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i975.DeleteSavedVerseUseCase>(),
       ),
     );
+    gh.factory<_i237.GetAnalyticsUseCase>(
+      () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
+    );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),
     );
@@ -410,6 +429,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i476.CompleteScheduleUseCase>(),
         gh<_i448.CreateReadingSessionUseCase>(),
       ),
+    );
+    gh.factory<_i70.AnalyticsBloc>(
+      () => _i70.AnalyticsBloc(gh<_i237.GetAnalyticsUseCase>()),
     );
     gh.factory<_i442.SplashBloc>(
       () => _i442.SplashBloc(

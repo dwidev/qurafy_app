@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
@@ -20,12 +21,14 @@ class CompletedPlanRecord {
 class AllTimeKhatamJourneyCard extends StatelessWidget {
   final int totalKhatamCount;
   final int activePlanDays;
+  final int totalVersesRead;
   final List<CompletedPlanRecord> completedPlans;
 
   const AllTimeKhatamJourneyCard({
     super.key,
     required this.totalKhatamCount,
     required this.activePlanDays,
+    this.totalVersesRead = 0,
     required this.completedPlans,
   });
 
@@ -33,6 +36,11 @@ class AllTimeKhatamJourneyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+
+    final formattedVerses = NumberFormat(
+      '#,###',
+      'id_ID',
+    ).format(totalVersesRead).replaceAll(',', '.');
 
     return Container(
       padding: QurafySpacing.all4,
@@ -58,13 +66,15 @@ class AllTimeKhatamJourneyCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: colors.accentSoft,
+                  color: totalKhatamCount > 0
+                      ? colors.accentSoft
+                      : colors.edgeSoft,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '$totalKhatamCount Kali Selesai',
                   style: typography.caption.copyWith(
-                    color: colors.accent,
+                    color: totalKhatamCount > 0 ? colors.accent : colors.muted,
                     fontWeight: FontWeight.bold,
                     fontSize: 11.0,
                   ),
@@ -72,68 +82,172 @@ class AllTimeKhatamJourneyCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: QurafySpacing.space4),
-          ...completedPlans.map((plan) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(12),
+          const SizedBox(height: QurafySpacing.space3),
+
+          // Total Ayat Banner Card
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: colors.paper,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.edgeSoft, width: 1),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: colors.accentSoft,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    LucideIcons.bookOpenCheck,
+                    size: 16,
+                    color: colors.accent,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'TOTAL AYAT DIBACA',
+                        style: typography.caption.copyWith(
+                          color: colors.faint,
+                          fontSize: 10.0,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        '$formattedVerses Ayat',
+                        style: typography.body.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: colors.ink,
+                          fontSize: 14.0,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  '$activePlanDays Hari Aktif',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+
+          if (completedPlans.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                vertical: 20.0,
+                horizontal: 16.0,
+              ),
               decoration: BoxDecoration(
                 color: colors.paper,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: colors.edgeSoft, width: 1),
               ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: colors.edgeSoft, width: 1),
-                    ),
-                    child: Icon(
-                      LucideIcons.award,
-                      size: 18,
-                      color: colors.accent,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          plan.title,
-                          style: typography.body.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: colors.ink,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Selesai ${plan.finishedDate} • ${plan.durationText}',
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  Icon(LucideIcons.award, size: 28, color: colors.faint),
+                  const SizedBox(height: 8),
                   Text(
-                    '${plan.totalMinutes} Jam',
+                    'Belum Ada Khatam yang Selesai',
                     style: typography.body.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colors.ink,
                       fontSize: 13.0,
                     ),
                   ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Selesaikan plan khatammu untuk melihat badge dan riwayat khatam di sini.',
+                    textAlign: TextAlign.center,
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 11.5,
+                    ),
+                  ),
                 ],
               ),
-            );
-          }),
+            )
+          else
+            ...completedPlans.map((plan) {
+              final hours = (plan.totalMinutes / 60.0).toStringAsFixed(1);
+              final durationDisplay = plan.totalMinutes > 60
+                  ? '$hours Jam'
+                  : '${plan.totalMinutes} mnt';
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colors.paper,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: colors.edgeSoft, width: 1),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: colors.edgeSoft, width: 1),
+                      ),
+                      child: Icon(
+                        LucideIcons.award,
+                        size: 17,
+                        color: colors.accent,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            plan.title,
+                            style: typography.body.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: colors.ink,
+                              fontSize: 13.0,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Selesai ${plan.finishedDate} • ${plan.durationText}',
+                            style: typography.caption.copyWith(
+                              color: colors.muted,
+                              fontSize: 11.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      durationDisplay,
+                      style: typography.body.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colors.ink,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
         ],
       ),
     );

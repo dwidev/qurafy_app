@@ -1,3 +1,4 @@
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:overlay_support/overlay_support.dart';
 
 import 'dart:ui';
@@ -39,6 +40,9 @@ Future<void> main() async {
 
   // 3. Configure Dependencies (GetIt / Injectable)
   await configureDependencies();
+
+  // 4. init locale
+  await initializeDateFormatting('id_ID', null);
 
   runApp(const MyApp());
 }

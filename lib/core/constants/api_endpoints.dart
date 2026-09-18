@@ -51,4 +51,7 @@ class ApiEndpoints {
       '/api/v1/saved-verses/bookmark/$id';
   static String savedVerseDetail(String id) => '/api/v1/saved-verses/$id';
   static const String savedVersesStatus = '/api/v1/saved-verses/status';
+
+  // Analytics
+  static const String analytics = '/api/v1/analytics';
 }
