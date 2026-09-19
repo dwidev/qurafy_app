@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 
 import '../../domain/entities/khatam_schedule.dart';
-
-enum TimelineItemStatus { completed, missed, inProgress, pending }
 
 const List<String> _monthNames = [
   'Jan',
@@ -39,33 +35,110 @@ class PlanTimelineList extends StatelessWidget {
     return '${date.day} ${_monthNames[date.month - 1]}';
   }
 
+  bool _isDateToday(DateTime dt) {
+    final now = DateTime.now();
+    return dt.year == now.year && dt.month == now.month && dt.day == now.day;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
 
     if (schedules.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 32.0, horizontal: 16.0),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32.0, horizontal: 16.0),
+        child: Center(
           child: Text(
             emptyMessage ?? 'Belum ada jadwal perjalanan.',
-            style: typography.body.copyWith(color: colors.muted, fontSize: 13),
+            style: typography.body.copyWith(
+              color: colors.muted,
+              fontSize: 13.0,
+            ),
             textAlign: TextAlign.center,
           ),
         ),
       );
     }
 
-    return ListView.builder(
+    return ListView.separated(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: schedules.length,
+      separatorBuilder: (context, index) {
+        final current = schedules[index];
+        final next = schedules[index + 1];
+
+        // Milestone separator saat berganti Juz
+        final currentJuz = current.endPosition.juz ?? current.startPosition.juz;
+        final nextJuz = next.startPosition.juz;
+        final isJuzTransition =
+            currentJuz != null && nextJuz != null && currentJuz != nextJuz;
+
+        if (isJuzTransition) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 2.0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 1.0,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          colors.edgeSoft.withValues(alpha: 0.1),
+                          colors.edge,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10.0),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.bookmark,
+                        size: 10.0,
+                        color: colors.accent,
+                      ),
+                      const SizedBox(width: 4.0),
+                      Text(
+                        'MASUK JUZ $nextJuz',
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 10.0,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.7,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    height: 1.0,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          colors.edge,
+                          colors.edgeSoft.withValues(alpha: 0.1),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return const SizedBox(height: 6.0);
+      },
       itemBuilder: (context, index) {
         final schedule = schedules[index];
-        final isFirst = index == 0;
-        final isLast = index == schedules.length - 1;
-
         final isCompleted = schedule.isCompleted;
         final isMissed = schedule.isMissed;
         final isToday =
@@ -73,258 +146,278 @@ class PlanTimelineList extends StatelessWidget {
             schedule.status == 'today' ||
             (schedule.status == null && _isDateToday(schedule.scheduledDate));
 
-        final isUpcoming = !isCompleted && !isMissed && !isToday;
-
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Minimalist Vertical Rail
-              SizedBox(
-                width: 24,
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        width: 1.5,
-                        color: isFirst
-                            ? Colors.transparent
-                            : (isCompleted || isToday
-                                  ? colors.accent.withValues(alpha: 0.5)
-                                  : colors.edge),
-                      ),
-                    ),
-                    _buildTimelineNode(
-                      isCompleted: isCompleted,
-                      isToday: isToday,
-                      isMissed: isMissed,
-                      isUpcoming: isUpcoming,
-                      dayNumber: schedule.dayNumber,
-                      colors: colors,
-                      typography: typography,
-                    ),
-                    Expanded(
-                      child: Container(
-                        width: 1.5,
-                        color: isLast
-                            ? Colors.transparent
-                            : (isCompleted
-                                  ? colors.accent.withValues(alpha: 0.5)
-                                  : colors.edge),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Compact & Informative Content Tile (Static, clean display)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 8.0),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(
-                        QurafySpacing.radiusMd,
-                      ),
-                      border: Border.all(
-                        color: isToday ? colors.accent : colors.edge,
-                        width: isToday ? 1.5 : 1,
-                      ),
-                      boxShadow: isToday
-                          ? [
-                              BoxShadow(
-                                color: colors.accent.withValues(alpha: 0.06),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // Top Row: Day Pill + Surah Range + Status Chip
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isToday
-                                    ? colors.accentSoft
-                                    : colors.edgeSoft,
-                                borderRadius: BorderRadius.circular(
-                                  QurafySpacing.radiusSm,
-                                ),
-                              ),
-                              child: Text(
-                                'D${schedule.dayNumber}',
-                                style: typography.caption.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: isToday ? colors.accent : colors.ink,
-                                  fontSize: 10.0,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                schedule.formattedVerseRange,
-                                style: typography.body.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.ink,
-                                  fontSize: 13.5,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            _buildStatusChip(
-                              isCompleted: isCompleted,
-                              isToday: isToday,
-                              isMissed: isMissed,
-                              isUpcoming: isUpcoming,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-
-                        // Bottom Row: Page/Juz Info + Date & Duration
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Hal. ${schedule.startPosition.page ?? 1}–${schedule.endPosition.page ?? 1} (Juz ${schedule.startPosition.juz ?? 1})',
-                              style: typography.caption.copyWith(
-                                color: colors.muted,
-                                fontSize: 11.0,
-                              ),
-                            ),
-                            Text(
-                              '${_formatDate(schedule.scheduledDate)}${schedule.estimatedReading != null ? ' • ~${schedule.estimatedReading}' : ''}',
-                              style: typography.caption.copyWith(
-                                color: colors.faint,
-                                fontSize: 11.0,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        return _buildCompactCard(
+          context: context,
+          schedule: schedule,
+          isToday: isToday,
+          isCompleted: isCompleted,
+          isMissed: isMissed,
+          colors: colors,
+          typography: typography,
+          isDark: isDark,
         );
       },
     );
   }
 
-  Widget _buildTimelineNode({
-    required bool isCompleted,
+  Widget _buildCompactCard({
+    required BuildContext context,
+    required KhatamSchedule schedule,
     required bool isToday,
+    required bool isCompleted,
     required bool isMissed,
-    required bool isUpcoming,
-    required int dayNumber,
-    required QurafyColors colors,
-    required QurafyTypography typography,
+    required dynamic colors,
+    required dynamic typography,
+    required bool isDark,
+  }) {
+    final startPage = schedule.startPosition.page ?? 1;
+    final endPage = schedule.endPosition.page ?? 1;
+    final pageCount = (endPage - startPage + 1).clamp(1, 604);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      decoration: BoxDecoration(
+        color: isToday
+            ? (isDark ? const Color(0xFF161E18) : const Color(0xFFF7FCF9))
+            : colors.surface,
+        borderRadius: BorderRadius.circular(12.0),
+        border: Border.all(
+          color: isToday
+              ? colors.accent.withValues(alpha: isDark ? 0.6 : 0.45)
+              : (isCompleted
+                    ? colors.edgeSoft
+                    : colors.edge.withValues(alpha: isDark ? 0.7 : 0.5)),
+          width: isToday ? 1.3 : 1.0,
+        ),
+        boxShadow: isToday
+            ? [
+                BoxShadow(
+                  color: colors.accent.withValues(alpha: isDark ? 0.12 : 0.06),
+                  blurRadius: 8.0,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.14 : 0.02),
+                  blurRadius: 4.0,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 9.0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Compact Day Emblem
+            Container(
+              width: 38.0,
+              height: 40.0,
+              decoration: BoxDecoration(
+                color: isToday
+                    ? colors.accent.withValues(alpha: isDark ? 0.2 : 0.12)
+                    : (isCompleted ? colors.edgeSoft : colors.surface),
+                borderRadius: BorderRadius.circular(9.0),
+                border: Border.all(
+                  color: isToday
+                      ? colors.accent.withValues(alpha: 0.3)
+                      : colors.edgeSoft,
+                  width: 1.0,
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'HARI',
+                    style: typography.caption.copyWith(
+                      color: isToday ? colors.accent : colors.muted,
+                      fontSize: 8.0,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  Text(
+                    '${schedule.dayNumber}',
+                    style: typography.heading.copyWith(
+                      color: isToday ? colors.accent : colors.ink,
+                      fontSize: 15.0,
+                      fontWeight: FontWeight.w800,
+                      height: 1.0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(width: 11.0),
+
+            // Content: Verse range & meta
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    schedule.formattedVerseRange,
+                    style: typography.body.copyWith(
+                      color: isMissed ? colors.muted : colors.ink,
+                      fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
+                      fontSize: 13.0,
+                      height: 1.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2.5),
+                  Row(
+                    children: [
+                      Text(
+                        'Hal. $startPage–$endPage ($pageCount hal)',
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 11.0,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Text(
+                        ' • ',
+                        style: typography.caption.copyWith(
+                          color: colors.faint,
+                          fontSize: 11.0,
+                        ),
+                      ),
+                      Text(
+                        _formatDate(schedule.scheduledDate),
+                        style: typography.caption.copyWith(
+                          color: isToday ? colors.accent : colors.faint,
+                          fontSize: 11.0,
+                          fontWeight: isToday
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                        ),
+                      ),
+                      if (schedule.estimatedReading != null) ...[
+                        Text(
+                          ' • ',
+                          style: typography.caption.copyWith(
+                            color: colors.faint,
+                            fontSize: 11.0,
+                          ),
+                        ),
+                        Text(
+                          '~${schedule.estimatedReading}',
+                          style: typography.caption.copyWith(
+                            color: colors.faint,
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(width: 6.0),
+
+            // Trailing Status Emblem
+            _buildTrailingEmblem(
+              isToday: isToday,
+              isCompleted: isCompleted,
+              isMissed: isMissed,
+              colors: colors,
+              typography: typography,
+              isDark: isDark,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrailingEmblem({
+    required bool isToday,
+    required bool isCompleted,
+    required bool isMissed,
+    required dynamic colors,
+    required dynamic typography,
+    required bool isDark,
   }) {
     if (isCompleted) {
       return Container(
-        width: 16,
-        height: 16,
-        decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
-        child: Icon(LucideIcons.check, size: 10, color: colors.onAccent),
-      );
-    } else if (isToday) {
-      return Container(
-        width: 18,
-        height: 18,
+        width: 24.0,
+        height: 24.0,
         decoration: BoxDecoration(
-          color: colors.surface,
+          color: colors.accent,
           shape: BoxShape.circle,
-          border: Border.all(color: colors.accent, width: 2),
-        ),
-        child: Center(
-          child: Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: colors.accent,
-              shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: colors.accent.withValues(alpha: isDark ? 0.3 : 0.18),
+              blurRadius: 4.0,
+              offset: const Offset(0, 1),
             ),
+          ],
+        ),
+        child: Icon(LucideIcons.check, size: 13.0, color: colors.onAccent),
+      );
+    }
+
+    if (isToday) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 3.5),
+        decoration: BoxDecoration(
+          color: colors.accent.withValues(alpha: isDark ? 0.25 : 0.14),
+          borderRadius: BorderRadius.circular(6.0),
+          border: Border.all(
+            color: colors.accent.withValues(alpha: 0.35),
+            width: 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 4.5,
+              height: 4.5,
+              decoration: BoxDecoration(
+                color: colors.accent,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 4.0),
+            Text(
+              'Hari Ini',
+              style: typography.caption.copyWith(
+                color: colors.accent,
+                fontSize: 10.0,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (isMissed) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.5),
+        decoration: BoxDecoration(
+          color: colors.edgeSoft,
+          borderRadius: BorderRadius.circular(5.0),
+        ),
+        child: Text(
+          'Terlewat',
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
           ),
         ),
       );
-    } else if (isMissed) {
-      return Container(
-        width: 16,
-        height: 16,
-        decoration: BoxDecoration(
-          color: colors.edgeSoft,
-          shape: BoxShape.circle,
-          border: Border.all(color: colors.edge, width: 1),
-        ),
-        child: Icon(LucideIcons.minus, size: 9, color: colors.muted),
-      );
-    } else {
-      return Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(
-          color: colors.edgeSoft,
-          shape: BoxShape.circle,
-          border: Border.all(color: colors.edge, width: 1),
-        ),
-      );
     }
-  }
 
-  Widget _buildStatusChip({
-    required bool isCompleted,
-    required bool isToday,
-    required bool isMissed,
-    required bool isUpcoming,
-  }) {
-    if (isCompleted) {
-      return const QfChip(
-        label: 'SELESAI',
-        variant: QfChipVariant.completed,
-        shape: QfChipShape.square,
-      );
-    } else if (isToday) {
-      return const QfChip(
-        label: 'HARI INI',
-        variant: QfChipVariant.activeToday,
-        shape: QfChipShape.square,
-      );
-    } else if (isMissed) {
-      return const QfChip(
-        label: 'TERLEWAT',
-        variant: QfChipVariant.missed,
-        shape: QfChipShape.square,
-      );
-    } else {
-      return const QfChip(
-        label: 'MENDATANG',
-        variant: QfChipVariant.neutral,
-        shape: QfChipShape.square,
-      );
-    }
-  }
-
-  bool _isDateToday(DateTime dt) {
-    final now = DateTime.now();
-    return dt.year == now.year && dt.month == now.month && dt.day == now.day;
+    return const SizedBox.shrink();
   }
 }
