@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/data/quran_data.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/widgets/buttons/qf_destructive_button.dart';
-import 'package:qurafy_app/core/widgets/qf_loading_dialog.dart';
-import 'package:qurafy_app/core/widgets/qf_native_confirm_dialog.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
+
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_destructive_button.dart';
+import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../domain/entities/khatam_overview.dart';
+import '../../domain/entities/khatam_plan.dart';
+import '../../domain/entities/reading_position.dart';
+import '../bloc/khatam_plan/khatam_plan_bloc.dart';
+import '../bloc/khatam_plan/khatam_plan_event.dart';
+import '../bloc/khatam_plan/khatam_plan_state.dart';
 
 const List<String> _monthNames = [
   'Jan',
@@ -156,42 +157,33 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
     final completedDays = widget.overview?.completedDays ?? 0;
     final totalDays = widget.overview?.totalDays ?? 30;
     final currentDay = widget.overview?.currentDay ?? 1;
-    final readPages = widget.overview?.readPages ?? 0;
+
+    final todaySchedule = widget.overview?.todaySchedule;
+    final lastReadPos = todaySchedule?.lastReadPosition;
+
+    ReadingPosition? lastActivePosition = lastReadPos;
+    if (lastActivePosition == null &&
+        completedDays > 0 &&
+        widget.overview?.schedules.isNotEmpty == true) {
+      final completedSchedules = widget.overview!.schedules
+          .where((s) => s.isCompleted)
+          .toList();
+      if (completedSchedules.isNotEmpty) {
+        lastActivePosition = completedSchedules.last.endPosition;
+      }
+    }
+
+    final readPages = lastActivePosition?.page ?? 0;
     final totalPages = widget.overview?.totalPages ?? 604;
     final remainingPages = (totalPages - readPages).clamp(0, totalPages);
     final estPagesPerDay = _targetDays > 0
         ? (remainingPages / _targetDays).ceil()
         : remainingPages;
 
-    final todaySchedule = widget.overview?.todaySchedule;
-    final lastReadPos = todaySchedule?.lastReadPosition;
-
     String? lastPositionText;
-    if (lastReadPos != null) {
-      final surah =
-          lastReadPos.surahName ??
-          (lastReadPos.surah != null &&
-                  lastReadPos.surah! >= 1 &&
-                  lastReadPos.surah! <= 114
-              ? quranSurahs[lastReadPos.surah! - 1].name
-              : 'Surah ${lastReadPos.surah ?? 1}');
-      lastPositionText = '$surah ayat ${lastReadPos.verse ?? 1}';
-    } else if (completedDays > 0 &&
-        widget.overview?.schedules.isNotEmpty == true) {
-      // Fallback jika schedule completed: ambil endPosition dari schedule selesai terakhir
-      final completedSchedules = widget.overview!.schedules
-          .where((s) => s.isCompleted)
-          .toList();
-      if (completedSchedules.isNotEmpty) {
-        final lastCompleted = completedSchedules.last;
-        final endPos = lastCompleted.endPosition;
-        final surah =
-            endPos.surahName ??
-            (endPos.surah != null && endPos.surah! >= 1 && endPos.surah! <= 114
-                ? quranSurahs[endPos.surah! - 1].name
-                : 'Surah ${endPos.surah ?? 1}');
-        lastPositionText = '$surah ayat ${endPos.verse ?? 1}';
-      }
+    if (lastActivePosition != null) {
+      final surah = lastActivePosition.surahName;
+      lastPositionText = '$surah ayat ${lastActivePosition.verse ?? 1}';
     }
 
     final progressText = completedDays > 0
@@ -230,53 +222,48 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Drag Handle
+              // Drag handle
               Center(
                 child: Container(
                   width: 36,
                   height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
                     color: colors.edge,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
 
-              // Title & Close Row
+              // Header Row
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Atur Ulang Target Khatam',
-                          style: typography.heading.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: colors.ink,
-                            fontSize: 18.5,
-                          ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Sesuaikan Rencana',
+                        style: typography.heading.copyWith(
+                          color: colors.ink,
+                          fontSize: 18,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.plan.name,
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Ubah durasi atau atur ulang target khatam',
+                        style: typography.caption.copyWith(color: colors.muted),
+                      ),
+                    ],
                   ),
-                  GestureDetector(
+                  InkWell(
                     onTap: () => Navigator.of(context).pop(),
+                    borderRadius: BorderRadius.circular(20),
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
@@ -406,7 +393,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  lastPositionText ?? 'Awal Mushaf',
+                                  lastPositionText ?? 'Belum mulai',
                                   style: typography.body.copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: colors.accent,
@@ -473,7 +460,6 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
 
               // Target Summary Card (Clean & Warm)
               Container(
-                width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: colors.surface,
