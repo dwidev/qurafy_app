@@ -15,6 +15,8 @@ class KhatamSchedule extends Equatable {
   final String? status; // 'completed', 'missed', 'upcoming', or null
   final int? verseCount;
   final String? estimatedReading;
+  final bool isLocked;
+  final String? lockReason;
   final SessionSummary? sessionSummary;
   final List<ReadingSession> sessions;
 
@@ -28,6 +30,8 @@ class KhatamSchedule extends Equatable {
     this.status,
     this.verseCount,
     this.estimatedReading,
+    this.isLocked = false,
+    this.lockReason,
     this.sessionSummary,
     this.sessions = const [],
   });
@@ -42,6 +46,8 @@ class KhatamSchedule extends Equatable {
     String? status,
     int? verseCount,
     String? estimatedReading,
+    bool? isLocked,
+    String? lockReason,
     SessionSummary? sessionSummary,
     List<ReadingSession>? sessions,
   }) {
@@ -55,6 +61,8 @@ class KhatamSchedule extends Equatable {
       status: status ?? this.status,
       verseCount: verseCount ?? this.verseCount,
       estimatedReading: estimatedReading ?? this.estimatedReading,
+      isLocked: isLocked ?? this.isLocked,
+      lockReason: lockReason ?? this.lockReason,
       sessionSummary: sessionSummary ?? this.sessionSummary,
       sessions: sessions ?? this.sessions,
     );
@@ -177,6 +185,8 @@ class KhatamSchedule extends Equatable {
     status,
     verseCount,
     estimatedReading,
+    isLocked,
+    lockReason,
     sessionSummary,
     sessions,
   ];

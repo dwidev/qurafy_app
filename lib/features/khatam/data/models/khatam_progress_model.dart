@@ -8,6 +8,8 @@ class KhatamProgressModel extends KhatamProgress {
     required super.daysRemaining,
     required super.streak,
     required super.exactDaysDone,
+    super.hasMissedSchedule = false,
+    super.missedDaysCount = 0,
   });
 
   factory KhatamProgressModel.fromJson(Map<String, dynamic> json) {
@@ -18,6 +20,8 @@ class KhatamProgressModel extends KhatamProgress {
       daysRemaining: (json['daysRemaining'] as num?)?.toInt() ?? 0,
       streak: (json['streak'] as num?)?.toInt() ?? 0,
       exactDaysDone: (json['exactDaysDone'] as num?)?.toInt() ?? 0,
+      hasMissedSchedule: json['hasMissedSchedule'] as bool? ?? false,
+      missedDaysCount: (json['missedDaysCount'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -29,6 +33,8 @@ class KhatamProgressModel extends KhatamProgress {
       'daysRemaining': daysRemaining,
       'streak': streak,
       'exactDaysDone': exactDaysDone,
+      'hasMissedSchedule': hasMissedSchedule,
+      'missedDaysCount': missedDaysCount,
     };
   }
 
@@ -40,6 +46,8 @@ class KhatamProgressModel extends KhatamProgress {
       daysRemaining: entity.daysRemaining,
       streak: entity.streak,
       exactDaysDone: entity.exactDaysDone,
+      hasMissedSchedule: entity.hasMissedSchedule,
+      missedDaysCount: entity.missedDaysCount,
     );
   }
 }

@@ -7,6 +7,8 @@ class KhatamProgress extends Equatable {
   final int daysRemaining;
   final int streak;
   final int exactDaysDone;
+  final bool hasMissedSchedule;
+  final int missedDaysCount;
 
   const KhatamProgress({
     required this.dayNumber,
@@ -15,6 +17,8 @@ class KhatamProgress extends Equatable {
     required this.daysRemaining,
     required this.streak,
     required this.exactDaysDone,
+    this.hasMissedSchedule = false,
+    this.missedDaysCount = 0,
   });
 
   @override
@@ -25,6 +29,8 @@ class KhatamProgress extends Equatable {
     daysRemaining,
     streak,
     exactDaysDone,
+    hasMissedSchedule,
+    missedDaysCount,
   ];
 
   KhatamProgress copyWith({
@@ -34,6 +40,8 @@ class KhatamProgress extends Equatable {
     int? daysRemaining,
     int? streak,
     int? exactDaysDone,
+    bool? hasMissedSchedule,
+    int? missedDaysCount,
   }) {
     return KhatamProgress(
       dayNumber: dayNumber ?? this.dayNumber,
@@ -42,6 +50,8 @@ class KhatamProgress extends Equatable {
       daysRemaining: daysRemaining ?? this.daysRemaining,
       streak: streak ?? this.streak,
       exactDaysDone: exactDaysDone ?? this.exactDaysDone,
+      hasMissedSchedule: hasMissedSchedule ?? this.hasMissedSchedule,
+      missedDaysCount: missedDaysCount ?? this.missedDaysCount,
     );
   }
 }

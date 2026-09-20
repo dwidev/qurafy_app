@@ -24,6 +24,8 @@ class KhatamOverviewModel extends KhatamOverview {
     required super.progressPercentage,
     required super.status,
     required super.streakDays,
+    super.hasMissedSchedule = false,
+    super.missedDaysCount = 0,
   });
 
   @override
@@ -44,6 +46,8 @@ class KhatamOverviewModel extends KhatamOverview {
     double? progressPercentage,
     String? status,
     int? streakDays,
+    bool? hasMissedSchedule,
+    int? missedDaysCount,
   }) {
     return KhatamOverviewModel(
       plan: plan ?? this.plan,
@@ -62,6 +66,8 @@ class KhatamOverviewModel extends KhatamOverview {
       progressPercentage: progressPercentage ?? this.progressPercentage,
       status: status ?? this.status,
       streakDays: streakDays ?? this.streakDays,
+      hasMissedSchedule: hasMissedSchedule ?? this.hasMissedSchedule,
+      missedDaysCount: missedDaysCount ?? this.missedDaysCount,
     );
   }
 
@@ -72,7 +78,7 @@ class KhatamOverviewModel extends KhatamOverview {
       plan = KhatamPlanModel.fromJson(json['plan'] as Map<String, dynamic>);
     }
 
-    // 2. Progress (§3.5: progress: { dayNumber, totalDays, percentCompleted, daysRemaining, streak, exactDaysDone })
+    // 2. Progress (§3.5: progress: { dayNumber, totalDays, percentCompleted, daysRemaining, streak, exactDaysDone, hasMissedSchedule, missedDaysCount })
     final progressObj = json['progress'] as Map<String, dynamic>? ?? {};
     final totalDays =
         progressObj['totalDays'] as int? ?? (plan?.targetDays ?? 30);
@@ -84,6 +90,10 @@ class KhatamOverviewModel extends KhatamOverview {
     final streakDays = progressObj['streak'] as int? ?? 0;
     final progressPct = (progressObj['percentCompleted'] as num? ?? 0)
         .toDouble();
+    final hasMissedSchedule =
+        progressObj['hasMissedSchedule'] as bool? ?? false;
+    final missedDaysCount =
+        (progressObj['missedDaysCount'] as num?)?.toInt() ?? 0;
 
     // 3. SchedulesSummary (§3.5: schedulesSummary: { total, upcoming, completed })
     KhatamSchedulesSummary schedulesSummary =
@@ -130,7 +140,7 @@ class KhatamOverviewModel extends KhatamOverview {
       totalDays: totalDays,
       completedDays: completedDays,
       exactDaysDone: exactDaysDone,
-      missedDays: 0,
+      missedDays: missedDaysCount,
       remainingDays: remainingDays,
       currentDay: currentDay,
       totalPages: 604,
@@ -138,6 +148,8 @@ class KhatamOverviewModel extends KhatamOverview {
       progressPercentage: progressPct,
       status: plan?.status ?? 'active',
       streakDays: streakDays,
+      hasMissedSchedule: hasMissedSchedule,
+      missedDaysCount: missedDaysCount,
     );
   }
 
@@ -151,6 +163,8 @@ class KhatamOverviewModel extends KhatamOverview {
         'daysRemaining': remainingDays,
         'streak': streakDays,
         'exactDaysDone': exactDaysDone,
+        'hasMissedSchedule': hasMissedSchedule,
+        'missedDaysCount': missedDaysCount,
       },
       'schedulesSummary': (schedulesSummary is KhatamSchedulesSummaryModel)
           ? (schedulesSummary as KhatamSchedulesSummaryModel).toJson()

@@ -19,6 +19,7 @@ import 'package:qurafy_app/features/khatam/presentation/widgets/edit_plan_sheet.
 import 'package:qurafy_app/features/khatam/presentation/widgets/khatam_empty_state.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_list.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/reading_session_history_sheet.dart';
+import 'package:qurafy_app/features/khatam/presentation/widgets/recovery_plan_sheet.dart';
 
 class KhatamPlanPage extends StatelessWidget {
   const KhatamPlanPage({super.key});
@@ -315,6 +316,10 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
             (plan?.targetDays != null ? (plan!.targetDays - daysDone) : 0);
         final currentStreak = overview?.streakDays ?? 0;
 
+        final isLocked =
+            (overview?.hasMissedSchedule ?? false) ||
+            (schedule?.isLocked ?? false);
+
         final scheduleStatus = schedule != null
             ? (schedule.isCompleted
                   ? 'Selesai'
@@ -392,7 +397,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
         return Scaffold(
           appBar: AppBar(
-            actions: hasActivePlan
+            actions: (hasActivePlan && !isLocked)
                 ? [
                     Container(
                       margin: EdgeInsets.only(right: QurafySpacing.space3),
@@ -453,6 +458,82 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (isLocked) ...[
+                            const SizedBox(height: QurafySpacing.space3),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF1E2024)
+                                    : colors.surface,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: colors.edge,
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: colors.accent.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      LucideIcons.refreshCw,
+                                      color: colors.accent,
+                                      size: 18,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Jadwal Terlewat Ditemukan',
+                                          style: typography.body.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: colors.ink,
+                                            fontSize: 13.5,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Sesuaikan jadwalmu agar target khatam tetap tercapai.',
+                                          style: typography.caption.copyWith(
+                                            color: colors.muted,
+                                            fontSize: 11.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  TextButton(
+                                    onPressed: () => RecoveryPlanSheet.show(
+                                      context,
+                                      plan: plan,
+                                      overview: overview,
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: colors.accent,
+                                      textStyle: typography.caption.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    child: const Text('Sesuaikan'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           // 3. Card Progress
                           const SizedBox(height: QurafySpacing.space4),
                           Container(
@@ -629,7 +710,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                         ),
                                       ),
                                       child: Text(
-                                        'HARI KE-${schedule?.dayNumber ?? daysDone} • ${scheduleStatus.toUpperCase()}',
+                                        isLocked
+                                            ? 'JADWAL TERLEWAT • PERLU PENYESUAIAN'
+                                            : 'HARI KE-${schedule?.dayNumber ?? daysDone} • ${scheduleStatus.toUpperCase()}',
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 10.0,
@@ -865,8 +948,46 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                 SizedBox(
                                   width: double.infinity,
                                   height: 50,
-                                  child:
-                                      (schedule != null && schedule.isCompleted)
+                                  child: isLocked
+                                      ? ElevatedButton(
+                                          onPressed: () =>
+                                              RecoveryPlanSheet.show(
+                                                context,
+                                                plan: plan,
+                                                overview: overview,
+                                              ),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.white,
+                                            foregroundColor: Colors.black,
+                                            elevation: 0,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                          ),
+                                          child: const Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Icon(
+                                                LucideIcons.refreshCw,
+                                                size: 16,
+                                                color: Colors.black,
+                                              ),
+                                              SizedBox(width: 8),
+                                              Text(
+                                                'Sesuaikan Jadwal (Smart Recovery)',
+                                                style: TextStyle(
+                                                  color: Colors.black,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 14.5,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                      : (schedule != null &&
+                                            schedule.isCompleted)
                                       ? Container(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 16,

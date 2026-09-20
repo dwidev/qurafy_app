@@ -22,6 +22,7 @@ import '../widgets/prayer_widget.dart';
 import '../widgets/quick_reading_card.dart';
 
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
+import 'package:qurafy_app/features/khatam/presentation/widgets/recovery_plan_sheet.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/reading_session_history_sheet.dart';
 
 class HomePage extends StatelessWidget {
@@ -98,10 +99,16 @@ class _HomePageViewState extends State<_HomePageView> {
           final schedule = state is HomeLoaded ? state.currentSchedule : null;
           final progress = state is HomeLoaded ? state.progress : null;
 
+          final isLocked =
+              (schedule?.isLocked ?? false) ||
+              (progress?.hasMissedSchedule ?? false);
+
           final isUpcoming =
               schedule?.isUpcoming ?? (schedule?.status == 'upcoming');
 
-          final scheduleTag = isUpcoming
+          final scheduleTag = isLocked
+              ? 'PERLU PENYESUAIAN • JADWAL TERLEWAT'
+              : isUpcoming
               ? 'JADWAL HARI ESOK • HARI KE-${schedule?.dayNumber ?? 1}'
               : schedule != null
               ? 'HARI KE-${schedule.dayNumber} • ${(schedule.status ?? 'PENDING').toUpperCase()}'
@@ -145,6 +152,13 @@ class _HomePageViewState extends State<_HomePageView> {
                             rangeText: scheduleRange,
                             isCompleted: schedule?.isCompleted ?? false,
                             isUpcoming: isUpcoming,
+                            isLocked: isLocked,
+                            onRecoveryTap: plan != null
+                                ? () => RecoveryPlanSheet.show(
+                                    context,
+                                    plan: plan,
+                                  )
+                                : null,
                             pageText:
                                 '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
                             juzText: 'Juz ${schedule?.startPosition.juz ?? 1}',
@@ -177,7 +191,7 @@ class _HomePageViewState extends State<_HomePageView> {
                                     );
                                   }
                                 : null,
-                            onTap: isUpcoming
+                            onTap: (isUpcoming || isLocked)
                                 ? null
                                 : () => _openFocusMode(
                                     context,

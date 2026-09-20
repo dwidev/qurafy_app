@@ -15,6 +15,8 @@ class KhatamScheduleModel extends KhatamSchedule {
     super.status,
     super.verseCount,
     super.estimatedReading,
+    super.isLocked = false,
+    super.lockReason,
     super.sessionSummary,
     super.sessions,
   });
@@ -30,6 +32,8 @@ class KhatamScheduleModel extends KhatamSchedule {
     String? status,
     int? verseCount,
     String? estimatedReading,
+    bool? isLocked,
+    String? lockReason,
     SessionSummary? sessionSummary,
     List<ReadingSession>? sessions,
   }) {
@@ -67,6 +71,8 @@ class KhatamScheduleModel extends KhatamSchedule {
       status: status ?? this.status,
       verseCount: verseCount ?? this.verseCount,
       estimatedReading: estimatedReading ?? this.estimatedReading,
+      isLocked: isLocked ?? this.isLocked,
+      lockReason: lockReason ?? this.lockReason,
       sessionSummary: sessionSummary ?? this.sessionSummary,
       sessions: sessions ?? this.sessions,
     );
@@ -111,6 +117,8 @@ class KhatamScheduleModel extends KhatamSchedule {
       status: json['status'] as String?,
       verseCount: json['verseCount'] as int?,
       estimatedReading: json['estimatedReading'] as String?,
+      isLocked: json['isLocked'] as bool? ?? false,
+      lockReason: json['lockReason'] as String?,
       sessionSummary: sessionSummary,
       sessions: sessions,
     );
@@ -127,6 +135,8 @@ class KhatamScheduleModel extends KhatamSchedule {
       if (status != null) 'status': status,
       if (verseCount != null) 'verseCount': verseCount,
       if (estimatedReading != null) 'estimatedReading': estimatedReading,
+      'isLocked': isLocked,
+      if (lockReason != null) 'lockReason': lockReason,
       if (sessionSummary != null)
         'sessionSummary': (sessionSummary as SessionSummaryModel).toJson(),
       if (sessions.isNotEmpty)

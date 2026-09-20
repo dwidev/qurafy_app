@@ -5,6 +5,7 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 class QuickReadingCard extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onViewSessions;
+  final VoidCallback? onRecoveryTap;
   final String? tagText;
   final String? rangeText;
   final String? pageText;
@@ -15,11 +16,13 @@ class QuickReadingCard extends StatefulWidget {
   final String? lastReadDescription;
   final bool isCompleted;
   final bool isUpcoming;
+  final bool isLocked;
 
   const QuickReadingCard({
     super.key,
     this.onTap,
     this.onViewSessions,
+    this.onRecoveryTap,
     this.tagText,
     this.rangeText,
     this.pageText,
@@ -30,6 +33,7 @@ class QuickReadingCard extends StatefulWidget {
     this.lastReadDescription,
     this.isCompleted = false,
     this.isUpcoming = false,
+    this.isLocked = false,
   });
 
   @override
@@ -106,12 +110,16 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: widget.isUpcoming
+                  color: widget.isLocked
+                      ? Colors.white.withValues(alpha: 0.12)
+                      : widget.isUpcoming
                       ? Colors.white.withValues(alpha: 0.10)
                       : colors.accent.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: widget.isUpcoming
+                    color: widget.isLocked
+                        ? Colors.white.withValues(alpha: 0.25)
+                        : widget.isUpcoming
                         ? Colors.white.withValues(alpha: 0.20)
                         : colors.accent.withValues(alpha: 0.4),
                     width: 1,
@@ -124,7 +132,9 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                       width: 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: widget.isUpcoming
+                        color: widget.isLocked
+                            ? Colors.white70
+                            : widget.isUpcoming
                             ? Colors.white70
                             : colors.accent,
                         shape: BoxShape.circle,
@@ -133,11 +143,13 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                     const SizedBox(width: 6),
                     Text(
                       widget.tagText ??
-                          (widget.isUpcoming
+                          (widget.isLocked
+                              ? 'PERLU PENYESUAIAN'
+                              : widget.isUpcoming
                               ? 'JADWAL HARI ESOK'
                               : 'TARGET HARI INI'),
                       style: TextStyle(
-                        color: widget.isUpcoming
+                        color: (widget.isLocked || widget.isUpcoming)
                             ? Colors.white.withValues(alpha: 0.90)
                             : colors.accent,
                         fontSize: 11.0,
@@ -159,126 +171,207 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                 ),
             ],
           ),
-          const SizedBox(height: 14),
 
-          // Primary Reading Range
+          const SizedBox(height: 16),
+
+          // Quran reading range (Large bold title)
           Text(
             widget.rangeText ?? 'Al-Baqarah 1 → 10',
             style: typography.heading.copyWith(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 23.0,
-              letterSpacing: -0.3,
+              fontSize: 20.0,
+              letterSpacing: -0.5,
             ),
           ),
-          const SizedBox(height: 10),
 
-          // Metadata Chips (Pages & Juz)
+          const SizedBox(height: 12),
+
+          // Metadata Pills (Pages, Juz, etc)
           Wrap(
             spacing: 8,
-            runSpacing: 6,
+            runSpacing: 8,
             children: [
-              if (widget.pageText != null && widget.pageText!.isNotEmpty)
+              if (widget.pageText != null)
                 _buildMetaPill('Hal ${widget.pageText}'),
-              if (widget.juzText != null && widget.juzText!.isNotEmpty)
-                _buildMetaPill(widget.juzText!),
+              if (widget.juzText != null) _buildMetaPill(widget.juzText!),
             ],
           ),
-          const SizedBox(height: 16),
 
-          // Reading Sessions Progress Indicator (if active and has sessions and not upcoming)
-          if (hasSessions && !widget.isCompleted && !widget.isUpcoming) ...[
+          if (widget.isLocked) ...[
+            const SizedBox(height: 14),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(10),
+                color: Colors.white.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: Colors.white.withValues(alpha: 0.12),
                   width: 1,
                 ),
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        LucideIcons.bookmarkCheck,
-                        size: 14,
-                        color: colors.accent,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${widget.sessionCount} Sesi Baca (${widget.totalSessionMinutes} mnt)',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 12.0,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (widget.onViewSessions != null)
-                    InkWell(
-                      onTap: widget.onViewSessions,
-                      child: Text(
-                        'Riwayat',
-                        style: TextStyle(
-                          color: colors.accent,
-                          fontSize: 12.0,
-                          fontWeight: FontWeight.bold,
-                        ),
+                  const Icon(LucideIcons.lock, size: 15, color: Colors.white70),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Ada jadwal tilawah yang terlewat. Sesuaikan jadwal agar target khatam tetap tercapai.',
+                      style: typography.caption.copyWith(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: 12.0,
+                        height: 1.35,
                       ),
                     ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+          ] else if (hasSessions) ...[
+            const SizedBox(height: 14),
+            InkWell(
+              onTap: widget.onViewSessions,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colors.accent.withValues(alpha: 0.3),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.bookmarkCheck,
+                      size: 14,
+                      color: colors.accent,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Sesi aktif: ${widget.sessionCount} kali (${widget.totalSessionMinutes} mnt)',
+                            style: typography.caption.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.0,
+                            ),
+                          ),
+                          if (widget.lastReadDescription != null)
+                            Text(
+                              'Terakhir: ${widget.lastReadDescription}',
+                              style: typography.caption.copyWith(
+                                color: Colors.white.withValues(alpha: 0.7),
+                                fontSize: 11.0,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 14,
+                      color: colors.accent,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
 
-          // Action Button / Completion Badge / Upcoming Info Card
-          SizedBox(
-            width: double.infinity,
-            child: widget.isCompleted
+          const SizedBox(height: 20),
+
+          // Bottom Action Button
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            child: widget.isLocked
+                ? SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: widget.onRecoveryTap,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF0A0A0A),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                LucideIcons.refreshCw,
+                                size: 16,
+                                color: Color(0xFF0A0A0A),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Sesuaikan Jadwal',
+                                style: typography.body.copyWith(
+                                  color: const Color(0xFF0A0A0A),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF0A0A0A),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              LucideIcons.arrowRight,
+                              size: 15,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : widget.isCompleted
                 ? Container(
                     height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: colors.accent.withValues(alpha: 0.25),
+                        color: Colors.white.withValues(alpha: 0.15),
                         width: 1,
                       ),
                     ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Row(
-                          children: [
-                            Icon(
-                              LucideIcons.checkCircle2,
-                              size: 17,
-                              color: colors.accent,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Target Hari Ini Selesai',
-                              style: typography.body.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14.0,
-                              ),
-                            ),
-                          ],
+                        const Icon(
+                          LucideIcons.checkCircle2,
+                          size: 16,
+                          color: Colors.white70,
                         ),
+                        const SizedBox(width: 8),
                         Text(
-                          'Alhamdulillah',
-                          style: typography.caption.copyWith(
-                            color: colors.accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12.0,
+                          'Jadwal Hari Ini Selesai',
+                          style: typography.body.copyWith(
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14.0,
                           ),
                         ),
                       ],
@@ -286,25 +379,23 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                   )
                 : widget.isUpcoming
                 ? Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
+                    height: 48,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.07),
+                      color: Colors.white.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
+                        color: Colors.white.withValues(alpha: 0.15),
                         width: 1,
                       ),
                     ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
                         Container(
-                          width: 32,
-                          height: 32,
+                          width: 28,
+                          height: 28,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.10),
+                            color: Colors.white.withValues(alpha: 0.12),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(

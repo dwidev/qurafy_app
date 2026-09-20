@@ -41,6 +41,8 @@ class KhatamOverview extends Equatable {
   final double progressPercentage;
   final String status;
   final int streakDays;
+  final bool hasMissedSchedule;
+  final int missedDaysCount;
 
   const KhatamOverview({
     this.plan,
@@ -59,6 +61,8 @@ class KhatamOverview extends Equatable {
     required this.progressPercentage,
     required this.status,
     required this.streakDays,
+    this.hasMissedSchedule = false,
+    this.missedDaysCount = 0,
   });
 
   KhatamOverview copyWith({
@@ -78,6 +82,8 @@ class KhatamOverview extends Equatable {
     double? progressPercentage,
     String? status,
     int? streakDays,
+    bool? hasMissedSchedule,
+    int? missedDaysCount,
   }) {
     return KhatamOverview(
       plan: plan ?? this.plan,
@@ -96,6 +102,8 @@ class KhatamOverview extends Equatable {
       progressPercentage: progressPercentage ?? this.progressPercentage,
       status: status ?? this.status,
       streakDays: streakDays ?? this.streakDays,
+      hasMissedSchedule: hasMissedSchedule ?? this.hasMissedSchedule,
+      missedDaysCount: missedDaysCount ?? this.missedDaysCount,
     );
   }
 
@@ -117,6 +125,8 @@ class KhatamOverview extends Equatable {
     progressPercentage,
     status,
     streakDays,
+    hasMissedSchedule,
+    missedDaysCount,
   ];
 }
 
@@ -186,6 +196,8 @@ extension KhatamOverviewMutationX on KhatamOverview {
       progressPercentage: result.progress.percentCompleted.toDouble(),
       streakDays: result.progress.streak,
       status: result.isPlanCompleted ? 'completed' : status,
+      hasMissedSchedule: result.progress.hasMissedSchedule,
+      missedDaysCount: result.progress.missedDaysCount,
     );
   }
 }
