@@ -1,8 +1,10 @@
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/khatam_schedules_summary.dart';
 import 'khatam_plan_model.dart';
 import 'khatam_schedule_model.dart';
+import 'khatam_schedules_summary_model.dart';
 
 class KhatamOverviewModel extends KhatamOverview {
   const KhatamOverviewModel({
@@ -10,6 +12,7 @@ class KhatamOverviewModel extends KhatamOverview {
     super.todaySchedule,
     super.schedules = const [],
     super.consistency = const [],
+    super.schedulesSummary = const KhatamSchedulesSummary.zero(),
     required super.totalDays,
     required super.completedDays,
     super.exactDaysDone = 0,
@@ -29,6 +32,7 @@ class KhatamOverviewModel extends KhatamOverview {
     KhatamSchedule? todaySchedule,
     List<KhatamSchedule>? schedules,
     List<KhatamConsistencyDay>? consistency,
+    KhatamSchedulesSummary? schedulesSummary,
     int? totalDays,
     int? completedDays,
     int? exactDaysDone,
@@ -46,6 +50,7 @@ class KhatamOverviewModel extends KhatamOverview {
       todaySchedule: todaySchedule ?? this.todaySchedule,
       schedules: schedules ?? this.schedules,
       consistency: consistency ?? this.consistency,
+      schedulesSummary: schedulesSummary ?? this.schedulesSummary,
       totalDays: totalDays ?? this.totalDays,
       completedDays: completedDays ?? this.completedDays,
       exactDaysDone: exactDaysDone ?? this.exactDaysDone,
@@ -80,7 +85,16 @@ class KhatamOverviewModel extends KhatamOverview {
     final progressPct = (progressObj['percentCompleted'] as num? ?? 0)
         .toDouble();
 
-    // 3. Today schedule (§3.5: today)
+    // 3. SchedulesSummary (§3.5: schedulesSummary: { total, upcoming, completed })
+    KhatamSchedulesSummary schedulesSummary =
+        const KhatamSchedulesSummary.zero();
+    if (json['schedulesSummary'] is Map<String, dynamic>) {
+      schedulesSummary = KhatamSchedulesSummaryModel.fromJson(
+        json['schedulesSummary'] as Map<String, dynamic>,
+      );
+    }
+
+    // 4. Today schedule (§3.5: today)
     KhatamScheduleModel? todaySchedule;
     if (json['today'] is Map<String, dynamic>) {
       todaySchedule = KhatamScheduleModel.fromJson(
@@ -88,14 +102,14 @@ class KhatamOverviewModel extends KhatamOverview {
       );
     }
 
-    // 4. Schedules (§3.5: schedules)
+    // 5. Schedules (§3.5: schedules)
     final schedulesRaw = json['schedules'] as List<dynamic>? ?? [];
     final schedules = schedulesRaw
         .whereType<Map<String, dynamic>>()
         .map((e) => KhatamScheduleModel.fromJson(e))
         .toList();
 
-    // 5. Consistency (§3.5: consistency)
+    // 6. Consistency (§3.5: consistency)
     final consistencyRaw = json['consistency'] as List<dynamic>? ?? [];
     final consistency = consistencyRaw
         .whereType<Map<String, dynamic>>()
@@ -112,6 +126,7 @@ class KhatamOverviewModel extends KhatamOverview {
       todaySchedule: todaySchedule,
       schedules: schedules,
       consistency: consistency,
+      schedulesSummary: schedulesSummary,
       totalDays: totalDays,
       completedDays: completedDays,
       exactDaysDone: exactDaysDone,
@@ -137,6 +152,13 @@ class KhatamOverviewModel extends KhatamOverview {
         'streak': streakDays,
         'exactDaysDone': exactDaysDone,
       },
+      'schedulesSummary': (schedulesSummary is KhatamSchedulesSummaryModel)
+          ? (schedulesSummary as KhatamSchedulesSummaryModel).toJson()
+          : {
+              'total': schedulesSummary.total,
+              'upcoming': schedulesSummary.upcoming,
+              'completed': schedulesSummary.completed,
+            },
       if (todaySchedule != null)
         'today': (todaySchedule as KhatamScheduleModel).toJson(),
       'schedules': schedules

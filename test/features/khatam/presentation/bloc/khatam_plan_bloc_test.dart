@@ -4,16 +4,20 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedules_pagination.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_overview_use_case.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_schedules_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/regenerate_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_cancelled_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_updated_use_case.dart';
@@ -25,6 +29,9 @@ import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_
 
 class MockGetPlanOverviewUseCase extends Mock
     implements GetPlanOverviewUseCase {}
+
+class MockGetPlanSchedulesUseCase extends Mock
+    implements GetPlanSchedulesUseCase {}
 
 class MockCreateKhatamPlanUseCase extends Mock
     implements CreateKhatamPlanUseCase {}
@@ -46,7 +53,9 @@ class MockWatchSessionCreatedUseCase extends Mock
     implements WatchSessionCreatedUseCase {}
 
 void main() {
+  late KhatamPlanBloc khatamPlanBloc;
   late MockGetPlanOverviewUseCase mockGetPlanOverview;
+  late MockGetPlanSchedulesUseCase mockGetPlanSchedules;
   late MockCreateKhatamPlanUseCase mockCreatePlan;
   late MockRegeneratePlanUseCase mockRegeneratePlan;
   late MockCancelPlanUseCase mockCancelPlan;
@@ -59,32 +68,32 @@ void main() {
   late StreamController<String> planCancelledStreamController;
   late StreamController<KhatamPlan> planUpdatedStreamController;
   late StreamController<ReadingSession> sessionCreatedStreamController;
-  late KhatamPlanBloc khatamPlanBloc;
 
-  final testPlan = KhatamPlan(
-    id: 'plan-1',
-    userId: 'user-1',
-    name: 'Ramadhan Challenge',
-    startPosition: const ReadingPosition(page: 1),
+  final plan = KhatamPlan(
+    id: 'p-1',
+    userId: 'u-1',
+    name: 'Ramadhan Plan',
+    startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1, juz: 1),
     startDate: DateTime(2026, 9, 6),
     targetDate: DateTime(2026, 10, 6),
     status: 'active',
   );
 
-  final testSchedule = KhatamSchedule(
-    id: 'sch-1',
-    planId: 'plan-1',
+  final schedule1 = KhatamSchedule(
+    id: 's-1',
+    planId: 'p-1',
     dayNumber: 1,
     scheduledDate: DateTime(2026, 9, 6),
-    startPosition: const ReadingPosition(page: 1),
-    endPosition: const ReadingPosition(page: 20),
+    startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1, juz: 1),
+    endPosition: const ReadingPosition(page: 20, surah: 2, verse: 141, juz: 1),
     status: 'today',
   );
 
-  final testOverview = KhatamOverview(
-    plan: testPlan,
-    todaySchedule: testSchedule,
-    schedules: [testSchedule],
+  final overview = KhatamOverview(
+    plan: plan,
+    todaySchedule: schedule1,
+    schedules: [schedule1],
+    consistency: const [],
     totalDays: 30,
     completedDays: 0,
     missedDays: 0,
@@ -92,13 +101,35 @@ void main() {
     currentDay: 1,
     totalPages: 604,
     readPages: 0,
-    progressPercentage: 0,
+    progressPercentage: 0.0,
     status: 'active',
     streakDays: 0,
   );
 
+  final pagination = KhatamSchedulesPagination(
+    schedules: [schedule1],
+    page: 1,
+    limit: 10,
+    totalItems: 1,
+    totalPages: 1,
+    hasNextPage: false,
+  );
+
+  setUpAll(() {
+    registerFallbackValue(
+      const CreatePlanParams(
+        name: 'Test',
+        startDate: '2026-09-06',
+        targetDate: '2026-10-06',
+        startPosition: ReadingPosition(page: 1),
+      ),
+    );
+    registerFallbackValue(const GetPlanSchedulesParams(planId: 'p-1'));
+  });
+
   setUp(() {
     mockGetPlanOverview = MockGetPlanOverviewUseCase();
+    mockGetPlanSchedules = MockGetPlanSchedulesUseCase();
     mockCreatePlan = MockCreateKhatamPlanUseCase();
     mockRegeneratePlan = MockRegeneratePlanUseCase();
     mockCancelPlan = MockCancelPlanUseCase();
@@ -122,9 +153,12 @@ void main() {
         .thenAnswer((_) => planUpdatedStreamController.stream);
     when(() => mockWatchSessionCreated())
         .thenAnswer((_) => sessionCreatedStreamController.stream);
+    when(() => mockGetPlanSchedules(any()))
+        .thenAnswer((_) async => Right(pagination));
 
     khatamPlanBloc = KhatamPlanBloc(
       mockGetPlanOverview,
+      mockGetPlanSchedules,
       mockCreatePlan,
       mockRegeneratePlan,
       mockCancelPlan,
@@ -151,33 +185,32 @@ void main() {
     blocTest<KhatamPlanBloc, KhatamPlanState>(
       'reacts to WatchPlanUpdatedUseCase stream and reloads active plan overview',
       build: () {
-        when(() => mockGetPlanOverview('plan-1'))
-            .thenAnswer((_) async => Right(testOverview));
+        when(() => mockGetPlanOverview('p-1'))
+            .thenAnswer((_) async => Right(overview));
         return khatamPlanBloc;
       },
       act: (bloc) {
-        planUpdatedStreamController.add(testPlan);
+        planUpdatedStreamController.add(plan);
       },
       expect: () => [
         const KhatamPlanLoading(),
         KhatamPlanLoaded(
-          plan: testPlan,
-          currentSchedule: testSchedule,
-          overview: testOverview,
+          plan: plan,
+          currentSchedule: schedule1,
+          overview: overview,
+          paginatedSchedules: [schedule1],
+          activeFilter: 'all',
+          currentPage: 1,
+          hasNextPage: false,
         ),
       ],
     );
 
     blocTest<KhatamPlanBloc, KhatamPlanState>(
       'reacts to WatchPlanCancelledUseCase stream and emits KhatamPlanEmpty',
-      seed: () => KhatamPlanLoaded(
-        plan: testPlan,
-        currentSchedule: testSchedule,
-        overview: testOverview,
-      ),
       build: () => khatamPlanBloc,
       act: (bloc) {
-        planCancelledStreamController.add('plan-1');
+        planCancelledStreamController.add('p-1');
       },
       expect: () => [const KhatamPlanEmpty()],
     );
@@ -186,39 +219,29 @@ void main() {
       'onCreateNewPlan loads overview and emits KhatamPlanLoaded with overview',
       build: () {
         when(
-          () => mockCreatePlan(
-            const CreatePlanParams(
-              name: 'Ramadhan Challenge',
-              startDate: '2026-09-06',
-              targetDate: '2026-10-06',
-              startPosition: ReadingPosition(page: 1),
-            ),
-          ),
-        ).thenAnswer(
-          (_) async => Right((plan: testPlan, schedules: [testSchedule])),
-        );
-        when(() => mockGetPlanOverview('plan-1'))
-            .thenAnswer((_) async => Right(testOverview));
+          () => mockCreatePlan(any()),
+        ).thenAnswer((_) async => Right((plan: plan, schedules: [schedule1])));
+        when(() => mockGetPlanOverview('p-1'))
+            .thenAnswer((_) async => Right(overview));
         return khatamPlanBloc;
       },
-      act: (bloc) {
-        bloc.add(
-          const CreateNewKhatamPlanEvent(
-            CreatePlanParams(
-              name: 'Ramadhan Challenge',
-              startDate: '2026-09-06',
-              targetDate: '2026-10-06',
-              startPosition: ReadingPosition(page: 1),
-            ),
+      act: (bloc) => bloc.add(
+        CreateNewKhatamPlanEvent(
+          CreatePlanParams(
+            name: 'Ramadhan Plan',
+            startDate: '2026-09-06',
+            targetDate: '2026-10-06',
+            startPosition: const ReadingPosition(page: 1),
           ),
-        );
-      },
+        ),
+      ),
       expect: () => [
         const KhatamPlanLoading(),
         KhatamPlanLoaded(
-          plan: testPlan,
-          currentSchedule: testSchedule,
-          overview: testOverview,
+          plan: plan,
+          currentSchedule: schedule1,
+          overview: overview,
+          paginatedSchedules: [schedule1],
         ),
       ],
     );

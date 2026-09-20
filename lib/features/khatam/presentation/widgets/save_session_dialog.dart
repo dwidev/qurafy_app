@@ -71,7 +71,7 @@ class SaveSessionDialog {
                 style: typography.heading.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colors.ink,
-                  fontSize: 17,
+                  fontSize: 17.0,
                 ),
               ),
             ),
@@ -89,7 +89,7 @@ class SaveSessionDialog {
                   : 'Posisi bacaan masih berada di ayat yang sama. Riwayat sesi tidak akan disimpan.',
               style: typography.body.copyWith(
                 color: colors.muted,
-                fontSize: 13,
+                fontSize: 13.0,
                 height: 1.4,
               ),
             ),
@@ -125,7 +125,7 @@ class SaveSessionDialog {
                             style: typography.body.copyWith(
                               fontWeight: FontWeight.bold,
                               color: colors.ink,
-                              fontSize: 14,
+                              fontSize: 14.0,
                             ),
                           ),
                         ],
@@ -153,7 +153,7 @@ class SaveSessionDialog {
                               style: typography.body.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: colors.ink,
-                                fontSize: 13,
+                                fontSize: 13.0,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -184,7 +184,10 @@ class SaveSessionDialog {
                   ),
                   child: const Text(
                     'Lanjut Baca',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13.0,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -213,7 +216,7 @@ class SaveSessionDialog {
                         ? 'Simpan & Keluar'
                         : 'Keluar',
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.0,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

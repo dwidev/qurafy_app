@@ -73,7 +73,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                 style: typography.heading.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colors.ink,
-                  fontSize: 20,
+                  fontSize: 20.0,
                 ),
               ),
               GestureDetector(
@@ -119,7 +119,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                               'HARI KE-${widget.dayNumber ?? 1}',
                               style: typography.caption.copyWith(
                                 color: colors.accent,
-                                fontSize: 9,
+                                fontSize: 9.0,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -131,7 +131,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                                 : 'TARGET HARI INI',
                             style: typography.caption.copyWith(
                               color: colors.muted,
-                              fontSize: 10,
+                              fontSize: 10.0,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.5,
                             ),
@@ -144,7 +144,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.bold,
                           color: colors.ink,
-                          fontSize: 16,
+                          fontSize: 16.0,
                         ),
                       ),
                     ],
@@ -160,7 +160,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                           : '~10 mnt',
                       style: typography.caption.copyWith(
                         color: colors.muted,
-                        fontSize: 12,
+                        fontSize: 12.0,
                       ),
                     ),
                   ],
@@ -177,7 +177,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
               color: colors.faint,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.8,
-              fontSize: 10,
+              fontSize: 10.0,
             ),
           ),
           const SizedBox(height: QurafySpacing.space2),
@@ -216,7 +216,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                           style: typography.body.copyWith(
                             fontWeight: FontWeight.bold,
                             color: colors.ink,
-                            fontSize: 13,
+                            fontSize: 13.0,
                           ),
                         ),
                       ],
@@ -256,7 +256,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                           style: typography.body.copyWith(
                             fontWeight: FontWeight.bold,
                             color: colors.ink,
-                            fontSize: 13,
+                            fontSize: 13.0,
                           ),
                         ),
                       ],
@@ -295,7 +295,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                         style: typography.body.copyWith(
                           fontWeight: FontWeight.bold,
                           color: colors.ink,
-                          fontSize: 14,
+                          fontSize: 14.0,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -303,7 +303,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                         'Batasi distraksi & kunci aplikasi lain.',
                         style: typography.caption.copyWith(
                           color: colors.muted,
-                          fontSize: 11,
+                          fontSize: 11.0,
                         ),
                       ),
                     ],
@@ -352,7 +352,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                                 : 'Perangkat akan memblokir pembukaan aplikasi lain (simulasi Guided Access / App Pinning) selama sesi ini berlangsung.',
                             style: typography.caption.copyWith(
                               color: colors.muted,
-                              fontSize: 11,
+                              fontSize: 11.0,
                               height: 1.4,
                             ),
                           ),
@@ -386,7 +386,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                 style: typography.body.copyWith(
                   color: colors.paper,
                   fontWeight: FontWeight.bold,
-                  fontSize: 15,
+                  fontSize: 15.0,
                 ),
               ),
             ),

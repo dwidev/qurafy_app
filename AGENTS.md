@@ -59,7 +59,8 @@ lib/features/<feature_name>/
 7. Khatam Plan business logic (schedule generation, boundary checks, regenerate) **must** have unit tests under `test/features/khatam/domain/` — this logic must never ship without tests (see PRD §7: Business Rules).
 8. State management & DI: **BLoC (`flutter_bloc` + `equatable`)** dan **Injectable (`injectable` + `get_it`)** — gunakan anotasi `@injectable`, `@lazySingleton`, dan jalankan `build_runner` untuk dependency injection; dilarang mencampur Riverpod/Provider/GetX. Domain logic and calculations must live in `domain/` (usecases or pure utilities), never embedded as inline formulas in UI widgets.
 9. **Skills Reference Rule (Mandatory)**: Selalu baca dan patuhi instruksi dari skill yang terpasang di `~/.codex/skills/` atau `~/.agents/skills/` yang relevan dengan task yang sedang dikerjakan (contoh: `flutter-clean-arch`, `flutter`, `dart-flutter-patterns`, `antislop-code`, `antislop-ui`, `accessibility-a11y`, `strix`, dll.) sebelum membuat kode, review, atau refactoring.
-10. Please run `dart format lib test` after creating or modifying any code.
+10. **Type Safety for TextStyle (Mandatory)**: Selalu gunakan tipe `double` eksplisit dengan desimal untuk semua properti `fontSize` di `TextStyle` atau `copyWith` (contoh: `fontSize: 14.0`, bukan integer `fontSize: 14`). Memberikan integer `int` menyebabkan runtime crash `type 'int' is not a subtype of type 'double?' of 'fontSize'`.
+11. Please run `dart format lib test` after creating or modifying any code.
 
 ---
 

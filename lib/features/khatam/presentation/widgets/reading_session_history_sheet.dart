@@ -188,7 +188,7 @@ class _ReadingSessionHistorySheetState
                       style: typography.heading.copyWith(
                         fontWeight: FontWeight.bold,
                         color: colors.ink,
-                        fontSize: 18,
+                        fontSize: 18.0,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -212,7 +212,7 @@ class _ReadingSessionHistorySheetState
                     style: typography.caption.copyWith(
                       color: colors.accent,
                       fontWeight: FontWeight.bold,
-                      fontSize: 11,
+                      fontSize: 11.0,
                     ),
                   ),
                 ),
@@ -266,7 +266,7 @@ class _ReadingSessionHistorySheetState
                 color: colors.faint,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.8,
-                fontSize: 10,
+                fontSize: 10.0,
               ),
             ),
             const SizedBox(height: 8),
@@ -286,7 +286,7 @@ class _ReadingSessionHistorySheetState
                     'Belum ada sesi membaca untuk jadwal ini.',
                     style: typography.body.copyWith(
                       color: colors.muted,
-                      fontSize: 13,
+                      fontSize: 13.0,
                     ),
                   ),
                 ),
@@ -319,7 +319,7 @@ class _ReadingSessionHistorySheetState
                 ),
                 child: const Text(
                   'Lanjutkan Membaca',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.0),
                 ),
               ),
             ),
@@ -396,7 +396,7 @@ class _ReadingSessionHistorySheetState
                 style: typography.caption.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colors.ink,
-                  fontSize: 11,
+                  fontSize: 11.0,
                 ),
               ),
             ),
@@ -419,7 +419,7 @@ class _ReadingSessionHistorySheetState
                   session.timeRange,
                   style: typography.caption.copyWith(
                     color: colors.muted,
-                    fontSize: 11,
+                    fontSize: 11.0,
                   ),
                 ),
               ],

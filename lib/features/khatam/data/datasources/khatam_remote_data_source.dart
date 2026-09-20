@@ -9,6 +9,7 @@ import '../models/khatam_overview_model.dart';
 import '../models/khatam_plan_model.dart';
 import '../models/khatam_progress_model.dart';
 import '../models/khatam_schedule_model.dart';
+import '../models/khatam_schedules_pagination_model.dart';
 import '../models/reading_session_model.dart';
 import '../models/requests/complete_schedule_request_model.dart';
 import '../models/requests/create_plan_request_model.dart';
@@ -28,10 +29,11 @@ abstract class KhatamRemoteDataSource {
   Future<({KhatamPlanModel plan, List<KhatamScheduleModel> schedules})>
   createPlan(CreatePlanParams params);
   Future<KhatamOverviewModel> getPlanOverview(String planId);
-  Future<List<KhatamScheduleModel>> getPlanSchedules(
+  Future<KhatamSchedulesPaginationModel> getPlanSchedules(
     String planId, {
     int page = 1,
     int limit = 10,
+    String status = 'all',
   });
   Future<CompleteScheduleResultModel> completeSchedule(
     CompleteScheduleParams params,
@@ -131,22 +133,23 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   }
 
   @override
-  Future<List<KhatamScheduleModel>> getPlanSchedules(
+  Future<KhatamSchedulesPaginationModel> getPlanSchedules(
     String planId, {
     int page = 1,
     int limit = 10,
+    String status = 'all',
   }) async {
     final response = await _client.get(
       ApiEndpoints.khatamPlanSchedules(planId),
-      queryParameters: {'page': page, 'limit': limit},
+      queryParameters: {
+        'page': page,
+        'limit': limit,
+        if (status != 'all') 'status': status,
+      },
     );
 
     final raw = response.data as Map<String, dynamic>;
-    final data = raw['data'] as List<dynamic>;
-
-    return data
-        .map((e) => KhatamScheduleModel.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return KhatamSchedulesPaginationModel.fromJson(raw);
   }
 
   @override

@@ -350,7 +350,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
                             style: typography.caption.copyWith(
                               color: colors.onAccent,
                               fontWeight: FontWeight.bold,
-                              fontSize: 10,
+                              fontSize: 10.0,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -382,7 +382,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
                         style: typography.heading.copyWith(
                           fontWeight: FontWeight.bold,
                           color: colors.ink,
-                          fontSize: 16,
+                          fontSize: 16.0,
                         ),
                       ),
                       const SizedBox(width: 48),
@@ -424,7 +424,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
                                 Text(
                                   _formatDuration(_secondsElapsed),
                                   style: typography.heading.copyWith(
-                                    fontSize: 40,
+                                    fontSize: 40.0,
                                     fontWeight: FontWeight.w700,
                                     color: colors.ink,
                                     letterSpacing: 1.0,
@@ -448,7 +448,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
                                           : 'TAP UNTUK MULAI',
                                       style: typography.caption.copyWith(
                                         color: colors.muted,
-                                        fontSize: 10,
+                                        fontSize: 10.0,
                                         fontWeight: FontWeight.bold,
                                         letterSpacing: 0.5,
                                       ),
@@ -493,7 +493,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
                               style: typography.caption.copyWith(
                                 color: colors.accent,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 10,
+                                fontSize: 10.0,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -505,7 +505,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
                               widget.targetTitle ??
                               'Al-Baqarah 21 → 30',
                           style: typography.fontVoice.copyWith(
-                            fontSize: 22,
+                            fontSize: 22.0,
                             fontWeight: FontWeight.w600,
                             color: colors.ink,
                           ),
@@ -515,7 +515,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
                           'Buka mushaf Al-Quran fisik Anda pada halaman / surah di atas.',
                           style: typography.caption.copyWith(
                             color: colors.muted,
-                            fontSize: 12,
+                            fontSize: 12.0,
                           ),
                           textAlign: TextAlign.center,
                         ),

@@ -4,6 +4,7 @@ import '../entities/complete_schedule_result.dart';
 import '../entities/khatam_overview.dart';
 import '../entities/khatam_plan.dart';
 import '../entities/khatam_schedule.dart';
+import '../entities/khatam_schedules_pagination.dart';
 import '../entities/reading_position.dart';
 import '../entities/reading_session.dart';
 
@@ -78,10 +79,11 @@ abstract class KhatamRepository {
     CreatePlanParams params,
   );
   Future<KhatamOverview> getPlanOverview({String? planId});
-  Future<List<KhatamSchedule>> getPlanSchedules(
+  Future<KhatamSchedulesPagination> getPlanSchedules(
     String planId, {
     int page = 1,
     int limit = 10,
+    String status = 'all',
   });
   Future<CompleteScheduleResult> completeSchedule(
     CompleteScheduleParams params,

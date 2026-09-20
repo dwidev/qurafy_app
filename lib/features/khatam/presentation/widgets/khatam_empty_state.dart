@@ -50,7 +50,7 @@ class KhatamEmptyState extends StatelessWidget {
             'Belum ada rencana khatam',
             style: typography.fontVoice.copyWith(
               color: colors.ink,
-              fontSize: 22,
+              fontSize: 22.0,
               fontWeight: FontWeight.bold,
             ),
             textAlign: TextAlign.center,
@@ -58,7 +58,10 @@ class KhatamEmptyState extends StatelessWidget {
           const SizedBox(height: QurafySpacing.space3),
           Text(
             'Buat targetmu, dan Qurafy akan menyusun jadwal bacaan harian sampai kamu khatam.',
-            style: typography.body.copyWith(color: colors.muted, fontSize: 14),
+            style: typography.body.copyWith(
+              color: colors.muted,
+              fontSize: 14.0,
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: QurafySpacing.space6),
@@ -85,7 +88,7 @@ class KhatamEmptyState extends StatelessWidget {
                     style: typography.body.copyWith(
                       color: colors.paper,
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontSize: 14.0,
                     ),
                   ),
                 ],
@@ -125,7 +128,7 @@ class KhatamEmptyState extends StatelessWidget {
                     style: typography.body.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colors.body,
-                      fontSize: 13,
+                      fontSize: 13.0,
                     ),
                   ),
                 ),
@@ -164,7 +167,7 @@ class KhatamEmptyState extends StatelessWidget {
                     style: typography.body.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colors.body,
-                      fontSize: 13,
+                      fontSize: 13.0,
                     ),
                   ),
                 ),
@@ -203,7 +206,7 @@ class KhatamEmptyState extends StatelessWidget {
                     style: typography.body.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colors.body,
-                      fontSize: 13,
+                      fontSize: 13.0,
                     ),
                   ),
                 ),

@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'khatam_plan.dart';
 import 'khatam_schedule.dart';
+import 'khatam_schedules_summary.dart';
 import 'complete_schedule_result.dart';
 import 'reading_position.dart';
 import 'reading_session.dart';
@@ -28,6 +29,7 @@ class KhatamOverview extends Equatable {
   final KhatamSchedule? todaySchedule;
   final List<KhatamSchedule> schedules;
   final List<KhatamConsistencyDay> consistency;
+  final KhatamSchedulesSummary schedulesSummary;
   final int totalDays;
   final int completedDays;
   final int exactDaysDone;
@@ -45,6 +47,7 @@ class KhatamOverview extends Equatable {
     this.todaySchedule,
     this.schedules = const [],
     this.consistency = const [],
+    this.schedulesSummary = const KhatamSchedulesSummary.zero(),
     required this.totalDays,
     required this.completedDays,
     this.exactDaysDone = 0,
@@ -63,6 +66,7 @@ class KhatamOverview extends Equatable {
     KhatamSchedule? todaySchedule,
     List<KhatamSchedule>? schedules,
     List<KhatamConsistencyDay>? consistency,
+    KhatamSchedulesSummary? schedulesSummary,
     int? totalDays,
     int? completedDays,
     int? exactDaysDone,
@@ -80,6 +84,7 @@ class KhatamOverview extends Equatable {
       todaySchedule: todaySchedule ?? this.todaySchedule,
       schedules: schedules ?? this.schedules,
       consistency: consistency ?? this.consistency,
+      schedulesSummary: schedulesSummary ?? this.schedulesSummary,
       totalDays: totalDays ?? this.totalDays,
       completedDays: completedDays ?? this.completedDays,
       exactDaysDone: exactDaysDone ?? this.exactDaysDone,
@@ -100,6 +105,7 @@ class KhatamOverview extends Equatable {
     todaySchedule,
     schedules,
     consistency,
+    schedulesSummary,
     totalDays,
     completedDays,
     exactDaysDone,
@@ -156,11 +162,21 @@ extension KhatamOverviewMutationX on KhatamOverview {
       status: result.isPlanCompleted ? 'completed' : plan?.status,
     );
 
+    final updatedSummary = KhatamSchedulesSummary(
+      total: schedulesSummary.total,
+      upcoming: (schedulesSummary.upcoming - 1).clamp(
+        0,
+        schedulesSummary.total,
+      ),
+      completed: schedulesSummary.completed + 1,
+    );
+
     return copyWith(
       plan: updatedPlan,
       todaySchedule: updatedToday,
       schedules: updatedSchedules,
       consistency: updatedConsistency,
+      schedulesSummary: updatedSummary,
       totalDays: result.progress.totalDays,
       completedDays: result.progress.exactDaysDone,
       exactDaysDone: result.progress.exactDaysDone,

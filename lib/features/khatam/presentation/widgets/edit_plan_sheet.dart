@@ -251,7 +251,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                         'Sesuaikan Rencana',
                         style: typography.heading.copyWith(
                           color: colors.ink,
-                          fontSize: 18,
+                          fontSize: 18.0,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -337,7 +337,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                             style: typography.caption.copyWith(
                               color: colors.accent,
                               fontWeight: FontWeight.bold,
-                              fontSize: 11,
+                              fontSize: 11.0,
                             ),
                           ),
                         ),
@@ -365,7 +365,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                                 style: typography.body.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
-                                  fontSize: 14,
+                                  fontSize: 14.0,
                                 ),
                               ),
                             ],
@@ -397,7 +397,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                                   style: typography.body.copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: colors.accent,
-                                    fontSize: 14,
+                                    fontSize: 14.0,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -423,7 +423,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                         style: typography.caption.copyWith(
                           color: Colors.white.withValues(alpha: 0.8),
                           height: 1.4,
-                          fontSize: 12,
+                          fontSize: 12.0,
                         ),
                       ),
                     ),
@@ -438,7 +438,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                 style: typography.caption.copyWith(
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.8,
-                  fontSize: 11,
+                  fontSize: 11.0,
                   color: colors.faint,
                 ),
               ),
@@ -476,7 +476,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                             'ESTIMASI SELESAI',
                             style: typography.caption.copyWith(
                               color: colors.muted,
-                              fontSize: 10,
+                              fontSize: 10.0,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.5,
                             ),
@@ -504,7 +504,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                               'TARGET HARIAN',
                               style: typography.caption.copyWith(
                                 color: colors.muted,
-                                fontSize: 10,
+                                fontSize: 10.0,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 0.5,
                               ),
@@ -515,7 +515,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                               style: typography.body.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: colors.accent,
-                                fontSize: 14,
+                                fontSize: 14.0,
                               ),
                             ),
                           ],
@@ -608,7 +608,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
           style: typography.body.copyWith(
             color: isSelected ? colors.paper : colors.body,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            fontSize: 13,
+            fontSize: 13.0,
           ),
         ),
       ),
@@ -645,7 +645,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
               style: typography.body.copyWith(
                 color: isSelected ? colors.paper : colors.body,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 13,
+                fontSize: 13.0,
               ),
             ),
           ],

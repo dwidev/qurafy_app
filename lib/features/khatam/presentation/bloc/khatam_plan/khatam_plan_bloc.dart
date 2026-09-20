@@ -4,9 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../domain/entities/khatam_overview.dart';
+import '../../../domain/entities/khatam_schedule.dart';
 import '../../../domain/usecases/cancel_plan_use_case.dart';
 import '../../../domain/usecases/create_khatam_plan_use_case.dart';
 import '../../../domain/usecases/get_plan_overview_use_case.dart';
+import '../../../domain/usecases/get_plan_schedules_use_case.dart';
 import '../../../domain/usecases/regenerate_plan_use_case.dart';
 import '../../../domain/usecases/watch_plan_cancelled_use_case.dart';
 import '../../../domain/usecases/watch_plan_updated_use_case.dart';
@@ -18,6 +20,7 @@ import 'khatam_plan_state.dart';
 @injectable
 class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   final GetPlanOverviewUseCase _getPlanOverview;
+  final GetPlanSchedulesUseCase _getPlanSchedules;
   final CreateKhatamPlanUseCase _createPlan;
   final RegeneratePlanUseCase _regeneratePlan;
   final CancelPlanUseCase _cancelPlan;
@@ -33,6 +36,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
 
   KhatamPlanBloc(
     this._getPlanOverview,
+    this._getPlanSchedules,
     this._createPlan,
     this._regeneratePlan,
     this._cancelPlan,
@@ -43,6 +47,8 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   ) : super(const KhatamPlanInitial()) {
     on<LoadActivePlanOverviewEvent>(_onLoadActivePlanOverview);
     on<LoadPlanOverviewEvent>(_onLoadPlanOverview);
+    on<ChangeSchedulesFilterEvent>(_onChangeSchedulesFilter);
+    on<LoadMoreSchedulesEvent>(_onLoadMoreSchedules);
     on<ApplyScheduleCompletedEvent>(_onApplyScheduleCompleted);
     on<CreateNewKhatamPlanEvent>(_onCreateNewPlan);
     on<RegenerateKhatamPlanEvent>(_onRegeneratePlan);
@@ -99,11 +105,18 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       if (plan == null) {
         emit(const KhatamPlanEmpty());
       } else {
+        final initialSchedules = overview.schedules.take(10).toList();
+        final hasNext = overview.schedules.length > 10;
+
         emit(
           KhatamPlanLoaded(
             plan: plan,
             currentSchedule: overview.todaySchedule,
             overview: overview,
+            paginatedSchedules: initialSchedules,
+            activeFilter: 'all',
+            currentPage: 1,
+            hasNextPage: hasNext,
           ),
         );
       }
@@ -126,15 +139,151 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       if (plan == null) {
         emit(const KhatamPlanEmpty());
       } else {
+        final initialSchedules = overview.schedules.take(10).toList();
+        final hasNext = overview.schedules.length > 10;
+
         emit(
           KhatamPlanLoaded(
             plan: plan,
             currentSchedule: overview.todaySchedule,
             overview: overview,
+            paginatedSchedules: initialSchedules,
+            activeFilter: 'all',
+            currentPage: 1,
+            hasNextPage: hasNext,
           ),
         );
       }
     });
+  }
+
+  Future<void> _onChangeSchedulesFilter(
+    ChangeSchedulesFilterEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) async {
+    if (state is! KhatamPlanLoaded) return;
+    final currentState = state as KhatamPlanLoaded;
+    if (currentState.activeFilter == event.status) return;
+
+    emit(
+      currentState.copyWith(
+        activeFilter: event.status,
+        currentPage: 1,
+        isLoadingMoreSchedules: true,
+      ),
+    );
+
+    final result = await _getPlanSchedules(
+      GetPlanSchedulesParams(
+        planId: currentState.plan.id,
+        page: 1,
+        limit: 10,
+        status: event.status,
+      ),
+    );
+
+    result.fold(
+      (failure) {
+        emit(currentState.copyWith(isLoadingMoreSchedules: false));
+      },
+      (pagination) {
+        emit(
+          currentState.copyWith(
+            activeFilter: event.status,
+            paginatedSchedules: pagination.schedules,
+            currentPage: pagination.page,
+            hasNextPage: pagination.hasNextPage,
+            isLoadingMoreSchedules: false,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onLoadMoreSchedules(
+    LoadMoreSchedulesEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) async {
+    if (state is! KhatamPlanLoaded) return;
+    final currentState = state as KhatamPlanLoaded;
+    if (currentState.isLoadingMoreSchedules) return;
+
+    final summaryTotal = currentState.activeFilter == 'upcoming'
+        ? currentState.overview?.schedulesSummary.upcoming ?? 0
+        : currentState.activeFilter == 'completed'
+        ? currentState.overview?.schedulesSummary.completed ?? 0
+        : (currentState.overview?.schedulesSummary.total != null &&
+                  currentState.overview!.schedulesSummary.total > 0
+              ? currentState.overview!.schedulesSummary.total
+              : (currentState.overview?.schedules.length ??
+                    currentState.overview?.totalDays ??
+                    0));
+
+    final canLoadMore =
+        currentState.hasNextPage ||
+        (summaryTotal > currentState.paginatedSchedules.length);
+
+    if (!canLoadMore) return;
+
+    emit(currentState.copyWith(isLoadingMoreSchedules: true));
+
+    // Jika filter 'all' dan overview sudah memiliki sisa schedules di memori
+    if (currentState.activeFilter == 'all' &&
+        currentState.overview != null &&
+        currentState.overview!.schedules.length >
+            currentState.paginatedSchedules.length) {
+      final startIndex = currentState.paginatedSchedules.length;
+      final nextSlice = currentState.overview!.schedules
+          .skip(startIndex)
+          .take(10)
+          .toList();
+      final hasNext =
+          currentState.overview!.schedules.length >
+          (startIndex + nextSlice.length);
+
+      emit(
+        currentState.copyWith(
+          paginatedSchedules: [
+            ...currentState.paginatedSchedules,
+            ...nextSlice,
+          ],
+          currentPage: currentState.currentPage + 1,
+          hasNextPage: hasNext,
+          isLoadingMoreSchedules: false,
+        ),
+      );
+      return;
+    }
+
+    final nextPage = currentState.currentPage + 1;
+    final result = await _getPlanSchedules(
+      GetPlanSchedulesParams(
+        planId: currentState.plan.id,
+        page: nextPage,
+        limit: 10,
+        status: currentState.activeFilter,
+      ),
+    );
+
+    result.fold(
+      (failure) {
+        emit(currentState.copyWith(isLoadingMoreSchedules: false));
+      },
+      (pagination) {
+        final combined = [
+          ...currentState.paginatedSchedules,
+          ...pagination.schedules,
+        ];
+        emit(
+          currentState.copyWith(
+            paginatedSchedules: combined,
+            currentPage: pagination.page,
+            hasNextPage: pagination.hasNextPage,
+            isLoadingMoreSchedules: false,
+          ),
+        );
+      },
+    );
   }
 
   void _onApplyScheduleCompleted(
@@ -148,12 +297,20 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       event.result,
     );
 
+    final updatedPaginated = currentState.paginatedSchedules.map((s) {
+      if (s.id == event.result.scheduleId) {
+        return s.applyScheduleCompleted(event.result);
+      }
+      return s;
+    }).toList();
+
     emit(
-      KhatamPlanLoaded(
+      currentState.copyWith(
         plan: updatedOverview?.plan ?? currentState.plan,
         currentSchedule:
             updatedOverview?.todaySchedule ?? currentState.currentSchedule,
         overview: updatedOverview,
+        paginatedSchedules: updatedPaginated,
       ),
     );
   }
@@ -169,12 +326,20 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       event.session,
     );
 
+    final updatedPaginated = currentState.paginatedSchedules.map((s) {
+      if (s.id == event.session.scheduleId) {
+        return s.applyReadingSession(event.session);
+      }
+      return s;
+    }).toList();
+
     emit(
-      KhatamPlanLoaded(
+      currentState.copyWith(
         plan: currentState.plan,
         currentSchedule:
             updatedOverview?.todaySchedule ?? currentState.currentSchedule,
         overview: updatedOverview,
+        paginatedSchedules: updatedPaginated,
       ),
     );
   }
@@ -206,6 +371,14 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
                   overview.todaySchedule ??
                   (data.schedules.isNotEmpty ? data.schedules.first : null),
               overview: overview,
+              paginatedSchedules: overview.schedules.isNotEmpty
+                  ? overview.schedules.take(10).toList()
+                  : data.schedules.take(10).toList(),
+              hasNextPage:
+                  (overview.schedules.isNotEmpty
+                      ? overview.schedules.length
+                      : data.schedules.length) >
+                  10,
             ),
           ),
         );

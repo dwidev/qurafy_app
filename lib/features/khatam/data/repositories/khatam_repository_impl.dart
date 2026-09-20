@@ -7,6 +7,7 @@ import '../../domain/entities/complete_schedule_result.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/khatam_schedules_pagination.dart';
 import '../../domain/entities/reading_session.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../datasources/khatam_remote_data_source.dart';
@@ -15,16 +16,13 @@ import '../datasources/khatam_remote_data_source.dart';
 class KhatamRepositoryImpl implements KhatamRepository {
   final KhatamRemoteDataSource _remoteDataSource;
 
-  final StreamController<CompleteScheduleResult> _scheduleCompletedController =
+  final _scheduleCompletedController =
       StreamController<CompleteScheduleResult>.broadcast();
-  final StreamController<String> _planCancelledController =
-      StreamController<String>.broadcast();
-  final StreamController<KhatamPlan> _planUpdatedController =
-      StreamController<KhatamPlan>.broadcast();
-  final StreamController<ReadingSession> _sessionCreatedController =
+  final _planCancelledController = StreamController<String>.broadcast();
+  final _planUpdatedController = StreamController<KhatamPlan>.broadcast();
+  final _sessionCreatedController =
       StreamController<ReadingSession>.broadcast();
 
-  // In-memory cache for active planId
   String? _cachedActivePlanId;
 
   KhatamRepositoryImpl(this._remoteDataSource);
@@ -42,11 +40,6 @@ class KhatamRepositoryImpl implements KhatamRepository {
   @override
   Stream<ReadingSession> get onSessionCreated =>
       _sessionCreatedController.stream;
-
-  @override
-  void clearCache() {
-    _cachedActivePlanId = null;
-  }
 
   @override
   Future<
@@ -105,12 +98,18 @@ class KhatamRepositoryImpl implements KhatamRepository {
   }
 
   @override
-  Future<List<KhatamSchedule>> getPlanSchedules(
+  Future<KhatamSchedulesPagination> getPlanSchedules(
     String planId, {
     int page = 1,
     int limit = 10,
+    String status = 'all',
   }) {
-    return _remoteDataSource.getPlanSchedules(planId, page: page, limit: limit);
+    return _remoteDataSource.getPlanSchedules(
+      planId,
+      page: page,
+      limit: limit,
+      status: status,
+    );
   }
 
   @override
@@ -139,7 +138,6 @@ class KhatamRepositoryImpl implements KhatamRepository {
   @override
   Future<KhatamPlan> regeneratePlan(String planId, String targetDate) async {
     final plan = await _remoteDataSource.regeneratePlan(planId, targetDate);
-    _cachedActivePlanId = plan.id;
     _planUpdatedController.add(plan);
     return plan;
   }
@@ -147,7 +145,12 @@ class KhatamRepositoryImpl implements KhatamRepository {
   @override
   Future<void> cancelPlan(String planId) async {
     await _remoteDataSource.cancelPlan(planId);
-    clearCache();
+    _cachedActivePlanId = null;
     _planCancelledController.add(planId);
+  }
+
+  @override
+  void clearCache() {
+    _cachedActivePlanId = null;
   }
 }

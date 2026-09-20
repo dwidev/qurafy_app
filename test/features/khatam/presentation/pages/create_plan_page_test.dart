@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedules_pagination.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_overview_use_case.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_schedules_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/regenerate_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_cancelled_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_updated_use_case.dart';
@@ -16,6 +19,9 @@ import 'package:qurafy_app/features/khatam/presentation/pages/create_plan_page.d
 
 class MockGetPlanOverviewUseCase extends Mock
     implements GetPlanOverviewUseCase {}
+
+class MockGetPlanSchedulesUseCase extends Mock
+    implements GetPlanSchedulesUseCase {}
 
 class MockCreateKhatamPlanUseCase extends Mock
     implements CreateKhatamPlanUseCase {}
@@ -39,10 +45,15 @@ class MockWatchSessionCreatedUseCase extends Mock
 void main() {
   final sl = GetIt.instance;
 
+  setUpAll(() {
+    registerFallbackValue(const GetPlanSchedulesParams(planId: 'plan-1'));
+  });
+
   setUp(() async {
     await sl.reset();
 
     final getOverview = MockGetPlanOverviewUseCase();
+    final getSchedules = MockGetPlanSchedulesUseCase();
     final createPlan = MockCreateKhatamPlanUseCase();
     final regenerate = MockRegeneratePlanUseCase();
     final cancelPlan = MockCancelPlanUseCase();
@@ -55,10 +66,14 @@ void main() {
     when(() => watchPlanCancelled()).thenAnswer((_) => const Stream.empty());
     when(() => watchPlanUpdated()).thenAnswer((_) => const Stream.empty());
     when(() => watchSessionCreated()).thenAnswer((_) => const Stream.empty());
+    when(
+      () => getSchedules(any()),
+    ).thenAnswer((_) async => const Right(KhatamSchedulesPagination.empty()));
 
     sl.registerFactory<KhatamPlanBloc>(
       () => KhatamPlanBloc(
         getOverview,
+        getSchedules,
         createPlan,
         regenerate,
         cancelPlan,

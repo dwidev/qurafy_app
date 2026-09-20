@@ -417,7 +417,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             'Target Khatam Baru',
             style: typography.heading.copyWith(
               fontWeight: FontWeight.bold,
-              fontSize: 18,
+              fontSize: 18.0,
               color: colors.ink,
             ),
           ),
@@ -652,7 +652,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                           style: typography.label.copyWith(
                             color: colors.ink,
                             fontWeight: FontWeight.bold,
-                            fontSize: 12,
+                            fontSize: 12.0,
                           ),
                         ),
                       ),
@@ -680,7 +680,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                       Text(
                         _currentSurah.arabicName,
                         style: typography.arabic.copyWith(
-                          fontSize: 18,
+                          fontSize: 18.0,
                           color: colors.ink,
                           height: 1.2,
                         ),
@@ -920,7 +920,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                           style: typography.caption.copyWith(
                             color: colors.accent,
                             fontWeight: FontWeight.bold,
-                            fontSize: 11,
+                            fontSize: 11.0,
                           ),
                         ),
                       ),
@@ -948,7 +948,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                               style: typography.body.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
-                                fontSize: 14,
+                                fontSize: 14.0,
                               ),
                             ),
                           ],
@@ -980,7 +980,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                                 style: typography.body.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: colors.accent,
-                                  fontSize: 14,
+                                  fontSize: 14.0,
                                 ),
                               ),
                             ],
@@ -1002,7 +1002,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                       style: typography.caption.copyWith(
                         color: Colors.white.withValues(alpha: 0.8),
                         height: 1.4,
-                        fontSize: 12,
+                        fontSize: 12.0,
                       ),
                     ),
                   ),
@@ -1043,7 +1043,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                         style: typography.body.copyWith(
                           color: colors.paper,
                           fontWeight: FontWeight.bold,
-                          fontSize: 15,
+                          fontSize: 15.0,
                         ),
                       ),
               ),
@@ -1388,7 +1388,7 @@ class _SurahPickerSheetState extends State<_SurahPickerSheet> {
                                             ? colors.onAccent
                                             : colors.ink,
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 12,
+                                        fontSize: 12.0,
                                       ),
                                     ),
                                   ),
@@ -1417,7 +1417,7 @@ class _SurahPickerSheetState extends State<_SurahPickerSheet> {
                                   Text(
                                     surah.arabicName,
                                     style: typography.arabic.copyWith(
-                                      fontSize: 18,
+                                      fontSize: 18.0,
                                       color: isSelected
                                           ? colors.accent
                                           : colors.ink,

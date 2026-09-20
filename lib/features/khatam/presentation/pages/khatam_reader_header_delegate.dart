@@ -151,7 +151,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontWeight: FontWeight.bold,
-                  fontSize: 10,
+                  fontSize: 10.0,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -190,7 +190,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                       style: typography.caption.copyWith(
                         color: colors.ink,
                         fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                        fontSize: 12.0,
                       ),
                     ),
                   ],
@@ -242,14 +242,14 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                     'Ayat $currentVerseNumber dari $totalVersesCount',
                     style: typography.caption.copyWith(
                       color: colors.muted,
-                      fontSize: 11,
+                      fontSize: 11.0,
                     ),
                   ),
                   Text(
                     '$pctCompleted% selesai',
                     style: typography.caption.copyWith(
                       color: colors.muted,
-                      fontSize: 11,
+                      fontSize: 11.0,
                     ),
                   ),
                 ],

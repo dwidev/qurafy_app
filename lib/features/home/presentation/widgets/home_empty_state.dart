@@ -102,7 +102,7 @@ class HomeEmptyState extends StatelessWidget {
             'Mulai perjalanan\nkhatammu',
             style: typography.fontVoice.copyWith(
               color: colors.ink,
-              fontSize: 28,
+              fontSize: 28.0,
               fontWeight: FontWeight.bold,
             ),
             textAlign: TextAlign.center,
@@ -116,7 +116,7 @@ class HomeEmptyState extends StatelessWidget {
               'Tentukan targetmu, Qurafy susun\njadwal bacaan harian sampai selesai.',
               style: typography.body.copyWith(
                 color: colors.muted,
-                fontSize: 14,
+                fontSize: 14.0,
               ),
               textAlign: TextAlign.center,
             ),
@@ -145,7 +145,7 @@ class HomeEmptyState extends StatelessWidget {
                     style: typography.body.copyWith(
                       color: colors.paper,
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontSize: 14.0,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -163,7 +163,7 @@ class HomeEmptyState extends StatelessWidget {
               'atau jelajahi surah bebas',
               style: typography.body.copyWith(
                 color: colors.muted,
-                fontSize: 14,
+                fontSize: 14.0,
                 decoration: TextDecoration.underline,
               ),
             ),

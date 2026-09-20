@@ -11,15 +11,6 @@ abstract class KhatamPlanEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-// class LoadActiveKhatamPlanEvent extends KhatamPlanEvent {
-//   final bool forceRefresh;
-
-//   const LoadActiveKhatamPlanEvent({this.forceRefresh = false});
-
-//   @override
-//   List<Object?> get props => [forceRefresh];
-// }
-
 class LoadActivePlanOverviewEvent extends KhatamPlanEvent {
   final bool forceRefresh;
 
@@ -36,6 +27,22 @@ class LoadPlanOverviewEvent extends KhatamPlanEvent {
 
   @override
   List<Object?> get props => [planId];
+}
+
+class ChangeSchedulesFilterEvent extends KhatamPlanEvent {
+  final String status; // 'all', 'upcoming', 'completed'
+
+  const ChangeSchedulesFilterEvent(this.status);
+
+  @override
+  List<Object?> get props => [status];
+}
+
+class LoadMoreSchedulesEvent extends KhatamPlanEvent {
+  const LoadMoreSchedulesEvent();
+
+  @override
+  List<Object?> get props => [];
 }
 
 class ApplyScheduleCompletedEvent extends KhatamPlanEvent {

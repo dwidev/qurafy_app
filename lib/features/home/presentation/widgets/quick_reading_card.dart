@@ -140,7 +140,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                         color: widget.isUpcoming
                             ? Colors.white.withValues(alpha: 0.90)
                             : colors.accent,
-                        fontSize: 11,
+                        fontSize: 11.0,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.5,
                       ),
@@ -167,7 +167,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
             style: typography.heading.copyWith(
               color: Colors.white,
               fontWeight: FontWeight.bold,
-              fontSize: 23,
+              fontSize: 23.0,
               letterSpacing: -0.3,
             ),
           ),
@@ -213,7 +213,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                         '${widget.sessionCount} Sesi Baca (${widget.totalSessionMinutes} mnt)',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 12,
+                          fontSize: 12.0,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -226,7 +226,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                         'Riwayat',
                         style: TextStyle(
                           color: colors.accent,
-                          fontSize: 12,
+                          fontSize: 12.0,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -268,7 +268,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                               style: typography.body.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 14,
+                                fontSize: 14.0,
                               ),
                             ),
                           ],
@@ -278,7 +278,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                           style: typography.caption.copyWith(
                             color: colors.accent,
                             fontWeight: FontWeight.bold,
-                            fontSize: 12,
+                            fontSize: 12.0,
                           ),
                         ),
                       ],
@@ -424,7 +424,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
         text,
         style: TextStyle(
           color: Colors.white.withValues(alpha: 0.85),
-          fontSize: 12,
+          fontSize: 12.0,
           fontWeight: FontWeight.w500,
         ),
       ),

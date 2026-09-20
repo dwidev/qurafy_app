@@ -121,7 +121,7 @@ class KhatamAnalyticsCard extends StatelessWidget {
                   style: typography.heading.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colors.ink,
-                    fontSize: 26,
+                    fontSize: 26.0,
                     letterSpacing: -0.5,
                   ),
                 ),
@@ -133,7 +133,7 @@ class KhatamAnalyticsCard extends StatelessWidget {
                         : 'selesai dari target',
                     style: typography.caption.copyWith(
                       color: colors.muted,
-                      fontSize: 13,
+                      fontSize: 13.0,
                     ),
                   ),
                 ),
@@ -219,7 +219,7 @@ class KhatamAnalyticsCard extends StatelessWidget {
                     label,
                     style: typography.caption.copyWith(
                       color: colors.faint,
-                      fontSize: 9,
+                      fontSize: 9.0,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.5,
                     ),
@@ -235,7 +235,7 @@ class KhatamAnalyticsCard extends StatelessWidget {
               style: typography.body.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colors.ink,
-                fontSize: 13,
+                fontSize: 13.0,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
