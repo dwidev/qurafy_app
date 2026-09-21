@@ -330,9 +330,30 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E2024) : colors.paper,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.edge, width: 1),
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? const [Color(0xFF222222), Color(0xFF121212)]
+                        : const [Color(0xFF26292B), Color(0xFF0D0F10)],
+                  ),
+                  border: isDark
+                      ? Border.all(
+                          color: colors.edge.withValues(alpha: 0.6),
+                          width: 1,
+                        )
+                      : Border.all(
+                          color: Colors.white.withValues(alpha: 0.1),
+                          width: 1,
+                        ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: Column(
                   children: [
@@ -342,14 +363,14 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                         Text(
                           'Target Selesai Baru',
                           style: typography.body.copyWith(
-                            color: colors.muted,
+                            color: Colors.white,
                             fontSize: 13.0,
                           ),
                         ),
                         Text(
                           _formatDate(_selectedTargetDate),
                           style: typography.body.copyWith(
-                            color: colors.ink,
+                            color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 13.5,
                           ),
@@ -363,14 +384,14 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                         Text(
                           'Sisa Waktu',
                           style: typography.body.copyWith(
-                            color: colors.muted,
+                            color: Colors.white,
                             fontSize: 13.0,
                           ),
                         ),
                         Text(
                           '$validRemainingDays Hari',
                           style: typography.body.copyWith(
-                            color: colors.ink,
+                            color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 13.5,
                           ),
@@ -384,7 +405,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                         Text(
                           'Estimasi Bacaan',
                           style: typography.body.copyWith(
-                            color: colors.muted,
+                            color: Colors.white,
                             fontSize: 13.0,
                           ),
                         ),
@@ -408,7 +429,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(LucideIcons.shieldCheck, size: 15, color: colors.muted),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       'Riwayat bacaan yang sudah selesai dan catatan hari tilawah tetap aman tersimpan.',
