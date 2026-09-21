@@ -22,7 +22,6 @@ import '../widgets/prayer_widget.dart';
 import '../widgets/quick_reading_card.dart';
 
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/recovery_plan_sheet.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/reading_session_history_sheet.dart';
 
 class HomePage extends StatelessWidget {
@@ -154,9 +153,8 @@ class _HomePageViewState extends State<_HomePageView> {
                             isUpcoming: isUpcoming,
                             isLocked: isLocked,
                             onRecoveryTap: plan != null
-                                ? () => RecoveryPlanSheet.show(
-                                    context,
-                                    plan: plan,
+                                ? () => context.go(
+                                    '${AppRouter.planPath}?showRecovery=true',
                                   )
                                 : null,
                             pageText:

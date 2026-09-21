@@ -71,10 +71,9 @@ class PlanTimelineList extends StatelessWidget {
         final next = schedules[index + 1];
 
         // Milestone separator saat berganti Juz
-        final currentJuz = current.endPosition.juz ?? current.startPosition.juz;
+        final currentJuz = current.startPosition.juz;
         final nextJuz = next.startPosition.juz;
-        final isJuzTransition =
-            currentJuz != null && nextJuz != null && currentJuz != nextJuz;
+        final isJuzTransition = currentJuz != nextJuz;
 
         if (isJuzTransition) {
           return Padding(
@@ -106,7 +105,7 @@ class PlanTimelineList extends StatelessWidget {
                       ),
                       const SizedBox(width: 4.0),
                       Text(
-                        'MASUK JUZ $nextJuz',
+                        'Masuk Juz $nextJuz',
                         style: typography.caption.copyWith(
                           color: colors.muted,
                           fontSize: 10.0,

@@ -2,27 +2,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/di/injection.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
-import 'package:qurafy_app/core/widgets/qf_consistency_heatmap.dart';
-import 'package:qurafy_app/core/widgets/qf_loading_dialog.dart';
-import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/edit_plan_sheet.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/khatam_empty_state.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/plan_timeline_list.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/reading_session_history_sheet.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/recovery_plan_sheet.dart';
+
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/qf_consistency_heatmap.dart';
+import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/qf_skeleton.dart';
+import '../../domain/entities/khatam_overview.dart';
+import '../../domain/entities/khatam_plan.dart';
+import '../../domain/entities/khatam_schedule.dart';
+import '../bloc/khatam_plan/khatam_plan_bloc.dart';
+import '../bloc/khatam_plan/khatam_plan_event.dart';
+import '../bloc/khatam_plan/khatam_plan_state.dart';
+import '../widgets/edit_plan_sheet.dart';
+import '../widgets/khatam_empty_state.dart';
+import '../widgets/plan_timeline_list.dart';
+import '../widgets/reading_session_history_sheet.dart';
+import '../widgets/recovery_plan_sheet.dart';
 
 class KhatamPlanPage extends StatelessWidget {
-  const KhatamPlanPage({super.key});
+  final bool initialShowRecovery;
+
+  const KhatamPlanPage({super.key, this.initialShowRecovery = false});
+
+  void _showSmartRecovery(BuildContext context, KhatamPlanState state) {
+    if (!initialShowRecovery) return;
+
+    if (state is KhatamPlanLoaded) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        RecoveryPlanSheet.show(
+          context,
+          plan: state.plan,
+          overview: state.overview,
+        );
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +54,8 @@ class KhatamPlanPage extends StatelessWidget {
           } else {
             QfLoadingDialog.hide(context);
           }
+
+          _showSmartRecovery(context, state);
         },
         builder: (context, state) {
           return const _KhatamPlanPageView();

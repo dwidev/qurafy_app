@@ -269,8 +269,13 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: planPath,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: KhatamPlanPage()),
+                pageBuilder: (context, state) {
+                  final showRecovery =
+                      state.uri.queryParameters['showRecovery'] == 'true';
+                  return NoTransitionPage(
+                    child: KhatamPlanPage(initialShowRecovery: showRecovery),
+                  );
+                },
               ),
             ],
           ),
