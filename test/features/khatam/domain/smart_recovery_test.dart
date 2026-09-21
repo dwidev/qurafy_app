@@ -28,7 +28,7 @@ void main() {
       expect(outJson['missedDaysCount'], 2);
     });
 
-    test('KhatamScheduleModel parses isLocked & lockReason', () {
+    test('KhatamScheduleModel parses isLocked, lockReason, verseCount & estimatedReading', () {
       final json = {
         'id': 'sch-1',
         'planId': 'plan-1',
@@ -36,6 +36,8 @@ void main() {
         'scheduledDate': '2026-09-08T00:00:00.000Z',
         'startPosition': {'page': 10, 'surah': 2, 'verse': 60, 'juz': 1},
         'endPosition': {'page': 15, 'surah': 2, 'verse': 90, 'juz': 1},
+        'verseCount': 31,
+        'estimatedReading': '15m',
         'status': 'today',
         'isLocked': true,
         'lockReason': 'MISSED_SCHEDULE_NEEDS_RECOVERY',
@@ -45,10 +47,14 @@ void main() {
 
       expect(model.isLocked, isTrue);
       expect(model.lockReason, 'MISSED_SCHEDULE_NEEDS_RECOVERY');
+      expect(model.verseCount, 31);
+      expect(model.estimatedReading, '15m');
 
       final outJson = model.toJson();
       expect(outJson['isLocked'], isTrue);
       expect(outJson['lockReason'], 'MISSED_SCHEDULE_NEEDS_RECOVERY');
+      expect(outJson['verseCount'], 31);
+      expect(outJson['estimatedReading'], '15m');
     });
 
     test('KhatamOverviewModel extracts smart recovery state from progress', () {

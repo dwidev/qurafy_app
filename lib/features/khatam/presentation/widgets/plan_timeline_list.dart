@@ -172,200 +172,202 @@ class PlanTimelineList extends StatelessWidget {
     final startPage = schedule.startPosition.page ?? 1;
     final endPage = schedule.endPosition.page ?? 1;
     final pageCount = (endPage - startPage + 1).clamp(1, 604);
+    final startJuz = schedule.startPosition.juz;
+    final endJuz = schedule.endPosition.juz;
+    final juzText = (startJuz != null && endJuz != null && startJuz != endJuz)
+        ? "Juz $startJuz–$endJuz"
+        : (startJuz != null ? "Juz $startJuz" : null);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
+    final isUpcoming = !isCompleted && !isMissed && !isToday;
+
+    return Container(
       decoration: BoxDecoration(
         color: isToday
-            ? (isDark ? const Color(0xFF161E18) : const Color(0xFFF7FCF9))
+            ? (isDark ? const Color(0xFF1B221E) : const Color(0xFFF4FAF6))
             : colors.surface,
-        borderRadius: BorderRadius.circular(12.0),
+        borderRadius: BorderRadius.circular(14.0),
         border: Border.all(
           color: isToday
               ? colors.accent.withValues(alpha: isDark ? 0.6 : 0.45)
               : (isCompleted
                     ? colors.edgeSoft
-                    : colors.edge.withValues(alpha: isDark ? 0.7 : 0.5)),
-          width: isToday ? 1.3 : 1.0,
+                    : colors.edge.withValues(alpha: isDark ? 0.6 : 0.4)),
+          width: isToday ? 1.2 : 1.0,
         ),
         boxShadow: isToday
             ? [
                 BoxShadow(
-                  color: colors.accent.withValues(alpha: isDark ? 0.12 : 0.06),
-                  blurRadius: 8.0,
+                  color: colors.accent.withValues(alpha: isDark ? 0.10 : 0.05),
+                  blurRadius: 10.0,
                   offset: const Offset(0, 2),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.14 : 0.02),
+                  color: Colors.black.withValues(alpha: isDark ? 0.12 : 0.02),
                   blurRadius: 4.0,
                   offset: const Offset(0, 1),
                 ),
               ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 9.0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Compact Day Emblem
-            Container(
-              width: 38.0,
-              height: 40.0,
-              decoration: BoxDecoration(
-                color: isToday
-                    ? colors.accent.withValues(alpha: isDark ? 0.2 : 0.12)
-                    : (isCompleted ? colors.edgeSoft : colors.surface),
-                borderRadius: BorderRadius.circular(9.0),
-                border: Border.all(
+      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row: Day info + Verse title + Status/Estimate Badge
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Minimalist Day Indicator
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7.0,
+                  vertical: 2.5,
+                ),
+                decoration: BoxDecoration(
                   color: isToday
-                      ? colors.accent.withValues(alpha: 0.3)
-                      : colors.edgeSoft,
-                  width: 1.0,
+                      ? colors.accent.withValues(alpha: isDark ? 0.25 : 0.15)
+                      : colors.edgeSoft.withValues(alpha: isDark ? 0.6 : 0.8),
+                  borderRadius: BorderRadius.circular(6.0),
+                ),
+                child: Text(
+                  'HARI ${schedule.dayNumber}',
+                  style: typography.caption.copyWith(
+                    color: isToday ? colors.accent : colors.muted,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'HARI',
-                    style: typography.caption.copyWith(
-                      color: isToday ? colors.accent : colors.muted,
-                      fontSize: 8.0,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                    ),
+              const SizedBox(width: 8.0),
+              // Surah & Verse Range
+              Expanded(
+                child: Text(
+                  schedule.formattedVerseRange,
+                  style: typography.body.copyWith(
+                    color: isMissed ? colors.muted : colors.ink,
+                    fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
+                    fontSize: 13.5,
                   ),
-                  Text(
-                    '${schedule.dayNumber}',
-                    style: typography.heading.copyWith(
-                      color: isToday ? colors.accent : colors.ink,
-                      fontSize: 15.0,
-                      fontWeight: FontWeight.w800,
-                      height: 1.0,
-                    ),
-                  ),
-                ],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-
-            const SizedBox(width: 11.0),
-
-            // Content: Verse range & meta
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    schedule.formattedVerseRange,
-                    style: typography.body.copyWith(
-                      color: isMissed ? colors.muted : colors.ink,
-                      fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
-                      fontSize: 13.0,
-                      height: 1.2,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2.5),
-                  Row(
-                    children: [
-                      Text(
-                        'Hal. $startPage–$endPage ($pageCount hal)',
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontSize: 11.0,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      Text(
-                        ' • ',
-                        style: typography.caption.copyWith(
-                          color: colors.faint,
-                          fontSize: 11.0,
-                        ),
-                      ),
-                      Text(
-                        _formatDate(schedule.scheduledDate),
-                        style: typography.caption.copyWith(
-                          color: isToday ? colors.accent : colors.faint,
-                          fontSize: 11.0,
-                          fontWeight: isToday
-                              ? FontWeight.w600
-                              : FontWeight.normal,
-                        ),
-                      ),
-                      if (schedule.estimatedReading != null) ...[
-                        Text(
-                          ' • ',
-                          style: typography.caption.copyWith(
-                            color: colors.faint,
-                            fontSize: 11.0,
-                          ),
-                        ),
-                        Text(
-                          '~${schedule.estimatedReading}',
-                          style: typography.caption.copyWith(
-                            color: colors.faint,
-                            fontSize: 10.5,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
+              const SizedBox(width: 8.0),
+              // Trailing Status / Est. Pill
+              _buildTrailingEmblem(
+                schedule: schedule,
+                isToday: isToday,
+                isCompleted: isCompleted,
+                isMissed: isMissed,
+                isUpcoming: isUpcoming,
+                colors: colors,
+                typography: typography,
+                isDark: isDark,
               ),
-            ),
+            ],
+          ),
 
-            const SizedBox(width: 6.0),
+          const SizedBox(height: 8.0),
 
-            // Trailing Status Emblem
-            _buildTrailingEmblem(
-              isToday: isToday,
-              isCompleted: isCompleted,
-              isMissed: isMissed,
-              colors: colors,
-              typography: typography,
-              isDark: isDark,
-            ),
-          ],
-        ),
+          // Footer Row: Clean Meta with Lucide Icons
+          Row(
+            children: [
+              if (juzText != null) ...[
+                Icon(
+                  LucideIcons.bookmark,
+                  size: 11.5,
+                  color: isToday ? colors.accent : colors.muted,
+                ),
+                const SizedBox(width: 3.5),
+                Text(
+                  juzText,
+                  style: typography.caption.copyWith(
+                    color: isToday ? colors.accent : colors.muted,
+                    fontSize: 11.0,
+                    fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  '  •  ',
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontSize: 10.0,
+                  ),
+                ),
+              ],
+              Icon(LucideIcons.bookOpen, size: 11.5, color: colors.muted),
+              const SizedBox(width: 3.5),
+              Text(
+                'Hal. $startPage–$endPage ($pageCount hal)',
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 11.0,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              if (schedule.verseCount != null && schedule.verseCount! > 0) ...[
+                Text(
+                  '  •  ',
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontSize: 10.0,
+                  ),
+                ),
+                Text(
+                  '${schedule.verseCount} ayat',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 11.0,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+              const Spacer(),
+              Icon(
+                LucideIcons.calendar,
+                size: 11.0,
+                color: isToday ? colors.accent : colors.faint,
+              ),
+              const SizedBox(width: 3.5),
+              Text(
+                _formatDate(schedule.scheduledDate),
+                style: typography.caption.copyWith(
+                  color: isToday ? colors.accent : colors.faint,
+                  fontSize: 10.5,
+                  fontWeight: isToday ? FontWeight.w600 : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildTrailingEmblem({
+    required KhatamSchedule schedule,
     required bool isToday,
     required bool isCompleted,
     required bool isMissed,
+    required bool isUpcoming,
     required dynamic colors,
     required dynamic typography,
     required bool isDark,
   }) {
     if (isCompleted) {
       return Container(
-        width: 24.0,
-        height: 24.0,
-        decoration: BoxDecoration(
-          color: colors.accent,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: colors.accent.withValues(alpha: isDark ? 0.3 : 0.18),
-              blurRadius: 4.0,
-              offset: const Offset(0, 1),
-            ),
-          ],
-        ),
-        child: Icon(LucideIcons.check, size: 13.0, color: colors.onAccent),
+        width: 22.0,
+        height: 22.0,
+        decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
+        child: Icon(LucideIcons.check, size: 12.0, color: colors.onAccent),
       );
     }
 
     if (isToday) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 3.5),
+        padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.5),
         decoration: BoxDecoration(
           color: colors.accent.withValues(alpha: isDark ? 0.25 : 0.14),
           borderRadius: BorderRadius.circular(6.0),
@@ -401,7 +403,7 @@ class PlanTimelineList extends StatelessWidget {
 
     if (isMissed) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.5),
+        padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
         decoration: BoxDecoration(
           color: colors.edgeSoft,
           borderRadius: BorderRadius.circular(5.0),
@@ -410,9 +412,39 @@ class PlanTimelineList extends StatelessWidget {
           'Terlewat',
           style: typography.caption.copyWith(
             color: colors.muted,
-            fontSize: 10.5,
+            fontSize: 10.0,
             fontWeight: FontWeight.w500,
           ),
+        ),
+      );
+    }
+
+    if (isUpcoming &&
+        schedule.estimatedReading != null &&
+        schedule.estimatedReading!.isNotEmpty) {
+      final est = schedule.estimatedReading!.startsWith('~')
+          ? schedule.estimatedReading!
+          : '~${schedule.estimatedReading}';
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
+        decoration: BoxDecoration(
+          color: colors.edgeSoft.withValues(alpha: isDark ? 0.6 : 0.75),
+          borderRadius: BorderRadius.circular(6.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.clock, size: 10.0, color: colors.muted),
+            const SizedBox(width: 3.5),
+            Text(
+              est,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 10.0,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       );
     }
