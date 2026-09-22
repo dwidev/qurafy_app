@@ -11,7 +11,17 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
   AnalyticsRepositoryImpl(this._remoteDataSource);
 
   @override
-  Future<AnalyticsData> getAnalytics({int? days, int? recentLimit}) async {
-    return _remoteDataSource.getAnalytics(days: days, recentLimit: recentLimit);
+  Future<AnalyticsData> getAnalytics({
+    int? month,
+    int? year,
+    int? days,
+    int? recentLimit,
+  }) async {
+    return _remoteDataSource.getAnalytics(
+      month: month,
+      year: year,
+      days: days,
+      recentLimit: recentLimit,
+    );
   }
 }

@@ -11,6 +11,7 @@ class QuickReadingCard extends StatefulWidget {
   final String? pageText;
   final String? juzText;
   final String? timeText;
+  final String? arabicText;
   final int sessionCount;
   final int totalSessionMinutes;
   final String? lastReadDescription;
@@ -28,6 +29,7 @@ class QuickReadingCard extends StatefulWidget {
     this.pageText,
     this.juzText,
     this.timeText,
+    this.arabicText,
     this.sessionCount = 0,
     this.totalSessionMinutes = 0,
     this.lastReadDescription,
@@ -174,15 +176,36 @@ class _QuickReadingCardState extends State<QuickReadingCard>
 
           const SizedBox(height: 16),
 
-          // Quran reading range (Large bold title)
-          Text(
-            widget.rangeText ?? 'Al-Baqarah 1 → 10',
-            style: typography.heading.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 20.0,
-              letterSpacing: -0.5,
-            ),
+          // Quran reading range + Arabic Surah Name
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(
+                child: Text(
+                  widget.rangeText ?? 'Al-Baqarah 1 → 10',
+                  style: typography.heading.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20.0,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ),
+              if (widget.arabicText != null &&
+                  widget.arabicText!.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Text(
+                  widget.arabicText!,
+                  textDirection: TextDirection.rtl,
+                  style: typography.arabic.copyWith(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 18.0,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ],
           ),
 
           const SizedBox(height: 12),

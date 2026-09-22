@@ -149,6 +149,7 @@ class _HomePageViewState extends State<_HomePageView> {
                           QuickReadingCard(
                             tagText: scheduleTag,
                             rangeText: scheduleRange,
+                            arabicText: schedule?.formattedArabicSurahName,
                             isCompleted: schedule?.isCompleted ?? false,
                             isUpcoming: isUpcoming,
                             isLocked: isLocked,

@@ -7,13 +7,11 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 class DailyReadingPoint {
   final String dayLabel; // 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Aha'
   final int minutesRead;
-  final int versesRead;
   final bool isToday;
 
   const DailyReadingPoint({
     required this.dayLabel,
     required this.minutesRead,
-    required this.versesRead,
     this.isToday = false,
   });
 }

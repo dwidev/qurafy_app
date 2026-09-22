@@ -15,13 +15,10 @@ class AnalyticsUiMapper {
   // --- WEEKLY MAPPERS ---
 
   static AnalyticsHeroCardData mapWeeklyHero(AnalyticsData data) {
-    final now = DateTime.now();
-    final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-    final endOfWeek = startOfWeek.add(const Duration(days: 6));
-    final dateRange =
-        '${DateFormat('d', 'id_ID').format(startOfWeek)} - ${DateFormat('d MMMM yyyy', 'id_ID').format(endOfWeek)}';
+    final weeklyOverview = data.weeklyOverview;
+    final dateRange = weeklyOverview.weekRange;
 
-    final thisWeekSeconds = data.comparison.thisWeek.durationSeconds;
+    final thisWeekSeconds = weeklyOverview.totalDurationSeconds;
     final lastWeekSeconds = data.comparison.lastWeek.durationSeconds;
     final primaryHours = (thisWeekSeconds / 3600.0).toStringAsFixed(1);
 
@@ -36,15 +33,9 @@ class AnalyticsUiMapper {
           '${isPositiveDelta ? '+' : ''}${delta.toStringAsFixed(0)}%';
     }
 
-    // Active days count in this week
-    final dailyMap = {for (final s in data.dailyStats) _stripTime(s.date): s};
-    int consistencyDays = 0;
-    for (int i = 0; i < 7; i++) {
-      final day = _stripTime(startOfWeek.add(Duration(days: i)));
-      if (dailyMap.containsKey(day) && dailyMap[day]!.pagesRead > 0) {
-        consistencyDays++;
-      }
-    }
+    final consistencyDays = weeklyOverview.bars
+        .where((b) => b.pagesRead > 0 || b.durationMinutes > 0)
+        .length;
 
     return AnalyticsHeroCardData(
       dateRange: dateRange,
@@ -56,7 +47,7 @@ class AnalyticsUiMapper {
       metrics: [
         AnalyticsMetricItem(
           label: 'Halaman',
-          value: '${data.comparison.thisWeek.pagesRead} Hal',
+          value: '${weeklyOverview.totalPagesRead} Hal',
         ),
         AnalyticsMetricItem(
           label: 'Sesi',
@@ -71,30 +62,15 @@ class AnalyticsUiMapper {
   }
 
   static List<DailyReadingPoint> mapWeeklyChart(AnalyticsData data) {
-    final now = DateTime.now();
-    final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-    final dailyMap = {for (final s in data.dailyStats) _stripTime(s.date): s};
-
-    final labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Aha'];
-    final points = <DailyReadingPoint>[];
-
-    for (int i = 0; i < 7; i++) {
-      final d = startOfWeek.add(Duration(days: i));
-      final stripped = _stripTime(d);
-      final stat = dailyMap[stripped];
-      final isToday = _stripTime(now) == stripped;
-
-      points.add(
-        DailyReadingPoint(
-          dayLabel: labels[i],
-          minutesRead: stat != null ? (stat.durationSeconds / 60).round() : 0,
-          versesRead: stat?.versesRead ?? 0,
-          isToday: isToday,
-        ),
-      );
-    }
-
-    return points;
+    return data.weeklyOverview.bars
+        .map(
+          (bar) => DailyReadingPoint(
+            dayLabel: bar.day,
+            minutesRead: bar.durationMinutes,
+            isToday: bar.isToday,
+          ),
+        )
+        .toList();
   }
 
   static List<WeeklyMetricComparison> mapWeeklyComparison(AnalyticsData data) {
@@ -119,18 +95,21 @@ class AnalyticsUiMapper {
         thisWeekValue: thisDurationText,
         lastWeekValue: lastDurationText,
         deltaText: deltaDurationText,
+        isPositive: deltaSeconds >= 0,
       ),
       WeeklyMetricComparison(
         label: 'Halaman',
         thisWeekValue: '${thisWeek.pagesRead} Hal',
         lastWeekValue: '${lastWeek.pagesRead} Hal',
         deltaText: deltaPagesText,
+        isPositive: deltaPages >= 0,
       ),
       WeeklyMetricComparison(
         label: 'Sesi',
         thisWeekValue: '${thisWeek.sessionCount} Sesi',
         lastWeekValue: '${lastWeek.sessionCount} Sesi',
         deltaText: deltaSessionsText,
+        isPositive: deltaSessions >= 0,
       ),
     ];
   }
@@ -164,39 +143,42 @@ class AnalyticsUiMapper {
   // --- MONTHLY MAPPERS ---
 
   static AnalyticsHeroCardData mapMonthlyHero(AnalyticsData data) {
-    final now = DateTime.now();
-    final endOfMonth = DateTime(now.year, now.month + 1, 0);
-    final dateRange =
-        '1 - ${endOfMonth.day} ${DateFormat('MMMM yyyy', 'id_ID').format(now)}';
+    final monthlyOverview = data.monthlyOverview;
+    final dateRange = monthlyOverview.monthLabel;
+    final totalSeconds = monthlyOverview.totalDurationSeconds;
+    final primaryHours = (totalSeconds / 3600.0).toStringAsFixed(1);
 
-    int monthlySeconds = 0;
-    int monthlyPages = 0;
+    final lastMonthSeconds = data.comparison.lastMonth.durationSeconds;
+    String? percentageDeltaText;
+    bool isPositiveDelta = true;
 
-    for (final stat in data.dailyStats) {
-      if (stat.date.year == now.year && stat.date.month == now.month) {
-        monthlySeconds += stat.durationSeconds;
-        monthlyPages += stat.pagesRead;
-      }
+    if (lastMonthSeconds > 0) {
+      final delta =
+          ((totalSeconds - lastMonthSeconds) / lastMonthSeconds) * 100;
+      isPositiveDelta = delta >= 0;
+      percentageDeltaText =
+          '${isPositiveDelta ? '+' : ''}${delta.toStringAsFixed(0)}%';
     }
-
-    final primaryHours = (monthlySeconds / 3600.0).toStringAsFixed(1);
-    final juzEstimate = (monthlyPages / 20.0).toStringAsFixed(1);
-    const totalTargetPages = 604;
-    final completionPercent = ((monthlyPages / totalTargetPages) * 100)
-        .clamp(0, 100)
-        .round();
 
     return AnalyticsHeroCardData(
       dateRange: dateRange,
       primaryValue: primaryHours,
       primaryUnit: 'Jam',
       subtitle: 'Total waktu tilawah bulan ini',
+      percentageDeltaText: percentageDeltaText,
+      isPositiveDelta: isPositiveDelta,
       metrics: [
-        AnalyticsMetricItem(label: 'Halaman', value: '$monthlyPages Hal'),
-        AnalyticsMetricItem(label: 'Juz', value: '$juzEstimate Juz'),
         AnalyticsMetricItem(
-          label: 'Tingkat Selesai',
-          value: '$completionPercent%',
+          label: 'Halaman',
+          value: '${monthlyOverview.totalPagesRead} Hal',
+        ),
+        AnalyticsMetricItem(
+          label: 'Ayat',
+          value: '${monthlyOverview.totalVersesRead} Ayat',
+        ),
+        AnalyticsMetricItem(
+          label: 'Juz',
+          value: '~${monthlyOverview.juzEstimate.toStringAsFixed(1)} Juz',
         ),
       ],
     );
@@ -205,100 +187,92 @@ class AnalyticsUiMapper {
   static List<List<CalendarDayData>> mapConsistencyCalendar(
     AnalyticsData data,
   ) {
-    final now = DateTime.now();
-    final firstDayOfMonth = DateTime(now.year, now.month, 1);
-    final lastDayOfMonth = DateTime(now.year, now.month + 1, 0);
+    final monthlyOverview = data.monthlyOverview;
+    final calendarDays = monthlyOverview.calendar;
 
-    final dailyMap = {for (final s in data.dailyStats) _stripTime(s.date): s};
-    final todayStripped = _stripTime(now);
+    if (calendarDays.isEmpty) return [];
 
-    int leadDays = (firstDayOfMonth.weekday - DateTime.monday) % 7;
-    DateTime currentCursor = firstDayOfMonth.subtract(Duration(days: leadDays));
+    final firstDate = calendarDays.first.date;
+    final leadDays = (firstDate.weekday - DateTime.monday) % 7;
+
+    final allDays = <CalendarDayData>[];
+
+    for (int i = 0; i < leadDays; i++) {
+      allDays.add(
+        CalendarDayData(
+          dayNumber: 0,
+          date: firstDate.subtract(Duration(days: leadDays - i)),
+          state: CalendarDayState.missed,
+          isCurrentMonth: false,
+          hasActivity: false,
+        ),
+      );
+    }
+
+    for (final calItem in calendarDays) {
+      CalendarDayState state;
+      switch (calItem.status) {
+        case 'completed':
+          state = CalendarDayState.completed;
+          break;
+        case 'today':
+          state = CalendarDayState.today;
+          break;
+        case 'upcoming':
+          state = CalendarDayState.upcoming;
+          break;
+        case 'missed':
+        default:
+          state = CalendarDayState.missed;
+          break;
+      }
+
+      allDays.add(
+        CalendarDayData(
+          dayNumber: calItem.dayNumber,
+          date: calItem.date,
+          state: state,
+          isCurrentMonth: true,
+          hasActivity: calItem.pagesRead > 0 || calItem.durationMinutes > 0,
+        ),
+      );
+    }
 
     final weeks = <List<CalendarDayData>>[];
-
-    while (currentCursor.isBefore(lastDayOfMonth) ||
-        weeks.isEmpty ||
-        currentCursor.weekday != DateTime.monday) {
-      final weekDays = <CalendarDayData>[];
-      for (int i = 0; i < 7; i++) {
-        final stripped = _stripTime(currentCursor);
-        final isCurrentMonth = currentCursor.month == now.month;
-        final stat = dailyMap[stripped];
-        final hasActivity = (stat != null && stat.pagesRead > 0);
-
-        CalendarDayState state;
-        if (stripped == todayStripped) {
-          state = CalendarDayState.today;
-        } else if (stripped.isAfter(todayStripped)) {
-          state = CalendarDayState.upcoming;
-        } else if (hasActivity) {
-          state = CalendarDayState.completed;
-        } else {
-          state = CalendarDayState.missed;
-        }
-
-        weekDays.add(
+    for (int i = 0; i < allDays.length; i += 7) {
+      final end = (i + 7 > allDays.length) ? allDays.length : i + 7;
+      final week = allDays.sublist(i, end);
+      while (week.length < 7) {
+        final lastDay = week.last.date;
+        week.add(
           CalendarDayData(
-            dayNumber: currentCursor.day,
-            date: stripped,
-            state: state,
-            isCurrentMonth: isCurrentMonth,
-            hasActivity: hasActivity,
+            dayNumber: 0,
+            date: lastDay.add(const Duration(days: 1)),
+            state: CalendarDayState.upcoming,
+            isCurrentMonth: false,
+            hasActivity: false,
           ),
         );
-        currentCursor = currentCursor.add(const Duration(days: 1));
       }
-      weeks.add(weekDays);
-      if (currentCursor.month != now.month &&
-          currentCursor.weekday == DateTime.monday) {
-        break;
-      }
+      weeks.add(week);
     }
 
     return weeks;
   }
 
   static List<MonthWeekStat> mapMonthlyBreakdown(AnalyticsData data) {
-    final now = DateTime.now();
-    final totalDaysInMonth = DateTime(now.year, now.month + 1, 0).day;
-    final dailyMap = {for (final s in data.dailyStats) _stripTime(s.date): s};
-    final monthShort = DateFormat('MMM', 'id_ID').format(now);
-
-    final weeks = <MonthWeekStat>[];
-    for (int w = 0; w < 4; w++) {
-      final startDay = w * 7 + 1;
-      final endDay = (w == 3) ? totalDaysInMonth : (w + 1) * 7;
-      final daysInThisBucket = endDay - startDay + 1;
-
-      int minutes = 0;
-      int pages = 0;
-      int activeDays = 0;
-
-      for (int d = startDay; d <= endDay; d++) {
-        final date = DateTime(now.year, now.month, d);
-        final stat = dailyMap[date];
-        if (stat != null) {
-          minutes += (stat.durationSeconds / 60).round();
-          pages += stat.pagesRead;
-          if (stat.pagesRead > 0) activeDays++;
-        }
-      }
-
-      weeks.add(
-        MonthWeekStat(
-          weekLabel: 'Minggu ${w + 1}',
-          dateRange: '$startDay - $endDay $monthShort',
-          minutesRead: minutes,
-          pagesRead: pages,
-          targetCompletionRate: daysInThisBucket > 0
-              ? activeDays / daysInThisBucket.toDouble()
-              : 0.0,
-        ),
+    final monthlyOverview = data.monthlyOverview;
+    return monthlyOverview.weeksBreakdown.map((item) {
+      return MonthWeekStat(
+        weekLabel: 'Minggu ${item.weekNumber}',
+        dateRange: item.label,
+        minutesRead: item.durationMinutes,
+        pagesRead: item.pagesRead,
+        targetCompletionRate: item.activeDays > 0
+            ? (item.activeDays / 7.0).clamp(0.0, 1.0)
+            : 0.0,
       );
-    }
-
-    return weeks;
+    }).toList();
   }
 
   // --- ALL-TIME MAPPERS ---

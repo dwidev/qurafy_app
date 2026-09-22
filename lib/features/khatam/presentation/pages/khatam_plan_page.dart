@@ -577,13 +577,27 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'PROGRESS',
-                                  style: typography.caption.copyWith(
-                                    color: colors.faint,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.8,
-                                  ),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'PROGRESS',
+                                      style: typography.caption.copyWith(
+                                        color: colors.faint,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 0.8,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Target: ${plan.targetDate.day} ${_getMonthName(plan.targetDate.month)} ${plan.targetDate.year}',
+                                      style: typography.caption.copyWith(
+                                        color: colors.muted,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 8),
                                 Row(
@@ -755,14 +769,40 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                   ],
                                 ),
                                 const SizedBox(height: 14),
-                                Text(
-                                  scheduleVerseRange,
-                                  style: typography.heading.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 21.0,
-                                    letterSpacing: -0.2,
-                                  ),
+                                Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        scheduleVerseRange,
+                                        style: typography.heading.copyWith(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 21.0,
+                                          letterSpacing: -0.2,
+                                        ),
+                                      ),
+                                    ),
+                                    if (schedule != null &&
+                                        schedule
+                                            .formattedArabicSurahName
+                                            .isNotEmpty) ...[
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        schedule.formattedArabicSurahName,
+                                        textDirection: TextDirection.rtl,
+                                        style: typography.arabic.copyWith(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.85,
+                                          ),
+                                          fontSize: 18.0,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                                 const SizedBox(height: 14),
                                 Container(

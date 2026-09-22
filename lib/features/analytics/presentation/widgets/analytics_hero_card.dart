@@ -69,15 +69,13 @@ class AnalyticsHeroCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: isPositiveDelta
-                        ? colors.accentSoft
-                        : colors.edgeSoft,
+                    color: isPositiveDelta ? colors.accentSoft : colors.miss,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: isPositiveDelta
                           ? colors.accent.withValues(alpha: 0.3)
                           : colors.edge,
-                      width: 1,
+                      width: 0.5,
                     ),
                   ),
                   child: Row(
@@ -88,13 +86,13 @@ class AnalyticsHeroCard extends StatelessWidget {
                             ? LucideIcons.trendingUp
                             : LucideIcons.trendingDown,
                         size: 11,
-                        color: isPositiveDelta ? colors.accent : colors.muted,
+                        color: isPositiveDelta ? colors.accent : Colors.red,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         percentageDeltaText!,
                         style: typography.caption.copyWith(
-                          color: isPositiveDelta ? colors.accent : colors.muted,
+                          color: isPositiveDelta ? colors.accent : Colors.red,
                           fontWeight: FontWeight.bold,
                           fontSize: 11.0,
                         ),

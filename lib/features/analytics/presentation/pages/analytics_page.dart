@@ -262,10 +262,10 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     final calendarWeeks = AnalyticsUiMapper.mapConsistencyCalendar(data);
     final monthlyWeeks = AnalyticsUiMapper.mapMonthlyBreakdown(data);
 
-    final now = DateTime.now();
-    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
-    final activeDaysCount = data.dailyStats
-        .where((s) => s.date.month == now.month && s.pagesRead > 0)
+    final monthlyOverview = data.monthlyOverview;
+    final daysInMonth = monthlyOverview.calendar.length;
+    final activeDaysCount = monthlyOverview.calendar
+        .where((d) => d.status == 'completed')
         .length;
 
     return Column(

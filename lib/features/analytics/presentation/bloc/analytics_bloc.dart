@@ -21,7 +21,12 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     emit(const AnalyticsLoading());
 
     final result = await _getAnalytics(
-      GetAnalyticsParams(days: event.days, recentLimit: event.recentLimit),
+      GetAnalyticsParams(
+        month: event.month,
+        year: event.year,
+        days: event.days,
+        recentLimit: event.recentLimit,
+      ),
     );
 
     result.fold(
@@ -40,7 +45,12 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     }
 
     final result = await _getAnalytics(
-      GetAnalyticsParams(days: event.days, recentLimit: event.recentLimit),
+      GetAnalyticsParams(
+        month: event.month,
+        year: event.year,
+        days: event.days,
+        recentLimit: event.recentLimit,
+      ),
     );
 
     result.fold((failure) {

@@ -84,7 +84,9 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
 
   Future<void> _pickCustomTargetDate() async {
     final now = DateTime.now();
-    final firstAllowed = _startDate.add(const Duration(days: 1));
+    final today = DateTime(now.year, now.month, now.day);
+    final minDate = _startDate.isAfter(today) ? _startDate : today;
+    final firstAllowed = minDate.add(const Duration(days: 1));
     final initial = _targetDate.isAfter(firstAllowed)
         ? _targetDate
         : firstAllowed;
@@ -93,7 +95,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
       context: context,
       initialDate: initial,
       firstDate: firstAllowed,
-      lastDate: now.add(const Duration(days: 365 * 3)),
+      lastDate: today.add(const Duration(days: 365 * 3)),
     );
 
     if (picked != null) {

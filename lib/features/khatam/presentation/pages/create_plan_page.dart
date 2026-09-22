@@ -187,10 +187,11 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
+    final initial = _startDate.isBefore(today) ? today : _startDate;
     final picked = await showDatePicker(
       context: context,
-      initialDate: _startDate,
-      firstDate: today.subtract(const Duration(days: 365)),
+      initialDate: initial,
+      firstDate: today,
       lastDate: today.add(const Duration(days: 365 * 2)),
       builder: (context, child) {
         return Theme(
@@ -225,11 +226,16 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
   }
 
   Future<void> _pickTargetDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final minDate = _startDate.isAfter(today) ? _startDate : today;
+    final initial = _targetDate.isBefore(minDate) ? minDate : _targetDate;
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: _targetDate.isBefore(_startDate) ? _startDate : _targetDate,
-      firstDate: _startDate,
-      lastDate: _startDate.add(const Duration(days: 365 * 3)),
+      initialDate: initial,
+      firstDate: minDate,
+      lastDate: minDate.add(const Duration(days: 365 * 3)),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(

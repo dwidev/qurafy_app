@@ -142,6 +142,27 @@ class KhatamSchedule extends Equatable {
   int get targetPagesCount =>
       ((endPosition.page ?? 1) - (startPosition.page ?? 1)) + 1;
 
+  String get formattedArabicSurahName {
+    final startSurahNum = startPosition.surah;
+    final endSurahNum = endPosition.surah;
+
+    final startArabic =
+        (startSurahNum != null && startSurahNum >= 1 && startSurahNum <= 114)
+        ? quranSurahs[startSurahNum - 1].arabicName
+        : null;
+
+    final endArabic =
+        (endSurahNum != null && endSurahNum >= 1 && endSurahNum <= 114)
+        ? quranSurahs[endSurahNum - 1].arabicName
+        : null;
+
+    if (startArabic != null && endArabic != null && startArabic != endArabic) {
+      return "$startArabic - $endArabic";
+    }
+
+    return startArabic ?? endArabic ?? "";
+  }
+
   String get formattedVerseRange {
     final startSurahName =
         startPosition.surahName ??

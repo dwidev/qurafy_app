@@ -6,13 +6,20 @@ import '../entities/analytics_data.dart';
 import '../repositories/analytics_repository.dart';
 
 class GetAnalyticsParams extends Equatable {
+  final int? month;
+  final int? year;
   final int? days;
   final int? recentLimit;
 
-  const GetAnalyticsParams({this.days, this.recentLimit});
+  const GetAnalyticsParams({
+    this.month,
+    this.year,
+    this.days,
+    this.recentLimit,
+  });
 
   @override
-  List<Object?> get props => [days, recentLimit];
+  List<Object?> get props => [month, year, days, recentLimit];
 }
 
 @injectable
@@ -24,6 +31,8 @@ class GetAnalyticsUseCase extends UseCase<AnalyticsData, GetAnalyticsParams> {
   @override
   Future<AnalyticsData> processCall(GetAnalyticsParams params) async {
     return _repository.getAnalytics(
+      month: params.month,
+      year: params.year,
       days: params.days,
       recentLimit: params.recentLimit,
     );

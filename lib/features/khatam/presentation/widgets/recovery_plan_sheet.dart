@@ -117,7 +117,9 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
 
   Future<void> _pickCustomDate() async {
     final now = DateTime.now();
-    final firstAllowed = _startDate.add(const Duration(days: 1));
+    final today = DateTime(now.year, now.month, now.day);
+    final minDate = _startDate.isAfter(today) ? _startDate : today;
+    final firstAllowed = minDate.add(const Duration(days: 1));
     final initial = _selectedTargetDate.isAfter(firstAllowed)
         ? _selectedTargetDate
         : firstAllowed;
@@ -126,7 +128,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
       context: context,
       initialDate: initial,
       firstDate: firstAllowed,
-      lastDate: now.add(const Duration(days: 365 * 3)),
+      lastDate: today.add(const Duration(days: 365 * 3)),
     );
 
     if (picked != null) {

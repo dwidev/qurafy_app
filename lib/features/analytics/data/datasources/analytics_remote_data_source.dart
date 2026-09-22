@@ -5,7 +5,12 @@ import '../../../../core/network/dio_client.dart';
 import '../models/analytics_response_model.dart';
 
 abstract class AnalyticsRemoteDataSource {
-  Future<AnalyticsResponseModel> getAnalytics({int? days, int? recentLimit});
+  Future<AnalyticsResponseModel> getAnalytics({
+    int? month,
+    int? year,
+    int? days,
+    int? recentLimit,
+  });
 }
 
 @LazySingleton(as: AnalyticsRemoteDataSource)
@@ -16,10 +21,18 @@ class AnalyticsRemoteDataSourceImpl implements AnalyticsRemoteDataSource {
 
   @override
   Future<AnalyticsResponseModel> getAnalytics({
+    int? month,
+    int? year,
     int? days,
     int? recentLimit,
   }) async {
     final queryParams = <String, dynamic>{};
+    if (month != null) {
+      queryParams['month'] = month;
+    }
+    if (year != null) {
+      queryParams['year'] = year;
+    }
     if (days != null) {
       queryParams['days'] = days;
     }

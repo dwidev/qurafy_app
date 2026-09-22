@@ -3,15 +3,17 @@ import 'analytics_comparison_model.dart';
 import 'analytics_speed_insight_model.dart';
 import 'analytics_summary_model.dart';
 import 'completed_plan_model.dart';
-import 'daily_stat_model.dart';
 import 'recent_session_model.dart';
+import 'monthly_overview_model.dart';
+import 'weekly_overview_model.dart';
 
 class AnalyticsResponseModel extends AnalyticsData {
   const AnalyticsResponseModel({
     required super.summary,
     required super.speedInsight,
     required super.comparison,
-    required super.dailyStats,
+    required super.weeklyOverview,
+    required super.monthlyOverview,
     required super.recentSessions,
     required super.completedPlans,
   });
@@ -27,9 +29,12 @@ class AnalyticsResponseModel extends AnalyticsData {
       comparison: AnalyticsComparisonModel.fromJson(
         json['comparison'] as Map<String, dynamic>? ?? {},
       ),
-      dailyStats: (json['dailyStats'] as List<dynamic>? ?? [])
-          .map((item) => DailyStatModel.fromJson(item as Map<String, dynamic>))
-          .toList(),
+      weeklyOverview: WeeklyOverviewModel.fromJson(
+        json['weeklyOverview'] as Map<String, dynamic>? ?? {},
+      ),
+      monthlyOverview: MonthlyOverviewModel.fromJson(
+        json['monthlyOverview'] as Map<String, dynamic>? ?? {},
+      ),
       recentSessions: (json['recentSessions'] as List<dynamic>? ?? [])
           .map(
             (item) => RecentSessionModel.fromJson(item as Map<String, dynamic>),
@@ -48,9 +53,8 @@ class AnalyticsResponseModel extends AnalyticsData {
       'summary': (summary as AnalyticsSummaryModel).toJson(),
       'speedInsight': (speedInsight as AnalyticsSpeedInsightModel).toJson(),
       'comparison': (comparison as AnalyticsComparisonModel).toJson(),
-      'dailyStats': dailyStats
-          .map((item) => (item as DailyStatModel).toJson())
-          .toList(),
+      'weeklyOverview': (weeklyOverview as WeeklyOverviewModel).toJson(),
+      'monthlyOverview': (monthlyOverview as MonthlyOverviewModel).toJson(),
       'recentSessions': recentSessions
           .map((item) => (item as RecentSessionModel).toJson())
           .toList(),

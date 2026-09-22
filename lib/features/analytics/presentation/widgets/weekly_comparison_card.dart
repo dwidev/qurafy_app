@@ -8,12 +8,14 @@ class WeeklyMetricComparison {
   final String thisWeekValue;
   final String lastWeekValue;
   final String deltaText;
+  final bool isPositive;
 
   const WeeklyMetricComparison({
     required this.label,
     required this.thisWeekValue,
     required this.lastWeekValue,
     required this.deltaText,
+    required this.isPositive,
   });
 }
 
@@ -95,13 +97,13 @@ class WeeklyComparisonCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: colors.accentSoft,
+                          color: item.isPositive ? colors.accent : colors.miss,
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           item.deltaText,
                           style: typography.caption.copyWith(
-                            color: colors.accent,
+                            color: item.isPositive ? colors.accent : Colors.red,
                             fontWeight: FontWeight.bold,
                             fontSize: 10.5,
                           ),
