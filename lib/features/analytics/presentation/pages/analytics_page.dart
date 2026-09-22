@@ -18,6 +18,7 @@ import '../widgets/analytics_hero_card.dart';
 import '../widgets/analytics_period_tabs.dart';
 import '../widgets/analytics_skeleton.dart';
 import '../widgets/monthly_breakdown_card.dart';
+import '../widgets/period_navigator_header.dart';
 import '../widgets/qurafy_consistency_calendar.dart';
 import '../widgets/reading_bar_chart.dart';
 import '../widgets/reading_history_tile.dart';
@@ -109,13 +110,13 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                       ),
                       const SizedBox(height: QurafySpacing.space3),
                       Text(
-                        'Gagal memuat statistik',
-                        style: typography.body.copyWith(
+                        'Gagal Memuat Statistik',
+                        style: typography.heading.copyWith(
                           fontWeight: FontWeight.bold,
                           color: colors.ink,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: QurafySpacing.space1),
                       Text(
                         state.message,
                         textAlign: TextAlign.center,
@@ -162,8 +163,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                           setState(() => _selectedPeriod = period);
                         },
                       ),
-                      const SizedBox(height: QurafySpacing.space4),
-
                       if (isEmptyData)
                         const AnalyticsEmptyState()
                       else
@@ -219,6 +218,12 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        PeriodNavigatorHeader(
+          label: hero.dateRange,
+          onPrevious: () {},
+          onNext: () {},
+          isNextDisabled: true,
+        ),
         AnalyticsHeroCard(
           dateRange: hero.dateRange,
           primaryValue: hero.primaryValue,
@@ -271,6 +276,12 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        PeriodNavigatorHeader(
+          label: '${monthlyOverview.month} ${monthlyOverview.year}',
+          onPrevious: () {},
+          onNext: () {},
+          isNextDisabled: true,
+        ),
         AnalyticsHeroCard(
           dateRange: hero.dateRange,
           primaryValue: hero.primaryValue,
@@ -286,7 +297,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           streakDays: activeDaysCount,
           targetDays: daysInMonth,
           weeks: calendarWeeks,
-          // onDayTapped dinonaktifkan sementara
         ),
         const SizedBox(height: QurafySpacing.space3),
         MonthlyBreakdownCard(
