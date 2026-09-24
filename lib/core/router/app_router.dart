@@ -42,7 +42,7 @@ class AppRouter {
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
 
-  static void navigateToReading({
+  static Future<String?> navigateToReading({
     required BuildContext context,
     required KhatamSchedule schedule,
     required bool isPhysical,
@@ -61,7 +61,9 @@ class AppRouter {
           '&endVerse=$endVerse'
           '&endPage=$endPage'
           '&targetTitle=${Uri.encodeComponent(resumeTitle)}';
-      context.push('$physicalTimerPath?focus=$isFocusMode$scheduleQuery');
+      return context.push<String>(
+        '$physicalTimerPath?focus=$isFocusMode$scheduleQuery',
+      );
     } else {
       final startSurah = resumePos.surah ?? schedule.startPosition.surah ?? 1;
       final startVerse = resumePos.verse ?? schedule.startPosition.verse ?? 1;
@@ -79,13 +81,16 @@ class AppRouter {
           '&endPage=$endPage'
           '&title=${Uri.encodeComponent(schedule.formattedVerseRange)}'
           '&sessionCount=${schedule.sessionCount}';
-      context.push('$khatamReaderPath?focus=$isFocusMode$scheduleQuery');
+      return context.push<String>(
+        '$khatamReaderPath?focus=$isFocusMode$scheduleQuery',
+      );
     }
   }
 
   static void openFocusModeSheet({
     required BuildContext context,
     required KhatamSchedule schedule,
+    void Function(String? emoji)? onFinished,
   }) {
     showModalBottomSheet(
       context: context,
@@ -102,7 +107,9 @@ class AppRouter {
             schedule: schedule,
             isPhysical: isPhysical,
             isFocusMode: isFocusMode,
-          );
+          ).then((emoji) {
+            onFinished?.call(emoji);
+          });
         },
       ),
     );
@@ -272,15 +279,13 @@ class AppRouter {
                 pageBuilder: (context, state) {
                   final showRecovery =
                       state.uri.queryParameters['showRecovery'] == 'true';
-                  final feelingEmoji =
-                      state.uri.queryParameters['feelingEmoji'];
+                  final startReading =
+                      state.uri.queryParameters['startReading'];
                   return NoTransitionPage(
-                    key: ValueKey(
-                      'khatam_plan_${feelingEmoji ?? ""}_$showRecovery',
-                    ),
+                    key: const ValueKey('khatam_plan'),
                     child: KhatamPlanPage(
                       initialShowRecovery: showRecovery,
-                      feelingEmoji: feelingEmoji,
+                      startReadingToken: startReading,
                     ),
                   );
                 },

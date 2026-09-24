@@ -29,56 +29,35 @@ import '../widgets/today_schedule_hero_card.dart';
 
 class KhatamPlanPage extends StatelessWidget {
   final bool initialShowRecovery;
-  final String? feelingEmoji;
+  final String? startReadingToken;
 
   const KhatamPlanPage({
     super.key,
     this.initialShowRecovery = false,
-    this.feelingEmoji,
+    this.startReadingToken,
   });
-
-  void _showSmartRecovery(BuildContext context, KhatamPlanState state) {
-    if (!initialShowRecovery) return;
-
-    if (state is KhatamPlanLoaded) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!context.mounted) return;
-        RecoveryPlanSheet.show(
-          context,
-          plan: state.plan,
-          overview: state.overview,
-        );
-      });
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) =>
           getIt<KhatamPlanBloc>()..add(const LoadActivePlanOverviewEvent()),
-      child: BlocConsumer<KhatamPlanBloc, KhatamPlanState>(
-        listener: (context, state) {
-          if (state is KhatamPlanLoading) {
-            QfLoadingDialog.show(context);
-          } else {
-            QfLoadingDialog.hide(context);
-          }
-
-          _showSmartRecovery(context, state);
-        },
-        builder: (context, state) {
-          return _KhatamPlanPageView(feelingEmoji: feelingEmoji);
-        },
+      child: _KhatamPlanPageView(
+        initialShowRecovery: initialShowRecovery,
+        startReadingToken: startReadingToken,
       ),
     );
   }
 }
 
 class _KhatamPlanPageView extends StatefulWidget {
-  final String? feelingEmoji;
+  final bool initialShowRecovery;
+  final String? startReadingToken;
 
-  const _KhatamPlanPageView({this.feelingEmoji});
+  const _KhatamPlanPageView({
+    this.initialShowRecovery = false,
+    this.startReadingToken,
+  });
 
   @override
   State<_KhatamPlanPageView> createState() => _KhatamPlanPageViewState();
@@ -86,14 +65,23 @@ class _KhatamPlanPageView extends StatefulWidget {
 
 class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   final ScrollController _scrollController = ScrollController();
-  late bool _showRainAnimation;
+  String? _activeRainEmoji;
+  String? _handledReadingToken;
 
   @override
   void initState() {
     super.initState();
-    _showRainAnimation =
-        widget.feelingEmoji != null && widget.feelingEmoji!.isNotEmpty;
     _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant _KhatamPlanPageView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.startReadingToken != null &&
+        widget.startReadingToken != _handledReadingToken) {
+      final state = context.read<KhatamPlanBloc>().state;
+      _checkAutoStart(state);
+    }
   }
 
   @override
@@ -111,8 +99,52 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     }
   }
 
+  void _triggerEmojiRain(String emoji) {
+    if (!mounted) return;
+    setState(() {
+      _activeRainEmoji = emoji;
+    });
+  }
+
   void _openFocusModeForSchedule(KhatamSchedule targetSchedule) {
-    AppRouter.openFocusModeSheet(context: context, schedule: targetSchedule);
+    AppRouter.openFocusModeSheet(
+      context: context,
+      schedule: targetSchedule,
+      onFinished: (emoji) {
+        if (emoji != null && emoji.isNotEmpty) {
+          _triggerEmojiRain(emoji);
+        }
+      },
+    );
+  }
+
+  void _checkAutoStart(KhatamPlanState state) {
+    if (widget.startReadingToken == null ||
+        widget.startReadingToken == _handledReadingToken) {
+      return;
+    }
+    if (state is KhatamPlanLoaded && state.currentSchedule != null) {
+      _handledReadingToken = widget.startReadingToken;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _openFocusModeForSchedule(state.currentSchedule!);
+        }
+      });
+    }
+  }
+
+  void _showSmartRecovery(KhatamPlanState state) {
+    if (!widget.initialShowRecovery) return;
+    if (state is KhatamPlanLoaded) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        RecoveryPlanSheet.show(
+          context,
+          plan: state.plan,
+          overview: state.overview,
+        );
+      });
+    }
   }
 
   void _navigateToCreatePlan({String? initialName}) async {
@@ -143,7 +175,17 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     final colors = context.colors;
     final typography = context.typography;
 
-    return BlocBuilder<KhatamPlanBloc, KhatamPlanState>(
+    return BlocConsumer<KhatamPlanBloc, KhatamPlanState>(
+      listener: (context, state) {
+        if (state is KhatamPlanLoading) {
+          QfLoadingDialog.show(context);
+        } else {
+          QfLoadingDialog.hide(context);
+        }
+
+        _checkAutoStart(state);
+        _showSmartRecovery(state);
+      },
       builder: (context, state) {
         final plan = state is KhatamPlanLoaded ? state.plan : null;
         final overview = state is KhatamPlanLoaded ? state.overview : null;
@@ -392,16 +434,14 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                       onCreatePlanPressed: () => _navigateToCreatePlan(),
                     ),
             ),
-            if (_showRainAnimation &&
-                widget.feelingEmoji != null &&
-                widget.feelingEmoji!.isNotEmpty)
+            if (_activeRainEmoji != null && _activeRainEmoji!.isNotEmpty)
               Positioned.fill(
                 child: EmojiRainAnimation(
-                  emoji: widget.feelingEmoji!,
+                  emoji: _activeRainEmoji!,
                   onFinished: () {
                     if (mounted) {
                       setState(() {
-                        _showRainAnimation = false;
+                        _activeRainEmoji = null;
                       });
                     }
                   },

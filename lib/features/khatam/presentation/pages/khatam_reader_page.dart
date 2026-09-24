@@ -382,12 +382,9 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
               if (_isSubmitting) {
                 _isSubmitting = false;
                 QfLoadingDialog.hide(context);
-                final emojiQuery =
-                    _selectedFeelingEmoji != null &&
-                        _selectedFeelingEmoji!.isNotEmpty
-                    ? '?feelingEmoji=${Uri.encodeComponent(_selectedFeelingEmoji!)}'
-                    : '';
-                if (mounted) context.go('${AppRouter.planPath}$emojiQuery');
+                if (mounted) {
+                  context.pop(_selectedFeelingEmoji);
+                }
               }
             } else if (state is TodayScheduleError) {
               if (_isSubmitting) {

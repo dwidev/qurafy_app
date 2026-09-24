@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/router/app_router.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -284,12 +283,9 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
             if (_isSubmitting) {
               _isSubmitting = false;
               QfLoadingDialog.hide(context);
-              final emojiQuery =
-                  _selectedFeelingEmoji != null &&
-                      _selectedFeelingEmoji!.isNotEmpty
-                  ? '?feelingEmoji=${Uri.encodeComponent(_selectedFeelingEmoji!)}'
-                  : '';
-              if (mounted) context.go('${AppRouter.planPath}$emojiQuery');
+              if (mounted) {
+                context.pop(_selectedFeelingEmoji);
+              }
             }
           } else if (state is TodayScheduleError) {
             if (_isSubmitting) {

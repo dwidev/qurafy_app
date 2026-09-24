@@ -1,28 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/di/injection.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
-import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
-import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
-import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_event.dart';
-import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_state.dart';
 
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/qf_skeleton.dart';
+import '../../../khatam/presentation/widgets/reading_session_history_sheet.dart';
+import '../../../prayer_time/presentation/bloc/prayer_time_bloc.dart';
+import '../../../prayer_time/presentation/bloc/prayer_time_event.dart';
+import '../../../prayer_time/presentation/bloc/prayer_time_state.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
-
+import '../widgets/home_analytics_tile.dart';
 import '../widgets/home_empty_state.dart';
 import '../widgets/inspiration_card.dart';
 import '../widgets/khatam_analytics_card.dart';
-import '../widgets/home_analytics_tile.dart';
 import '../widgets/prayer_widget.dart';
 import '../widgets/quick_reading_card.dart';
-
-import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
-import 'package:qurafy_app/features/khatam/presentation/widgets/reading_session_history_sheet.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -68,13 +65,9 @@ class _HomePageViewState extends State<_HomePageView> {
     }
   }
 
-  void _openFocusMode(
-    BuildContext context,
-    KhatamSchedule? schedule,
-    String defaultRange,
-  ) {
-    if (schedule == null) return;
-    AppRouter.openFocusModeSheet(context: context, schedule: schedule);
+  void _startReading(BuildContext context) {
+    final token = DateTime.now().millisecondsSinceEpoch;
+    context.go("${AppRouter.planPath}?startReading=$token");
   }
 
   @override
@@ -182,21 +175,14 @@ class _HomePageViewState extends State<_HomePageView> {
                                           schedule.formattedResumeVerseRange,
                                       totalDurationMinutes:
                                           schedule.totalSessionMinutes,
-                                      onContinueReading: () => _openFocusMode(
-                                        context,
-                                        schedule,
-                                        scheduleRange,
-                                      ),
+                                      onContinueReading: () =>
+                                          _startReading(context),
                                     );
                                   }
                                 : null,
                             onTap: (isUpcoming || isLocked)
                                 ? null
-                                : () => _openFocusMode(
-                                    context,
-                                    schedule,
-                                    scheduleRange,
-                                  ),
+                                : () => _startReading(context),
                           ),
                           const SizedBox(height: QurafySpacing.space4),
                           KhatamAnalyticsCard(

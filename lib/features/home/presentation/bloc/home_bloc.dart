@@ -38,7 +38,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<ApplyHomeSessionCreatedEvent>(_onApplyHomeSessionCreated);
 
     _scheduleSubscription = _watchScheduleCompleted().listen((result) {
-      add(ApplyHomeScheduleCompletedEvent(result));
+      add(const LoadHomeDataEvent(forceRefresh: true));
     });
 
     _planCancelledSubscription = _watchPlanCancelled().listen((_) {
@@ -132,7 +132,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         : currentState.currentSchedule;
 
     final updatedPlan = currentState.plan.copyWith(
-      status: r.isPlanCompleted ? 'completed' : currentState.plan.status,
+      status: r.isPlanCompleted ? 'upcoming' : currentState.plan.status,
     );
 
     emit(
