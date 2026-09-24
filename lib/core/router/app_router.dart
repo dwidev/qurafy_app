@@ -272,8 +272,16 @@ class AppRouter {
                 pageBuilder: (context, state) {
                   final showRecovery =
                       state.uri.queryParameters['showRecovery'] == 'true';
+                  final feelingEmoji =
+                      state.uri.queryParameters['feelingEmoji'];
                   return NoTransitionPage(
-                    child: KhatamPlanPage(initialShowRecovery: showRecovery),
+                    key: ValueKey(
+                      'khatam_plan_${feelingEmoji ?? ""}_$showRecovery',
+                    ),
+                    child: KhatamPlanPage(
+                      initialShowRecovery: showRecovery,
+                      feelingEmoji: feelingEmoji,
+                    ),
                   );
                 },
               ),

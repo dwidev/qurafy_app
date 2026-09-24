@@ -31,6 +31,7 @@ import '../../domain/repositories/khatam_repository.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
+import '../widgets/feel_after_read_overlay.dart';
 import '../widgets/save_session_dialog.dart';
 import 'khatam_reader_header_delegate.dart';
 import 'khatam_reader_scroll_tracker.dart';
@@ -62,6 +63,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     with WidgetsBindingObserver {
   late bool _isFocusMode;
   bool _isSubmitting = false;
+  String? _selectedFeelingEmoji;
   bool _hasShownReadySheet = false;
 
   late final TodayScheduleBloc _todayScheduleBloc;
@@ -266,29 +268,53 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
   // Finish target / back navigation
   // ---------------------------------------------------------------------
 
-  void _onFinishTargetPressed(BuildContext blocContext, List<Verse> verses) {
+  Future<void> _onFinishTargetPressed(
+    BuildContext blocContext,
+    List<Verse> verses,
+  ) async {
     final scheduleId = widget.scheduleId;
-
-    setState(() {
-      _isSubmitting = true;
-    });
-
     final lastVerse = verses.isNotEmpty ? verses.last : null;
     final endPos = lastVerse != null
         ? lastVerse.toReadingPosition()
         : (widget.endPosition ?? _session.currentPosition);
 
-    blocContext.read<TodayScheduleBloc>().add(
-      CompleteTodayScheduleEvent(
-        CompleteScheduleParams(
-          scheduleId: scheduleId,
-          endPosition: endPos,
-          endedAt: DateTime.now().toUtc().toIso8601String(),
-          durationSeconds: _session.secondsElapsed > 0
-              ? _session.secondsElapsed
-              : 900,
-        ),
-      ),
+    final durationText = _session.secondsElapsed > 0
+        ? _session.formattedTimer
+        : '< 1 mnt';
+    final startSurah = widget.startPosition.surahName ?? 'Al-Qur\'an';
+    final startV = widget.startPosition.verse ?? 1;
+    final endSurah = endPos.surahName ?? startSurah;
+    final endV = endPos.verse ?? (verses.isNotEmpty ? verses.length : 1);
+    final surahRangeText = startSurah == endSurah
+        ? '$startSurah : $startV - $endV'
+        : '$startSurah:$startV - $endSurah:$endV';
+    final targetText = '${verses.length} Ayat Tilawah';
+
+    await FeelAfterReadOverlay.show(
+      context,
+      durationText: durationText,
+      targetText: targetText,
+      surahRangeText: surahRangeText,
+      onComplete: (feeling) {
+        _selectedFeelingEmoji = feeling.emoji;
+        setState(() {
+          _isSubmitting = true;
+        });
+        QfLoadingDialog.show(context);
+
+        blocContext.read<TodayScheduleBloc>().add(
+          CompleteTodayScheduleEvent(
+            CompleteScheduleParams(
+              scheduleId: scheduleId,
+              endPosition: endPos,
+              endedAt: DateTime.now().toUtc().toIso8601String(),
+              durationSeconds: _session.secondsElapsed > 0
+                  ? _session.secondsElapsed
+                  : 900,
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -356,7 +382,12 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
               if (_isSubmitting) {
                 _isSubmitting = false;
                 QfLoadingDialog.hide(context);
-                context.pop();
+                final emojiQuery =
+                    _selectedFeelingEmoji != null &&
+                        _selectedFeelingEmoji!.isNotEmpty
+                    ? '?feelingEmoji=${Uri.encodeComponent(_selectedFeelingEmoji!)}'
+                    : '';
+                if (mounted) context.go('${AppRouter.planPath}$emojiQuery');
               }
             } else if (state is TodayScheduleError) {
               if (_isSubmitting) {

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/router/app_router.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -14,6 +15,7 @@ import '../../../khatam/domain/repositories/khatam_repository.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_state.dart';
+import '../../../khatam/presentation/widgets/feel_after_read_overlay.dart';
 
 class PhysicalTimerPage extends StatelessWidget {
   final bool initialFocusMode;
@@ -82,6 +84,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
   Timer? _timer;
   bool _isPlaying = true;
   bool _isSubmitting = false;
+  String? _selectedFeelingEmoji;
 
   String? _loadedScheduleId;
   int? _loadedEndSurah;
@@ -188,57 +191,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
     }
   }
 
-  Future<void> _showSuccessDialog() async {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colors.edge, width: 1),
-        ),
-        title: Row(
-          children: [
-            Icon(LucideIcons.checkCircle, color: colors.accent, size: 24),
-            const SizedBox(width: 8),
-            Text(
-              'Membaca Selesai!',
-              style: typography.heading.copyWith(
-                fontWeight: FontWeight.bold,
-                color: colors.ink,
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'Selamat! Target membaca fisik Anda hari ini telah tercatat. Durasi fokus: ${_formatDuration(_secondsElapsed)}.',
-          style: typography.body.copyWith(color: colors.muted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-            },
-            child: Text(
-              'Mantap',
-              style: typography.body.copyWith(
-                color: colors.accent,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (!mounted) return;
-    context.pop();
-  }
-
-  void _completeReading() {
+  Future<void> _completeReading() async {
     final targetScheduleId = _loadedScheduleId;
     if (targetScheduleId == null || targetScheduleId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -252,26 +205,48 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
     _timer?.cancel();
     setState(() {
       _isPlaying = false;
-      _isSubmitting = true;
     });
+
+    final durationText = _secondsElapsed > 0
+        ? _formatDuration(_secondsElapsed)
+        : '< 1 mnt';
+    final targetText = _loadedEndPage != null
+        ? 'Mushaf Fisik • Hal $_loadedEndPage'
+        : 'Mushaf Fisik';
+    final surahRangeText =
+        _loadedTargetTitle ?? widget.targetTitle ?? 'Target Tilawah';
 
     final endPage = _loadedEndPage ?? 1;
     final endSurah = _loadedEndSurah ?? 2;
     final endVerse = _loadedEndVerse ?? 30;
 
-    context.read<TodayScheduleBloc>().add(
-      CompleteTodayScheduleEvent(
-        CompleteScheduleParams(
-          scheduleId: targetScheduleId,
-          endPosition: ReadingPosition(
-            page: endPage,
-            surah: endSurah,
-            verse: endVerse,
+    await FeelAfterReadOverlay.show(
+      context,
+      durationText: durationText,
+      targetText: targetText,
+      surahRangeText: surahRangeText,
+      onComplete: (feeling) {
+        _selectedFeelingEmoji = feeling.emoji;
+        setState(() {
+          _isSubmitting = true;
+        });
+        QfLoadingDialog.show(context);
+
+        context.read<TodayScheduleBloc>().add(
+          CompleteTodayScheduleEvent(
+            CompleteScheduleParams(
+              scheduleId: targetScheduleId,
+              endPosition: ReadingPosition(
+                page: endPage,
+                surah: endSurah,
+                verse: endVerse,
+              ),
+              endedAt: DateTime.now().toUtc().toIso8601String(),
+              durationSeconds: _secondsElapsed > 0 ? _secondsElapsed : 60,
+            ),
           ),
-          endedAt: DateTime.now().toUtc().toIso8601String(),
-          durationSeconds: _secondsElapsed > 0 ? _secondsElapsed : 60,
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -309,7 +284,12 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
             if (_isSubmitting) {
               _isSubmitting = false;
               QfLoadingDialog.hide(context);
-              _showSuccessDialog();
+              final emojiQuery =
+                  _selectedFeelingEmoji != null &&
+                      _selectedFeelingEmoji!.isNotEmpty
+                  ? '?feelingEmoji=${Uri.encodeComponent(_selectedFeelingEmoji!)}'
+                  : '';
+              if (mounted) context.go('${AppRouter.planPath}$emojiQuery');
             }
           } else if (state is TodayScheduleError) {
             if (_isSubmitting) {
