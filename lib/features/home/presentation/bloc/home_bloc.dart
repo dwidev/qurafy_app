@@ -38,7 +38,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<ApplyHomeSessionCreatedEvent>(_onApplyHomeSessionCreated);
 
     _scheduleSubscription = _watchScheduleCompleted().listen((result) {
-      add(const LoadHomeDataEvent(forceRefresh: true));
+      add(ApplyHomeScheduleCompletedEvent(result));
     });
 
     _planCancelledSubscription = _watchPlanCancelled().listen((_) {

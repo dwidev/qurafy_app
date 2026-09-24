@@ -4,6 +4,7 @@ import '../../../../core/data/quran_data.dart';
 import 'reading_position.dart';
 import 'reading_session.dart';
 import 'complete_schedule_result.dart';
+import 'schedule_reflection.dart';
 
 class KhatamSchedule extends Equatable {
   final String id;
@@ -19,6 +20,7 @@ class KhatamSchedule extends Equatable {
   final String? lockReason;
   final SessionSummary? sessionSummary;
   final List<ReadingSession> sessions;
+  final ScheduleReflection? reflection;
 
   const KhatamSchedule({
     required this.id,
@@ -34,6 +36,7 @@ class KhatamSchedule extends Equatable {
     this.lockReason,
     this.sessionSummary,
     this.sessions = const [],
+    this.reflection,
   });
 
   KhatamSchedule copyWith({
@@ -50,6 +53,7 @@ class KhatamSchedule extends Equatable {
     String? lockReason,
     SessionSummary? sessionSummary,
     List<ReadingSession>? sessions,
+    ScheduleReflection? reflection,
   }) {
     return KhatamSchedule(
       id: id ?? this.id,
@@ -65,6 +69,7 @@ class KhatamSchedule extends Equatable {
       lockReason: lockReason ?? this.lockReason,
       sessionSummary: sessionSummary ?? this.sessionSummary,
       sessions: sessions ?? this.sessions,
+      reflection: reflection ?? this.reflection,
     );
   }
 
@@ -210,6 +215,7 @@ class KhatamSchedule extends Equatable {
     lockReason,
     sessionSummary,
     sessions,
+    reflection,
   ];
 }
 
@@ -245,6 +251,10 @@ extension KhatamScheduleMutationX on KhatamSchedule {
       lastReadPosition: endPosition,
     );
 
-    return copyWith(status: result.status, sessionSummary: updatedSummary);
+    return copyWith(
+      status: result.status,
+      sessionSummary: updatedSummary,
+      reflection: result.reflection ?? reflection,
+    );
   }
 }

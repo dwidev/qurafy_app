@@ -27,7 +27,7 @@ import '../../../read/presentation/widgets/schedule_boundary_lock.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
 import '../../domain/entities/reading_position.dart';
-import '../../domain/repositories/khatam_repository.dart';
+import '../../domain/usecases/complete_schedule_use_case.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
@@ -295,8 +295,8 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
       durationText: durationText,
       targetText: targetText,
       surahRangeText: surahRangeText,
-      onComplete: (feeling) {
-        _selectedFeelingEmoji = feeling.emoji;
+      onComplete: (result) {
+        _selectedFeelingEmoji = result.feeling.emoji;
         setState(() {
           _isSubmitting = true;
         });
@@ -304,13 +304,16 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
 
         blocContext.read<TodayScheduleBloc>().add(
           CompleteTodayScheduleEvent(
-            CompleteScheduleParams(
+            CompleteScheduleWithReflectionParams(
               scheduleId: scheduleId,
               endPosition: endPos,
               endedAt: DateTime.now().toUtc().toIso8601String(),
               durationSeconds: _session.secondsElapsed > 0
                   ? _session.secondsElapsed
                   : 900,
+              feelingEmoji: result.feeling.emoji,
+              feelingLabel: result.feeling.label,
+              plainReflectionText: result.reflectionText,
             ),
           ),
         );

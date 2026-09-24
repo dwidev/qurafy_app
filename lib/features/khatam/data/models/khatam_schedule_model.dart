@@ -1,6 +1,8 @@
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/reading_position.dart';
 import '../../domain/entities/reading_session.dart';
+import '../../domain/entities/schedule_reflection.dart';
+import 'schedule_reflection_model.dart';
 import 'reading_position_model.dart';
 import 'reading_session_model.dart';
 
@@ -19,6 +21,7 @@ class KhatamScheduleModel extends KhatamSchedule {
     super.lockReason,
     super.sessionSummary,
     super.sessions,
+    super.reflection,
   });
 
   @override
@@ -36,6 +39,7 @@ class KhatamScheduleModel extends KhatamSchedule {
     String? lockReason,
     SessionSummary? sessionSummary,
     List<ReadingSession>? sessions,
+    ScheduleReflection? reflection,
   }) {
     return KhatamScheduleModel(
       id: id ?? this.id,
@@ -75,6 +79,7 @@ class KhatamScheduleModel extends KhatamSchedule {
       lockReason: lockReason ?? this.lockReason,
       sessionSummary: sessionSummary ?? this.sessionSummary,
       sessions: sessions ?? this.sessions,
+      reflection: reflection ?? this.reflection,
     );
   }
 
@@ -107,6 +112,11 @@ class KhatamScheduleModel extends KhatamSchedule {
         .map((e) => ReadingSessionModel.fromJson(e))
         .toList();
 
+    final reflectionObj = json['reflection'] as Map<String, dynamic>?;
+    final reflection = reflectionObj != null
+        ? ScheduleReflectionModel.fromJson(reflectionObj).toDomain()
+        : null;
+
     return KhatamScheduleModel(
       id: json['id'] as String? ?? '',
       planId: json['planId'] as String? ?? '',
@@ -121,6 +131,7 @@ class KhatamScheduleModel extends KhatamSchedule {
       lockReason: json['lockReason'] as String?,
       sessionSummary: sessionSummary,
       sessions: sessions,
+      reflection: reflection,
     );
   }
 
@@ -143,6 +154,18 @@ class KhatamScheduleModel extends KhatamSchedule {
         'sessions': sessions
             .map((s) => (s as ReadingSessionModel).toJson())
             .toList(),
+      if (reflection != null)
+        'reflection': (reflection is ScheduleReflectionModel)
+            ? (reflection as ScheduleReflectionModel).toJson()
+            : ScheduleReflectionModel(
+                id: reflection!.id,
+                scheduleId: reflection!.scheduleId,
+                feelingEmoji: reflection!.feelingEmoji,
+                feelingLabel: reflection!.feelingLabel,
+                encryptedContent: reflection!.encryptedContent,
+                encryptionIv: reflection!.encryptionIv,
+                createdAt: reflection!.createdAt?.toIso8601String(),
+              ).toJson(),
     };
   }
 }

@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
 import '../../domain/entities/khatam_schedule.dart';
+import 'reflection_badge.dart';
+import 'reflection_history_dialog.dart';
 
 const List<String> _monthNames = [
   'Jan',
@@ -254,6 +256,21 @@ class PlanTimelineList extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (schedule.reflection != null) ...[
+                const SizedBox(width: 6.0),
+                ReflectionBadge(
+                  emoji: schedule.reflection!.feelingEmoji,
+                  label: schedule.reflection!.feelingLabel,
+                  isCompact: true,
+                  onTap: () {
+                    ReflectionHistoryDialog.show(
+                      context,
+                      reflection: schedule.reflection!,
+                      dayText: 'Hari ${schedule.dayNumber}',
+                    );
+                  },
+                ),
+              ],
               const SizedBox(width: 8.0),
               // Trailing Status / Est. Pill
               _buildTrailingEmblem(

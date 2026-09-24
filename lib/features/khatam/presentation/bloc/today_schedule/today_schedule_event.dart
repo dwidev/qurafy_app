@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../domain/usecases/complete_schedule_use_case.dart';
 import '../../../domain/repositories/khatam_repository.dart';
 
 abstract class TodayScheduleEvent extends Equatable {
@@ -14,7 +15,7 @@ class LoadTodayScheduleEvent extends TodayScheduleEvent {
 }
 
 class CompleteTodayScheduleEvent extends TodayScheduleEvent {
-  final CompleteScheduleParams params;
+  final CompleteScheduleWithReflectionParams params;
 
   const CompleteTodayScheduleEvent(this.params);
 

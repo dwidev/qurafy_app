@@ -59,6 +59,8 @@ import '../../features/khatam/domain/usecases/create_khatam_plan_use_case.dart'
     as _i396;
 import '../../features/khatam/domain/usecases/create_reading_session_use_case.dart'
     as _i448;
+import '../../features/khatam/domain/usecases/decrypt_reflection_use_case.dart'
+    as _i998;
 import '../../features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart'
     as _i142;
 import '../../features/khatam/domain/usecases/get_plan_overview_use_case.dart'
@@ -157,6 +159,7 @@ import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
 import '../../features/splash/presentation/bloc/splash_bloc.dart' as _i442;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
+import '../security/reflection_cipher_service.dart' as _i590;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
@@ -244,6 +247,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i852.AuthLocalDataSource>(),
       ),
     );
+    gh.lazySingleton<_i590.ReflectionCipherService>(
+      () => _i590.ReflectionCipherServiceImpl(gh<_i666.SecureStorageService>()),
+    );
     gh.lazySingleton<_i542.SavedVersesRepository>(
       () => _i311.SavedVersesRepositoryImpl(
         gh<_i567.SavedVersesRemoteDataSource>(),
@@ -254,6 +260,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i674.SettingsRepository>(
       () => _i955.SettingsRepositoryImpl(gh<_i188.SettingsRemoteDataSource>()),
+    );
+    gh.factory<_i998.DecryptReflectionUseCase>(
+      () => _i998.DecryptReflectionUseCase(gh<_i590.ReflectionCipherService>()),
     );
     gh.lazySingleton<_i652.KhatamRepository>(
       () => _i361.KhatamRepositoryImpl(gh<_i208.KhatamRemoteDataSource>()),
@@ -322,9 +331,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i89.CancelPlanUseCase>(
       () => _i89.CancelPlanUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i476.CompleteScheduleUseCase>(
-      () => _i476.CompleteScheduleUseCase(gh<_i652.KhatamRepository>()),
     );
     gh.factory<_i396.CreateKhatamPlanUseCase>(
       () => _i396.CreateKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
@@ -427,6 +433,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i329.WatchPlanCancelledUseCase>(),
         gh<_i644.WatchPlanUpdatedUseCase>(),
         gh<_i550.WatchSessionCreatedUseCase>(),
+      ),
+    );
+    gh.factory<_i476.CompleteScheduleUseCase>(
+      () => _i476.CompleteScheduleUseCase(
+        gh<_i652.KhatamRepository>(),
+        gh<_i590.ReflectionCipherService>(),
+        gh<_i75.GetCurrentUserUseCase>(),
       ),
     );
     gh.factory<_i78.TodayScheduleBloc>(

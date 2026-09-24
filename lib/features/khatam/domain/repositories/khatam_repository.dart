@@ -7,6 +7,7 @@ import '../entities/khatam_schedule.dart';
 import '../entities/khatam_schedules_pagination.dart';
 import '../entities/reading_position.dart';
 import '../entities/reading_session.dart';
+import '../entities/schedule_reflection.dart';
 
 class CreatePlanParams {
   final String name;
@@ -30,6 +31,7 @@ class CompleteScheduleParams {
   final String endedAt; // ISO 8601
   final int durationSeconds;
   final String? requestId;
+  final ScheduleReflection? reflection;
 
   const CompleteScheduleParams({
     required this.scheduleId,
@@ -37,6 +39,7 @@ class CompleteScheduleParams {
     required this.endedAt,
     required this.durationSeconds,
     this.requestId,
+    this.reflection,
   });
 }
 

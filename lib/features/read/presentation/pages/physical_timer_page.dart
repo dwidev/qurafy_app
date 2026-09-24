@@ -10,7 +10,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../khatam/domain/entities/reading_position.dart';
-import '../../../khatam/domain/repositories/khatam_repository.dart';
+import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_state.dart';
@@ -224,8 +224,8 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
       durationText: durationText,
       targetText: targetText,
       surahRangeText: surahRangeText,
-      onComplete: (feeling) {
-        _selectedFeelingEmoji = feeling.emoji;
+      onComplete: (result) {
+        _selectedFeelingEmoji = result.feeling.emoji;
         setState(() {
           _isSubmitting = true;
         });
@@ -233,7 +233,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
 
         context.read<TodayScheduleBloc>().add(
           CompleteTodayScheduleEvent(
-            CompleteScheduleParams(
+            CompleteScheduleWithReflectionParams(
               scheduleId: targetScheduleId,
               endPosition: ReadingPosition(
                 page: endPage,
@@ -242,6 +242,9 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
               ),
               endedAt: DateTime.now().toUtc().toIso8601String(),
               durationSeconds: _secondsElapsed > 0 ? _secondsElapsed : 60,
+              feelingEmoji: result.feeling.emoji,
+              feelingLabel: result.feeling.label,
+              plainReflectionText: result.reflectionText,
             ),
           ),
         );
