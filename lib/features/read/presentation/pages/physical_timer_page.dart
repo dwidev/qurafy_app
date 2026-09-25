@@ -11,6 +11,8 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../khatam/domain/entities/reading_position.dart';
 import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
+import '../../data/datasources/focus_session_local_data_source.dart';
+import '../../domain/entities/focus_session.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_state.dart';
@@ -77,7 +79,8 @@ class _PhysicalTimerView extends StatefulWidget {
   State<_PhysicalTimerView> createState() => _PhysicalTimerViewState();
 }
 
-class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
+class _PhysicalTimerViewState extends State<_PhysicalTimerView>
+    with WidgetsBindingObserver {
   late bool _isFocusMode;
   late int _secondsElapsed;
   Timer? _timer;
@@ -91,9 +94,15 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
   int? _loadedEndPage;
   String? _loadedTargetTitle;
 
+  late final FocusSessionLocalDataSource _sessionStorage;
+  int _startedAtMillis = 0;
+  int _accumulatedSeconds = 0;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _sessionStorage = getIt<FocusSessionLocalDataSource>();
     _isFocusMode = widget.initialFocusMode;
     _secondsElapsed = 0;
     _loadedScheduleId = widget.scheduleId;
@@ -101,29 +110,181 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
     _loadedEndVerse = widget.endVerse;
     _loadedEndPage = widget.endPage;
     _loadedTargetTitle = widget.targetTitle;
-    _startTimer();
+    _initOrRestore();
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  void _startTimer() {
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_isPlaying) {
-        setState(() {
-          _secondsElapsed++;
-        });
-      }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      _persistSession();
+    } else if (state == AppLifecycleState.resumed) {
+      _syncElapsed();
+    }
+  }
+
+  void _initOrRestore() {
+    final stored = _sessionStorage.load();
+    final currentId = _loadedScheduleId ?? '';
+    if (stored != null &&
+        stored.scheduleId.isNotEmpty &&
+        stored.scheduleId == currentId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _showRecoveryDialog(stored);
+      });
+      return;
+    }
+    _startFresh();
+  }
+
+  void _startFresh() {
+    _startedAtMillis = DateTime.now().millisecondsSinceEpoch;
+    _accumulatedSeconds = 0;
+    _isPlaying = true;
+    _secondsElapsed = 0;
+    _persistSession();
+    _startTicker();
+  }
+
+  void _restoreSession(FocusSession stored) {
+    _accumulatedSeconds = stored.accumulatedSeconds;
+    _isFocusMode = stored.isFocusMode;
+    if (stored.isPlaying && stored.startedAtMillis > 0) {
+      _startedAtMillis = stored.startedAtMillis;
+      _isPlaying = true;
+    } else {
+      _startedAtMillis = DateTime.now().millisecondsSinceEpoch;
+      _isPlaying = true;
+    }
+    setState(() {
+      _secondsElapsed = _computeElapsed();
+    });
+    _startTicker();
+  }
+
+  void _startTicker() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!_isPlaying) return;
+      setState(() {
+        _secondsElapsed = _computeElapsed();
+      });
     });
   }
 
+  int _computeElapsed() {
+    if (!_isPlaying || _startedAtMillis == 0) {
+      return _accumulatedSeconds;
+    }
+    final nowMillis = DateTime.now().millisecondsSinceEpoch;
+    final liveDelta = ((nowMillis - _startedAtMillis) / 1000).floor();
+    return _accumulatedSeconds + (liveDelta > 0 ? liveDelta : 0);
+  }
+
+  void _syncElapsed() {
+    setState(() {
+      _secondsElapsed = _computeElapsed();
+    });
+  }
+
+  void _persistSession() {
+    final id = _loadedScheduleId ?? widget.scheduleId ?? '';
+    if (id.isEmpty) return;
+    _sessionStorage.save(
+      FocusSession(
+        scheduleId: id,
+        startedAtMillis: _startedAtMillis,
+        accumulatedSeconds: _accumulatedSeconds,
+        isPlaying: _isPlaying,
+        isFocusMode: _isFocusMode,
+        targetTitle: _loadedTargetTitle ?? widget.targetTitle,
+        endSurah: _loadedEndSurah ?? widget.endSurah,
+        endVerse: _loadedEndVerse ?? widget.endVerse,
+        endPage: _loadedEndPage ?? widget.endPage,
+      ),
+    );
+  }
+
+  void _clearSession() {
+    _sessionStorage.clear();
+  }
+
+  void _showRecoveryDialog(FocusSession stored) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final elapsed = stored.computeElapsedSeconds();
+    final elapsedText = _formatDuration(elapsed);
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: colors.edge, width: 1),
+        ),
+        title: Text(
+          'Lanjutkan Sesi Sebelumnya?',
+          style: typography.heading.copyWith(
+            fontWeight: FontWeight.bold,
+            color: colors.ink,
+          ),
+        ),
+        content: Text(
+          'Ada sesi membaca fisik yang masih berjalan ($elapsedText). Lanjutkan dari waktu terakhir?',
+          style: typography.body.copyWith(color: colors.muted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _clearSession();
+              _startFresh();
+            },
+            child: Text(
+              'Mulai Baru',
+              style: typography.body.copyWith(color: colors.muted),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _restoreSession(stored);
+            },
+            child: Text(
+              'Lanjutkan',
+              style: typography.body.copyWith(
+                color: colors.accent,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _togglePlayPause() {
+    if (_isPlaying) {
+      _accumulatedSeconds = _computeElapsed();
+      _startedAtMillis = 0;
+    } else {
+      _startedAtMillis = DateTime.now().millisecondsSinceEpoch;
+    }
     setState(() {
       _isPlaying = !_isPlaying;
+      _secondsElapsed = _computeElapsed();
     });
+    _persistSession();
   }
 
   String _formatDuration(int totalSeconds) {
@@ -183,9 +344,11 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
       final confirm = await _showExitConfirmDialog();
       if (!mounted) return;
       if (confirm == true) {
+        _clearSession();
         context.pop();
       }
     } else {
+      _clearSession();
       context.pop();
     }
   }
@@ -285,6 +448,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
             if (_isSubmitting) {
               _isSubmitting = false;
               QfLoadingDialog.hide(context);
+              _clearSession();
               if (mounted) {
                 context.pop(_selectedFeelingEmoji);
               }

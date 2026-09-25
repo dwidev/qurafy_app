@@ -7,4 +7,5 @@ class StorageKeys {
   static const String userProfile = 'auth_user_profile';
   static const String appTheme = 'settings_theme';
   static const String readerSettings = 'settings_reader';
+  static const String focusSession = 'read_focus_session';
 }

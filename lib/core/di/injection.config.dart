@@ -89,6 +89,8 @@ import '../../features/prayer_time/data/datasources/prayer_time_local_data_sourc
     as _i912;
 import '../../features/prayer_time/data/repositories/prayer_time_repository_impl.dart'
     as _i414;
+import '../../features/read/data/datasources/focus_session_local_data_source.dart'
+    as _i777;
 import '../../features/prayer_time/domain/repositories/prayer_time_repository.dart'
     as _i568;
 import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart'
@@ -233,6 +235,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i666.SecureStorageService>(),
         gh<_i460.SharedPreferences>(),
       ),
+    );
+    gh.lazySingleton<_i777.FocusSessionLocalDataSource>(
+      () => _i777.FocusSessionLocalDataSource(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
       () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
