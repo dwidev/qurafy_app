@@ -12,7 +12,6 @@ import '../repositories/khatam_repository.dart';
 class CompleteScheduleWithReflectionParams {
   final String scheduleId;
   final ReadingPosition endPosition;
-  final String endedAt; // ISO 8601
   final int durationSeconds;
   final String? requestId;
   final String? feelingEmoji;
@@ -23,7 +22,6 @@ class CompleteScheduleWithReflectionParams {
   const CompleteScheduleWithReflectionParams({
     required this.scheduleId,
     required this.endPosition,
-    required this.endedAt,
     required this.durationSeconds,
     this.requestId,
     this.feelingEmoji,
@@ -95,10 +93,11 @@ class CompleteScheduleUseCase
       );
     }
 
+    final endedAt = DateTime.now().toUtc().toIso8601String();
     final repoParams = CompleteScheduleParams(
       scheduleId: params.scheduleId,
       endPosition: params.endPosition,
-      endedAt: params.endedAt,
+      endedAt: endedAt,
       durationSeconds: params.durationSeconds,
       requestId: params.requestId,
       reflection: reflection,

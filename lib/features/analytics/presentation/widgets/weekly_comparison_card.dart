@@ -91,24 +91,29 @@ class WeeklyComparisonCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: item.isPositive ? colors.accent : colors.miss,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          item.deltaText,
-                          style: typography.caption.copyWith(
-                            color: item.isPositive ? colors.accent : Colors.red,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 10.5,
+                      if (item.lastWeekValue != item.thisWeekValue)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: item.isPositive
+                                ? colors.accentSoft
+                                : colors.miss,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            item.deltaText,
+                            style: typography.caption.copyWith(
+                              color: item.isPositive
+                                  ? colors.accent
+                                  : Colors.red,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 10.5,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),

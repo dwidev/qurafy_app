@@ -307,7 +307,6 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
             CompleteScheduleWithReflectionParams(
               scheduleId: scheduleId,
               endPosition: endPos,
-              endedAt: DateTime.now().toUtc().toIso8601String(),
               durationSeconds: _session.secondsElapsed > 0
                   ? _session.secondsElapsed
                   : 900,

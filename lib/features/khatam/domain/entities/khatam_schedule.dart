@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../core/data/quran_data.dart';
 import 'reading_position.dart';
@@ -51,7 +52,7 @@ class KhatamSchedule extends Equatable {
     String? estimatedReading,
     bool? isLocked,
     String? lockReason,
-    SessionSummary? sessionSummary,
+    ValueGetter? sessionSummary,
     List<ReadingSession>? sessions,
     ScheduleReflection? reflection,
   }) {
@@ -67,7 +68,9 @@ class KhatamSchedule extends Equatable {
       estimatedReading: estimatedReading ?? this.estimatedReading,
       isLocked: isLocked ?? this.isLocked,
       lockReason: lockReason ?? this.lockReason,
-      sessionSummary: sessionSummary ?? this.sessionSummary,
+      sessionSummary: sessionSummary != null
+          ? sessionSummary()
+          : this.sessionSummary,
       sessions: sessions ?? this.sessions,
       reflection: reflection ?? this.reflection,
     );
@@ -237,7 +240,7 @@ extension KhatamScheduleMutationX on KhatamSchedule {
     );
 
     return copyWith(
-      sessionSummary: updatedSummary,
+      sessionSummary: () => updatedSummary,
       sessions: [...sessions, session],
     );
   }
@@ -253,7 +256,7 @@ extension KhatamScheduleMutationX on KhatamSchedule {
 
     return copyWith(
       status: result.status,
-      sessionSummary: updatedSummary,
+      sessionSummary: () => updatedSummary,
       reflection: result.reflection ?? reflection,
     );
   }

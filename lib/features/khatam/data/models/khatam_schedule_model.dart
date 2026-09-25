@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/reading_position.dart';
 import '../../domain/entities/reading_session.dart';
@@ -37,7 +39,7 @@ class KhatamScheduleModel extends KhatamSchedule {
     String? estimatedReading,
     bool? isLocked,
     String? lockReason,
-    SessionSummary? sessionSummary,
+    ValueGetter? sessionSummary,
     List<ReadingSession>? sessions,
     ScheduleReflection? reflection,
   }) {
@@ -77,7 +79,9 @@ class KhatamScheduleModel extends KhatamSchedule {
       estimatedReading: estimatedReading ?? this.estimatedReading,
       isLocked: isLocked ?? this.isLocked,
       lockReason: lockReason ?? this.lockReason,
-      sessionSummary: sessionSummary ?? this.sessionSummary,
+      sessionSummary: sessionSummary != null
+          ? sessionSummary()
+          : this.sessionSummary,
       sessions: sessions ?? this.sessions,
       reflection: reflection ?? this.reflection,
     );

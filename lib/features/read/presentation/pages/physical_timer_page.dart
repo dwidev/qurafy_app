@@ -240,7 +240,6 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView> {
                 surah: endSurah,
                 verse: endVerse,
               ),
-              endedAt: DateTime.now().toUtc().toIso8601String(),
               durationSeconds: _secondsElapsed > 0 ? _secondsElapsed : 60,
               feelingEmoji: result.feeling.emoji,
               feelingLabel: result.feeling.label,
