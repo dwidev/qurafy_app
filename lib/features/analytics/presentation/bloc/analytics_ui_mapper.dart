@@ -116,7 +116,6 @@ class AnalyticsUiMapper {
 
   static List<ReadingHistoryItem> mapRecentSessions(AnalyticsData data) {
     return data.recentSessions.map((session) {
-      final durationMins = (session.durationSeconds / 60).round();
       final dateText = _formatSessionDate(session.startedAt);
 
       String pagesOrVerses;
@@ -133,7 +132,7 @@ class AnalyticsUiMapper {
       return ReadingHistoryItem(
         title: session.title,
         dateText: dateText,
-        durationMinutes: durationMins,
+        durationMinutes: session.durationMinutes,
         pagesOrVerses: pagesOrVerses,
         isCompleted: session.isCompleted,
       );

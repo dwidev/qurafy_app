@@ -16,6 +16,7 @@ class RecentSessionModel extends RecentSessionItem {
     required super.pagesRead,
     required super.versesRead,
     required super.isCompleted,
+    required super.durationMinutes,
   });
 
   factory RecentSessionModel.fromJson(Map<String, dynamic> json) {
@@ -30,6 +31,7 @@ class RecentSessionModel extends RecentSessionItem {
           ? DateTime.tryParse(json['endedAt'] as String)
           : null,
       durationSeconds: json['durationSeconds'] as int? ?? 0,
+      durationMinutes: json['durationMinutes'] as int? ?? 0,
       startPosition: json['startPosition'] != null
           ? ReadingPositionModel.fromJson(
               json['startPosition'] as Map<String, dynamic>,
@@ -56,6 +58,7 @@ class RecentSessionModel extends RecentSessionItem {
       'startedAt': startedAt.toIso8601String(),
       'endedAt': endedAt?.toIso8601String(),
       'durationSeconds': durationSeconds,
+      'durationMinutes': durationMinutes,
       'startPosition': startPosition != null
           ? (startPosition as ReadingPositionModel).toJson()
           : null,

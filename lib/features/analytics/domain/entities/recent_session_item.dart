@@ -11,6 +11,7 @@ class RecentSessionItem extends Equatable {
   final DateTime startedAt;
   final DateTime? endedAt;
   final int durationSeconds;
+  final int durationMinutes;
   final ReadingPosition? startPosition;
   final ReadingPosition? endPosition;
   final int pagesRead;
@@ -26,6 +27,7 @@ class RecentSessionItem extends Equatable {
     required this.startedAt,
     this.endedAt,
     required this.durationSeconds,
+    required this.durationMinutes,
     this.startPosition,
     this.endPosition,
     required this.pagesRead,
@@ -42,6 +44,7 @@ class RecentSessionItem extends Equatable {
     dayNumber,
     startedAt,
     endedAt,
+    durationSeconds,
     durationSeconds,
     startPosition,
     endPosition,
