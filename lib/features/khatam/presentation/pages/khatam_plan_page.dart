@@ -107,9 +107,18 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   }
 
   void _openFocusModeForSchedule(KhatamSchedule targetSchedule) {
+    final state = context.read<KhatamPlanBloc>().state;
+    String? planTitle;
+    int? totalDays;
+    if (state is KhatamPlanLoaded) {
+      planTitle = state.plan.title;
+      totalDays = state.plan.targetDays;
+    }
     AppRouter.openFocusModeSheet(
       context: context,
       schedule: targetSchedule,
+      planTitle: planTitle,
+      totalDays: totalDays,
       onFinished: (emoji) {
         if (emoji != null && emoji.isNotEmpty) {
           _triggerEmojiRain(emoji);

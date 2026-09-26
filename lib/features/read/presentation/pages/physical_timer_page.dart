@@ -8,6 +8,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/data/quran_data.dart';
+import '../../../../core/router/params/physical_route_params.dart';
+import '../../../../core/services/live_activity_service.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../khatam/domain/entities/reading_position.dart';
 import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
@@ -19,61 +22,24 @@ import '../../../khatam/presentation/bloc/today_schedule/today_schedule_state.da
 import '../../../khatam/presentation/widgets/feel_after_read_overlay.dart';
 
 class PhysicalTimerPage extends StatelessWidget {
-  final bool initialFocusMode;
-  final String? scheduleId;
-  final int? endSurah;
-  final int? endVerse;
-  final int? endPage;
-  final String? targetTitle;
+  final PhysicalTimerParams params;
 
-  const PhysicalTimerPage({
-    super.key,
-    this.initialFocusMode = false,
-    this.scheduleId,
-    this.endSurah,
-    this.endVerse,
-    this.endPage,
-    this.targetTitle,
-  });
+  const PhysicalTimerPage({super.key, required this.params});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) {
-        final bloc = getIt<TodayScheduleBloc>();
-        if (scheduleId == null || scheduleId!.isEmpty) {
-          bloc.add(const LoadTodayScheduleEvent());
-        }
-        return bloc;
-      },
-      child: _PhysicalTimerView(
-        initialFocusMode: initialFocusMode,
-        scheduleId: scheduleId,
-        endSurah: endSurah,
-        endVerse: endVerse,
-        endPage: endPage,
-        targetTitle: targetTitle,
-      ),
+      create: (_) =>
+          getIt<TodayScheduleBloc>()..add(const LoadTodayScheduleEvent()),
+      child: _PhysicalTimerView(params: params),
     );
   }
 }
 
 class _PhysicalTimerView extends StatefulWidget {
-  final bool initialFocusMode;
-  final String? scheduleId;
-  final int? endSurah;
-  final int? endVerse;
-  final int? endPage;
-  final String? targetTitle;
+  final PhysicalTimerParams params;
 
-  const _PhysicalTimerView({
-    required this.initialFocusMode,
-    this.scheduleId,
-    this.endSurah,
-    this.endVerse,
-    this.endPage,
-    this.targetTitle,
-  });
+  const _PhysicalTimerView({required this.params});
 
   @override
   State<_PhysicalTimerView> createState() => _PhysicalTimerViewState();
@@ -88,13 +54,13 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
   bool _isSubmitting = false;
   String? _selectedFeelingEmoji;
 
-  String? _loadedScheduleId;
-  int? _loadedEndSurah;
-  int? _loadedEndVerse;
-  int? _loadedEndPage;
-  String? _loadedTargetTitle;
+  late final PhysicalTimerParams _p;
+  String _loadedDayInfo = '';
+  String _loadedStartSurahName = '';
+  String _loadedEndSurahName = '';
 
   late final FocusSessionLocalDataSource _sessionStorage;
+  late final LiveActivityService _liveActivityService;
   int _startedAtMillis = 0;
   int _accumulatedSeconds = 0;
 
@@ -103,13 +69,21 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _sessionStorage = getIt<FocusSessionLocalDataSource>();
-    _isFocusMode = widget.initialFocusMode;
+    _liveActivityService = getIt<LiveActivityService>();
+
+    _p = widget.params;
+    _isFocusMode = _p.isFocus;
     _secondsElapsed = 0;
-    _loadedScheduleId = widget.scheduleId;
-    _loadedEndSurah = widget.endSurah;
-    _loadedEndVerse = widget.endVerse;
-    _loadedEndPage = widget.endPage;
-    _loadedTargetTitle = widget.targetTitle;
+
+    final sSurahNum = _p.startSurah;
+    final eSurahNum = _p.endSurah;
+    _loadedStartSurahName =
+        "${quranSurahs[sSurahNum - 1].name} (${quranSurahs[sSurahNum - 1].arabicName})";
+    _loadedEndSurahName =
+        "${quranSurahs[eSurahNum - 1].name} (${quranSurahs[eSurahNum - 1].arabicName})";
+
+    _loadedDayInfo = 'Hari (${_p.dayNumber}/${_p.totalDays})';
+
     _initOrRestore();
   }
 
@@ -132,10 +106,9 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
 
   void _initOrRestore() {
     final stored = _sessionStorage.load();
-    final currentId = _loadedScheduleId ?? '';
     if (stored != null &&
         stored.scheduleId.isNotEmpty &&
-        stored.scheduleId == currentId) {
+        stored.scheduleId == _p.scheduleId) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _showRecoveryDialog(stored);
@@ -151,6 +124,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     _isPlaying = true;
     _secondsElapsed = 0;
     _persistSession();
+    _startLiveActivity();
     _startTicker();
   }
 
@@ -167,6 +141,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     setState(() {
       _secondsElapsed = _computeElapsed();
     });
+    _startLiveActivity();
     _startTicker();
   }
 
@@ -196,25 +171,25 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
   }
 
   void _persistSession() {
-    final id = _loadedScheduleId ?? widget.scheduleId ?? '';
-    if (id.isEmpty) return;
+    if (_p.scheduleId.isEmpty) return;
     _sessionStorage.save(
       FocusSession(
-        scheduleId: id,
+        scheduleId: _p.scheduleId,
         startedAtMillis: _startedAtMillis,
         accumulatedSeconds: _accumulatedSeconds,
         isPlaying: _isPlaying,
         isFocusMode: _isFocusMode,
-        targetTitle: _loadedTargetTitle ?? widget.targetTitle,
-        endSurah: _loadedEndSurah ?? widget.endSurah,
-        endVerse: _loadedEndVerse ?? widget.endVerse,
-        endPage: _loadedEndPage ?? widget.endPage,
+        targetTitle: _p.targetTitle,
+        endSurah: _p.endSurah,
+        endVerse: _p.endVerse,
+        endPage: _p.endPage,
       ),
     );
   }
 
   void _clearSession() {
     _sessionStorage.clear();
+    _liveActivityService.endPhysicalTimer();
   }
 
   void _showRecoveryDialog(FocusSession stored) {
@@ -273,12 +248,36 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     );
   }
 
+  void _startLiveActivity() {
+    if (_p.scheduleId.isEmpty) return;
+
+    _liveActivityService.startPhysicalTimer(
+      scheduleId: _p.scheduleId,
+      startTimeMillis: _startedAtMillis,
+      planTitle: _p.planTitle,
+      dayInfo: _loadedDayInfo,
+      startSurahName: _loadedStartSurahName,
+      startVerse: _p.startVerse,
+      endSurahName: _loadedEndSurahName,
+      endVerse: _p.endVerse,
+    );
+  }
+
   void _togglePlayPause() {
     if (_isPlaying) {
       _accumulatedSeconds = _computeElapsed();
       _startedAtMillis = 0;
+      _liveActivityService.pausePhysicalTimer(
+        elapsedSeconds: _accumulatedSeconds,
+        targetTitle: _p.targetTitle,
+      );
     } else {
       _startedAtMillis = DateTime.now().millisecondsSinceEpoch;
+      _liveActivityService.resumePhysicalTimer(
+        elapsedSeconds: _accumulatedSeconds,
+        newStartTimeMillis: _startedAtMillis,
+        targetTitle: _p.targetTitle,
+      );
     }
     setState(() {
       _isPlaying = !_isPlaying;
@@ -354,8 +353,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
   }
 
   Future<void> _completeReading() async {
-    final targetScheduleId = _loadedScheduleId;
-    if (targetScheduleId == null || targetScheduleId.isEmpty) {
+    if (_p.scheduleId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Jadwal membaca hari ini tidak ditemukan.'),
@@ -372,15 +370,8 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     final durationText = _secondsElapsed > 0
         ? _formatDuration(_secondsElapsed)
         : '< 1 mnt';
-    final targetText = _loadedEndPage != null
-        ? 'Mushaf Fisik • Hal $_loadedEndPage'
-        : 'Mushaf Fisik';
-    final surahRangeText =
-        _loadedTargetTitle ?? widget.targetTitle ?? 'Target Tilawah';
-
-    final endPage = _loadedEndPage ?? 1;
-    final endSurah = _loadedEndSurah ?? 2;
-    final endVerse = _loadedEndVerse ?? 30;
+    final targetText = 'Mushaf Fisik • Hal ${_p.endPage}';
+    final surahRangeText = _p.targetTitle;
 
     await FeelAfterReadOverlay.show(
       context,
@@ -397,11 +388,11 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
         context.read<TodayScheduleBloc>().add(
           CompleteTodayScheduleEvent(
             CompleteScheduleWithReflectionParams(
-              scheduleId: targetScheduleId,
+              scheduleId: _p.scheduleId,
               endPosition: ReadingPosition(
-                page: endPage,
-                surah: endSurah,
-                verse: endVerse,
+                page: _p.endPage,
+                surah: _p.endSurah,
+                verse: _p.endVerse,
               ),
               durationSeconds: _secondsElapsed > 0 ? _secondsElapsed : 60,
               feelingEmoji: result.feeling.emoji,
@@ -428,19 +419,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
       },
       child: BlocListener<TodayScheduleBloc, TodayScheduleState>(
         listener: (context, state) {
-          if (state is TodayScheduleLoaded && state.schedule != null) {
-            final sched = state.schedule!;
-            setState(() {
-              if (_loadedScheduleId == null || _loadedScheduleId!.isEmpty) {
-                _loadedScheduleId = sched.id;
-              }
-              _loadedEndPage ??= sched.endPosition.page;
-              _loadedEndSurah ??= sched.endPosition.surah;
-              _loadedEndVerse ??= sched.endPosition.verse;
-              _loadedTargetTitle ??=
-                  '${sched.startPosition.surahName ?? 'Al-Baqarah'} ${sched.startPosition.verse ?? 1} → ${sched.endPosition.verse ?? 10}';
-            });
-          } else if (state is TodayScheduleLoading) {
+          if (state is TodayScheduleLoading) {
             if (_isSubmitting) {
               QfLoadingDialog.show(context);
             }
@@ -468,7 +447,6 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
             top: false,
             child: Column(
               children: [
-                // Focus Mode Indicator Banner
                 if (_isFocusMode)
                   Container(
                     color: colors.accent,
@@ -500,8 +478,6 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
                       ),
                     ),
                   ),
-
-                // Header
                 Padding(
                   padding: EdgeInsets.only(
                     top: _isFocusMode ? 16 : statusBarHeight + 16,
@@ -531,10 +507,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
                     ],
                   ),
                 ),
-
                 const Spacer(),
-
-                // Timer Display
                 Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -605,10 +578,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
                     ],
                   ),
                 ),
-
                 const Spacer(),
-
-                // Target Card Details
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Container(
@@ -643,9 +613,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _loadedTargetTitle ??
-                              widget.targetTitle ??
-                              'Al-Baqarah 21 → 30',
+                          _p.targetTitle,
                           style: typography.fontVoice.copyWith(
                             fontSize: 22.0,
                             fontWeight: FontWeight.w600,
@@ -665,10 +633,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
                     ),
                   ),
                 ),
-
                 const Spacer(),
-
-                // Action Buttons
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
                   child: Row(

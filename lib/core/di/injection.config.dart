@@ -91,6 +91,7 @@ import '../../features/prayer_time/data/repositories/prayer_time_repository_impl
     as _i414;
 import '../../features/read/data/datasources/focus_session_local_data_source.dart'
     as _i777;
+import '../services/live_activity_service.dart' as _i888;
 import '../../features/prayer_time/domain/repositories/prayer_time_repository.dart'
     as _i568;
 import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart'
@@ -238,6 +239,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i777.FocusSessionLocalDataSource>(
       () => _i777.FocusSessionLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
+    gh.lazySingleton<_i888.LiveActivityService>(
+      () => _i888.LiveActivityService(),
     );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
       () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),

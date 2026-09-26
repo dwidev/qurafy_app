@@ -22,6 +22,7 @@ import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../monitoring/alice_service.dart';
+import 'params/physical_route_params.dart';
 
 class AppRouter {
   AppRouter._();
@@ -47,19 +48,31 @@ class AppRouter {
     required KhatamSchedule schedule,
     required bool isPhysical,
     required bool isFocusMode,
+    String? planTitle,
+    int? totalDays,
   }) {
     final resumePos = schedule.resumePosition;
     final resumeTitle = schedule.formattedResumeVerseRange;
 
     if (isPhysical) {
-      final endSurah = schedule.endPosition.surah ?? '';
-      final endVerse = schedule.endPosition.verse ?? '';
+      final startSurah = resumePos.surah ?? schedule.startPosition.surah ?? 1;
+      final startVerse = resumePos.verse ?? schedule.startPosition.verse ?? 1;
+      final endSurah = schedule.endPosition.surah ?? startSurah;
+      final endVerse = schedule.endPosition.verse ?? startVerse;
       final endPage = schedule.endPosition.page ?? 1;
+      final dayNumber = schedule.dayNumber;
+      final tDays = totalDays ?? 30;
+      final pTitle = planTitle ?? 'Target Khatam';
       final scheduleQuery =
           '&scheduleId=${schedule.id}'
+          '&startSurah=$startSurah'
+          '&startVerse=$startVerse'
           '&endSurah=$endSurah'
           '&endVerse=$endVerse'
           '&endPage=$endPage'
+          '&dayNumber=$dayNumber'
+          '&totalDays=$tDays'
+          '&planTitle=${Uri.encodeComponent(pTitle)}'
           '&targetTitle=${Uri.encodeComponent(resumeTitle)}';
       return context.push<String>(
         '$physicalTimerPath?focus=$isFocusMode$scheduleQuery',
@@ -90,6 +103,8 @@ class AppRouter {
   static void openFocusModeSheet({
     required BuildContext context,
     required KhatamSchedule schedule,
+    String? planTitle,
+    int? totalDays,
     void Function(String? emoji)? onFinished,
   }) {
     showModalBottomSheet(
@@ -107,6 +122,8 @@ class AppRouter {
             schedule: schedule,
             isPhysical: isPhysical,
             isFocusMode: isFocusMode,
+            planTitle: planTitle,
+            totalDays: totalDays,
           ).then((emoji) {
             onFinished?.call(emoji);
           });
@@ -227,26 +244,11 @@ class AppRouter {
       GoRoute(
         path: physicalTimerPath,
         builder: (context, state) {
-          final isFocus = state.uri.queryParameters['focus'] == 'true';
-          final scheduleId = state.uri.queryParameters['scheduleId'];
-          final endSurah = int.tryParse(
-            state.uri.queryParameters['endSurah'] ?? '',
-          );
-          final endVerse = int.tryParse(
-            state.uri.queryParameters['endVerse'] ?? '',
-          );
-          final endPage = int.tryParse(
-            state.uri.queryParameters['endPage'] ?? '',
-          );
-          final targetTitle = state.uri.queryParameters['targetTitle'];
-          return PhysicalTimerPage(
-            initialFocusMode: isFocus,
-            scheduleId: scheduleId,
-            endSurah: endSurah,
-            endVerse: endVerse,
-            endPage: endPage,
-            targetTitle: targetTitle,
-          );
+          final params = PhysicalTimerParams.tryParse(
+            state.uri.queryParameters,
+          )!;
+
+          return PhysicalTimerPage(params: params);
         },
       ),
       StatefulShellRoute.indexedStack(

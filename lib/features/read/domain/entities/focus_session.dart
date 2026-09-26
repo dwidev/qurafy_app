@@ -58,14 +58,14 @@ class FocusSession extends Equatable {
 
   @override
   List<Object?> get props => [
-        scheduleId,
-        startedAtMillis,
-        accumulatedSeconds,
-        isPlaying,
-        isFocusMode,
-        targetTitle,
-        endSurah,
-        endVerse,
-        endPage,
-      ];
+    scheduleId,
+    startedAtMillis,
+    accumulatedSeconds,
+    isPlaying,
+    isFocusMode,
+    targetTitle,
+    endSurah,
+    endVerse,
+    endPage,
+  ];
 }

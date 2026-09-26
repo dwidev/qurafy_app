@@ -3,23 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/constants/app_env.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/di/injection.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/monitoring/alice_service.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
-import 'package:qurafy_app/core/widgets/qf_loading_dialog.dart';
-import 'package:qurafy_app/core/widgets/qf_native_confirm_dialog.dart';
-import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
-import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
-import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
-import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
-import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
-import 'package:qurafy_app/features/settings/presentation/widgets/reader_preferences_constants.dart';
 
+import '../../../../core/constants/app_env.dart';
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/entities/user_settings.dart';
+import '../bloc/settings_bloc.dart';
+import '../bloc/settings_event.dart';
+import '../bloc/settings_state.dart';
+import '../widgets/reader_preferences_constants.dart';
 import '../widgets/settings_widgets.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -393,34 +391,6 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                           ),
                         ],
                       ),
-
-                      // 5. Developer / Inspector Group (Khusus UAT & Local Dev)
-                      if (!AppEnv.isProd) ...[
-                        const SizedBox(height: QurafySpacing.space4 + 4),
-                        Text(
-                          'DEVELOPER & MONITORING',
-                          style: typography.caption.copyWith(
-                            color: colors.faint,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        const SizedBox(height: QurafySpacing.space2),
-                        SettingsGroup(
-                          children: [
-                            SettingsItem(
-                              icon: LucideIcons.bug,
-                              title: 'Alice HTTP Inspector',
-                              trailingText: 'Buka Log',
-                              onTap: () {
-                                if (getIt.isRegistered<AliceService>()) {
-                                  getIt<AliceService>().showInspector();
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
 
                       const SizedBox(height: QurafySpacing.space4 + 8),
 

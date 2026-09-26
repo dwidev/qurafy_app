@@ -4,11 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/di/injection.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
 
+import '../../../../core/di/injection.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
 import '../bloc/splash_bloc.dart';
 import '../bloc/splash_event.dart';
 import '../bloc/splash_state.dart';
@@ -135,7 +134,6 @@ class _SplashPageViewState extends State<_SplashPageView> {
                           decoration: BoxDecoration(
                             color: colors.surface,
                             borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: colors.edge, width: 1.2),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(
@@ -148,16 +146,11 @@ class _SplashPageViewState extends State<_SplashPageView> {
                           ),
                           child: Center(
                             child: Container(
-                              width: 44,
-                              height: 44,
                               decoration: BoxDecoration(
-                                color: colors.accentSoft,
                                 borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Icon(
-                                LucideIcons.bookOpen,
-                                color: colors.accent,
-                                size: 22,
+                                image: DecorationImage(
+                                  image: AssetImage("assets/logo.png"),
+                                ),
                               ),
                             ),
                           ),

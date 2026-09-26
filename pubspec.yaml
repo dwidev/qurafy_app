@@ -70,7 +70,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/google.png
+    - assets/
 
   fonts:
     - family: KFGQPC Uthmanic Hafs

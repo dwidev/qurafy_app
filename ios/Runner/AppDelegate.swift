@@ -21,5 +21,84 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    setupLiveActivityChannel(with: engineBridge.applicationRegistrar.messenger())
+  }
+
+  private func setupLiveActivityChannel(with binaryMessenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "com.qurafy.app/live_activity", binaryMessenger: binaryMessenger)
+
+    channel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
+      guard #available(iOS 16.1, *) else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+
+      switch call.method {
+      case "startTimer":
+        guard let args = call.arguments as? [String: Any],
+              let scheduleId = args["scheduleId"] as? String,
+              let startTimeMillis = args["startTimeMillis"] as? Int64 else {
+          result(FlutterError(code: "INVALID_ARGS", message: "Missing required arguments", details: nil))
+          return
+        }
+
+        let planTitle = args["planTitle"] as? String ?? "Target Khatam"
+        let dayInfo = args["dayInfo"] as? String ?? "Hari (1/30)"
+        let startSurahName = args["startSurahName"] as? String ?? "Al-Baqarah"
+        let startVerse = args["startVerse"] as? Int ?? 1
+        let endSurahName = args["endSurahName"] as? String ?? startSurahName
+        let endVerse = args["endVerse"] as? Int ?? 20
+
+        LiveActivityManager.shared.startTimer(
+          scheduleId: scheduleId,
+          planTitle: planTitle,
+          dayInfo: dayInfo,
+          startSurahName: startSurahName,
+          startVerse: startVerse,
+          endSurahName: endSurahName,
+          endVerse: endVerse,
+          startTimeMillis: startTimeMillis
+        )
+        result(true)
+
+      case "pauseTimer":
+        guard let args = call.arguments as? [String: Any],
+              let elapsedSeconds = args["elapsedSeconds"] as? Int else {
+          result(FlutterError(code: "INVALID_ARGS", message: "Missing required arguments", details: nil))
+          return
+        }
+        let targetTitle = args["targetTitle"] as? String ?? ""
+        LiveActivityManager.shared.updateTimer(
+          isPlaying: false,
+          pausedElapsedSeconds: elapsedSeconds,
+          newStartTimeMillis: nil,
+          targetTitle: targetTitle
+        )
+        result(true)
+
+      case "resumeTimer":
+        guard let args = call.arguments as? [String: Any],
+              let elapsedSeconds = args["elapsedSeconds"] as? Int else {
+          result(FlutterError(code: "INVALID_ARGS", message: "Missing required arguments", details: nil))
+          return
+        }
+        let targetTitle = args["targetTitle"] as? String ?? ""
+        let newStartTimeMillis = args["newStartTimeMillis"] as? Int64
+        LiveActivityManager.shared.updateTimer(
+          isPlaying: true,
+          pausedElapsedSeconds: elapsedSeconds,
+          newStartTimeMillis: newStartTimeMillis,
+          targetTitle: targetTitle
+        )
+        result(true)
+
+      case "endTimer":
+        LiveActivityManager.shared.endTimer()
+        result(true)
+
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 }
