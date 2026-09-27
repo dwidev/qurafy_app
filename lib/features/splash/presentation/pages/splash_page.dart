@@ -184,9 +184,8 @@ class _SplashPageViewState extends State<_SplashPageView> {
                         ),
                     const SizedBox(height: 8),
 
-                    // Tagline: Tenang, terarah, khatam.
                     Text(
-                          'Tenang, terarah, khatam.',
+                          'A Muslim journey app, one day at a time.',
                           style: typography.body.copyWith(
                             color: colors.muted,
                             fontSize: 13.5,
