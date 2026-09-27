@@ -1,21 +1,21 @@
 # AGENTS.md — Qurafy Flutter App
 
-This file is read automatically by AI coding assistants (Claude Code, Cursor, Codex, etc.) at the start of every session working on this project. Its contents are fixed rules — not suggestions — and must be followed every time code is generated or modified.
+AI coding assistant (Claude Code, Cursor, Codex, etc.) read this file auto at start of every session on this project. Contents = fixed rules, not suggestions. Must follow every time code made or changed.
 
 ---
 
 ## 1. Project Context
 
-Qurafy is a mobile SaaS app for a Quran-reading workflow that helps users complete a full Khatam (finishing the Quran). Core MVP feature: **Khatam Plan** (a daily reading schedule toward a khatam target).
+Qurafy = mobile SaaS app. Quran-reading workflow. Help user finish full Khatam (whole Quran). Core MVP feature: **Khatam Plan** (daily reading schedule toward khatam target).
 
-Reference documents (all under `docs/` — read these first before starting work):
+Reference docs (all under `docs/` — read first before work):
 
-- `docs/prd-mvp.md` — product requirements, domain model, business rules
+- `docs/prd-mvp.md` — product reqs, domain model, biz rules
 - `docs/design-system.md` — all color/spacing/typography tokens, component specs
-- `docs/flutter-clean-architecture.md` — detailed folder structure & layer guidelines
-- `docs/flutter-tech-stack.md` — tech stack specifications, BLoC pattern, Injectable DI, Dio, and error handling
-- `docs/roadmap.md` — phased implementation roadmap and checklists
-- `docs/api-contract.md` — single source of truth for API endpoints, payloads, and error codes
+- `docs/flutter-clean-architecture.md` — detail folder structure & layer guidelines
+- `docs/flutter-tech-stack.md` — tech stack specs, BLoC pattern, Injectable DI, Dio, error handling
+- `docs/roadmap.md` — phased implementation roadmap + checklists
+- `docs/api-contract.md` — single source of truth for API endpoints, payloads, error codes
 
 Stack: Flutter (mobile) · BLoC (`flutter_bloc`) · Injectable + GetIt (DI) · Dio (networking) · go_router (navigation).
 
@@ -23,7 +23,7 @@ Stack: Flutter (mobile) · BLoC (`flutter_bloc`) · Injectable + GetIt (DI) · D
 
 ## 2. Architecture — Mandatory, Non-Negotiable
 
-This project uses **Clean Architecture, per-feature**:
+Project use **Clean Architecture, per-feature**:
 
 ```
 lib/core/                          # shared: router, theme, network, di (injectable), storage, primitive widgets
@@ -43,68 +43,92 @@ lib/features/<feature_name>/
 
 **Hard rules:**
 
-1. **One screen = one file**, under `features/<feature>/presentation/pages/`. If asked to build more than one screen in a single request, create separate files for each — never merge them into one file with multiple sections, even if the final look seems simple enough to combine.
-2. Every new screen **must be registered as a route** in `core/router/app_router.dart` using **go_router** (`GoRoute`) — this is the only routing package used in this project; don't introduce another navigation library or fall back to ad-hoc `Navigator.push`. No screen without a route.
+1. **One screen = one file**, under `features/<feature>/presentation/pages/`. Ask build >1 screen in one request → make separate file each. Never merge into one file with many sections, even if final look seem simple enough to combine.
+2. Every new screen **must** register as route in `core/router/app_router.dart` with **go_router** (`GoRoute`) — only routing pkg in project. No other nav lib, no ad-hoc `Navigator.push`. No screen without route.
 3. **Widget placement — global vs per-feature:**
-   - `lib/core/widgets/` → design-system primitives (Button, Card, Chip, Input, Bottom Sheet, Progress Indicator — see `docs/design-system.md` §7) OR any widget already used by 2+ features. Prefix class names with `Qf` (e.g. `QfButton`, `QfCard`).
-   - `features/<feature>/presentation/widgets/` → widgets used by exactly one feature. Descriptive name, no `Qf` prefix (e.g. `TodayScheduleCard`).
-   - Never import a widget from one feature's folder into another feature. If something needs to be shared, move it into `core/widgets/` instead of cross-importing.
-4. `domain/` is pure Dart — it must never import Flutter, Dio, or any HTTP package.
-5. `presentation/` may only talk to `domain/` via **BLoC / Cubit**. Direct invocation of UseCases inside UI widgets or pages (e.g. `getIt<UseCase>()(...)`) is **STRICTLY FORBIDDEN**. UI components (`pages/`, `widgets/`) must only dispatch events to BLoC (`context.read<Bloc>().add(...)`) and consume state (`BlocBuilder`, `BlocListener`, `BlocConsumer`).
+   - `lib/core/widgets/` → design-system primitives (Button, Card, Chip, Input, Bottom Sheet, Progress Indicator — see `docs/design-system.md` §7) OR widget already used by 2+ features. Prefix class name with `Qf` (e.g. `QfButton`, `QfCard`).
+   - `features/<feature>/presentation/widgets/` → widget used by exactly 1 feature. Descriptive name, no `Qf` prefix (e.g. `TodayScheduleCard`).
+   - Never import widget from one feature folder into another feature. Need share → move to `core/widgets/`, no cross-import.
+4. `domain/` = pure Dart. Never import Flutter, Dio, or any HTTP pkg.
+5. `presentation/` talk to `domain/` only via **BLoC / Cubit**. Direct UseCase call inside UI widget or page (e.g. `getIt<UseCase>()(...)`) = **STRICTLY FORBIDDEN**. UI components (`pages/`, `widgets/`) only dispatch event to BLoC (`context.read<Bloc>().add(...)`) and consume state (`BlocBuilder`, `BlocListener`, `BlocConsumer`).
 6. **Data Layer & API Contract Standards (Mandatory)**:
-   - `RemoteDataSource` must be **pure HTTP I/O** — strictly no caching state, no model mutation logic, and no stream orchestration.
-   - All mutation requests (`POST`/`PUT`/`PATCH`) must use dedicated **Request Models (DTOs)** under `data/models/requests/` (e.g. `CreatePlanRequestModel.fromDomain(params).toJson()`) instead of ad-hoc inline Maps in DataSource.
-   - Deserialization (`fromJson`) in Models must strictly adhere to field names in `docs/api-contract.md` without loose fallback guessing (no arbitrary snake_case aliases or undocumented key fallbacks).
-   - In-memory caching and reactive streams must be managed in the `Repository` or `LocalDataSource` operating on domain Entities (`copyWith`), not in `RemoteDataSource`.
-7. Khatam Plan business logic (schedule generation, boundary checks, regenerate) **must** have unit tests under `test/features/khatam/domain/` — this logic must never ship without tests (see PRD §7: Business Rules).
-8. State management & DI: **BLoC (`flutter_bloc` + `equatable`)** dan **Injectable (`injectable` + `get_it`)** — gunakan anotasi `@injectable`, `@lazySingleton`, dan jalankan `build_runner` untuk dependency injection; dilarang mencampur Riverpod/Provider/GetX. Domain logic and calculations must live in `domain/` (usecases or pure utilities), never embedded as inline formulas in UI widgets.
-9. **Skills Reference Rule (Mandatory)**: Selalu baca dan patuhi instruksi dari skill yang terpasang di `~/.codex/skills/` atau `~/.agents/skills/` yang relevan dengan task yang sedang dikerjakan (contoh: `flutter-clean-arch`, `flutter`, `dart-flutter-patterns`, `antislop-code`, `antislop-ui`, `accessibility-a11y`, `strix`, dll.) sebelum membuat kode, review, atau refactoring.
-10. **Type Safety for TextStyle (Mandatory)**: Selalu gunakan tipe `double` eksplisit dengan desimal untuk semua properti `fontSize` di `TextStyle` atau `copyWith` (contoh: `fontSize: 14.0`, bukan integer `fontSize: 14`). Memberikan integer `int` menyebabkan runtime crash `type 'int' is not a subtype of type 'double?' of 'fontSize'`.
-11. Please run `dart format lib test` after creating or modifying any code.
+   - `RemoteDataSource` = **pure HTTP I/O** — no cache state, no model mutation logic, no stream orchestration.
+   - All mutation request (`POST`/`PUT`/`PATCH`) use dedicated **Request Models (DTOs)** under `data/models/requests/` (e.g. `CreatePlanRequestModel.fromDomain(params).toJson()`), no ad-hoc inline Map in DataSource.
+   - Deserialization (`fromJson`) in Models strictly follow field names in `docs/api-contract.md`. No loose fallback guess (no arbitrary snake_case alias, no undocumented key fallback).
+   - In-memory cache + reactive streams managed in `Repository` or `LocalDataSource` on domain Entities (`copyWith`), not `RemoteDataSource`.
+7. Khatam Plan biz logic (schedule gen, boundary checks, regenerate) **must** have unit tests under `test/features/khatam/domain/` — never ship this logic without tests (see PRD §7: Business Rules).
+8. State mgmt & DI: **BLoC (`flutter_bloc` + `equatable`)** and **Injectable (`injectable` + `get_it`)** — use `@injectable`, `@lazySingleton` annotations, run `build_runner` for DI. Mixing Riverpod/Provider/GetX forbidden. Domain logic + calculations live in `domain/` (usecases or pure utilities), never inline formula in UI widget.
+9. **Skills Reference Rule (Mandatory)**: Always check + follow instructions from relevant skill installed at `.claude/skills/` before write code, review, or refactor — particularly `flutter-clean-arch`, `flutter-apply-architecture-best-practices`, `dart-flutter-patterns`, `clean-architecture`, `flutter`, `flutter-dio`, `flutter-use-http-package`, `flutter-implement-json-serialization`, `antislop-code`, `antislop-ui`, `antislop-layoutmobile`, `accessibility-a11y`, `sqlite-on-the-ui-thread`, `caveman-review`, `caveman-commit`, `find-security-vulnerabilities-in-code`, and `ci-security-scanning-with-strix` for CI/dependency scanning, or `penetration-testing-with-strix` / `fix-security-vulnerabilities-with-strix` when doing security review or hardening work.
+10. **Type Safety for TextStyle (Mandatory)**: Always use explicit `double` type with decimals for all `fontSize` in `TextStyle` or `copyWith` (e.g. `fontSize: 14.0`, not integer `fontSize: 14`). Pass `int` → runtime crash: `type 'int' is not a subtype of type 'double?' of 'fontSize'`.
+11. After create or change any code: run `dart format lib test`, then `flutter analyze`, fix all warning/error, then run relevant unit tests. Task done only after.
 
 ---
 
 ## 3. Design System — Mandatory, No Visual Improvisation
 
-All visual values **must** reference the tokens in `docs/design-system.md`, never hardcoded:
+All visual values **must** reference tokens in `docs/design-system.md`, never hardcoded:
 
-- **Palette: white–black–green only.** `paper #FAFAFA`, `ink #0A0A0A`, `accent #16A34A`. Do NOT introduce new colors (including red for error/danger states — a "missed" status still uses neutral gray, not red) unless explicitly asked.
-- **Cards**: thin border (`edgeSoft` 1px) + very soft shadow (`0 1px 2px rgba(0,0,0,0.04)`) — never a heavy shadow.
-- **Gradients**: allowed in only one element per screen (the hero banner), a 135deg diagonal from pale green to white. Never used on other cards, buttons, or full-screen backgrounds.
-- **Fonts**: sans-serif for all UI text. Serif (Lora/`font-voice`) is ONLY for the "Qurafy" wordmark and plan titles in the hero banner — nowhere else.
-- **Icons**: line/outline style (Lucide), consistent stroke, no fill except to mark an active state.
-- If `docs/design-system.md` doesn't cover the case you're working on (a new component), **stop and ask first** — don't guess or invent a new style on your own.
+- **Palette: white–black–green only.** `paper #FAFAFA`, `ink #0A0A0A`, `accent #16A34A`. Do NOT add new colors (incl. red for error/danger states — "missed" status still neutral gray, not red) unless asked explicit.
+- **Cards**: thin border (`edgeSoft` 1px) + very soft shadow (`0 1px 2px rgba(0,0,0,0.04)`) — never heavy shadow.
+- **Gradients**: allowed in only 1 element per screen (hero banner), 135deg diagonal pale green → white. Never on other cards, buttons, or full-screen backgrounds.
+- **Fonts**: sans-serif for all UI text. Serif (Lora/`font-voice`) ONLY for "Qurafy" wordmark + plan titles in hero banner — nowhere else.
+- **Icons**: line/outline style (Lucide), consistent stroke, no fill except to mark active state.
+- If `docs/design-system.md` not cover the case (new component) → **stop, ask first**. No guess, no invent new style on own.
 
 ---
 
 ## 4. Domain Rules — Follow the PRD, Don't Assume
 
-The following business rules live in `docs/prd-mvp.md` §7 and `docs/api-contract.md`, and **must** be reflected in code (not just the UI):
+These biz rules live in `docs/prd-mvp.md` §7 and `docs/api-contract.md`, and **must** show in code (not just UI):
 
-1. A user may have only 1 `active` KhatamPlan at any given time.
-2. A user can only mark completion for content that falls within that day's schedule (hard boundary) — this validation must live in the domain layer, not just be prevented in the UI.
-3. Schedule status has only 2 persisted values: `completed`/`missed` — don't add another status without discussing it first.
-4. Regenerating a plan NEVER deletes existing reading history.
-5. The backend is the source of truth for status/progress — Flutter must not optimistically store completion state without confirmation from the API response.
+1. 1 user = max 1 `active` KhatamPlan at any time.
+2. User only mark completion for content inside that day's schedule (hard boundary) — validation must live in domain layer, not just blocked in UI.
+3. Schedule status = only 2 persisted values: `completed`/`missed` — no other status without discuss first.
+4. Regenerate plan NEVER delete existing reading history.
+5. Backend = source of truth for status/progress — Flutter must not optimistically store completion state without API response confirm.
 
-If any instruction appears to contradict the rules above, **ask for confirmation first** before implementing — don't assume a core rule has changed.
-
----
-
-## 5. Expected Way of Working
-
-- **Don't generate large amounts of code in one leap** for a feature whose scope isn't yet clear. For any task spanning more than one screen/feature, first produce a short plan (list of files to be created/changed) before writing code, so direction can be corrected before too much code has been written.
-- If a single prompt mentions more than one screen/feature, **split the work explicitly** (one file per screen, one route per screen) — don't collapse it into a single deliverable just to look "done" faster.
-- **Check relevant skills first** (`~/.codex/skills/` / `~/.agents/skills/`) to align code generation with project-installed best practices.
-- If any part of the requirement is ambiguous, ask — don't fill in unwritten assumptions that aren't in the PRD/design system/API contract.
-- After creating/changing files, briefly list which files were affected (so structural consistency can be checked) — no need to re-explain the code line by line.
+If any instruction appear contradict rules above → **ask confirm first** before implement. No assume core rule changed.
 
 ---
 
-## 6. Not Allowed Without Confirmation
+## 5. Commands
 
-- Adding a new dependency/package outside what's listed in `docs/flutter-tech-stack.md` (Flutter, Dio, flutter_bloc, injectable, get_it, fpdart, flutter_secure_storage, etc.).
-- Changing the core folder structure (`core/`, `features/`) without discussion.
-- Merging two different features/domains into one folder (e.g., putting Khatam logic inside the `home/` folder).
-- Introducing new colors/visual styles outside `docs/design-system.md`.
-- Changing the business rules in §4 above.
+- Run app: `flutter run`
+- Run all tests: `flutter test`
+- Run static analysis: `flutter analyze`
+- Format code: `dart format lib test`
+- Generate DI / build_runner outputs: `dart run build_runner build --delete-conflicting-outputs`
+- Install dependencies: `flutter pub get`
+
+---
+
+## 6. Expected Way of Working
+
+- **No big code dump in one leap** for feature with unclear scope. Task span >1 screen/feature → first make short plan (list files create/change) before write code, so direction fixable before too much code written.
+- One prompt mention >1 screen/feature → **split work explicit** (1 file per screen, 1 route per screen). No collapse into single deliverable just to look "done" faster.
+- **Check relevant skills first** (see §2.9) — align code generation with project-installed best practices.
+- Requirement ambiguous → ask. No fill unwritten assumptions not in PRD/design system/API contract.
+- After create/change file: brief list of files touched (so structure consistency checkable). No need re-explain code line by line.
+
+---
+
+## 7. Git & Commit Rules — Mandatory
+
+1. **Never run `git push`** without explicit user confirm — local stage + commit fine, but push to any remote → ask first.
+2. **Never run `git push --force` / `git push -f`** under any circumstance, even asked casual — always confirm explicit + explain consequences before do.
+3. Commit messages follow **Conventional Commits** format: `<type>(<scope>): <description>` — e.g. `feat(khatam): add plan regeneration usecase`, `fix(auth): handle expired token on login`. Allowed types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `style`.
+4. Commits scoped + atomic — no bundle unrelated changes (e.g. UI fix + new feature) in one commit.
+5. Never commit generated files that belong in gitignore (`.g.dart`, `.freezed.dart` build_runner outputs, `.env`, secrets) — check `.gitignore` before staging if unsure.
+6. Never amend or rebase commits already pushed to shared branch (`main`, `develop`) without explicit confirm.
+7. Before commit: ensure `dart format`, `flutter analyze`, relevant unit tests pass (see §2.11) — no commit code that fail these checks.
+
+---
+
+## 8. Not Allowed Without Confirmation
+
+- Add new dependency/package outside list in `docs/flutter-tech-stack.md` (Flutter, Dio, flutter_bloc, injectable, get_it, fpdart, flutter_secure_storage, etc.).
+- Change core folder structure (`core/`, `features/`) without discussion.
+- Merge 2 different features/domains into one folder (e.g. Khatam logic inside `home/` folder).
+- Introduce new colors/visual styles outside `docs/design-system.md`.
+- Change biz rules in §4 above.
+- Any `git push` or `git push --force` (see §7).
