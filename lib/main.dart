@@ -13,6 +13,8 @@ import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
+import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
@@ -61,6 +63,13 @@ class MyApp extends StatelessWidget {
           create: (_) => getIt<SettingsBloc>()..add(const LoadSettingsEvent()),
         ),
         BlocProvider(create: (_) => getIt<PrayerTimeBloc>()),
+        // Shield hidup di level OS dan dipakai beberapa layar sekaligus
+        // (sheet fokus, sesi fisik, sesi digital, splash), jadi state-nya
+        // dipegang satu instance di akar aplikasi.
+        BlocProvider(
+          create: (_) =>
+              getIt<FocusLockBloc>()..add(const FocusLockLoadRequested()),
+        ),
       ],
       child: BlocBuilder<SettingsBloc, SettingsState>(
         buildWhen: (prev, curr) =>

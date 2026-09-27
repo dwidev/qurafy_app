@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
+import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
 import '../bloc/splash_bloc.dart';
 import '../bloc/splash_event.dart';
 import '../bloc/splash_state.dart';
@@ -39,6 +41,13 @@ class _SplashPageViewState extends State<_SplashPageView> {
   @override
   void initState() {
     super.initState();
+    // Shield hidup di level OS dan bertahan melewati force-quit, jadi saat app
+    // dibuka dingin tidak ada sesi yang bisa dikaitkan dengannya. Reconcile
+    // memastikan tidak ada shield yatim yang tertinggal.
+    context.read<FocusLockBloc>().add(
+      const FocusLockReconcileRequested(hasActiveSession: false),
+    );
+
     // Ensure pleasant pacing (minimum 1.4s display) before auto-transit
     _minDisplayTimer = Timer(1400.ms, () {
       if (mounted && _pendingState != null) {

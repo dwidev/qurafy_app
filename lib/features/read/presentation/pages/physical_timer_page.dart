@@ -12,6 +12,8 @@ import '../../../../core/data/quran_data.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/services/live_activity_service.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
+import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
 import '../../../khatam/domain/entities/reading_position.dart';
 import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
 import '../../data/datasources/focus_session_local_data_source.dart';
@@ -61,8 +63,13 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
 
   late final FocusSessionLocalDataSource _sessionStorage;
   late final LiveActivityService _liveActivityService;
+  late final FocusLockBloc _focusLockBloc;
   int _startedAtMillis = 0;
   int _accumulatedSeconds = 0;
+
+  /// Shield dipasang hanya saat sesi fokus berjalan. Flag ini mencegah
+  /// perintah lepas dikirim untuk sesi biasa yang tidak pernah mengunci apa pun.
+  bool _focusLockApplied = false;
 
   @override
   void initState() {
@@ -70,6 +77,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     WidgetsBinding.instance.addObserver(this);
     _sessionStorage = getIt<FocusSessionLocalDataSource>();
     _liveActivityService = getIt<LiveActivityService>();
+    _focusLockBloc = context.read<FocusLockBloc>();
 
     _p = widget.params;
     _isFocusMode = _p.isFocus;
@@ -90,6 +98,9 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
   @override
   void dispose() {
     _timer?.cancel();
+    // Jaring pengaman terakhir: shield tidak boleh hidup lebih lama dari
+    // sesinya, termasuk kalau halaman ini dibuang tanpa lewat _clearSession().
+    _releaseFocusLock();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -101,6 +112,11 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
       _persistSession();
     } else if (state == AppLifecycleState.resumed) {
       _syncElapsed();
+      // Shield bertahan melewati force-quit dan reboot, jadi statusnya
+      // disamakan lagi dengan sesi yang sedang jalan.
+      _focusLockBloc.add(
+        FocusLockReconcileRequested(hasActiveSession: _focusLockApplied),
+      );
     }
   }
 
@@ -109,6 +125,11 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     if (stored != null &&
         stored.scheduleId.isNotEmpty &&
         stored.scheduleId == _p.scheduleId) {
+      // Sesi tersimpan membawa preferensi fokusnya sendiri, dan shield-nya
+      // sudah dilepas reconcile cold-start di splash. Pasang lagi sekarang,
+      // jangan tunggu user menjawab dialog pemulihan.
+      _isFocusMode = stored.isFocusMode;
+      _applyFocusLock();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _showRecoveryDialog(stored);
@@ -126,6 +147,21 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     _persistSession();
     _startLiveActivity();
     _startTicker();
+    _applyFocusLock();
+  }
+
+  /// Memasang shield hanya kalau sesi ini sesi fokus. Sesi biasa tidak boleh
+  /// mengunci aplikasi lain.
+  void _applyFocusLock() {
+    if (!_isFocusMode || _focusLockApplied) return;
+    _focusLockApplied = true;
+    _focusLockBloc.add(const FocusLockApplyRequested());
+  }
+
+  void _releaseFocusLock() {
+    if (!_focusLockApplied) return;
+    _focusLockApplied = false;
+    _focusLockBloc.add(const FocusLockReleaseRequested());
   }
 
   void _restoreSession(FocusSession stored) {
@@ -143,6 +179,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     });
     _startLiveActivity();
     _startTicker();
+    _applyFocusLock();
   }
 
   void _startTicker() {
@@ -190,6 +227,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
   void _clearSession() {
     _sessionStorage.clear();
     _liveActivityService.endPhysicalTimer();
+    _releaseFocusLock();
   }
 
   void _showRecoveryDialog(FocusSession stored) {

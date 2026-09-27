@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/constants/feature_flags.dart';
+import '../../../../core/constants/focus_lock_status.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
+import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
+import '../../../focus_lock/presentation/bloc/focus_lock_state.dart';
 
 class FocusModeSheet extends StatefulWidget {
   final int? dayNumber;
@@ -266,102 +272,135 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
               ),
             ],
           ),
-          const SizedBox(height: QurafySpacing.space4),
+          // Blok Focus Mode hanya dirender saat fitur kunci aplikasi menyala.
+          //
+          // Di sheet ini Focus Mode selalu berarti satu paket: batasi distraksi
+          // sambil mengunci aplikasi lain. Selama `focusLockEnabled` masih false
+          // janji itu tidak bisa ditepati, jadi switchnya tidak ditampilkan sama
+          // sekali dan sesi berjalan sebagai sesi biasa (`_effectiveFocusMode`).
+          if (FeatureFlags.focusLockEnabled) ...[
+            const SizedBox(height: QurafySpacing.space4),
 
-          // Focus Mode Toggle Switch Tile
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space4,
-              vertical: QurafySpacing.space3,
-            ),
-            decoration: BoxDecoration(
-              border: Border.all(color: colors.edgeSoft, width: 1.0),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  _isFocusMode ? LucideIcons.lock : LucideIcons.unlock,
-                  color: _isFocusMode ? colors.accent : colors.muted,
-                  size: 20,
-                ),
-                const SizedBox(width: QurafySpacing.space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            // Focus Mode + kunci aplikasi dalam satu kartu.
+            //
+            // Dua baris ini saling bergantung: mengunci aplikasi lain hanya masuk
+            // akal kalau Focus Mode menyala. Menaruhnya di container terpisah
+            // membuat keduanya terbaca seperti dua opsi lepas.
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space4,
+                vertical: QurafySpacing.space3,
+              ),
+              decoration: BoxDecoration(
+                border: Border.all(color: colors.edgeSoft, width: 1.0),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        'Focus Mode',
-                        style: typography.body.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colors.ink,
-                          fontSize: 14.0,
+                      Icon(
+                        _isFocusMode ? LucideIcons.lock : LucideIcons.unlock,
+                        color: _isFocusMode ? colors.accent : colors.muted,
+                        size: 20,
+                      ),
+                      const SizedBox(width: QurafySpacing.space3),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Focus Mode',
+                              style: typography.body.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: colors.ink,
+                                fontSize: 14.0,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Batasi distraksi & kunci aplikasi lain.',
+                              style: typography.caption.copyWith(
+                                color: colors.muted,
+                                fontSize: 11.0,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Batasi distraksi & kunci aplikasi lain.',
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontSize: 11.0,
-                        ),
+                      Switch.adaptive(
+                        value: _isFocusMode,
+                        activeThumbColor: colors.accent,
+                        activeTrackColor: colors.accentSoft,
+                        onChanged: (val) {
+                          setState(() {
+                            _isFocusMode = val;
+                          });
+                        },
                       ),
                     ],
                   ),
-                ),
-                Switch.adaptive(
-                  value: _isFocusMode,
-                  activeThumbColor: colors.accent,
-                  activeTrackColor: colors.accentSoft,
-                  onChanged: (val) {
-                    setState(() {
-                      _isFocusMode = val;
-                    });
-                  },
-                ),
-              ],
-            ),
-          ),
 
-          // Dynamic warning message if Focus Mode is toggled ON
-          AnimatedSize(
-            duration: const Duration(milliseconds: 150),
-            child: Container(
-              height: _isFocusMode ? null : 0,
-              padding: _isFocusMode
-                  ? const EdgeInsets.only(
-                      top: QurafySpacing.space3,
-                      left: QurafySpacing.space1,
-                      right: QurafySpacing.space1,
-                    )
-                  : EdgeInsets.zero,
-              child: _isFocusMode
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          LucideIcons.alertCircle,
-                          color: colors.muted,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            _isPhysical
-                                ? 'Aplikasi Qurafy akan terkunci dalam mode timer fokus hingga target membaca selesai.'
-                                : 'Perangkat akan memblokir pembukaan aplikasi lain (simulasi Guided Access / App Pinning) selama sesi ini berlangsung.',
-                            style: typography.caption.copyWith(
-                              color: colors.muted,
-                              fontSize: 11.0,
-                              height: 1.4,
+                  // Baris kunci aplikasi hanya berguna kalau shield memang bisa
+                  // dipasang dan Focus Mode menyala. Kartu ini sendiri hanya
+                  // dirender saat fitur menyala, jadi cukup cek saklar fokus.
+                  if (_isFocusMode) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: QurafySpacing.space3,
+                      ),
+                      child: Divider(
+                        height: 1.0,
+                        thickness: 1.0,
+                        color: colors.edgeSoft,
+                      ),
+                    ),
+                    _buildFocusLockRow(),
+                  ],
+                ],
+              ),
+            ),
+
+            // Dynamic warning message if Focus Mode is toggled ON
+            AnimatedSize(
+              duration: const Duration(milliseconds: 150),
+              child: Container(
+                height: _isFocusMode ? null : 0,
+                padding: _isFocusMode
+                    ? const EdgeInsets.only(
+                        top: QurafySpacing.space3,
+                        left: QurafySpacing.space1,
+                        right: QurafySpacing.space1,
+                      )
+                    : EdgeInsets.zero,
+                child: _isFocusMode
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            LucideIcons.alertCircle,
+                            color: colors.muted,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _focusModeWarning,
+                              style: typography.caption.copyWith(
+                                color: colors.muted,
+                                fontSize: 11.0,
+                                height: 1.4,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    )
-                  : const SizedBox.shrink(),
+                        ],
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ),
-          ),
+          ],
+
           const SizedBox(height: QurafySpacing.space6),
 
           // Primary Confirm Button
@@ -371,7 +410,7 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
             child: ElevatedButton(
               onPressed: () {
                 Navigator.pop(context);
-                widget.onStart(_isPhysical, _isFocusMode);
+                widget.onStart(_isPhysical, _effectiveFocusMode);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: colors.ink,
@@ -394,5 +433,119 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
         ],
       ),
     );
+  }
+
+  /// Peringatan di bawah saklar fokus. Kartu ini hanya dirender saat fitur
+  /// kunci aplikasi menyala, jadi teksnya selalu menjanjikan penguncian.
+  String get _focusModeWarning => _isPhysical
+      ? 'Aplikasi lain di perangkat akan terkunci sampai target membaca selesai. Keluar lebih awal tetap bisa lewat dialog konfirmasi.'
+      : 'Aplikasi lain di perangkat akan terkunci selama sesi baca ini berlangsung.';
+
+  /// Nilai Focus Mode yang benar-benar dikirim ke sesi.
+  ///
+  /// Saat saklar rilis mati, blok Focus Mode tidak dirender sama sekali, jadi
+  /// tidak boleh ada sesi fokus tersembunyi yang tidak bisa dimatikan user.
+  bool get _effectiveFocusMode => FeatureFlags.focusLockEnabled && _isFocusMode;
+
+  /// Baris kedua di dalam kartu Focus Mode: pintasan ke pemilihan aplikasi.
+  ///
+  /// Bentuknya sengaja dibuat sebangun dengan baris Focus Mode di atasnya:
+  /// ikon, judul, status, lalu satu kontrol di ujung kanan. Tombolnya ghost
+  /// tanpa border — aksi sekunder tidak perlu bingkai sendiri, dan barisnya
+  /// jadi tidak terbaca sebagai dua pola berbeda dalam satu kartu.
+  ///
+  /// Salinan lokal dari tile status di fitur `focus_lock`. AGENTS.md §2.3
+  /// melarang impor widget lintas fitur, jadi tampilannya dibangun ulang di
+  /// sini dengan token yang sama.
+  Widget _buildFocusLockRow() {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return BlocBuilder<FocusLockBloc, FocusLockState>(
+      builder: (context, state) {
+        final ready = state is FocusLockReady ? state : null;
+        final hasSelection = ready?.hasSelection ?? false;
+        final isLoading = state is FocusLockLoading;
+
+        return Row(
+          children: [
+            Icon(
+              hasSelection ? LucideIcons.lock : LucideIcons.unlock,
+              color: hasSelection ? colors.accent : colors.muted,
+              size: 20,
+            ),
+            const SizedBox(width: QurafySpacing.space3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Kunci Aplikasi Lain',
+                    style: typography.body.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colors.ink,
+                      fontSize: 14.0,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _focusLockSubtitle(state, ready),
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 11.0,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: QurafySpacing.space2),
+            TextButton(
+              onPressed: isLoading
+                  ? null
+                  : () => context.read<FocusLockBloc>().add(
+                      const FocusLockAppsPickRequested(),
+                    ),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.ink,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: QurafySpacing.space2,
+                  vertical: QurafySpacing.space2,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                ),
+              ),
+              child: Text(
+                hasSelection ? 'Atur' : 'Pilih',
+                style: typography.caption.copyWith(
+                  color: isLoading ? colors.faint : colors.ink,
+                  fontSize: 12.0,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Status satu baris di bawah judul. Sengaja pendek: baris ini berbagi ruang
+  /// dengan tombol aksi di ujung kanan, jadi kalimat panjang langsung membuat
+  /// kartu terlihat penuh.
+  String _focusLockSubtitle(FocusLockState state, FocusLockReady? ready) {
+    if (state is FocusLockFailure) return state.message;
+    if (ready == null) return 'Memeriksa status kunci...';
+    if (ready.authStatus == FocusLockAuthStatus.unsupported) {
+      return 'Perlu iOS 16 ke atas.';
+    }
+    if (ready.authStatus == FocusLockAuthStatus.denied) {
+      return 'Izin Screen Time ditolak. Aktifkan di Pengaturan iOS.';
+    }
+    if (!ready.isSelectionValid) return 'Pilihan sebelumnya tidak valid lagi.';
+    if (!ready.hasSelection) return 'Belum ada aplikasi dipilih.';
+    if (ready.isShieldActive) return '${ready.blockedCount} aplikasi terkunci.';
+    return '${ready.blockedCount} aplikasi siap dikunci.';
   }
 }

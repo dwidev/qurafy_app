@@ -17,6 +17,8 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_verse_card.dart';
 import '../../../../core/widgets/reader/qf_verse_list_view.dart';
+import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
+import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
 import '../../../quran/domain/entities/verse.dart';
 import '../../../quran/presentation/bloc/reader/reader_bloc.dart';
 import '../../../quran/presentation/bloc/reader/reader_event.dart';
@@ -70,6 +72,11 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
   late final ReadingSessionController _session;
   late final VerseScrollOptions _scrollOptions;
   late final VerseScrollTracker _scrollTracker;
+  late final FocusLockBloc _focusLockBloc;
+
+  /// Shield dipasang hanya untuk sesi fokus. Flag ini mencegah perintah lepas
+  /// dikirim untuk sesi biasa yang tidak pernah mengunci aplikasi apa pun.
+  bool _focusLockApplied = false;
 
   final AutoScrollController _scrollController = AutoScrollController();
   final Map<String, GlobalKey> _verseKeys = {};
@@ -78,6 +85,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
   void initState() {
     super.initState();
     _todayScheduleBloc = getIt<TodayScheduleBloc>();
+    _focusLockBloc = context.read<FocusLockBloc>();
     _isFocusMode = widget.initialFocusMode;
 
     _session = ReadingSessionController(
@@ -99,6 +107,10 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
 
   @override
   void dispose() {
+    // Sesi digital berakhir saat halaman ini dibuang, lewat tombol kembali
+    // maupun setelah target selesai. Karena itu pelepasan shield cukup di sini,
+    // dan tidak perlu diduplikasi di tiap jalur keluar.
+    _releaseFocusLock();
     WidgetsBinding.instance.removeObserver(this);
     _session.removeListener(_onSessionChanged);
     _session.dispose();
@@ -112,6 +124,12 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       _session.saveSilently();
+    } else if (state == AppLifecycleState.resumed) {
+      // Shield bertahan melewati force-quit dan reboot, jadi statusnya
+      // disamakan lagi dengan sesi yang sedang jalan.
+      _focusLockBloc.add(
+        FocusLockReconcileRequested(hasActiveSession: _focusLockApplied),
+      );
     }
   }
 
@@ -262,6 +280,21 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
     _scrollOptions.isStarted = true;
     _scrollTracker.reset();
     _scrollToInitialVerse(verses, validIndex);
+    _applyFocusLock();
+  }
+
+  /// Memasang shield hanya kalau sesi ini sesi fokus. Sesi biasa tidak boleh
+  /// mengunci aplikasi lain.
+  void _applyFocusLock() {
+    if (!_isFocusMode || _focusLockApplied) return;
+    _focusLockApplied = true;
+    _focusLockBloc.add(const FocusLockApplyRequested());
+  }
+
+  void _releaseFocusLock() {
+    if (!_focusLockApplied) return;
+    _focusLockApplied = false;
+    _focusLockBloc.add(const FocusLockReleaseRequested());
   }
 
   // ---------------------------------------------------------------------
