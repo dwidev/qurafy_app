@@ -46,3 +46,12 @@ class ValidationFailure extends Failure {
     super.code = 'VALIDATION_ERROR',
   });
 }
+
+/// A failure raised by a native platform channel.
+///
+/// [code] carries the error code the native side sent (for example
+/// `AUTH_DENIED` or `UNSUPPORTED_OS`), so callers can branch on the cause
+/// instead of matching on the message.
+class PlatformFailure extends Failure {
+  const PlatformFailure({required super.message, super.code});
+}

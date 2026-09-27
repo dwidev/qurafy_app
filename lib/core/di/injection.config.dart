@@ -44,6 +44,24 @@ import '../../features/auth/domain/usecases/logout_use_case.dart' as _i711;
 import '../../features/auth/domain/usecases/sign_in_with_google_use_case.dart'
     as _i1014;
 import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
+import '../../features/focus_lock/data/datasources/focus_lock_local_data_source.dart'
+    as _i695;
+import '../../features/focus_lock/data/repositories/focus_lock_repository_impl.dart'
+    as _i62;
+import '../../features/focus_lock/domain/repositories/focus_lock_repository.dart'
+    as _i732;
+import '../../features/focus_lock/domain/usecases/apply_focus_lock_use_case.dart'
+    as _i303;
+import '../../features/focus_lock/domain/usecases/get_focus_lock_config_use_case.dart'
+    as _i1034;
+import '../../features/focus_lock/domain/usecases/pick_focus_lock_apps_use_case.dart'
+    as _i363;
+import '../../features/focus_lock/domain/usecases/reconcile_focus_lock_use_case.dart'
+    as _i360;
+import '../../features/focus_lock/domain/usecases/release_focus_lock_use_case.dart'
+    as _i701;
+import '../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart'
+    as _i839;
 import '../../features/home/presentation/bloc/home_bloc.dart' as _i202;
 import '../../features/khatam/data/datasources/khatam_remote_data_source.dart'
     as _i208;
@@ -89,9 +107,6 @@ import '../../features/prayer_time/data/datasources/prayer_time_local_data_sourc
     as _i912;
 import '../../features/prayer_time/data/repositories/prayer_time_repository_impl.dart'
     as _i414;
-import '../../features/read/data/datasources/focus_session_local_data_source.dart'
-    as _i777;
-import '../services/live_activity_service.dart' as _i888;
 import '../../features/prayer_time/domain/repositories/prayer_time_repository.dart'
     as _i568;
 import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart'
@@ -124,6 +139,8 @@ import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
     as _i136;
 import '../../features/quran/presentation/bloc/surah_list/surah_list_bloc.dart'
     as _i930;
+import '../../features/read/data/datasources/focus_session_local_data_source.dart'
+    as _i667;
 import '../../features/saved_verses/data/datasources/saved_verses_remote_data_source.dart'
     as _i567;
 import '../../features/saved_verses/data/repositories/saved_verses_repository_impl.dart'
@@ -164,6 +181,8 @@ import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../security/reflection_cipher_service.dart' as _i590;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
+import '../services/focus_lock_service.dart' as _i900;
+import '../services/live_activity_service.dart' as _i1053;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
 
@@ -190,8 +209,24 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i715.QuranAudioPlayerService(),
       dispose: (i) => i.dispose(),
     );
+    gh.lazySingleton<_i900.FocusLockService>(() => _i900.FocusLockService());
+    gh.lazySingleton<_i1053.LiveActivityService>(
+      () => _i1053.LiveActivityService(),
+    );
+    gh.lazySingleton<_i695.FocusLockLocalDataSource>(
+      () => _i695.FocusLockLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
+    gh.lazySingleton<_i667.FocusSessionLocalDataSource>(
+      () => _i667.FocusSessionLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
     gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
       () => _i912.PrayerTimeLocalDataSourceImpl(),
+    );
+    gh.lazySingleton<_i732.FocusLockRepository>(
+      () => _i62.FocusLockRepositoryImpl(
+        gh<_i695.FocusLockLocalDataSource>(),
+        gh<_i900.FocusLockService>(),
+      ),
     );
     gh.lazySingleton<_i692.FirebaseAuthRemoteDataSource>(
       () => _i692.FirebaseAuthRemoteDataSourceImpl(
@@ -237,12 +272,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferences>(),
       ),
     );
-    gh.lazySingleton<_i777.FocusSessionLocalDataSource>(
-      () => _i777.FocusSessionLocalDataSource(gh<_i460.SharedPreferences>()),
-    );
-    gh.lazySingleton<_i888.LiveActivityService>(
-      () => _i888.LiveActivityService(),
-    );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
       () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -262,6 +291,30 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i542.SavedVersesRepository>(
       () => _i311.SavedVersesRepositoryImpl(
         gh<_i567.SavedVersesRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i303.ApplyFocusLockUseCase>(
+      () => _i303.ApplyFocusLockUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i1034.GetFocusLockConfigUseCase>(
+      () => _i1034.GetFocusLockConfigUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i363.PickFocusLockAppsUseCase>(
+      () => _i363.PickFocusLockAppsUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i360.ReconcileFocusLockUseCase>(
+      () => _i360.ReconcileFocusLockUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i701.ReleaseFocusLockUseCase>(
+      () => _i701.ReleaseFocusLockUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i839.FocusLockBloc>(
+      () => _i839.FocusLockBloc(
+        gh<_i1034.GetFocusLockConfigUseCase>(),
+        gh<_i363.PickFocusLockAppsUseCase>(),
+        gh<_i303.ApplyFocusLockUseCase>(),
+        gh<_i701.ReleaseFocusLockUseCase>(),
+        gh<_i360.ReconcileFocusLockUseCase>(),
       ),
     );
     gh.lazySingleton<_i704.QuranRemoteDataSource>(

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, protected, debugPrint;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:fpdart/fpdart.dart';
 
 import '../di/injection.dart';
@@ -37,6 +38,12 @@ abstract class UseCase<T, Params> {
       _logErrorToAlice(e, stack, '$context: ${e.message}');
       _recordNonFatalError(e, stack);
       return Left(CacheFailure(message: e.message));
+    } on PlatformException catch (e, stack) {
+      // Native rejections are expected outcomes (user denied authorization, OS
+      // too old, user cancelled the picker), so they are logged but never
+      // reported to Crashlytics as errors.
+      _logErrorToAlice(e, stack, '$context: ${e.code} ${e.message ?? ''}');
+      return Left(PlatformFailure(message: e.message ?? e.code, code: e.code));
     } catch (e, stack) {
       _logErrorToAlice(e, stack, '$context: $e');
       _recordNonFatalError(e, stack);
