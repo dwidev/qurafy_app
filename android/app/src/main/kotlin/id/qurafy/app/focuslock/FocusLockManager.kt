@@ -28,6 +28,10 @@ object FocusLockManager {
   /** API 26 versi terendah yang punya `TYPE_APPLICATION_OVERLAY`. */
   private const val MIN_SUPPORTED_SDK = Build.VERSION_CODES.O
 
+  /** Sebutan izin di pesan penolakan, sama dengan label di Pengaturan Android. */
+  const val ACCESS_USAGE_LABEL = "Akses pakai"
+  const val OVERLAY_LABEL = "Tampil di atas aplikasi lain"
+
   private const val PREFS_NAME = "focus_lock_native"
   private const val KEY_BLOCKED_PACKAGES = "blocked_packages"
   private const val KEY_USAGE_ACCESS_SEEN = "usage_access_seen"
@@ -77,6 +81,19 @@ object FocusLockManager {
     appOpsMode(context, AppOpsManager.OPSTR_GET_USAGE_STATS) == AppOpsManager.MODE_ALLOWED
 
   fun hasOverlay(context: Context): Boolean = Settings.canDrawOverlays(context)
+
+  /**
+   * Nama izin yang belum aktif, memakai sebutan yang sama dengan layar
+   * Pengaturan Android (`ACCESS_USAGE_LABEL` / `OVERLAY_LABEL`). Dipakai pesan
+   * penolakan supaya user langsung tahu layar mana yang harus dibuka, bukan
+   * hanya tahu bahwa "izin belum lengkap".
+   */
+  fun missingPermissions(context: Context): List<String> {
+    val missing = mutableListOf<String>()
+    if (!hasUsageAccess(context)) missing.add(ACCESS_USAGE_LABEL)
+    if (!hasOverlay(context)) missing.add(OVERLAY_LABEL)
+    return missing
+  }
 
   /** Daftar package yang tersimpan, apa pun state penjaganya. */
   fun blockedPackages(context: Context): List<String> =

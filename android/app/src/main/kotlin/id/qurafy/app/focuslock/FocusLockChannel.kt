@@ -115,6 +115,7 @@ private fun applyShield(
         // Daftar kunci yang tersimpan tanpa penjaga yang hidup akan dilaporkan
         // `getStatus` sebagai shield aktif padahal tidak ada yang menjaga.
         // Bersihkan lagi supaya state tidak berbohong.
+        Log.w(TAG, "Shield batal dipasang: applied=$applied, penjaga gagal menyala.")
         FocusLockManager.clearShield(context)
         result.error(
           "INVALID_SELECTION",
@@ -123,11 +124,18 @@ private fun applyShield(
         )
       }
     }
-    else -> result.error(
-      "AUTH_DENIED",
-      "Izin akses pakai dan overlay belum lengkap. Aktifkan dulu di Pengaturan Android.",
-      null,
-    )
+    else -> {
+      // Penolakan izin adalah kejadian normal, bukan crash, jadi jejaknya
+      // ditaruh di logcat. Tanpa ini satu-satunya petunjuk kegagalan adalah
+      // pesan di layar, dan layar sesi tidak menampilkannya.
+      val missing = FocusLockManager.missingPermissions(context)
+      Log.w(TAG, "Shield ditolak, izin belum aktif: ${missing.joinToString()}")
+      result.error(
+        "AUTH_DENIED",
+        "${missing.joinToString(" dan ")} belum aktif. Aktifkan dulu di Pengaturan Android.",
+        null,
+      )
+    }
   }
 }
 
