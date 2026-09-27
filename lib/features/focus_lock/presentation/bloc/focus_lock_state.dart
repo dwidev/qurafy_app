@@ -49,6 +49,16 @@ class FocusLockReady extends FocusLockState {
   ];
 }
 
+/// Pemilihan aplikasi harus dibuka di layar Qurafy, bukan oleh native.
+///
+/// Hanya muncul di Android. UI yang menampilkan baris kunci aplikasi wajib
+/// mendengarkan state ini dan membuka layar pemilihan; sesudah layar itu
+/// ditutup, UI memuat ulang config (`FocusLockLoadRequested`) supaya jumlah
+/// aplikasi terkunci ikut terbarui.
+class FocusLockPickerRequested extends FocusLockState {
+  const FocusLockPickerRequested();
+}
+
 class FocusLockFailure extends FocusLockState {
   final String message;
 

@@ -1,8 +1,8 @@
-# Plan: Focus Mode App Lock (Screen Time API & App Pinning)
+# Plan: Focus Mode App Lock (Screen Time API & Android Overlay)
 
 **Status dokumen:** rencana implementasi, iOS-first.
 **Scope v1:** sesi baca **fisik** (`PhysicalTimerPage`) dan **digital** (`KhatamReaderPage`).
-**Android:** ditunda, hanya diringkas sebagai konteks.
+**Android:** punya dokumen sendiri, `docs/focus-mode-android-roadmap.md`. Bagian §2C di dokumen ini hanya ringkasan konteks; spec Android yang berlaku ada di sana.
 **Dokumen ini adalah spec.** Tidak ada PRD focus-mode terpisah di repo. Kalau ada konflik antara dokumen ini dan `docs/prd-mvp.md`, `docs/prd-mvp.md` menang.
 
 ---
@@ -11,7 +11,7 @@
 
 - User menginginkan aplikasi lain (media sosial, chat, game) terkunci sementara selama sesi membaca Quran/Focus Mode aktif.
 - **iOS Sandbox Security**: Aplikasi pihak ketiga **TIDAK BISA** mematikan atau mengunci aplikasi lain secara langsung tanpa izin khusus dari Apple Family Controls / Screen Time API.
-- **Android Security**: Memerlukan izin `UsageStatsManager` (Overlay/Accessibility) atau `startLockTask()` (App Pinning).
+- **Android Security**: Memerlukan izin `UsageStatsManager` plus izin overlay untuk memasang penutup layar. Spec lengkapnya di `docs/focus-mode-android-roadmap.md`; dokumen ini iOS-first.
 
 ### Batasan keras yang membentuk desain
 
@@ -22,7 +22,7 @@ Batasan berikut bukan opini, tapi perilaku platform yang tidak bisa dinegosiasik
 3. **API Screen Time tidak jalan di Simulator.** Butuh device fisik, dan device itu harus login iCloud (Authorization Center butuh akun Apple ID aktif). Lihat §8C.
 4. **Butuh entitlement `com.apple.developer.family-controls`.** Untuk distribusi lewat TestFlight/App Store, entitlement ini butuh approval manual terpisah dari Apple ("Family Controls (Distribution)"). Status per dokumen ini ditulis: **belum diajukan**. Lihat Phase 0.
 5. **API Screen Time butuh iOS 16.** Deployment target Runner saat ini 15.0. Kode native wajib di-guard `#available(iOS 16.0, *)` dan mengembalikan status `unsupported` di iOS 15, bukan crash.
-6. **Shield persist melewati app termination dan reboot.** `ManagedSettingsStore` menyimpan setting di level sistem. Kalau Qurafy mati saat shield aktif, shield tetap aktif setelah HP di-restart. Karena itu **reconcile saat cold start wajib**, bukan opsional. Lihat §7 Phase 4.
+6. **Shield persist melewati app termination dan reboot — khusus iOS.** `ManagedSettingsStore` menyimpan setting di level sistem. Kalau Qurafy mati saat shield aktif, shield tetap aktif setelah HP di-restart. Karena itu **reconcile saat cold start wajib**, bukan opsional. Lihat §7 Phase 4. Android berlawanan arah: penegakannya ada di proses Qurafy, jadi force-quit atau reboot langsung menghilangkan blocking (fail-open).
 
 ---
 
@@ -51,12 +51,29 @@ Bagian ini ditulis eksplisit karena mudah salah kaprah dan menambah kompleksitas
 - **Tidak perlu plugin pub pihak ketiga.** Bridge ditulis tangan pakai `FlutterMethodChannel`, sama seperti Live Activity di `docs/focus-mode-stopwatch-persistence.md` §5 Step 5. Alasan yang sama juga berlaku: plugin pihak ketiga rentan konflik dengan versi Flutter.
 - **Tidak perlu App Group di v1.** Tidak ada extension yang perlu berbagi storage dengan main app.
 
-### C. Android (Ditunda)
+### C. Android (Spec Terpisah)
 
-Tidak dikerjakan di v1. Diringkas agar konteksnya tidak hilang:
+Ringkasan konteks saja. Spec yang berlaku ada di
+**`docs/focus-mode-android-roadmap.md`**.
 
-1. **Pendekatan 1: Screen Pinning (`startLockTask()`)** — mengunci layar hanya di Qurafy. User tidak bisa kembali ke Home atau buka app lain tanpa menekan Back + Overview bersamaan. Sifatnya mengunci seluruh device, bukan memblokir app tertentu.
-2. **Pendekatan 2: Accessibility / Usage Stats Blocker** — mendeteksi foreground app. Jika user membuka app lain yang ada di daftar blokir saat Focus Mode aktif, tampilkan full-screen overlay "Kembali ke Qurafy, waktu fokus sedang berjalan". Butuh izin `PACKAGE_USAGE_STATS` atau `BIND_ACCESSIBILITY_SERVICE`, keduanya harus diaktifkan manual oleh user di Settings.
+- **Penegakan:** overlay full-screen lewat `WindowManager` +
+  `TYPE_APPLICATION_OVERLAY`. Overlay **menutupi** aplikasi terblokir, bukan
+  menutupnya — aplikasi itu tetap berjalan di bawah. Bedanya dari iOS: yang
+  menegakkan bukan OS, melainkan proses Qurafy, jadi force-quit atau reboot
+  menghilangkan blocking sepenuhnya.
+- **Deteksi:** `UsageStatsManager.queryEvents()` polling 500 ms di v1.
+  `AccessibilityService` dicatat sebagai upgrade, tidak dikerjakan di v1 karena
+  menambah gerbang review Play Console.
+- **Pilih aplikasi:** tidak ada padanan `FamilyActivityPicker`, jadi ini
+  menambah **satu layar Flutter baru** dan **satu route baru** di
+  `core/router/app_router.dart`. Android memperlihatkan nama dan ikon aplikasi
+  asli, jadi UI boleh menyebutnya.
+- **Izin:** dua izin Settings manual (`PACKAGE_USAGE_STATS` dan
+  `SYSTEM_ALERT_WINDOW`), plus **foreground service dengan notifikasi
+  persisten yang wajib terlihat**.
+- **Screen Pinning (`startLockTask()`):** ditolak, bukan ditunda. Sifatnya
+  mengunci seluruh device, bukan memblokir aplikasi tertentu — produk yang
+  berbeda.
 
 Entitlement Family Controls **tidak berlaku di Android** — dua platform punya model izin yang sama sekali berbeda, jadi abstraksi lintas platform tetap di level repository, bukan di level native.
 
@@ -449,4 +466,4 @@ Daftar ini sengaja eksplisit supaya tidak ada yang mengira sudah tercakup.
 - **Nama aplikasi di UI.** Apple tidak membocorkannya (§1 batasan 2). Tidak akan pernah masuk scope dengan API yang ada.
 - **Mempersistensikan durasi sesi digital.** Diperlukan untuk memperbaiki keterbatasan force-quit di §3B, tapi mengubah `reading_session_controller.dart` adalah perubahan tak terkait dan dilarang `AGENTS.md` §7.4 untuk dibundel di sini. Technical debt terpisah.
 - **Refactor `getIt<...>()` di `initState`.** `physical_timer_page.dart:71-72` dan `khatam_reader_page.dart:80` melanggar `AGENTS.md` §2.5. Fitur ini tidak menambah pelanggaran baru, tapi tidak juga memperbaiki yang lama — itu commit terpisah.
-- **Android.** Ditunda seluruhnya (§2C).
+- **Android.** Bukan bagian dari dokumen ini. Spec dan daftar out-of-scope-nya sendiri ada di `docs/focus-mode-android-roadmap.md`.

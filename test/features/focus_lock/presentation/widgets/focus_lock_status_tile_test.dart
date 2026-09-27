@@ -8,8 +8,10 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/focus_lock/domain/entities/focus_lock_config.dart';
+import 'package:qurafy_app/features/focus_lock/domain/entities/focus_lock_pick_outcome.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/apply_focus_lock_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/get_focus_lock_config_use_case.dart';
+import 'package:qurafy_app/features/focus_lock/domain/usecases/open_focus_lock_permission_settings_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/pick_focus_lock_apps_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/reconcile_focus_lock_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/release_focus_lock_use_case.dart';
@@ -30,6 +32,9 @@ class MockReleaseFocusLockUseCase extends Mock
 
 class MockReconcileFocusLockUseCase extends Mock
     implements ReconcileFocusLockUseCase {}
+
+class MockOpenFocusLockPermissionSettingsUseCase extends Mock
+    implements OpenFocusLockPermissionSettingsUseCase {}
 
 void main() {
   late MockGetFocusLockConfigUseCase getConfig;
@@ -52,6 +57,7 @@ void main() {
       MockApplyFocusLockUseCase(),
       MockReleaseFocusLockUseCase(),
       MockReconcileFocusLockUseCase(),
+      MockOpenFocusLockPermissionSettingsUseCase(),
     );
   });
 
@@ -131,8 +137,10 @@ void main() {
 
   testWidgets('tombol pilih mengirim event ke BLoC', (tester) async {
     stubConfig(null);
-    when(() => pickApps(any()))
-        .thenAnswer((_) async => const Right<Failure, FocusLockConfig?>(null));
+    when(() => pickApps(any())).thenAnswer(
+      (_) async =>
+          const Right<Failure, FocusLockPickOutcome>(FocusLockPickOutcome()),
+    );
 
     await pumpTile(tester);
     bloc.add(const FocusLockLoadRequested());

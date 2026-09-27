@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/constants/focus_lock_status.dart';
+
 abstract class FocusLockEvent extends Equatable {
   const FocusLockEvent();
 
@@ -25,6 +27,19 @@ class FocusLockApplyRequested extends FocusLockEvent {
 /// Melepas shield.
 class FocusLockReleaseRequested extends FocusLockEvent {
   const FocusLockReleaseRequested();
+}
+
+/// Membuka layar Pengaturan Android untuk izin yang belum diberikan.
+///
+/// Hanya berlaku di Android: tidak ada dialog izin untuk akses pakai maupun
+/// overlay, keduanya hanya bisa dinyalakan user dari Pengaturan.
+class FocusLockPermissionSettingsRequested extends FocusLockEvent {
+  final FocusLockPermissionSettings settings;
+
+  const FocusLockPermissionSettingsRequested(this.settings);
+
+  @override
+  List<Object?> get props => [settings];
 }
 
 /// Menyamakan shield dengan state sesi baca.

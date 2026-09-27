@@ -6,8 +6,10 @@ import 'package:qurafy_app/core/constants/focus_lock_status.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/focus_lock/domain/entities/focus_lock_config.dart';
+import 'package:qurafy_app/features/focus_lock/domain/entities/focus_lock_pick_outcome.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/apply_focus_lock_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/get_focus_lock_config_use_case.dart';
+import 'package:qurafy_app/features/focus_lock/domain/usecases/open_focus_lock_permission_settings_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/pick_focus_lock_apps_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/reconcile_focus_lock_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/release_focus_lock_use_case.dart';
@@ -28,6 +30,9 @@ class MockReleaseFocusLockUseCase extends Mock
 
 class MockReconcileFocusLockUseCase extends Mock
     implements ReconcileFocusLockUseCase {}
+
+class MockOpenFocusLockPermissionSettingsUseCase extends Mock
+    implements OpenFocusLockPermissionSettingsUseCase {}
 
 void main() {
   late MockGetFocusLockConfigUseCase getConfig;
@@ -51,8 +56,14 @@ void main() {
     reconcile = MockReconcileFocusLockUseCase();
   });
 
-  FocusLockBloc build() =>
-      FocusLockBloc(getConfig, pickApps, apply, release, reconcile);
+  FocusLockBloc build() => FocusLockBloc(
+    getConfig,
+    pickApps,
+    apply,
+    release,
+    reconcile,
+    MockOpenFocusLockPermissionSettingsUseCase(),
+  );
 
   const storedConfig = FocusLockConfig(
     selectionBlob: 'QUJD',
@@ -82,9 +93,10 @@ void main() {
     'pilih aplikasi yang dibatalkan mempertahankan pilihan lama',
     build: build,
     setUp: () {
-      when(
-        () => pickApps(any()),
-      ).thenAnswer((_) async => const Right<Failure, FocusLockConfig?>(null));
+      when(() => pickApps(any())).thenAnswer(
+        (_) async =>
+            const Right<Failure, FocusLockPickOutcome>(FocusLockPickOutcome()),
+      );
       when(() => getConfig(any())).thenAnswer(
         (_) async => const Right<Failure, FocusLockConfig?>(storedConfig),
       );

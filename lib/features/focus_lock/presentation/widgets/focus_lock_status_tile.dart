@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -121,19 +122,23 @@ class FocusLockStatusTile extends StatelessWidget {
     );
   }
 
+  /// Platform dipakai untuk memilih salinan status izin: Android meminta akses
+  /// pakai dan overlay, iOS meminta Screen Time.
+  bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
+
   /// Pesan status. Nada netral untuk semua kegagalan: aturan desain melarang
   /// merah di luar aksi utama, dan izin yang ditolak bukan kesalahan user.
   String _subtitleFor(FocusLockState state, FocusLockReady? ready) {
     if (state is FocusLockFailure) return state.message;
     if (ready == null) return 'Memeriksa status kunci aplikasi...';
 
-    if (ready.authStatus == FocusLockAuthStatus.unsupported) {
-      return 'Kunci aplikasi butuh iOS 16 ke atas.';
-    }
-
-    if (ready.authStatus == FocusLockAuthStatus.denied) {
-      return 'Izin Screen Time ditolak. Aktifkan di Pengaturan iOS.';
-    }
+    // Kalimat izin sama di semua layar: diambil dari helper bersama supaya
+    // tidak ada salinan khusus iOS yang tertinggal di sini.
+    final permissionCopy = focusLockPermissionCopy(
+      ready.authStatus,
+      isAndroid: _isAndroid,
+    );
+    if (permissionCopy != null) return permissionCopy;
 
     if (!ready.isSelectionValid) {
       return 'Pilihan aplikasi sebelumnya tidak lagi valid. Pilih ulang, ya.';

@@ -4,33 +4,53 @@ import '../../../../core/constants/focus_lock_status.dart';
 
 /// Pilihan aplikasi yang dikunci user, seperti yang tersimpan di storage.
 ///
-/// [selectionBlob] adalah payload base64 opaque yang dibuat dan dibaca sisi
-/// iOS. Dart tidak pernah mem-parse, memvalidasi, atau mengubah isinya. Batas
-/// ini ditegakkan lewat test.
+/// Penyimpanannya punya dua bentuk, tergantung platform yang memilih:
+/// - iOS menyimpan [selectionBlob], payload base64 opaque yang dibuat dan
+///   dibaca sisi iOS. Dart tidak pernah mem-parse, memvalidasi, atau mengubah
+///   isinya. Batas ini ditegakkan lewat test.
+/// - Android menyimpan [blockedPackages], daftar package name yang dipilih
+///   user di layar picker Flutter. Tidak ada blob: sistem Android tidak
+///   menyediakan token opaque, jadi daftarnya memang terbaca Dart.
+///
+/// Keduanya bisa kosong bersamaan, dan itu berarti belum ada pilihan.
 class FocusLockConfig extends Equatable {
   final String? selectionBlob;
+  final List<String> blockedPackages;
   final String authStatus;
   final int blockedCount;
   final int updatedAtMillis;
 
   const FocusLockConfig({
     this.selectionBlob,
+    this.blockedPackages = const [],
     this.authStatus = FocusLockAuthStatus.notDetermined,
     this.blockedCount = 0,
     this.updatedAtMillis = 0,
   });
 
   /// Benar kalau ada pilihan aplikasi yang bisa dipasang sebagai shield.
-  bool get hasSelection => selectionBlob != null && blockedCount > 0;
+  ///
+  /// Dihitung dari bentuk mana pun yang terisi, supaya repository tidak perlu
+  /// tahu platform mana yang sedang jalan.
+  bool get hasSelection =>
+      (selectionBlob != null && blockedCount > 0) || blockedPackages.isNotEmpty;
+
+  /// Benar kalau pilihan ini berbentuk daftar paket, yaitu bentuk Android.
+  ///
+  /// Dipakai repository untuk memilih cara memasang shield, tanpa menebak dari
+  /// `Platform` — `domain/` tetap murni Dart.
+  bool get isAndroidShape => blockedPackages.isNotEmpty;
 
   FocusLockConfig copyWith({
     String? selectionBlob,
+    List<String>? blockedPackages,
     String? authStatus,
     int? blockedCount,
     int? updatedAtMillis,
   }) {
     return FocusLockConfig(
       selectionBlob: selectionBlob ?? this.selectionBlob,
+      blockedPackages: blockedPackages ?? this.blockedPackages,
       authStatus: authStatus ?? this.authStatus,
       blockedCount: blockedCount ?? this.blockedCount,
       updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
@@ -40,6 +60,7 @@ class FocusLockConfig extends Equatable {
   @override
   List<Object?> get props => [
     selectionBlob,
+    blockedPackages,
     authStatus,
     blockedCount,
     updatedAtMillis,
