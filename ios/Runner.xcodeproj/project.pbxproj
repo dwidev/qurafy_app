@@ -10,11 +10,13 @@
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		2E6AF1073066851400C173B9 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2E6AF1063066851400C173B9 /* WidgetKit.framework */; };
 		2E6AF1093066851400C173B9 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2E6AF1083066851400C173B9 /* SwiftUI.framework */; };
-		2E6AF1143066851600C173B9 /* QurafyWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2E6AF1053066851400C173B9 /* QurafyWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+		2E6AF1143066851600C173B9 /* QurafyWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2E6AF1053066851400C173B9 /* QurafyWidgetsExtension.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2E6AF1443066886200C173B9 /* LiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E6AF1433066886200C173B9 /* LiveActivityManager.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		360100AA7A8B723D24181D86 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DC5E73D9F7813BBC67A80A6B /* Pods_RunnerTests.framework */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		3F0A1B2C2E9D100000C1D002 /* FocusLockChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F0A1B2C2E9D100000C1D001 /* FocusLockChannel.swift */; };
+		3F0A1B2C2E9D100000C1D004 /* FocusLockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F0A1B2C2E9D100000C1D003 /* FocusLockManager.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
@@ -82,6 +84,8 @@
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
+		3F0A1B2C2E9D100000C1D001 /* FocusLockChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLockChannel.swift; sourceTree = "<group>"; };
+		3F0A1B2C2E9D100000C1D003 /* FocusLockManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLockManager.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
@@ -208,6 +212,8 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				2E6AF1433066886200C173B9 /* LiveActivityManager.swift */,
+				3F0A1B2C2E9D100000C1D001 /* FocusLockChannel.swift */,
+				3F0A1B2C2E9D100000C1D003 /* FocusLockManager.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -447,6 +453,8 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				2E6AF1443066886200C173B9 /* LiveActivityManager.swift in Sources */,
+				3F0A1B2C2E9D100000C1D002 /* FocusLockChannel.swift in Sources */,
+				3F0A1B2C2E9D100000C1D004 /* FocusLockManager.swift in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -626,7 +634,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
-				DEVELOPMENT_TEAM = B4MMBDVUGG;
+				DEVELOPMENT_TEAM = LKCN78T88U;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
