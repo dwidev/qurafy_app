@@ -54,7 +54,17 @@ class FocusLockAppPickerBloc
 
     final appsResult = await _listApps(const NoParams());
     await appsResult.fold(
-      (failure) async => emit(FocusLockAppPickerFailure(failure.message)),
+      (failure) async {
+        // Gagal baca daftar bukan masalah utama selama izin belum lengkap:
+        // layar saat itu memang menampilkan langkah izin, dan daftarnya dibaca
+        // ulang begitu izin menyala.
+        if (authStatus != FocusLockAuthStatus.approved) {
+          emit(FocusLockAppPickerReady(apps: const [], authStatus: authStatus));
+          return;
+        }
+
+        emit(FocusLockAppPickerFailure(failure.message));
+      },
       (apps) async {
         apps.sort(_byUserFacingOrder);
         emit(
@@ -79,6 +89,15 @@ class FocusLockAppPickerBloc
     final authStatus = result.getOrElse(
       (_) => FocusLockAuthStatus.notDetermined,
     );
+
+    // Daftar kosong hanya mungkin karena pembacaan pertamanya gagal selagi izin
+    // belum lengkap. Sekarang izinnya menyala, jadi daftarnya dibaca lagi —
+    // kalau tidak, layar berhenti di daftar kosong tanpa cara memuatnya.
+    if (authStatus == FocusLockAuthStatus.approved && current.apps.isEmpty) {
+      await _onLoadRequested(const FocusLockAppPickerLoadRequested(), emit);
+      return;
+    }
+
     emit(current.copyWith(authStatus: authStatus));
   }
 
@@ -113,6 +132,18 @@ class FocusLockAppPickerBloc
   ) async {
     final current = state;
     if (current is! FocusLockAppPickerReady || current.isSaving) return;
+
+    // Sama seperti gerbang di layar, tapi ditegakkan di sini juga: native pasti
+    // menolak pemasangan tanpa izin, dan penolakan itu datang sebagai kegagalan
+    // simpan yang membingungkan — lebih baik dicegah sebelum dikirim.
+    if (!current.isAuthorized) {
+      emit(
+        current.copyWith(
+          saveError: 'Izin belum lengkap. Aktifkan dulu di Pengaturan Android.',
+        ),
+      );
+      return;
+    }
 
     if (current.selected.isEmpty) {
       emit(

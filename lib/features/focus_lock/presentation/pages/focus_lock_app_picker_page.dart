@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -175,10 +174,16 @@ class _ReadyBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Daftar aplikasi baru berarti kalau shield memang bisa dipasang. Tanpa
+    // kedua izin Android, memilih aplikasi hanya menghasilkan pilihan yang
+    // tersimpan tanpa penjaga, jadi yang ditampilkan lebih dulu adalah
+    // langkah izinnya.
+    if (!state.isAuthorized) {
+      return _PermissionStep(authStatus: state.authStatus);
+    }
+
     return Column(
       children: [
-        if (!state.isAuthorized)
-          _PermissionBanner(authStatus: state.authStatus),
         _SearchField(controller: searchController),
         if (state.saveError != null) _SaveError(message: state.saveError!),
         Expanded(child: _AppList(state: state)),
@@ -188,81 +193,100 @@ class _ReadyBody extends StatelessWidget {
   }
 }
 
+/// Langkah izin, satu-satunya isi layar selama izin Android belum lengkap.
+///
 /// Android tidak memberi tahu izin mana yang kurang, jadi keduanya ditawarkan
 /// sekaligus: mengirim user ke Pengaturan yang salah lebih membingungkan
-/// daripada dua pintasan berdampingan.
-class _PermissionBanner extends StatelessWidget {
+/// daripada dua pintasan berdampingan. Keduanya memang wajib, bukan pilihan.
+///
+/// Izin ini tidak punya dialog sistem. Satu-satunya jalan menyalakannya adalah
+/// menekan tombol di sini, menyalakannya di Pengaturan Android, lalu kembali —
+/// dan statusnya dibaca ulang saat app kembali ke depan.
+class _PermissionStep extends StatelessWidget {
   final String authStatus;
 
-  const _PermissionBanner({required this.authStatus});
+  const _PermissionStep({required this.authStatus});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
 
-    final copy = focusLockPermissionCopy(authStatus, isAndroid: isAndroid);
+    final copy = focusLockPermissionCopy(authStatus, isAndroid: true);
     final isSupported = authStatus != FocusLockAuthStatus.unsupported;
 
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(
-        QurafySpacing.space4,
-        QurafySpacing.space3,
-        QurafySpacing.space4,
-        0,
-      ),
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space6,
+        QurafySpacing.space8,
+        QurafySpacing.space6,
+        QurafySpacing.space6,
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(LucideIcons.shieldAlert, color: colors.muted, size: 18),
-              const SizedBox(width: QurafySpacing.space2),
-              Expanded(
-                child: Text(
-                  copy ?? 'Izin kunci aplikasi belum lengkap.',
-                  style: typography.body.copyWith(
-                    color: colors.body,
-                    fontSize: 13.0,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
+          Icon(LucideIcons.shieldAlert, color: colors.muted, size: 32),
+          const SizedBox(height: QurafySpacing.space4),
+          Text(
+            isSupported ? 'Aktifkan izin dulu' : 'Belum didukung',
+            textAlign: TextAlign.center,
+            style: typography.heading.copyWith(
+              fontWeight: FontWeight.bold,
+              fontSize: 18.0,
+              color: colors.ink,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          Text(
+            copy ?? 'Izin kunci aplikasi sudah lengkap.',
+            textAlign: TextAlign.center,
+            style: typography.body.copyWith(
+              color: colors.body,
+              fontSize: 14.0,
+              height: 1.5,
+            ),
           ),
           if (isSupported) ...[
             const SizedBox(height: QurafySpacing.space3),
-            Wrap(
-              spacing: QurafySpacing.space2,
-              runSpacing: QurafySpacing.space2,
-              children: [
-                QfButton(
-                  label: 'Izin Akses Pakai',
-                  size: QfButtonSize.sm,
-                  variant: QfButtonVariant.secondary,
-                  onPressed: () => _openSettings(
-                    context,
-                    FocusLockPermissionSettings.usageAccess,
-                  ),
+            Text(
+              'Kedua izin ini tidak punya dialog di Android. Buka Pengaturan '
+              'lewat tombol di bawah, aktifkan, lalu kembali ke Qurafy. '
+              'Daftar aplikasi muncul setelah keduanya aktif.',
+              textAlign: TextAlign.center,
+              style: typography.body.copyWith(
+                color: colors.muted,
+                fontSize: 13.0,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space6),
+            QfButton(
+              label: 'Aktifkan Akses Pakai',
+              size: QfButtonSize.lg,
+              variant: QfButtonVariant.primary,
+              onPressed: () => _openSettings(
+                context,
+                FocusLockPermissionSettings.usageAccess,
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space3),
+            QfButton(
+              label: 'Aktifkan Overlay',
+              size: QfButtonSize.lg,
+              variant: QfButtonVariant.secondary,
+              onPressed: () =>
+                  _openSettings(context, FocusLockPermissionSettings.overlay),
+            ),
+            const SizedBox(height: QurafySpacing.space4),
+            Center(
+              child: QfButton(
+                label: 'Cek Lagi',
+                size: QfButtonSize.sm,
+                variant: QfButtonVariant.secondary,
+                onPressed: () => context.read<FocusLockAppPickerBloc>().add(
+                  const FocusLockAppPickerAuthRecheckRequested(),
                 ),
-                QfButton(
-                  label: 'Izin Overlay',
-                  size: QfButtonSize.sm,
-                  variant: QfButtonVariant.secondary,
-                  onPressed: () => _openSettings(
-                    context,
-                    FocusLockPermissionSettings.overlay,
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ],
@@ -270,6 +294,8 @@ class _PermissionBanner extends StatelessWidget {
     );
   }
 
+  /// Pintasan ke Pengaturan. Hasilnya sengaja tidak mengubah daftar di sini:
+  /// izin baru terbaca saat app kembali ke depan atau lewat "Cek Lagi".
   void _openSettings(
     BuildContext context,
     FocusLockPermissionSettings settings,
