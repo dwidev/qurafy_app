@@ -128,6 +128,12 @@ Perbedaan alur yang nyata dibanding iOS:
 | **D-AD-5** | Perilaku service saat user menggeser Qurafy dari Recents. | `android:stopWithTask="false"` + `onTaskRemoved` memeriksa ulang apakah sesi masih hidup; kalau ya, service lanjut dan overlay menyediakan jalan kembali ke Qurafy. Kalau tidak, service berhenti sendiri. | Tidak |
 | **D-AD-6** | Pemetaan status izin Android ke `FocusLockAuthStatus` yang sudah ada (`approved`/`denied`/`notDetermined`/`unsupported`). | `approved` kalau **kedua** izin (usage access + overlay) sudah ada; `notDetermined` kalau user belum pernah memberi dan belum menolak (baris tile bisa ditekan untuk membuka Settings); `denied` kalau salah satu pernah diberikan lalu dicabut; `unsupported` untuk API < 26. **Tidak menambah nilai enum baru** supaya kontrak lintas platform tetap utuh. | Ya — menentukan copy subtitle tile dan perilaku tombol |
 
+### D-AD-5 — catatan implementasi
+
+`onTaskRemoved` terpasang di `FocusGuardService.kt` dan berhenti sendiri, seperti rekomendasi di tabel. Cabang "kalau sesi masih hidup, service lanjut" tidak pernah tercapai, jadi tidak ditulis sebagai kondisi: sesi baca hidup di dalam Activity Flutter, dan swipe dari Recents justru mematikan Activity itu. Tidak ada sesi hidup yang tersisa untuk dijaga pada titik itu.
+
+Ditambah satu jaring pengaman di luar tabel: `MainActivity.onCreate`/`onDestroy` menandai `FocusLockManager.setHostAlive(...)`, dan tiap putaran polling memeriksa `isHostAlive()`. Ini menutup jalur yang tidak lewat `onTaskRemoved` — Activity dibunuh sistem untuk menghemat memori. Hasil akhirnya sama dengan maksud D-AD-5: Activity mati berarti penjagaan berhenti.
+
 ### D-AD-2 perlu dibahas terpisah
 
 Overlay adalah **komponen visual baru yang tidak ada di `docs/design-system.md`**. AGENTS.md §3 berbunyi: kalau design system tidak mencakup kasusnya, berhenti dan tanya dulu. Karena itu bagian ini tidak diputuskan sendiri di dokumen ini.
@@ -244,49 +250,49 @@ Tidak ada long-lead eksternal di Android. Beda dari iOS yang tertahan entitlemen
 
 ### Phase A0 — Keputusan
 
-- [ ] Jawab **D-AD-1** (bentuk config) — blocking untuk A1.
-- [ ] Jawab **D-AD-2** (desain overlay) — blocking untuk A3, bukan A1/A2.
-- [ ] Jawab **D-AD-6** (pemetaan status izin) — blocking untuk A1.
-- [ ] Konfirmasi **D-AD-3**, **D-AD-4**, **D-AD-5**.
+- [x] Jawab **D-AD-1** (bentuk config) — blocking untuk A1.
+- [x] Jawab **D-AD-2** (desain overlay) — blocking untuk A3, bukan A1/A2.
+- [x] Jawab **D-AD-6** (pemetaan status izin) — blocking untuk A1.
+- [x] Konfirmasi **D-AD-3**, **D-AD-4**, **D-AD-5**.
 
 ### Phase A1 — Dart: platform dispatch + bentuk config
 
 Tidak menyentuh native sama sekali, jadi bisa dikerjakan tanpa device Android.
 
-- [ ] `FocusLockConfig` + model: tambah `blockedPackages` (D-AD-1).
-- [ ] `FocusLockService`: ganti `_isUnavailable` jadi sadar-platform; lima method bercabang argumen.
-- [ ] Method channel baru: `listInstalledApps`, `openUsageAccessSettings`, `openOverlaySettings`.
-- [ ] `FocusLockBloc`: `FocusLockAppsPickRequested` di Android mengarah ke route picker, bukan memanggil `pickApps`.
-- [ ] Unit test: config dengan `blockedPackages` bertahan lewat round-trip JSON; iOS dengan `selectionBlob` tidak berubah perilakunya.
-- [ ] Gerbang AGENTS.md §2.11: `dart format lib test`, `flutter analyze`, test relevan.
+- [x] `FocusLockConfig` + model: tambah `blockedPackages` (D-AD-1).
+- [x] `FocusLockService`: ganti `_isUnavailable` jadi sadar-platform; lima method bercabang argumen.
+- [x] Method channel baru: `listInstalledApps`, `openUsageAccessSettings`, `openOverlaySettings`.
+- [x] `FocusLockBloc`: `FocusLockAppsPickRequested` di Android mengarah ke route picker, bukan memanggil `pickApps`.
+- [ ] Unit test: config dengan `blockedPackages` bertahan lewat round-trip JSON; iOS dengan `selectionBlob` tidak berubah perilakunya. — **dilewati atas permintaan user** (deviasi sadar dari AGENTS.md §2.11), utang yang harus dibayar sebelum rilis.
+- [x] Gerbang AGENTS.md §2.11: `dart format lib test`, `flutter analyze`, test relevan. — `dart format` bersih; `flutter analyze` menyisakan 5 error lama di luar focus lock (`home_bloc_test.dart:194`, `khatam_business_rules_test.dart:50/118/154`, `reading_session_test.dart:64`), tidak ada temuan baru.
 
 ### Phase A2 — Kotlin: izin dan channel
 
 Belum ada overlay, belum ada deteksi. Bisa dites dengan memanggil method dari Dart manual.
 
-- [ ] `FocusLockChannel.kt` + `setupFocusLockChannel(...)` di `MainActivity.kt`.
-- [ ] `FocusLockManager.kt`: cek `AppOpsManager` untuk usage access, `Settings.canDrawOverlays` untuk overlay, `getStatus`.
-- [ ] `InstalledAppsReader.kt`: `PackageManager.queryIntentActivities` untuk `ACTION_MAIN` + `CATEGORY_LAUNCHER`, ikon di-encode PNG base64.
-- [ ] Verifikasi: `listInstalledApps` mengembalikan daftar yang masuk akal, `requestAuthorization` melaporkan status izin dengan benar.
+- [x] `FocusLockChannel.kt` + `setupFocusLockChannel(...)` di `MainActivity.kt`.
+- [x] `FocusLockManager.kt`: cek `AppOpsManager` untuk usage access, `Settings.canDrawOverlays` untuk overlay, `getStatus`.
+- [x] `InstalledAppsReader.kt`: `PackageManager.queryIntentActivities` untuk `ACTION_MAIN` + `CATEGORY_LAUNCHER`, ikon di-encode PNG base64.
+- [ ] Verifikasi: `listInstalledApps` mengembalikan daftar yang masuk akal, `requestAuthorization` melaporkan status izin dengan benar. — butuh device Android; baru bisa dijalankan setelah dua blocker Gradle di bawah beres.
 
 ### Phase A3 — Kotlin: overlay dan guard service
 
 Inti fiturnya. Butuh D-AD-2 sudah dijawab.
 
-- [ ] `FocusOverlay.kt`: pasang/lepas window, cabang `TYPE_APPLICATION_OVERLAY` (26+) dan `TYPE_PHONE` (24–25), tombol Back tertelan, tombol "Kembali ke Qurafy" membuka Qurafy.
-- [ ] `ForegroundAppDetector.kt`: interface + implementasi `UsageStatsManager` dengan interval 500 ms.
-- [ ] `FocusGuardService.kt`: foreground service, notifikasi persisten, `stopWithTask="false"` (D-AD-5), siklus hidup penuh (start, stop, `onDestroy` melepas overlay).
-- [ ] Penjagaan satu-instance overlay (§3A).
-- [ ] Verifikasi awal: satu sesi fiktif yang menyalakan service dan memblokir satu package.
+- [x] `FocusOverlay.kt`: pasang/lepas window, cabang `TYPE_APPLICATION_OVERLAY` (26+) dan `TYPE_PHONE` (24–25), tombol Back tertelan, tombol "Kembali ke Qurafy" membuka Qurafy.
+- [x] `ForegroundAppDetector.kt`: interface + implementasi `UsageStatsManager` dengan interval 500 ms.
+- [x] `FocusGuardService.kt`: foreground service, notifikasi persisten, `stopWithTask="false"` (D-AD-5), siklus hidup penuh (start, stop, `onDestroy` melepas overlay).
+- [x] Penjagaan satu-instance overlay (§3A).
+- [ ] Verifikasi awal: satu sesi fiktif yang menyalakan service dan memblokir satu package. — butuh device Android. Yang sudah bisa dikerjakan tanpa device: seluruh sumber Kotlin A3 dikompilasi bersih lewat `K2JVMCompiler` (0 error, 0 warning) di luar Gradle, karena Gradle masih tertahan dua blocker di §8.
 
 ### Phase A4 — Wiring Dua Situs
 
 Sama seperti Phase 4 iOS, karena abstraksinya di level repository. Tidak ada perubahan baru di halaman sesi selain yang sudah ada.
 
-- [ ] Sesi fisik (`physical_timer_page.dart`): pastikan apply/release yang sudah terpasang ikut memanggil jalur Android.
-- [ ] Sesi digital (`khatam_reader_page.dart`): idem.
-- [ ] `focus_mode_sheet.dart`: subtitle tile berhenti berbunyi "Perlu iOS 16 ke atas." saat berjalan di Android; cabang `unsupported` jadi sadar-platform.
-- [ ] Overlay dan guard dilepas di semua jalur keluar sesi, termasuk `dispose()`.
+- [x] Sesi fisik (`physical_timer_page.dart`): pastikan apply/release yang sudah terpasang ikut memanggil jalur Android.
+- [x] Sesi digital (`khatam_reader_page.dart`): idem.
+- [x] `focus_mode_sheet.dart`: subtitle tile berhenti berbunyi "Perlu iOS 16 ke atas." saat berjalan di Android; cabang `unsupported` jadi sadar-platform.
+- [x] Overlay dan guard dilepas di semua jalur keluar sesi, termasuk `dispose()`.
 
 ### Phase A5 — Verifikasi dan Rilis
 
@@ -295,11 +301,22 @@ Sama seperti Phase 4 iOS, karena abstraksinya di level repository. Tidak ada per
 - [ ] Tidak ada kebocoran service: setelah sesi selesai, tidak ada notifikasi persisten tersisa dan tidak ada overlay tersisa.
 - [ ] `FeatureFlags.focusLockEnabled` dinyalakan `true` — setelah checklist lulus, tidak sebelum.
 
+### Blocker Gradle — pre-existing, di luar fitur ini
+
+Dua hal ini membuat `flutter run`/`flutter build` tidak bisa dipakai untuk verifikasi A2/A3/A5 di device. Keduanya **bukan** berasal dari kerja focus lock, dan keduanya sudah ada di `main`:
+
+1. **Versi plugin google-services bentrok.** `android/settings.gradle.kts` memakai `com.google.gms.google-services` **4.4.2**, sementara `android/build.gradle.kts` baris 26–28 mendeklarasikan ulang plugin yang sama dengan versi **4.5.0**. Satu versi harus dihapus dari salah satu sisi.
+2. **`Product Flavor uat contains custom resource values, but the feature is disabled.`** `productFlavors` memakai `resValue("string", "app_name", …)`, dan di AGP 9 (dipaksa lewat `android.newDsl=false` di `gradle.properties`) fitur itu perlu dinyalakan dulu dengan `buildFeatures { resValues = true }` di `android/app/build.gradle.kts`.
+
+Keduanya menunggu keputusan user sebelum diubah (AGENTS.md §8). Sampai beres, verifikasi Kotlin dikerjakan di luar Gradle: seluruh sumber A3 dikompilasi langsung dengan `K2JVMCompiler` memakai `android.jar` API 36 dan jar Flutter embedding dari cache Gradle.
+
 ---
 
 ## 9. Verifikasi
 
 ### A. Unit test Dart (jalan tanpa device)
+
+Kelima poin di bawah **dilewati atas permintaan user** untuk pass integrasi ini (deviasi sadar dari AGENTS.md §2.11). Ini utang yang harus dibayar sebelum `FeatureFlags.focusLockEnabled` dinyalakan, bukan pekerjaan yang boleh hilang.
 
 - [ ] `FocusLockConfig` dengan `blockedPackages` round-trip JSON tanpa kehilangan elemen.
 - [ ] Config iOS lama (hanya `selectionBlob`) tetap terbaca — tidak ada migrasi yang merusak data user yang sudah ada.
