@@ -249,9 +249,8 @@ class _PermissionStep extends StatelessWidget {
           if (isSupported) ...[
             const SizedBox(height: QurafySpacing.space3),
             Text(
-              'Kedua izin ini tidak punya dialog di Android. Buka Pengaturan '
-              'lewat tombol di bawah, aktifkan, lalu kembali ke Qurafy. '
-              'Daftar aplikasi muncul setelah keduanya aktif.',
+              'Android tidak punya dialog untuk kedua izin ini. Tombol di '
+              'bawah membuka Pengaturan, lalu kembali ke Qurafy.',
               textAlign: TextAlign.center,
               style: typography.body.copyWith(
                 color: colors.muted,
@@ -260,22 +259,29 @@ class _PermissionStep extends StatelessWidget {
               ),
             ),
             const SizedBox(height: QurafySpacing.space6),
-            QfButton(
+            const _PermissionAction(
               label: 'Aktifkan Akses Pakai',
-              size: QfButtonSize.lg,
+              reason: 'Supaya Qurafy tahu aplikasi mana yang sedang dibuka.',
               variant: QfButtonVariant.primary,
-              onPressed: () => _openSettings(
-                context,
-                FocusLockPermissionSettings.usageAccess,
-              ),
+              settings: FocusLockPermissionSettings.usageAccess,
             ),
-            const SizedBox(height: QurafySpacing.space3),
-            QfButton(
+            const SizedBox(height: QurafySpacing.space4),
+            const _PermissionAction(
               label: 'Aktifkan Overlay',
-              size: QfButtonSize.lg,
+              reason: 'Supaya Qurafy bisa menutup aplikasi itu.',
               variant: QfButtonVariant.secondary,
-              onPressed: () =>
-                  _openSettings(context, FocusLockPermissionSettings.overlay),
+              settings: FocusLockPermissionSettings.overlay,
+            ),
+            const SizedBox(height: QurafySpacing.space6),
+            Text(
+              'Riwayat pemakaian dibaca di perangkat ini saja, tidak dikirim '
+              'ke mana pun.',
+              textAlign: TextAlign.center,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 12.0,
+                height: 1.5,
+              ),
             ),
             const SizedBox(height: QurafySpacing.space4),
             Center(
@@ -293,15 +299,58 @@ class _PermissionStep extends StatelessWidget {
       ),
     );
   }
+}
 
-  /// Pintasan ke Pengaturan. Hasilnya sengaja tidak mengubah daftar di sini:
-  /// izin baru terbaca saat app kembali ke depan atau lewat "Cek Lagi".
-  void _openSettings(
-    BuildContext context,
-    FocusLockPermissionSettings settings,
-  ) {
-    context.read<FocusLockAppPickerBloc>().add(
-      FocusLockAppPickerPermissionSettingsRequested(settings),
+/// Satu tombol izin beserta alasannya.
+///
+/// Alasan ditaruh di bawah tombol, bukan di dalam labelnya: label tetap berupa
+/// aksi ("Aktifkan Akses Pakai"), sementara alasan menjawab pertanyaan yang
+/// muncul justru saat user sudah berada di layar Pengaturan Android — layar
+/// yang menampilkan peringatan sistem, bukan penjelasan Qurafy.
+class _PermissionAction extends StatelessWidget {
+  final String label;
+  final String reason;
+  final QfButtonVariant variant;
+  final FocusLockPermissionSettings settings;
+
+  const _PermissionAction({
+    required this.label,
+    required this.reason,
+    required this.variant,
+    required this.settings,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        QfButton(
+          label: label,
+          size: QfButtonSize.lg,
+          variant: variant,
+          // Hasilnya sengaja tidak mengubah layar di sini: izin baru terbaca
+          // saat app kembali ke depan atau lewat "Cek Lagi".
+          onPressed: () => context.read<FocusLockAppPickerBloc>().add(
+            FocusLockAppPickerPermissionSettingsRequested(settings),
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space2),
+        Padding(
+          padding: const EdgeInsets.only(left: QurafySpacing.space1),
+          child: Text(
+            reason,
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 12.0,
+              height: 1.4,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
