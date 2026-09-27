@@ -66,6 +66,9 @@ dev_dependencies:
   bloc_test: ^9.1.5
   mocktail: ^1.0.3
 
+  # Launcher icon
+  flutter_launcher_icons: ^0.14.4
+
 flutter:
   uses-material-design: true
 
@@ -97,3 +100,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/ScheherazadeNew-Bold.ttf
           weight: 700
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo.png"
+  remove_alpha_ios: true
