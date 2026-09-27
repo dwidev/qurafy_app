@@ -1,10 +1,21 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- Izin Akses Lokasi untuk Waktu Sholat -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+
+    <!-- Kunci Aplikasi Lain: baca aplikasi terdepan, gambar overlay penjaga,
+         dan jaga penjaganya tetap hidup selama sesi baca. Kedua izin pertama
+         hanya bisa dinyalakan user di Pengaturan sistem. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
 
     <application
         android:label="@string/app_name"
@@ -32,6 +43,23 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Penjaga fokus: hidup selama sesi baca untuk menggambar overlay di
+             atas aplikasi yang dikunci. `stopWithTask="false"` membuatnya tidak
+             ikut mati saat Qurafy dilepas dari daftar task; justru di situ
+             penjagaan masih dibutuhkan (D-AD-5). Tidak diekspor: hanya Qurafy
+             yang boleh menyalakannya. -->
+        <service
+            android:name=".focuslock.FocusGuardService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse">
+            <!-- Wajib sejak API 34: menjelaskan jenis pemakaian khusus ini ke
+                 sistem, karena tidak ada kategori foreground service yang
+                 cocok untuk penjagaan sesi baca. -->
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Mengunci aplikasi pilihan pengguna selama sesi baca Alquran berlangsung."/>
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -47,6 +75,13 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Kunci Aplikasi Lain: tanpa ini `queryIntentActivities` hanya
+             mengembalikan aplikasi yang terlihat oleh Qurafy (API 30+), dan
+             layar pemilihan jadi kosong. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
     </queries>
 </manifest>
