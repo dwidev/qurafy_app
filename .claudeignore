@@ -1,0 +1,8 @@
+build/
+.dart_tool/
+pubspec.lock
+**/*.g.dart
+**/*.freezed.dart
+android/app/src/main/res/**/*.png
+ios/Runner/Assets.xcassets/**
+*.lock

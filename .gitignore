@@ -55,3 +55,4 @@ app.*.map.json
 .fvm/
 .fvmrc
 .vscode/*
+.claude/settings.local.json
