@@ -23,5 +23,5 @@ class FeatureFlags {
   /// Nyalakan kembali (`true`) setelah entitlement terpasang di App ID dan uji
   /// manual di device lulus. Langkahnya ada di
   /// `docs/focus-mode-phase3-ios-native-guide.md`.
-  static const bool focusLockEnabled = false;
+  static const bool focusLockEnabled = true;
 }

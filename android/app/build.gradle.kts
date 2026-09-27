@@ -27,6 +27,11 @@ android {
         versionName = flutter.versionName
     }
 
+
+    buildFeatures {
+        resValues = true
+    }
+
     flavorDimensions += "default"
 
     productFlavors {
