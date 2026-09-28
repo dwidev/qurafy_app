@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
@@ -419,7 +420,38 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                               ),
                               const SizedBox(height: 12),
 
-                              // 6. Timeline List
+                              // 6. Ringkasan khatam, hanya saat plan-nya sudah
+                              // tuntas. Tanpa baris ini satu-satunya jalan ke
+                              // layar selesai adalah lewat sesi baca terakhir,
+                              // dan user yang menutup layar itu kehilangan
+                              // ringkasannya untuk selamanya.
+                              if (plan.status == 'completed') ...[
+                                _CompletedPlanBanner(
+                                  daysDone: daysDone,
+                                  totalDays: totalDays,
+                                  percentCompleted:
+                                      (overview?.progressPercentage ?? 100)
+                                          .round(),
+                                  streakDays: currentStreak,
+                                  completedAt: plan.completedDate,
+                                  onOpenSummary: () =>
+                                      AppRouter.openKhatamCompletion(
+                                        context: context,
+                                        daysDone: daysDone,
+                                        totalDays: totalDays,
+                                        percentCompleted:
+                                            (overview?.progressPercentage ??
+                                                    100)
+                                                .round(),
+                                        streakDays: currentStreak,
+                                        completedAt: plan.completedDate,
+                                        planTitle: plan.name,
+                                      ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+
+                              // 7. Timeline List
                               PlanTimelineList(
                                 schedules: paginatedList,
                                 currentScheduleId: schedule?.id,
@@ -459,6 +491,106 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Baris pengingat bahwa plan ini sudah tuntas, dengan jalan ke layar ringkasan.
+///
+/// Warnanya netral seperti sisa halaman: pencapaian bukan peringatan, dan aturan
+/// desain hanya mengizinkan merah untuk aksi merusak.
+class _CompletedPlanBanner extends StatelessWidget {
+  final int daysDone;
+  final int totalDays;
+  final int percentCompleted;
+  final int streakDays;
+  final DateTime? completedAt;
+  final VoidCallback onOpenSummary;
+
+  const _CompletedPlanBanner({
+    required this.daysDone,
+    required this.totalDays,
+    required this.percentCompleted,
+    required this.streakDays,
+    required this.completedAt,
+    required this.onOpenSummary,
+  });
+
+  /// Tanggal selesainya dipakai kalau backend mengirimnya. Kalau tidak, yang
+  /// tersisa hanya panjang rencananya — dan itu lebih jujur daripada mengarang
+  /// tanggal hari ini sebagai tanggal selesai.
+  String get _subtitle {
+    final date = completedAt;
+    final headline = date == null
+        ? '$totalDays hari rencana'
+        : 'Selesai ${DateFormat('d MMMM yyyy', 'id_ID').format(date.toLocal())}';
+
+    return '$headline · $daysDone hari dibaca';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.all(QurafySpacing.space4),
+      decoration: BoxDecoration(
+        color: colors.accentSoft,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(LucideIcons.trophy, color: colors.accent, size: 20),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Khatam selesai',
+                  style: typography.body.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colors.ink,
+                    fontSize: 14.0,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _subtitle,
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 11.0,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: onOpenSummary,
+            style: TextButton.styleFrom(
+              foregroundColor: colors.ink,
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space3,
+                vertical: QurafySpacing.space2,
+              ),
+              shape: RoundedRectangleBorder(
+                side: BorderSide(color: colors.edge, width: 1.0),
+                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+              ),
+            ),
+            child: Text(
+              'Ringkasan',
+              style: typography.caption.copyWith(
+                color: colors.ink,
+                fontSize: 12.0,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/khatam/domain/entities/khatam_schedule.dart';
 import '../../features/khatam/domain/entities/reading_position.dart';
 import '../../features/khatam/presentation/pages/create_plan_page.dart';
+import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
@@ -39,6 +40,7 @@ class AppRouter {
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
   static const String createPlanPath = '/khatam/create';
+  static const String khatamCompletionPath = '/khatam/completed';
   static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
@@ -93,11 +95,54 @@ class AppRouter {
           '&endVerse=$endVerse'
           '&endPage=$endPage'
           '&title=${Uri.encodeComponent(schedule.formattedVerseRange)}'
-          '&sessionCount=${schedule.sessionCount}';
+          '&sessionCount=${schedule.sessionCount}'
+          // Judul plan ikut dikirim supaya layar khatam selesai bisa menyebut
+          // plan yang tuntas, siapa pun yang menuntaskannya.
+          '&planTitle=${Uri.encodeComponent(planTitle ?? 'Target Khatam')}';
       return context.push<String>(
         '$khatamReaderPath?focus=$isFocusMode$scheduleQuery',
       );
     }
+  }
+
+  /// Membuka layar khatam selesai.
+  ///
+  /// Angkanya dikirim sebagai query, sama seperti rute lain di berkas ini, dan
+  /// bukan lewat `extra`: `extra` hilang begitu rute disusun ulang dari URL,
+  /// sedangkan halaman ini harus tetap bisa dibuka kembali dengan angkanya utuh.
+  ///
+  /// [replace] dipakai saat layar ini menggantikan sesi baca yang baru selesai —
+  /// user tidak perlu kembali ke sesi yang sudah tuntas.
+  static Future<void> openKhatamCompletion({
+    required BuildContext context,
+    required int daysDone,
+    required int totalDays,
+    required int percentCompleted,
+    required int streakDays,
+    DateTime? completedAt,
+    String? planTitle,
+    bool replace = false,
+  }) {
+    final completed = (completedAt ?? DateTime.now()).toIso8601String();
+    final query =
+        '?daysDone=$daysDone'
+        '&totalDays=$totalDays'
+        '&percent=$percentCompleted'
+        '&streak=$streakDays'
+        '&completedAt=${Uri.encodeComponent(completed)}'
+        '${planTitle == null ? '' : '&planTitle=${Uri.encodeComponent(planTitle)}'}';
+
+    final location = '$khatamCompletionPath$query';
+
+    // `pushReplacement` di go_router 14 mengembalikan `void`, jadi yang bisa
+    // ditunggu hanya jalur `push`. Pemanggil yang menggantikan sesi baca tidak
+    // menunggu apa pun dari layar ini.
+    if (replace) {
+      context.pushReplacement(location);
+      return Future<void>.value();
+    }
+
+    return context.push<void>(location);
   }
 
   static void openFocusModeSheet({
@@ -182,6 +227,25 @@ class AppRouter {
         },
       ),
       GoRoute(
+        path: khatamCompletionPath,
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+
+          return KhatamCompletionPage(
+            planTitle: query['planTitle'],
+            daysDone: int.tryParse(query['daysDone'] ?? '') ?? 0,
+            totalDays: int.tryParse(query['totalDays'] ?? '') ?? 0,
+            percentCompleted: int.tryParse(query['percent'] ?? '') ?? 0,
+            streakDays: int.tryParse(query['streak'] ?? '') ?? 0,
+            // Tanggal yang tidak terbaca jatuh ke waktu sekarang: lebih baik
+            // layarnya tetap tampil dengan tanggal hari ini daripada gagal
+            // dibuka karena satu parameter.
+            completedAt:
+                DateTime.tryParse(query['completedAt'] ?? '') ?? DateTime.now(),
+          );
+        },
+      ),
+      GoRoute(
         path: khatamReaderPath,
         builder: (context, state) {
           final title = state.uri.queryParameters['title'] ?? '';
@@ -220,6 +284,7 @@ class AppRouter {
             scheduleId: schedule,
             initialSessionCount: sessionCount,
             initialFocusMode: isFocus,
+            planTitle: state.uri.queryParameters['planTitle'],
             startPosition: ReadingPosition(
               page: startPage,
               surah: startSurah,

@@ -9,11 +9,13 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/data/quran_data.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/services/live_activity_service.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
+import '../../../khatam/domain/entities/complete_schedule_result.dart';
 import '../../../khatam/domain/entities/reading_position.dart';
 import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
 import '../../data/datasources/focus_session_local_data_source.dart';
@@ -228,6 +230,28 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     _sessionStorage.clear();
     _liveActivityService.endPhysicalTimer();
     _releaseFocusLock();
+  }
+
+  /// Menutup sesi: hasil yang menuntaskan plan dibawa ke layar khatam selesai,
+  /// sesi biasa kembali ke halaman sebelumnya seperti dulu.
+  ///
+  /// Sama seperti jalur sesi digital: layar sesi yang sudah tuntas ditukar,
+  /// bukan ditumpuk, supaya tidak ada tombol kembali menuju sesi yang selesai.
+  void _finishSession(BuildContext context, CompleteScheduleResult result) {
+    if (!result.isPlanCompleted) {
+      context.pop(_selectedFeelingEmoji);
+      return;
+    }
+
+    AppRouter.openKhatamCompletion(
+      context: context,
+      daysDone: result.progress.exactDaysDone,
+      totalDays: result.progress.totalDays,
+      percentCompleted: result.progress.percentCompleted,
+      streakDays: result.progress.streak,
+      planTitle: _p.planTitle,
+      replace: true,
+    );
   }
 
   void _showRecoveryDialog(FocusSession stored) {
@@ -467,7 +491,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
               QfLoadingDialog.hide(context);
               _clearSession();
               if (mounted) {
-                context.pop(_selectedFeelingEmoji);
+                _finishSession(context, state.result);
               }
             }
           } else if (state is TodayScheduleError) {

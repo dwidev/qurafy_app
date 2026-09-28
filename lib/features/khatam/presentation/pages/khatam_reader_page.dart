@@ -14,6 +14,7 @@ import 'package:scroll_to_index/scroll_to_index.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../domain/entities/complete_schedule_result.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_verse_card.dart';
 import '../../../../core/widgets/reader/qf_verse_list_view.dart';
@@ -47,6 +48,9 @@ class KhatamReaderPage extends StatefulWidget {
   final int initialSessionCount;
   final bool initialFocusMode;
 
+  /// Judul plan, dipakai layar khatam selesai kalau sesi ini yang menuntaskannya.
+  final String? planTitle;
+
   const KhatamReaderPage({
     super.key,
     required this.title,
@@ -55,6 +59,7 @@ class KhatamReaderPage extends StatefulWidget {
     this.startPosition = const ReadingPosition(page: 1, surah: 1, verse: 1),
     this.endPosition,
     this.initialFocusMode = false,
+    this.planTitle,
   });
 
   @override
@@ -418,7 +423,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                 _isSubmitting = false;
                 QfLoadingDialog.hide(context);
                 if (mounted) {
-                  context.pop(_selectedFeelingEmoji);
+                  _finishSession(context, state.result);
                 }
               }
             } else if (state is TodayScheduleError) {
@@ -473,7 +478,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                                   color: colors.onAccent,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 1.0,
-                                  fontSize: 10,
+                                  fontSize: 10.0,
                                 ),
                               ),
                             ],
@@ -487,6 +492,29 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
           ),
         ),
       ),
+    );
+  }
+
+  /// Menutup sesi: hasil yang menuntaskan plan dibawa ke layar khatam selesai,
+  /// sesi biasa kembali ke halaman sebelumnya seperti dulu.
+  ///
+  /// Yang ditukar, bukan yang ditumpuk: sesi baca yang sudah tuntas tidak
+  /// meninggalkan apa pun untuk dikembalikan, dan menumpuknya membuat tombol
+  /// kembali di layar selesai menuju layar yang sudah selesai.
+  void _finishSession(BuildContext context, CompleteScheduleResult result) {
+    if (!result.isPlanCompleted) {
+      context.pop(_selectedFeelingEmoji);
+      return;
+    }
+
+    AppRouter.openKhatamCompletion(
+      context: context,
+      daysDone: result.progress.exactDaysDone,
+      totalDays: result.progress.totalDays,
+      percentCompleted: result.progress.percentCompleted,
+      streakDays: result.progress.streak,
+      planTitle: widget.planTitle,
+      replace: true,
     );
   }
 
