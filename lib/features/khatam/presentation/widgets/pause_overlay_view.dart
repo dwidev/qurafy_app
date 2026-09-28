@@ -35,6 +35,11 @@ class PauseOverlayView extends StatelessWidget {
   final KhatamPlan plan;
   final KhatamOverview? overview;
   final KhatamSchedule? todaySchedule;
+
+  /// Alasan menjeda. Server belum menyimpannya, jadi boleh kosong — termasuk
+  /// saat pengguna tidak mengisi apa pun.
+  final String? pauseReason;
+
   final VoidCallback onResume;
   final VoidCallback onExtend;
   final VoidCallback? onReadToday;
@@ -46,6 +51,7 @@ class PauseOverlayView extends StatelessWidget {
     required this.onExtend,
     this.overview,
     this.todaySchedule,
+    this.pauseReason,
     this.onReadToday,
   });
 
@@ -93,6 +99,7 @@ class PauseOverlayView extends StatelessWidget {
     final typography = context.typography;
     final isOverdue = plan.isPauseOverdue;
     final pausedUntil = _pausedUntil;
+    final isTodayCompleted = todaySchedule?.isCompleted ?? false;
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -150,6 +157,11 @@ class PauseOverlayView extends StatelessWidget {
             _buildProgressLine(context, overview!),
           ],
 
+          if (todaySchedule != null) ...[
+            const SizedBox(height: QurafySpacing.space4),
+            _buildTodayLine(context, todaySchedule!),
+          ],
+
           const SizedBox(height: QurafySpacing.space6),
           _buildSummaryCard(context, pausedUntil: pausedUntil),
 
@@ -183,7 +195,10 @@ class PauseOverlayView extends StatelessWidget {
             ),
           ),
 
-          if (onReadToday != null) ...[
+          // Jadwal hari ini yang sudah selesai tidak ditawarkan lagi: hari itu
+          // sudah tuntas, dan menyisakan tombolnya membuat layar seolah belum
+          // mencatat bacaan yang baru saja diselesaikan.
+          if (onReadToday != null && !isTodayCompleted) ...[
             const SizedBox(height: QurafySpacing.space3),
             TextButton(
               onPressed: onReadToday,
@@ -256,6 +271,70 @@ class PauseOverlayView extends StatelessWidget {
     );
   }
 
+  /// Keadaan bacaan hari ini, apa pun statusnya. Baris ini yang membuat layar
+  /// ikut berubah begitu jadwal hari ini dituntaskan dari Reader.
+  Widget _buildTodayLine(BuildContext context, KhatamSchedule schedule) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final isCompleted = schedule.isCompleted;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space4,
+        vertical: QurafySpacing.space3,
+      ),
+      decoration: BoxDecoration(
+        color: isCompleted ? colors.accentSoft : colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isCompleted
+              ? colors.accent.withValues(alpha: 0.3)
+              : colors.edge,
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isCompleted ? LucideIcons.check : LucideIcons.bookOpen,
+            size: 16,
+            color: isCompleted ? colors.accent : colors.muted,
+          ),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isCompleted
+                      ? 'Bacaan hari ini sudah selesai'
+                      : 'Bacaan hari ini masih terbuka',
+                  style: typography.body.copyWith(
+                    color: isCompleted ? colors.accent : colors.ink,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.0,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isCompleted
+                      ? 'Alhamdulillah. Hari ke-${schedule.dayNumber} tercatat '
+                            'selesai.'
+                      : 'Hari ke-${schedule.dayNumber} — ${schedule.formattedVerseRange}',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSummaryCard(
     BuildContext context, {
     required DateTime? pausedUntil,
@@ -294,6 +373,17 @@ class PauseOverlayView extends StatelessWidget {
                   '${runningPause.startDate.day} ${_monthNames[runningPause.startDate.month - 1]}'
                   ' – ${_formatDate(pausedUntil)}'
                   '${_pauseLength > 0 ? ' ($_pauseLength hari)' : ''}',
+            ),
+            const SizedBox(height: QurafySpacing.space3),
+            Divider(height: 1, color: colors.edgeSoft),
+            const SizedBox(height: QurafySpacing.space3),
+          ],
+          if (pauseReason != null) ...[
+            _buildSummaryRow(
+              context,
+              icon: LucideIcons.pencil,
+              label: 'Alasan',
+              value: pauseReason,
             ),
             const SizedBox(height: QurafySpacing.space3),
             Divider(height: 1, color: colors.edgeSoft),

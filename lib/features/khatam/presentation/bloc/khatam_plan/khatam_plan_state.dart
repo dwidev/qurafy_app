@@ -42,6 +42,10 @@ class KhatamPlanLoaded extends KhatamPlanState {
   final bool isActionInProgress;
   final String? actionError;
 
+  /// Alasan menjeda yang diketik pengguna. Server belum menyimpannya, jadi
+  /// nilainya hanya bertahan selama sesi ini.
+  final String? pauseNote;
+
   const KhatamPlanLoaded({
     required this.plan,
     this.currentSchedule,
@@ -55,6 +59,7 @@ class KhatamPlanLoaded extends KhatamPlanState {
     this.resumeResult,
     this.isActionInProgress = false,
     this.actionError,
+    this.pauseNote,
   });
 
   KhatamPlanLoaded copyWith({
@@ -70,7 +75,9 @@ class KhatamPlanLoaded extends KhatamPlanState {
     ResumeResult? resumeResult,
     bool? isActionInProgress,
     String? actionError,
+    String? pauseNote,
     bool clearActionFeedback = false,
+    bool clearPauseNote = false,
   }) {
     return KhatamPlanLoaded(
       plan: plan ?? this.plan,
@@ -92,6 +99,7 @@ class KhatamPlanLoaded extends KhatamPlanState {
       actionError: clearActionFeedback
           ? null
           : (actionError ?? this.actionError),
+      pauseNote: clearPauseNote ? null : (pauseNote ?? this.pauseNote),
     );
   }
 
@@ -109,6 +117,7 @@ class KhatamPlanLoaded extends KhatamPlanState {
     resumeResult,
     isActionInProgress,
     actionError,
+    pauseNote,
   ];
 }
 

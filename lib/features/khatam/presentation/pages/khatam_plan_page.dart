@@ -192,7 +192,11 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
       // field alasan, jadi teksnya sengaja tidak dikirim ke mana pun.
       onConfirm: (endDate, reason) {
         context.read<KhatamPlanBloc>().add(
-          PauseKhatamPlanEvent(planId: plan.id, endDate: endDate),
+          PauseKhatamPlanEvent(
+            planId: plan.id,
+            endDate: endDate,
+            reason: reason,
+          ),
         );
       },
     );
@@ -457,6 +461,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                               plan: plan,
                               overview: overview,
                               todaySchedule: schedule,
+                              pauseReason: state is KhatamPlanLoaded
+                                  ? state.pauseNote
+                                  : null,
                               onResume: () => _resumePlan(plan),
                               onExtend: () => _showPauseSheet(
                                 plan,

@@ -94,14 +94,19 @@ class PauseKhatamPlanEvent extends KhatamPlanEvent {
   /// Satu id untuk seluruh percobaan aksi ini; retry memakai id yang sama.
   final String? requestId;
 
+  /// Alasan menjeda, opsional. Belum ada di kontrak API, jadi nilainya hanya
+  /// dipakai untuk tampilan selama sesi berjalan.
+  final String? reason;
+
   const PauseKhatamPlanEvent({
     required this.planId,
     required this.endDate,
     this.requestId,
+    this.reason,
   });
 
   @override
-  List<Object?> get props => [planId, endDate, requestId];
+  List<Object?> get props => [planId, endDate, requestId, reason];
 }
 
 class ResumeKhatamPlanEvent extends KhatamPlanEvent {
