@@ -60,8 +60,10 @@ void main() {
         'Al-Fatihah 1 → Al-Baqarah 56',
       );
 
+      // `sessionSummary` di `copyWith` bertipe `ValueGetter`: ringkasannya
+      // dibangun saat dipakai, bukan saat argumennya disusun.
       final scheduleWithSessions = scheduleWithoutSessions.copyWith(
-        sessionSummary: const SessionSummary(
+        sessionSummary: () => const SessionSummary(
           sessionCount: 2,
           totalDurationSeconds: 1080,
           lastReadPosition: ReadingPosition(

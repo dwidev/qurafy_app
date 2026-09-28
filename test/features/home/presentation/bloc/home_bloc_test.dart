@@ -108,6 +108,17 @@ void main() {
     status: 'today',
   );
 
+  // Jadwal sesudah sesi ditutup, seperti yang dilaporkan backend: statusnya
+  // berubah dan ringkasan sesinya terisi.
+  final refreshedSchedule = testSchedule.copyWith(
+    status: 'completed',
+    sessionSummary: () => const SessionSummary(
+      sessionCount: 1,
+      totalDurationSeconds: 0,
+      lastReadPosition: ReadingPosition(page: 20),
+    ),
+  );
+
   const testProgress = KhatamProgress(
     dayNumber: 1,
     totalDays: 30,
@@ -175,7 +186,19 @@ void main() {
         currentSchedule: testSchedule,
         progress: null,
       ),
-      build: () => homeBloc,
+      build: () {
+        // Jadwal yang selesai tidak dihitung ulang di sisi Flutter: bloc memuat
+        // ulang data dengan `forceRefresh`, jadi backend yang menentukan bentuk
+        // akhirnya. Stub di bawah mewakili jawaban itu.
+        when(() => mockGetActivePlan(true)).thenAnswer(
+          (_) async => Right((
+            plan: testPlan,
+            currentSchedule: refreshedSchedule,
+            progress: testProgress,
+          )),
+        );
+        return homeBloc;
+      },
       act: (bloc) {
         scheduleStreamController.add(
           const CompleteScheduleResult(
@@ -189,14 +212,7 @@ void main() {
       expect: () => [
         HomeLoaded(
           plan: testPlan,
-          currentSchedule: testSchedule.copyWith(
-            status: 'completed',
-            sessionSummary: const SessionSummary(
-              sessionCount: 1,
-              totalDurationSeconds: 0,
-              lastReadPosition: ReadingPosition(page: 20),
-            ),
-          ),
+          currentSchedule: refreshedSchedule,
           progress: testProgress,
         ),
       ],

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
+import 'package:qurafy_app/core/security/reflection_cipher_service.dart';
+import 'package:qurafy_app/features/auth/domain/usecases/get_current_user_use_case.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
@@ -15,8 +17,15 @@ import 'package:qurafy_app/features/khatam/domain/usecases/regenerate_plan_use_c
 
 class MockKhatamRepository extends Mock implements KhatamRepository {}
 
+class MockReflectionCipherService extends Mock
+    implements ReflectionCipherService {}
+
+class MockGetCurrentUserUseCase extends Mock implements GetCurrentUserUseCase {}
+
 void main() {
   late MockKhatamRepository mockRepository;
+  late MockReflectionCipherService mockCipherService;
+  late MockGetCurrentUserUseCase mockGetCurrentUser;
   late GetActiveKhatamPlanUseCase getActivePlanUseCase;
   late CreateKhatamPlanUseCase createPlanUseCase;
   late CompleteScheduleUseCase completeScheduleUseCase;
@@ -45,9 +54,18 @@ void main() {
 
   setUp(() {
     mockRepository = MockKhatamRepository();
+    mockCipherService = MockReflectionCipherService();
+    mockGetCurrentUser = MockGetCurrentUserUseCase();
     getActivePlanUseCase = GetActiveKhatamPlanUseCase(mockRepository);
     createPlanUseCase = CreateKhatamPlanUseCase(mockRepository);
-    completeScheduleUseCase = CompleteScheduleUseCase(mockRepository);
+    // Usecase penyelesaian jadwal ikut membawa enkripsi refleksi dan pembacaan
+    // user aktif, jadi tiga dependensinya disuntik walau tes di sini hanya
+    // menyentuh aturan batas halaman.
+    completeScheduleUseCase = CompleteScheduleUseCase(
+      mockRepository,
+      mockCipherService,
+      mockGetCurrentUser,
+    );
     regeneratePlanUseCase = RegeneratePlanUseCase(mockRepository);
     cancelPlanUseCase = CancelPlanUseCase(mockRepository);
   });
@@ -115,10 +133,9 @@ void main() {
 
     test('Rule 2 (Boundary Check): Fails if endPosition page is out of bounds (< 1 or > 604)', () async {
       final result = await completeScheduleUseCase(
-        const CompleteScheduleParams(
+        const CompleteScheduleWithReflectionParams(
           scheduleId: 's1',
           endPosition: ReadingPosition(page: 700),
-          endedAt: '2026-09-06T12:00:00Z',
           durationSeconds: 600,
           requestId: 'req-1',
         ),
@@ -151,10 +168,9 @@ void main() {
           .thenAnswer((_) async => mockResult);
 
       final result = await completeScheduleUseCase(
-        const CompleteScheduleParams(
+        const CompleteScheduleWithReflectionParams(
           scheduleId: 's1',
           endPosition: ReadingPosition(page: 20),
-          endedAt: '2026-09-06T12:00:00Z',
           durationSeconds: 600,
           requestId: 'req-1',
         ),
