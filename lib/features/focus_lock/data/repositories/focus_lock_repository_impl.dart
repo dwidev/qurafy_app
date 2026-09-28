@@ -3,9 +3,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/focus_lock_status.dart';
 import '../../../../core/services/focus_lock_service.dart';
-import '../../domain/entities/focus_lock_app.dart';
 import '../../domain/entities/focus_lock_config.dart';
-import '../../domain/entities/focus_lock_pick_outcome.dart';
 import '../../domain/repositories/focus_lock_repository.dart';
 import '../datasources/focus_lock_local_data_source.dart';
 import '../models/focus_lock_config_model.dart';
@@ -22,7 +20,7 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
   const FocusLockRepositoryImpl(this._local, this._service);
 
   @override
-  bool get usesInAppPicker => _service.usesInAppPicker;
+  bool get requiresSelection => _service.requiresSelection;
 
   @override
   Future<FocusLockConfig?> loadConfig() async {
@@ -31,107 +29,39 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
   }
 
   @override
+  Future<FocusLockConfig?> pickApps() async {
+    if (!_service.requiresSelection) {
+      throw PlatformException(
+        code: 'PICKER_UNAVAILABLE',
+        message: 'Pemilihan aplikasi hanya tersedia di iOS.',
+      );
+    }
+
+    final picked = await _service.pickApps();
+    // User menutup picker tanpa memilih: pilihan lama tetap dipakai, jadi tidak
+    // ada yang ditulis ke storage.
+    if (picked == null) return null;
+
+    final model = FocusLockConfigModel(
+      selectionBlob: picked.selectionBlob,
+      // Picker sistem hanya terbuka setelah otorisasi Screen Time diberikan.
+      authStatus: FocusLockAuthStatus.approved,
+      blockedCount: picked.blockedCount,
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
+    await _local.save(model);
+
+    return model.toDomain();
+  }
+
+  @override
   Future<String> requestAuthorization() => _service.requestAuthorization();
 
   @override
-  Future<FocusLockPickOutcome> pickApps() async {
-    final authStatus = await _service.requestAuthorization();
-
-    if (authStatus == FocusLockAuthStatus.approved) {
-      // Android tidak punya picker sistem: yang bisa dilakukan native hanya
-      // memberi tahu bahwa izinnya sudah lengkap. Sisanya di layar Flutter.
-      if (_service.usesInAppPicker) {
-        return const FocusLockPickOutcome.inAppPicker();
-      }
-
-      final picked = await _service.pickApps();
-      if (picked == null) return const FocusLockPickOutcome();
-
-      final config = FocusLockConfig(
-        selectionBlob: picked.selectionBlob,
-        authStatus: FocusLockAuthStatus.approved,
-        blockedCount: picked.blockedCount,
-        updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
-      );
-
-      await _local.save(FocusLockConfigModel.fromDomain(config));
-      return FocusLockPickOutcome(config: config);
-    }
-
-    await _saveAuthStatus(authStatus);
-
-    // Android masih bisa lanjut: layar pemilihan menampilkan izin mana yang
-    // kurang beserta pintasan ke Pengaturan. Melempar di sini hanya membuat
-    // user mentok tanpa jalan keluar.
-    if (_service.usesInAppPicker) {
-      return const FocusLockPickOutcome.inAppPicker();
-    }
-
-    throw PlatformException(
-      code: authStatus == FocusLockAuthStatus.unsupported
-          ? 'UNSUPPORTED_OS'
-          : 'AUTH_DENIED',
-      message: authStatus == FocusLockAuthStatus.unsupported
-          ? 'Kunci aplikasi lain tidak didukung di perangkat ini.'
-          : 'Izin mengunci aplikasi ditolak, aplikasi lain tidak bisa dikunci.',
-    );
-  }
-
-  @override
-  Future<List<FocusLockApp>> listInstalledApps() async {
-    if (!_service.usesInAppPicker) {
-      throw PlatformException(
-        code: 'UNSUPPORTED_OS',
-        message: 'Daftar aplikasi hanya bisa dibaca di Android.',
-      );
-    }
-
-    final apps = await _service.listInstalledApps();
-    return apps
-        .map(
-          (app) => FocusLockApp(
-            packageName: app.packageName,
-            label: app.label,
-            iconPngBase64: app.iconPngBase64,
-            isSystem: app.isSystem,
-          ),
-        )
-        .toList();
-  }
-
-  @override
-  Future<FocusLockConfig> savePickedApps(List<String> packages) async {
-    if (packages.isEmpty) {
-      throw PlatformException(
-        code: 'INVALID_SELECTION',
-        message: 'Pilih minimal satu aplikasi untuk dikunci.',
-      );
-    }
-
-    if (!_service.usesInAppPicker) {
-      throw PlatformException(
-        code: 'UNSUPPORTED_OS',
-        message: 'Pilihan aplikasi di iOS dibuat lewat picker sistem.',
-      );
-    }
-
-    // Status izin dibaca ulang dari platform, bukan disalin dari config lama:
-    // user bisa mencabut izin kapan saja selama layar pemilihan terbuka.
-    final authStatus = await _service.requestAuthorization();
-    final config = FocusLockConfig(
-      blockedPackages: packages,
-      authStatus: authStatus,
-      blockedCount: packages.length,
-      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
-    );
-
-    await _local.save(FocusLockConfigModel.fromDomain(config));
-    return config;
-  }
-
-  @override
   Future<void> openPermissionSettings(FocusLockPermissionSettings settings) {
-    if (!_service.usesInAppPicker) {
+    // Kebalikan dari `requiresSelection`: pintasan Pengaturan ini hanya ada di
+    // Android. iOS meminta izinnya sendiri lewat picker sistem.
+    if (_service.requiresSelection) {
       throw PlatformException(
         code: 'UNSUPPORTED_OS',
         message: 'Pengaturan izin Android tidak berlaku di perangkat ini.',
@@ -139,24 +69,24 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
     }
 
     return switch (settings) {
-      FocusLockPermissionSettings.usageAccess =>
-        _service.openUsageAccessSettings(),
       FocusLockPermissionSettings.overlay => _service.openOverlaySettings(),
     };
   }
 
   @override
-  Future<void> apply(FocusLockConfig config) async {
-    final applied = config.isAndroidShape
-        ? await _service.applyShieldPackages(config.blockedPackages)
-        : await _service.applyShield(_requireBlob(config));
-
-    if (!applied) {
-      throw PlatformException(
-        code: 'INVALID_SELECTION',
-        message: 'Kunci aplikasi tidak bisa dipasang, pilih ulang aplikasinya.',
-      );
+  Future<bool> apply() async {
+    if (!_service.requiresSelection) {
+      final applied = await _service.applyShieldPackages();
+      if (!applied) throw _applyFailed();
+      return true;
     }
+
+    final config = await loadConfig();
+    if (config == null || !config.hasSelection) return false;
+
+    final applied = await _service.applyShield(_requireBlob(config));
+    if (!applied) throw _applyFailed();
+    return true;
   }
 
   @override
@@ -187,16 +117,13 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
     return blob;
   }
 
-  /// Menyimpan status izin terbaru tanpa menghapus pilihan aplikasi lama, biar
-  /// UI bisa menjelaskan kenapa picker tidak terbuka.
-  Future<void> _saveAuthStatus(String authStatus) async {
-    final existing = await _local.load();
-    if (existing == null) return;
-
-    await _local.save(
-      FocusLockConfigModel.fromDomain(
-        existing.toDomain().copyWith(authStatus: authStatus),
-      ),
-    );
-  }
+  /// Native menolak memasang shield.
+  ///
+  /// Kegagalan ini selalu dilempar, tidak pernah dikembalikan sebagai `false`:
+  /// `false` sudah dipakai untuk "user belum memilih apa pun", sedangkan sesi
+  /// baca yang berjalan tanpa shield adalah kegagalan fitur.
+  PlatformException _applyFailed() => PlatformException(
+    code: 'INVALID_SELECTION',
+    message: 'Kunci aplikasi tidak bisa dipasang. Coba lagi sebentar lagi.',
+  );
 }

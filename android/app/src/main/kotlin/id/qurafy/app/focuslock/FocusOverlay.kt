@@ -50,23 +50,19 @@ object FocusOverlay {
 
   private var overlayView: View? = null
 
-  /** Package yang sedang ditutup overlay. `null` berarti tidak ada overlay. */
-  private var blockedPackage: String? = null
-
   val isShowing: Boolean
     get() = overlayView != null
 
   /**
-   * Memasang overlay untuk `packageName`. Detektor berjalan tiap 500 ms, jadi
-   * tanpa penjagaan ini satu aplikasi terblokir bisa memasang puluhan window.
-   * Kalau overlay sudah tampil, panggilan berikutnya tidak melakukan apa-apa:
-   * isinya tidak bergantung pada aplikasi yang ditutup.
+   * Memasang overlay. Isinya selalu generik: Qurafy tidak tahu aplikasi apa
+   * yang sedang di depan — tanpa Usage Access, yang bisa dibedakan hanya
+   * "Qurafy di depan" dan "bukan Qurafy" (§0).
+   *
+   * Penjaganya satu instance: sinyal siklus hidup bisa berulang, dan tanpa
+   * penjagaan ini satu aplikasi tertutup bisa memasang puluhan window.
    */
-  fun show(context: Context, packageName: String) {
-    if (overlayView != null) {
-      blockedPackage = packageName
-      return
-    }
+  fun show(context: Context) {
+    if (overlayView != null) return
 
     val appContext = context.applicationContext
     val windowManager = appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -83,13 +79,11 @@ object FocusOverlay {
     }
 
     overlayView = view
-    blockedPackage = packageName
   }
 
   fun hide() {
     val view = overlayView ?: return
     overlayView = null
-    blockedPackage = null
 
     val windowManager = view.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     try {
@@ -240,9 +234,9 @@ object FocusOverlay {
       return
     }
 
-    // Umpan balik langsung: pengguna tidak perlu menunggu polling berikutnya
-    // untuk melihat overlay pergi. Kalau Qurafy ternyata tidak sampai ke depan,
-    // poll berikutnya memasangnya lagi.
+    // Umpan balik langsung: pengguna tidak perlu menunggu pemeriksaan
+    // pengecualian berikutnya untuk melihat overlay pergi. Kalau Qurafy
+    // ternyata tidak sampai ke depan, pemeriksaan itu memasangnya lagi.
     hide()
   }
 

@@ -14,10 +14,6 @@ void main() {
   late MockFocusLockRepository repository;
   late ApplyFocusLockUseCase useCase;
 
-  setUpAll(() {
-    registerFallbackValue(const FocusLockConfig());
-  });
-
   setUp(() {
     repository = MockFocusLockRepository();
     useCase = ApplyFocusLockUseCase(repository);
@@ -29,30 +25,51 @@ void main() {
     blockedCount: 2,
   );
 
-  test('tidak memanggil native kalau belum ada pilihan aplikasi', () async {
-    when(() => repository.loadConfig()).thenAnswer((_) async => null);
+  group('platform yang butuh daftar aplikasi (iOS)', () {
+    setUp(() {
+      when(() => repository.requiresSelection).thenReturn(true);
+    });
 
-    final result = await useCase(const NoParams());
+    test('tidak memanggil native kalau belum ada pilihan aplikasi', () async {
+      when(() => repository.loadConfig()).thenAnswer((_) async => null);
 
-    expect(result.getOrElse((_) => false), isFalse);
-    verifyNever(() => repository.apply(any()));
+      final result = await useCase(const NoParams());
+
+      expect(result.getOrElse((_) => false), isFalse);
+      verifyNever(() => repository.apply());
+    });
+
+    test('memasang kunci dan mengembalikan true', () async {
+      when(() => repository.loadConfig())
+          .thenAnswer((_) async => configWithSelection);
+      when(() => repository.apply()).thenAnswer((_) async => true);
+
+      final result = await useCase(const NoParams());
+
+      expect(result.getOrElse((_) => false), isTrue);
+      verify(() => repository.apply()).called(1);
+    });
   });
 
-  test('memasang shield dan mengembalikan true', () async {
-    when(() => repository.loadConfig())
-        .thenAnswer((_) async => configWithSelection);
-    when(() => repository.apply(any())).thenAnswer((_) async {});
+  group('platform tanpa daftar aplikasi (Android)', () {
+    setUp(() {
+      when(() => repository.requiresSelection).thenReturn(false);
+    });
 
-    final result = await useCase(const NoParams());
+    test('memasang kunci walau config tidak ada', () async {
+      when(() => repository.loadConfig()).thenAnswer((_) async => null);
+      when(() => repository.apply()).thenAnswer((_) async => true);
 
-    expect(result.getOrElse((_) => false), isTrue);
-    verify(() => repository.apply(configWithSelection)).called(1);
+      final result = await useCase(const NoParams());
+
+      expect(result.getOrElse((_) => false), isTrue);
+      verify(() => repository.apply()).called(1);
+    });
   });
 
   test('PlatformException jadi PlatformFailure, bukan ServerFailure', () async {
-    when(() => repository.loadConfig())
-        .thenAnswer((_) async => configWithSelection);
-    when(() => repository.apply(any())).thenThrow(
+    when(() => repository.requiresSelection).thenReturn(false);
+    when(() => repository.apply()).thenThrow(
       PlatformException(code: 'AUTH_DENIED', message: 'Izin ditolak.'),
     );
 
@@ -66,6 +83,7 @@ void main() {
   });
 
   test('melempar Left saat repository gagal membaca config', () async {
+    when(() => repository.requiresSelection).thenReturn(true);
     when(() => repository.loadConfig()).thenThrow(Exception('boom'));
 
     final result = await useCase(const NoParams());

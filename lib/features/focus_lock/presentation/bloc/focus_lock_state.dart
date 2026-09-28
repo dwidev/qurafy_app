@@ -21,8 +21,9 @@ class FocusLockLoading extends FocusLockState {
 /// State siap pakai untuk UI.
 ///
 /// [isSelectionValid] hanya bisa dipastikan lewat rekonsiliasi dengan native.
-/// Nilai `false` berarti aplikasi yang dulu dipilih sudah tidak ada, dan user
-/// harus memilih ulang — bukan memasang ulang shield lama.
+/// Di Android artinya bukan lagi "ada daftar aplikasi tersimpan", melainkan
+/// "penjaga benar-benar sedang berjalan" — mode kunci menyeluruh tidak punya
+/// daftar aplikasi untuk divalidasi.
 class FocusLockReady extends FocusLockState {
   final FocusLockConfig? config;
   final String authStatus;
@@ -47,16 +48,6 @@ class FocusLockReady extends FocusLockState {
     isShieldActive,
     isSelectionValid,
   ];
-}
-
-/// Pemilihan aplikasi harus dibuka di layar Qurafy, bukan oleh native.
-///
-/// Hanya muncul di Android. UI yang menampilkan baris kunci aplikasi wajib
-/// mendengarkan state ini dan membuka layar pemilihan; sesudah layar itu
-/// ditutup, UI memuat ulang config (`FocusLockLoadRequested`) supaya jumlah
-/// aplikasi terkunci ikut terbarui.
-class FocusLockPickerRequested extends FocusLockState {
-  const FocusLockPickerRequested();
 }
 
 class FocusLockFailure extends FocusLockState {

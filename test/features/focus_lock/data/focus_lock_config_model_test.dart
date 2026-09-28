@@ -57,6 +57,25 @@ void main() {
         throwsA(isA<TypeError>()),
       );
     });
+
+    test(
+      'config Android lama yang masih membawa blockedPackages tetap terbaca',
+      () {
+        // Build yang sudah terpasang menyimpan bentuk ini. Field-nya diabaikan,
+        // bukan dianggap config rusak — kalau tidak, user kehilangan izin yang
+        // sudah dia berikan dan diminta memberikannya ulang.
+        final model = FocusLockConfigModel.fromJson(<String, dynamic>{
+          'selectionBlob': null,
+          'authStatus': FocusLockAuthStatus.approved,
+          'blockedCount': 0,
+          'updatedAtMillis': 1758931200000,
+          'blockedPackages': <String>['com.example.app'],
+        });
+
+        expect(model.authStatus, FocusLockAuthStatus.approved);
+        expect(model.toJson().containsKey('blockedPackages'), isFalse);
+      },
+    );
   });
 
   group('FocusLockConfig', () {

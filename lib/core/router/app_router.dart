@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/dashboard/home_screen.dart';
-import '../../features/focus_lock/presentation/pages/focus_lock_app_picker_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/khatam/domain/entities/khatam_schedule.dart';
 import '../../features/khatam/domain/entities/reading_position.dart';
@@ -43,7 +42,6 @@ class AppRouter {
   static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
-  static const String focusLockAppPickerPath = '/settings/focus-lock-apps';
 
   static Future<String?> navigateToReading({
     required BuildContext context,
@@ -242,11 +240,6 @@ class AppRouter {
       GoRoute(
         path: readerPreferencesPath,
         builder: (context, state) => const ReaderPreferencesPage(),
-      ),
-      // Hanya dibuka di Android: iOS memilih aplikasi lewat picker sistem.
-      GoRoute(
-        path: focusLockAppPickerPath,
-        builder: (context, state) => const FocusLockAppPickerPage(),
       ),
       GoRoute(
         path: physicalTimerPath,

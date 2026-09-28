@@ -21,24 +21,6 @@ class FocusLockPickedSelection {
   });
 }
 
-/// Satu aplikasi terpasang seperti yang dilaporkan native Android.
-///
-/// [iconPngBase64] sudah PNG kecil siap render. Bisa `null` kalau ikonnya
-/// gagal dibaca; UI wajib punya tampilan cadangan.
-class FocusLockInstalledApp {
-  final String packageName;
-  final String label;
-  final String? iconPngBase64;
-  final bool isSystem;
-
-  const FocusLockInstalledApp({
-    required this.packageName,
-    required this.label,
-    this.iconPngBase64,
-    this.isSystem = false,
-  });
-}
-
 /// Snapshot state shield yang dibaca langsung dari platform.
 class FocusLockPlatformStatus {
   final bool isShieldActive;
@@ -52,13 +34,13 @@ class FocusLockPlatformStatus {
   });
 }
 
-/// Bridge tipis ke kunci aplikasi native: Screen Time di iOS, overlay +
-/// UsageStats di Android.
+/// Bridge tipis ke kunci aplikasi native: Screen Time di iOS, overlay di
+/// Android.
 ///
-/// Dua platform memakai channel yang sama (`com.qurafy.app/focus_lock`) tapi
-/// tidak semua method berlaku di keduanya. `pickApps` hanya iOS: Android tidak
-/// punya picker aplikasi yang bisa dipanggil pihak ketiga, pemilihannya
-/// dilakukan di layar Flutter sendiri (`usesInAppPicker`).
+/// Dua platform memakai channel yang sama (`com.qurafy.app/focus_lock`). Yang
+/// berbeda cuma satu: iOS mengunci daftar aplikasi pilihan user, Android
+/// mengunci semua aplikasi lain sekaligus. Perbedaan itu dibaca lewat
+/// [requiresSelection], bukan lewat cabang `Platform.isX` di pemanggil.
 ///
 /// Setiap kegagalan diteruskan ke Dart sebagai `PlatformException`. Berbeda
 /// dengan `LiveActivityService`, service ini **tidak** menelan error: shield
@@ -83,19 +65,18 @@ class FocusLockService {
   /// menjawab `UNSUPPORTED_OS`.
   bool get _isUnavailable => !(_isIos || _isAndroid) || _isDisabled;
 
-  /// Benar kalau pemilihan aplikasi dilakukan di layar Flutter.
+  /// Benar kalau shield butuh daftar aplikasi tersimpan sebelum bisa dipasang.
   ///
-  /// Android tidak menyediakan picker aplikasi untuk pihak ketiga, jadi daftar
-  /// aplikasi dibaca lewat `listInstalledApps` dan user memilih di UI Qurafy.
-  /// iOS sebaliknya: `FamilyActivityPicker` milik sistem dan Dart tidak pernah
-  /// melihat daftar aplikasinya.
-  bool get usesInAppPicker => _isAndroid;
+  /// Hanya iOS: `FamilyActivityPicker` milik sistem dan hasilnya disimpan
+  /// sebagai selection blob. Android mengunci semua aplikasi lain sekaligus,
+  /// jadi tidak ada yang perlu dipilih lebih dulu.
+  bool get requiresSelection => _isIos;
 
   /// Meminta otorisasi mengunci aplikasi, mengembalikan salah satu nilai
   /// `FocusLockAuthStatus`.
   ///
-  /// Di Android tidak ada dialog izin: hasilnya dibaca dari izin yang sudah
-  /// dipegang user (akses pakai + overlay).
+  /// Di Android tidak ada dialog izin: hasilnya dibaca dari izin overlay yang
+  /// sudah dipegang user. `notDetermined` berarti izin itu belum ada.
   Future<String> requestAuthorization() async {
     if (_isUnavailable) return FocusLockAuthStatus.unsupported;
 
@@ -113,7 +94,7 @@ class FocusLockService {
     if (!_isIos) {
       throw PlatformException(
         code: 'PICKER_UNAVAILABLE',
-        message: 'Pemilihan aplikasi di Android dilakukan di layar Qurafy.',
+        message: 'Pemilihan aplikasi hanya tersedia di iOS.',
       );
     }
 
@@ -130,34 +111,6 @@ class FocusLockService {
     );
   }
 
-  /// Membaca aplikasi terpasang yang bisa diluncurkan user. **Hanya Android.**
-  ///
-  /// Daftarnya bisa panjang (100+ entri), tapi hanya dibaca saat layar picker
-  /// dibuka, bukan saat sesi baca jalan.
-  Future<List<FocusLockInstalledApp>> listInstalledApps() async {
-    if (_isDisabled) return const [];
-    if (!_isAndroid) throw _unsupportedException();
-
-    final raw = await _channel.invokeMethod<List<Object?>>('listInstalledApps');
-    if (raw == null) return const [];
-
-    final apps = <FocusLockInstalledApp>[];
-    for (final item in raw) {
-      if (item is! Map) continue;
-      final packageName = item['packageName'];
-      if (packageName is! String || packageName.isEmpty) continue;
-      apps.add(
-        FocusLockInstalledApp(
-          packageName: packageName,
-          label: (item['label'] as String?) ?? packageName,
-          iconPngBase64: item['iconPngBase64'] as String?,
-          isSystem: item['isSystem'] == true,
-        ),
-      );
-    }
-    return apps;
-  }
-
   /// Memasang shield untuk selection iOS yang sudah tersimpan.
   ///
   /// Melempar `PlatformException` dengan code `INVALID_SELECTION`,
@@ -171,17 +124,18 @@ class FocusLockService {
     return applied ?? false;
   }
 
-  /// Memasang shield untuk daftar package Android, sekaligus menyalakan
-  /// service penjaga yang menggambar overlay.
+  /// Memasang kunci menyeluruh di Android: semua aplikasi lain dikunci, dan
+  /// service penjaga yang menggambar overlay ikut dinyalakan.
   ///
-  /// Melempar `PlatformException` dengan code `INVALID_SELECTION`,
-  /// `AUTH_DENIED`, atau `UNSUPPORTED_OS`.
-  Future<bool> applyShieldPackages(List<String> packages) async {
+  /// Tidak ada daftar package yang dikirim, karena tidak ada yang dipilih:
+  /// semuanya dikunci.
+  ///
+  /// Melempar `PlatformException` dengan code `AUTH_DENIED` atau
+  /// `UNSUPPORTED_OS`.
+  Future<bool> applyShieldPackages() async {
     if (_isUnavailable) throw _unsupportedException();
 
-    final applied = await _channel.invokeMethod<bool>('applyShield', {
-      'packages': packages,
-    });
+    final applied = await _channel.invokeMethod<bool>('applyShield');
     return applied ?? false;
   }
 
@@ -200,6 +154,11 @@ class FocusLockService {
   }
 
   /// Membaca state shield saat ini tanpa mengubah apa pun.
+  ///
+  /// Di Android arti `isSelectionValid` bergeser: bukan lagi "ada daftar
+  /// aplikasi tersimpan", melainkan "service penjaga benar-benar sedang jalan".
+  /// Mode kunci menyeluruh tidak punya daftar aplikasi untuk divalidasi, jadi
+  /// tidak ada pilihan yang bisa jadi tidak valid di sana (roadmap §7).
   Future<FocusLockPlatformStatus> getStatus() async {
     if (_isUnavailable) {
       return const FocusLockPlatformStatus(
@@ -216,13 +175,6 @@ class FocusLockService {
       authStatus:
           (raw?['authStatus'] as String?) ?? FocusLockAuthStatus.notDetermined,
     );
-  }
-
-  /// Membuka layar izin akses pakai Android. **Hanya Android.**
-  Future<void> openUsageAccessSettings() async {
-    if (!_isAndroid) throw _unsupportedException();
-
-    await _channel.invokeMethod<void>('openUsageAccessSettings');
   }
 
   /// Membuka layar izin overlay untuk Qurafy. **Hanya Android.**

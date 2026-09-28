@@ -16,9 +16,13 @@ import id.qurafy.app.MainActivity
 import id.qurafy.app.R
 
 /**
- * Penjaga fokus Android: service yang hidup selama sesi baca berlangsung,
- * membaca aplikasi terdepan tiap 500 ms, lalu menutupnya dengan overlay kalau
- * aplikasi itu ada di daftar kunci.
+ * Penjaga fokus Android: service yang hidup selama sesi baca berlangsung dan
+ * menggambar overlay penutup saat Activity Qurafy tidak lagi di depan.
+ *
+ * Perannya **menegakkan**, bukan mendeteksi. Sinyalnya datang dari
+ * `FocusSessionSignal`, dan service ini hanya menjalankan perintah
+ * tampil/sembunyi. Tidak ada polling aplikasi terdepan dan tidak ada daftar
+ * blokir: mode kunci menyeluruh menutup semua aplikasi lain (roadmap §3A).
  *
  * Service ini harus hidup di luar siklus hidup Activity: tanpa itu penjaganya
  * mati begitu pengguna keluar dari Qurafy, tepat saat penjagaan dibutuhkan.
@@ -26,27 +30,36 @@ import id.qurafy.app.R
  * `android:stopWithTask="false"` supaya tidak ikut mati saat task dilepas
  * (D-AD-5).
  *
+ * Satu-satunya pekerjaan berkala yang tersisa adalah pembacaan keadaan
+ * pengecualian — panggilan, layar mati, layar terkunci — dan itu hanya berjalan
+ * selama overlay memang diinginkan. Draf lama membaca aplikasi terdepan tiap
+ * 500 ms selama sesi, jadi arah baru ini lebih hemat, bukan lebih boros.
+ *
  * Sifatnya fail-open: kalau proses Qurafy mati, penjagaan hilang tanpa
  * peringatan. Itu batas yang diterima di roadmap §2 dan berbeda dari iOS yang
  * fail-closed.
  */
 class FocusGuardService : Service() {
   private val handler = Handler(Looper.getMainLooper())
-  private lateinit var detector: ForegroundAppDetector
 
-  /** Daftar package yang dikunci, dibaca sekali saat service mulai. */
-  private var blockedPackages: List<String> = emptyList()
+  /** Sesi baca hidup: service ini dinyalakan untuk menjaga, bukan sekadar hidup. */
+  private var sessionActive = false
 
-  private val poll = object : Runnable {
+  /** Overlay memang seharusnya tampil; pengecualian hanya menahannya sementara. */
+  private var overlayWanted = false
+
+  private val checkExceptions = object : Runnable {
     override fun run() {
-      watchForegroundApp()
-      handler.postDelayed(this, POLL_INTERVAL_MS)
+      if (!overlayWanted) return
+
+      reconcileOverlay()
+      handler.postDelayed(this, EXCEPTION_CHECK_INTERVAL_MS)
     }
   }
 
   override fun onCreate() {
     super.onCreate()
-    detector = UsageStatsForegroundAppDetector(applicationContext)
+    instance = this
 
     // Notifikasi wajib dipasang sebelum service dianggap hidup: sistem
     // mematikan service yang tidak memanggil ini dalam beberapa detik.
@@ -54,18 +67,7 @@ class FocusGuardService : Service() {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    blockedPackages = FocusLockManager.blockedPackages(applicationContext)
-
-    // Tanpa daftar kunci tidak ada yang perlu dijaga. Service dimatikan lagi
-    // supaya tidak ada notifikasi tetap yang tidak mewakili apa pun.
-    if (blockedPackages.isEmpty()) {
-      stopSelf()
-      return START_NOT_STICKY
-    }
-
-    FocusLockManager.setGuardRunning(true)
-    handler.removeCallbacks(poll)
-    handler.post(poll)
+    if (intent?.action == ACTION_START) beginSession()
 
     // Tidak pernah di-restart otomatis: setelah proses mati, sesi bacanya juga
     // sudah tidak ada, jadi penjaga yang hidup kembali justru menggantung.
@@ -80,15 +82,43 @@ class FocusGuardService : Service() {
   }
 
   override fun onDestroy() {
-    handler.removeCallbacks(poll)
+    handler.removeCallbacks(checkExceptions)
+    overlayWanted = false
+    sessionActive = false
     FocusOverlay.hide()
+    FocusSessionSignal.reset()
     FocusLockManager.setGuardRunning(false)
+    instance = null
     super.onDestroy()
   }
 
   override fun onBind(intent: Intent?): IBinder? = null
 
-  private fun watchForegroundApp() {
+  private fun beginSession() {
+    sessionActive = true
+    FocusLockManager.setGuardRunning(true)
+  }
+
+  /**
+   * Perintah tampil dari `FocusSessionSignal`. Diabaikan kalau tidak ada sesi
+   * hidup: sinyal siklus hidup menyala juga di luar sesi, dan penjaga yang tidak
+   * menjaga tidak boleh menggambar apa pun.
+   */
+  fun requestOverlay() {
+    if (!sessionActive) return
+
+    overlayWanted = true
+    handler.removeCallbacks(checkExceptions)
+    handler.post(checkExceptions)
+  }
+
+  fun releaseOverlay() {
+    overlayWanted = false
+    handler.removeCallbacks(checkExceptions)
+    FocusOverlay.hide()
+  }
+
+  private fun reconcileOverlay() {
     // Jaring pengaman kalau Activity mati tanpa lewat `onTaskRemoved` — misalnya
     // saat sistem membunuh Activity untuk menghemat memori.
     if (!FocusLockManager.isHostAlive()) {
@@ -96,12 +126,15 @@ class FocusGuardService : Service() {
       return
     }
 
-    val foreground = detector.currentForegroundPackage()
-    if (foreground != null && blockedPackages.contains(foreground)) {
-      FocusOverlay.show(this, foreground)
-    } else {
+    // Panggilan masuk, layar mati, dan layar terkunci menahan overlay (§3B).
+    // Menutupi layar panggilan masuk dengan overlay adalah bahaya nyata, bukan
+    // gangguan kosmetik.
+    if (FocusSessionSignal.isGuardSuppressed(this)) {
       FocusOverlay.hide()
+      return
     }
+
+    FocusOverlay.show(this)
   }
 
   private fun startInForeground() {
@@ -110,12 +143,12 @@ class FocusGuardService : Service() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val channel = NotificationChannel(
         CHANNEL_ID,
-        "Penjaga fokus",
+        "Kunci Aplikasi",
         // IMPORTANCE_LOW: notifikasi ini penanda, bukan pemberitahuan yang
         // perlu berbunyi di tengah sesi baca.
         NotificationManager.IMPORTANCE_LOW,
       ).apply {
-        description = "Muncul selama aplikasi pilihanmu dikunci saat sesi baca."
+        description = "Muncul selama sesi baca. Sekaligus jalan keluar darurat."
         setShowBadge(false)
       }
       manager.createNotificationChannel(channel)
@@ -148,10 +181,20 @@ class FocusGuardService : Service() {
       Notification.Builder(this)
     }
 
+    // Notifikasi ini tidak bisa disembunyikan (§2 batasan 4), jadi ia bukan
+    // sekadar penanda: ia satu-satunya jalan keluar darurat kalau overlay
+    // ternyata menutupi Pengaturan (§3C). Teksnya harus menyatakan itu,
+    // bukan sekadar mengumumkan bahwa kuncinya aktif.
     return builder
       .setSmallIcon(R.drawable.ic_focus_lock)
-      .setContentTitle("Kunci aplikasi sedang aktif")
-      .setContentText("Sesi baca sedang berjalan. Aplikasi pilihanmu dikunci sampai sesi selesai.")
+      .setContentTitle("Kunci Aplikasi sedang aktif")
+      .setContentText("Sesi baca sedang berjalan. Untuk keluar: tekan lama notifikasi ini, pilih Info aplikasi, lalu Hentikan paksa.")
+      .setStyle(
+        Notification.BigTextStyle().bigText(
+          "Sesi baca sedang berjalan, jadi aplikasi lain dikunci sampai sesi selesai. " +
+            "Untuk keluar: tekan lama notifikasi ini, pilih Info aplikasi, lalu Hentikan paksa.",
+        ),
+      )
       .setContentIntent(openApp)
       .setOngoing(true)
       .setShowWhen(false)
@@ -161,10 +204,26 @@ class FocusGuardService : Service() {
   companion object {
     private const val CHANNEL_ID = "focus_lock_guard"
     private const val NOTIFICATION_ID = 4101
-    private const val POLL_INTERVAL_MS = 500L
+    private const val EXCEPTION_CHECK_INTERVAL_MS = 1000L
+
+    private const val ACTION_START = "id.qurafy.app.focuslock.START"
+
+    /**
+     * Service yang sedang hidup, atau `null` kalau tidak ada sesi.
+     *
+     * Perintah dari `FocusSessionSignal` dikirim langsung ke instance ini, bukan
+     * lewat Intent. Intent akan **menyalakan** service yang sudah mati — dan itu
+     * berarti notifikasi tetap muncul di luar sesi baca, karena sinyal siklus
+     * hidup menyala setiap kali user keluar-masuk aplikasi.
+     *
+     * Volatil karena ditulis dari `onCreate`/`onDestroy` dan dibaca dari
+     * callback siklus hidup.
+     */
+    @Volatile
+    private var instance: FocusGuardService? = null
 
     fun start(context: Context) {
-      val intent = Intent(context, FocusGuardService::class.java)
+      val intent = Intent(context, FocusGuardService::class.java).setAction(ACTION_START)
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         context.startForegroundService(intent)
       } else {
@@ -175,5 +234,9 @@ class FocusGuardService : Service() {
     fun stop(context: Context) {
       context.stopService(Intent(context, FocusGuardService::class.java))
     }
+
+    fun requestOverlay() = instance?.requestOverlay()
+
+    fun requestHide() = instance?.releaseOverlay()
   }
 }

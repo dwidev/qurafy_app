@@ -54,8 +54,8 @@ import '../../features/focus_lock/domain/usecases/apply_focus_lock_use_case.dart
     as _i303;
 import '../../features/focus_lock/domain/usecases/get_focus_lock_config_use_case.dart'
     as _i1034;
-import '../../features/focus_lock/domain/usecases/list_focus_lock_apps_use_case.dart'
-    as _i90;
+import '../../features/focus_lock/domain/usecases/get_focus_lock_status_use_case.dart'
+    as _i42;
 import '../../features/focus_lock/domain/usecases/open_focus_lock_permission_settings_use_case.dart'
     as _i261;
 import '../../features/focus_lock/domain/usecases/pick_focus_lock_apps_use_case.dart'
@@ -66,10 +66,6 @@ import '../../features/focus_lock/domain/usecases/release_focus_lock_use_case.da
     as _i701;
 import '../../features/focus_lock/domain/usecases/request_focus_lock_auth_use_case.dart'
     as _i84;
-import '../../features/focus_lock/domain/usecases/save_focus_lock_apps_use_case.dart'
-    as _i330;
-import '../../features/focus_lock/presentation/bloc/focus_lock_app_picker_bloc.dart'
-    as _i404;
 import '../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart'
     as _i839;
 import '../../features/home/presentation/bloc/home_bloc.dart' as _i202;
@@ -309,8 +305,8 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i1034.GetFocusLockConfigUseCase>(
       () => _i1034.GetFocusLockConfigUseCase(gh<_i732.FocusLockRepository>()),
     );
-    gh.factory<_i90.ListFocusLockAppsUseCase>(
-      () => _i90.ListFocusLockAppsUseCase(gh<_i732.FocusLockRepository>()),
+    gh.factory<_i42.GetFocusLockStatusUseCase>(
+      () => _i42.GetFocusLockStatusUseCase(gh<_i732.FocusLockRepository>()),
     );
     gh.factory<_i261.OpenFocusLockPermissionSettingsUseCase>(
       () => _i261.OpenFocusLockPermissionSettingsUseCase(
@@ -329,27 +325,16 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i84.RequestFocusLockAuthUseCase>(
       () => _i84.RequestFocusLockAuthUseCase(gh<_i732.FocusLockRepository>()),
     );
-    gh.factory<_i330.SaveFocusLockAppsUseCase>(
-      () => _i330.SaveFocusLockAppsUseCase(gh<_i732.FocusLockRepository>()),
-    );
     gh.lazySingleton<_i704.QuranRemoteDataSource>(
       () => _i704.QuranRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
     gh.lazySingleton<_i674.SettingsRepository>(
       () => _i955.SettingsRepositoryImpl(gh<_i188.SettingsRemoteDataSource>()),
     );
-    gh.factory<_i404.FocusLockAppPickerBloc>(
-      () => _i404.FocusLockAppPickerBloc(
-        gh<_i90.ListFocusLockAppsUseCase>(),
-        gh<_i1034.GetFocusLockConfigUseCase>(),
-        gh<_i330.SaveFocusLockAppsUseCase>(),
-        gh<_i84.RequestFocusLockAuthUseCase>(),
-        gh<_i261.OpenFocusLockPermissionSettingsUseCase>(),
-      ),
-    );
     gh.factory<_i839.FocusLockBloc>(
       () => _i839.FocusLockBloc(
         gh<_i1034.GetFocusLockConfigUseCase>(),
+        gh<_i42.GetFocusLockStatusUseCase>(),
         gh<_i363.PickFocusLockAppsUseCase>(),
         gh<_i303.ApplyFocusLockUseCase>(),
         gh<_i701.ReleaseFocusLockUseCase>(),

@@ -16,6 +16,7 @@ import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_event.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_failure_listener.dart';
+import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_status_refresh.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
@@ -101,8 +102,13 @@ class MyApp extends StatelessWidget {
               // Kegagalan kunci aplikasi dipasang/dilepas di luar layar yang
               // memicunya, jadi pesannya ditampilkan di akar aplikasi supaya
               // tidak ada lagi penolakan native yang lewat tanpa jejak.
-              builder: (context, child) => FocusLockFailureListener(
-                child: child ?? const SizedBox.shrink(),
+              // Penyegaran status juga di sini: izin Android hanya berubah di
+              // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
+              // kembali ke depan.
+              builder: (context, child) => FocusLockStatusRefresh(
+                child: FocusLockFailureListener(
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           );

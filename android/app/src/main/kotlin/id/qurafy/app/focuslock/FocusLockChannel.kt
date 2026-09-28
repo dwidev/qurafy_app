@@ -4,12 +4,9 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
-import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 private const val CHANNEL_NAME = "com.qurafy.app/focus_lock"
@@ -19,8 +16,9 @@ private const val TAG = "FocusLockChannel"
  * Jembatan MethodChannel `com.qurafy.app/focus_lock` sisi Android.
  *
  * Nama channel dan nama method sama dengan sisi iOS supaya `FocusLockService`
- * tetap satu pintu. Yang berbeda hanya bentuk argumen (`packages`, bukan
- * `selectionBlob`) dan dua method khusus Android untuk membuka Pengaturan.
+ * tetap satu pintu. Yang berbeda: Android tidak punya daftar aplikasi, jadi
+ * `applyShield` di sini tidak menerima argumen apa pun, dan `pickApps` tidak
+ * dilayani karena pemilihan aplikasi tidak ada di platform ini.
  *
  * Context yang dipakai adalah application context, bukan Activity: mengirim
  * user ke Pengaturan lewat `FLAG_ACTIVITY_NEW_TASK` tidak butuh Activity, dan
@@ -33,20 +31,9 @@ fun setupFocusLockChannel(messenger: BinaryMessenger, context: Context) {
   MethodChannel(messenger, CHANNEL_NAME).setMethodCallHandler { call, result ->
     when (call.method) {
       "requestAuthorization" -> result.success(FocusLockManager.authStatus(appContext))
-      "pickApps" -> result.error(
-        "PICKER_UNAVAILABLE",
-        "Pemilihan aplikasi di Android dilakukan di layar Qurafy.",
-        null,
-      )
-      "listInstalledApps" -> listInstalledApps(appContext, result)
-      "applyShield" -> applyShield(appContext, call, result)
+      "applyShield" -> applyShield(appContext, result)
       "clearShield" -> clearShield(appContext, result)
       "getStatus" -> result.success(FocusLockManager.status(appContext))
-      "openUsageAccessSettings" -> openSettings(
-        appContext,
-        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
-        result,
-      )
       "openOverlaySettings" -> openSettings(
         appContext,
         Intent(
@@ -61,46 +48,14 @@ fun setupFocusLockChannel(messenger: BinaryMessenger, context: Context) {
 }
 
 /**
- * Membaca 100+ ikon lalu meng-encode PNG-nya tidak dikerjakan di main thread:
- * itu membuat layar pemilihan tersendat tepat saat dibuka.
+ * Memasang kunci menyeluruh: menyalakan penjaga, yang lalu menggambar overlay
+ * saat Qurafy tidak lagi di depan.
+ *
+ * `applyShield` di Android adalah satu langkah, bukan dua (roadmap §4 butir 3):
+ * tidak ada yang perlu disimpan lebih dulu, jadi tidak ada jalur di mana kunci
+ * tercatat tapi penjaganya tidak menyala.
  */
-private fun listInstalledApps(context: Context, result: MethodChannel.Result) {
-  Thread {
-    val apps = try {
-      InstalledAppsReader.read(context)
-    } catch (error: Exception) {
-      postOnMain {
-        result.error(
-          "APP_LIST_UNAVAILABLE",
-          "Daftar aplikasi tidak bisa dibaca di perangkat ini.",
-          error.message,
-        )
-      }
-      return@Thread
-    }
-
-    postOnMain { result.success(apps) }
-  }.start()
-}
-
-private fun applyShield(
-  context: Context,
-  call: MethodCall,
-  result: MethodChannel.Result,
-) {
-  val packages = call.argument<List<String>>("packages")
-  val isValid = packages != null &&
-    packages.isNotEmpty() &&
-    packages.all { !it.isNullOrBlank() }
-  if (!isValid) {
-    result.error(
-      "INVALID_SELECTION",
-      "Pilih minimal satu aplikasi untuk dikunci.",
-      null,
-    )
-    return
-  }
-
+private fun applyShield(context: Context, result: MethodChannel.Result) {
   when (FocusLockManager.authStatus(context)) {
     FocusLockManager.UNSUPPORTED -> result.error(
       "UNSUPPORTED_OS",
@@ -108,15 +63,9 @@ private fun applyShield(
       null,
     )
     FocusLockManager.APPROVED -> {
-      val applied = FocusLockManager.applyShield(context, packages)
-      if (applied && startGuard(context)) {
+      if (startGuard(context)) {
         result.success(true)
       } else {
-        // Daftar kunci yang tersimpan tanpa penjaga yang hidup akan dilaporkan
-        // `getStatus` sebagai shield aktif padahal tidak ada yang menjaga.
-        // Bersihkan lagi supaya state tidak berbohong.
-        Log.w(TAG, "Shield batal dipasang: applied=$applied, penjaga gagal menyala.")
-        FocusLockManager.clearShield(context)
         result.error(
           "INVALID_SELECTION",
           "Penjaga fokus gagal dinyalakan, coba lagi.",
@@ -140,9 +89,7 @@ private fun applyShield(
 }
 
 /**
- * Menyalakan penjaga. Kartu `applyShield` di roadmap §4 memang satu langkah:
- * memasang kunci sekaligus menyalakan penjaganya, karena daftar kunci tanpa
- * penjaga tidak menjaga apa pun.
+ * Menyalakan penjaga.
  *
  * API 31 ke atas melarang memulai foreground service dari latar belakang.
  * Pemanggilnya selalu Qurafy yang sedang di depan layar, jadi pelanggaran itu
@@ -162,12 +109,13 @@ private fun startGuard(context: Context): Boolean = try {
 
 /**
  * Melepas kunci: matikan penjaganya dulu supaya overlay tidak tertinggal di
- * layar, baru hapus daftarnya.
+ * layar, lalu lupakan sinyal sesi yang tersisa.
  */
 private fun clearShield(context: Context, result: MethodChannel.Result) {
   FocusGuardService.stop(context)
   FocusOverlay.hide()
-  result.success(FocusLockManager.clearShield(context))
+  FocusSessionSignal.reset()
+  result.success(true)
 }
 
 private fun openSettings(
@@ -187,8 +135,4 @@ private fun openSettings(
       error.message,
     )
   }
-}
-
-private fun postOnMain(block: () -> Unit) {
-  Handler(Looper.getMainLooper()).post(block)
 }

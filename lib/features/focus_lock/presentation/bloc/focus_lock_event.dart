@@ -14,14 +14,17 @@ class FocusLockLoadRequested extends FocusLockEvent {
   const FocusLockLoadRequested();
 }
 
-/// Membuka picker aplikasi native.
-class FocusLockAppsPickRequested extends FocusLockEvent {
-  const FocusLockAppsPickRequested();
-}
-
 /// Memasang shield untuk pilihan yang tersimpan.
 class FocusLockApplyRequested extends FocusLockEvent {
   const FocusLockApplyRequested();
+}
+
+/// Membuka pemilihan aplikasi milik sistem lalu menyimpan hasilnya.
+///
+/// Hanya iOS: Android mengunci semua aplikasi lain sekaligus, jadi tidak ada
+/// yang perlu dipilih (D-AD-3).
+class FocusLockAppsPickRequested extends FocusLockEvent {
+  const FocusLockAppsPickRequested();
 }
 
 /// Melepas shield.
@@ -31,8 +34,8 @@ class FocusLockReleaseRequested extends FocusLockEvent {
 
 /// Membuka layar Pengaturan Android untuk izin yang belum diberikan.
 ///
-/// Hanya berlaku di Android: tidak ada dialog izin untuk akses pakai maupun
-/// overlay, keduanya hanya bisa dinyalakan user dari Pengaturan.
+/// Hanya berlaku di Android: tidak ada dialog izin untuk overlay, jadi user
+/// hanya bisa menyalakannya dari Pengaturan.
 class FocusLockPermissionSettingsRequested extends FocusLockEvent {
   final FocusLockPermissionSettings settings;
 

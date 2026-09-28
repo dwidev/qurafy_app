@@ -10,11 +10,13 @@ import '../bloc/focus_lock_bloc.dart';
 import '../bloc/focus_lock_event.dart';
 import '../bloc/focus_lock_state.dart';
 
-/// Kartu status fokus kunci: berapa aplikasi yang diblokir dan tombol untuk
-/// memilihnya.
+/// Kartu status Kunci Aplikasi.
 ///
-/// Jumlah aplikasi ditampilkan, **bukan namanya**. iOS hanya memberi token
-/// opaque kepada app pihak ketiga, jadi nama aplikasi memang tidak tersedia.
+/// Di iOS kartu ini menampilkan berapa aplikasi yang diblokir, **bukan
+/// namanya**: app pihak ketiga hanya menerima token opaque dari Screen Time.
+/// Di Android tidak ada yang bisa dihitung — semua aplikasi lain dikunci
+/// sekaligus — dan satu-satunya yang bisa dilaporkan adalah izin overlay sudah
+/// ada atau belum.
 ///
 /// Widget ini tidak memanggil usecase langsung. Semua aksi lewat
 /// `FocusLockBloc`, sesuai aturan layer di AGENTS.md.
@@ -30,6 +32,15 @@ class FocusLockStatusTile extends StatelessWidget {
       builder: (context, state) {
         final ready = state is FocusLockReady ? state : null;
         final isBusy = state is FocusLockLoading;
+        final isArmed =
+            ready != null &&
+            focusLockIsArmed(
+              isAndroid: _isAndroid,
+              authStatus: ready.authStatus,
+              hasSelection: ready.hasSelection,
+            );
+        final actionLabel = _actionLabel(ready);
+        final isActionEnabled = _isActionEnabled(ready);
 
         return Container(
           padding: const EdgeInsets.symmetric(
@@ -46,12 +57,8 @@ class FocusLockStatusTile extends StatelessWidget {
               Row(
                 children: [
                   Icon(
-                    ready?.hasSelection == true
-                        ? LucideIcons.lock
-                        : LucideIcons.unlock,
-                    color: ready?.hasSelection == true
-                        ? colors.accent
-                        : colors.muted,
+                    isArmed ? LucideIcons.lock : LucideIcons.unlock,
+                    color: isArmed ? colors.accent : colors.muted,
                     size: 20,
                   ),
                   const SizedBox(width: QurafySpacing.space3),
@@ -60,7 +67,7 @@ class FocusLockStatusTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Kunci Aplikasi Lain',
+                          'Kunci Aplikasi',
                           style: typography.body.copyWith(
                             fontWeight: FontWeight.bold,
                             color: colors.ink,
@@ -81,40 +88,39 @@ class FocusLockStatusTile extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: QurafySpacing.space3),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: isBusy
-                      ? null
-                      : () => context.read<FocusLockBloc>().add(
-                          const FocusLockAppsPickRequested(),
+              if (actionLabel != null) ...[
+                const SizedBox(height: QurafySpacing.space3),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: (isBusy || !isActionEnabled)
+                        ? null
+                        : () => _onAction(context),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.ink,
+                      disabledForegroundColor: colors.accent,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: QurafySpacing.space3,
+                        vertical: QurafySpacing.space2,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        side: BorderSide(color: colors.edge, width: 1.0),
+                        borderRadius: BorderRadius.circular(
+                          QurafySpacing.radiusMd,
                         ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.ink,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: QurafySpacing.space3,
-                      vertical: QurafySpacing.space2,
+                      ),
                     ),
-                    shape: RoundedRectangleBorder(
-                      side: BorderSide(color: colors.edge, width: 1.0),
-                      borderRadius: BorderRadius.circular(
-                        QurafySpacing.radiusMd,
+                    child: Text(
+                      actionLabel,
+                      style: typography.caption.copyWith(
+                        color: colors.ink,
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  child: Text(
-                    ready?.isSelectionValid == false
-                        ? 'Pilih Ulang'
-                        : 'Pilih Aplikasi',
-                    style: typography.caption.copyWith(
-                      color: colors.ink,
-                      fontSize: 12.0,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
                 ),
-              ),
+              ],
             ],
           ),
         );
@@ -122,9 +128,45 @@ class FocusLockStatusTile extends StatelessWidget {
     );
   }
 
-  /// Platform dipakai untuk memilih salinan status izin: Android meminta akses
-  /// pakai dan overlay, iOS meminta Screen Time.
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
+
+  /// Label tombol. Sesudah izin diberikan di Android, tombolnya berubah jadi
+  /// penanda "Diizinkan" yang mati — bukan hilang. Tombol yang hilang membuat
+  /// user yang baru kembali dari Pengaturan tidak melihat bukti apa pun bahwa
+  /// izinnya sudah terbaca.
+  String? _actionLabel(FocusLockReady? ready) {
+    if (ready == null) return null;
+
+    if (_isAndroid) {
+      return ready.authStatus == FocusLockAuthStatus.approved
+          ? 'Diizinkan'
+          : 'Izinkan';
+    }
+
+    return ready.isSelectionValid ? 'Pilih Aplikasi' : 'Pilih Ulang';
+  }
+
+  bool _isActionEnabled(FocusLockReady? ready) {
+    if (ready == null) return false;
+    if (!_isAndroid) return true;
+
+    return ready.authStatus != FocusLockAuthStatus.approved;
+  }
+
+  void _onAction(BuildContext context) {
+    final bloc = context.read<FocusLockBloc>();
+
+    if (_isAndroid) {
+      bloc.add(
+        const FocusLockPermissionSettingsRequested(
+          FocusLockPermissionSettings.overlay,
+        ),
+      );
+      return;
+    }
+
+    bloc.add(const FocusLockAppsPickRequested());
+  }
 
   /// Pesan status. Nada netral untuk semua kegagalan: aturan desain melarang
   /// merah di luar aksi utama, dan izin yang ditolak bukan kesalahan user.
@@ -132,26 +174,20 @@ class FocusLockStatusTile extends StatelessWidget {
     if (state is FocusLockFailure) return state.message;
     if (ready == null) return 'Memeriksa status kunci aplikasi...';
 
-    // Kalimat izin sama di semua layar: diambil dari helper bersama supaya
-    // tidak ada salinan khusus iOS yang tertinggal di sini.
+    // Kalimat izin dan kalimat status sama di semua layar: diambil dari helper
+    // bersama supaya tidak ada salinan khusus platform yang tertinggal di sini.
     final permissionCopy = focusLockPermissionCopy(
       ready.authStatus,
       isAndroid: _isAndroid,
     );
     if (permissionCopy != null) return permissionCopy;
 
-    if (!ready.isSelectionValid) {
-      return 'Pilihan aplikasi sebelumnya tidak lagi valid. Pilih ulang, ya.';
-    }
-
-    if (!ready.hasSelection) {
-      return 'Belum ada aplikasi yang dipilih.';
-    }
-
-    if (ready.isShieldActive) {
-      return '${ready.blockedCount} aplikasi terkunci selama sesi baca.';
-    }
-
-    return '${ready.blockedCount} aplikasi siap dikunci saat sesi baca dimulai.';
+    return focusLockReadyCopy(
+      isAndroid: _isAndroid,
+      isShieldActive: ready.isShieldActive,
+      isSelectionValid: ready.isSelectionValid,
+      hasSelection: ready.hasSelection,
+      blockedCount: ready.blockedCount,
+    );
   }
 }

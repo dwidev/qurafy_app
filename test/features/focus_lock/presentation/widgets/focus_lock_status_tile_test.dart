@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,9 +9,9 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/focus_lock/domain/entities/focus_lock_config.dart';
-import 'package:qurafy_app/features/focus_lock/domain/entities/focus_lock_pick_outcome.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/apply_focus_lock_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/get_focus_lock_config_use_case.dart';
+import 'package:qurafy_app/features/focus_lock/domain/usecases/get_focus_lock_status_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/open_focus_lock_permission_settings_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/pick_focus_lock_apps_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/reconcile_focus_lock_use_case.dart';
@@ -21,6 +22,9 @@ import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_s
 
 class MockGetFocusLockConfigUseCase extends Mock
     implements GetFocusLockConfigUseCase {}
+
+class MockGetFocusLockStatusUseCase extends Mock
+    implements GetFocusLockStatusUseCase {}
 
 class MockPickFocusLockAppsUseCase extends Mock
     implements PickFocusLockAppsUseCase {}
@@ -38,37 +42,83 @@ class MockOpenFocusLockPermissionSettingsUseCase extends Mock
 
 void main() {
   late MockGetFocusLockConfigUseCase getConfig;
+  late MockGetFocusLockStatusUseCase getStatus;
   late MockPickFocusLockAppsUseCase pickApps;
-  late FocusLockBloc bloc;
+  late MockOpenFocusLockPermissionSettingsUseCase openSettings;
 
   setUpAll(() {
     registerFallbackValue(const NoParams());
     registerFallbackValue(
       const ReconcileFocusLockParams(hasActiveSession: false),
     );
+    registerFallbackValue(
+      const OpenFocusLockPermissionSettingsParams(
+        FocusLockPermissionSettings.overlay,
+      ),
+    );
   });
 
   setUp(() {
     getConfig = MockGetFocusLockConfigUseCase();
+    getStatus = MockGetFocusLockStatusUseCase();
     pickApps = MockPickFocusLockAppsUseCase();
-    bloc = FocusLockBloc(
-      getConfig,
-      pickApps,
-      MockApplyFocusLockUseCase(),
-      MockReleaseFocusLockUseCase(),
-      MockReconcileFocusLockUseCase(),
-      MockOpenFocusLockPermissionSettingsUseCase(),
-    );
+    openSettings = MockOpenFocusLockPermissionSettingsUseCase();
   });
 
-  tearDown(() => bloc.close());
+  /// Status yang dilaporkan platform, terpisah dari config tersimpan: di
+  /// Android izin hanya berubah di Pengaturan sistem, jadi keduanya memang bisa
+  /// berbeda.
+  void stubPlatformStatus(
+    String authStatus, {
+    bool isShieldActive = false,
+    bool isSelectionValid = true,
+  }) {
+    when(() => getStatus(any())).thenAnswer(
+      (_) async => Right<Failure, FocusLockStatus>(
+        FocusLockStatus(
+          isShieldActive: isShieldActive,
+          isSelectionValid: isSelectionValid,
+          authStatus: authStatus,
+        ),
+      ),
+    );
+  }
 
   void stubConfig(FocusLockConfig? config) {
     when(() => getConfig(any()))
         .thenAnswer((_) async => Right<Failure, FocusLockConfig?>(config));
   }
 
-  Future<void> pumpTile(WidgetTester tester) async {
+  /// Membangun tile dengan state yang sudah dimuat.
+  ///
+  /// Platformnya dipaksa supaya cabang copy Android dan iOS dua-duanya teruji,
+  /// dan `debugDefaultTargetPlatformOverride` dikembalikan **di dalam** badan
+  /// test oleh pemanggilnya: `flutter_test` memeriksa variabel debug tepat
+  /// sesudah badan test selesai, jadi `tearDown` sudah terlambat dan test-nya
+  /// gagal dengan "foundation debug variable was changed by the test".
+  ///
+  /// Bloc dibuat di dalam badan test, bukan di `setUp`: stream-nya harus lahir
+  /// di zona fake-async milik `testWidgets`, kalau tidak event-nya tidak pernah
+  /// terkuras dan state tersangkut di `FocusLockLoading`.
+  Future<void> pumpLoadedTile(
+    WidgetTester tester, {
+    required bool isAndroid,
+  }) async {
+    debugDefaultTargetPlatformOverride = isAndroid
+        ? TargetPlatform.android
+        : TargetPlatform.iOS;
+
+    final bloc = FocusLockBloc(
+      getConfig,
+      getStatus,
+      pickApps,
+      MockApplyFocusLockUseCase(),
+      MockReleaseFocusLockUseCase(),
+      MockReconcileFocusLockUseCase(),
+      openSettings,
+    );
+    addTearDown(bloc.close);
+
     await tester.pumpWidget(
       MaterialApp(
         theme: QurafyTheme.light,
@@ -80,75 +130,175 @@ void main() {
         ),
       ),
     );
+
+    bloc.add(const FocusLockLoadRequested());
+    await tester.pumpAndSettle();
   }
 
-  testWidgets('menampilkan jumlah aplikasi, bukan namanya', skip: true, (
-    tester,
-  ) async {
-    stubConfig(
-      const FocusLockConfig(
-        selectionBlob: 'QUJD',
-        authStatus: FocusLockAuthStatus.approved,
-        blockedCount: 2,
-      ),
-    );
+  group('Android', () {
+    testWidgets('izin overlay belum ada: dijelaskan dan ditawarkan', (
+      tester,
+    ) async {
+      stubConfig(
+        const FocusLockConfig(authStatus: FocusLockAuthStatus.notDetermined),
+      );
 
-    await pumpTile(tester);
-    bloc.add(const FocusLockLoadRequested());
-    await tester.pumpAndSettle();
+      try {
+        await pumpLoadedTile(tester, isAndroid: true);
 
-    expect(
-      find.text('2 aplikasi siap dikunci saat sesi baca dimulai.'),
-      findsOneWidget,
-    );
-    expect(find.text('Pilih Aplikasi'), findsOneWidget);
+        expect(find.text('Kunci Aplikasi'), findsOneWidget);
+        expect(find.text('Perlu izin overlay.'), findsOneWidget);
+        expect(find.text('Izinkan'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('izin yang baru diberikan di Pengaturan langsung terbaca', (
+      tester,
+    ) async {
+      // Skenario yang sebenarnya: config tersimpan masih bilang belum pernah
+      // memberi izin, sementara platform sudah. Yang menang harus platform,
+      // kalau tidak kartu ini terus menampilkan "Izinkan" sesudah user
+      // menyalakan izinnya sendiri di Pengaturan Android.
+      stubConfig(
+        const FocusLockConfig(authStatus: FocusLockAuthStatus.notDetermined),
+      );
+      stubPlatformStatus(FocusLockAuthStatus.approved);
+
+      try {
+        await pumpLoadedTile(tester, isAndroid: true);
+
+        expect(find.text('Perlu izin overlay.'), findsNothing);
+        expect(find.text('Diizinkan'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('tombol izin membuka Pengaturan, bukan picker', (tester) async {
+      stubConfig(
+        const FocusLockConfig(authStatus: FocusLockAuthStatus.notDetermined),
+      );
+      when(() => openSettings(any()))
+          .thenAnswer((_) async => const Right(null));
+
+      try {
+        await pumpLoadedTile(tester, isAndroid: true);
+        await tester.tap(find.text('Izinkan'));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => openSettings(
+            const OpenFocusLockPermissionSettingsParams(
+              FocusLockPermissionSettings.overlay,
+            ),
+          ),
+        ).called(1);
+        verifyNever(() => pickApps(any()));
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('izin sudah ada: tidak ada yang perlu dipilih lagi', (
+      tester,
+    ) async {
+      stubConfig(
+        const FocusLockConfig(authStatus: FocusLockAuthStatus.approved),
+      );
+      stubPlatformStatus(FocusLockAuthStatus.approved);
+
+      try {
+        await pumpLoadedTile(tester, isAndroid: true);
+
+        expect(
+          find.text('Aplikasi lain akan dikunci saat sesi baca dimulai.'),
+          findsOneWidget,
+        );
+        // Android mengunci semua aplikasi lain sekaligus, jadi tidak ada layar
+        // pemilihan yang perlu ditawarkan. Tombolnya berubah jadi penanda mati,
+        // bukan hilang.
+        expect(find.text('Diizinkan'), findsOneWidget);
+        expect(find.text('Pilih Aplikasi'), findsNothing);
+
+        final button = tester.widget<TextButton>(find.byType(TextButton));
+        expect(button.onPressed, isNull);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 
-  testWidgets(
-    'belum memilih aplikasi tampil sebagai ajakan, bukan error',
-    // Di-skip sementara: di harness berbasis `setUp` ini state bloc tidak
-    // pernah sampai `FocusLockReady`, padahal dump manual membuktikan
-    // widget-nya benar. Pelacakan dilanjutkan sebagai task terpisah.
-    skip: true,
-    (tester) async {
+  group('iOS', () {
+    testWidgets('menampilkan jumlah aplikasi, bukan namanya', (tester) async {
+      stubConfig(
+        const FocusLockConfig(
+          selectionBlob: 'QUJD',
+          authStatus: FocusLockAuthStatus.approved,
+          blockedCount: 2,
+        ),
+      );
+
+      try {
+        await pumpLoadedTile(tester, isAndroid: false);
+
+        expect(
+          find.text('2 aplikasi siap dikunci saat sesi dimulai.'),
+          findsOneWidget,
+        );
+        expect(find.text('Pilih Aplikasi'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('belum memilih tampil sebagai ajakan, bukan error', (
+      tester,
+    ) async {
       stubConfig(null);
 
-      await pumpTile(tester);
-      bloc.add(const FocusLockLoadRequested());
-      await tester.pumpAndSettle();
+      try {
+        await pumpLoadedTile(tester, isAndroid: false);
 
-      expect(find.text('Belum ada aplikasi yang dipilih.'), findsOneWidget);
-    },
-  );
+        expect(find.text('Belum ada aplikasi dipilih.'), findsOneWidget);
+        expect(find.text('Pilih Aplikasi'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
 
-  testWidgets('iOS 15 dijelaskan sebagai batasan versi', skip: true, (
-    tester,
-  ) async {
-    stubConfig(
-      const FocusLockConfig(authStatus: FocusLockAuthStatus.unsupported),
-    );
+    testWidgets('verifikasi versi minimum dijelaskan sebagai batasan', (
+      tester,
+    ) async {
+      stubConfig(
+        const FocusLockConfig(authStatus: FocusLockAuthStatus.unsupported),
+      );
 
-    await pumpTile(tester);
-    bloc.add(const FocusLockLoadRequested());
-    await tester.pumpAndSettle();
+      try {
+        await pumpLoadedTile(tester, isAndroid: false);
 
-    expect(find.text('Kunci aplikasi butuh iOS 16 ke atas.'), findsOneWidget);
-  });
+        expect(find.text('Perlu iOS 16 ke atas.'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
 
-  testWidgets('tombol pilih mengirim event ke BLoC', (tester) async {
-    stubConfig(null);
-    when(() => pickApps(any())).thenAnswer(
-      (_) async =>
-          const Right<Failure, FocusLockPickOutcome>(FocusLockPickOutcome()),
-    );
+    testWidgets('tombol pilih mengirim event ke BLoC', (tester) async {
+      stubConfig(null);
+      when(
+        () => pickApps(any()),
+      ).thenAnswer((_) async => const Right<Failure, FocusLockConfig?>(null));
 
-    await pumpTile(tester);
-    bloc.add(const FocusLockLoadRequested());
-    await tester.pumpAndSettle();
+      try {
+        await pumpLoadedTile(tester, isAndroid: false);
+        await tester.tap(find.text('Pilih Aplikasi'));
+        await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Pilih Aplikasi'));
-    await tester.pumpAndSettle();
-
-    verify(() => pickApps(any())).called(1);
+        verify(() => pickApps(any())).called(1);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 }

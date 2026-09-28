@@ -20,9 +20,9 @@ class FocusLockAuthStatus {
 
 /// Layar Pengaturan Android yang perlu dibuka user.
 ///
-/// Android memberi izin akses pakai dan izin overlay lewat dua layar berbeda,
-/// jadi pintasannya pun dua.
-enum FocusLockPermissionSettings { usageAccess, overlay }
+/// Izin overlay hanya bisa dinyalakan dari layar Pengaturan Android, tidak ada
+/// dialog izin untuknya, jadi pintasannya satu.
+enum FocusLockPermissionSettings { overlay }
 
 /// Kalimat status izin kunci aplikasi untuk ditampilkan ke user.
 ///
@@ -41,8 +41,50 @@ String? focusLockPermissionCopy(String authStatus, {required bool isAndroid}) {
           ? 'Izin dicabut. Aktifkan di Pengaturan Android.'
           : 'Izin Screen Time ditolak. Aktifkan di Pengaturan iOS.';
     case FocusLockAuthStatus.notDetermined:
-      return isAndroid ? 'Perlu izin akses pakai & overlay.' : null;
+      return isAndroid ? 'Perlu izin overlay.' : null;
   }
 
   return null;
+}
+
+/// Kalimat status kunci saat izinnya sudah lengkap.
+///
+/// Dipisah dari [focusLockPermissionCopy] karena dua platform menghitung
+/// "siap mengunci" dari hal yang berbeda: iOS dari daftar aplikasi yang
+/// tersimpan, Android dari izin overlay yang sudah dipegang — mode kunci
+/// menyeluruh tidak punya daftar apa pun untuk diperiksa.
+String focusLockReadyCopy({
+  required bool isAndroid,
+  required bool isShieldActive,
+  required bool isSelectionValid,
+  required bool hasSelection,
+  required int blockedCount,
+}) {
+  if (isAndroid) {
+    return isShieldActive
+        ? 'Aplikasi lain dikunci selama sesi baca berlangsung.'
+        : 'Aplikasi lain akan dikunci saat sesi baca dimulai.';
+  }
+
+  if (!isSelectionValid) return 'Pilihan sebelumnya tidak valid lagi.';
+  if (!hasSelection) return 'Belum ada aplikasi dipilih.';
+
+  return isShieldActive
+      ? '$blockedCount aplikasi terkunci.'
+      : '$blockedCount aplikasi siap dikunci saat sesi dimulai.';
+}
+
+/// Benar kalau kuncinya sudah siap dipasang.
+///
+/// Di Android itu berarti izin overlay sudah ada. Di iOS artinya ada pilihan
+/// aplikasi tersimpan, karena `FamilyActivityPicker` milik sistem yang meminta
+/// izinnya.
+bool focusLockIsArmed({
+  required bool isAndroid,
+  required String authStatus,
+  required bool hasSelection,
+}) {
+  if (isAndroid) return authStatus == FocusLockAuthStatus.approved;
+
+  return hasSelection;
 }

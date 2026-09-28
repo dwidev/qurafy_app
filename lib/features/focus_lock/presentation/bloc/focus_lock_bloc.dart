@@ -6,6 +6,7 @@ import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/focus_lock_config.dart';
 import '../../domain/usecases/apply_focus_lock_use_case.dart';
 import '../../domain/usecases/get_focus_lock_config_use_case.dart';
+import '../../domain/usecases/get_focus_lock_status_use_case.dart';
 import '../../domain/usecases/open_focus_lock_permission_settings_use_case.dart';
 import '../../domain/usecases/pick_focus_lock_apps_use_case.dart';
 import '../../domain/usecases/reconcile_focus_lock_use_case.dart';
@@ -20,6 +21,7 @@ import 'focus_lock_state.dart';
 @injectable
 class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
   final GetFocusLockConfigUseCase _getConfig;
+  final GetFocusLockStatusUseCase _getStatus;
   final PickFocusLockAppsUseCase _pickApps;
   final ApplyFocusLockUseCase _apply;
   final ReleaseFocusLockUseCase _release;
@@ -28,6 +30,7 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
 
   FocusLockBloc(
     this._getConfig,
+    this._getStatus,
     this._pickApps,
     this._apply,
     this._release,
@@ -42,6 +45,11 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
     on<FocusLockPermissionSettingsRequested>(_onPermissionSettingsRequested);
   }
 
+  /// Membaca config tersimpan **dan** status langsung dari platform.
+  ///
+  /// Statusnya harus datang dari platform, bukan dari config: izin Android
+  /// hanya bisa diubah user di Pengaturan sistem, jadi config akan terus
+  /// berbohong sesudah user menyalakan izin overlay di sana.
   Future<void> _onLoadRequested(
     FocusLockLoadRequested event,
     Emitter<FocusLockState> emit,
@@ -49,17 +57,36 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
     emit(const FocusLockLoading());
 
     final result = await _getConfig(const NoParams());
+    final status = await _readStatusQuietly();
+    if (status == null) {
+      result.fold(
+        (failure) => emit(FocusLockFailure(failure.message)),
+        (config) => emit(
+          FocusLockReady(
+            config: config,
+            authStatus: config?.authStatus ?? FocusLockAuthStatus.notDetermined,
+          ),
+        ),
+      );
+      return;
+    }
+
     result.fold(
       (failure) => emit(FocusLockFailure(failure.message)),
       (config) => emit(
         FocusLockReady(
           config: config,
-          authStatus: config?.authStatus ?? FocusLockAuthStatus.notDetermined,
+          authStatus: status.authStatus,
+          isShieldActive: status.isShieldActive,
+          isSelectionValid: status.isSelectionValid,
         ),
       ),
     );
   }
 
+  /// Pemilihan aplikasi milik sistem (iOS). Hasil `null` berarti user menutup
+  /// picker tanpa memilih, dan di situ pilihan lama yang dipakai — bukan
+  /// dianggap pilihan kosong.
   Future<void> _onAppsPickRequested(
     FocusLockAppsPickRequested event,
     Emitter<FocusLockState> emit,
@@ -69,20 +96,13 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
     final result = await _pickApps(const NoParams());
     await result.fold(
       (failure) async => emit(FocusLockFailure(failure.message)),
-      (outcome) async {
-        // Android tidak punya picker native: pemilihan dilanjutkan di layar
-        // Flutter, dan config baru baru ada setelah layar itu menyimpan.
-        if (outcome.isInAppPicker) {
-          emit(const FocusLockPickerRequested());
-          return;
-        }
-
-        // User membatalkan picker: pakai kembali pilihan yang lama.
-        final config = outcome.config ?? await _loadConfigQuietly();
+      (config) async {
+        final current = config ?? await _loadConfigQuietly();
         emit(
           FocusLockReady(
-            config: config,
-            authStatus: config?.authStatus ?? FocusLockAuthStatus.notDetermined,
+            config: current,
+            authStatus:
+                current?.authStatus ?? FocusLockAuthStatus.notDetermined,
           ),
         );
       },
@@ -183,5 +203,19 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
   Future<FocusLockConfig?> _loadConfigQuietly() async {
     final result = await _getConfig(const NoParams());
     return result.getOrElse((_) => null);
+  }
+
+  /// Pembacaan status platform yang boleh gagal tanpa menjatuhkan layar.
+  ///
+  /// Kegagalannya sengaja disenyapkan: kartu status tetap bisa menampilkan
+  /// config tersimpan walau platformnya belum bisa ditanya, dan sesi baca tidak
+  /// boleh batal hanya karena pembacaan pendukung ini.
+  Future<FocusLockStatus?> _readStatusQuietly() async {
+    try {
+      final result = await _getStatus(const NoParams());
+      return result.toNullable();
+    } catch (_) {
+      return null;
+    }
   }
 }

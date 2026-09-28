@@ -4,16 +4,17 @@ import '../../domain/entities/focus_lock_config.dart';
 ///
 /// `selectionBlob` diperlakukan opaque: model ini menyimpannya apa adanya dan
 /// tidak pernah membaca isinya.
+///
+/// Config lama yang masih membawa `blockedPackages` tetap bisa dibaca: parser
+/// di sini ditulis tangan dan mengabaikan kunci yang tidak dikenal.
 class FocusLockConfigModel {
   final String? selectionBlob;
-  final List<String> blockedPackages;
   final String authStatus;
   final int blockedCount;
   final int updatedAtMillis;
 
   const FocusLockConfigModel({
     this.selectionBlob,
-    this.blockedPackages = const [],
     required this.authStatus,
     required this.blockedCount,
     required this.updatedAtMillis,
@@ -22,12 +23,6 @@ class FocusLockConfigModel {
   factory FocusLockConfigModel.fromJson(Map<String, dynamic> json) {
     return FocusLockConfigModel(
       selectionBlob: json['selectionBlob'] as String?,
-      // Kunci ini tidak wajib: config yang ditulis sebelum Android ada hanya
-      // punya `selectionBlob`. Kalau diwajibkan, `FocusLockLocalDataSource`
-      // menganggap datanya rusak dan pilihan aplikasi user iOS yang sudah
-      // tersimpan ikut terhapus.
-      blockedPackages:
-          (json['blockedPackages'] as List?)?.cast<String>() ?? const [],
       authStatus: json['authStatus'] as String,
       blockedCount: json['blockedCount'] as int,
       updatedAtMillis: json['updatedAtMillis'] as int,
@@ -37,7 +32,6 @@ class FocusLockConfigModel {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'selectionBlob': selectionBlob,
-      'blockedPackages': blockedPackages,
       'authStatus': authStatus,
       'blockedCount': blockedCount,
       'updatedAtMillis': updatedAtMillis,
@@ -47,7 +41,6 @@ class FocusLockConfigModel {
   factory FocusLockConfigModel.fromDomain(FocusLockConfig config) {
     return FocusLockConfigModel(
       selectionBlob: config.selectionBlob,
-      blockedPackages: config.blockedPackages,
       authStatus: config.authStatus,
       blockedCount: config.blockedCount,
       updatedAtMillis: config.updatedAtMillis,
@@ -57,7 +50,6 @@ class FocusLockConfigModel {
   FocusLockConfig toDomain() {
     return FocusLockConfig(
       selectionBlob: selectionBlob,
-      blockedPackages: blockedPackages,
       authStatus: authStatus,
       blockedCount: blockedCount,
       updatedAtMillis: updatedAtMillis,

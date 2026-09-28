@@ -3,10 +3,11 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../repositories/focus_lock_repository.dart';
 
-/// Memasang shield untuk pilihan aplikasi yang tersimpan.
+/// Memasang kunci.
 ///
-/// Mengembalikan `true` kalau shield benar-benar terpasang, `false` kalau user
-/// belum pernah memilih aplikasi. Sesi baca tetap boleh lanjut saat `false`.
+/// Mengembalikan `true` kalau kunci benar-benar terpasang, `false` kalau
+/// platformnya butuh daftar aplikasi tersimpan sementara user belum pernah
+/// memilih. Sesi baca tetap boleh lanjut saat `false`.
 @injectable
 class ApplyFocusLockUseCase extends UseCase<bool, NoParams> {
   final FocusLockRepository _repository;
@@ -15,10 +16,14 @@ class ApplyFocusLockUseCase extends UseCase<bool, NoParams> {
 
   @override
   Future<bool> processCall(NoParams params) async {
-    final config = await _repository.loadConfig();
-    if (config == null || !config.hasSelection) return false;
+    // iOS: kunci tidak bisa dipasang tanpa pilihan aplikasi. Android: tidak ada
+    // pilihan yang dibutuhkan, jadi langsung pasang.
+    if (_repository.requiresSelection) {
+      final config = await _repository.loadConfig();
+      if (config == null || !config.hasSelection) return false;
+    }
 
-    await _repository.apply(config);
+    await _repository.apply();
     return true;
   }
 }

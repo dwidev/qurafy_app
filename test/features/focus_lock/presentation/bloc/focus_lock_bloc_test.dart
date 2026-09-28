@@ -6,9 +6,9 @@ import 'package:qurafy_app/core/constants/focus_lock_status.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/focus_lock/domain/entities/focus_lock_config.dart';
-import 'package:qurafy_app/features/focus_lock/domain/entities/focus_lock_pick_outcome.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/apply_focus_lock_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/get_focus_lock_config_use_case.dart';
+import 'package:qurafy_app/features/focus_lock/domain/usecases/get_focus_lock_status_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/open_focus_lock_permission_settings_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/pick_focus_lock_apps_use_case.dart';
 import 'package:qurafy_app/features/focus_lock/domain/usecases/reconcile_focus_lock_use_case.dart';
@@ -19,6 +19,9 @@ import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_stat
 
 class MockGetFocusLockConfigUseCase extends Mock
     implements GetFocusLockConfigUseCase {}
+
+class MockGetFocusLockStatusUseCase extends Mock
+    implements GetFocusLockStatusUseCase {}
 
 class MockPickFocusLockAppsUseCase extends Mock
     implements PickFocusLockAppsUseCase {}
@@ -36,10 +39,19 @@ class MockOpenFocusLockPermissionSettingsUseCase extends Mock
 
 void main() {
   late MockGetFocusLockConfigUseCase getConfig;
+  late MockGetFocusLockStatusUseCase getStatus;
   late MockPickFocusLockAppsUseCase pickApps;
   late MockApplyFocusLockUseCase apply;
   late MockReleaseFocusLockUseCase release;
   late MockReconcileFocusLockUseCase reconcile;
+
+  // Status yang dilaporkan platform. Izin hanya bisa diubah user di Pengaturan
+  // sistem, jadi nilai inilah yang menang atas config tersimpan.
+  const platformStatus = FocusLockStatus(
+    isShieldActive: false,
+    isSelectionValid: true,
+    authStatus: FocusLockAuthStatus.approved,
+  );
 
   setUpAll(() {
     registerFallbackValue(const NoParams());
@@ -50,7 +62,11 @@ void main() {
 
   setUp(() {
     getConfig = MockGetFocusLockConfigUseCase();
+    getStatus = MockGetFocusLockStatusUseCase();
     pickApps = MockPickFocusLockAppsUseCase();
+    when(() => getStatus(any())).thenAnswer(
+      (_) async => const Right<Failure, FocusLockStatus>(platformStatus),
+    );
     apply = MockApplyFocusLockUseCase();
     release = MockReleaseFocusLockUseCase();
     reconcile = MockReconcileFocusLockUseCase();
@@ -58,6 +74,7 @@ void main() {
 
   FocusLockBloc build() => FocusLockBloc(
     getConfig,
+    getStatus,
     pickApps,
     apply,
     release,
@@ -93,10 +110,9 @@ void main() {
     'pilih aplikasi yang dibatalkan mempertahankan pilihan lama',
     build: build,
     setUp: () {
-      when(() => pickApps(any())).thenAnswer(
-        (_) async =>
-            const Right<Failure, FocusLockPickOutcome>(FocusLockPickOutcome()),
-      );
+      when(
+        () => pickApps(any()),
+      ).thenAnswer((_) async => const Right<Failure, FocusLockConfig?>(null));
       when(() => getConfig(any())).thenAnswer(
         (_) async => const Right<Failure, FocusLockConfig?>(storedConfig),
       );
@@ -106,6 +122,53 @@ void main() {
       const FocusLockLoading(),
       const FocusLockReady(
         config: storedConfig,
+        authStatus: FocusLockAuthStatus.approved,
+      ),
+    ],
+  );
+
+  blocTest<FocusLockBloc, FocusLockState>(
+    'pilihan aplikasi baru langsung jadi state siap',
+    build: build,
+    setUp: () {
+      when(() => pickApps(any())).thenAnswer(
+        (_) async => const Right<Failure, FocusLockConfig?>(storedConfig),
+      );
+    },
+    act: (bloc) => bloc.add(const FocusLockAppsPickRequested()),
+    expect: () => [
+      const FocusLockLoading(),
+      const FocusLockReady(
+        config: storedConfig,
+        authStatus: FocusLockAuthStatus.approved,
+      ),
+    ],
+  );
+
+  blocTest<FocusLockBloc, FocusLockState>(
+    'status platform menang atas izin yang tersimpan di config',
+    build: build,
+    setUp: () {
+      when(() => getStatus(any())).thenAnswer(
+        (_) async => const Right<Failure, FocusLockStatus>(
+          FocusLockStatus(
+            isShieldActive: false,
+            isSelectionValid: true,
+            authStatus: FocusLockAuthStatus.approved,
+          ),
+        ),
+      );
+      when(() => getConfig(any())).thenAnswer(
+        (_) async => const Right<Failure, FocusLockConfig?>(
+          FocusLockConfig(authStatus: FocusLockAuthStatus.notDetermined),
+        ),
+      );
+    },
+    act: (bloc) => bloc.add(const FocusLockLoadRequested()),
+    expect: () => [
+      const FocusLockLoading(),
+      const FocusLockReady(
+        config: FocusLockConfig(authStatus: FocusLockAuthStatus.notDetermined),
         authStatus: FocusLockAuthStatus.approved,
       ),
     ],
