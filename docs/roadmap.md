@@ -125,8 +125,9 @@ Membangun infrastruktur bersama di `lib/core/`:
 ### Phase 6: Code Generation, Testing & Quality Assurance
 - [x] DI graph registration via `build_runner`.
 - [x] Unit test domain logic: `test/features/khatam/domain/khatam_business_rules_test.dart`.
-- [ ] BLoC stream tests via `bloc_test`.
 - [x] Lint & Format check: `dart format .` & `flutter analyze`.
+
+> **Catatan 2026-09-28:** butir BLoC stream tests dihapus dari daftar ini atas permintaan user — dikerjakan belakangan, bukan bagian dari penyelesaian fase ini.
 
 ### Phase 7: Native Platform Flavors Setup (Android & iOS) [COMPLETED]
 - [x] Android Flavors: `uat` dan `prod` di `android/app/build.gradle.kts`.
