@@ -408,31 +408,77 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
           const SizedBox(height: QurafySpacing.space6),
 
           // Primary Confirm Button
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-                widget.onStart(_isPhysical, _effectiveFocusMode);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colors.ink,
-                foregroundColor: colors.paper,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-              ),
-              child: Text(
-                widget.isResume ? 'Lanjutkan Membaca' : 'Mulai Membaca',
-                style: typography.body.copyWith(
-                  color: colors.paper,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15.0,
-                ),
-              ),
-            ),
+          //
+          // Tombol ini ikut menunggu izin kunci aplikasi: Focus Mode yang menyala
+          // tanpa izin hanya janji kosong — aplikasi lain tidak terkunci dan
+          // overlay tidak pernah muncul. Sesi biasa, artinya Focus Mode yang
+          // dimatikan user, tidak menuntut izin apa pun dan tombolnya menyala
+          // seperti biasa.
+          BlocBuilder<FocusLockBloc, FocusLockState>(
+            builder: (context, state) {
+              final ready = state is FocusLockReady ? state : null;
+              final isBlocked = _isStartBlocked(ready);
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: isBlocked
+                          ? null
+                          : () {
+                              Navigator.pop(context);
+                              widget.onStart(_isPhysical, _effectiveFocusMode);
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: colors.ink,
+                        foregroundColor: colors.paper,
+                        disabledBackgroundColor: colors.edgeSoft,
+                        disabledForegroundColor: colors.muted,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: Text(
+                        widget.isResume ? 'Lanjutkan Membaca' : 'Mulai Membaca',
+                        style: typography.body.copyWith(
+                          color: isBlocked ? colors.muted : colors.paper,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15.0,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (isBlocked) ...[
+                    const SizedBox(height: QurafySpacing.space3),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          LucideIcons.alertCircle,
+                          color: colors.muted,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            _startBlockedCopy,
+                            style: typography.caption.copyWith(
+                              color: colors.muted,
+                              fontSize: 11.0,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -448,6 +494,32 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
   String get _focusModeWarning => _isPhysical
       ? 'Aplikasi lain di perangkat akan terkunci sampai target membaca selesai. Keluar lebih awal tetap bisa lewat dialog konfirmasi.'
       : 'Aplikasi lain di perangkat akan terkunci selama sesi baca ini berlangsung.';
+
+  /// Benar kalau sesi tidak boleh dimulai karena izinnya belum ada.
+  ///
+  /// Dua keadaan tidak memblokir, dan keduanya disengaja: Focus Mode yang
+  /// dimatikan (tidak ada yang dijanjikan, jadi tidak ada izin yang dibutuhkan),
+  /// dan status yang belum terbaca — state `null` maupun `FocusLockFailure`
+  /// tidak membuktikan izinnya tidak ada, dan memblokir di situ mengunci user
+  /// dari sesi baca hanya karena satu pembacaan gagal.
+  bool _isStartBlocked(FocusLockReady? ready) {
+    if (!_effectiveFocusMode || ready == null) return false;
+
+    return !focusLockIsArmed(
+      isAndroid: _isAndroid,
+      authStatus: ready.authStatus,
+      hasSelection: ready.hasSelection,
+    );
+  }
+
+  /// Alasan tombolnya mati, sekaligus jalan keluarnya.
+  ///
+  /// Jalan keluarnya disebut eksplisit: tanpa itu satu-satunya bacaan user
+  /// adalah "tidak bisa mulai", padahal ia bisa membaca sekarang juga asal mau
+  /// melepas Focus Mode.
+  String get _startBlockedCopy => _isAndroid
+      ? 'Izinkan Kunci Aplikasi dulu supaya aplikasi lain benar-benar terkunci, atau matikan Focus Mode untuk membaca tanpa kunci.'
+      : 'Pilih aplikasi yang dikunci dulu, atau matikan Focus Mode untuk membaca tanpa kunci.';
 
   /// Nilai Focus Mode yang benar-benar dikirim ke sesi.
   ///
