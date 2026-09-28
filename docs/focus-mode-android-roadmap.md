@@ -1,6 +1,6 @@
 # Plan: Focus Mode App Lock — Android
 
-**Status dokumen:** rencana implementasi. Belum ada kode Android ditulis.
+**Status dokumen:** rencana implementasi. Sebagian kode sudah ditulis untuk arah lama (§0); dokumen ini adalah arah yang berlaku sekarang, dan §8 mencatat apa yang harus dibongkar.
 **Scope v1:** sesi baca **fisik** (`PhysicalTimerPage`) dan **digital** (`KhatamReaderPage`) — sama seperti iOS.
 **Prasyarat baca:** `docs/focus-mode-app-lock-ios-android.md` (§1, §3, §4, §6, §7).
 **Dokumen ini adalah spec Android.** Kalau ada konflik dengan `docs/prd-mvp.md`, `docs/prd-mvp.md` menang.
@@ -9,36 +9,59 @@ Dokumen ini memakai penomoran keputusan `D-AD-*` supaya tidak bentrok dengan `D-
 
 ---
 
+## 0. Revisi 2026-09-28 — Apa yang Berubah dan Kenapa
+
+Arah dokumen ini dibalik atas keputusan user. Dua perubahan, satu konsekuensi besar.
+
+**Perubahan 1 — Usage Access dibuang; mode kunci jadi blanket.**
+Alasan yang menentukan bukan teknis: layar consent `PACKAGE_USAGE_STATS` di Settings memakai kalimat peringatan yang membuat user skeptis, dan variasi teks antar OEM (Xiaomi, Samsung, Oppo) lebih keras daripada AOSP. User menolak meminta izin itu.
+
+Konsekuensinya keras dan harus dinyatakan terang: **tanpa Usage Access, aplikasi terdepan tidak bisa dibaca.** Satu-satunya yang bisa dibedakan adalah "Qurafy sedang di depan" versus "bukan Qurafy". Itu persis definisi mode blanket. **Mode daftar-pilihan menjadi mustahil, bukan sekadar tidak dipilih** — bukan trade-off desain, melainkan konsekuensi langsung dari izin yang dibuang. Picker, `InstalledAppsReader`, dan seluruh tumpukan Dart-nya jadi kode mati.
+
+**Perubahan 2 — DND ditambahkan.**
+Menyenyapkan notifikasi selama sesi baca. Izinnya `ACCESS_NOTIFICATION_POLICY`, dan itu izin Settings manual juga — tapi layar consentnya tidak memakai kalimat menakutkan seperti Usage Access, jadi tidak memicu keberatan yang sama.
+
+**Harga yang dibayar, supaya tercatat:**
+1. Fitur kehilangan fleksibilitas. Dulu user memilih aplikasi mana yang dikunci. Sekarang semua aplikasi non-pengecualian tertutup. Ini keputusan produk, sudah disetujui.
+2. Kode yang sudah ditulis untuk arah lama harus dibongkar (§8 Phase A5).
+3. Karena Qurafy tidak tahu aplikasi apa yang di depan, **overlay tidak bisa menyebut nama aplikasi.** Satu pertanyaan di D-AD-2 gugur dengan sendirinya.
+
+Isi lama tidak dihapus diam-diam. Bagian yang tidak berlaku lagi ditandai **gugur** beserta alasannya.
+
+---
+
 ## 1. Kenapa Dokumen Terpisah
 
-Dokumen iOS+Android yang ada menyisakan Android sebagai §2C setebal delapan baris, ditandai ditunda. Sekarang Android dikerjakan, dan delapan baris itu tidak cukup untuk tiga alasan:
+Dokumen iOS+Android yang ada menyisakan Android sebagai §2C setebal delapan baris, ditandai ditunda. Android dikerjakan karena tiga alasan:
 
-1. **Model izinnya beda total.** iOS punya satu gerbang (entitlement + `AuthorizationCenter`). Android punya dua izin sistem terpisah yang diaktifkan manual user di Settings, plus satu service yang harus hidup terus. §2C tidak menyebut service sama sekali.
-2. **Tidak ada `FamilyActivityPicker`.** iOS memanggil picker bawaan sistem. Android tidak punya padanannya, jadi ini menambah **satu layar Flutter baru** dan **satu route baru** — perubahan yang tidak ada di dokumen iOS.
+1. **Model izinnya beda total.** iOS punya satu gerbang (entitlement + `AuthorizationCenter`). Android punya izin Settings manual yang diaktifkan user sendiri, plus satu service yang harus hidup terus. §2C tidak menyebut service sama sekali.
+2. **Kontrol DND ada di Android, tidak ada di iOS.** ~~Tidak ada `FamilyActivityPicker`.~~ **Gugur** — picker tidak lagi dibutuhkan (§0). Yang menggantikannya justru hal yang tidak ada di iOS sama sekali: kemampuan menyenyapkan notifikasi selama sesi.
 3. **Arah kegagalannya kebalikan.** iOS fail-closed (shield bertahan melewati force-quit dan reboot). Android fail-open (proses mati = blocking hilang). Konsekuensinya ke reconcile, ke copy UI, dan ke janji ke user berbeda.
 
-Bagian §2C dan §10 dokumen iOS tetap ada, tapi diubah jadi penunjuk ke dokumen ini. Tidak ada isi yang dihapus diam-diam.
+Bagian §2C dan §10 dokumen iOS tetap ada, tapi diubah jadi penunjuk ke dokumen ini.
 
 ---
 
 ## 2. Batasan Platform Android (Keras)
 
-Enam batasan di bawah ini bukan preferensi desain. Ini bentuk platformnya, dan semuanya harus tercermin di kode dan di copy UI.
+Batasan di bawah ini bukan preferensi desain. Ini bentuk platformnya, dan semuanya harus tercermin di kode dan di copy UI.
 
-1. **Tidak ada `FamilyActivityPicker`.** Android tidak punya UI pemilihan aplikasi milik sistem yang bisa dipanggil app pihak ketiga. Picker harus dibuat sendiri: satu layar Flutter baru, satu route baru di `core/router/app_router.dart`.
-2. **Nama dan ikon aplikasi terlihat.** Android tidak menyembunyikan identitas aplikasi seperti Apple. Package name, label, dan ikon bisa dibaca app pihak ketiga. Jadi copy UI **boleh** menyebut nama aplikasi. Ini kebalikan dari batasan iOS §1 nomor 2.
+1. ~~**Tidak ada `FamilyActivityPicker`.**~~ **Gugur** — tidak ada picker lagi (§0). Tidak ada layar Flutter baru, tidak ada route baru.
+2. **Nama dan ikon aplikasi terlihat.** Android tidak menyembunyikan identitas aplikasi seperti Apple. Batasan ini tidak lagi terpakai karena tidak ada daftar aplikasi, tapi dicatat supaya tidak dikira alasan.
 3. **Penegakan dilakukan proses Qurafy, bukan OS.** Overlay adalah window milik proses Qurafy. Kalau proses itu mati — user force-quit, OEM memory killer, atau reboot — blocking **hilang seluruhnya** dan tidak ada yang melepasnya karena memang tidak ada yang tersisa. Arah kegagalan Android: **fail-open**.
 4. **Butuh foreground service + notifikasi persisten.** Android 8+ membunuh proses background yang tidak punya foreground service. Guard tidak mungkin hidup tanpa service, dan service tidak mungkin hidup tanpa notifikasi yang terlihat user. Notifikasi persisten itu **wajib**, bukan pilihan desain, dan tidak bisa disembunyikan.
-5. **Overlay menutupi, tidak menutup.** Aplikasi yang diblokir tetap berjalan di bawahnya (musik lanjut, unduhan lanjut, panggilan lanjut). Tombol Home dan Recents tetap berfungsi. Overlay **tidak bisa** menutupi launcher, notification shade, power menu, dan Settings.
+5. **Overlay menutupi, tidak menutup.** Aplikasi yang tertutup tetap berjalan di bawahnya (musik lanjut, unduhan lanjut, panggilan lanjut). Overlay **tidak bisa** menutupi notification shade, power menu, dan status bar. Launcher dan Settings **perlu diverifikasi di device** — lihat §5 D-AD-9, karena jawabannya menentukan ada tidaknya jalan keluar bagi user.
 6. **`TYPE_APPLICATION_OVERLAY` butuh API 26.** `minSdk` proyek ini 24 (`FlutterExtension.kt:26`), jadi API 24–25 butuh cabang `TYPE_PHONE` (deprecated tapi masih jalan). Layar dengan API < 24 tidak ada, jadi tidak perlu dipikirkan.
+7. **Tidak ada API untuk membaca aplikasi terdepan tanpa izin khusus.** `UsageStatsManager` butuh Usage Access; `AccessibilityService` butuh izin Accessibility. Keduanya ditolak atau tidak diambil. Konsekuensi: deteksi hanya bisa lewat sinyal siklus hidup (§3B), dan sinyal itu menjawab "Qurafy di depan atau bukan", bukan "aplikasi apa yang di depan".
+8. **Android 15 memblokir perubahan DND global.** Lihat §3D. `targetSdk` proyek ini 36, jadi pembatasan itu berlaku penuh.
 
-Konsekuensi jujur dari batasan 5: **user yang mau membuka Settings dan mencabut izin overlay bisa melakukannya kapan saja di tengah sesi.** Tidak ada cara mencegahnya di Android tanpa jadi device owner (MDM). Sama seperti iOS tidak bisa mencegah user mencabut Screen Time. Ini keterbatasan platform, bukan bug, dan tidak perlu dikejar.
+Konsekuensi jujur dari batasan 4 dan 5: **user yang mau membuka Settings dan mencabut izin overlay bisa melakukannya kapan saja di tengah sesi.** Tidak ada cara mencegahnya di Android tanpa jadi device owner (MDM). Ini keterbatasan platform, bukan bug.
 
 ---
 
 ## 3. Strategi Teknis
 
-Blocking = **deteksi** (siapa yang sedang di depan) × **penegakan** (tutup dengan overlay). Penegakan sudah pasti: overlay full-screen. Yang perlu diputuskan hanya cara deteksinya.
+Blocking = **deteksi** (Qurafy sedang di depan atau tidak) × **penegakan** (tutup dengan overlay). Penegakan sudah pasti: overlay full-screen. Deteksi berubah total dibanding draf lama.
 
 ### A. Penegakan — Overlay (`TYPE_APPLICATION_OVERLAY`)
 
@@ -46,44 +69,99 @@ Window `MATCH_PARENT` × `MATCH_PARENT` yang digambar di atas aplikasi lain, ber
 
 Tiga hal yang harus benar:
 
-- **Tombol Back harus tertelan overlay.** Kalau tidak, user menekan Back dan kembali ke aplikasi terblokir di bawahnya — overlay-nya masih ada tapi aplikasinya kelihatan. Ini butuh window yang bisa menerima key event, dan detailnya diverifikasi di device pada Phase A3.
-- **Overlay tidak boleh menutupi Qurafy sendiri.** Kalau package Qurafy masuk daftar blokir, user terkunci dari aplikasinya sendiri. Sama seperti batasan iOS §1 nomor 1 — package sendiri di-skip di detektor, bukan disaring di UI.
-- **Satu instance saja.** Detektor berjalan tiap 500 ms; tanpa penjagaan, satu aplikasi terblokir bisa memasang puluhan overlay. Perlu flag "overlay sedang tampil" + package yang sedang ditutup.
+- **Tombol Back harus tertelan overlay.** Kalau tidak, user menekan Back dan kembali ke aplikasi tertutup di bawahnya — overlay-nya masih ada tapi aplikasinya kelihatan. Ini butuh window yang bisa menerima key event, dan detailnya diverifikasi di device (§9B).
+- **Overlay tidak boleh muncul saat Qurafy sendiri di depan.** Karena deteksi sekarang berbasis siklus hidup Activity, ini otomatis: overlay hanya hidup di antara `onActivityStopped` dan `onActivityResumed`. Tidak ada daftar blokir yang perlu disaring, dan tidak ada kemungkinan Qurafy mengunci dirinya sendiri.
+- **Satu instance saja.** Tanpa penjagaan, sinyal berulang bisa memasang puluhan overlay. Perlu flag "overlay sedang tampil".
 
-### B. Deteksi — Dua Route
+### B. Deteksi — Sinyal Siklus Hidup
 
-**Route A — `UsageStatsManager.queryEvents()` polling.** Query event `MOVE_TO_FOREGROUND` (`ACTIVITY_RESUMED` di API 29+, nilai int sama) sejak polling terakhir, ambil package terakhir yang naik ke depan. Interval 500 ms. Butuh izin `PACKAGE_USAGE_STATS`, yang diaktifkan user manual di **Settings → Special app access → Usage access**.
+Pengganti Jalur A dan Jalur B. Tidak butuh izin apa pun.
 
-**Route B — `AccessibilityService.onAccessibilityEvent(TYPE_WINDOW_STATE_CHANGED)`.** Event didorong sistem, jadi deteksi **instan** dan tanpa polling — lebih hemat baterai. Butuh `BIND_ACCESSIBILITY_SERVICE`, diaktifkan user manual di **Settings → Accessibility**.
+Dua sinyal, dari dua tempat:
 
-| | Route A (UsageStats) | Route B (Accessibility) |
+1. **`MainActivity.onUserLeaveHint()`** — dipanggil sistem saat user meninggalkan Activity atas kemauannya sendiri (Home, Recents, membuka aplikasi lain). Dokumentasi Android menyatakan eksplisit bahwa sinyal ini **tidak** dipanggil saat panggilan masuk membawa Activity in-call ke depan.
+2. **`Application.ActivityLifecycleCallbacks`** — `onActivityStopped()` dan `onActivityResumed()`. Ini yang menyatakan *keadaan*, bukan *niat*.
+
+**Aturan yang dipakai, satu baris:**
+
+> Overlay tampil kalau `onUserLeaveHint` sudah menyala **dan** Activity Qurafy sedang stopped. Overlay dilepas saat Activity Qurafy resumed.
+
+Alasan aturan ini berbentuk konjungsi, bukan salah satu saja:
+
+- `onActivityStopped` saja salah, karena sinyal itu juga menyala saat panggilan masuk, saat layar dimatikan, dan saat dialog sistem menutupi Qurafy. Menutupi layar panggilan masuk dengan overlay adalah bahaya nyata, bukan gangguan kosmetik.
+- `onUserLeaveHint` saja juga salah, karena sinyal itu menyala **sebelum** Activity benar-benar berhenti. Memasang overlay di titik itu berarti overlay dipasang saat Qurafy masih terlihat, lalu berkedip.
+- Konjungsi keduanya memberi arti yang tepat: user pergi, dan Qurafy benar-benar sudah tidak di depan.
+
+Konsekuensi yang harus diterima, dan ini penting: **mekanisme pengecualian berubah bentuk.** Dulu pengecualian berarti daftar package. Sekarang tidak ada package yang bisa dibaca, jadi pengecualian harus diambil dari **sinyal sistem yang memang bisa diamati tanpa izin**:
+
+| Keadaan | Sinyal yang dipakai | Perilaku |
 |---|---|---|
-| Latency deteksi | 500 ms – 1 s | instan |
-| Baterai | polling terus selama sesi | event-driven, lebih hemat |
-| Izin yang diminta user | Usage access | Accessibility service |
-| Play Console | tanpa deklarasi tambahan | **butuh deklarasi Accessibility API + review manual** |
-| Risiko rilis | rendah | menengah — review bisa menolak, butuh video demo |
+| Panggilan masuk / sedang berlangsung | `AudioManager.getMode()` (`MODE_RINGTONE`, `MODE_IN_CALL`, `MODE_IN_COMMUNICATION`) | Tahan overlay selama panggilan |
+| Layar mati | `PowerManager.isInteractive()` dan `ACTION_SCREEN_OFF` | Tahan overlay selama layar mati |
+| Layar terkunci | `KeyguardManager.isKeyguardLocked()` | Tahan overlay selama terkunci |
 
-**Rekomendasi v1: Route A saja.** Alasannya bukan teknis — Route B memang lebih baik secara teknis. Alasannya rilis: deklarasi Accessibility API di Play Console menambah satu gerbang review manual di jalur rilis, persis jenis gerbang yang sekarang sedang menahan fitur iOS. Latency 500 ms tidak terasa mengganggu untuk kasus pakai ini (user membuka Instagram, setengah detik kemudian tertutup overlay).
+Ini bukan daftar putih aplikasi, dan tidak bisa menjadi daftar putih aplikasi. Ini daftar keadaan.
 
-Route B tetap dicatat sebagai upgrade yang disengaja, bukan dibuang. Bentuk kodenya disiapkan supaya bisa ditambah tanpa mengubah Dart: detektor adalah interface dengan dua implementasi, dan Dart tidak pernah tahu yang mana yang jalan.
+**Dua lubang yang diketahui, dan tidak ditutup:**
 
-### C. Yang Ditolak
+1. **Panggilan berlangsung, lalu user membuka aplikasi lain dari dalam panggilan.** Qurafy sudah stopped, jadi `onUserLeaveHint` tidak pernah menyala, jadi overlay tidak pernah muncul. Tidak tertutup.
+2. **Notifikasi di-tap, lalu aplikasi lain terbuka.** Apakah `onUserLeaveHint` menyala untuk jalur ini **belum terverifikasi** — dokumentasi Android tidak menyatakannya eksplisit. Ini harus diuji di device (§9B), bukan diasumsikan. Kalau ternyata tidak menyala, lubangnya sejenis lubang 1: pengecualian dari tabel di atas tidak menolong, karena yang tidak menyala adalah sinyal keberangkatannya, bukan sinyal pengecualiannya.
 
-**`startLockTask()` / Screen Pinning — ditolak.** Mengunci seluruh device ke Qurafy. User tidak bisa pindah aplikasi sama sekali, termasuk aplikasi yang tidak masuk daftar blokir, termasuk saat butuh menjawab telepon. Ini produk yang berbeda, bukan implementasi lain dari produk yang sama. Tidak masuk scope, dalam bentuk apa pun.
+**Split screen juga lubang, dan lubang ini diterima apa adanya.** Qurafy dan aplikasi lain berdampingan: Activity Qurafy belum tentu stopped, jadi overlay tidak muncul — dan kalau muncul, ia menutupi kedua sisi sekaligus. Keputusannya **tidak diurus untuk v1** (D-AD-10, opsi a). Artinya di split screen penjagaan bisa gagal tanpa gejala. Ini batas yang disadari, bukan kelalaian: menutupnya butuh mendeteksi mode multi-window, dan tidak ada sinyal siklus hidup yang bisa dipakai gratis untuk itu.
+
+### C. Jalan Keluar untuk User
+
+Karena overlay tidak bisa menutupi power menu dan notification shade, dua jalan keluar berikut selalu tersedia dan **tidak boleh ditutup**:
+
+1. **Notifikasi persisten di-long-press → App info → Force stop.** Ini jalan keluar tingkat OS yang tidak bisa dicabut oleh Qurafy. Ini juga jawaban untuk pertanyaan "bagaimana kalau overlay ternyata menutupi Settings" — user tidak perlu mencapai Settings.
+2. **Tombol "Kembali ke Qurafy" di overlay** membawa user balik ke Qurafy, di mana sesi bisa diakhiri dari UI.
+
+Konsekuensi untuk copy: notifikasi persisten berubah dari sekadar penanda menjadi **satu-satunya jalan keluar darurat**. Teksnya harus menyatakan itu, bukan sekadar "Kunci aplikasi sedang aktif".
+
+### D. DND — Senyapkan Notifikasi Selama Sesi
+
+DND tidak menyentuh overlay sama sekali; ini jalur terpisah yang hidup di rentang waktu yang sama.
+
+**Izin.** `ACCESS_NOTIFICATION_POLICY`, diaktifkan user manual di Settings. Tidak ada dialog runtime. Ini izin ketiga di fitur ini, dan satu-satunya yang masih meminta Settings manual setelah Usage Access dibuang.
+
+**Pembatasan Android 15 yang menentukan desain.** Aplikasi dengan `targetSdk` 35 ke atas tidak bisa lagi mengubah keadaan DND global. Panggilan `setInterruptionFilter` dan `setNotificationPolicy` sekarang membuat atau memperbarui **`AutomaticZenRule` implisit**, yang digabung sistem dengan aturan lain secara most-restrictive-wins. Artinya `setInterruptionFilter(INTERRUPTION_FILTER_ALL)` **tidak** bisa diandalkan untuk mematikan aturan yang tadinya dinyalakan — aturan implisit itu tetap tertinggal. `targetSdk` proyek ini 36, jadi jebakan ini berlaku penuh, dan desain "simpan filter lama, kembalikan saat sesi selesai" **salah**.
+
+**Desain yang dipakai: `AutomaticZenRule` eksplisit.**
+
+1. Saat apply pertama, buat satu rule eksplisit lewat `NotificationManager.addAutomaticZenRule(...)`, simpan ID-nya di SharedPreferences.
+2. Saat sesi mulai, nyalakan rule itu berdasarkan ID.
+3. Saat sesi selesai, matikan rule itu berdasarkan ID. Bukan mengembalikan filter global.
+4. Saat cold start, **reconcile berdasarkan ID**: kalau rule ada dan menyala tapi tidak ada sesi hidup, matikan.
+
+**Biaya yang harus dibayar, dan tidak kecil.** Konstruktor klasik `AutomaticZenRule` menuntut `owner` berupa `ComponentName` dari sebuah `ConditionProviderService`. Itu berarti satu class Kotlin baru **dan** satu entry `<service>` baru di manifest dengan action `android.service.notification.ConditionProviderService`. Ini bukan penambahan sepele, dan bentuk API persisnya harus diverifikasi terhadap `android.jar` API 36 sebelum dikerjakan, bukan diasumsikan dari ingatan.
+
+**DND tidak fail-open, dan ini berlawanan dengan sisa fitur.** Kalau proses Qurafy mati di tengah sesi, overlay hilang sendiri (§2 batasan 3) — tapi rule DND **tetap menyala di sistem**. User ditinggalkan dalam keadaan senyap tanpa apa pun di layar yang menjelaskan kenapa. Reconcile di butir 4 di atas bukan kerapian, itu keharusan. Ini alasan terkuat untuk mengerjakan DND sebagai fase terpisah (§8 Phase A6), bukan dibundel ke fase guard.
+
+**Kebijakan breakout belum diputuskan.** Alarms dan panggilan dari kontak berbintang punya implikasi keselamatan nyata — alarm obat, panggilan darurat. Menaikkan `INTERRUPTION_FILTER_NONE` berarti keduanya ikut senyap. Ini keputusan produk, dicatat sebagai D-AD-8.
+
+### E. Yang Ditolak
+
+**`startLockTask()` / Screen Pinning — tetap ditolak.** Draf lama menolaknya dengan kalimat "mengunci seluruh device ke Qurafy... Ini produk yang berbeda... Tidak masuk scope, dalam bentuk apa pun." Kalimat itu **tidak lagi akurat** setelah §0: mode blanket memang menutupi seluruh device. Yang membedakan bukan cakupannya, tapi dua hal yang tetap benar:
+
+1. `startLockTask()` **mencabut** kemampuan user pindah aplikasi dan keluar. Overlay **tidak** — power menu, notification shade, panggilan, dan force-stop lewat App info semuanya masih berfungsi (§3C). Yang dilakukan overlay adalah menutupi, bukan mengunci.
+2. `startLockTask()` tidak punya jalan keluar yang bisa dipakai user sendiri. Overlay punya.
+
+Jadi yang ditolak adalah mekanismenya, bukan cakupannya. Kalimat "dalam bentuk apa pun" dihapus karena sudah tidak mewakili keputusan yang berlaku.
+
+**Daftar blokir per aplikasi — gugur, bukan ditolak.** Tidak bisa diwujudkan tanpa Usage Access (§0). Bukan pilihan yang dibuang, melainkan kemampuan yang hilang bersama izinnya.
 
 **Jadwal blokir otomatis (mis. "setiap hari 05:00–06:00").** Butuh `AlarmManager` + pengecualian, dan tidak ada sesi baca yang jadi acuannya. Di luar scope v1.
 
-**Device owner / MDM.** Satu-satunya cara menutup celah "user bisa mencabut izin di tengah sesi" (batasan 6). Tidak proporsional untuk aplikasi konsumen.
+**Device owner / MDM.** Satu-satunya cara menutup celah "user bisa mencabut izin di tengah sesi" (§2 batasan 4). Tidak proporsional untuk aplikasi konsumen.
 
 ---
 
 ## 4. Arsitektur & Aliran Data
 
-Abstraksi lintas platform tetap **di level repository**, sama seperti yang sudah ditulis di §2C dokumen iOS. Yang berubah hanya isi `FocusLockService` dan satu tambahan layar.
+Abstraksi lintas platform tetap **di level repository**, sama seperti §2C dokumen iOS. Yang berubah: tidak ada layar baru, dan `applyShield` tidak lagi membawa data pilihan.
 
 ```
-FocusModeSheet ──pick──> FocusLockBloc ──> FocusLockUseCases
+FocusModeSheet ──toggle──> FocusLockBloc ──> FocusLockUseCases
                                               │
 PhysicalTimerPage ──┐                         ▼
 KhatamReaderPage ───┴──apply/release──> FocusLockRepository (domain)
@@ -102,18 +180,19 @@ KhatamReaderPage ───┴──apply/release──> FocusLockRepository (dom
                                     iOS (sudah ada)            Android (baru)
                                     FocusLockChannel.swift     FocusLockChannel.kt
                                     FocusLockManager.swift     FocusLockManager.kt
-                                                               ForegroundAppDetector.kt
+                                                               FocusSessionSignal.kt
                                                                FocusOverlay.kt
                                                                FocusGuardService.kt
+                                                               FocusDndController.kt
 ```
 
 Perbedaan alur yang nyata dibanding iOS:
 
-1. **`pickApps` tidak lagi memanggil picker native.** Di Android, `FocusLockAppsPickRequested` pada BLoC mengarahkan ke **layar Flutter** `FocusLockAppPickerPage` (route baru), bukan memanggil `pickApps` di channel. Layar itu meminta daftar aplikasi terpasang lewat method channel baru (`listInstalledApps`), menampilkannya, lalu menyimpan hasil pilihan sebagai daftar package name. Jadi method `pickApps` **tidak pernah dipanggil di Android**.
-2. **`applyShield` menerima daftar package, bukan blob.** Android tidak punya token opaque. Argumennya `packages: List<String>`. Nama method tetap sama supaya `FocusLockService` tetap satu pintu.
-3. **`applyShield` di Android sekaligus menyalakan guard.** Di iOS, apply shield hanya menulis ke `ManagedSettingsStore` dan selesai. Di Android masih ada langkah kedua: menyalakan foreground service. Menggabungkannya ke dalam `applyShield` lebih sedikit method dan lebih kecil kemungkinan lupa. `clearShield` melakukan kebalikannya: matikan service, lepas overlay, hapus daftar.
-4. **Reconcile cold start jadi jauh lebih sederhana.** Di iOS, shield bertahan melewati reboot sehingga `SplashPage` harus membereskan shield yatim. Di Android tidak ada yang bertahan: proses mati = service mati = overlay mati. Reconcile tetap dipanggil agar kontraknya seragam, tapi di Android hasilnya hampir selalu `none`.
-5. **Kegagalan apply harus terlihat.** Sama seperti iOS: `FocusLockService` tidak menelan error. Sesi fokus yang jalan tanpa guard adalah janji palsu ke user, dan itu harus muncul sebagai `FocusLockFailure`, bukan diam.
+1. **Tidak ada layar picker, tidak ada route baru.** ~~`pickApps` mengarah ke `FocusLockAppPickerPage`.~~ **Gugur** (§0). `FocusLockAppsPickRequested` tidak lagi punya arti di Android.
+2. **`applyShield` tidak menerima argumen.** Android tidak punya token opaque, dan sekarang juga tidak punya daftar package. Nama method tetap sama supaya `FocusLockService` tetap satu pintu; argumennya kosong.
+3. **`applyShield` di Android sekaligus menyalakan guard dan DND.** Di iOS, apply shield hanya menulis ke `ManagedSettingsStore` dan selesai. Di Android ada langkah kedua: menyalakan foreground service dan menyalakan rule DND. Menggabungkannya lebih sedikit method dan lebih kecil kemungkinan lupa. `clearShield` melakukan kebalikannya: matikan service, lepas overlay, matikan rule DND.
+4. **Reconcile cold start jadi tidak seragam.** Untuk overlay, hampir selalu `none` — proses mati berarti overlay mati (§2 batasan 3). Untuk DND, reconcile **wajib dan bisa menemukan sisa**: rule menyala tanpa sesi hidup (§3D). Satu pemanggilan, dua pekerjaan berbeda.
+5. **Kegagalan apply harus terlihat.** Sama seperti iOS: `FocusLockService` tidak menelan error. Sesi fokus yang jalan tanpa guard, atau sesi yang mengaku senyap padahal izinnya tidak ada, adalah janji palsu ke user, dan itu harus muncul sebagai `FocusLockFailure`, bukan diam.
 
 ---
 
@@ -121,18 +200,23 @@ Perbedaan alur yang nyata dibanding iOS:
 
 | ID | Pertanyaan | Rekomendasi | Blocking? |
 |---|---|---|---|
-| **D-AD-1** | Bentuk `FocusLockConfig` untuk Android. iOS memakai `selectionBlob` opaque; Android butuh daftar package yang bisa dibaca Dart (picker harus tahu mana yang sudah tercentang). | Tambah field `blockedPackages: List<String>` di entity + model. iOS tetap memakai `selectionBlob` dan meninggalkan `blockedPackages` kosong; Android sebaliknya. `hasSelection` jadi sadar-platform. | Ya — menyentuh entity, model, repository, dan test iOS |
-| **D-AD-2** | Overlay digambar sebagai apa. | **Native Android View di Kotlin**, di-styling tangan memakai token `docs/design-system.md`. Alternatif (FlutterEngine kedua di dalam service) menambah dependency dan ±40 MB memori per instance hanya untuk satu layar statis. | Ya — butuh persetujuan desain |
-| **D-AD-3** | Di mana layar picker duduk dan route-nya. | `lib/features/focus_lock/presentation/pages/focus_lock_app_picker_page.dart`, route `focusLockAppPickerPath` di `core/router/app_router.dart`. Fitur `focus_lock` yang memiliki layarnya; `read` hanya mengirim event. | Tidak — tapi route baru wajib menurut AGENTS.md §2.2 |
-| **D-AD-4** | Route deteksi: UsageStats (A) atau Accessibility (B). | Route A untuk v1 (§3B). Detektor dibuat sebagai interface supaya Route B bisa masuk tanpa mengubah Dart. | Tidak |
-| **D-AD-5** | Perilaku service saat user menggeser Qurafy dari Recents. | `android:stopWithTask="false"` + `onTaskRemoved` memeriksa ulang apakah sesi masih hidup; kalau ya, service lanjut dan overlay menyediakan jalan kembali ke Qurafy. Kalau tidak, service berhenti sendiri. | Tidak |
-| **D-AD-6** | Pemetaan status izin Android ke `FocusLockAuthStatus` yang sudah ada (`approved`/`denied`/`notDetermined`/`unsupported`). | `approved` kalau **kedua** izin (usage access + overlay) sudah ada; `notDetermined` kalau user belum pernah memberi dan belum menolak (baris tile bisa ditekan untuk membuka Settings); `denied` kalau salah satu pernah diberikan lalu dicabut; `unsupported` untuk API < 26. **Tidak menambah nilai enum baru** supaya kontrak lintas platform tetap utuh. | Ya — menentukan copy subtitle tile dan perilaku tombol |
+| **D-AD-1** | Bentuk `FocusLockConfig` untuk Android. | ~~Tambah `blockedPackages`.~~ **Gugur** (§0). Config tidak lagi membawa daftar aplikasi. Yang tersisa hanya state sesi + status izin. Ini **menyederhanakan** entity, tapi menyentuh model, repository, dan test iOS yang sudah ada. | Ya — menyentuh entity, model, repository, dan test iOS |
+| **D-AD-2** | Overlay digambar sebagai apa. | **Native Android View di Kotlin**, di-styling tangan memakai token `docs/design-system.md`. Alternatif (FlutterEngine kedua di dalam service) menambah dependency dan ±40 MB memori per instance hanya untuk satu layar statis. Pertanyaan "sebut nama aplikasi" **gugur** — Qurafy tidak tahu aplikasi apa yang di depan (§2 batasan 7). | Ya — butuh persetujuan desain |
+| **D-AD-3** | ~~Di mana layar picker duduk dan route-nya.~~ | **Gugur** (§0). Tidak ada picker. Route `focusLockAppPickerPath` yang sudah terlanjur ada di `app_router.dart` harus dihapus (§8 Phase A5). | Tidak |
+| **D-AD-4** | Mekanisme deteksi. | Sinyal siklus hidup: `onUserLeaveHint` **dan** Activity stopped (§3B). Tidak butuh izin. Penegcualian lewat sinyal sistem (telephony, layar, keyguard), bukan daftar package. | Ya — ini inti fitur |
+| **D-AD-5** | Perilaku service saat user menggeser Qurafy dari Recents. | `android:stopWithTask="false"` + `onTaskRemoved` **menghentikan** service. Swipe dari Recents mematikan Activity, dan sesi baca hidup di dalam Activity itu — tidak ada sesi hidup yang tersisa untuk dijaga. | Tidak |
+| **D-AD-6** | Pemetaan status izin Android ke `FocusLockAuthStatus` (`approved`/`denied`/`notDetermined`/`unsupported`). | `approved` kalau izin overlay sudah ada. **Bukan lagi dua izin** (§0). `notDetermined` kalau belum pernah memberi dan belum menolak; `denied` kalau pernah diberikan lalu dicabut; `unsupported` untuk API < 26. Status DND **dipisah**, tidak dipaksa masuk enum yang sama — DND opsional, overlay wajib, dan mencampurnya membuat "approved" berarti dua hal berbeda. | Ya — menentukan copy subtitle tile dan perilaku tombol |
+| **D-AD-7** | Apakah status DND memakai enum yang sama dengan `FocusLockAuthStatus`. | Enum baru yang kecil (`dndApproved`/`dndNotDetermined`/`dndDenied`/`dndUnsupported`) atau field boolean terpisah di state. Rekomendasi: field boolean terpisah — DND tidak pernah memblokir sesi, jadi tidak perlu ikut kontrak auth. | Ya — menyentuh state BLoC dan copy UI |
+| **D-AD-8** | Kebijakan breakout DND: apakah alarm dan panggilan berbintang boleh menembus. | **Boleh.** Menyenyapkan alarm punya implikasi keselamatan (alarm obat, alarm bangun). Fokus tidak sebanding dengan risiko itu. | Ya — keputusan produk |
+| **D-AD-9** | Apakah overlay menutupi launcher dan Settings. | Perlu **diverifikasi di device**, bukan diasumsikan. Kalau Settings bisa tertutup, jalan keluar user hanya lewat notifikasi → App info → Force stop (§3C), dan itu harus dinyatakan di copy UI. Kalau ternyata tidak bisa tertutup, user punya jalan keluar langsung dan tidak ada yang perlu diubah. | Tidak — tapi menentukan copy |
+| **D-AD-10** | Perilaku saat split screen: Qurafy dan aplikasi lain berdampingan. | **Dijawab: opsi (a) — tidak diurus untuk v1.** Di split screen penjagaan bisa gagal tanpa gejala (§3B). Opsi (b) ditolak karena overlay yang menutupi kedua sisi membuat split screen tidak bisa dipakai sama sekali, dan opsi (c) menolak sesi yang sah hanya karena kebetulan ada aplikasi lain di layar. | Tidak — sudah diputuskan |
+| **D-AD-11** | Tabrakan nama: `docs/prd-mvp.md` memakai istilah **"Focus Mode"** untuk hal yang berbeda — membatasi *konten bacaan* ke rentang hari berjalan (PRD baris 58, 166). Fitur di dokumen ini adalah *app lock*. | Ganti istilah di UI dan kode Android menjadi **"Kunci Aplikasi"**, dan sisakan "Focus Mode" untuk arti PRD. Kalau tidak, dua hal berbeda memakai satu nama di satu aplikasi. | Ya — menyentuh copy UI, nama class, dan nama file |
 
 ### D-AD-5 — catatan implementasi
 
-`onTaskRemoved` terpasang di `FocusGuardService.kt` dan berhenti sendiri, seperti rekomendasi di tabel. Cabang "kalau sesi masih hidup, service lanjut" tidak pernah tercapai, jadi tidak ditulis sebagai kondisi: sesi baca hidup di dalam Activity Flutter, dan swipe dari Recents justru mematikan Activity itu. Tidak ada sesi hidup yang tersisa untuk dijaga pada titik itu.
+`onTaskRemoved` terpasang di `FocusGuardService.kt` dan berhenti sendiri, seperti rekomendasi di tabel. Cabang "kalau sesi masih hidup, service lanjut" tidak pernah tercapai, jadi tidak ditulis sebagai kondisi: sesi baca hidup di dalam Activity Flutter, dan swipe dari Recents justru mematikan Activity itu.
 
-Ditambah satu jaring pengaman di luar tabel: `MainActivity.onCreate`/`onDestroy` menandai `FocusLockManager.setHostAlive(...)`, dan tiap putaran polling memeriksa `isHostAlive()`. Ini menutup jalur yang tidak lewat `onTaskRemoved` — Activity dibunuh sistem untuk menghemat memori. Hasil akhirnya sama dengan maksud D-AD-5: Activity mati berarti penjagaan berhenti.
+**Ini berubah bentuk di bawah §3B, bukan berubah keputusan.** Sinyal deteksi sekarang datang dari `MainActivity`, bukan dari polling service. Kalau Activity mati, tidak ada lagi yang mengirim sinyal, jadi service kehilangan sumbernya. `onTaskRemoved` yang menghentikan service justru jadi satu-satunya perilaku yang benar. Jaring pengaman `isHostAlive()` di `MainActivity.onCreate`/`onDestroy` tetap dipertahankan — fungsinya sama, menutup jalur Activity dibunuh sistem untuk menghemat memori.
 
 ### D-AD-2 perlu dibahas terpisah
 
@@ -167,10 +251,8 @@ Token yang dipakai, dari `docs/design-system.md` §2: latar `paper`, teks judul 
 Yang perlu diputuskan sebelum Phase A3 dikerjakan:
 
 - Susunan persisnya (satu baris pesan atau dua, ada tidaknya judul terpisah).
-- Apakah perlu penanda durasi sisa ("12:34 tersisa") atau tidak. Itu butuh data dari sesi, dan berarti overlay perlu tahu state sesi lewat channel tambahan — biaya naik.
-- Apakah nama aplikasi yang diblokir disebut ("Instagram terkunci") atau cukup generik. Android mengizinkan menyebut nama, tapi menampilkan ikon aplikasi pihak ketiga di overlay Qurafy adalah keputusan merek, bukan keputusan teknis.
-
-Kalau ketiganya tidak diputuskan, Phase A1 dan A2 tetap bisa jalan — keduanya tidak menyentuh overlay sama sekali.
+- ~~Apakah nama aplikasi yang diblokir disebut.~~ **Gugur** (§0) — Qurafy tidak tahu aplikasi apa yang di depan. Overlay selalu generik.
+- Penanda durasi sisa ("12:34 tersisa"). Masih butuh data dari sesi, dan berarti overlay perlu tahu state sesi lewat channel tambahan — biaya naik.
 
 ---
 
@@ -182,133 +264,195 @@ Kalau ketiganya tidak diputuskan, Phase A1 dan A2 tetap bisa jalan — keduanya 
 android/app/src/main/
 ├── AndroidManifest.xml                          # UBAH
 └── kotlin/id/qurafy/app/
-    ├── MainActivity.kt                          # UBAH
-    └── focuslock/                               # BARU, satu folder
-        ├── FocusLockChannel.kt                  # handler MethodChannel
-        ├── FocusLockManager.kt                  # izin, apply/clear, status
-        ├── InstalledAppsReader.kt               # daftar aplikasi + ikon untuk picker
-        ├── ForegroundAppDetector.kt             # interface + implementasi UsageStats
-        ├── FocusOverlay.kt                      # WindowManager + View overlay
-        └── FocusGuardService.kt                 # foreground service
+    ├── MainActivity.kt                          # UBAH: ActivityLifecycleCallbacks + onUserLeaveHint
+    └── focuslock/
+        ├── FocusLockChannel.kt                  # UBAH: buang tiga method
+        ├── FocusLockManager.kt                  # UBAH: satu izin, status DND, reconcile rule
+        ├── FocusSessionSignal.kt                # BARU: sumber sinyal §3B, termasuk tahan saat panggilan
+        ├── FocusOverlay.kt                      # UBAH: tanpa nama package
+        ├── FocusGuardService.kt                 # UBAH: dibalik, lihat di bawah
+        ├── FocusDndController.kt                # BARU (Phase A6)
+        ├── FocusDndRuleProvider.kt              # BARU (Phase A6, ConditionProviderService)
+        ├── InstalledAppsReader.kt               # HAPUS (§0)
+        └── ForegroundAppDetector.kt             # HAPUS (§0)
 ```
+
+`FocusGuardService.kt` **tidak dihapus, tapi dibalik arahnya.** Perannya berubah dari "yang mendeteksi" menjadi "yang menegakkan": ia berhenti polling, berhenti memegang daftar blokir, dan hanya menunggu perintah tampil/sembunyi dari `FocusSessionSignal`. Ia tetap harus ada, karena hanya foreground service yang bisa menjaga proses Qurafy tetap hidup saat Activity-nya sudah tidak di depan.
 
 Konvensi nama folder `focuslock/` (huruf kecil, tanpa garis bawah) mengikuti gaya package Kotlin. Berbeda dari `ios/Runner/` yang menaruh semua file flat — di sisi Android subfolder justru wajib, karena `MainActivity.kt` berada di root package dan tidak boleh tercampur.
 
-Tidak ada file Gradle baru. Tidak ada dependency baru: seluruh API yang dibutuhkan (`UsageStatsManager`, `WindowManager`, `NotificationManager`, `AppOpsManager`) ada di Android SDK.
+Tidak ada file Gradle baru. Tidak ada dependency baru: seluruh API yang dibutuhkan (`WindowManager`, `NotificationManager`, `TelephonyManager`, `PowerManager`, `KeyguardManager`) ada di Android SDK.
 
-`AndroidManifest.xml` bertambah:
+`AndroidManifest.xml` berubah:
 
-| Tambahan | Alasan |
+| Perubahan | Alasan |
 |---|---|
-| `<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />` | Route A. Izin ini tidak diberikan lewat dialog — hanya menandai bahwa app memakainya; user tetap harus mengaktifkan manual di Settings |
-| `<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />` | Overlay. Sama, diaktifkan manual lewat `ACTION_MANAGE_OVERLAY_PERMISSION` |
-| `<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />` | Service |
-| `<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />` | Wajib API 34+ |
-| `<service android:name=".focuslock.FocusGuardService" ...>` | Deklarasi service, termasuk `foregroundServiceType="specialUse"` dan blok `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" ...>` untuk API 34+ |
+| **HAPUS** `<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />` | Usage Access dibuang (§0) |
+| **HAPUS** `<queries>` intent `MAIN`/`CATEGORY_LAUNCHER` | Hanya dipakai picker (§0). Blok `<queries>` untuk `PROCESS_TEXT` **tetap** |
+| **TAMBAH** `<uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />` | DND (§3D) |
+| **TIDAK DITAMBAH** `READ_PHONE_STATE` — **diputuskan tidak dipakai** | `TelephonyCallback` batal dipakai untuk menahan overlay saat panggilan. Izin ini runtime dengan dialog, jadi ia menambah satu popup yang justru jenis gangguan yang ingin dihindari (§0). Gantinya `AudioManager.getMode()`, yang tidak butuh izin apa pun dan menutup keadaan yang sama (§3B). Perangkat yang tidak melaporkan mode dengan benar adalah risiko yang harus diuji di §9B, bukan alasan menambah izin. |
+| **TAMBAH** `<service android:name=".focuslock.FocusDndRuleProvider" ...>` | Phase A6 (§3D) |
+| **TETAP** `SYSTEM_ALERT_WINDOW` | Overlay. Diaktifkan manual lewat `ACTION_MANAGE_OVERLAY_PERMISSION` |
+| **TETAP** `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` | Service |
+| **TETAP** `<service android:name=".focuslock.FocusGuardService" ...>` | Termasuk `android:stopWithTask="false"` |
 
 `POST_NOTIFICATIONS` sudah ada di manifest — dibutuhkan notifikasi persisten di Android 13+, jadi tidak perlu ditambah.
 
-`MainActivity.kt` saat ini 115 byte dan hanya berisi `class MainActivity : FlutterActivity()`. Bertambah satu override `configureFlutterEngine` yang memanggil `setupFocusLockChannel(...)`, sejajar dengan pola `AppDelegate.swift` di iOS.
+`MainActivity.kt` sudah memuat `configureFlutterEngine` untuk channel, plus `setHostAlive(true)` di `onCreate` dan `setHostAlive(false)` di `onDestroy`. Yang belum ada: override `onUserLeaveHint()` dan pendaftaran `ActivityLifecycleCallbacks`. `onUserLeaveHint` **wajib** memanggil `super.onUserLeaveHint()`; kalau tidak, perilaku bawaan FlutterActivity ikut rusak.
 
 ### B. Dart (`lib/`)
 
 ```
 lib/core/services/focus_lock_service.dart                       # UBAH
+lib/core/router/app_router.dart                                  # UBAH: HAPUS route picker
 lib/features/focus_lock/domain/entities/focus_lock_config.dart   # UBAH  (D-AD-1)
 lib/features/focus_lock/data/models/focus_lock_config_model.dart # UBAH  (D-AD-1)
-lib/features/focus_lock/presentation/pages/focus_lock_app_picker_page.dart  # BARU
-lib/features/focus_lock/presentation/bloc/focus_lock_bloc.dart   # UBAH: cabang platform
-lib/core/router/app_router.dart                                  # UBAH: 1 route
+lib/features/focus_lock/data/datasources/focus_lock_local_data_source.dart  # UBAH
+lib/features/focus_lock/data/repositories/focus_lock_repository_impl.dart   # UBAH
+lib/features/focus_lock/domain/repositories/focus_lock_repository.dart      # UBAH
+lib/features/focus_lock/domain/usecases/apply_focus_lock_use_case.dart      # UBAH
+lib/features/focus_lock/domain/usecases/open_focus_lock_permission_settings_use_case.dart  # UBAH
+lib/features/focus_lock/presentation/bloc/focus_lock_bloc.dart   # UBAH
+lib/features/focus_lock/presentation/bloc/focus_lock_event.dart  # UBAH
+lib/features/focus_lock/presentation/bloc/focus_lock_state.dart  # UBAH (D-AD-7)
+lib/features/focus_lock/presentation/widgets/focus_lock_status_tile.dart    # UBAH (copy)
+lib/core/constants/focus_lock_status.dart                        # UBAH: buang `usageAccess`
+lib/features/read/presentation/widgets/focus_mode_sheet.dart     # UBAH: buang pemanggil route picker
+lib/core/di/injection.config.dart                                # REGENERATE via build_runner
 ```
 
-Perubahan di `focus_lock_service.dart` yang paling menentukan: getter `_isUnavailable` sekarang berbunyi `!_isIos || _isDisabled`, yang membuat seluruh Android jatuh ke `unsupported`. Getter itu harus jadi sadar-platform — `Platform.isIOS || Platform.isAndroid` — dan setiap method memilih bentuk argumen sesuai platform. Ini bukan penambahan satu baris; lima method di file itu semuanya bercabang.
+Dihapus (§8 Phase A5):
+
+```
+lib/features/focus_lock/presentation/pages/focus_lock_app_picker_page.dart
+lib/features/focus_lock/presentation/bloc/focus_lock_app_picker_bloc.dart
+lib/features/focus_lock/presentation/bloc/focus_lock_app_picker_event.dart
+lib/features/focus_lock/presentation/bloc/focus_lock_app_picker_state.dart
+lib/features/focus_lock/domain/entities/focus_lock_app.dart
+lib/features/focus_lock/domain/entities/focus_lock_pick_outcome.dart
+lib/features/focus_lock/domain/usecases/list_focus_lock_apps_use_case.dart
+lib/features/focus_lock/domain/usecases/pick_focus_lock_apps_use_case.dart
+lib/features/focus_lock/domain/usecases/save_focus_lock_apps_use_case.dart
+```
+
+Di `focus_lock_service.dart`, getter `_isUnavailable` sudah berbunyi `!(_isIos || _isAndroid) || _isDisabled`, jadi Android **tidak** jatuh ke `unsupported` hari ini. Yang harus berubah bukan getter itu, melainkan `usesInAppPicker`, yang dibuang bersama seluruh cabang picker. Setelah itu method Android tinggal satu: `applyShieldPackages`, dan ia kehilangan argumennya karena tidak ada lagi daftar package (`applyShield` tanpa parameter). Method `listInstalledApps` dan `openUsageAccessSettings` ikut terhapus.
+
+Dua file di luar daftar di atas ikut berubah, dan keduanya mudah terlewat:
+
+- `lib/core/constants/focus_lock_status.dart` — `enum FocusLockPermissionSettings` kehilangan nilai `usageAccess`, dan `focusLockPermissionCopy` kehilangan cabang "akses pakai & overlay" di sisi Android.
+- `lib/features/read/presentation/widgets/focus_mode_sheet.dart` baris 455 — pemanggil `context.push(AppRouter.focusLockAppPickerPath)`. Ini satu-satunya pemanggil lintas fitur, dan kalau tidak dihapus `flutter analyze` gagal.
+
+`lib/core/di/injection.config.dart` adalah keluaran build_runner. Jangan disunting tangan; ia ikut berubah setelah `dart run build_runner build --delete-conflicting-outputs`.
 
 ---
 
 ## 7. MethodChannel Contract — Android
 
-Channel tetap satu: `com.qurafy.app/focus_lock`. Empat dari lima method iOS dipakai ulang dengan argumen berbeda. Dua method baru khusus Android.
+Channel tetap satu: `com.qurafy.app/focus_lock`. Tiga dari lima method iOS dipakai ulang; dua method Android dibuang, satu ditambah.
 
 | Method | Arah | Android | Catatan |
 |---|---|---|---|
-| `requestAuthorization` | Dart → native | Dipertahankan. Mengembalikan `approved` hanya kalau usage access **dan** overlay sudah ada; selain itu `notDetermined`. Tidak membuka dialog apa pun | D-AD-6 |
-| `pickApps` | Dart → native | **Tidak dipakai di Android.** Picker adalah layar Flutter (§4) | — |
-| `listInstalledApps` | Dart → native | **Baru.** Mengembalikan daftar `{packageName, label, iconPngBase64, isSystem}` untuk aplikasi yang bisa diluncurkan user | Dipakai `FocusLockAppPickerPage` |
-| `applyShield` | Dart → native | Argumen `packages: List<String>`, bukan `selectionBlob`. Menyimpan daftar **dan** menyalakan guard service | §4 butir 3 |
-| `clearShield` | Dart → native | Mematikan service, melepas overlay, menghapus daftar | — |
-| `getStatus` | Dart → native | Bentuk balikan sama: `isShieldActive`, `isSelectionValid`, `authStatus`. `isSelectionValid` = service benar-benar sedang jalan untuk daftar yang tersimpan | — |
-| `openUsageAccessSettings` | Dart → native | **Baru.** Membuka `Settings.ACTION_USAGE_ACCESS_SETTINGS` | Untuk tombol di subtitle tile |
-| `openOverlaySettings` | Dart → native | **Baru.** Membuka `Settings.ACTION_MANAGE_OVERLAY_PERMISSION` dengan `package:` Qurafy | idem |
+| `requestAuthorization` | Dart → native | Dipertahankan. Mengembalikan `approved` kalau izin overlay sudah ada; selain itu `notDetermined`. Tidak membuka dialog apa pun | D-AD-6 |
+| `pickApps` | Dart → native | **Tidak dipakai di Android** | Tetap |
+| ~~`listInstalledApps`~~ | ~~Dart → native~~ | **HAPUS** (§0) | — |
+| `applyShield` | Dart → native | **Tanpa argumen.** Menyalakan guard service **dan** menyalakan rule DND | §4 butir 3 |
+| `clearShield` | Dart → native | Mematikan service, melepas overlay, mematikan rule DND | — |
+| `getStatus` | Dart → native | Bentuk balikan sama: `isShieldActive`, `isSelectionValid`, `authStatus`. `isSelectionValid` **berubah arti**: dulu "ada daftar aplikasi tersimpan", sekarang "service benar-benar sedang jalan". Ditambah `dndStatus` (D-AD-7) | — |
+| ~~`openUsageAccessSettings`~~ | ~~Dart → native~~ | **HAPUS** (§0) | — |
+| `openOverlaySettings` | Dart → native | Membuka `Settings.ACTION_MANAGE_OVERLAY_PERMISSION` dengan `package:` Qurafy | Tombol di subtitle tile |
+| `openDndSettings` | Dart → native | **BARU.** Membuka `Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS` | Tombol DND |
 
-iOS → Dart tetap tidak ada di Android juga. Reconcile tetap tarik-ulang lewat `getStatus` saat `AppLifecycleState.resumed`, seperti §6B dokumen iOS.
+iOS → Dart tetap tidak ada di Android juga. Reconcile tetap tarik-ulang lewat `getStatus` saat `AppLifecycleState.resumed`, seperti §6B dokumen iOS — dan di Android reconcile itu **juga** yang membereskan rule DND yatim (§3D).
 
 ---
 
 ## 8. Roadmap Fase
 
-Tidak ada long-lead eksternal di Android. Beda dari iOS yang tertahan entitlement Apple, di sini Phase A1 bisa mulai hari ini. Yang ada hanya keputusan D-AD yang harus dijawab sebelum fase terkait.
+Tidak ada long-lead eksternal di Android. Beda dari iOS yang tertahan entitlement Apple. Yang ada hanya keputusan D-AD yang harus dijawab sebelum fase terkait.
+
+**Catatan status.** Phase A1 sampai A4 sudah ditandai selesai di draf sebelumnya, dan kodenya memang ada di disk. Revisi §0 membuat sebagian hasil itu tidak berlaku lagi. Karena itu Phase A5 di bawah berisi **pembongkaran**, bukan penambahan. Ini bukan pekerjaan yang salah dikerjakan — spec-nya yang berubah setelah kodenya ditulis, dan itu memang hak user.
 
 ### Phase A0 — Keputusan
 
-- [x] Jawab **D-AD-1** (bentuk config) — blocking untuk A1.
-- [x] Jawab **D-AD-2** (desain overlay) — blocking untuk A3, bukan A1/A2.
-- [x] Jawab **D-AD-6** (pemetaan status izin) — blocking untuk A1.
-- [x] Konfirmasi **D-AD-3**, **D-AD-4**, **D-AD-5**.
+- [ ] Jawab **D-AD-1** (bentuk config) — blocking untuk A5.
+- [ ] Jawab **D-AD-2** (desain overlay) — blocking untuk A3.
+- [ ] Jawab **D-AD-4** (mekanisme deteksi) — blocking untuk A3.
+- [ ] Jawab **D-AD-6**, **D-AD-7** (pemetaan status) — blocking untuk A5.
+- [ ] Jawab **D-AD-8** (breakout DND) — blocking untuk A6.
+- [ ] Jawab **D-AD-11** (tabrakan nama "Focus Mode") — blocking untuk copy UI.
+- [ ] Konfirmasi **D-AD-5**. Catat **D-AD-9** sebagai terbuka. **D-AD-10** sudah dijawab (opsi a) dan tidak lagi blocking.
 
-### Phase A1 — Dart: platform dispatch + bentuk config
+### Phase A5 — Pembongkaran tumpukan picker
 
-Tidak menyentuh native sama sekali, jadi bisa dikerjakan tanpa device Android.
+Dikerjakan lebih dulu, sebelum apa pun yang baru. Fungsinya: menyisakan basis kode yang bersih untuk arah baru, supaya tidak ada dua desain hidup bersamaan.
 
-- [x] `FocusLockConfig` + model: tambah `blockedPackages` (D-AD-1).
-- [x] `FocusLockService`: ganti `_isUnavailable` jadi sadar-platform; lima method bercabang argumen.
-- [x] Method channel baru: `listInstalledApps`, `openUsageAccessSettings`, `openOverlaySettings`.
-- [x] `FocusLockBloc`: `FocusLockAppsPickRequested` di Android mengarah ke route picker, bukan memanggil `pickApps`.
-- [ ] Unit test: config dengan `blockedPackages` bertahan lewat round-trip JSON; iOS dengan `selectionBlob` tidak berubah perilakunya. — **dilewati atas permintaan user** (deviasi sadar dari AGENTS.md §2.11), utang yang harus dibayar sebelum rilis.
-- [x] Gerbang AGENTS.md §2.11: `dart format lib test`, `flutter analyze`, test relevan. — `dart format` bersih; `flutter analyze` menyisakan 5 error lama di luar focus lock (`home_bloc_test.dart:194`, `khatam_business_rules_test.dart:50/118/154`, `reading_session_test.dart:64`), tidak ada temuan baru.
+- [ ] Hapus sembilan file Dart di §6B.
+- [ ] Hapus route `focusLockAppPickerPath` + import-nya di `app_router.dart`.
+- [ ] Hapus `InstalledAppsReader.kt` dan `ForegroundAppDetector.kt`; hapus entry `<queries>` LAUNCHER dan `PACKAGE_USAGE_STATS` di manifest.
+- [ ] Ganti method `listInstalledApps` dan `openUsageAccessSettings` di `FocusLockChannel.kt`.
+- [ ] Sederhanakan `FocusLockConfig` + model: buang `blockedPackages` (D-AD-1).
+- [ ] Ganti `_isUnavailable` di `focus_lock_service.dart` jadi sadar-platform (§6B).
+- [ ] `FocusLockBloc`: buang cabang picker; `FocusLockAppsPickRequested` tidak lagi punya padanan Android.
+- [ ] Gerbang AGENTS.md §2.11: `dart format lib test`, `flutter analyze`, test relevan.
 
 ### Phase A2 — Kotlin: izin dan channel
 
-Belum ada overlay, belum ada deteksi. Bisa dites dengan memanggil method dari Dart manual.
+Cek izin overlay dan DND, `getStatus`, dan channel dua arah. Belum ada overlay, belum ada deteksi.
 
 - [x] `FocusLockChannel.kt` + `setupFocusLockChannel(...)` di `MainActivity.kt`.
-- [x] `FocusLockManager.kt`: cek `AppOpsManager` untuk usage access, `Settings.canDrawOverlays` untuk overlay, `getStatus`.
-- [x] `InstalledAppsReader.kt`: `PackageManager.queryIntentActivities` untuk `ACTION_MAIN` + `CATEGORY_LAUNCHER`, ikon di-encode PNG base64.
-- [ ] Verifikasi: `listInstalledApps` mengembalikan daftar yang masuk akal, `requestAuthorization` melaporkan status izin dengan benar. — butuh device Android; baru bisa dijalankan setelah dua blocker Gradle di bawah beres.
+- [x] `FocusLockManager.kt`: `Settings.canDrawOverlays` untuk overlay, `getStatus`.
+- [ ] `FocusLockManager.kt`: cek `NotificationManager.isNotificationPolicyAccessGranted()` untuk DND.
+- [ ] Verifikasi: `requestAuthorization` melaporkan status izin dengan benar. — butuh device Android; tertahan blocker Gradle di bawah.
 
-### Phase A3 — Kotlin: overlay dan guard service
+### Phase A3 — Kotlin: sinyal sesi, overlay, dan guard service
 
-Inti fiturnya. Butuh D-AD-2 sudah dijawab.
+Inti fiturnya. Butuh D-AD-2 dan D-AD-4 sudah dijawab.
 
 - [x] `FocusOverlay.kt`: pasang/lepas window, cabang `TYPE_APPLICATION_OVERLAY` (26+) dan `TYPE_PHONE` (24–25), tombol Back tertelan, tombol "Kembali ke Qurafy" membuka Qurafy.
-- [x] `ForegroundAppDetector.kt`: interface + implementasi `UsageStatsManager` dengan interval 500 ms.
-- [x] `FocusGuardService.kt`: foreground service, notifikasi persisten, `stopWithTask="false"` (D-AD-5), siklus hidup penuh (start, stop, `onDestroy` melepas overlay).
-- [x] Penjagaan satu-instance overlay (§3A).
-- [ ] Verifikasi awal: satu sesi fiktif yang menyalakan service dan memblokir satu package. — butuh device Android. Yang sudah bisa dikerjakan tanpa device: seluruh sumber Kotlin A3 dikompilasi bersih lewat `K2JVMCompiler` (0 error, 0 warning) di luar Gradle, karena Gradle masih tertahan dua blocker di §8.
+- [x] `FocusGuardService.kt`: foreground service, notifikasi persisten, `stopWithTask="false"`, `onDestroy` melepas overlay.
+- [ ] `FocusSessionSignal.kt`: `onUserLeaveHint` + `ActivityLifecycleCallbacks` (§3B). **Menggantikan** peran detektor lama, termasuk menahan overlay saat panggilan lewat `AudioManager.getMode()`.
+- [ ] `FocusGuardService.kt`: buang polling dan daftar blokir; terima perintah tampil/sembunyi dari `FocusSessionSignal`.
+- [ ] `FocusOverlay.kt`: buang argumen nama package.
+- [ ] Notifikasi persisten: teksnya menyatakan jalan keluar darurat (§3C).
+- [ ] Verifikasi awal di device: lihat §9B.
 
 ### Phase A4 — Wiring Dua Situs
 
-Sama seperti Phase 4 iOS, karena abstraksinya di level repository. Tidak ada perubahan baru di halaman sesi selain yang sudah ada.
+Sama seperti Phase 4 iOS, karena abstraksinya di level repository.
 
-- [x] Sesi fisik (`physical_timer_page.dart`): pastikan apply/release yang sudah terpasang ikut memanggil jalur Android.
+- [x] Sesi fisik (`physical_timer_page.dart`): apply/release sudah terpasang.
 - [x] Sesi digital (`khatam_reader_page.dart`): idem.
-- [x] `focus_mode_sheet.dart`: subtitle tile berhenti berbunyi "Perlu iOS 16 ke atas." saat berjalan di Android; cabang `unsupported` jadi sadar-platform.
-- [x] Overlay dan guard dilepas di semua jalur keluar sesi, termasuk `dispose()`.
+- [x] `focus_mode_sheet.dart`: subtitle tile berhenti berbunyi "Perlu iOS 16 ke atas." saat berjalan di Android.
+- [ ] `focus_mode_sheet.dart` + `focus_lock_status_tile.dart`: copy baru — satu izin overlay, bukan dua; tambah baris DND; istilah menyesuaikan D-AD-11.
+- [ ] Overlay dan guard dilepas di semua jalur keluar sesi, termasuk `dispose()`.
 
-### Phase A5 — Verifikasi dan Rilis
+### Phase A6 — Kotlin: DND
 
-- [ ] Unit test Dart hijau.
-- [ ] Checklist manual device §9 lulus.
-- [ ] Tidak ada kebocoran service: setelah sesi selesai, tidak ada notifikasi persisten tersisa dan tidak ada overlay tersisa.
+**Fase terpisah, tidak dibundel ke A3.** Alasannya di §3D: DND punya izin sendiri, siklus hidup rule sendiri, dan — yang paling menentukan — ia **tidak fail-open**. Menggabungkannya ke A3 berarti mencampur dua model kegagalan yang berlawanan dalam satu fase, dan itu jenis kekeliruan yang baru ketahuan saat user mengeluh ponselnya senyap.
+
+- [ ] `FocusDndController.kt`: buat, nyalakan, matikan, dan rekonsiliasi `AutomaticZenRule` berdasarkan ID tersimpan.
+- [ ] `FocusDndRuleProvider.kt`: `ConditionProviderService` + entry manifest. Verifikasi bentuk API terhadap `android.jar` API 36 dulu.
+- [ ] `FocusDndController`: reconcile di cold start — matikan rule menyala yang tidak punya sesi hidup.
+- [ ] Hormati keputusan D-AD-8 soal alarm dan panggilan berbintang.
+- [ ] `openDndSettings` di channel.
+
+### Phase A7 — Verifikasi dan Rilis
+
+- [ ] Unit test Dart hijau (§9A).
+- [ ] Checklist manual device §9B lulus.
+- [ ] Tidak ada kebocoran: setelah sesi selesai, tidak ada notifikasi persisten, tidak ada overlay, **dan tidak ada rule DND yang menyala**.
 - [ ] `FeatureFlags.focusLockEnabled` dinyalakan `true` — setelah checklist lulus, tidak sebelum.
 
 ### Blocker Gradle — pre-existing, di luar fitur ini
 
-Dua hal ini membuat `flutter run`/`flutter build` tidak bisa dipakai untuk verifikasi A2/A3/A5 di device. Keduanya **bukan** berasal dari kerja focus lock, dan keduanya sudah ada di `main`:
+Dua hal ini membuat `flutter run`/`flutter build` tidak bisa dipakai untuk verifikasi di device. Keduanya **bukan** berasal dari kerja focus lock, dan keduanya sudah ada di `main`:
 
 1. **Versi plugin google-services bentrok.** `android/settings.gradle.kts` memakai `com.google.gms.google-services` **4.4.2**, sementara `android/build.gradle.kts` baris 26–28 mendeklarasikan ulang plugin yang sama dengan versi **4.5.0**. Satu versi harus dihapus dari salah satu sisi.
 2. **`Product Flavor uat contains custom resource values, but the feature is disabled.`** `productFlavors` memakai `resValue("string", "app_name", …)`, dan di AGP 9 (dipaksa lewat `android.newDsl=false` di `gradle.properties`) fitur itu perlu dinyalakan dulu dengan `buildFeatures { resValues = true }` di `android/app/build.gradle.kts`.
 
-Keduanya menunggu keputusan user sebelum diubah (AGENTS.md §8). Sampai beres, verifikasi Kotlin dikerjakan di luar Gradle: seluruh sumber A3 dikompilasi langsung dengan `K2JVMCompiler` memakai `android.jar` API 36 dan jar Flutter embedding dari cache Gradle.
+Keduanya menunggu keputusan user sebelum diubah (AGENTS.md §8). Sampai beres, verifikasi Kotlin dikerjakan di luar Gradle: seluruh sumber dikompilasi langsung dengan `K2JVMCompiler` memakai `android.jar` API 36 dan jar Flutter embedding dari cache Gradle.
+
+**Ini makin menghambat setelah §0.** Draf lama bisa mengklaim A2/A3 selesai sebagian tanpa device. Arah baru tidak bisa: seluruh §3B adalah perilaku siklus hidup yang **hanya** bisa dibuktikan di device — kapan `onUserLeaveHint` menyala, apakah notifikasi-tap memicunya, apakah panggilan masuk benar-benar tidak memicunya. Blocker Gradle ini naik dari "mengganggu" menjadi **blocking untuk verifikasi inti fitur**.
 
 ---
 
@@ -316,39 +460,61 @@ Keduanya menunggu keputusan user sebelum diubah (AGENTS.md §8). Sampai beres, v
 
 ### A. Unit test Dart (jalan tanpa device)
 
-Kelima poin di bawah **dilewati atas permintaan user** untuk pass integrasi ini (deviasi sadar dari AGENTS.md §2.11). Ini utang yang harus dibayar sebelum `FeatureFlags.focusLockEnabled` dinyalakan, bukan pekerjaan yang boleh hilang.
+Kelima poin di bawah **dilewati atas permintaan user** untuk pass integrasi sebelumnya (deviasi sadar dari AGENTS.md §2.11). Ini utang yang harus dibayar sebelum `FeatureFlags.focusLockEnabled` dinyalakan, bukan pekerjaan yang boleh hilang.
 
-- [ ] `FocusLockConfig` dengan `blockedPackages` round-trip JSON tanpa kehilangan elemen.
+- [ ] `FocusLockConfig` round-trip JSON tanpa `blockedPackages`.
 - [ ] Config iOS lama (hanya `selectionBlob`) tetap terbaca — tidak ada migrasi yang merusak data user yang sudah ada.
+- [ ] Config Android lama yang **masih berisi** `blockedPackages` tetap terbaca tanpa crash — field itu diabaikan, bukan jadi penyebab gagal parse. Ini penting: ada build yang sudah menyimpan bentuk lama.
 - [ ] `FocusLockService` di platform non-iOS/non-Android tetap mengembalikan `unsupported`.
 - [ ] `_focusLockSubtitle` mengembalikan string Android yang benar untuk tiap `authStatus`.
 - [ ] Test yang sudah ada di `test/features/khatam/domain/` tidak berubah perilakunya.
 
 ### B. Checklist Manual di Device
 
-Prasyarat: `FeatureFlags.focusLockEnabled` sudah `true`. Selama masih `false`, blok Focus Mode tidak dirender sama sekali dan checklist ini tidak bisa dimulai.
+Prasyarat: `FeatureFlags.focusLockEnabled` sudah `true`, dan blocker Gradle §8 sudah beres.
 
-- [ ] **Izin usage access.** Pertama kali menekan "Pilih", app mengarahkan ke Settings usage access. Setelah diaktifkan dan kembali, status tile berubah — tidak diam, tidak crash.
-- [ ] **Izin overlay.** Alur yang sama untuk overlay.
-- [ ] **Picker.** Daftar aplikasi terpasang muncul dengan nama dan ikon asli. Pilihan bertahan setelah app di-kill dan dibuka lagi.
-- [ ] **Sesi fisik.** Mulai sesi → keluar ke aplikasi terblokir → overlay muncul dalam ≤ 1 detik → tombol "Kembali ke Qurafy" membawa balik ke Qurafy → selesaikan target → overlay tidak pernah muncul lagi.
+**Izin & pengaturan**
+- [ ] **Izin overlay.** Pertama kali menekan toggle, app mengarahkan ke Settings overlay. Setelah diaktifkan dan kembali, status tile berubah — tidak diam, tidak crash.
+- [ ] **Izin DND.** Alur yang sama untuk DND.
+- [ ] **Tidak ada permintaan Usage Access.** Tidak ada layar Settings usage access yang muncul di jalur mana pun.
+- [ ] **Daftar aplikasi.** UI tidak lagi punya layar picker; route `/settings/focus-lock-apps` tidak bisa dicapai.
+
+**Deteksi (§3B) — ini inti yang paling perlu diuji**
+- [ ] **Sesi fisik.** Mulai sesi → tekan Home → overlay muncul → tombol "Kembali ke Qurafy" membawa balik ke Qurafy → selesaikan target → overlay tidak pernah muncul lagi.
 - [ ] **Sesi digital.** Sama, untuk jalur `KhatamReaderPage`.
+- [ ] **Buka aplikasi lain langsung.** Tekan Home lalu buka aplikasi apa pun → overlay muncul.
+- [ ] **Panggilan masuk.** Telepon device saat sesi jalan dan Qurafy di depan → overlay **tidak** muncul → panggilan bisa dijawab → setelah selesai dan kembali ke Qurafy, tidak ada overlay nyangkut.
+- [ ] **Panggilan masuk saat overlay sudah tampil.** Telepon device saat overlay sedang tampil → overlay menahan diri selama panggilan.
+- [ ] **Layar mati.** Matikan layar saat sesi jalan → nyalakan lagi → overlay tidak muncul mendadak saat layar masih terkunci.
+- [ ] **Tap notifikasi.** Kirim notifikasi ke device, tap, biarkan aplikasi lain terbuka. Catat: apakah overlay muncul? **Ini lubang yang belum terverifikasi (§3B) — hasilnya harus ditulis di dokumen ini, bukan ditebak.**
+- [ ] **Split screen.** Buka Qurafy dan aplikasi lain berdampingan. Catat perilakunya. Ini memang gagal tanpa gejala menurut D-AD-10, jadi yang dicatat adalah seberapa sering jalur ini kena, bukan apakah ia lulus.
 - [ ] **Tombol Back di overlay.** Tekan Back saat overlay tampil → tetap di overlay, tidak menembus ke aplikasi di bawahnya.
-- [ ] **Aplikasi tidak terblokir.** Buka aplikasi yang **tidak** ada di daftar → tidak ada overlay.
-- [ ] **Qurafy sendiri.** Jangan pernah memblokir Qurafy; tambahkan package Qurafy ke daftar secara manual kalau perlu untuk membuktikan detektornya menolak.
-- [ ] **Force-quit.** Kill Qurafy saat sesi jalan → overlay dan notifikasi ikut hilang (fail-open, §2 batasan 3). Buka Qurafy lagi → state sesi konsisten dengan yang ditampilkan UI.
+- [ ] **Launcher dan Settings (D-AD-9).** Catat apakah overlay menutupi keduanya. Kalau Settings tertutup, verifikasi jalan keluar lewat notifikasi → App info → Force stop benar-benar bisa dicapai.
+
+**DND (Phase A6)**
+- [ ] Mulai sesi → kirim pesan/email ke device → tidak ada suara, tidak ada getaran.
+- [ ] Alarm tetap berbunyi (sesuai keputusan D-AD-8).
+- [ ] Selesaikan sesi → notifikasi berbunyi normal lagi. **Bukan** sesudah beberapa menit.
+- [ ] **Force-quit saat sesi jalan** → buka Qurafy lagi → rule DND ikut mati. Kalau tidak, ini bug paling serius di fitur ini (§3D).
+- [ ] **Reboot saat sesi jalan** → DND tidak menyala kembali; overlay tidak muncul.
+- [ ] Mode DND yang sudah ada sebelumnya (mis. jadwal tidur milik user) tidak rusak.
+
+**Siklus hidup lain**
+- [ ] **Qurafy sendiri.** Tidak mungkin mengunci diri sendiri; overlay hanya hidup saat Activity Qurafy stopped.
+- [ ] **Force-quit.** Kill Qurafy saat sesi jalan → overlay dan notifikasi ikut hilang (fail-open, §2 batasan 3). Buka lagi → state sesi konsisten dengan UI.
 - [ ] **Reboot.** Ulang device saat sesi jalan → tidak ada blocking tersisa, tidak ada service hantu.
-- [ ] **Sesi biasa** (Focus Mode mati) → tidak ada notifikasi, tidak ada service, tidak ada blocking.
-- [ ] **Baterai.** Satu sesi 15 menit dengan layar hidup: tidak ada anomali baterai yang terlihat user.
+- [ ] **Sesi biasa** (Kunci Aplikasi mati) → tidak ada notifikasi, tidak ada service, tidak ada blocking, tidak ada DND.
+- [ ] **Baterai.** Satu sesi 15 menit dengan layar hidup: tidak ada anomali baterai. Arah baru mestinya **lebih hemat** dari draf lama karena polling 500 ms hilang seluruhnya.
 - [ ] **OEM killer.** Ulangi uji sesi di device Xiaomi/Realme/Oppo/Vivo kalau ada — MIUI dan ColorOS membunuh foreground service kalau app belum di-allowlist "Autostart" dan "Battery: no restrictions". Catat di dokumen ini kalau perlu instruksi tambahan untuk user.
 
 ### C. Kenapa Emulator Tidak Cukup
 
-Emulator bisa dipakai untuk Phase A2 dan sebagian A3. Yang **tidak** bisa dipercaya di emulator:
+Emulator bisa dipakai untuk Phase A2. Yang **tidak** bisa dipercaya di emulator:
 
+- Perilaku siklus hidup terhadap panggilan masuk — emulator tidak punya panggilan sungguhan, dan ini justru sinyal pengecualian utama di §3B.
 - Perilaku OEM memory killer — emulator tidak menirunya sama sekali.
-- Perilaku baterai dan latensi polling di perangkat nyata.
-- Izin overlay dan usage access di beberapa image emulator berperilaku berbeda dari device.
+- Perilaku baterai di perangkat nyata.
+- Izin overlay di beberapa image emulator berperilaku berbeda dari device.
 - Tombol Back dan gestur navigasi.
 
 Checklist §9B dijalankan di device fisik, minimal satu device dengan API 34+ dan satu dengan API 26–28 kalau tersedia.
@@ -357,10 +523,12 @@ Checklist §9B dijalankan di device fisik, minimal satu device dengan API 34+ da
 
 ## 10. Play Console dan Rilis
 
-- **Tidak ada akun berbayar yang dibutuhkan untuk mengerjakan atau menguji fitur ini.** Sideload APK ke device sendiri sudah cukup. Play Console (USD 25 sekali bayar) hanya dibutuhkan saat mau mempublikasikan, dan tidak ada pre-approval untuk fitur ini.
-- **Route A (UsageStats + overlay) tidak butuh deklarasi Play.** `PACKAGE_USAGE_STATS` dan `SYSTEM_ALERT_WINDOW` bukan izin runtime yang butuh formulir, dan Google tidak meminta justifikasi di muka. Ini alasan tambahan memilih Route A untuk v1 (§3B).
-- **Route B (Accessibility) butuh deklarasi.** Kalau nanti diambil, Play Console meminta formulir deklarasi Accessibility API plus bukti pemakaian, dan review-nya manual. Jangan tempel deklarasi "untuk memblokir aplikasi lain" apa adanya — policy Accessibility Google ditujukan untuk membantu user dengan disabilitas, dan blocker aplikasi adalah kasus yang sering ditolak. Ini risiko yang harus ditimbang sebelum Route B, bukan sesudah.
-- **Notifikasi persisten tidak bisa dimatikan** (batasan 4). Copy notifikasi harus jelas kenapa ada: user harus bisa tahu Qurafy sedang menjaga sesi fokus. Notifikasi yang tidak menjelaskan diri akan dilaporkan sebagai iklan/spam.
+- **Tidak ada akun berbayar yang dibutuhkan untuk mengerjakan atau menguji fitur ini.** Sideload APK ke device sendiri sudah cukup.
+- **Tidak ada izin di fitur ini yang butuh formulir deklarasi Play.** `SYSTEM_ALERT_WINDOW`, `ACCESS_NOTIFICATION_POLICY`, dan ~~`PACKAGE_USAGE_STATS`~~ bukan izin runtime yang menuntut justifikasi di muka. Ini tetap benar setelah §0, dan sekarang lebih sederhana karena satu izin lebih sedikit.
+- ~~**Route B (Accessibility) butuh deklarasi.**~~ **Tidak berlaku** — Route B tidak lagi punya peran setelah §0. Tidak ada jalur upgrade ke Accessibility yang disiapkan, karena sinyal siklus hidup sudah cukup untuk mode blanket.
+- **`FOREGROUND_SERVICE_SPECIAL_USE` menuntut deklarasi Play Console, dan itu utang yang sudah ada sekarang.** Untuk `targetSdk` 14+, app content declaration mensyaratkan empat hal: deskripsi, dampak ke user kalau service ditunda atau dihentikan, **tautan video**, dan pemilihan use case. `specialUse` tidak dikecualikan. Ini **bukan** disebabkan oleh §0 — `FOREGROUND_SERVICE_SPECIAL_USE` sudah ada di manifest sebelum revisi ini — tapi §0 tidak menghapusnya, jadi utangnya tetap dan harus dibayar sebelum rilis.
+- **Kebijakan gangguan Play perlu dibaca ulang terhadap perilaku baru.** Policy melarang "mengganggu, merusak, atau mengakses perangkat user... aplikasi lain di perangkat" — contoh yang disebut adalah pemblokir iklan dan kecurangan game, bukan pemblokir distraksi. Yang berubah dengan §0: overlay sekarang menutupi **semua** aplikasi, bukan sebagian. Syarat amannya tetap sama dan sekarang lebih penting: jalan keluar yang jelas dan tidak bisa disembunyikan (§3C), tidak memblokir iklan, tidak menghalangi uninstall.
+- **Notifikasi persisten tidak bisa dimatikan** (§2 batasan 4). Copy notifikasi harus jelas kenapa ada **dan** bagaimana cara keluarnya (§3C). Notifikasi yang tidak menjelaskan diri akan dilaporkan sebagai iklan/spam.
 - **Flavor.** Kedua flavor (`uat.id.qurafy.app`, `id.qurafy.app`) memakai permission yang sama. Tidak ada perbedaan perilaku antar flavor.
 
 ---
@@ -370,18 +538,21 @@ Checklist §9B dijalankan di device fisik, minimal satu device dengan API 34+ da
 | | iOS (sudah ada) | Android (dokumen ini) |
 |---|---|---|
 | Penegak | OS, lewat `ManagedSettingsStore` | Proses Qurafy, lewat overlay |
-| Pilih aplikasi | `FamilyActivityPicker` bawaan sistem | Layar Flutter baru + route baru |
-| Data pilihan | Blob opaque, Dart tidak pernah parse | Daftar package name, Dart membacanya |
-| Nama aplikasi di UI | Tidak boleh (Apple tidak membocorkan) | Boleh (Android membocorkan) |
-| Izin | `AuthorizationCenter` + entitlement | Dua izin Settings manual + foreground service |
+| Cakupan | Hanya aplikasi yang dipilih user | **Semua aplikasi**, kecuali pengecualian sistem |
+| Pilih aplikasi | `FamilyActivityPicker` bawaan sistem | Tidak ada (D-AD-3 gugur) |
+| Data pilihan | Blob opaque, Dart tidak pernah parse | Tidak ada |
+| Deteksi | OS tahu aplikasi terdepan | Sinyal siklus hidup Activity, tanpa izin |
+| Izin | `AuthorizationCenter` + entitlement | Izin Settings manual + foreground service. Usage Access **tidak** dipakai |
+| Senyapkan notifikasi | Tidak ada | `ACCESS_NOTIFICATION_POLICY` + `AutomaticZenRule` |
 | Ikon shield | Ikon bawaan sistem | Digambar sendiri, token design system |
 | Force-quit saat aktif | Shield **tetap** terpasang | Blocking **hilang** |
 | Reboot saat aktif | Shield **tetap** terpasang | Blocking **hilang** |
-| Reconcile cold start | Wajib, membereskan shield yatim | Hampir selalu `none` |
-| Notifikasi persisten | Tidak ada | Wajib, tidak bisa disembunyikan |
-| Blocker rilis | Entitlement Apple (hari–minggu) | Tidak ada untuk Route A |
-| Menutupi launcher/Home | Tidak berlaku | Tidak bisa |
-| Menutupi Settings | Tidak berlaku | Tidak bisa (user bisa cabut izin kapan saja) |
+| DND saat force-quit | Tidak berlaku | **Tetap menyala** — satu-satunya bagian yang tidak fail-open |
+| Reconcile cold start | Wajib, membereskan shield yatim | Overlay hampir selalu `none`; DND **wajib** |
+| Notifikasi persisten | Tidak ada | Wajib, dan sekaligus jalan keluar darurat |
+| Blocker rilis | Entitlement Apple (hari–minggu) | Deklarasi FGS `specialUse` + video |
+| Menutupi launcher | Tidak berlaku | Perlu diverifikasi (D-AD-9) |
+| Menutupi Settings | Tidak berlaku | Perlu diverifikasi (D-AD-9) |
 | Minimum OS | iOS 16 (target 15.0, dijaga `#available`) | API 26 untuk `TYPE_APPLICATION_OVERLAY`, API 24–25 pakai `TYPE_PHONE` |
 
 Satu hal yang **sama** di kedua platform: Qurafy tidak bisa memblokir dirinya sendiri, dan abstraksi lintas platform tetap di level repository, bukan di level native.
@@ -390,13 +561,15 @@ Satu hal yang **sama** di kedua platform: Qurafy tidak bisa memblokir dirinya se
 
 ## 12. Di Luar Scope Android v1
 
-- **Route B (AccessibilityService).** Disiapkan bentuknya, tidak dikerjakan (§3B).
-- **Screen Pinning (`startLockTask`).** Ditolak, bukan ditunda (§3C).
-- **Jadwal blokir otomatis.** Butuh `AlarmManager`, tidak ada acuan sesi (§3C).
-- **Device owner / MDM.** Tidak proporsional untuk aplikasi konsumen (§3C).
+- **Route B (AccessibilityService).** Tidak lagi disiapkan sebagai upgrade (§10). Sinyal siklus hidup sudah cukup.
+- **Blokir per aplikasi.** Mustahil tanpa Usage Access (§0), bukan sekadar ditunda.
+- **Screen Pinning (`startLockTask`).** Ditolak sebagai mekanisme (§3E).
+- **Jadwal blokir otomatis.** Butuh `AlarmManager`, tidak ada acuan sesi (§3E).
+- **Device owner / MDM.** Tidak proporsional untuk aplikasi konsumen (§3E).
 - **Blokir level jaringan (VPN service).** Produk berbeda; memblokir lalu lintas, bukan aplikasi.
-- **Overlay yang menyebut nama atau ikon aplikasi yang diblokir.** Keputusan merek, ditunda (D-AD-2).
 - **Penanda durasi sisa di overlay.** Butuh kanal data sesi ke native, biaya naik (D-AD-2).
-- **Entry point pilih-aplikasi di Settings.** Sama seperti iOS, v1 hanya lewat `FocusModeSheet`.
+- **Split screen.** Diterima sebagai batas v1 (D-AD-10): penjagaan bisa gagal tanpa gejala saat Qurafy dan aplikasi lain berdampingan.
+- **Entry point di Settings.** Sama seperti iOS, v1 hanya lewat sheet pengaturan.
 - **Memperbaiki pelanggaran `getIt<...>()` di `physical_timer_page.dart:71-72` dan `khatam_reader_page.dart:80`.** Technical debt terpisah, dilarang dibundel oleh AGENTS.md §7.4.
 - **Memperbaiki 5 test yang sudah gagal sebelum fitur ini** (`home_bloc_test.dart:194`, `khatam_business_rules_test.dart:50`, `:118`, `:154`, `reading_session_test.dart:64`). Bukan regresi dari pekerjaan ini.
+- **Blocker Gradle (§8).** Pre-existing, di luar fitur ini, menunggu keputusan user.
