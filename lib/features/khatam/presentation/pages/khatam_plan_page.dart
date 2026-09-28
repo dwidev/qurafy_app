@@ -13,6 +13,7 @@ import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/utils/plan_pause_calculator.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
@@ -21,9 +22,12 @@ import '../widgets/emoji_rain_animation.dart';
 import '../widgets/khatam_empty_state.dart';
 import '../widgets/khatam_progress_card.dart';
 import '../widgets/missed_schedule_banner.dart';
+import '../widgets/pause_plan_sheet.dart';
+import '../widgets/pause_status_banner.dart';
 import '../widgets/plan_timeline_header.dart';
 import '../widgets/plan_timeline_list.dart';
 import '../widgets/recovery_plan_sheet.dart';
+import '../widgets/resume_shift_dialog.dart';
 import '../widgets/schedule_filter_sheet.dart';
 import '../widgets/schedule_timeline_skeleton.dart';
 import '../widgets/today_schedule_hero_card.dart';
@@ -68,6 +72,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   final ScrollController _scrollController = ScrollController();
   String? _activeRainEmoji;
   String? _handledReadingToken;
+
+  // FASE UI (Mode Jeda): keadaan jeda masih lokal supaya alurnya bisa dilihat
+  // tanpa backend. Saat endpoint pause/resume disambung, tiga field ini diganti
+  // `plan.isPaused`, `plan.pausedUntil`, dan `plan.pauses[]` dari server.
+  DateTime? _demoPausedFrom;
+  DateTime? _demoPausedUntil;
+  int _demoPauseCount = 0;
 
   @override
   void initState() {
@@ -165,6 +176,65 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     if (created == true && mounted) {
       context.read<KhatamPlanBloc>().add(const LoadActivePlanOverviewEvent());
     }
+  }
+
+  /// Panjang jeda yang sedang berjalan, untuk pratinjau pergeseran target.
+  int get _demoShiftDays {
+    final from = _demoPausedFrom;
+    final until = _demoPausedUntil;
+    if (from == null || until == null) return 0;
+
+    return PlanPauseCalculator.pauseLengthInDays(
+      startDate: from,
+      endDate: until,
+    );
+  }
+
+  bool get _isPaused => _demoPausedUntil != null;
+
+  void _showPauseSheet(KhatamPlan plan, {bool isExtension = false}) {
+    PausePlanSheet.show(
+      context,
+      plan: plan,
+      usedPauseCount: _demoPauseCount,
+      isExtension: isExtension,
+      // Alasan hanya dipakai di UI: kontrak `POST /plans/:id/pause` belum punya
+      // field alasan, jadi teksnya sengaja tidak dikirim ke mana pun.
+      onConfirm: (endDate, reason) {
+        if (!mounted) return;
+        setState(() {
+          _demoPausedFrom ??= PlanPauseCalculator.dateOnly(DateTime.now());
+          _demoPausedUntil = endDate;
+          _demoPauseCount += 1;
+        });
+      },
+    );
+  }
+
+  void _resumePlan(KhatamPlan plan, KhatamOverview? overview) {
+    final from = _demoPausedFrom;
+    final until = _demoPausedUntil;
+    if (from == null || until == null) return;
+
+    final shiftDays = _demoShiftDays;
+
+    ResumeShiftDialog.show(
+      context,
+      oldTargetDate: plan.targetDate,
+      newTargetDate: PlanPauseCalculator.projectedTargetDate(
+        targetDate: plan.targetDate,
+        totalShiftDays: shiftDays,
+      ),
+      shiftDays: shiftDays,
+      resumedFrom: overview?.todaySchedule?.resumePosition,
+      onStartReading: () {
+        if (!mounted) return;
+        setState(() {
+          _demoPausedFrom = null;
+          _demoPausedUntil = null;
+        });
+      },
+    );
   }
 
   void _showEditPlanSheet(KhatamPlan plan, KhatamOverview? overview) {
@@ -293,14 +363,32 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
           children: [
             Scaffold(
               appBar: AppBar(
-                actions: (hasActivePlan && !isLocked)
+                actions: (hasActivePlan && plan.isActive)
                     ? [
+                        if (!isLocked)
+                          IconButton(
+                            onPressed: () => _showEditPlanSheet(plan, overview),
+                            tooltip: 'Ubah target selesai',
+                            icon: Icon(
+                              LucideIcons.edit2,
+                              color: colors.body,
+                              size: QurafySpacing.space4,
+                            ),
+                          ),
+                        // Jeda hanya masuk akal pada rencana yang berjalan, dan
+                        // saat sedang dijeda aksinya berubah jadi perpanjang.
                         Container(
                           margin: EdgeInsets.only(right: QurafySpacing.space3),
                           child: IconButton(
-                            onPressed: () => _showEditPlanSheet(plan, overview),
+                            onPressed: () =>
+                                _showPauseSheet(plan, isExtension: _isPaused),
+                            tooltip: _isPaused
+                                ? 'Perpanjang jeda'
+                                : 'Jeda rencana',
                             icon: Icon(
-                              LucideIcons.edit2,
+                              _isPaused
+                                  ? LucideIcons.calendarClock
+                                  : LucideIcons.circlePause,
                               color: colors.body,
                               size: QurafySpacing.space4,
                             ),
@@ -354,7 +442,21 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // 1. Missed schedule banner (when locked)
+                              // 1. Keadaan jeda (Mode Jeda)
+                              if (_demoPausedUntil != null)
+                                PauseStatusBanner(
+                                  pausedUntil: _demoPausedUntil!,
+                                  projectedTargetDate:
+                                      PlanPauseCalculator.projectedTargetDate(
+                                        targetDate: plan.targetDate,
+                                        totalShiftDays: _demoShiftDays,
+                                      ),
+                                  onResume: () => _resumePlan(plan, overview),
+                                  onExtend: () =>
+                                      _showPauseSheet(plan, isExtension: true),
+                                ),
+
+                              // 2. Missed schedule banner (when locked)
                               if (isLocked)
                                 MissedScheduleBanner(
                                   plan: plan,
@@ -456,6 +558,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                 schedules: paginatedList,
                                 currentScheduleId: schedule?.id,
                                 emptyMessage: emptyMsg,
+                                pausedFrom: _demoPausedFrom,
+                                pausedUntil: _demoPausedUntil,
                               ),
 
                               // 7. Pagination Skeleton

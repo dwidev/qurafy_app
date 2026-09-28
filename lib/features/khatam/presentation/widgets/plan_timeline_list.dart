@@ -26,11 +26,18 @@ class PlanTimelineList extends StatelessWidget {
   final String? currentScheduleId;
   final String? emptyMessage;
 
+  /// Rentang jeda rencana (Mode Jeda). Hari di dalamnya ditandai netral
+  /// "Dijeda" — bukan "Terlewat", karena jeda bukan kegagalan.
+  final DateTime? pausedFrom;
+  final DateTime? pausedUntil;
+
   const PlanTimelineList({
     super.key,
     required this.schedules,
     this.currentScheduleId,
     this.emptyMessage,
+    this.pausedFrom,
+    this.pausedUntil,
   });
 
   String _formatDate(DateTime date) {
@@ -40,6 +47,17 @@ class PlanTimelineList extends StatelessWidget {
   bool _isDateToday(DateTime dt) {
     final now = DateTime.now();
     return dt.year == now.year && dt.month == now.month && dt.day == now.day;
+  }
+
+  bool _isPausedDay(DateTime date) {
+    final from = pausedFrom;
+    final until = pausedUntil;
+    if (from == null || until == null) return false;
+
+    final day = DateTime(date.year, date.month, date.day);
+    final start = DateTime(from.year, from.month, from.day);
+    final end = DateTime(until.year, until.month, until.day);
+    return !day.isBefore(start) && !day.isAfter(end);
   }
 
   @override
@@ -147,12 +165,20 @@ class PlanTimelineList extends StatelessWidget {
             schedule.status == 'today' ||
             (schedule.status == null && _isDateToday(schedule.scheduledDate));
 
+        // Bacaan yang benar-benar diselesaikan tetap "Selesai" walau harinya
+        // berada di dalam rentang jeda (Mode Jeda §9).
+        final isPausedDay =
+            !isCompleted &&
+            (schedule.status == 'paused' ||
+                _isPausedDay(schedule.scheduledDate));
+
         return _buildCompactCard(
           context: context,
           schedule: schedule,
           isToday: isToday,
           isCompleted: isCompleted,
           isMissed: isMissed,
+          isPaused: isPausedDay,
           colors: colors,
           typography: typography,
           isDark: isDark,
@@ -167,6 +193,7 @@ class PlanTimelineList extends StatelessWidget {
     required bool isToday,
     required bool isCompleted,
     required bool isMissed,
+    required bool isPaused,
     required dynamic colors,
     required dynamic typography,
     required bool isDark,
@@ -180,7 +207,7 @@ class PlanTimelineList extends StatelessWidget {
         ? "Juz $startJuz–$endJuz"
         : (startJuz != null ? "Juz $startJuz" : null);
 
-    final isUpcoming = !isCompleted && !isMissed && !isToday;
+    final isUpcoming = !isCompleted && !isMissed && !isToday && !isPaused;
 
     return Container(
       decoration: BoxDecoration(
@@ -278,6 +305,7 @@ class PlanTimelineList extends StatelessWidget {
                 isToday: isToday,
                 isCompleted: isCompleted,
                 isMissed: isMissed,
+                isPaused: isPaused,
                 isUpcoming: isUpcoming,
                 colors: colors,
                 typography: typography,
@@ -368,6 +396,7 @@ class PlanTimelineList extends StatelessWidget {
     required bool isToday,
     required bool isCompleted,
     required bool isMissed,
+    required bool isPaused,
     required bool isUpcoming,
     required dynamic colors,
     required dynamic typography,
@@ -411,6 +440,32 @@ class PlanTimelineList extends StatelessWidget {
                 color: colors.accent,
                 fontSize: 10.0,
                 fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Hari jeda bukan hari gagal: label netral, tanpa warna peringatan.
+    if (isPaused) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
+        decoration: BoxDecoration(
+          color: colors.edgeSoft.withValues(alpha: isDark ? 0.6 : 0.75),
+          borderRadius: BorderRadius.circular(6.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.pause, size: 10.0, color: colors.muted),
+            const SizedBox(width: 3.5),
+            Text(
+              'Dijeda',
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 10.0,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
