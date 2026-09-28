@@ -73,14 +73,7 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
 
     result.fold(
       (failure) => emit(FocusLockFailure(failure.message)),
-      (config) => emit(
-        FocusLockReady(
-          config: config,
-          authStatus: status.authStatus,
-          isShieldActive: status.isShieldActive,
-          isSelectionValid: status.isSelectionValid,
-        ),
-      ),
+      (config) => emit(_ready(config: config, status: status)),
     );
   }
 
@@ -98,13 +91,7 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
       (failure) async => emit(FocusLockFailure(failure.message)),
       (config) async {
         final current = config ?? await _loadConfigQuietly();
-        emit(
-          FocusLockReady(
-            config: current,
-            authStatus:
-                current?.authStatus ?? FocusLockAuthStatus.notDetermined,
-          ),
-        );
+        emit(_ready(config: current, status: await _readStatusQuietly()));
       },
     );
   }
@@ -120,11 +107,16 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
       (failure) async => emit(FocusLockFailure(failure.message)),
       (applied) async {
         final config = await _loadConfigQuietly();
+        // DND dibaca ulang dari platform, bukan disimpulkan dari `applied`:
+        // pemasangan kunci tidak pernah gagal karena izin Jangan Ganggu belum
+        // ada, jadi satu-satunya sumber kebenarannya adalah status native.
+        final status = await _readStatusQuietly();
         emit(
-          FocusLockReady(
+          _ready(
             config: config,
-            authStatus: config?.authStatus ?? FocusLockAuthStatus.notDetermined,
+            status: status,
             isShieldActive: applied,
+            isSelectionValid: status?.isSelectionValid ?? true,
           ),
         );
       },
@@ -142,12 +134,11 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
       (failure) async => emit(FocusLockFailure(failure.message)),
       (_) async {
         final config = await _loadConfigQuietly();
-        emit(
-          FocusLockReady(
-            config: config,
-            authStatus: config?.authStatus ?? FocusLockAuthStatus.notDetermined,
-          ),
-        );
+        // Izin Jangan Ganggu tidak ikut dilepas bersama kuncinya: yang dimatikan
+        // hanya rule-nya, izinnya tetap dipegang user sampai ia mencabutnya
+        // sendiri di Pengaturan Android.
+        final status = await _readStatusQuietly();
+        emit(_ready(config: config, status: status, isShieldActive: false));
       },
     );
   }
@@ -166,10 +157,11 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
       (failure) async => emit(FocusLockFailure(failure.message)),
       (action) async {
         final config = await _loadConfigQuietly();
+        final status = await _readStatusQuietly();
         emit(
-          FocusLockReady(
+          _ready(
             config: config,
-            authStatus: config?.authStatus ?? FocusLockAuthStatus.notDetermined,
+            status: status,
             // `none` hanya berarti shield aktif kalau memang ada sesi yang
             // menahannya.
             isShieldActive:
@@ -196,6 +188,34 @@ class FocusLockBloc extends Bloc<FocusLockEvent, FocusLockState> {
     );
 
     result.fold((failure) => emit(FocusLockFailure(failure.message)), (_) {});
+  }
+
+  /// Menyusun state dari platform lebih dulu, config hanya sebagai cadangan.
+  ///
+  /// Urutannya ini yang penting, dan salah urutan pernah membuat izin yang sudah
+  /// diberikan terbaca hilang: `config` di Android tidak pernah menyimpan izin
+  /// overlay — yang menyimpannya adalah sistem — jadi membacanya lebih dulu
+  /// berarti melaporkan `notDetermined` pada setiap state yang disusun sesudah
+  /// rekonsiliasi, pemasangan, atau pelepasan kunci. Gejalanya: kartu status
+  /// kembali menampilkan "Izinkan" padahal izinnya sudah ada, dan hanya berubah
+  /// benar setelah aplikasi keluar-masuk foreground.
+  FocusLockReady _ready({
+    required FocusLockConfig? config,
+    required FocusLockStatus? status,
+    bool? isShieldActive,
+    bool? isSelectionValid,
+  }) {
+    return FocusLockReady(
+      config: config,
+      authStatus:
+          status?.authStatus ??
+          config?.authStatus ??
+          FocusLockAuthStatus.notDetermined,
+      isShieldActive: isShieldActive ?? status?.isShieldActive ?? false,
+      isSelectionValid: isSelectionValid ?? status?.isSelectionValid ?? true,
+      isDndGranted: status?.isDndGranted ?? false,
+      isDndActive: status?.isDndActive ?? false,
+    );
   }
 
   /// Pembacaan pendukung setelah aksi utama. Kegagalannya tidak boleh menimpa
