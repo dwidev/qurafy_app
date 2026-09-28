@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/plan_pause.dart';
 import 'reflection_badge.dart';
 import 'reflection_history_dialog.dart';
 
@@ -26,18 +27,16 @@ class PlanTimelineList extends StatelessWidget {
   final String? currentScheduleId;
   final String? emptyMessage;
 
-  /// Rentang jeda rencana (Mode Jeda). Hari di dalamnya ditandai netral
-  /// "Dijeda" — bukan "Terlewat", karena jeda bukan kegagalan.
-  final DateTime? pausedFrom;
-  final DateTime? pausedUntil;
+  /// Seluruh riwayat jeda rencana (Mode Jeda). Hari di dalam rentang jeda
+  /// ditandai netral "Dijeda" — bukan "Terlewat", karena jeda bukan kegagalan.
+  final List<PlanPause> pauses;
 
   const PlanTimelineList({
     super.key,
     required this.schedules,
     this.currentScheduleId,
     this.emptyMessage,
-    this.pausedFrom,
-    this.pausedUntil,
+    this.pauses = const [],
   });
 
   String _formatDate(DateTime date) {
@@ -49,16 +48,7 @@ class PlanTimelineList extends StatelessWidget {
     return dt.year == now.year && dt.month == now.month && dt.day == now.day;
   }
 
-  bool _isPausedDay(DateTime date) {
-    final from = pausedFrom;
-    final until = pausedUntil;
-    if (from == null || until == null) return false;
-
-    final day = DateTime(date.year, date.month, date.day);
-    final start = DateTime(from.year, from.month, from.day);
-    final end = DateTime(until.year, until.month, until.day);
-    return !day.isBefore(start) && !day.isAfter(end);
-  }
+  bool _isPausedDay(DateTime date) => pauses.any((pause) => pause.covers(date));
 
   @override
   Widget build(BuildContext context) {
