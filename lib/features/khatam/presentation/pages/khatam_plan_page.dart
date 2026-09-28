@@ -457,6 +457,37 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                     ),
                   ],
                 ),
+                actions: (hasActivePlan && plan.isActive && !plan.isPaused)
+                    ? [
+                        if (!isLocked)
+                          IconButton(
+                            onPressed: () => _showEditPlanSheet(plan, overview),
+                            tooltip: 'Ubah target selesai',
+                            icon: Icon(
+                              LucideIcons.edit2,
+                              color: colors.body,
+                              size: QurafySpacing.space4,
+                            ),
+                          ),
+                        Container(
+                          margin: EdgeInsets.only(right: QurafySpacing.space3),
+                          child: IconButton(
+                            onPressed: () => _showPauseSheet(
+                              plan,
+                              isExtension: plan.isPaused,
+                              isTodayScheduleCompleted:
+                                  schedule?.isCompleted ?? false,
+                            ),
+                            tooltip: 'Jeda rencana',
+                            icon: Icon(
+                              LucideIcons.circlePause,
+                              color: colors.body,
+                              size: QurafySpacing.space4,
+                            ),
+                          ),
+                        ),
+                      ]
+                    : null,
               ),
               body: hasActivePlan
                   ? RefreshIndicator(
