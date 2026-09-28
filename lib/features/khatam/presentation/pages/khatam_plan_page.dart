@@ -310,6 +310,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     );
   }
 
+  /// Kunci tanggal yang dipakai `consistency[].date` (`YYYY-MM-DD`).
+  String _dateKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
   void _showEditPlanSheet(KhatamPlan plan, KhatamOverview? overview) {
     final khatamBloc = context.read<KhatamPlanBloc>();
     showModalBottomSheet(
@@ -367,21 +373,35 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
             : 'Hari Ini';
 
         final consistencyData = overview?.consistency ?? [];
+
+        // Hari yang jadwalnya sudah tuntas selalu hijau, walau strip dari server
+        // belum ikut bergerak: menyelesaikan bacaan mengubah state ini lebih
+        // dulu daripada response berikutnya, dan menunggu server membuat kotak
+        // hari itu terlihat belum selesai padahal sudah.
+        final completedDateKeys = <String>{
+          for (final s in overview?.schedules ?? const <KhatamSchedule>[])
+            if (s.isCompleted) _dateKey(s.scheduledDate),
+        };
+
         final heatmapDays = consistencyData.isNotEmpty
             ? consistencyData.map((c) {
                 QfHeatmapDayStatus status;
-                switch (c.status) {
-                  case 'completed':
-                    status = QfHeatmapDayStatus.completed;
-                    break;
-                  case 'missed':
-                    status = QfHeatmapDayStatus.missed;
-                    break;
-                  case 'today':
-                  case 'upcoming':
-                  default:
-                    status = QfHeatmapDayStatus.upcoming;
-                    break;
+                if (completedDateKeys.contains(c.date)) {
+                  status = QfHeatmapDayStatus.completed;
+                } else {
+                  switch (c.status) {
+                    case 'completed':
+                      status = QfHeatmapDayStatus.completed;
+                      break;
+                    case 'missed':
+                      status = QfHeatmapDayStatus.missed;
+                      break;
+                    case 'today':
+                    case 'upcoming':
+                    default:
+                      status = QfHeatmapDayStatus.upcoming;
+                      break;
+                  }
                 }
                 return QfHeatmapDay(
                   status: status,
