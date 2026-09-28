@@ -137,7 +137,7 @@ DND tidak menyentuh overlay sama sekali; ini jalur terpisah yang hidup di rentan
 
 **DND tidak fail-open, dan ini berlawanan dengan sisa fitur.** Kalau proses Qurafy mati di tengah sesi, overlay hilang sendiri (§2 batasan 3) — tapi rule DND **tetap menyala di sistem**. User ditinggalkan dalam keadaan senyap tanpa apa pun di layar yang menjelaskan kenapa. Reconcile di butir 4 di atas bukan kerapian, itu keharusan. Ini alasan terkuat untuk mengerjakan DND sebagai fase terpisah (§8 Phase A6), bukan dibundel ke fase guard.
 
-**Kebijakan breakout belum diputuskan.** Alarms dan panggilan dari kontak berbintang punya implikasi keselamatan nyata — alarm obat, panggilan darurat. Menaikkan `INTERRUPTION_FILTER_NONE` berarti keduanya ikut senyap. Ini keputusan produk, dicatat sebagai D-AD-8.
+**Kebijakan breakout: diputuskan 2026-09-28 (D-AD-8).** Alarm dan panggilan dari kontak berbintang **boleh menembus**. Menyenyapkan alarm punya implikasi keselamatan nyata — alarm obat, alarm bangun — dan fokus tidak sebanding dengan risiko itu. Diwujudkan lewat `ZenPolicy.allowAlarms(true)` dan `allowCalls(PEOPLE_TYPE_STARRED)`; kategori yang tidak disebut (pesan, email) tetap senyap selama filternya Prioritas.
 
 ### E. Yang Ditolak
 
@@ -207,7 +207,7 @@ Perbedaan alur yang nyata dibanding iOS:
 | **D-AD-5** | Perilaku service saat user menggeser Qurafy dari Recents. | `android:stopWithTask="false"` + `onTaskRemoved` **menghentikan** service. Swipe dari Recents mematikan Activity, dan sesi baca hidup di dalam Activity itu — tidak ada sesi hidup yang tersisa untuk dijaga. | Tidak |
 | **D-AD-6** | Pemetaan status izin Android ke `FocusLockAuthStatus` (`approved`/`denied`/`notDetermined`/`unsupported`). | `approved` kalau izin overlay sudah ada. **Bukan lagi dua izin** (§0). `notDetermined` kalau belum pernah memberi dan belum menolak; `denied` kalau pernah diberikan lalu dicabut; `unsupported` untuk API < 26. Status DND **dipisah**, tidak dipaksa masuk enum yang sama — DND opsional, overlay wajib, dan mencampurnya membuat "approved" berarti dua hal berbeda. | Ya — menentukan copy subtitle tile dan perilaku tombol |
 | **D-AD-7** | Apakah status DND memakai enum yang sama dengan `FocusLockAuthStatus`. | Enum baru yang kecil (`dndApproved`/`dndNotDetermined`/`dndDenied`/`dndUnsupported`) atau field boolean terpisah di state. Rekomendasi: field boolean terpisah — DND tidak pernah memblokir sesi, jadi tidak perlu ikut kontrak auth. | Ya — menyentuh state BLoC dan copy UI |
-| **D-AD-8** | Kebijakan breakout DND: apakah alarm dan panggilan berbintang boleh menembus. | **Boleh.** Menyenyapkan alarm punya implikasi keselamatan (alarm obat, alarm bangun). Fokus tidak sebanding dengan risiko itu. | Ya — keputusan produk |
+| **D-AD-8** | Kebijakan breakout DND: apakah alarm dan panggilan berbintang boleh menembus. | **Dijawab (2026-09-28): boleh.** Menyenyapkan alarm punya implikasi keselamatan (alarm obat, alarm bangun). Fokus tidak sebanding dengan risiko itu. | Tidak — sudah diputuskan |
 | **D-AD-9** | Apakah overlay menutupi launcher dan Settings. | Perlu **diverifikasi di device**, bukan diasumsikan. Kalau Settings bisa tertutup, jalan keluar user hanya lewat notifikasi → App info → Force stop (§3C), dan itu harus dinyatakan di copy UI. Kalau ternyata tidak bisa tertutup, user punya jalan keluar langsung dan tidak ada yang perlu diubah. | Tidak — tapi menentukan copy |
 | **D-AD-10** | Perilaku saat split screen: Qurafy dan aplikasi lain berdampingan. | **Dijawab: opsi (a) — tidak diurus untuk v1.** Di split screen penjagaan bisa gagal tanpa gejala (§3B). Opsi (b) ditolak karena overlay yang menutupi kedua sisi membuat split screen tidak bisa dipakai sama sekali, dan opsi (c) menolak sesi yang sah hanya karena kebetulan ada aplikasi lain di layar. | Tidak — sudah diputuskan |
 | **D-AD-11** | Tabrakan nama: `docs/prd-mvp.md` memakai istilah **"Focus Mode"** untuk hal yang berbeda — membatasi *konten bacaan* ke rentang hari berjalan (PRD baris 58, 166). Fitur di dokumen ini adalah *app lock*. | Ganti istilah di UI dan kode Android menjadi **"Kunci Aplikasi"**, dan sisakan "Focus Mode" untuk arti PRD. Kalau tidak, dua hal berbeda memakai satu nama di satu aplikasi. | Ya — menyentuh copy UI, nama class, dan nama file |
@@ -378,7 +378,7 @@ Tidak ada long-lead eksternal di Android. Beda dari iOS yang tertahan entitlemen
 - [ ] Jawab **D-AD-2** (desain overlay) — blocking untuk A3.
 - [ ] Jawab **D-AD-4** (mekanisme deteksi) — blocking untuk A3.
 - [ ] Jawab **D-AD-6**, **D-AD-7** (pemetaan status) — blocking untuk A5.
-- [ ] Jawab **D-AD-8** (breakout DND) — blocking untuk A6.
+- [x] Jawab **D-AD-8** (breakout DND) — **dijawab: alarm dan panggilan berbintang boleh menembus**, sesuai rekomendasi. Diwujudkan sebagai `ZenPolicy.allowAlarms(true)` + `allowCalls(PEOPLE_TYPE_STARRED)` dengan `INTERRUPTION_FILTER_PRIORITY`.
 - [ ] Jawab **D-AD-11** (tabrakan nama "Focus Mode") — blocking untuk copy UI.
 - [ ] Konfirmasi **D-AD-5**. Catat **D-AD-9** sebagai terbuka. **D-AD-10** sudah dijawab (opsi a) dan tidak lagi blocking.
 
@@ -423,18 +423,35 @@ Sama seperti Phase 4 iOS, karena abstraksinya di level repository.
 - [x] Sesi fisik (`physical_timer_page.dart`): apply/release sudah terpasang.
 - [x] Sesi digital (`khatam_reader_page.dart`): idem.
 - [x] `focus_mode_sheet.dart`: subtitle tile berhenti berbunyi "Perlu iOS 16 ke atas." saat berjalan di Android.
-- [ ] `focus_mode_sheet.dart` + `focus_lock_status_tile.dart`: copy baru — satu izin overlay, bukan dua; tambah baris DND; istilah menyesuaikan D-AD-11.
+- [x] `focus_lock_status_tile.dart`: baris DND ditambahkan (Phase A6). `focus_mode_sheet.dart` masih memakai copy lama — satu izin overlay sudah berlaku, tapi baris DND belum ditambahkan di sana.
+- [x] **Focus Mode menuntut izin, dan itu ditegakkan di titik masuk.** Tombol "Mulai Membaca"/"Lanjutkan Membaca" di `focus_mode_sheet.dart` mati selama Focus Mode menyala dan kuncinya belum siap; sesi biasa (Focus Mode dimatikan user) tidak menuntut izin apa pun. Status yang belum terbaca — `null` atau `FocusLockFailure` — **tidak** memblokir: memblokir di situ mengunci user dari sesi baca hanya karena satu pembacaan gagal. Satu-satunya jalan masuk sesi ada di `khatam_plan_page.dart` lewat sheet ini, jadi tidak ada jalur lain yang melewatinya.
+- [x] **Bug sumber status diperbaiki.** State yang disusun sesudah rekonsiliasi, pemasangan, dan pelepasan kunci dulu membaca `authStatus` dari config tersimpan lebih dulu. Di Android config tidak pernah menyimpan izin overlay — yang menyimpannya sistem — jadi setiap state itu melaporkan `notDetermined` dan kartu status kembali menampilkan "Izinkan" padahal izinnya sudah ada, sampai aplikasi keluar-masuk foreground. Sekarang platform yang dibaca lebih dulu, config hanya cadangan (`FocusLockBloc._ready`).
 - [ ] Overlay dan guard dilepas di semua jalur keluar sesi, termasuk `dispose()`.
 
 ### Phase A6 — Kotlin: DND
 
 **Fase terpisah, tidak dibundel ke A3.** Alasannya di §3D: DND punya izin sendiri, siklus hidup rule sendiri, dan — yang paling menentukan — ia **tidak fail-open**. Menggabungkannya ke A3 berarti mencampur dua model kegagalan yang berlawanan dalam satu fase, dan itu jenis kekeliruan yang baru ketahuan saat user mengeluh ponselnya senyap.
 
-- [ ] `FocusDndController.kt`: buat, nyalakan, matikan, dan rekonsiliasi `AutomaticZenRule` berdasarkan ID tersimpan.
-- [ ] `FocusDndRuleProvider.kt`: `ConditionProviderService` + entry manifest. Verifikasi bentuk API terhadap `android.jar` API 36 dulu.
-- [ ] `FocusDndController`: reconcile di cold start — matikan rule menyala yang tidak punya sesi hidup.
-- [ ] Hormati keputusan D-AD-8 soal alarm dan panggilan berbintang.
-- [ ] `openDndSettings` di channel.
+- [x] `FocusDndController.kt`: buat, nyalakan, matikan, dan rekonsiliasi `AutomaticZenRule` berdasarkan ID tersimpan.
+- [x] `FocusDndRuleProvider.kt`: `ConditionProviderService` + entry manifest. Verifikasi bentuk API terhadap `android.jar` API 36 dulu.
+- [x] `FocusDndController`: reconcile di cold start — matikan rule menyala yang tidak punya sesi hidup.
+- [x] Hormati keputusan D-AD-8 soal alarm dan panggilan berbintang.
+- [x] `openDndSettings` di channel.
+
+**Bentuk API yang diverifikasi terhadap `android.jar` API 36** (`javap` + `platforms/android-36/data/api-versions.xml`), bukan dari ingatan:
+
+| Simbol | API | Catatan |
+|---|---|---|
+| `AutomaticZenRule(String id, ComponentName owner, ComponentName configActivity, Uri, ZenPolicy, int, boolean)` | 29 | Dipakai di API 29 ke atas, dengan ID milik aplikasi |
+| `AutomaticZenRule(String name, ComponentName owner, Uri, int, boolean)` | 24, deprecated 29 | Dipakai di API 24–28 |
+| `ZenPolicy.Builder.allowAlarms(boolean)` / `allowCalls(int)` | 29 | Breakout D-AD-8 |
+| `NotificationManager.add/update/remove/getAutomaticZenRule` | 24 | — |
+| `NotificationManager.isNotificationPolicyAccessGranted()` | 23 | — |
+| `ConditionProviderService.onConnected/onSubscribe/onUnsubscribe` | 24, deprecated 29 | Ketiganya abstrak, jadi wajib di-override |
+
+**Yang belum terbukti, dan hanya bisa dibuktikan di device** (§9B): apakah rule yang dinyalakan manual benar-benar menyala tanpa provider melaporkan kondisi, dan apakah force-quit serta reboot meninggalkan rule yatim. Perilaku reconcile-nya sendiri sudah ada di `MainActivity.onCreate` dan `FocusGuardService.onDestroy`, tapi keduanya belum pernah dijalankan di perangkat nyata.
+
+**Bentuk rule di API 24–28 memakai konstruktor lama**, yang tidak menerima `ZenPolicy`. Breakout-nya di sana mengikuti bawaan mode Prioritas, bukan kebijakan eksplisit — dua perilaku yang sama-sama memenuhi D-AD-8, tapi lewat jalur yang berbeda.
 
 ### Phase A7 — Verifikasi dan Rilis
 
@@ -452,6 +469,8 @@ Dua hal ini membuat `flutter run`/`flutter build` tidak bisa dipakai untuk verif
 
 Keduanya menunggu keputusan user sebelum diubah (AGENTS.md §8). Sampai beres, verifikasi Kotlin dikerjakan di luar Gradle: seluruh sumber dikompilasi langsung dengan `K2JVMCompiler` memakai `android.jar` API 36 dan jar Flutter embedding dari cache Gradle.
 
+**Status 2026-09-28: keduanya sudah tidak mereproduksi.** `resValues = true` sudah ada di `build.gradle.kts`, dan plugin `com.google.gms.google-services` sekarang hanya dideklarasikan sekali dengan versi 4.5.0 di `settings.gradle.kts`. Buktinya: `./gradlew :app:compileUatDebugKotlin :app:processUatDebugMainManifest` berakhir `BUILD SUCCESSFUL`. Jalur kompilasi luar Gradle di atas tidak lagi diperlukan untuk perubahan berikutnya — yang masih menuntut device adalah §9B, bukan kompilasinya.
+
 **Ini makin menghambat setelah §0.** Draf lama bisa mengklaim A2/A3 selesai sebagian tanpa device. Arah baru tidak bisa: seluruh §3B adalah perilaku siklus hidup yang **hanya** bisa dibuktikan di device — kapan `onUserLeaveHint` menyala, apakah notifikasi-tap memicunya, apakah panggilan masuk benar-benar tidak memicunya. Blocker Gradle ini naik dari "mengganggu" menjadi **blocking untuk verifikasi inti fitur**.
 
 ---
@@ -468,6 +487,7 @@ Kelima poin di bawah **dilewati atas permintaan user** untuk pass integrasi sebe
 - [ ] `FocusLockService` di platform non-iOS/non-Android tetap mengembalikan `unsupported`.
 - [ ] `_focusLockSubtitle` mengembalikan string Android yang benar untuk tiap `authStatus`.
 - [ ] Test yang sudah ada di `test/features/khatam/domain/` tidak berubah perilakunya.
+- [ ] Test DND: `focusLockDndCopy` untuk ketiga keadaan, dan `FocusLockReady` yang membawa `isDndGranted`/`isDndActive` dari status platform. **Belum ditulis — dilewati atas permintaan user pada pass Phase A6**, bersama kelima poin di atas.
 
 ### B. Checklist Manual di Device
 
