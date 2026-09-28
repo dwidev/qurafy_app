@@ -4,7 +4,7 @@
 
 Jangan ubah shape response atau tambah/hapus endpoint di sini tanpa diskusi — Flutter app sudah dibangun mengasumsikan kontrak ini (lihat `AGENTS.md` §5).
 
-Business rule di balik tiap endpoint (kenapa suatu validasi ada, bagaimana cara enforce-nya di kode) **tidak** didokumentasikan di sini — lihat `docs/backend-requirements.md` §2. Dokumen ini murni bicara _shape_, bukan _logic_.
+Business rule di balik tiap endpoint (kenapa suatu validasi ada, bagaimana cara enforce-nya di kode) **tidak** didokumentasikan di sini — lihat `docs/core/backend-requirements.md` §2. Dokumen ini murni bicara _shape_, bukan _logic_.
 
 ---
 
@@ -108,7 +108,7 @@ Base URL (local dev): `http://localhost:8080` · Android Emulator: `http://10.0.
 
 ## 2. Quran Proxy & Content (`/api/v1/quran`)
 
-Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke Quran.com API v4 / in-memory metadata, response di-cache di Redis (lihat `docs/backend-requirements.md` §5).
+Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke Quran.com API v4 / in-memory metadata, response di-cache di Redis (lihat `docs/core/backend-requirements.md` §5).
 
 | Endpoint                                     | Deskripsi                                                   |
 | -------------------------------------------- | ----------------------------------------------------------- |
@@ -117,8 +117,6 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
 | `GET /api/v1/quran/chapters/:chapter/verses` | Ayat per surah                                              |
 | `GET /api/v1/quran/juz/:juz/verses`          | Ayat per juz                                                |
 | `GET /api/v1/quran/schedules/:id/verses`     | List ayat sesuai rentang schedule (Focus/Reader mode)       |
-
-`GET /api/v1/read/progress` — generic reader progress (non-khatam), **Auth:** Bearer Token _(Status: Ditunda / Deferred / Nanti Dulu)_.
 
 ### 2.1 Quran Metadata (Master Data)
 
@@ -563,7 +561,10 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
       "startSource": "manual",
       "startDate": "2026-09-06T00:00:00Z",
       "targetDate": "2026-10-06T00:00:00Z",
-      "status": "active"
+      "status": "active",
+      "isPaused": false,
+      "pausedUntil": null,
+      "pauses": []
     },
     "schedules": [
       {
@@ -620,7 +621,10 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
       "startSource": "manual",
       "startDate": "2026-09-06T00:00:00Z",
       "targetDate": "2026-10-06T00:00:00Z",
-      "status": "active"
+      "status": "active",
+      "isPaused": false,
+      "pausedUntil": null,
+      "pauses": []
     },
     "currentSchedule": {
       "id": "s1234567-1234-5678-90ab-cdef12345678",
@@ -694,7 +698,10 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
       "name": "Khatam Ramadhan",
       "startDate": "2026-09-06T00:00:00Z",
       "targetDate": "2026-10-06T00:00:00Z",
-      "status": "active"
+      "status": "active",
+      "isPaused": false,
+      "pausedUntil": null,
+      "pauses": []
     },
     "progress": {
       "dayNumber": 1,
@@ -791,11 +798,14 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
     ],
     "consistency": [
       { "date": "2026-09-06", "status": "pending" },
-      { "date": "2026-09-07", "status": "upcoming" }
+      { "date": "2026-09-07", "status": "upcoming" },
+      { "date": "2026-09-08", "status": "paused" }
     ]
   }
 }
 ```
+
+**Catatan status konsistensi:** `paused` adalah status **turunan** — tidak pernah disimpan di database. Hari yang berada di dalam rentang jeda (`pauses[]`) dilaporkan sebagai `paused`, bukan `missed`, dan tidak memutus `progress.streak`. Status persisted pada `plan_schedules` tetap hanya `completed` dan `missed` (§3.13).
 
 ### 3.6 Regenerate / Update Plan Target Date
 
@@ -855,6 +865,8 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
     "verseCount": 8,
     "estimatedReading": "2m",
     "status": null,
+    "isPaused": false,
+    "pausedUntil": null,
     "sessionSummary": {
       "sessionCount": 2,
       "totalDurationSeconds": 1080,
@@ -1099,6 +1111,154 @@ _(Catatan: Field `reflection` bersifat opsional)_
   }
 }
 ```
+
+---
+
+### 3.13 Pause Plan (Mode Jeda)
+
+- **Endpoint:** `POST /api/v1/tracker/khatam/plans/:id/pause`
+- **Description:** Menjeda rencana sampai tanggal tertentu. Jeda **bukan status baru**: status rencana tetap `active`, sehingga aturan satu rencana aktif tidak berubah dan pengguna tidak dapat membuat rencana kedua. Riwayat bacaan, jadwal lampau, catatan, dan refleksi tidak tersentuh. Target tanggal belum bergeser pada langkah ini — pergeseran diterapkan saat resume (§3.14), dan response ini memuat proyeksinya agar pengguna tahu di muka.
+
+**Request Body:**
+
+```json
+{
+  "endDate": "2026-09-20",
+  "reasonCode": "sick",
+  "reasonNote": "demam tiga hari",
+  "requestId": "req-pause-123"
+}
+```
+
+- `reasonCode` dan `reasonNote` **opsional**. Jeda tetap sah tanpa alasan.
+- `reasonCode` bernilai salah satu dari `sick`, `travel`, `work`, `menstruation`, `family`, `rest`, `other` (satu nilai per chip di aplikasi; `postpartum` juga diterima untuk chip nifas yang belum dipakai). Nilai lain ditolak.
+- `reasonNote` maksimal 280 karakter, boleh dikosongkan. Tanpa `reasonCode`, `reasonNote` ditolak.
+
+**Aturan validasi:**
+
+| Aturan                       | Gratis          | Pro              |
+| ---------------------------- | --------------- | ---------------- |
+| `endDate` wajib diisi        | ya              | ya               |
+| Panjang satu jeda (inklusif) | maksimal 3 hari | maksimal 30 hari |
+| Jumlah jeda per rencana      | maksimal 2 kali | maksimal 6 kali  |
+| Total pergeseran target      | —               | maksimal 90 hari |
+
+- Mengirim `pause` saat rencana sedang dijeda berarti **memperpanjang** jeda. Perpanjangan dihitung sebagai jeda baru, sehingga batas di atas tetap berlaku, dan rentangnya bersambung dengan jeda sebelumnya.
+- Pesan penolakan menyebut batas yang dilampaui dan nilainya, bukan sekadar "tidak diizinkan".
+
+**Response `200 OK`:**
+
+```json
+{
+  "code": "200",
+  "message": "Success pause the plan",
+  "data": {
+    "plan": {
+      "id": "f8c3b2a1-1234-5678-90ab-cdef12345678",
+      "name": "Khatam Ramadhan",
+      "startDate": "2026-09-06T00:00:00Z",
+      "targetDate": "2026-10-06T00:00:00Z",
+      "status": "active",
+      "isPaused": true,
+      "pausedUntil": "2026-09-20T00:00:00Z",
+      "pauses": [
+        {
+          "sequence": 1,
+          "startDate": "2026-09-18T00:00:00Z",
+          "endDate": "2026-09-20T00:00:00Z",
+          "shiftDays": 3,
+          "reasonCode": "sick",
+          "reasonNote": "demam tiga hari"
+        }
+      ]
+    },
+    "projection": {
+      "projectedTargetDate": "2026-10-09T00:00:00Z",
+      "shiftDays": 3
+    }
+  }
+}
+```
+
+**Error:**
+
+| HTTP  | Code                         | Kapan                                                                  |
+| ----- | ---------------------------- | ---------------------------------------------------------------------- |
+| `400` | `PAUSE_END_DATE_REQUIRED`    | `endDate` kosong atau formatnya bukan `YYYY-MM-DD`                     |
+| `400` | `INVALID_REQUEST`            | `endDate` sebelum hari ini                                             |
+| `400` | `PAUSE_REASON_INVALID`       | `reasonCode` tidak dikenal, atau `reasonNote` diisi tanpa `reasonCode` |
+| `400` | `PAUSE_REASON_NOTE_TOO_LONG` | `reasonNote` melampaui 280 karakter                                    |
+| `404` | `KHATAM_PLAN_NOT_FOUND`      | Rencana tidak ada atau bukan milik pengguna                            |
+| `409` | `KHATAM_PLAN_NOT_ACTIVE`     | Rencana sudah `completed`/`cancelled`                                  |
+| `422` | `PAUSE_DURATION_EXCEEDED`    | Panjang jeda melampaui batas paket                                     |
+| `422` | `PAUSE_COUNT_EXCEEDED`       | Jumlah jeda per rencana melampaui batas paket                          |
+| `422` | `PAUSE_TOTAL_SHIFT_EXCEEDED` | Total pergeseran target melampaui batas paket                          |
+
+### 3.14 Resume Plan
+
+- **Endpoint:** `POST /api/v1/tracker/khatam/plans/:id/resume`
+- **Description:** Mengakhiri jeda dan menyusun ulang jadwal dari **posisi bacaan terakhir yang benar-benar terekam**, bukan dari posisi yang seharusnya menurut jadwal. Target tanggal bergeser sebesar lama jeda aktual: resume lebih awal dari `endDate` menghasilkan pergeseran yang lebih pendek. Baris jadwal di dalam rentang jeda yang belum tersentuh pengguna dihapus sebagai bagian dari penyusunan ulang; baris yang sudah `completed`, punya sesi bacaan, atau punya refleksi tetap tersimpan.
+
+**Request Body:**
+
+```json
+{
+  "requestId": "req-resume-123"
+}
+```
+
+**Response `200 OK`:**
+
+```json
+{
+  "code": "200",
+  "message": "Success resume the plan",
+  "data": {
+    "plan": {
+      "id": "f8c3b2a1-1234-5678-90ab-cdef12345678",
+      "name": "Khatam Ramadhan",
+      "startDate": "2026-09-06T00:00:00Z",
+      "targetDate": "2026-10-09T00:00:00Z",
+      "status": "active",
+      "isPaused": false,
+      "pausedUntil": null,
+      "pauses": [
+        {
+          "sequence": 1,
+          "startDate": "2026-09-18T00:00:00Z",
+          "endDate": "2026-09-20T00:00:00Z",
+          "shiftDays": 3,
+          "reasonCode": "sick",
+          "reasonNote": "demam tiga hari"
+        }
+      ]
+    },
+    "shift": {
+      "oldTargetDate": "2026-10-06T00:00:00Z",
+      "newTargetDate": "2026-10-09T00:00:00Z",
+      "shiftDays": 3,
+      "resumedFrom": {
+        "page": 42,
+        "surah": 2,
+        "verse": 255,
+        "juz": 3,
+        "surahName": "Al-Baqarah"
+      }
+    },
+    "schedules": []
+  }
+}
+```
+
+_(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targetDate`, dengan bentuk elemen yang sama seperti §3.2.)_
+
+**Error:**
+
+| HTTP  | Code                     | Kapan                                       |
+| ----- | ------------------------ | ------------------------------------------- |
+| `404` | `KHATAM_PLAN_NOT_FOUND`  | Rencana tidak ada atau bukan milik pengguna |
+| `409` | `PLAN_NOT_PAUSED`        | Rencana tidak sedang dijeda                 |
+| `409` | `KHATAM_PLAN_NOT_ACTIVE` | Rencana sudah `completed`/`cancelled`       |
 
 ---
 
@@ -1419,6 +1579,13 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
   - `days` (integer, opsional, default: 35, min: 7, max: 90)
   - `recentLimit` (integer, opsional, default: 5, max: 20)
 
+> **Catatan Durasi untuk Klien Mobile:**
+>
+> - Semua field `durationMinutes` (di `weeklyOverview.bars`, `monthlyOverview.calendar`, `monthlyOverview.weeksBreakdown`, `recentSessions`, dan `completedPlans.totalReadingMinutes`) telah dihitung dan distandarisasi oleh Backend menggunakan aturan: pembulatan matematika standar (`round`), minimal 1 menit jika `durationSeconds > 0`.
+> - **Klien Mobile WAJIB menggunakan `durationMinutes`** yang disediakan Backend untuk menampilkan angka menit di seluruh komponen Analytics (Weekly Bar, Recent History, Calendar, Summary) agar angka selalu sinkron.
+> - Field `durationSeconds` tetap disediakan sebagai raw data jika klien ingin menampilkan format detail seperti `"Xm Ys"`.
+> - Status `paused` pada `monthlyOverview.calendar` (dan `consistency[].status` di §3.5) menandai hari yang berada di dalam rentang jeda rencana khatam: bukan hari gagal, bukan pula hari baca. `summary.currentStreak` tidak berkurang karena jeda, dan hari jeda tidak pernah berstatus `missed`. Rentang jeda tersedia pada `plan.pauses[]` (§3.13).
+
 **Response `200 OK`:**
 
 ````json
@@ -1568,6 +1735,13 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
           "status": "upcoming",
           "durationMinutes": 0,
           "pagesRead": 0
+        },
+        {
+          "date": "2026-09-23",
+          "dayNumber": 23,
+          "status": "paused",
+          "durationMinutes": 0,
+          "pagesRead": 0
         }
       ]
     },
@@ -1616,6 +1790,7 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         "startedAt": "2026-09-18T06:15:00+07:00",
         "endedAt": "2026-09-18T07:00:00+07:00",
         "durationSeconds": 2700,
+        "durationMinutes": 45,
         "startPosition": {
           "page": 120,
           "surah": 5,
@@ -1667,9 +1842,6 @@ GET /api/v1/quran/recitations
 GET /api/v1/quran/recitations/:recitationId/chapters/:chapter
 GET /api/v1/quran/recitations/:recitationId/verses/:verseKey
 
-# Reading (generic reader progress, non-khatam)
-GET /api/v1/read/progress
-
 # Khatam Plan
 POST   /api/v1/tracker/khatam/plans
 GET    /api/v1/tracker/khatam/plans/active
@@ -1677,6 +1849,8 @@ GET    /api/v1/tracker/khatam/plans/:id
 GET    /api/v1/tracker/khatam/plans/:id/overview
 POST   /api/v1/tracker/khatam/plans/:id/regenerate
 POST   /api/v1/tracker/khatam/plans/:id/cancel
+POST   /api/v1/tracker/khatam/plans/:id/pause
+POST   /api/v1/tracker/khatam/plans/:id/resume
 
 # Daily Schedule & Reading Session
 GET  /api/v1/tracker/khatam/today
@@ -1716,9 +1890,17 @@ GET    /api/v1/analytics?days=:days&recentLimit=:recentLimit
 | HTTP Status | Code Example                 | Description                                                |
 | ----------- | ---------------------------- | ---------------------------------------------------------- |
 | `400`       | `INVALID_REQUEST`            | Validation failure / invalid JSON / bad date format        |
+| `400`       | `PAUSE_END_DATE_REQUIRED`    | Mode jeda tanpa tanggal selesai                            |
+| `400`       | `PAUSE_REASON_INVALID`       | Kode alasan jeda tidak dikenal, atau catatan tanpa kode    |
+| `400`       | `PAUSE_REASON_NOTE_TOO_LONG` | Catatan alasan jeda melampaui 280 karakter                 |
 | `401`       | `UNAUTHORIZED`               | Missing/invalid API security headers atau JWT access token |
 | `404`       | `SAVED_VERSE_NOT_FOUND`      | Resource not found                                         |
 | `409`       | `KHATAM_PLAN_ALREADY_ACTIVE` | Active plan conflict                                       |
+| `409`       | `KHATAM_PLAN_NOT_ACTIVE`     | Rencana sudah selesai atau dibatalkan                      |
+| `409`       | `PLAN_NOT_PAUSED`            | Resume diminta pada rencana yang tidak dijeda              |
 | `422`       | `OUT_OF_BOUNDS_VERSE`        | Semantic validation error                                  |
+| `422`       | `PAUSE_DURATION_EXCEEDED`    | Panjang jeda melampaui batas paket                         |
+| `422`       | `PAUSE_COUNT_EXCEEDED`       | Jumlah jeda per rencana melampaui batas paket              |
+| `422`       | `PAUSE_TOTAL_SHIFT_EXCEEDED` | Total pergeseran target melampaui batas paket              |
 | `429`       | `TOO_MANY_REQUESTS`          | Rate limit exceeded                                        |
 | `500`       | `INTERNAL_SERVER_ERROR`      | Internal server error                                      |
