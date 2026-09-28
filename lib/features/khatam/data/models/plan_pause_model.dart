@@ -6,6 +6,8 @@ class PlanPauseModel extends PlanPause {
     required super.startDate,
     required super.endDate,
     super.shiftDays = 0,
+    super.reasonCode,
+    super.reasonNote,
   });
 
   factory PlanPauseModel.fromJson(Map<String, dynamic> json) {
@@ -21,6 +23,8 @@ class PlanPauseModel extends PlanPause {
       startDate: start ?? fallback,
       endDate: end ?? start ?? fallback,
       shiftDays: json['shiftDays'] as int? ?? 0,
+      reasonCode: json['reasonCode'] as String?,
+      reasonNote: json['reasonNote'] as String?,
     );
   }
 
@@ -30,6 +34,8 @@ class PlanPauseModel extends PlanPause {
       'startDate': startDate.toIso8601String(),
       'endDate': endDate.toIso8601String(),
       'shiftDays': shiftDays,
+      if (reasonCode != null) 'reasonCode': reasonCode,
+      if (reasonNote != null) 'reasonNote': reasonNote,
     };
   }
 }

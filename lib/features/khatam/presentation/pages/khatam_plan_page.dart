@@ -188,14 +188,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
       recordedShiftDays: _recordedPauseShift(plan),
       isExtension: isExtension,
       isTodayScheduleCompleted: isTodayScheduleCompleted,
-      // Alasan hanya dipakai di UI: kontrak `POST /plans/:id/pause` belum punya
-      // field alasan, jadi teksnya sengaja tidak dikirim ke mana pun.
-      onConfirm: (endDate, reason) {
+      onConfirm: (endDate, reason, reasonNote) {
         context.read<KhatamPlanBloc>().add(
           PauseKhatamPlanEvent(
             planId: plan.id,
             endDate: endDate,
             reason: reason,
+            reasonNote: reasonNote,
           ),
         );
       },
@@ -259,6 +258,56 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
           .showSnackBar(SnackBar(content: Text(actionError)));
       context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
     }
+  }
+
+  /// Dua aksi perjalanan yang dulu ada di app bar. Ditulis sebagai teks kecil
+  /// yang tenang — bukan tombol — karena keduanya jarang dipakai dan tidak
+  /// sedang menuntut perhatian.
+  Widget _buildPlanActions(
+    BuildContext context, {
+    required KhatamPlan plan,
+    required KhatamOverview? overview,
+    required KhatamSchedule? schedule,
+  }) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final actionStyle = typography.caption.copyWith(
+      color: colors.muted,
+      fontSize: 12.5,
+      fontWeight: FontWeight.w600,
+    );
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        TextButton(
+          onPressed: () => _showEditPlanSheet(plan, overview),
+          style: TextButton.styleFrom(
+            foregroundColor: colors.muted,
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space3,
+            ),
+          ),
+          child: Text('Ubah target selesai', style: actionStyle),
+        ),
+        Container(width: 1, height: 12, color: colors.edge),
+        TextButton(
+          onPressed: () => _showPauseSheet(
+            plan,
+            isTodayScheduleCompleted: schedule?.isCompleted ?? false,
+          ),
+          style: TextButton.styleFrom(
+            foregroundColor: colors.muted,
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space3,
+            ),
+          ),
+          child: Text('Jeda rencana', style: actionStyle),
+        ),
+      ],
+    );
   }
 
   void _showEditPlanSheet(KhatamPlan plan, KhatamOverview? overview) {
@@ -388,43 +437,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
           children: [
             Scaffold(
               appBar: AppBar(
-                actions: (hasActivePlan && plan.isActive)
-                    ? [
-                        if (!isLocked)
-                          IconButton(
-                            onPressed: () => _showEditPlanSheet(plan, overview),
-                            tooltip: 'Ubah target selesai',
-                            icon: Icon(
-                              LucideIcons.edit2,
-                              color: colors.body,
-                              size: QurafySpacing.space4,
-                            ),
-                          ),
-                        // Jeda hanya masuk akal pada rencana yang berjalan, dan
-                        // saat sedang dijeda aksinya berubah jadi perpanjang.
-                        Container(
-                          margin: EdgeInsets.only(right: QurafySpacing.space3),
-                          child: IconButton(
-                            onPressed: () => _showPauseSheet(
-                              plan,
-                              isExtension: plan.isPaused,
-                              isTodayScheduleCompleted:
-                                  schedule?.isCompleted ?? false,
-                            ),
-                            tooltip: plan.isPaused
-                                ? 'Perpanjang jeda'
-                                : 'Jeda rencana',
-                            icon: Icon(
-                              plan.isPaused
-                                  ? LucideIcons.calendarClock
-                                  : LucideIcons.circlePause,
-                              color: colors.body,
-                              size: QurafySpacing.space4,
-                            ),
-                          ),
-                        ),
-                      ]
-                    : null,
+                // Aksi rencana tinggal di dalam halaman, bukan di app bar:
+                // ubah target dan jeda sama-sama keputusan tentang perjalanan,
+                // bukan aksi sesering itu.
                 centerTitle: false,
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,9 +476,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                               plan: plan,
                               overview: overview,
                               todaySchedule: schedule,
-                              pauseReason: state is KhatamPlanLoaded
-                                  ? state.pauseNote
-                                  : null,
                               onResume: () => _resumePlan(plan),
                               onExtend: () => _showPauseSheet(
                                 plan,
@@ -618,6 +630,22 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       const ScheduleTimelineSkeleton(),
                                       const SizedBox(height: 6.0),
                                       const ScheduleTimelineSkeleton(),
+                                    ],
+
+                                    // 8. Aksi rencana: keputusan tentang
+                                    // perjalanan, ditaruh di ujung halaman
+                                    // supaya tidak bersaing dengan target hari
+                                    // ini.
+                                    if (plan.isActive) ...[
+                                      const SizedBox(
+                                        height: QurafySpacing.space3,
+                                      ),
+                                      _buildPlanActions(
+                                        context,
+                                        plan: plan,
+                                        overview: overview,
+                                        schedule: schedule,
+                                      ),
                                     ],
                                     const SizedBox(
                                       height: QurafySpacing.space4,

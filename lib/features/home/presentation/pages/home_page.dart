@@ -98,7 +98,16 @@ class _HomePageViewState extends State<_HomePageView> {
           final isUpcoming =
               schedule?.isUpcoming ?? (schedule?.status == 'upcoming');
 
-          final scheduleTag = isLocked
+          // Jeda menang atas status lain: selama dijeda tidak ada target yang
+          // perlu dikejar, jadi kartunya menampilkan keadaan jeda.
+          final isPaused = plan?.isPaused ?? false;
+          final pausedUntil = plan?.pausedUntil;
+
+          final scheduleTag = isPaused
+              ? pausedUntil != null
+                    ? 'SEDANG DIJEDA • SAMPAI ${pausedUntil.day} ${_homeMonthNames[pausedUntil.month - 1].toUpperCase()}'
+                    : 'SEDANG DIJEDA'
+              : isLocked
               ? 'PERLU PENYESUAIAN • JADWAL TERLEWAT'
               : isUpcoming
               ? 'JADWAL HARI ESOK • HARI KE-${schedule?.dayNumber ?? 1}'
@@ -146,11 +155,13 @@ class _HomePageViewState extends State<_HomePageView> {
                             isCompleted: schedule?.isCompleted ?? false,
                             isUpcoming: isUpcoming,
                             isLocked: isLocked,
+                            isPaused: isPaused,
                             onRecoveryTap: plan != null
                                 ? () => context.go(
                                     '${AppRouter.planPath}?showRecovery=true',
                                   )
                                 : null,
+                            onPausedTap: () => context.go(AppRouter.planPath),
                             pageText:
                                 '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
                             juzText: 'Juz ${schedule?.startPosition.juz ?? 1}',
@@ -180,7 +191,7 @@ class _HomePageViewState extends State<_HomePageView> {
                                     );
                                   }
                                 : null,
-                            onTap: (isUpcoming || isLocked)
+                            onTap: (isUpcoming || isLocked || isPaused)
                                 ? null
                                 : () => _startReading(context),
                           ),

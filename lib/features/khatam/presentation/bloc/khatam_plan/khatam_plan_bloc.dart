@@ -103,10 +103,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     LoadActivePlanOverviewEvent event,
     Emitter<KhatamPlanState> emit,
   ) async {
-    final previousNote = state is KhatamPlanLoaded
-        ? (state as KhatamPlanLoaded).pauseNote
-        : null;
-
     if (state is! KhatamPlanLoaded && state is! KhatamPlanEmpty) {
       emit(const KhatamPlanLoading());
     }
@@ -131,9 +127,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
             activeFilter: 'all',
             currentPage: 1,
             hasNextPage: hasNext,
-            // Alasan jeda tidak dikirim server, jadi selama rencananya masih
-            // dijeda nilainya dibawa dari state sebelumnya.
-            pauseNote: plan.isPaused ? previousNote : null,
           ),
         );
       }
@@ -144,10 +137,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     LoadPlanOverviewEvent event,
     Emitter<KhatamPlanState> emit,
   ) async {
-    final previousNote = state is KhatamPlanLoaded
-        ? (state as KhatamPlanLoaded).pauseNote
-        : null;
-
     if (state is! KhatamPlanLoaded) {
       emit(const KhatamPlanLoading());
     }
@@ -172,7 +161,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
             activeFilter: 'all',
             currentPage: 1,
             hasNextPage: hasNext,
-            pauseNote: plan.isPaused ? previousNote : null,
           ),
         );
       }
@@ -436,6 +424,8 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       PausePlanParams(
         planId: event.planId,
         endDate: event.endDate,
+        reason: event.reason,
+        reasonNote: event.reasonNote,
         requestId: event.requestId,
       ),
     );
@@ -463,7 +453,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
                 : current.hasNextPage,
             isActionInProgress: false,
             pauseResult: pause,
-            pauseNote: event.reason,
           ),
         );
       },
@@ -506,7 +495,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
                 : current.hasNextPage,
             isActionInProgress: false,
             resumeResult: resume,
-            clearPauseNote: true,
           ),
         );
       },

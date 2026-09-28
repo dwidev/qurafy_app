@@ -149,8 +149,10 @@ class KhatamRepositoryImpl implements KhatamRepository {
     final result = await _remoteDataSource.pausePlan(params);
     _cachedActivePlanId = result.plan.id;
 
-    // Rencana tetap `active` selama dijeda, jadi tidak ada stream planUpdated
-    // di sini: pemanggil yang menyegarkan state-nya sendiri.
+    // Rencana tetap `active` selama dijeda, jadi stream ini satu-satunya cara
+    // layar lain (Home) tahu keadaannya berubah. Tanpa ini, kartu bacaan di
+    // Home masih menawarkan mulai membaca padahal sedang dijeda.
+    _planUpdatedController.add(result.plan);
     return result;
   }
 
@@ -158,6 +160,7 @@ class KhatamRepositoryImpl implements KhatamRepository {
   Future<ResumeResult> resumePlan(ResumePlanParams params) async {
     final result = await _remoteDataSource.resumePlan(params);
     _cachedActivePlanId = result.plan.id;
+    _planUpdatedController.add(result.plan);
     return result;
   }
 

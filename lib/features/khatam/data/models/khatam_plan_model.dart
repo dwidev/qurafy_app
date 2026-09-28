@@ -140,6 +140,8 @@ class KhatamPlanModel extends KhatamPlan {
                     startDate: pause.startDate,
                     endDate: pause.endDate,
                     shiftDays: pause.shiftDays,
+                    reasonCode: pause.reasonCode,
+                    reasonNote: pause.reasonNote,
                   ).toJson(),
           )
           .toList(),

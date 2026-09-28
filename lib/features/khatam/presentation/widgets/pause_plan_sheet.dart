@@ -6,6 +6,8 @@ import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../domain/entities/khatam_plan.dart';
+import '../../domain/entities/pause_reason.dart';
+import '../../domain/usecases/pause_plan_use_case.dart';
 import '../../domain/utils/plan_pause_calculator.dart';
 
 const List<String> _monthNames = [
@@ -33,29 +35,37 @@ class _PauseQuota {
   static const int maxTotalShiftDays = 6;
 }
 
-/// Alasan menjeda. Sifatnya opsional dan tidak pernah dipakai untuk menilai
-/// pengguna — daftarnya hanya membantu mengenali polanya sendiri nanti.
-class _PauseReason {
-  final IconData icon;
-  final String label;
-  final bool isCustom;
+/// Ikon per alasan. Kode dan labelnya milik domain — di sini hanya bentuk
+/// visualnya.
+const Map<PauseReason, IconData> _reasonIcons = {
+  PauseReason.sick: LucideIcons.heartPulse,
+  PauseReason.travel: LucideIcons.plane,
+  PauseReason.work: LucideIcons.briefcase,
+  PauseReason.menstruation: LucideIcons.moon,
+  PauseReason.family: LucideIcons.users,
+  PauseReason.rest: LucideIcons.batteryLow,
+  PauseReason.other: LucideIcons.pencil,
+};
 
-  const _PauseReason(this.icon, this.label, {this.isCustom = false});
-}
-
-const List<_PauseReason> _pauseReasons = [
-  _PauseReason(LucideIcons.heartPulse, 'Sedang sakit'),
-  _PauseReason(LucideIcons.plane, 'Safar & perjalanan'),
-  _PauseReason(LucideIcons.briefcase, 'Pekerjaan padat'),
-  _PauseReason(LucideIcons.moon, 'Haid'),
-  _PauseReason(LucideIcons.users, 'Urusan keluarga'),
-  _PauseReason(LucideIcons.batteryLow, 'Butuh istirahat'),
-  _PauseReason(LucideIcons.pencil, 'Lainnya', isCustom: true),
+/// Alasan yang ditawarkan sebagai chip, berurutan. Nifas diterima server tetapi
+/// belum punya chip sendiri.
+const List<PauseReason> _selectableReasons = [
+  PauseReason.sick,
+  PauseReason.travel,
+  PauseReason.work,
+  PauseReason.menstruation,
+  PauseReason.family,
+  PauseReason.rest,
+  PauseReason.other,
 ];
 
-/// Dipanggil saat pengguna menekan "Jeda sekarang". [reason] berisi label
-/// pilihan atau teks bebas, dan `null` bila alasan dilewati.
-typedef PauseConfirmCallback = void Function(DateTime endDate, String? reason);
+/// Dipanggil saat pengguna menekan "Jeda sekarang". [reason] dan [reasonNote]
+/// bernilai `null` bila alasan dilewati.
+typedef PauseConfirmCallback = void Function(
+  DateTime endDate,
+  PauseReason? reason,
+  String? reasonNote,
+);
 
 /// Bottom sheet "Jeda rencana" / "Perpanjang jeda".
 ///
@@ -116,7 +126,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   late DateTime _pauseStartDate;
   late DateTime _endDate;
   final TextEditingController _reasonController = TextEditingController();
-  _PauseReason? _selectedReason;
+  PauseReason? _selectedReason;
 
   @override
   void dispose() {
@@ -186,18 +196,17 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   String _formatShortDate(DateTime date) =>
       '${date.day} ${_monthNames[date.month - 1]}';
 
-  String? get _reasonValue {
-    final selected = _selectedReason;
-    if (selected == null) return null;
+  /// Catatan hanya bermakna untuk pilihan bebas teks; untuk pilihan lain yang
+  /// dikirim cukup kodenya.
+  String? get _reasonNote {
+    if (_selectedReason != PauseReason.other) return null;
 
-    if (!selected.isCustom) return selected.label;
-
-    final custom = _reasonController.text.trim();
-    return custom.isEmpty ? null : custom;
+    final note = _reasonController.text.trim();
+    return note.isEmpty ? null : note;
   }
 
   void _handleConfirm() {
-    widget.onConfirm(_endDate, _reasonValue);
+    widget.onConfirm(_endDate, _selectedReason, _reasonNote);
     Navigator.of(context).pop();
   }
 
@@ -413,7 +422,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   Widget _buildReasonSection(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isCustomSelected = _selectedReason?.isCustom ?? false;
+    final isCustomSelected = _selectedReason == PauseReason.other;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -443,7 +452,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
         Wrap(
           spacing: QurafySpacing.space2,
           runSpacing: QurafySpacing.space2,
-          children: _pauseReasons
+          children: _selectableReasons
               .map((reason) => _buildReasonChip(context, reason: reason))
               .toList(),
         ),
@@ -453,7 +462,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
             controller: _reasonController,
             maxLines: 3,
             minLines: 2,
-            maxLength: 140,
+            maxLength: maxPauseReasonNoteLength,
             textCapitalization: TextCapitalization.sentences,
             style: typography.body.copyWith(color: colors.ink, fontSize: 13.5),
             decoration: InputDecoration(
@@ -494,13 +503,10 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     );
   }
 
-  Widget _buildReasonChip(
-    BuildContext context, {
-    required _PauseReason reason,
-  }) {
+  Widget _buildReasonChip(BuildContext context, {required PauseReason reason}) {
     final colors = context.colors;
     final typography = context.typography;
-    final isSelected = _selectedReason?.label == reason.label;
+    final isSelected = _selectedReason == reason;
 
     return InkWell(
       onTap: () {
@@ -531,7 +537,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              reason.icon,
+              _reasonIcons[reason] ?? LucideIcons.circleHelp,
               size: 13.5,
               color: isSelected ? colors.accent : colors.muted,
             ),

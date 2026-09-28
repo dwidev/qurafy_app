@@ -5,6 +5,7 @@ import '../entities/khatam_overview.dart';
 import '../entities/khatam_plan.dart';
 import '../entities/khatam_schedule.dart';
 import '../entities/khatam_schedules_pagination.dart';
+import '../entities/pause_reason.dart';
 import '../entities/pause_result.dart';
 import '../entities/reading_position.dart';
 import '../entities/reading_session.dart';
@@ -71,6 +72,10 @@ class PausePlanParams {
   /// Tanggal selesai jeda (inklusif). Dikirim ke server sebagai `YYYY-MM-DD`.
   final DateTime endDate;
 
+  /// Alasan menjeda. Opsional; [reasonNote] hanya sah bila [reason] terisi.
+  final PauseReason? reason;
+  final String? reasonNote;
+
   /// Satu id untuk seluruh percobaan aksi yang sama, supaya retry tidak
   /// memakan kuota jeda dua kali.
   final String? requestId;
@@ -78,6 +83,8 @@ class PausePlanParams {
   const PausePlanParams({
     required this.planId,
     required this.endDate,
+    this.reason,
+    this.reasonNote,
     this.requestId,
   });
 }

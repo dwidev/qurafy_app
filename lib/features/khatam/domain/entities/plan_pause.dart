@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'pause_reason.dart';
+
 /// Satu baris jeda pada sebuah KhatamPlan (`docs/api-contract.md` §3.13).
 ///
 /// Jeda bukan status rencana: rencana tetap `active`, dan [shiftDays] baru
@@ -10,12 +12,30 @@ class PlanPause extends Equatable {
   final DateTime endDate;
   final int shiftDays;
 
+  /// Alasan yang dikirim pengguna. Keduanya opsional, dan [reasonNote] hanya
+  /// sah bila [reasonCode] terisi.
+  final String? reasonCode;
+  final String? reasonNote;
+
   const PlanPause({
     required this.sequence,
     required this.startDate,
     required this.endDate,
     this.shiftDays = 0,
+    this.reasonCode,
+    this.reasonNote,
   });
+
+  PauseReason? get reason => PauseReason.fromCode(reasonCode);
+
+  /// Teks yang ditampilkan untuk alasan: catatan pengguna bila ada, kalau tidak
+  /// label pilihannya. `null` bila jeda tanpa alasan.
+  String? get reasonDisplay {
+    final note = reasonNote?.trim();
+    if (note != null && note.isNotEmpty) return note;
+
+    return reason?.label;
+  }
 
   /// Rentang jeda inklusif; dipakai untuk menandai hari di kalender dan daftar
   /// perjalanan.
@@ -37,5 +57,12 @@ class PlanPause extends Equatable {
   }
 
   @override
-  List<Object?> get props => [sequence, startDate, endDate, shiftDays];
+  List<Object?> get props => [
+    sequence,
+    startDate,
+    endDate,
+    shiftDays,
+    reasonCode,
+    reasonNote,
+  ];
 }

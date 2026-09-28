@@ -5,6 +5,9 @@ import '../../../../core/usecase/usecase.dart';
 import '../entities/pause_result.dart';
 import '../repositories/khatam_repository.dart';
 
+/// Batas `reasonNote` (`docs/api-contract.md` §3.13).
+const int maxPauseReasonNoteLength = 280;
+
 @injectable
 class PausePlanUseCase extends UseCase<PauseResult, PausePlanParams> {
   final KhatamRepository _repository;
@@ -29,6 +32,20 @@ class PausePlanUseCase extends UseCase<PauseResult, PausePlanParams> {
     if (endDate.isBefore(today)) {
       throw const ServerException(
         message: 'Tanggal selesai jeda tidak boleh sebelum hari ini.',
+      );
+    }
+
+    // Dua aturan alasan di §3.13: catatan hanya sah bersama pilihan, dan
+    // panjangnya dibatasi 280 karakter.
+    final note = params.reasonNote?.trim() ?? '';
+    if (note.isNotEmpty && params.reason == null) {
+      throw const ServerException(
+        message: 'Pilih alasan menjeda sebelum menulis catatan.',
+      );
+    }
+    if (note.length > maxPauseReasonNoteLength) {
+      throw const ServerException(
+        message: 'Catatan alasan maksimal $maxPauseReasonNoteLength karakter.',
       );
     }
 

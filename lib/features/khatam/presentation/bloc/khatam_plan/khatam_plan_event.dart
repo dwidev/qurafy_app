@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../domain/entities/complete_schedule_result.dart';
+import '../../../domain/entities/pause_reason.dart';
 import '../../../domain/entities/reading_session.dart';
 import '../../../domain/repositories/khatam_repository.dart';
 
@@ -94,19 +95,21 @@ class PauseKhatamPlanEvent extends KhatamPlanEvent {
   /// Satu id untuk seluruh percobaan aksi ini; retry memakai id yang sama.
   final String? requestId;
 
-  /// Alasan menjeda, opsional. Belum ada di kontrak API, jadi nilainya hanya
-  /// dipakai untuk tampilan selama sesi berjalan.
-  final String? reason;
+  /// Alasan menjeda, opsional. Dikirim ke server dan dibaca kembali dari
+  /// `plan.pauses[]`, bukan disimpan di state.
+  final PauseReason? reason;
+  final String? reasonNote;
 
   const PauseKhatamPlanEvent({
     required this.planId,
     required this.endDate,
     this.requestId,
     this.reason,
+    this.reasonNote,
   });
 
   @override
-  List<Object?> get props => [planId, endDate, requestId, reason];
+  List<Object?> get props => [planId, endDate, requestId, reason, reasonNote];
 }
 
 class ResumeKhatamPlanEvent extends KhatamPlanEvent {

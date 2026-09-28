@@ -6,6 +6,7 @@ class QuickReadingCard extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onViewSessions;
   final VoidCallback? onRecoveryTap;
+  final VoidCallback? onPausedTap;
   final String? tagText;
   final String? rangeText;
   final String? pageText;
@@ -19,11 +20,16 @@ class QuickReadingCard extends StatefulWidget {
   final bool isUpcoming;
   final bool isLocked;
 
+  /// Rencana sedang dijeda: target hari ini tidak ditawarkan, tetapi halaman
+  /// jeda tetap bisa dibuka dari sini.
+  final bool isPaused;
+
   const QuickReadingCard({
     super.key,
     this.onTap,
     this.onViewSessions,
     this.onRecoveryTap,
+    this.onPausedTap,
     this.tagText,
     this.rangeText,
     this.pageText,
@@ -36,6 +42,7 @@ class QuickReadingCard extends StatefulWidget {
     this.isCompleted = false,
     this.isUpcoming = false,
     this.isLocked = false,
+    this.isPaused = false,
   });
 
   @override
@@ -72,6 +79,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
     final hasSessions = widget.sessionCount > 0;
+    final isMuted = widget.isLocked || widget.isUpcoming || widget.isPaused;
 
     return Container(
       width: double.infinity,
@@ -112,17 +120,13 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: widget.isLocked
+                  color: isMuted
                       ? Colors.white.withValues(alpha: 0.12)
-                      : widget.isUpcoming
-                      ? Colors.white.withValues(alpha: 0.10)
                       : colors.accent.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: widget.isLocked
+                    color: isMuted
                         ? Colors.white.withValues(alpha: 0.25)
-                        : widget.isUpcoming
-                        ? Colors.white.withValues(alpha: 0.20)
                         : colors.accent.withValues(alpha: 0.4),
                     width: 1,
                   ),
@@ -134,11 +138,7 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                       width: 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: widget.isLocked
-                            ? Colors.white70
-                            : widget.isUpcoming
-                            ? Colors.white70
-                            : colors.accent,
+                        color: isMuted ? Colors.white70 : colors.accent,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -147,11 +147,13 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                       widget.tagText ??
                           (widget.isLocked
                               ? 'PERLU PENYESUAIAN'
+                              : widget.isPaused
+                              ? 'SEDANG DIJEDA'
                               : widget.isUpcoming
                               ? 'JADWAL HARI ESOK'
                               : 'TARGET HARI INI'),
                       style: TextStyle(
-                        color: (widget.isLocked || widget.isUpcoming)
+                        color: isMuted
                             ? Colors.white.withValues(alpha: 0.90)
                             : colors.accent,
                         fontSize: 11.0,
@@ -240,6 +242,40 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                   Expanded(
                     child: Text(
                       'Ada jadwal tilawah yang terlewat. Sesuaikan jadwal agar target khatam tetap tercapai.',
+                      style: typography.caption.copyWith(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: 12.0,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (widget.isPaused) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    LucideIcons.pause,
+                    size: 15,
+                    color: Colors.white70,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Perjalananmu dijeda. Bacaan tetap boleh kapan saja, '
+                      'dan tidak ada yang hilang.',
                       style: typography.caption.copyWith(
                         color: Colors.white.withValues(alpha: 0.85),
                         fontSize: 12.0,
@@ -343,6 +379,58 @@ class _QuickReadingCardState extends State<QuickReadingCard>
                               const SizedBox(width: 8),
                               Text(
                                 'Sesuaikan Jadwal',
+                                style: typography.body.copyWith(
+                                  color: const Color(0xFF0A0A0A),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF0A0A0A),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              LucideIcons.arrowRight,
+                              size: 15,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : widget.isPaused
+                ? SizedBox(
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: widget.onPausedTap,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF0A0A0A),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                LucideIcons.circlePause,
+                                size: 16,
+                                color: Color(0xFF0A0A0A),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Lihat Jeda',
                                 style: typography.body.copyWith(
                                   color: const Color(0xFF0A0A0A),
                                   fontWeight: FontWeight.bold,
