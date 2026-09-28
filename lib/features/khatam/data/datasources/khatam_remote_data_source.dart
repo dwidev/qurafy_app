@@ -10,11 +10,15 @@ import '../models/khatam_plan_model.dart';
 import '../models/khatam_progress_model.dart';
 import '../models/khatam_schedule_model.dart';
 import '../models/khatam_schedules_pagination_model.dart';
+import '../models/pause_result_model.dart';
 import '../models/reading_session_model.dart';
 import '../models/requests/complete_schedule_request_model.dart';
 import '../models/requests/create_plan_request_model.dart';
 import '../models/requests/create_reading_session_request_model.dart';
+import '../models/requests/pause_plan_request_model.dart';
 import '../models/requests/regenerate_plan_request_model.dart';
+import '../models/requests/resume_plan_request_model.dart';
+import '../models/resume_result_model.dart';
 
 abstract class KhatamRemoteDataSource {
   Future<
@@ -43,6 +47,8 @@ abstract class KhatamRemoteDataSource {
   );
   Future<List<ReadingSessionModel>> getScheduleSessions(String scheduleId);
   Future<KhatamPlanModel> regeneratePlan(String planId, String targetDate);
+  Future<PauseResultModel> pausePlan(PausePlanParams params);
+  Future<ResumeResultModel> resumePlan(ResumePlanParams params);
   Future<void> cancelPlan(String planId);
 }
 
@@ -216,6 +222,32 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
     final data = raw['data'] as Map<String, dynamic>;
 
     return KhatamPlanModel.fromJson(data['plan'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<PauseResultModel> pausePlan(PausePlanParams params) async {
+    final requestModel = PausePlanRequestModel.fromDomain(params);
+    final response = await _client.post(
+      ApiEndpoints.khatamPlanPause(params.planId),
+      data: requestModel.toJson(),
+    );
+
+    final raw = response.data as Map<String, dynamic>;
+
+    return PauseResultModel.fromJson(raw['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<ResumeResultModel> resumePlan(ResumePlanParams params) async {
+    final requestModel = ResumePlanRequestModel.fromDomain(params);
+    final response = await _client.post(
+      ApiEndpoints.khatamPlanResume(params.planId),
+      data: requestModel.toJson(),
+    );
+
+    final raw = response.data as Map<String, dynamic>;
+
+    return ResumeResultModel.fromJson(raw['data'] as Map<String, dynamic>);
   }
 
   @override

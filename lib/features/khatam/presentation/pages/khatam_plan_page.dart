@@ -13,6 +13,7 @@ import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/plan_pause.dart';
 import '../../domain/utils/plan_pause_calculator.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
@@ -72,13 +73,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   final ScrollController _scrollController = ScrollController();
   String? _activeRainEmoji;
   String? _handledReadingToken;
-
-  // FASE UI (Mode Jeda): keadaan jeda masih lokal supaya alurnya bisa dilihat
-  // tanpa backend. Saat endpoint pause/resume disambung, tiga field ini diganti
-  // `plan.isPaused`, `plan.pausedUntil`, dan `plan.pauses[]` dari server.
-  DateTime? _demoPausedFrom;
-  DateTime? _demoPausedUntil;
-  int _demoPauseCount = 0;
 
   @override
   void initState() {
@@ -178,63 +172,95 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     }
   }
 
-  /// Panjang jeda yang sedang berjalan, untuk pratinjau pergeseran target.
-  int get _demoShiftDays {
-    final from = _demoPausedFrom;
-    final until = _demoPausedUntil;
-    if (from == null || until == null) return 0;
+  /// Jeda yang masih berjalan belum punya `shiftDays`, jadi hanya jeda yang
+  /// sudah selesai yang dihitung sebagai pergeseran tercatat. Tanpa pemisahan
+  /// ini, jeda berjalan terhitung dua kali di pratinjau sheet.
+  int _recordedPauseShift(KhatamPlan plan) =>
+      plan.pauses.fold<int>(0, (sum, pause) => sum + pause.shiftDays);
 
-    return PlanPauseCalculator.pauseLengthInDays(
-      startDate: from,
-      endDate: until,
-    );
-  }
+  /// Rentang jeda yang sedang berjalan, untuk menandai hari di timeline.
+  PlanPause? _runningPause(KhatamPlan plan) =>
+      plan.isPaused && plan.pauses.isNotEmpty ? plan.pauses.last : null;
 
-  bool get _isPaused => _demoPausedUntil != null;
-
-  void _showPauseSheet(KhatamPlan plan, {bool isExtension = false}) {
+  void _showPauseSheet(
+    KhatamPlan plan, {
+    bool isExtension = false,
+    bool isTodayScheduleCompleted = false,
+  }) {
     PausePlanSheet.show(
       context,
       plan: plan,
-      usedPauseCount: _demoPauseCount,
+      usedPauseCount: plan.pauses.length,
+      recordedShiftDays: _recordedPauseShift(plan),
       isExtension: isExtension,
+      isTodayScheduleCompleted: isTodayScheduleCompleted,
       // Alasan hanya dipakai di UI: kontrak `POST /plans/:id/pause` belum punya
       // field alasan, jadi teksnya sengaja tidak dikirim ke mana pun.
       onConfirm: (endDate, reason) {
-        if (!mounted) return;
-        setState(() {
-          _demoPausedFrom ??= PlanPauseCalculator.dateOnly(DateTime.now());
-          _demoPausedUntil = endDate;
-          _demoPauseCount += 1;
-        });
+        context.read<KhatamPlanBloc>().add(
+          PauseKhatamPlanEvent(planId: plan.id, endDate: endDate),
+        );
       },
     );
   }
 
-  void _resumePlan(KhatamPlan plan, KhatamOverview? overview) {
-    final from = _demoPausedFrom;
-    final until = _demoPausedUntil;
-    if (from == null || until == null) return;
+  void _resumePlan(KhatamPlan plan) {
+    context.read<KhatamPlanBloc>().add(ResumeKhatamPlanEvent(planId: plan.id));
+  }
 
-    final shiftDays = _demoShiftDays;
+  /// Hasil jeda dan lanjut datang dari server, jadi dialog serta pesannya
+  /// ditampilkan setelah response diterima — bukan optimistis di sisi klien.
+  void _handlePlanActionFeedback(KhatamPlanState state) {
+    if (state is! KhatamPlanLoaded) return;
 
-    ResumeShiftDialog.show(
-      context,
-      oldTargetDate: plan.targetDate,
-      newTargetDate: PlanPauseCalculator.projectedTargetDate(
-        targetDate: plan.targetDate,
-        totalShiftDays: shiftDays,
-      ),
-      shiftDays: shiftDays,
-      resumedFrom: overview?.todaySchedule?.resumePosition,
-      onStartReading: () {
-        if (!mounted) return;
-        setState(() {
-          _demoPausedFrom = null;
-          _demoPausedUntil = null;
-        });
-      },
-    );
+    if (state.isActionInProgress) {
+      QfLoadingDialog.show(context);
+      return;
+    }
+
+    final pauseResult = state.pauseResult;
+    if (pauseResult != null) {
+      QfLoadingDialog.hide(context);
+      final shifted = DateFormat(
+        'd MMM yyyy',
+        'id_ID',
+      ).format(pauseResult.projectedTargetDate.toLocal());
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Rencana dijeda. Target khatam bergeser ke $shifted.'),
+        ),
+      );
+      context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
+      return;
+    }
+
+    final resumeResult = state.resumeResult;
+    if (resumeResult != null) {
+      QfLoadingDialog.hide(context);
+      ResumeShiftDialog.show(
+        context,
+        oldTargetDate: resumeResult.oldTargetDate,
+        newTargetDate: resumeResult.newTargetDate,
+        shiftDays: resumeResult.shiftDays,
+        resumedFrom: resumeResult.resumedFrom,
+        onStartReading: () {
+          final schedule = state.currentSchedule;
+          if (schedule != null) _openFocusModeForSchedule(schedule);
+        },
+      );
+      context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
+      return;
+    }
+
+    final actionError = state.actionError;
+    if (actionError != null) {
+      QfLoadingDialog.hide(context);
+      // Pesan 422 dari server sudah memuat batas paket beserta angkanya;
+      // jangan diganti dengan kalimat sendiri.
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(actionError)));
+      context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
+    }
   }
 
   void _showEditPlanSheet(KhatamPlan plan, KhatamOverview? overview) {
@@ -265,6 +291,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
         _checkAutoStart(state);
         _showSmartRecovery(state);
+        _handlePlanActionFeedback(state);
       },
       builder: (context, state) {
         final plan = state is KhatamPlanLoaded ? state.plan : null;
@@ -272,6 +299,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         final hasActivePlan = plan != null;
 
         final schedule = overview?.todaySchedule;
+        final runningPause = plan == null ? null : _runningPause(plan);
         final progressPct = (overview?.progressPercentage ?? 0.0) / 100.0;
         final daysDone = overview?.completedDays ?? 0;
         final totalDays = overview?.totalDays ?? (plan?.targetDays ?? 30);
@@ -380,13 +408,17 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                         Container(
                           margin: EdgeInsets.only(right: QurafySpacing.space3),
                           child: IconButton(
-                            onPressed: () =>
-                                _showPauseSheet(plan, isExtension: _isPaused),
-                            tooltip: _isPaused
+                            onPressed: () => _showPauseSheet(
+                              plan,
+                              isExtension: plan.isPaused,
+                              isTodayScheduleCompleted:
+                                  schedule?.isCompleted ?? false,
+                            ),
+                            tooltip: plan.isPaused
                                 ? 'Perpanjang jeda'
                                 : 'Jeda rencana',
                             icon: Icon(
-                              _isPaused
+                              plan.isPaused
                                   ? LucideIcons.calendarClock
                                   : LucideIcons.circlePause,
                               color: colors.body,
@@ -443,15 +475,16 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               // 1. Keadaan jeda (Mode Jeda)
-                              if (_demoPausedUntil != null)
+                              if (plan.isPaused && plan.pausedUntil != null)
                                 PauseStatusBanner(
-                                  pausedUntil: _demoPausedUntil!,
+                                  pausedUntil: plan.pausedUntil!,
                                   projectedTargetDate:
                                       PlanPauseCalculator.projectedTargetDate(
                                         targetDate: plan.targetDate,
-                                        totalShiftDays: _demoShiftDays,
+                                        totalShiftDays:
+                                            plan.totalPauseShiftDays,
                                       ),
-                                  onResume: () => _resumePlan(plan, overview),
+                                  onResume: () => _resumePlan(plan),
                                   onExtend: () =>
                                       _showPauseSheet(plan, isExtension: true),
                                 ),
@@ -558,8 +591,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                 schedules: paginatedList,
                                 currentScheduleId: schedule?.id,
                                 emptyMessage: emptyMsg,
-                                pausedFrom: _demoPausedFrom,
-                                pausedUntil: _demoPausedUntil,
+                                pausedFrom: runningPause?.startDate,
+                                pausedUntil:
+                                    plan.pausedUntil ?? runningPause?.endDate,
                               ),
 
                               // 7. Pagination Skeleton

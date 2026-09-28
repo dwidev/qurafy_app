@@ -2,6 +2,7 @@
 
 import 'package:equatable/equatable.dart';
 
+import 'plan_pause.dart';
 import 'reading_position.dart';
 
 class KhatamPlan extends Equatable {
@@ -14,6 +15,12 @@ class KhatamPlan extends Equatable {
   final DateTime? _targetDate;
   final String status;
   final DateTime? completedDate;
+
+  /// Mode Jeda (`docs/mode-jeda.md` §2.2). Jeda bukan status rencana: [status]
+  /// tetap `active` selama dijeda, dan jeda tidak pernah jadi rencana kedua.
+  final bool isPaused;
+  final DateTime? pausedUntil;
+  final List<PlanPause> pauses;
 
   final int? _targetDays;
   final int? _currentDay;
@@ -31,6 +38,9 @@ class KhatamPlan extends Equatable {
     DateTime? targetDate,
     this.status = 'active',
     this.completedDate,
+    this.isPaused = false,
+    this.pausedUntil,
+    this.pauses = const [],
     int? targetDays,
     int? currentDay,
     int? totalPages,
@@ -53,6 +63,9 @@ class KhatamPlan extends Equatable {
     DateTime? targetDate,
     String? status,
     DateTime? completedDate,
+    bool? isPaused,
+    DateTime? pausedUntil,
+    List<PlanPause>? pauses,
     int? targetDays,
     int? currentDay,
     int? totalPages,
@@ -68,6 +81,9 @@ class KhatamPlan extends Equatable {
       targetDate: targetDate ?? _targetDate,
       status: status ?? this.status,
       completedDate: completedDate ?? this.completedDate,
+      isPaused: isPaused ?? this.isPaused,
+      pausedUntil: pausedUntil ?? this.pausedUntil,
+      pauses: pauses ?? this.pauses,
       targetDays: targetDays ?? _targetDays,
       currentDay: currentDay ?? _currentDay,
       totalPages: totalPages ?? _totalPages,
@@ -90,6 +106,24 @@ class KhatamPlan extends Equatable {
   int get readPages => _readPages ?? 0;
   bool get isActive => status == 'active';
   bool get isCompleted => status == 'completed';
+  bool get hasPauseHistory => pauses.isNotEmpty;
+
+  /// Jeda yang sudah lewat tanggal selesainya tetapi belum dilanjutkan. Server
+  /// melanjutkan sendiri saat ada request berikutnya, jadi keadaan ini biasanya
+  /// hanya terlihat sekali.
+  bool get isPauseOverdue {
+    final until = pausedUntil;
+    if (!isPaused || until == null) return false;
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return DateTime(until.year, until.month, until.day).isBefore(today);
+  }
+
+  /// Seluruh hari jeda yang menggeser target: shift yang sudah tercatat pada
+  /// jeda selesai, ditambah rentang jeda yang masih berjalan.
+  int get totalPauseShiftDays =>
+      pauses.fold<int>(0, (sum, pause) => sum + pause.effectiveShiftDays);
 
   @override
   List<Object?> get props => [
@@ -102,6 +136,9 @@ class KhatamPlan extends Equatable {
     targetDate,
     status,
     completedDate,
+    isPaused,
+    pausedUntil,
+    pauses,
     _targetDays,
     _currentDay,
     _totalPages,

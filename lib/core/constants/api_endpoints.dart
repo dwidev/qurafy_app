@@ -32,6 +32,10 @@ class ApiEndpoints {
       '/api/v1/tracker/khatam/plans/$id/regenerate';
   static String khatamPlanCancel(String id) =>
       '/api/v1/tracker/khatam/plans/$id/cancel';
+  static String khatamPlanPause(String id) =>
+      '/api/v1/tracker/khatam/plans/$id/pause';
+  static String khatamPlanResume(String id) =>
+      '/api/v1/tracker/khatam/plans/$id/resume';
   static const String khatamToday = '/api/v1/tracker/khatam/today';
   static String khatamPlanSchedules(String id) =>
       '/api/v1/tracker/khatam/plans/$id/schedules';

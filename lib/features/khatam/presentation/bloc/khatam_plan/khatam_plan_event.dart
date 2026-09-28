@@ -85,6 +85,42 @@ class CancelKhatamPlanEvent extends KhatamPlanEvent {
   List<Object?> get props => [planId];
 }
 
+class PauseKhatamPlanEvent extends KhatamPlanEvent {
+  final String planId;
+
+  /// Tanggal selesai jeda, inklusif.
+  final DateTime endDate;
+
+  /// Satu id untuk seluruh percobaan aksi ini; retry memakai id yang sama.
+  final String? requestId;
+
+  const PauseKhatamPlanEvent({
+    required this.planId,
+    required this.endDate,
+    this.requestId,
+  });
+
+  @override
+  List<Object?> get props => [planId, endDate, requestId];
+}
+
+class ResumeKhatamPlanEvent extends KhatamPlanEvent {
+  final String planId;
+  final String? requestId;
+
+  const ResumeKhatamPlanEvent({required this.planId, this.requestId});
+
+  @override
+  List<Object?> get props => [planId, requestId];
+}
+
+class ClearPlanActionFeedbackEvent extends KhatamPlanEvent {
+  const ClearPlanActionFeedbackEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
 class PlanCancelledNotificationEvent extends KhatamPlanEvent {
   const PlanCancelledNotificationEvent();
 

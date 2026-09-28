@@ -8,7 +8,9 @@ import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/khatam_schedules_pagination.dart';
+import '../../domain/entities/pause_result.dart';
 import '../../domain/entities/reading_session.dart';
+import '../../domain/entities/resume_result.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../datasources/khatam_remote_data_source.dart';
 
@@ -140,6 +142,23 @@ class KhatamRepositoryImpl implements KhatamRepository {
     final plan = await _remoteDataSource.regeneratePlan(planId, targetDate);
     _planUpdatedController.add(plan);
     return plan;
+  }
+
+  @override
+  Future<PauseResult> pausePlan(PausePlanParams params) async {
+    final result = await _remoteDataSource.pausePlan(params);
+    _cachedActivePlanId = result.plan.id;
+
+    // Rencana tetap `active` selama dijeda, jadi tidak ada stream planUpdated
+    // di sini: pemanggil yang menyegarkan state-nya sendiri.
+    return result;
+  }
+
+  @override
+  Future<ResumeResult> resumePlan(ResumePlanParams params) async {
+    final result = await _remoteDataSource.resumePlan(params);
+    _cachedActivePlanId = result.plan.id;
+    return result;
   }
 
   @override

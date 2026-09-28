@@ -5,11 +5,14 @@ import 'package:injectable/injectable.dart';
 
 import '../../../domain/entities/khatam_overview.dart';
 import '../../../domain/entities/khatam_schedule.dart';
+import '../../../domain/repositories/khatam_repository.dart';
 import '../../../domain/usecases/cancel_plan_use_case.dart';
 import '../../../domain/usecases/create_khatam_plan_use_case.dart';
 import '../../../domain/usecases/get_plan_overview_use_case.dart';
 import '../../../domain/usecases/get_plan_schedules_use_case.dart';
+import '../../../domain/usecases/pause_plan_use_case.dart';
 import '../../../domain/usecases/regenerate_plan_use_case.dart';
+import '../../../domain/usecases/resume_plan_use_case.dart';
 import '../../../domain/usecases/watch_plan_cancelled_use_case.dart';
 import '../../../domain/usecases/watch_plan_updated_use_case.dart';
 import '../../../domain/usecases/watch_schedule_completed_use_case.dart';
@@ -23,6 +26,8 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   final GetPlanSchedulesUseCase _getPlanSchedules;
   final CreateKhatamPlanUseCase _createPlan;
   final RegeneratePlanUseCase _regeneratePlan;
+  final PausePlanUseCase _pausePlan;
+  final ResumePlanUseCase _resumePlan;
   final CancelPlanUseCase _cancelPlan;
   final WatchScheduleCompletedUseCase _watchScheduleCompleted;
   final WatchPlanCancelledUseCase _watchPlanCancelled;
@@ -39,6 +44,8 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     this._getPlanSchedules,
     this._createPlan,
     this._regeneratePlan,
+    this._pausePlan,
+    this._resumePlan,
     this._cancelPlan,
     this._watchScheduleCompleted,
     this._watchPlanCancelled,
@@ -52,6 +59,9 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     on<ApplyScheduleCompletedEvent>(_onApplyScheduleCompleted);
     on<CreateNewKhatamPlanEvent>(_onCreateNewPlan);
     on<RegenerateKhatamPlanEvent>(_onRegeneratePlan);
+    on<PauseKhatamPlanEvent>(_onPausePlan);
+    on<ResumeKhatamPlanEvent>(_onResumePlan);
+    on<ClearPlanActionFeedbackEvent>(_onClearPlanActionFeedback);
     on<CancelKhatamPlanEvent>(_onCancelPlan);
     on<PlanCancelledNotificationEvent>(_onPlanCancelledNotification);
     on<ApplyScheduleSessionCreatedEvent>(_onApplyScheduleSessionCreated);
@@ -396,6 +406,115 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     );
 
     result.fold((failure) => emit(KhatamPlanError(failure.message)), (plan) {});
+  }
+
+  /// Jeda dan lanjut sama-sama mengubah jadwal dan target, jadi keduanya
+  /// menyegarkan overview lebih dulu lalu memancarkan satu state yang sudah
+  /// lengkap — bukan dua kali pancar yang membuat dialog sempat tertutup.
+  Future<void> _onPausePlan(
+    PauseKhatamPlanEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) async {
+    final current = state;
+    if (current is! KhatamPlanLoaded) return;
+
+    emit(current.copyWith(isActionInProgress: true, clearActionFeedback: true));
+
+    final result = await _pausePlan(
+      PausePlanParams(
+        planId: event.planId,
+        endDate: event.endDate,
+        requestId: event.requestId,
+      ),
+    );
+
+    await result.fold(
+      (failure) async => emit(
+        current.copyWith(
+          isActionInProgress: false,
+          actionError: failure.message,
+        ),
+      ),
+      (pause) async {
+        final overview = await _fetchOverview(event.planId);
+
+        emit(
+          current.copyWith(
+            plan: overview?.plan ?? pause.plan,
+            overview: overview ?? current.overview,
+            currentSchedule: overview?.todaySchedule ?? current.currentSchedule,
+            paginatedSchedules: overview != null
+                ? overview.schedules.take(10).toList()
+                : current.paginatedSchedules,
+            hasNextPage: overview != null
+                ? overview.schedules.length > 10
+                : current.hasNextPage,
+            isActionInProgress: false,
+            pauseResult: pause,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onResumePlan(
+    ResumeKhatamPlanEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) async {
+    final current = state;
+    if (current is! KhatamPlanLoaded) return;
+
+    emit(current.copyWith(isActionInProgress: true, clearActionFeedback: true));
+
+    final result = await _resumePlan(
+      ResumePlanParams(planId: event.planId, requestId: event.requestId),
+    );
+
+    await result.fold(
+      (failure) async => emit(
+        current.copyWith(
+          isActionInProgress: false,
+          actionError: failure.message,
+        ),
+      ),
+      (resume) async {
+        final overview = await _fetchOverview(event.planId);
+
+        emit(
+          current.copyWith(
+            plan: overview?.plan ?? resume.plan,
+            overview: overview ?? current.overview,
+            currentSchedule: overview?.todaySchedule ?? current.currentSchedule,
+            paginatedSchedules: overview != null
+                ? overview.schedules.take(10).toList()
+                : current.paginatedSchedules,
+            hasNextPage: overview != null
+                ? overview.schedules.length > 10
+                : current.hasNextPage,
+            isActionInProgress: false,
+            resumeResult: resume,
+          ),
+        );
+      },
+    );
+  }
+
+  void _onClearPlanActionFeedback(
+    ClearPlanActionFeedbackEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) {
+    final current = state;
+    if (current is! KhatamPlanLoaded) return;
+
+    emit(current.copyWith(clearActionFeedback: true));
+  }
+
+  /// Kegagalan refresh tidak menghapus plan yang sudah tampil: pemanggil jatuh
+  /// ke data lama.
+  Future<KhatamOverview?> _fetchOverview(String planId) async {
+    final result = await _getPlanOverview(planId);
+
+    return result.fold((_) => null, (overview) => overview);
   }
 
   Future<void> _onCancelPlan(

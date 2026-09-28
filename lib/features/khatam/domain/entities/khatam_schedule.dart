@@ -14,11 +14,19 @@ class KhatamSchedule extends Equatable {
   final DateTime scheduledDate;
   final ReadingPosition startPosition;
   final ReadingPosition endPosition;
-  final String? status; // 'completed', 'missed', 'upcoming', or null
+
+  /// `completed` | `missed` | `today` | `upcoming` | `paused`, atau null.
+  /// `paused` adalah status turunan dari rentang jeda rencana — server tidak
+  /// pernah menyimpannya sebagai status jadwal.
+  final String? status;
   final int? verseCount;
   final String? estimatedReading;
   final bool isLocked;
   final String? lockReason;
+
+  /// Mode Jeda: hari yang berada di dalam rentang jeda rencana.
+  final bool isPaused;
+  final DateTime? pausedUntil;
   final SessionSummary? sessionSummary;
   final List<ReadingSession> sessions;
   final ScheduleReflection? reflection;
@@ -35,6 +43,8 @@ class KhatamSchedule extends Equatable {
     this.estimatedReading,
     this.isLocked = false,
     this.lockReason,
+    this.isPaused = false,
+    this.pausedUntil,
     this.sessionSummary,
     this.sessions = const [],
     this.reflection,
@@ -52,6 +62,8 @@ class KhatamSchedule extends Equatable {
     String? estimatedReading,
     bool? isLocked,
     String? lockReason,
+    bool? isPaused,
+    DateTime? pausedUntil,
     ValueGetter? sessionSummary,
     List<ReadingSession>? sessions,
     ScheduleReflection? reflection,
@@ -68,6 +80,8 @@ class KhatamSchedule extends Equatable {
       estimatedReading: estimatedReading ?? this.estimatedReading,
       isLocked: isLocked ?? this.isLocked,
       lockReason: lockReason ?? this.lockReason,
+      isPaused: isPaused ?? this.isPaused,
+      pausedUntil: pausedUntil ?? this.pausedUntil,
       sessionSummary: sessionSummary != null
           ? sessionSummary()
           : this.sessionSummary,
@@ -79,6 +93,7 @@ class KhatamSchedule extends Equatable {
   bool get isCompleted => status == 'completed';
   bool get isMissed => status == 'missed';
   bool get isUpcoming => status == 'upcoming';
+  bool get isPausedDay => isPaused || status == 'paused';
 
   bool get hasSessions =>
       (sessionSummary != null && sessionSummary!.sessionCount > 0) ||
@@ -216,6 +231,8 @@ class KhatamSchedule extends Equatable {
     estimatedReading,
     isLocked,
     lockReason,
+    isPaused,
+    pausedUntil,
     sessionSummary,
     sessions,
     reflection,

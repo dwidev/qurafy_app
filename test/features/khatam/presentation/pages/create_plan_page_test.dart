@@ -9,7 +9,9 @@ import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_overview_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_schedules_use_case.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/pause_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/regenerate_plan_use_case.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/resume_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_cancelled_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_updated_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_schedule_completed_use_case.dart';
@@ -27,6 +29,10 @@ class MockCreateKhatamPlanUseCase extends Mock
     implements CreateKhatamPlanUseCase {}
 
 class MockRegeneratePlanUseCase extends Mock implements RegeneratePlanUseCase {}
+
+class MockPausePlanUseCase extends Mock implements PausePlanUseCase {}
+
+class MockResumePlanUseCase extends Mock implements ResumePlanUseCase {}
 
 class MockCancelPlanUseCase extends Mock implements CancelPlanUseCase {}
 
@@ -56,6 +62,8 @@ void main() {
     final getSchedules = MockGetPlanSchedulesUseCase();
     final createPlan = MockCreateKhatamPlanUseCase();
     final regenerate = MockRegeneratePlanUseCase();
+    final pausePlan = MockPausePlanUseCase();
+    final resumePlan = MockResumePlanUseCase();
     final cancelPlan = MockCancelPlanUseCase();
     final watchSchedule = MockWatchScheduleCompletedUseCase();
     final watchPlanCancelled = MockWatchPlanCancelledUseCase();
@@ -76,6 +84,8 @@ void main() {
         getSchedules,
         createPlan,
         regenerate,
+        pausePlan,
+        resumePlan,
         cancelPlan,
         watchSchedule,
         watchPlanCancelled,

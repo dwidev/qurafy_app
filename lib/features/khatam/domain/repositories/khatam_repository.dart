@@ -5,8 +5,10 @@ import '../entities/khatam_overview.dart';
 import '../entities/khatam_plan.dart';
 import '../entities/khatam_schedule.dart';
 import '../entities/khatam_schedules_pagination.dart';
+import '../entities/pause_result.dart';
 import '../entities/reading_position.dart';
 import '../entities/reading_session.dart';
+import '../entities/resume_result.dart';
 import '../entities/schedule_reflection.dart';
 
 class CreatePlanParams {
@@ -63,6 +65,30 @@ class CreateReadingSessionParams {
   });
 }
 
+class PausePlanParams {
+  final String planId;
+
+  /// Tanggal selesai jeda (inklusif). Dikirim ke server sebagai `YYYY-MM-DD`.
+  final DateTime endDate;
+
+  /// Satu id untuk seluruh percobaan aksi yang sama, supaya retry tidak
+  /// memakan kuota jeda dua kali.
+  final String? requestId;
+
+  const PausePlanParams({
+    required this.planId,
+    required this.endDate,
+    this.requestId,
+  });
+}
+
+class ResumePlanParams {
+  final String planId;
+  final String? requestId;
+
+  const ResumePlanParams({required this.planId, this.requestId});
+}
+
 abstract class KhatamRepository {
   Stream<CompleteScheduleResult> get onScheduleCompleted;
   Stream<String> get onPlanCancelled;
@@ -96,6 +122,8 @@ abstract class KhatamRepository {
   );
   Future<List<ReadingSession>> getScheduleSessions(String scheduleId);
   Future<KhatamPlan> regeneratePlan(String planId, String targetDate);
+  Future<PauseResult> pausePlan(PausePlanParams params);
+  Future<ResumeResult> resumePlan(ResumePlanParams params);
   Future<void> cancelPlan(String planId);
   void clearCache();
 }
