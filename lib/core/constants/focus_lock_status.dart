@@ -20,9 +20,9 @@ class FocusLockAuthStatus {
 
 /// Layar Pengaturan Android yang perlu dibuka user.
 ///
-/// Izin overlay hanya bisa dinyalakan dari layar Pengaturan Android, tidak ada
-/// dialog izin untuknya, jadi pintasannya satu.
-enum FocusLockPermissionSettings { overlay }
+/// Kedua izin di fitur ini hanya bisa dinyalakan dari layar Pengaturan Android,
+/// tidak ada dialog izin untuknya.
+enum FocusLockPermissionSettings { overlay, dnd }
 
 /// Kalimat status izin kunci aplikasi untuk ditampilkan ke user.
 ///
@@ -72,6 +72,28 @@ String focusLockReadyCopy({
   return isShieldActive
       ? '$blockedCount aplikasi terkunci.'
       : '$blockedCount aplikasi siap dikunci saat sesi dimulai.';
+}
+
+/// Kalimat status Jangan Ganggu untuk baris DND di kartu Kunci Aplikasi.
+///
+/// Dua keadaan dibedakan, bukan satu: izin yang belum ada dan rule yang belum
+/// menyala terlihat sama di layar kalau kalimatnya cuma satu, padahal yang
+/// pertama menuntut user membuka Pengaturan dan yang kedua tidak butuh apa pun
+/// darinya.
+///
+/// Nada netral untuk izin yang belum ada, sama seperti [focusLockPermissionCopy]:
+/// izin yang belum diberikan bukan kesalahan user, dan aturan desain melarang
+/// merah di luar aksi utama.
+String focusLockDndCopy({
+  required bool isDndGranted,
+  required bool isDndActive,
+}) {
+  if (!isDndGranted) return 'Perlu izin Jangan Ganggu.';
+  if (!isDndActive) {
+    return 'Notifikasi akan disenyapkan saat sesi baca dimulai.';
+  }
+
+  return 'Notifikasi disenyapkan selama sesi baca.';
 }
 
 /// Benar kalau kuncinya sudah siap dipasang.

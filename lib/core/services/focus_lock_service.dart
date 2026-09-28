@@ -22,15 +22,28 @@ class FocusLockPickedSelection {
 }
 
 /// Snapshot state shield yang dibaca langsung dari platform.
+///
+/// [isDndGranted] dan [isDndActive] hanya diisi Android: iOS tidak punya
+/// padanan Jangan Ganggu di dalam fitur ini, jadi keduanya tetap `false` di
+/// sana dan baris DND tidak ditampilkan.
 class FocusLockPlatformStatus {
   final bool isShieldActive;
   final bool isSelectionValid;
   final String authStatus;
 
+  /// Izin Jangan Ganggu dipegang user. Tanpa ini rule-nya tidak bisa menyala,
+  /// tapi sesi baca tetap berjalan (D-AD-7).
+  final bool isDndGranted;
+
+  /// Rule Jangan Ganggu Qurafy sedang menyala.
+  final bool isDndActive;
+
   const FocusLockPlatformStatus({
     required this.isShieldActive,
     required this.isSelectionValid,
     required this.authStatus,
+    this.isDndGranted = false,
+    this.isDndActive = false,
   });
 }
 
@@ -124,11 +137,15 @@ class FocusLockService {
     return applied ?? false;
   }
 
-  /// Memasang kunci menyeluruh di Android: semua aplikasi lain dikunci, dan
-  /// service penjaga yang menggambar overlay ikut dinyalakan.
+  /// Memasang kunci menyeluruh di Android: semua aplikasi lain dikunci, service
+  /// penjaga yang menggambar overlay dinyalakan, dan Jangan Ganggu ikut menyala.
   ///
   /// Tidak ada daftar package yang dikirim, karena tidak ada yang dipilih:
   /// semuanya dikunci.
+  ///
+  /// DND tidak pernah menggagalkan pemasangan ini: izinnya bisa saja belum ada,
+  /// dan sesi baca tidak boleh batal karenanya (D-AD-7). Keadaannya dilaporkan
+  /// terpisah lewat [getStatus].
   ///
   /// Melempar `PlatformException` dengan code `AUTH_DENIED` atau
   /// `UNSUPPORTED_OS`.
@@ -174,6 +191,8 @@ class FocusLockService {
       isSelectionValid: raw?['isSelectionValid'] == true,
       authStatus:
           (raw?['authStatus'] as String?) ?? FocusLockAuthStatus.notDetermined,
+      isDndGranted: raw?['dndGranted'] == true,
+      isDndActive: raw?['dndActive'] == true,
     );
   }
 
@@ -182,6 +201,16 @@ class FocusLockService {
     if (!_isAndroid) throw _unsupportedException();
 
     await _channel.invokeMethod<void>('openOverlaySettings');
+  }
+
+  /// Membuka layar izin Jangan Ganggu di Pengaturan Android. **Hanya Android.**
+  ///
+  /// Izin ini juga tidak punya dialog runtime, jadi pintasan yang sama
+  /// dibutuhkan seperti izin overlay.
+  Future<void> openDndSettings() async {
+    if (!_isAndroid) throw _unsupportedException();
+
+    await _channel.invokeMethod<void>('openDndSettings');
   }
 
   /// Dipakai untuk dua sebab yang bagi pemanggil sama saja: platform bukan

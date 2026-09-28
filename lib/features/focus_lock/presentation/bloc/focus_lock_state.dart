@@ -30,11 +30,19 @@ class FocusLockReady extends FocusLockState {
   final bool isShieldActive;
   final bool isSelectionValid;
 
+  /// Izin Jangan Ganggu dipegang user. Android saja, selalu `false` di iOS.
+  final bool isDndGranted;
+
+  /// Rule Jangan Ganggu Qurafy sedang menyala. Android saja.
+  final bool isDndActive;
+
   const FocusLockReady({
     this.config,
     this.authStatus = FocusLockAuthStatus.notDetermined,
     this.isShieldActive = false,
     this.isSelectionValid = true,
+    this.isDndGranted = false,
+    this.isDndActive = false,
   });
 
   bool get hasSelection => config?.hasSelection ?? false;
@@ -47,6 +55,8 @@ class FocusLockReady extends FocusLockState {
     authStatus,
     isShieldActive,
     isSelectionValid,
+    isDndGranted,
+    isDndActive,
   ];
 }
 

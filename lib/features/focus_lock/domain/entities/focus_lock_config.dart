@@ -53,19 +53,32 @@ class FocusLockConfig extends Equatable {
 }
 
 /// State shield yang dibaca dari platform, bukan dari storage.
+///
+/// [isDndGranted] dan [isDndActive] selalu `false` di iOS: Jangan Ganggu bukan
+/// bagian dari fitur ini di sana, dan barisnya tidak ditampilkan.
 class FocusLockStatus extends Equatable {
   final bool isShieldActive;
   final bool isSelectionValid;
   final String authStatus;
+  final bool isDndGranted;
+  final bool isDndActive;
 
   const FocusLockStatus({
     required this.isShieldActive,
     required this.isSelectionValid,
     required this.authStatus,
+    this.isDndGranted = false,
+    this.isDndActive = false,
   });
 
   @override
-  List<Object?> get props => [isShieldActive, isSelectionValid, authStatus];
+  List<Object?> get props => [
+    isShieldActive,
+    isSelectionValid,
+    authStatus,
+    isDndGranted,
+    isDndActive,
+  ];
 }
 
 /// Hasil rekonsiliasi shield dengan state sesi baca.

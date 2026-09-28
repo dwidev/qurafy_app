@@ -32,7 +32,7 @@ object FocusLockManager {
   /** Sebutan izin di pesan penolakan, sama dengan label di Pengaturan Android. */
   const val OVERLAY_LABEL = "Tampil di atas aplikasi lain"
 
-  private const val PREFS_NAME = "focus_lock_native"
+  internal const val PREFS_NAME = "focus_lock_native"
   private const val KEY_OVERLAY_SEEN = "overlay_seen"
 
   /**
@@ -92,6 +92,12 @@ object FocusLockManager {
       // melainkan "penjaga benar-benar sedang berjalan" (roadmap §7).
       "isSelectionValid" to running,
       "authStatus" to authStatus(context),
+      // DND dipisah dari `authStatus`, bukan nilai baru di enum yang sama
+      // (D-AD-7): DND tidak pernah memblokir sesi, jadi "approved" tidak boleh
+      // berarti dua hal berbeda. `dndGranted` = izinnya dipegang user,
+      // `dndActive` = rule-nya benar-benar sedang menyala.
+      "dndGranted" to FocusDndController.isPolicyAccessGranted(context),
+      "dndActive" to FocusDndController.isActive(context),
     )
   }
 
@@ -99,6 +105,13 @@ object FocusLockManager {
   fun setGuardRunning(running: Boolean) {
     guardRunning = running
   }
+
+  /**
+   * Dipakai `MainActivity` sebagai penanda sesi saat rekonsiliasi DND: penjaga
+   * hidup selama sesi baca berlangsung, dan flag ini hilang bersama prosesnya —
+   * jadi setelah cold start ia menjawab "tidak ada sesi hidup" (roadmap §3D).
+   */
+  fun isGuardRunning(): Boolean = guardRunning
 
   /** Dipanggil `MainActivity` dari `onCreate` dan `onDestroy`. */
   fun setHostAlive(alive: Boolean) {
@@ -114,6 +127,11 @@ object FocusLockManager {
     prefs(context).edit().putBoolean(KEY_OVERLAY_SEEN, true).apply()
   }
 
-  private fun prefs(context: Context): SharedPreferences =
+  /**
+   * Penyimpanan bersama fitur ini. Dipakai juga oleh `FocusDndController` untuk
+   * ID rule Jangan Ganggu: dua keadaan itu hidup di rentang waktu yang sama, dan
+   * memisahkan berkasnya hanya menambah satu kunci yang bisa tidak sinkron.
+   */
+  internal fun prefs(context: Context): SharedPreferences =
     context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }

@@ -87,6 +87,11 @@ class FocusGuardService : Service() {
     sessionActive = false
     FocusOverlay.hide()
     FocusSessionSignal.reset()
+    // Penjaga mati berarti sesinya sudah tidak dijaga, jadi DND tidak boleh
+    // tinggal menyala: berbeda dari overlay yang hilang sendiri, rule DND
+    // bertahan di sistem dan meninggalkan ponsel senyap tanpa penjelasan
+    // (roadmap §3D).
+    FocusDndController.disable(this)
     FocusLockManager.setGuardRunning(false)
     instance = null
     super.onDestroy()

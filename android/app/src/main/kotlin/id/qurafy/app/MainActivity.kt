@@ -1,6 +1,7 @@
 package id.qurafy.app
 
 import android.os.Bundle
+import id.qurafy.app.focuslock.FocusDndController
 import id.qurafy.app.focuslock.FocusLockManager
 import id.qurafy.app.focuslock.FocusSessionSignal
 import id.qurafy.app.focuslock.setupFocusLockChannel
@@ -19,6 +20,18 @@ class MainActivity : FlutterActivity() {
     // untuk tahu kapan penjagaan tidak lagi punya alasan untuk berjalan
     // (D-AD-5): Activity mati berarti sesi selesai.
     FocusLockManager.setHostAlive(true)
+
+    // Rekonsiliasi cold start untuk DND. Aturan Jangan Ganggu hidup di sistem
+    // dan bertahan melewati force-quit, jadi aplikasi yang dibuka kembali bisa
+    // menemukan rule menyala tanpa sesi hidup — dan tidak ada callback yang
+    // bisa membereskannya saat prosesnya sudah mati (roadmap §3D butir 4).
+    //
+    // `isGuardRunning` dipakai sebagai penanda sesi: penjaga hidup selama sesi
+    // baca berlangsung, dan flag itu memang hilang bersama prosesnya.
+    FocusDndController.reconcile(
+      applicationContext,
+      hasActiveSession = FocusLockManager.isGuardRunning(),
+    )
   }
 
   override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

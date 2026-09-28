@@ -70,6 +70,7 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
 
     return switch (settings) {
       FocusLockPermissionSettings.overlay => _service.openOverlaySettings(),
+      FocusLockPermissionSettings.dnd => _service.openDndSettings(),
     };
   }
 
@@ -101,6 +102,8 @@ class FocusLockRepositoryImpl implements FocusLockRepository {
       isShieldActive: platform.isShieldActive,
       isSelectionValid: platform.isSelectionValid,
       authStatus: platform.authStatus,
+      isDndGranted: platform.isDndGranted,
+      isDndActive: platform.isDndActive,
     );
   }
 

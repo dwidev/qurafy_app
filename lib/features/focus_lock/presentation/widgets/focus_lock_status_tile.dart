@@ -18,15 +18,24 @@ import '../bloc/focus_lock_state.dart';
 /// sekaligus — dan satu-satunya yang bisa dilaporkan adalah izin overlay sudah
 /// ada atau belum.
 ///
+/// Android menampilkan satu baris tambahan untuk Jangan Ganggu, karena ia jalur
+/// terpisah dengan izin sendiri: kuncinya bisa siap sementara notifikasi belum
+/// ikut senyap, dan itu keadaan yang harus terlihat, bukan disimpulkan dari
+/// baris kunci.
+///
 /// Widget ini tidak memanggil usecase langsung. Semua aksi lewat
 /// `FocusLockBloc`, sesuai aturan layer di AGENTS.md.
 class FocusLockStatusTile extends StatelessWidget {
   const FocusLockStatusTile({super.key});
 
+  /// Dua baris di kartu ini sama-sama punya tombol izin, dan teksnya sama-sama
+  /// "Izinkan". Key ini yang membedakan keduanya di test, bukan urutan widget.
+  static const Key overlayActionKey = Key('focus_lock_overlay_action');
+  static const Key dndActionKey = Key('focus_lock_dnd_action');
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final typography = context.typography;
 
     return BlocBuilder<FocusLockBloc, FocusLockState>(
       builder: (context, state) {
@@ -41,6 +50,7 @@ class FocusLockStatusTile extends StatelessWidget {
             );
         final actionLabel = _actionLabel(ready);
         final isActionEnabled = _isActionEnabled(ready);
+        final isDndReady = ready?.isDndGranted ?? false;
 
         return Container(
           padding: const EdgeInsets.symmetric(
@@ -54,72 +64,53 @@ class FocusLockStatusTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    isArmed ? LucideIcons.lock : LucideIcons.unlock,
-                    color: isArmed ? colors.accent : colors.muted,
-                    size: 20,
-                  ),
-                  const SizedBox(width: QurafySpacing.space3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Kunci Aplikasi',
-                          style: typography.body.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: colors.ink,
-                            fontSize: 14.0,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _subtitleFor(state, ready),
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                            fontSize: 11.0,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              _statusRow(
+                context,
+                icon: isArmed ? LucideIcons.lock : LucideIcons.unlock,
+                isActive: isArmed,
+                title: 'Kunci Aplikasi',
+                subtitle: _subtitleFor(state, ready),
               ),
               if (actionLabel != null) ...[
                 const SizedBox(height: QurafySpacing.space3),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton(
+                  child: _outlinedAction(
+                    context,
+                    key: overlayActionKey,
+                    label: actionLabel,
                     onPressed: (isBusy || !isActionEnabled)
                         ? null
                         : () => _onAction(context),
-                    style: TextButton.styleFrom(
-                      foregroundColor: colors.ink,
-                      disabledForegroundColor: colors.accent,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: QurafySpacing.space3,
-                        vertical: QurafySpacing.space2,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        side: BorderSide(color: colors.edge, width: 1.0),
-                        borderRadius: BorderRadius.circular(
-                          QurafySpacing.radiusMd,
-                        ),
-                      ),
-                    ),
-                    child: Text(
-                      actionLabel,
-                      style: typography.caption.copyWith(
-                        color: colors.ink,
-                        fontSize: 12.0,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
                   ),
                 ),
+              ],
+              // Baris Jangan Ganggu hanya ada di Android. iOS tidak punya
+              // padanannya di fitur ini, dan baris yang selalu berbunyi "tidak
+              // tersedia" hanya menambah kebisingan.
+              if (_isAndroid) ...[
+                const SizedBox(height: QurafySpacing.space3),
+                Container(height: 1.0, color: colors.edgeSoft),
+                const SizedBox(height: QurafySpacing.space3),
+                _statusRow(
+                  context,
+                  icon: isDndReady ? LucideIcons.bellOff : LucideIcons.bell,
+                  isActive: isDndReady,
+                  title: 'Jangan Ganggu',
+                  subtitle: _dndSubtitle(ready),
+                ),
+                if (!isDndReady) ...[
+                  const SizedBox(height: QurafySpacing.space3),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _outlinedAction(
+                      context,
+                      key: dndActionKey,
+                      label: 'Izinkan',
+                      onPressed: isBusy ? null : () => _onDndAction(context),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),
@@ -166,6 +157,107 @@ class FocusLockStatusTile extends StatelessWidget {
     }
 
     bloc.add(const FocusLockAppsPickRequested());
+  }
+
+  void _onDndAction(BuildContext context) {
+    context.read<FocusLockBloc>().add(
+      const FocusLockPermissionSettingsRequested(
+        FocusLockPermissionSettings.dnd,
+      ),
+    );
+  }
+
+  /// Kalimat baris Jangan Ganggu. Keadaan "sedang diperiksa" dibedakan dari
+  /// "izinnya belum ada": keduanya menghasilkan kalimat izin yang sama kalau
+  /// tidak dipisah, dan user yang baru membuka kartu ini akan mengira izinnya
+  /// hilang.
+  String _dndSubtitle(FocusLockReady? ready) {
+    if (ready == null) return 'Memeriksa status Jangan Ganggu...';
+
+    return focusLockDndCopy(
+      isDndGranted: ready.isDndGranted,
+      isDndActive: ready.isDndActive,
+    );
+  }
+
+  /// Ikon, judul, dan kalimat status — bentuk yang sama untuk baris kunci dan
+  /// baris Jangan Ganggu, supaya dua baris di kartu yang sama tidak berbeda
+  /// bahasa visualnya.
+  Widget _statusRow(
+    BuildContext context, {
+    required IconData icon,
+    required bool isActive,
+    required String title,
+    required String subtitle,
+  }) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Row(
+      children: [
+        Icon(icon, color: isActive ? colors.accent : colors.muted, size: 20),
+        const SizedBox(width: QurafySpacing.space3),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: typography.body.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colors.ink,
+                  fontSize: 14.0,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 11.0,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _outlinedAction(
+    BuildContext context, {
+    required Key key,
+    required String label,
+    required VoidCallback? onPressed,
+  }) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return TextButton(
+      key: key,
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: colors.ink,
+        disabledForegroundColor: colors.accent,
+        padding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space3,
+          vertical: QurafySpacing.space2,
+        ),
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: colors.edge, width: 1.0),
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+        ),
+      ),
+      child: Text(
+        label,
+        style: typography.caption.copyWith(
+          color: colors.ink,
+          fontSize: 12.0,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
   }
 
   /// Pesan status. Nada netral untuk semua kegagalan: aturan desain melarang

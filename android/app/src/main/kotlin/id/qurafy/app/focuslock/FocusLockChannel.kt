@@ -42,6 +42,11 @@ fun setupFocusLockChannel(messenger: BinaryMessenger, context: Context) {
         ),
         result,
       )
+      "openDndSettings" -> openSettings(
+        appContext,
+        Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),
+        result,
+      )
       else -> result.notImplemented()
     }
   }
@@ -64,6 +69,11 @@ private fun applyShield(context: Context, result: MethodChannel.Result) {
     )
     FocusLockManager.APPROVED -> {
       if (startGuard(context)) {
+        // DND ikut menyala bersama penjaganya (roadmap §4 butir 3). Hasilnya
+        // sengaja tidak menggagalkan pemasangan: DND tidak pernah memblokir sesi
+        // (D-AD-7), dan izinnya belum tentu ada. Yang tahu keadaan sebenarnya
+        // adalah baris DND di kartu status, yang membaca `getStatus`.
+        FocusDndController.enable(context)
         result.success(true)
       } else {
         result.error(
@@ -110,11 +120,17 @@ private fun startGuard(context: Context): Boolean = try {
 /**
  * Melepas kunci: matikan penjaganya dulu supaya overlay tidak tertinggal di
  * layar, lalu lupakan sinyal sesi yang tersisa.
+ *
+ * DND dimatikan di sini, bukan di `onDestroy` service, karena hanya jalur ini
+ * yang tahu sesinya memang selesai. Kalau rule-nya tertinggal menyala, ponsel
+ * user tetap senyap tanpa apa pun di layar yang menjelaskan kenapa — dan itu
+ * kegagalan yang tidak boleh dibiarkan (roadmap §3D).
  */
 private fun clearShield(context: Context, result: MethodChannel.Result) {
   FocusGuardService.stop(context)
   FocusOverlay.hide()
   FocusSessionSignal.reset()
+  FocusDndController.disable(context)
   result.success(true)
 }
 

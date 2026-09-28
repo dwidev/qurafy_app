@@ -148,7 +148,15 @@ void main() {
 
         expect(find.text('Kunci Aplikasi'), findsOneWidget);
         expect(find.text('Perlu izin overlay.'), findsOneWidget);
-        expect(find.text('Izinkan'), findsOneWidget);
+        // Baris Jangan Ganggu punya tombol "Izinkan" sendiri, jadi yang dicari
+        // di sini tombol izin overlay-nya, bukan teksnya.
+        expect(
+          find.descendant(
+            of: find.byKey(FocusLockStatusTile.overlayActionKey),
+            matching: find.text('Izinkan'),
+          ),
+          findsOneWidget,
+        );
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
@@ -185,7 +193,7 @@ void main() {
 
       try {
         await pumpLoadedTile(tester, isAndroid: true);
-        await tester.tap(find.text('Izinkan'));
+        await tester.tap(find.byKey(FocusLockStatusTile.overlayActionKey));
         await tester.pumpAndSettle();
 
         verify(
@@ -222,7 +230,9 @@ void main() {
         expect(find.text('Diizinkan'), findsOneWidget);
         expect(find.text('Pilih Aplikasi'), findsNothing);
 
-        final button = tester.widget<TextButton>(find.byType(TextButton));
+        final button = tester.widget<TextButton>(
+          find.byKey(FocusLockStatusTile.overlayActionKey),
+        );
         expect(button.onPressed, isNull);
       } finally {
         debugDefaultTargetPlatformOverride = null;
