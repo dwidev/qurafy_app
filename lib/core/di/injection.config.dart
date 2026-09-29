@@ -151,6 +151,32 @@ import '../../features/quran/presentation/bloc/surah_list/surah_list_bloc.dart'
     as _i930;
 import '../../features/read/data/datasources/focus_session_local_data_source.dart'
     as _i667;
+import '../../features/reminders/data/datasources/reminder_remote_data_source.dart'
+    as _i194;
+import '../../features/reminders/data/repositories/reminder_repository_impl.dart'
+    as _i946;
+import '../../features/reminders/domain/repositories/reminder_repository.dart'
+    as _i488;
+import '../../features/reminders/domain/usecases/disable_reminders_use_case.dart'
+    as _i329;
+import '../../features/reminders/domain/usecases/get_reminders_use_case.dart'
+    as _i19;
+import '../../features/reminders/domain/usecases/read_cached_reminders_use_case.dart'
+    as _i403;
+import '../../features/reminders/domain/usecases/record_reminder_opened_use_case.dart'
+    as _i684;
+import '../../features/reminders/domain/usecases/register_device_use_case.dart'
+    as _i471;
+import '../../features/reminders/domain/usecases/unregister_device_use_case.dart'
+    as _i234;
+import '../../features/reminders/domain/usecases/update_reminders_use_case.dart'
+    as _i688;
+import '../../features/reminders/domain/usecases/watch_reminders_use_case.dart'
+    as _i728;
+import '../../features/reminders/presentation/bloc/reminder_push_bloc.dart'
+    as _i140;
+import '../../features/reminders/presentation/bloc/reminder_settings_bloc.dart'
+    as _i201;
 import '../../features/saved_verses/data/datasources/saved_verses_remote_data_source.dart'
     as _i567;
 import '../../features/saved_verses/data/repositories/saved_verses_repository_impl.dart'
@@ -193,6 +219,8 @@ import '../security/reflection_cipher_service.dart' as _i590;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
 import '../services/focus_lock_service.dart' as _i900;
 import '../services/live_activity_service.dart' as _i1053;
+import '../services/push_notification_service.dart' as _i63;
+import '../services/reminder_notification_presenter.dart' as _i829;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
 
@@ -222,6 +250,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i900.FocusLockService>(() => _i900.FocusLockService());
     gh.lazySingleton<_i1053.LiveActivityService>(
       () => _i1053.LiveActivityService(),
+    );
+    gh.lazySingleton<_i63.PushNotificationService>(
+      () => _i63.PushNotificationService(),
+    );
+    gh.lazySingleton<_i829.ReminderNotificationPresenter>(
+      () => _i829.ReminderNotificationPresenter(),
     );
     gh.lazySingleton<_i695.FocusLockLocalDataSource>(
       () => _i695.FocusLockLocalDataSource(gh<_i460.SharedPreferences>()),
@@ -285,15 +319,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
       () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i194.ReminderRemoteDataSource>(
+      () => _i194.ReminderRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i488.ReminderRepository>(
+      () => _i946.ReminderRepositoryImpl(gh<_i194.ReminderRemoteDataSource>()),
+    );
     gh.factory<_i806.PrayerTimeBloc>(
       () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
-    );
-    gh.lazySingleton<_i787.AuthRepository>(
-      () => _i153.AuthRepositoryImpl(
-        gh<_i692.FirebaseAuthRemoteDataSource>(),
-        gh<_i107.AuthRemoteDataSource>(),
-        gh<_i852.AuthLocalDataSource>(),
-      ),
     );
     gh.lazySingleton<_i590.ReflectionCipherService>(
       () => _i590.ReflectionCipherServiceImpl(gh<_i666.SecureStorageService>()),
@@ -301,6 +334,39 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i542.SavedVersesRepository>(
       () => _i311.SavedVersesRepositoryImpl(
         gh<_i567.SavedVersesRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i329.DisableRemindersUseCase>(
+      () => _i329.DisableRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i19.GetRemindersUseCase>(
+      () => _i19.GetRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i403.ReadCachedRemindersUseCase>(
+      () => _i403.ReadCachedRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i684.RecordReminderOpenedUseCase>(
+      () => _i684.RecordReminderOpenedUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i471.RegisterDeviceUseCase>(
+      () => _i471.RegisterDeviceUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i234.UnregisterDeviceUseCase>(
+      () => _i234.UnregisterDeviceUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i688.UpdateRemindersUseCase>(
+      () => _i688.UpdateRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i728.WatchRemindersUseCase>(
+      () => _i728.WatchRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.lazySingleton<_i787.AuthRepository>(
+      () => _i153.AuthRepositoryImpl(
+        gh<_i692.FirebaseAuthRemoteDataSource>(),
+        gh<_i107.AuthRemoteDataSource>(),
+        gh<_i852.AuthLocalDataSource>(),
+        gh<_i488.ReminderRepository>(),
+        gh<_i63.PushNotificationService>(),
       ),
     );
     gh.factory<_i303.ApplyFocusLockUseCase>(
@@ -334,6 +400,15 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i674.SettingsRepository>(
       () => _i955.SettingsRepositoryImpl(gh<_i188.SettingsRemoteDataSource>()),
+    );
+    gh.factory<_i140.ReminderPushBloc>(
+      () => _i140.ReminderPushBloc(
+        gh<_i471.RegisterDeviceUseCase>(),
+        gh<_i684.RecordReminderOpenedUseCase>(),
+        gh<_i329.DisableRemindersUseCase>(),
+        gh<_i63.PushNotificationService>(),
+        gh<_i829.ReminderNotificationPresenter>(),
+      ),
     );
     gh.factory<_i839.FocusLockBloc>(
       () => _i839.FocusLockBloc(
@@ -398,6 +473,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i585.SettingsBloc(
         gh<_i1064.GetSettingsUseCase>(),
         gh<_i932.UpdateSettingsUseCase>(),
+      ),
+    );
+    gh.factory<_i201.ReminderSettingsBloc>(
+      () => _i201.ReminderSettingsBloc(
+        gh<_i19.GetRemindersUseCase>(),
+        gh<_i688.UpdateRemindersUseCase>(),
+        gh<_i403.ReadCachedRemindersUseCase>(),
+        gh<_i728.WatchRemindersUseCase>(),
       ),
     );
     gh.factory<_i711.LogoutUseCase>(

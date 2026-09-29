@@ -12,7 +12,7 @@ import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
-import '../../features/notification/presentation/pages/notification_settings_page.dart';
+import '../../features/reminders/presentation/pages/reminder_settings_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
@@ -31,7 +31,7 @@ class AppRouter {
   static const String splashPath = '/';
   static const String loginPath = '/login';
   static const String notificationPath = '/notifications';
-  static const String notificationSettingsPath = '/settings/notifications';
+  static const String reminderSettingsPath = '/settings/reminders';
   static const String analyticsPath = '/analytics';
   static const String bookmarksPath = '/bookmarks';
   static const String dashboardPath = '/home/dashboard';
@@ -191,8 +191,8 @@ class AppRouter {
         builder: (context, state) => const NotificationPage(),
       ),
       GoRoute(
-        path: notificationSettingsPath,
-        builder: (context, state) => const NotificationSettingsPage(),
+        path: reminderSettingsPath,
+        builder: (context, state) => const ReminderSettingsPage(),
       ),
       GoRoute(
         path: analyticsPath,

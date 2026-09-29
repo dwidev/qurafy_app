@@ -11,6 +11,10 @@ import '../../../khatam/presentation/widgets/reading_session_history_sheet.dart'
 import '../../../prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_event.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_state.dart';
+import '../../../reminders/presentation/widgets/reminder_push_listener.dart';
+import '../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../settings/presentation/bloc/settings_event.dart';
+import '../../../settings/presentation/bloc/settings_state.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
@@ -28,7 +32,11 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: getIt<HomeBloc>()..add(const LoadHomeDataEvent()),
-      child: const _HomePageView(),
+      // Pendaftaran token dan penanganan ketukan notifikasi baru dijalankan
+      // setelah pengguna masuk: tanpa sesi, pendaftaran perangkat tidak punya
+      // pemilik, dan splash adalah layar yang justru dilewati oleh ketukan
+      // notifikasi itu sendiri.
+      child: const ReminderPushListener(child: _HomePageView()),
     );
   }
 }
@@ -62,6 +70,14 @@ class _HomePageViewState extends State<_HomePageView> {
     final prayerBloc = context.read<PrayerTimeBloc>();
     if (prayerBloc.state is! PrayerTimeLoaded) {
       prayerBloc.add(const LoadPrayerTimeEvent());
+    }
+
+    // Preferensi pengguna baru bisa dibaca setelah sesi ada, jadi permintaan
+    // pertamanya dijalankan dari layar pertama setelah masuk — bukan saat
+    // aplikasi dibuka.
+    final settingsBloc = context.read<SettingsBloc>();
+    if (settingsBloc.state is! SettingsLoaded) {
+      settingsBloc.add(const LoadSettingsEvent());
     }
   }
 

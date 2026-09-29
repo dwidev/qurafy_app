@@ -47,6 +47,12 @@ class ApiEndpoints {
   // User Settings
   static const String userSettings = '/api/v1/settings';
 
+  // Reminders
+  static const String reminders = '/api/v1/reminders';
+  static const String remindersDisable = '/api/v1/reminders/disable';
+  static const String remindersDevices = '/api/v1/reminders/devices';
+  static String reminderOpened(String id) => '/api/v1/reminders/$id/opened';
+
   // Saved Verses & Bookmarks
   static const String savedVerses = '/api/v1/saved-verses';
   static const String savedVersesFavorite = '/api/v1/saved-verses/favorite';

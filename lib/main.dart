@@ -11,6 +11,8 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
+import 'package:qurafy_app/core/services/push_notification_service.dart';
+import 'package:qurafy_app/core/services/reminder_notification_presenter.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
@@ -19,7 +21,6 @@ import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_f
 import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_status_refresh.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
-import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 
 Future<void> main() async {
@@ -45,7 +46,13 @@ Future<void> main() async {
   // 3. Configure Dependencies (GetIt / Injectable)
   await configureDependencies();
 
-  // 4. init locale
+  // 4. Siapkan push & notifikasi pengingat. Kegagalan di sini tidak
+  // menghentikan aplikasi: tanpa Firebase Messaging, sisa aplikasi tetap
+  // berfungsi seperti biasa.
+  await getIt<PushNotificationService>().initialize();
+  await getIt<ReminderNotificationPresenter>().initialize();
+
+  // 5. init locale
   await initializeDateFormatting('id_ID', null);
 
   runApp(const MyApp());
@@ -61,9 +68,10 @@ class MyApp extends StatelessWidget {
         BlocProvider(
           create: (_) => getIt<AuthBloc>()..add(const AuthCheckRequested()),
         ),
-        BlocProvider(
-          create: (_) => getIt<SettingsBloc>()..add(const LoadSettingsEvent()),
-        ),
+        // Preferensi dibaca setelah pengguna masuk (lihat HomePage), bukan
+        // saat aplikasi dibuka: sebelum login permintaannya pasti ditolak, dan
+        // tema akan menyusul begitu dashboard tampil.
+        BlocProvider(create: (_) => getIt<SettingsBloc>()),
         BlocProvider(create: (_) => getIt<PrayerTimeBloc>()),
         // Shield hidup di level OS dan dipakai beberapa layar sekaligus
         // (sheet fokus, sesi fisik, sesi digital, splash), jadi state-nya
