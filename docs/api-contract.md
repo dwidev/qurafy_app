@@ -590,10 +590,19 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
         "estimatedReading": "37m",
         "status": null
       }
-    ]
+    ],
+    "notification": {
+      "notificationId": "a74e1b30-1234-5678-90ab-cdef12345678",
+      "category": "pencapaian",
+      "kind": "first_plan",
+      "title": "🌱 Langkah pertamamu dimulai",
+      "body": "Rencana khatammu sudah siap. Hari ini halaman pertama perjalananmu — jalani dengan tenang, sedikit demi sedikit, dan nikmati setiap bagiannya."
+    }
   }
 }
 ```
+
+_(Catatan: `notification` hanya terisi ketika ini adalah **plan pertama** pengguna, dan `null` untuk plan berikutnya. Teksnya disusun server (kategori `pencapaian`, jenis `first_plan`) dan aplikasi menampilkannya sebagai **notifikasi lokal**, bukan push — karena pembaca sedang di dalam aplikasi saat membuat plan. Aplikasi tidak boleh menyusun ulang kalimatnya (`BR-NOTIF-3`); `notification` adalah satu-satunya sumber teksnya. `notificationId` dipakai untuk menautkan momen itu ke baris di daftar pemberitahuan.)_
 
 ### 3.3 Get Active Khatam Plan (Home Dashboard)
 
@@ -1702,7 +1711,6 @@ _(Catatan: `byCategory` disertakan karena aplikasi menampilkan tiga tab dan memb
   "message": "success",
   "data": {
     "hikmahEnabled": true,
-    "hikmahSendHour": 5,
     "hikmahEffectiveSendTime": "05:00",
     "pencapaianEnabled": true,
     "quietHours": {
@@ -1716,31 +1724,25 @@ _(Catatan: `byCategory` disertakan karena aplikasi menampilkan tiga tab dan memb
 }
 ```
 
-_(Catatan: `hikmahEnabled` berdefault `true` — mutiara ayat menyala sendiri sejak pemasangan, berbeda dari pengingat (`BR-NOTIF-10`). `hikmahEffectiveSendTime` adalah jam yang benar-benar akan dipakai hari ini setelah pergeseran jam tenang, dengan bentuk yang sama seperti `effectiveSendTime` pada §4.1. `quietHours` adalah jendela milik pengaturan pengingat yang sama; ia tidak pernah disimpan ulang di sini, sehingga kedua endpoint selalu menampilkan angka yang identik.)_
+_(Catatan: `hikmahEnabled` berdefault `true` — mutiara ayat menyala sendiri sejak pemasangan, berbeda dari pengingat (`BR-NOTIF-10`). Jam kirimnya **tetap** untuk semua pengguna: pukul **05:00 waktu lokal** pembaca, sehingga tidak ada lagi pilihan jam per pengguna. `hikmahEffectiveSendTime` adalah jam yang benar-benar akan dipakai hari ini setelah pergeseran jam tenang, dengan bentuk yang sama seperti `effectiveSendTime` pada §4.1. `quietHours` adalah jendela milik pengaturan pengingat yang sama; ia tidak pernah disimpan ulang di sini, sehingga kedua endpoint selalu menampilkan angka yang identik.)_
 
 ### 5.6 Update Notification Preferences
 
 - **Endpoint:** `PATCH /api/v1/notifications/preferences`
-- **Description:** Mengubah sakelar dan jam kirim mutiara ayat. Semua field **opsional**: field yang tidak dikirim tidak diubah. Endpoint ini juga yang dipanggil aksi "matikan" dari dalam pemberitahuan mutiara ayat, sehingga pembisuan berjalan satu langkah (`BR-NOTIF-10`).
+- **Description:** Mengubah sakelar mutiara ayat dan pencapaian. Semua field **opsional**: field yang tidak dikirim tidak diubah. Endpoint ini juga yang dipanggil aksi "matikan" dari dalam pemberitahuan mutiara ayat, sehingga pembisuan berjalan satu langkah (`BR-NOTIF-10`).
 
 **Request Body:**
 
 ```json
 {
   "hikmahEnabled": false,
-  "hikmahSendHour": 6,
   "pencapaianEnabled": true
 }
 ```
 
 **Response `200 OK`:** bentuk yang sama dengan §5.5.
 
-**Error:**
-
-| HTTP  | Code                                           | Kapan                                                                                                                                                   |
-| ----- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400` | `NOTIFICATION_SEND_HOUR_INVALID`               | `hikmahSendHour` di luar 0–23                                                                                                                           |
-| `422` | `NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim jatuh di dalam jam tenang dan tidak ada waktu layak dalam 120 menit. Pesannya menyebut dua jam terdekat yang akan diterima, sama seperti §4.2 |
+**Error:** hanya `401 UNAUTHORIZED` dari autentikasi. Tidak ada kesalahan validasi jam kirim lagi, karena jam mutiara ayat tetap pukul 05:00 lokal dan bukan pilihan pengguna.
 
 ### 5.7 Push Payload Reference
 
