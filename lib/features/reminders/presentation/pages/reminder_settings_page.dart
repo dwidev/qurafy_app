@@ -6,8 +6,16 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
+import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
+import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
 
+import '../../../notification/presentation/bloc/notification_preferences_bloc.dart';
+import '../../../notification/presentation/bloc/notification_preferences_event.dart';
+import '../../../notification/presentation/bloc/notification_preferences_state.dart';
+import '../../../notification/presentation/widgets/hikmah_send_hour_tile.dart';
+import '../../../notification/presentation/widgets/notification_switch_tile.dart';
 import '../../domain/entities/reminder_kind.dart';
+import '../../domain/entities/reminder_settings.dart';
 import '../bloc/reminder_settings_bloc.dart';
 import '../bloc/reminder_settings_event.dart';
 import '../bloc/reminder_settings_state.dart';
@@ -17,17 +25,27 @@ import '../widgets/remind_during_pause_tile.dart';
 import '../widgets/reminder_kind_tile.dart';
 import '../widgets/reminder_section_card.dart';
 import '../widgets/reminder_shift_notice.dart';
-import '../widgets/send_hour_conflict_sheet.dart';
 import '../widgets/send_hour_tile.dart';
 
+/// Halaman terpadu pengaturan pemberitahuan & pengingat (Khatam, Mutiara Ayat, Pencapaian, dan Jam Tenang).
 class ReminderSettingsPage extends StatelessWidget {
   const ReminderSettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) =>
-          getIt<ReminderSettingsBloc>()..add(const RemindersLoadRequested()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) =>
+              getIt<ReminderSettingsBloc>()
+                ..add(const RemindersLoadRequested()),
+        ),
+        BlocProvider(
+          create: (_) =>
+              getIt<NotificationPreferencesBloc>()
+                ..add(const NotificationPreferencesLoadRequested()),
+        ),
+      ],
       child: const _ReminderSettingsView(),
     );
   }
@@ -60,17 +78,36 @@ class _ReminderSettingsView extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocListener<ReminderSettingsBloc, ReminderSettingsState>(
-        listenWhen: (previous, current) {
-          if (current is! ReminderSettingsLoaded) return false;
-          if (previous is! ReminderSettingsLoaded) {
-            return current.actionError != null ||
-                current.sendHourSuggestion != null;
-          }
-          return current.actionError != previous.actionError ||
-              current.sendHourSuggestion != previous.sendHourSuggestion;
-        },
-        listener: _onStateChanged,
+      body: MultiBlocListener(
+        listeners: [
+          BlocListener<ReminderSettingsBloc, ReminderSettingsState>(
+            listenWhen: (previous, current) {
+              if (current is! ReminderSettingsLoaded) return false;
+              if (previous is! ReminderSettingsLoaded) {
+                return current.actionError != null ||
+                    current.sendHourSuggestion != null;
+              }
+              return current.actionError != previous.actionError ||
+                  current.sendHourSuggestion != previous.sendHourSuggestion;
+            },
+            listener: _onReminderStateChanged,
+          ),
+          BlocListener<
+            NotificationPreferencesBloc,
+            NotificationPreferencesState
+          >(
+            listenWhen: (previous, current) {
+              if (current is! NotificationPreferencesLoaded) return false;
+              if (previous is! NotificationPreferencesLoaded) {
+                return current.actionError != null ||
+                    current.sendHourSuggestion != null;
+              }
+              return current.actionError != previous.actionError ||
+                  current.sendHourSuggestion != previous.sendHourSuggestion;
+            },
+            listener: _onNotificationStateChanged,
+          ),
+        ],
         child: BlocBuilder<ReminderSettingsBloc, ReminderSettingsState>(
           builder: (context, state) {
             if (state is ReminderSettingsLoaded) {
@@ -90,7 +127,10 @@ class _ReminderSettingsView extends StatelessWidget {
     );
   }
 
-  void _onStateChanged(BuildContext context, ReminderSettingsState state) {
+  void _onReminderStateChanged(
+    BuildContext context,
+    ReminderSettingsState state,
+  ) {
     if (state is! ReminderSettingsLoaded) return;
 
     final suggestion = state.sendHourSuggestion;
@@ -98,7 +138,7 @@ class _ReminderSettingsView extends StatelessWidget {
     final bloc = context.read<ReminderSettingsBloc>();
 
     if (suggestion != null) {
-      SendHourConflictSheet.show(
+      QfSendHourConflictSheet.show(
         context,
         message: suggestion.message,
         options: suggestion.options,
@@ -108,8 +148,6 @@ class _ReminderSettingsView extends StatelessWidget {
     }
 
     if (actionError != null) {
-      // Alasan penolakan datang dari server apa adanya: server yang memegang
-      // batasnya, jadi pesannya tidak disusun ulang di sini.
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -119,6 +157,41 @@ class _ReminderSettingsView extends StatelessWidget {
           ),
         );
       bloc.add(const ReminderClearFeedback());
+    }
+  }
+
+  void _onNotificationStateChanged(
+    BuildContext context,
+    NotificationPreferencesState state,
+  ) {
+    if (state is! NotificationPreferencesLoaded) return;
+
+    final suggestion = state.sendHourSuggestion;
+    final actionError = state.actionError;
+    final bloc = context.read<NotificationPreferencesBloc>();
+
+    if (suggestion != null) {
+      QfSendHourConflictSheet.show(
+        context,
+        message: suggestion.message,
+        options: suggestion.options,
+        onSelected: (hour) => bloc.add(HikmahSendHourChanged(hour)),
+      ).whenComplete(
+        () => bloc.add(const NotificationPreferencesClearFeedback()),
+      );
+      return;
+    }
+
+    if (actionError != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(actionError),
+            backgroundColor: context.colors.ink,
+          ),
+        );
+      bloc.add(const NotificationPreferencesClearFeedback());
     }
   }
 }
@@ -183,10 +256,17 @@ class _LoadedView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Banner Ajakan Pro (atau status Qurafy Pro aktif)
+            _tierBanner(context, settings),
+
+            // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
+            _systemNotificationsSection(context),
+
+            // SEKSI 2: PENGINGAT BACAAN KHATAM
             if (!settings.offerAvailable)
               const _OfferUnavailableCard()
             else ...[
-              const ReminderSectionHeader(title: 'PENGINGAT'),
+              const ReminderSectionHeader(title: 'PENGINGAT KHATAM'),
               const SizedBox(height: QurafySpacing.space2),
               ReminderSectionCard(
                 children: [
@@ -208,10 +288,18 @@ class _LoadedView extends StatelessWidget {
                     onHourSelected: (hour) => bloc.add(SendHourChanged(hour)),
                   ),
                   ReminderShiftNotice(settings: settings),
+                  for (final kind in _otherKinds) _kindTile(context, kind),
+                  RemindDuringPauseTile(
+                    value: settings.remindDuringPause,
+                    onChanged: (value) =>
+                        bloc.add(RemindDuringPauseToggled(value)),
+                  ),
                 ],
               ),
               const SizedBox(height: QurafySpacing.space4 + 4),
-              const ReminderSectionHeader(title: 'JAM TENANG'),
+
+              // SEKSI 3: JAM TENANG (GLOBAL)
+              const ReminderSectionHeader(title: 'JAM TENANG (QUIET HOURS)'),
               const SizedBox(height: QurafySpacing.space2),
               ReminderSectionCard(
                 children: [
@@ -226,31 +314,245 @@ class _LoadedView extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: QurafySpacing.space4 + 4),
-              const ReminderSectionHeader(title: 'SAAT JEDA'),
-              const SizedBox(height: QurafySpacing.space2),
-              ReminderSectionCard(
-                children: [
-                  RemindDuringPauseTile(
-                    value: settings.remindDuringPause,
-                    onChanged: (value) =>
-                        bloc.add(RemindDuringPauseToggled(value)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: QurafySpacing.space4 + 4),
-              const ReminderSectionHeader(title: 'JENIS LAIN'),
-              const SizedBox(height: QurafySpacing.space2),
-              ReminderSectionCard(
-                children: [
-                  for (final kind in _otherKinds) _kindTile(context, kind),
-                ],
-              ),
             ],
             const SizedBox(height: QurafySpacing.space6),
           ],
         ),
       ),
+    );
+  }
+
+  /// Banner ajakan beralih ke Pro atau info paket aktif.
+  Widget _tierBanner(BuildContext context, ReminderSettings settings) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final isPro = settings.tier == ReminderTier.pro;
+
+    if (isPro) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: QurafySpacing.space4),
+        padding: const EdgeInsets.all(QurafySpacing.space4),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: colors.accent.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: colors.accent.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(LucideIcons.crown, size: 19, color: colors.accent),
+            ),
+            const SizedBox(width: QurafySpacing.space3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'Qurafy Pro',
+                        style: typography.body.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: colors.ink,
+                          fontSize: 14.0,
+                        ),
+                      ),
+                      const SizedBox(width: QurafySpacing.space2),
+                      const QfChip(
+                        label: 'AKTIF',
+                        variant: QfChipVariant.completed,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Semua fitur pengingat dan kabar pencapaian aktif tanpa batas.',
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 12.0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Banner ajakan beralih ke Pro bagi pengguna Free
+    return Container(
+      margin: const EdgeInsets.only(bottom: QurafySpacing.space4),
+      padding: const EdgeInsets.all(QurafySpacing.space4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colors.heroGradientStart, colors.heroGradientEnd],
+        ),
+        border: Border.all(
+          color: colors.accent.withValues(alpha: 0.25),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.accent.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: colors.accent.withValues(alpha: 0.3),
+                    width: 1,
+                  ),
+                ),
+                child: Icon(LucideIcons.crown, size: 20, color: colors.accent),
+              ),
+              const SizedBox(width: QurafySpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const QfChip(
+                          label: 'QURAFY PRO',
+                          variant: QfChipVariant.completed,
+                        ),
+                        const SizedBox(width: QurafySpacing.space2),
+                        Text(
+                          'Paket Gratis',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: QurafySpacing.space1),
+                    Text(
+                      'Beralih ke Qurafy Pro',
+                      style: typography.heading.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colors.ink,
+                        fontSize: 15.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          Text(
+            'Buka pengingat fleksibel jelang akhir pekan, notifikasi otomatis saat '
+            'bacaan tertinggal, serta nikmati kebebasan tanpa batasan kuota harian.',
+            style: typography.body.copyWith(
+              color: colors.body,
+              fontSize: 12.5,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () =>
+                  _showProUpgradeSheet(context, 'Qurafy Pro Langganan'),
+              label: Text(
+                'Beralih ke Pro Sekarang',
+                style: typography.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colors.paper,
+                  fontSize: 13.0,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colors.ink,
+                foregroundColor: colors.paper,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Seksi pengaturan mutiara ayat harian dan kabar pencapaian.
+  Widget _systemNotificationsSection(BuildContext context) {
+    return BlocBuilder<
+      NotificationPreferencesBloc,
+      NotificationPreferencesState
+    >(
+      builder: (context, notifState) {
+        if (notifState is! NotificationPreferencesLoaded) {
+          return const SizedBox.shrink();
+        }
+
+        final pref = notifState.preferences;
+        final notifBloc = context.read<NotificationPreferencesBloc>();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const ReminderSectionHeader(title: 'MUTIARA AYAT & PENCAPAIAN'),
+            const SizedBox(height: QurafySpacing.space2),
+            ReminderSectionCard(
+              children: [
+                NotificationSwitchTile(
+                  title: 'Mutiara ayat harian',
+                  subtitle: 'Satu ayat pilihan setiap hari',
+                  value: pref.hikmahEnabled,
+                  onChanged: (val) => notifBloc.add(HikmahEnabledToggled(val)),
+                ),
+                HikmahSendHourTile(
+                  preferences: pref,
+                  enabled: pref.hikmahEnabled,
+                  onHourSelected: (hour) =>
+                      notifBloc.add(HikmahSendHourChanged(hour)),
+                ),
+                if (pref.hikmahEnabled) HikmahShiftNotice(preferences: pref),
+                NotificationSwitchTile(
+                  title: 'Kabar pencapaian',
+                  subtitle: 'Jadwal tuntas, rentetan hari, dan khatam',
+                  value: pref.pencapaianEnabled,
+                  onChanged: (val) =>
+                      notifBloc.add(PencapaianEnabledToggled(val)),
+                ),
+              ],
+            ),
+            const SizedBox(height: QurafySpacing.space4 + 4),
+          ],
+        );
+      },
     );
   }
 
@@ -263,24 +565,110 @@ class _LoadedView extends StatelessWidget {
     final kindState = state.settings.kindState(kind);
     final bloc = context.read<ReminderSettingsBloc>();
 
-    // Jenis yang tidak dikirim server tidak ditampilkan sebagai baris kosong:
-    // lebih baik tidak ada barisnya daripada sakelar yang tidak mengubah apa
-    // pun.
     if (kindState == null) return const SizedBox.shrink();
 
     return ReminderKindTile(
       state: kindState,
       onChanged: (value) =>
           bloc.add(ReminderKindToggled(kind: kind, isActive: value)),
+      onLockedTap: () => _showProUpgradeSheet(
+        context,
+        kind == ReminderKind.weekend
+            ? 'Jelang akhir pekan'
+            : 'Ketika tertinggal',
+      ),
+    );
+  }
+
+  void _showProUpgradeSheet(BuildContext context, String featureName) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: colors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(QurafySpacing.space6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: colors.accent.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      LucideIcons.crown,
+                      color: colors.accent,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: QurafySpacing.space3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tersedia di Qurafy Pro',
+                          style: typography.heading.copyWith(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.bold,
+                            color: colors.ink,
+                          ),
+                        ),
+                        Text(
+                          featureName,
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: QurafySpacing.space4),
+              Text(
+                'Pengingat "$featureName" merupakan fitur eksklusif Qurafy Pro untuk membantu Anda menjaga konsistensi bacaan khatam ketika jadwal padat atau tertinggal.',
+                style: typography.body.copyWith(
+                  color: colors.body,
+                  fontSize: 13.5,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: QurafySpacing.space6),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colors.ink,
+                    foregroundColor: colors.paper,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text('Mengerti'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
 /// Ditampilkan selama pengguna belum pernah membuat rencana khatam.
-///
-/// Penawaran pengingat tidak ditampilkan sama sekali dalam keadaan ini —
-/// bukan ditampilkan lalu dinonaktifkan — karena pengingat butuh rencana agar
-/// ada yang diingatkan.
 class _OfferUnavailableCard extends StatelessWidget {
   const _OfferUnavailableCard();
 
@@ -290,7 +678,7 @@ class _OfferUnavailableCard extends StatelessWidget {
     final typography = context.typography;
 
     return Padding(
-      padding: const EdgeInsets.only(top: QurafySpacing.space4),
+      padding: const EdgeInsets.only(top: QurafySpacing.space1),
       child: ReminderSectionCard(
         children: [
           Padding(
@@ -310,7 +698,7 @@ class _OfferUnavailableCard extends StatelessWidget {
                 const SizedBox(height: QurafySpacing.space2),
                 Text(
                   'Pengingat mengingatkan pada bacaan harian rencana khatam. '
-                  'Mulai satu rencana lebih dulu, lalu atur pengingatnya di '
+                  'Mulai satu rencana lebih dulu, lalu atur jadwalnya di '
                   'sini.',
                   style: typography.caption.copyWith(
                     color: colors.muted,

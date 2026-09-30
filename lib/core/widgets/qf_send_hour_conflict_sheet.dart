@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
+
+import '../design_system/spacing.dart';
+import '../extensions/context_extension.dart';
 
 /// Bottom sheet penawaran waktu pengganti saat server menolak jam kirim.
+///
+/// Dipakai layar pengingat dan layar pemberitahuan, jadi tinggal di
+/// `core/widgets/`.
 ///
 /// Kalimatnya diambil dari pesan server apa adanya; aplikasi tidak menyusun
 /// kalimat penolakan sendiri, karena server yang memegang batas pergeseran dan
 /// lebar jendela tenang — kalimat yang disusun ulang akan menyimpang begitu
 /// salah satunya berubah.
-class SendHourConflictSheet extends StatelessWidget {
+class QfSendHourConflictSheet extends StatelessWidget {
   final String message;
 
   /// Jam kirim yang bisa dipakai, sudah dalam bentuk jam bulat.
@@ -16,7 +20,7 @@ class SendHourConflictSheet extends StatelessWidget {
 
   final ValueChanged<int> onSelected;
 
-  const SendHourConflictSheet({
+  const QfSendHourConflictSheet({
     super.key,
     required this.message,
     required this.options,
@@ -38,7 +42,7 @@ class SendHourConflictSheet extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => SendHourConflictSheet(
+      builder: (_) => QfSendHourConflictSheet(
         message: message,
         options: options,
         onSelected: onSelected,

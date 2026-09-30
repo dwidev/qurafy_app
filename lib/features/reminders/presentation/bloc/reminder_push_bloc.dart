@@ -1,12 +1,14 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../../../core/services/push_notification_service.dart';
+import '../../../../core/extensions/remote_message_extension.dart';
+import '../../../../core/services/base_push_notification_service.dart';
 import '../../../../core/services/reminder_notification_presenter.dart';
-import '../../domain/entities/reminder_kind.dart';
+import '../../../../core/services/reminder_push_notification_service.dart';
 import '../../domain/entities/reminder_push_payload.dart';
 import '../../domain/usecases/disable_reminders_use_case.dart';
 import '../../domain/usecases/record_reminder_opened_use_case.dart';
@@ -25,7 +27,7 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
   final RegisterDeviceUseCase _registerDevice;
   final RecordReminderOpenedUseCase _recordOpened;
   final DisableRemindersUseCase _disableReminders;
-  final PushNotificationService _pushService;
+  final ReminderPushNotificationService _pushService;
   final ReminderNotificationPresenter _presenter;
 
   StreamSubscription<String>? _tokenSubscription;
@@ -53,7 +55,7 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
     _tokenSubscription = _pushService.onTokenRefresh.listen(
       (token) => add(ReminderDeviceTokenReceived(token)),
     );
-    _openedSubscription = _pushService.onNotificationOpened.listen(
+    _openedSubscription = _pushService.onReminderOpened.listen(
       (payload) => add(ReminderNotificationOpened(payload)),
     );
     _foregroundSubscription = _pushService.onForegroundMessage.listen(
@@ -76,13 +78,12 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
     Emitter<ReminderPushState> emit,
   ) async {
     final token = await _pushService.getToken();
+    log(token ?? "empty");
     if (token != null && token.isNotEmpty) {
       add(ReminderDeviceTokenReceived(token));
     }
 
-    // Aplikasi bisa dibuka dari notifikasi yang belum sempat dibuka; ketukan
-    // itu hanya terlihat lewat jalur ini.
-    final initial = await _pushService.getInitialMessage();
+    final initial = await _pushService.getInitialReminderMessage();
     if (initial != null) {
       add(ReminderNotificationOpened(initial, fromLaunch: true));
     }
@@ -95,7 +96,7 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
     final result = await _registerDevice(
       ReminderDeviceParams(
         token: event.token,
-        platform: PushNotificationService.platformName,
+        platform: BasePushNotificationService.platformName,
       ),
     );
 
@@ -111,9 +112,6 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
   ) async {
     final logId = event.payload.reminderLogId;
 
-    // Tembak dan lupakan: server selalu menjawab `204`, termasuk untuk id
-    // yang tidak dikenal, jadi tidak ada kasus "terlambat mencatat" yang
-    // perlu ditangani di sini.
     if (logId != null && logId.isNotEmpty) {
       final result = await _recordOpened(logId);
       result.fold(
@@ -161,6 +159,8 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
   /// server: kalimat yang mengundang dijaga di satu tempat, dan menyalinnya
   /// ulang di aplikasi akan menyimpang begitu kalimatnya berubah.
   Future<void> _onForegroundMessage(RemoteMessage message) async {
+    if (!message.isReminder) return;
+
     final notification = message.notification;
     if (notification == null) return;
 
@@ -171,8 +171,8 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
     await _presenter.show(
       title: title,
       body: body,
-      kind: ReminderKind.tryParse(message.data['kind'] as String?),
-      reminderLogId: message.data['reminderLogId'] as String?,
+      kind: message.reminderKind,
+      reminderLogId: message.reminderLogId,
     );
   }
 

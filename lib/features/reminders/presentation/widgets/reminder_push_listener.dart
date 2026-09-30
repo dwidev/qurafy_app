@@ -36,10 +36,6 @@ class ReminderPushListener extends StatelessWidget {
         listener: (context, state) {
           if (!state.shouldOpenToday) return;
 
-          // Ketukan notifikasi diarahkan ke jadwal hari ini. Bila pengguna
-          // sedang di tab lain, dashboard-nya masih hidup tapi tidak terlihat,
-          // jadi perpindahan tab tetap diperlukan — dan tidak dilakukan bila
-          // sudah berada di sana, supaya halaman tidak dimuat ulang.
           final currentPath = GoRouterState.of(context).uri.path;
           if (currentPath != AppRouter.dashboardPath) {
             context.go(AppRouter.dashboardPath);

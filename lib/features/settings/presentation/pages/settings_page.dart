@@ -208,7 +208,8 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
       title: 'Keluar dari Akun',
-      message: 'Apakah Anda yakin ingin keluar? Anda perlu login kembali untuk mengakses target khatam Anda.',
+      message:
+          'Apakah Anda yakin ingin keluar? Anda perlu login kembali untuk mengakses target khatam Anda.',
       confirmLabel: 'Keluar',
       cancelLabel: 'Batal',
       isDestructive: true,

@@ -11,8 +11,10 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
-import 'package:qurafy_app/core/services/push_notification_service.dart';
 import 'package:qurafy_app/core/services/reminder_notification_presenter.dart';
+import 'package:qurafy_app/core/services/reminder_push_notification_service.dart';
+import 'package:qurafy_app/core/services/system_notification_presenter.dart';
+import 'package:qurafy_app/core/services/system_push_notification_service.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
@@ -46,11 +48,11 @@ Future<void> main() async {
   // 3. Configure Dependencies (GetIt / Injectable)
   await configureDependencies();
 
-  // 4. Siapkan push & notifikasi pengingat. Kegagalan di sini tidak
-  // menghentikan aplikasi: tanpa Firebase Messaging, sisa aplikasi tetap
-  // berfungsi seperti biasa.
-  await getIt<PushNotificationService>().initialize();
+  // 4. Siapkan push & presenter notifikasi.
+  await getIt<ReminderPushNotificationService>().initialize();
+  await getIt<SystemPushNotificationService>().initialize();
   await getIt<ReminderNotificationPresenter>().initialize();
+  await getIt<SystemNotificationPresenter>().initialize();
 
   // 5. init locale
   await initializeDateFormatting('id_ID', null);

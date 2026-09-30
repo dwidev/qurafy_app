@@ -42,7 +42,14 @@ class StarsPainter extends CustomPainter {
 class PrayerWidget extends StatelessWidget {
   final bool showGreeting;
 
-  const PrayerWidget({super.key, this.showGreeting = true});
+  /// Jumlah pemberitahuan yang belum dibaca, untuk lencana lonceng.
+  final int unreadCount;
+
+  const PrayerWidget({
+    super.key,
+    this.showGreeting = true,
+    this.unreadCount = 0,
+  });
 
   static const List<Offset> _starOffsets = [
     Offset(40, 40),
@@ -159,6 +166,7 @@ class PrayerWidget extends StatelessWidget {
                         locationName: locationName,
                         previewInfo: previewInfo,
                         schedule: schedule,
+                        unreadCount: unreadCount,
                       ),
                       const SizedBox(height: QurafySpacing.space4),
                       PrayerTimesStrip(

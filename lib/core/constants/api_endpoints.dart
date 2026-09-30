@@ -62,6 +62,15 @@ class ApiEndpoints {
   static String savedVerseDetail(String id) => '/api/v1/saved-verses/$id';
   static const String savedVersesStatus = '/api/v1/saved-verses/status';
 
+  // Notifications
+  static const String notifications = '/api/v1/notifications';
+  static const String notificationsUnreadCount =
+      '/api/v1/notifications/unread-count';
+  static const String notificationsReadAll = '/api/v1/notifications/read-all';
+  static const String notificationPreferences =
+      '/api/v1/notifications/preferences';
+  static String notification(String id) => '/api/v1/notifications/$id';
+
   // Analytics
   static const String analytics = '/api/v1/analytics';
 }

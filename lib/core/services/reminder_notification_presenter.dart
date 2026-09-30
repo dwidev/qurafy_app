@@ -1,15 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../features/reminders/domain/entities/reminder_kind.dart';
+import 'base_notification_presenter.dart';
 
-/// Aksi yang bisa datang dari notifikasi pengingat.
+/// Jenis aksi dari notifikasi pengingat.
 enum ReminderNotificationActionType { open, disable }
 
+/// Aksi yang diterima dari interaksi dengan notifikasi pengingat.
 class ReminderNotificationAction {
   final ReminderNotificationActionType type;
   final ReminderKind? kind;
@@ -22,174 +23,69 @@ class ReminderNotificationAction {
   });
 }
 
-/// Merender notifikasi pengingat dan meneruskan aksinya.
-///
-/// Notifikasi hanya dirender sendiri saat pesannya tiba ketika aplikasi di
-/// depan: pada keadaan lain Android menampilkan notifikasi dari blok
-/// `notification` FCM lewat system tray, dan merender satu lagi di sini hanya
-/// akan menggandakannya. Tombol "Matikan pengingat" karenanya hanya ada pada
-/// notifikasi yang lahir dari jalur ini.
-///
-/// Tombolnya sengaja membuka aplikasi (`showsUserInterface: true`). Alternatif
-/// senyap hanya bekerja selama proses aplikasi masih hidup, dan tombol yang
-/// diam-diam gagal lebih buruk daripada satu ketukan yang membuka aplikasi.
+/// Presenter khusus untuk notifikasi pengingat membaca Al-Qur'an.
 @lazySingleton
-class ReminderNotificationPresenter {
-  static const String channelId = 'qurafy_reminders';
-  static const String channelName = 'Pengingat Qurafy';
-  static const String channelDescription =
-      'Pengingat membaca Al-Qur’an dari rencana khatam.';
+class ReminderNotificationPresenter extends BaseNotificationPresenter {
   static const String disableActionId = 'disable_reminder';
   static const String disableActionLabel = 'Matikan pengingat';
 
   final _actionController =
       StreamController<ReminderNotificationAction>.broadcast();
 
-  FlutterLocalNotificationsPlugin? _plugin;
-  bool _initialized = false;
+  ReminderNotificationPresenter() {
+    BaseNotificationPresenter.globalResponses.listen(_handleResponse);
+  }
 
   Stream<ReminderNotificationAction> get onAction => _actionController.stream;
 
-  Future<void> initialize() async {
-    if (_initialized) return;
+  @override
+  PushChannelConfig get channelConfig => PushChannelConfig.reminder;
 
-    try {
-      final plugin = FlutterLocalNotificationsPlugin();
-      const settings = InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        iOS: DarwinInitializationSettings(),
-      );
-
-      await plugin.initialize(
-        settings,
-        onDidReceiveNotificationResponse: _handleResponse,
-      );
-
-      await plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              channelId,
-              channelName,
-              description: channelDescription,
-              importance: Importance.high,
-            ),
-          );
-
-      _plugin = plugin;
-      _initialized = true;
-    } catch (error) {
-      debugPrint('[ReminderNotificationPresenter] initialize failed: $error');
-    }
-  }
-
-  /// Menampilkan notifikasi dengan teks dari server apa adanya.
-  ///
-  /// [reminderLogId] ikut dibawa supaya ketukan bisa dicatat ke server, dan
-  /// [kind] supaya tombol matikan tahu jenis mana yang dipadamkan tanpa perlu
-  /// membaca keadaan lebih dulu.
   Future<void> show({
     required String title,
     required String body,
     ReminderKind? kind,
     String? reminderLogId,
-  }) async {
-    final plugin = _plugin;
-    if (plugin == null) return;
-
-    final payload = jsonEncode({
-      'kind': kind?.wireValue,
-      'reminderLogId': reminderLogId,
-    });
-
-    try {
-      await plugin.show(
-        _notificationIdFor(kind, reminderLogId),
-        title,
-        body,
-        NotificationDetails(
-          android: AndroidNotificationDetails(
-            channelId,
-            channelName,
-            channelDescription: channelDescription,
-            importance: Importance.high,
-            priority: Priority.high,
-            actions: const [
-              AndroidNotificationAction(
-                disableActionId,
-                disableActionLabel,
-                showsUserInterface: true,
-                cancelNotification: true,
-              ),
-            ],
-          ),
-          iOS: const DarwinNotificationDetails(),
-        ),
-        payload: payload,
-      );
-    } catch (error) {
-      debugPrint('[ReminderNotificationPresenter] show failed: $error');
-    }
-  }
-
-  /// Membuang notifikasi dari shade, dipakai setelah tombol matikan ditekan.
-  Future<void> dismiss({ReminderKind? kind, String? reminderLogId}) async {
-    try {
-      await _plugin?.cancel(_notificationIdFor(kind, reminderLogId));
-    } catch (error) {
-      debugPrint('[ReminderNotificationPresenter] dismiss failed: $error');
-    }
-  }
-
-  void _handleResponse(NotificationResponse response) {
-    final actionId = response.actionId;
-    final payload = _decodePayload(response.payload);
-
-    if (actionId == disableActionId) {
-      _actionController.add(
-        ReminderNotificationAction(
-          type: ReminderNotificationActionType.disable,
-          kind: payload.kind,
-          reminderLogId: payload.reminderLogId,
-        ),
-      );
-      return;
-    }
-
-    _actionController.add(
-      ReminderNotificationAction(
-        type: ReminderNotificationActionType.open,
-        kind: payload.kind,
-        reminderLogId: payload.reminderLogId,
-      ),
+  }) {
+    return showNotification(
+      id: _notificationIdFor(kind, reminderLogId),
+      title: title,
+      body: body,
+      payload: {'kind': kind?.wireValue, 'reminderLogId': reminderLogId},
+      actionId: disableActionId,
+      actionLabel: disableActionLabel,
     );
   }
 
-  ReminderNotificationAction _decodePayload(String? raw) {
-    if (raw == null || raw.isEmpty) {
-      return const ReminderNotificationAction(
-        type: ReminderNotificationActionType.open,
-      );
-    }
+  Future<void> dismiss({ReminderKind? kind, String? reminderLogId}) {
+    return cancelNotification(_notificationIdFor(kind, reminderLogId));
+  }
+
+  void _handleResponse(NotificationResponse response) {
+    final raw = response.payload;
+    if (raw == null || raw.isEmpty) return;
 
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      return ReminderNotificationAction(
-        type: ReminderNotificationActionType.open,
-        kind: ReminderKind.tryParse(decoded['kind'] as String?),
-        reminderLogId: decoded['reminderLogId'] as String?,
+      // Hanya tangani notifikasi pengingat (bukan pemberitahuan sistem)
+      if (decoded.containsKey('category')) return;
+
+      final kind = ReminderKind.tryParse(decoded['kind'] as String?);
+      final reminderLogId = decoded['reminderLogId'] as String?;
+
+      final isDisable = response.actionId == disableActionId;
+      _actionController.add(
+        ReminderNotificationAction(
+          type: isDisable
+              ? ReminderNotificationActionType.disable
+              : ReminderNotificationActionType.open,
+          kind: kind,
+          reminderLogId: reminderLogId,
+        ),
       );
-    } catch (_) {
-      return const ReminderNotificationAction(
-        type: ReminderNotificationActionType.open,
-      );
-    }
+    } catch (_) {}
   }
 
-  /// Satu notifikasi per jenis. Tanpa ini, pengingat `daily` hari ini dan
-  /// besok akan saling menimpa di shade.
   int _notificationIdFor(ReminderKind? kind, String? reminderLogId) {
     if (reminderLogId != null && reminderLogId.isNotEmpty) {
       return reminderLogId.hashCode & 0x7fffffff;

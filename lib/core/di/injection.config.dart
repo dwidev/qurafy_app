@@ -113,6 +113,32 @@ import '../../features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dar
     as _i828;
 import '../../features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart'
     as _i78;
+import '../../features/notification/data/datasources/notification_remote_data_source.dart'
+    as _i906;
+import '../../features/notification/data/repositories/notification_repository_impl.dart'
+    as _i407;
+import '../../features/notification/domain/repositories/notification_repository.dart'
+    as _i630;
+import '../../features/notification/domain/usecases/get_notification_preferences_use_case.dart'
+    as _i913;
+import '../../features/notification/domain/usecases/get_notifications_use_case.dart'
+    as _i483;
+import '../../features/notification/domain/usecases/get_unread_count_use_case.dart'
+    as _i646;
+import '../../features/notification/domain/usecases/mark_all_read_use_case.dart'
+    as _i973;
+import '../../features/notification/domain/usecases/mark_notification_read_use_case.dart'
+    as _i739;
+import '../../features/notification/domain/usecases/update_notification_preferences_use_case.dart'
+    as _i187;
+import '../../features/notification/presentation/bloc/notification_badge_bloc.dart'
+    as _i82;
+import '../../features/notification/presentation/bloc/notification_list_bloc.dart'
+    as _i856;
+import '../../features/notification/presentation/bloc/notification_preferences_bloc.dart'
+    as _i1050;
+import '../../features/notification/presentation/bloc/notification_push_bloc.dart'
+    as _i414;
 import '../../features/prayer_time/data/datasources/prayer_time_local_data_source.dart'
     as _i912;
 import '../../features/prayer_time/data/repositories/prayer_time_repository_impl.dart'
@@ -217,10 +243,13 @@ import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../security/reflection_cipher_service.dart' as _i590;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
+import '../services/base_push_notification_service.dart' as _i845;
 import '../services/focus_lock_service.dart' as _i900;
 import '../services/live_activity_service.dart' as _i1053;
-import '../services/push_notification_service.dart' as _i63;
 import '../services/reminder_notification_presenter.dart' as _i829;
+import '../services/reminder_push_notification_service.dart' as _i774;
+import '../services/system_notification_presenter.dart' as _i569;
+import '../services/system_push_notification_service.dart' as _i491;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
 
@@ -247,15 +276,24 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i715.QuranAudioPlayerService(),
       dispose: (i) => i.dispose(),
     );
+    gh.lazySingleton<_i845.BasePushNotificationService>(
+      () => _i845.BasePushNotificationService(),
+    );
     gh.lazySingleton<_i900.FocusLockService>(() => _i900.FocusLockService());
     gh.lazySingleton<_i1053.LiveActivityService>(
       () => _i1053.LiveActivityService(),
     );
-    gh.lazySingleton<_i63.PushNotificationService>(
-      () => _i63.PushNotificationService(),
-    );
     gh.lazySingleton<_i829.ReminderNotificationPresenter>(
       () => _i829.ReminderNotificationPresenter(),
+    );
+    gh.lazySingleton<_i774.ReminderPushNotificationService>(
+      () => _i774.ReminderPushNotificationService(),
+    );
+    gh.lazySingleton<_i569.SystemNotificationPresenter>(
+      () => _i569.SystemNotificationPresenter(),
+    );
+    gh.lazySingleton<_i491.SystemPushNotificationService>(
+      () => _i491.SystemPushNotificationService(),
     );
     gh.lazySingleton<_i695.FocusLockLocalDataSource>(
       () => _i695.FocusLockLocalDataSource(gh<_i460.SharedPreferences>()),
@@ -304,6 +342,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
       () => _i107.AuthRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i906.NotificationRemoteDataSource>(
+      () => _i906.NotificationRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.factory<_i175.GetPrayerScheduleUseCase>(
       () => _i175.GetPrayerScheduleUseCase(gh<_i568.PrayerTimeRepository>()),
     );
@@ -319,8 +360,44 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
       () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i630.NotificationRepository>(
+      () => _i407.NotificationRepositoryImpl(
+        gh<_i906.NotificationRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i913.GetNotificationPreferencesUseCase>(
+      () => _i913.GetNotificationPreferencesUseCase(
+        gh<_i630.NotificationRepository>(),
+      ),
+    );
+    gh.factory<_i483.GetNotificationsUseCase>(
+      () => _i483.GetNotificationsUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i646.GetUnreadCountUseCase>(
+      () => _i646.GetUnreadCountUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i973.MarkAllReadUseCase>(
+      () => _i973.MarkAllReadUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i739.MarkNotificationReadUseCase>(
+      () =>
+          _i739.MarkNotificationReadUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i187.UpdateNotificationPreferencesUseCase>(
+      () => _i187.UpdateNotificationPreferencesUseCase(
+        gh<_i630.NotificationRepository>(),
+      ),
+    );
     gh.lazySingleton<_i194.ReminderRemoteDataSource>(
       () => _i194.ReminderRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i414.NotificationPushBloc>(
+      () => _i414.NotificationPushBloc(
+        gh<_i491.SystemPushNotificationService>(),
+        gh<_i569.SystemNotificationPresenter>(),
+        gh<_i739.MarkNotificationReadUseCase>(),
+        gh<_i187.UpdateNotificationPreferencesUseCase>(),
+      ),
     );
     gh.lazySingleton<_i488.ReminderRepository>(
       () => _i946.ReminderRepositoryImpl(gh<_i194.ReminderRemoteDataSource>()),
@@ -360,13 +437,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i728.WatchRemindersUseCase>(
       () => _i728.WatchRemindersUseCase(gh<_i488.ReminderRepository>()),
     );
-    gh.lazySingleton<_i787.AuthRepository>(
-      () => _i153.AuthRepositoryImpl(
-        gh<_i692.FirebaseAuthRemoteDataSource>(),
-        gh<_i107.AuthRemoteDataSource>(),
-        gh<_i852.AuthLocalDataSource>(),
-        gh<_i488.ReminderRepository>(),
-        gh<_i63.PushNotificationService>(),
+    gh.factory<_i856.NotificationListBloc>(
+      () => _i856.NotificationListBloc(
+        gh<_i483.GetNotificationsUseCase>(),
+        gh<_i739.MarkNotificationReadUseCase>(),
+        gh<_i973.MarkAllReadUseCase>(),
       ),
     );
     gh.factory<_i303.ApplyFocusLockUseCase>(
@@ -406,8 +481,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i471.RegisterDeviceUseCase>(),
         gh<_i684.RecordReminderOpenedUseCase>(),
         gh<_i329.DisableRemindersUseCase>(),
-        gh<_i63.PushNotificationService>(),
+        gh<_i774.ReminderPushNotificationService>(),
         gh<_i829.ReminderNotificationPresenter>(),
+      ),
+    );
+    gh.factory<_i1050.NotificationPreferencesBloc>(
+      () => _i1050.NotificationPreferencesBloc(
+        gh<_i913.GetNotificationPreferencesUseCase>(),
+        gh<_i187.UpdateNotificationPreferencesUseCase>(),
       ),
     );
     gh.factory<_i839.FocusLockBloc>(
@@ -419,6 +500,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i701.ReleaseFocusLockUseCase>(),
         gh<_i360.ReconcileFocusLockUseCase>(),
         gh<_i261.OpenFocusLockPermissionSettingsUseCase>(),
+      ),
+    );
+    gh.factory<_i82.NotificationBadgeBloc>(
+      () => _i82.NotificationBadgeBloc(
+        gh<_i646.GetUnreadCountUseCase>(),
+        gh<_i630.NotificationRepository>(),
       ),
     );
     gh.factory<_i998.DecryptReflectionUseCase>(
@@ -453,6 +540,16 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i903.UpdateBookmarkNoteUseCase>(
       () => _i903.UpdateBookmarkNoteUseCase(gh<_i542.SavedVersesRepository>()),
+    );
+    gh.lazySingleton<_i787.AuthRepository>(
+      () => _i153.AuthRepositoryImpl(
+        gh<_i692.FirebaseAuthRemoteDataSource>(),
+        gh<_i107.AuthRemoteDataSource>(),
+        gh<_i852.AuthLocalDataSource>(),
+        gh<_i488.ReminderRepository>(),
+        gh<_i630.NotificationRepository>(),
+        gh<_i845.BasePushNotificationService>(),
+      ),
     );
     gh.factory<_i1064.GetSettingsUseCase>(
       () => _i1064.GetSettingsUseCase(gh<_i674.SettingsRepository>()),

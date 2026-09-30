@@ -1,0 +1,80 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:injectable/injectable.dart';
+
+/// Kelas dasar pembungkus `FirebaseMessaging`.
+///
+/// Menyediakan operasi inti FCM bersama: inisialisasi opsi foreground,
+/// pengambilan token perangkat, stream refresh token, deteksi platform, dan
+/// stream pesan foreground.
+@lazySingleton
+class BasePushNotificationService {
+  static bool _initialized = false;
+
+  FirebaseMessaging get messaging => FirebaseMessaging.instance;
+
+  bool get isAvailable => _initialized;
+
+  /// Menyiapkan opsi notifikasi foreground di level aplikasi.
+  Future<void> initialize() async {
+    if (_initialized) return;
+
+    try {
+      await messaging.setForegroundNotificationPresentationOptions(
+        alert: false,
+        badge: false,
+        sound: false,
+      );
+      _initialized = true;
+    } catch (error) {
+      debugPrint('[$runtimeType] initialize failed: $error');
+      _initialized = false;
+    }
+  }
+
+  /// Nama platform sesuai himpunan yang dikenal `POST /reminders/devices`.
+  static String get platformName {
+    if (kIsWeb) return 'web';
+    if (Platform.isAndroid) return 'android';
+    if (Platform.isIOS) return 'ios';
+    return 'web';
+  }
+
+  Future<String?> getToken() async {
+    try {
+      return await messaging.getToken();
+    } catch (error) {
+      debugPrint('[$runtimeType] getToken failed: $error');
+      return null;
+    }
+  }
+
+  /// Stream token baru setiap kali FCM memperbarui token perangkat.
+  Stream<String> get onTokenRefresh => messaging.onTokenRefresh;
+
+  /// Pesan yang tiba saat aplikasi sedang di depan (foreground).
+  Stream<RemoteMessage> get onForegroundMessage => FirebaseMessaging.onMessage;
+
+  /// Pembeda jalur payload: hanya notifikasi sistem yang membawa `category`.
+  bool isSystemNotification(Map<String, dynamic> data) =>
+      data['category'] != null;
+
+  /// Helper untuk membaca initial message dari platform sesuai kondisi filter.
+  Future<T?> getInitialPayload<T>(
+    T Function(Map<String, dynamic> data) build, {
+    required bool Function(Map<String, dynamic> data) accept,
+  }) async {
+    try {
+      final message = await messaging.getInitialMessage();
+      if (message == null) return null;
+      if (!accept(message.data)) return null;
+      return build(message.data);
+    } catch (error) {
+      debugPrint('[$runtimeType] getInitialMessage failed: $error');
+      return null;
+    }
+  }
+}

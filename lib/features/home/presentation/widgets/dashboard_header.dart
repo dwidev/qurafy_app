@@ -13,6 +13,10 @@ class DashboardHeader extends StatelessWidget {
   final String? previewInfo;
   final PrayerSchedule? schedule;
 
+  /// Jumlah pemberitahuan yang belum dibaca. Nol berarti lencananya tidak
+  /// digambar sama sekali — bukan digambar kosong.
+  final int unreadCount;
+
   const DashboardHeader({
     super.key,
     required this.activeTime,
@@ -20,6 +24,7 @@ class DashboardHeader extends StatelessWidget {
     this.locationName,
     this.previewInfo,
     this.schedule,
+    this.unreadCount = 0,
   });
 
   @override
@@ -120,6 +125,7 @@ class DashboardHeader extends StatelessWidget {
                   ],
                 ),
                 child: Stack(
+                  clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
                     Icon(
@@ -127,18 +133,30 @@ class DashboardHeader extends StatelessWidget {
                       size: 15,
                       color: isDark ? colors.ink : colors.body,
                     ),
-                    Positioned(
-                      top: 7,
-                      right: 7,
-                      child: Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          shape: BoxShape.circle,
+                    if (unreadCount > 0)
+                      Positioned(
+                        top: -4,
+                        right: -6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          constraints: const BoxConstraints(minWidth: 15),
+                          height: 15,
+                          decoration: BoxDecoration(
+                            color: colors.accent,
+                            borderRadius: BorderRadius.circular(100),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            unreadCount > 99 ? '99+' : '$unreadCount',
+                            style: typography.caption.copyWith(
+                              color: colors.paper,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 9.0,
+                              height: 1.0,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),

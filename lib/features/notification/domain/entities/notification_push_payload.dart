@@ -1,0 +1,60 @@
+import 'package:equatable/equatable.dart';
+
+import 'notification_category.dart';
+import 'notification_target.dart';
+
+/// Isi `data` pesan FCM pemberitahuan sistem (`docs/api-contract.md` §5.7).
+///
+/// Jalur ini terpisah dari pengingat: pemberitahuan sistem memakai
+/// [notificationId] yang dilaporkan lewat `PATCH /notifications/:id`, sedangkan
+/// pengingat memakai `reminderLogId` yang dilaporkan lewat
+/// `POST /reminders/:id/opened`. Keduanya tidak boleh tertukar — server menjawab
+/// sukses untuk keduanya, sehingga kekeliruannya tidak terlihat sebagai gagal.
+///
+/// Teks notifikasi tidak ada di sini: `title` dan `body` disusun server dan
+/// ditampilkan apa adanya.
+class NotificationPushPayload extends Equatable {
+  final NotificationCategory? category;
+
+  /// Kosakata jenis milik server, tidak dipakai untuk perilaku aplikasi.
+  final String? kind;
+
+  /// Dikirim balik ke `PATCH /notifications/:id` saat pemberitahuan dibuka.
+  final String? notificationId;
+
+  /// Ayat yang ditunjuk pemberitahuan mutiara ayat, mis. `"3:133"`.
+  final String? verseKey;
+
+  const NotificationPushPayload({
+    this.category,
+    this.kind,
+    this.notificationId,
+    this.verseKey,
+  });
+
+  factory NotificationPushPayload.fromData(Map<String, dynamic> data) {
+    return NotificationPushPayload(
+      category: NotificationCategory.tryParse(data['category'] as String?),
+      kind: data['kind'] as String?,
+      notificationId: data['notificationId'] as String?,
+      verseKey: data['verseKey'] as String?,
+    );
+  }
+
+  bool get hasNotificationId =>
+      notificationId != null && notificationId!.isNotEmpty;
+
+  /// Tujuan yang dibuka saat pemberitahuan diketuk, diturunkan dengan aturan
+  /// yang sama seperti baris pada daftar.
+  NotificationTarget? get target {
+    final parsed = category;
+    if (parsed == null) return null;
+
+    return NotificationTarget.fromPayload(parsed, {
+      if (verseKey != null) 'verseKey': verseKey,
+    });
+  }
+
+  @override
+  List<Object?> get props => [category, kind, notificationId, verseKey];
+}

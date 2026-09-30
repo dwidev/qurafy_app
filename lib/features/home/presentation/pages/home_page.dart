@@ -8,10 +8,14 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../khatam/presentation/widgets/reading_session_history_sheet.dart';
+import '../../../notification/presentation/bloc/notification_badge_bloc.dart';
+import '../../../notification/presentation/bloc/notification_badge_event.dart';
+import '../../../notification/presentation/bloc/notification_badge_state.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_event.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_state.dart';
 import '../../../reminders/presentation/widgets/reminder_push_listener.dart';
+import '../../../notification/presentation/widgets/notification_push_listener.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_event.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
@@ -36,8 +40,22 @@ class HomePage extends StatelessWidget {
       // setelah pengguna masuk: tanpa sesi, pendaftaran perangkat tidak punya
       // pemilik, dan splash adalah layar yang justru dilewati oleh ketukan
       // notifikasi itu sendiri.
-      child: const ReminderPushListener(child: _HomePageView()),
+      child: ReminderPushListener(
+        child: NotificationPushListener(
+          child: BlocProvider<NotificationBadgeBloc>(
+            create: _createNotificationBadgeBloc,
+            child: const _HomePageView(),
+          ),
+        ),
+      ),
     );
+  }
+
+  static NotificationBadgeBloc _createNotificationBadgeBloc(
+    BuildContext context,
+  ) {
+    return getIt<NotificationBadgeBloc>()
+      ..add(const NotificationBadgeLoadRequested());
   }
 }
 
@@ -63,10 +81,13 @@ class _HomePageView extends StatefulWidget {
   State<_HomePageView> createState() => _HomePageViewState();
 }
 
-class _HomePageViewState extends State<_HomePageView> {
+class _HomePageViewState extends State<_HomePageView>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
     final prayerBloc = context.read<PrayerTimeBloc>();
     if (prayerBloc.state is! PrayerTimeLoaded) {
       prayerBloc.add(const LoadPrayerTimeEvent());
@@ -79,6 +100,24 @@ class _HomePageViewState extends State<_HomePageView> {
     if (settingsBloc.state is! SettingsLoaded) {
       settingsBloc.add(const LoadSettingsEvent());
     }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Pemberitahuan yang lahir selagi aplikasi di latar sudah dibuat server,
+  /// tetapi aplikasi tidak pernah mengetahuinya — tidak ada handler pesan latar.
+  /// Karena itu lencananya dibaca ulang setiap kali aplikasi kembali ke depan,
+  /// bukan hanya saat pertama dibuka.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    context.read<NotificationBadgeBloc>().add(
+      const NotificationBadgeRefreshRequested(),
+    );
   }
 
   void _startReading(BuildContext context) {
@@ -150,7 +189,14 @@ class _HomePageViewState extends State<_HomePageView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PrayerWidget(showGreeting: hasActivePlan),
+                  BlocBuilder<NotificationBadgeBloc, NotificationBadgeState>(
+                    buildWhen: (previous, current) =>
+                        previous.total != current.total,
+                    builder: (context, badge) => PrayerWidget(
+                      showGreeting: hasActivePlan,
+                      unreadCount: badge.total,
+                    ),
+                  ),
                   if (hasActivePlan)
                     Padding(
                       padding: const EdgeInsets.symmetric(

@@ -31,6 +31,7 @@ class AppRouter {
   static const String splashPath = '/';
   static const String loginPath = '/login';
   static const String notificationPath = '/notifications';
+  static const String notificationSettingsPath = '/settings/notifications';
   static const String reminderSettingsPath = '/settings/reminders';
   static const String analyticsPath = '/analytics';
   static const String bookmarksPath = '/bookmarks';
@@ -189,6 +190,10 @@ class AppRouter {
       GoRoute(
         path: notificationPath,
         builder: (context, state) => const NotificationPage(),
+      ),
+      GoRoute(
+        path: notificationSettingsPath,
+        redirect: (context, state) => reminderSettingsPath,
       ),
       GoRoute(
         path: reminderSettingsPath,

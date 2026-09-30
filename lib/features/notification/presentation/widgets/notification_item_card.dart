@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
+import '../../domain/entities/notification_category.dart';
 import '../../domain/entities/notification_item.dart';
 
 class NotificationItemCard extends StatelessWidget {
@@ -11,6 +12,9 @@ class NotificationItemCard extends StatelessWidget {
 
   const NotificationItemCard({super.key, required this.item, this.onTap});
 
+  /// Selisih waktu dihitung dari `createdAt` server, bukan dari jam perangkat
+  /// saat barisnya dibuat — perangkat yang jamnya melenceng tetap menampilkan
+  /// selisih yang benar.
   String _formatTimeAgo(DateTime dt) {
     final diff = DateTime.now().difference(dt);
     if (diff.inMinutes < 1) return 'Baru saja';
@@ -30,31 +34,25 @@ class NotificationItemCard extends StatelessWidget {
     final Color iconColor;
     final Color iconBgColor;
 
+    // Hanya tiga kategori yang dikenal, dan kategori tak dikenal sudah dibuang
+    // saat pembacaan response — jadi tidak ada cabang yang tidak terpakai.
     switch (item.category) {
-      case NotificationCategory.khatam:
+      case NotificationCategory.reminder:
         iconData = LucideIcons.bookOpen;
         iconColor = isRead ? colors.faint : colors.accent;
         iconBgColor = isRead
             ? colors.edgeSoft.withValues(alpha: 0.6)
             : colors.accentSoft;
-        break;
-      case NotificationCategory.milestone:
+      case NotificationCategory.pencapaian:
         iconData = LucideIcons.flame;
         iconColor = isRead ? colors.faint : colors.accent;
         iconBgColor = isRead
             ? colors.edgeSoft.withValues(alpha: 0.6)
             : colors.accentSoft;
-        break;
-      case NotificationCategory.prayer:
-        iconData = LucideIcons.clock;
-        iconColor = isRead ? colors.faint : colors.body;
-        iconBgColor = colors.edgeSoft.withValues(alpha: isRead ? 0.5 : 0.9);
-        break;
-      case NotificationCategory.wisdom:
+      case NotificationCategory.hikmah:
         iconData = LucideIcons.sparkles;
         iconColor = isRead ? colors.faint : colors.body;
         iconBgColor = colors.edgeSoft.withValues(alpha: isRead ? 0.5 : 0.9);
-        break;
     }
 
     return InkWell(
