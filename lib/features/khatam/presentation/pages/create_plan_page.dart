@@ -1,18 +1,19 @@
+// ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/data/quran_data.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/di/injection.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
-import 'package:qurafy_app/core/widgets/qf_loading_dialog.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
-import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
-import 'package:qurafy_app/features/khatam/domain/utils/khatam_plan_calculator.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
+
+import '../../../../core/data/quran_data.dart';
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/chips/qf_chip.dart';
+import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../domain/entities/reading_position.dart';
+import '../../domain/repositories/khatam_repository.dart';
+import '../../domain/utils/khatam_plan_calculator.dart';
+import '../bloc/khatam_plan/khatam_plan_bloc.dart';
+import '../bloc/khatam_plan/khatam_plan_event.dart';
+import '../bloc/khatam_plan/khatam_plan_state.dart';
 
 typedef StartMode = KhatamStartMode;
 
@@ -33,13 +34,18 @@ const List<String> _monthNames = [
 
 class CreatePlanPage extends StatelessWidget {
   final String? initialName;
+  final KhatamPlanBloc khatamPlanBloc;
 
-  const CreatePlanPage({super.key, this.initialName});
+  const CreatePlanPage({
+    super.key,
+    required this.khatamPlanBloc,
+    this.initialName,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<KhatamPlanBloc>(),
+    return BlocProvider.value(
+      value: khatamPlanBloc,
       child: _CreatePlanPageView(initialName: initialName),
     );
   }

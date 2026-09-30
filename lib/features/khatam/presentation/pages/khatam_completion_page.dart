@@ -86,9 +86,7 @@ class _KhatamCompletionPageState extends State<KhatamCompletionPage> {
                     completedAt: widget.completedAt,
                   ),
                   const SizedBox(height: QurafySpacing.space6),
-                  _NewPlanButton(
-                    onPressed: () => context.push(AppRouter.createPlanPath),
-                  ),
+                  _NewPlanButton(onPressed: () => context.pop()),
                   const SizedBox(height: QurafySpacing.space3),
                   _AnalyticsButton(
                     onPressed: () async {

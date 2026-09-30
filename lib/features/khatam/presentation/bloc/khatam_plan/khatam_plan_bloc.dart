@@ -363,36 +363,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
 
     await result.fold(
       (failure) async => emit(KhatamPlanError(failure.message)),
-      (data) async {
-        final overviewResult = await _getPlanOverview(data.plan.id);
-        overviewResult.fold(
-          (failure) => emit(
-            KhatamPlanLoaded(
-              plan: data.plan,
-              currentSchedule: data.schedules.isNotEmpty
-                  ? data.schedules.first
-                  : null,
-            ),
-          ),
-          (overview) => emit(
-            KhatamPlanLoaded(
-              plan: overview.plan ?? data.plan,
-              currentSchedule:
-                  overview.todaySchedule ??
-                  (data.schedules.isNotEmpty ? data.schedules.first : null),
-              overview: overview,
-              paginatedSchedules: overview.schedules.isNotEmpty
-                  ? overview.schedules.take(10).toList()
-                  : data.schedules.take(10).toList(),
-              hasNextPage:
-                  (overview.schedules.isNotEmpty
-                      ? overview.schedules.length
-                      : data.schedules.length) >
-                  10,
-            ),
-          ),
-        );
-      },
+      (data) {},
     );
   }
 

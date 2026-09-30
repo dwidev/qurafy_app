@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/dashboard/home_screen.dart';
@@ -22,6 +24,7 @@ import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
+import '../di/injection.dart';
 import '../monitoring/alice_service.dart';
 import 'params/physical_route_params.dart';
 
@@ -178,6 +181,24 @@ class AppRouter {
     );
   }
 
+  static Future<T?> openCreatePlan<T>({
+    required BuildContext context,
+    String? initialName,
+  }) {
+    final bloc = (() {
+      try {
+        return context.read<KhatamPlanBloc>();
+      } catch (_) {
+        return getIt<KhatamPlanBloc>();
+      }
+    })();
+
+    final query = initialName == null
+        ? ''
+        : '?initialName=${Uri.encodeComponent(initialName)}';
+    return context.push<T>('$createPlanPath$query', extra: bloc);
+  }
+
   static final GoRouter router = GoRouter(
     navigatorKey: navigatorKey,
     initialLocation: splashPath,
@@ -228,7 +249,12 @@ class AppRouter {
         path: createPlanPath,
         builder: (context, state) {
           final initialName = state.uri.queryParameters['initialName'];
-          return CreatePlanPage(initialName: initialName);
+          final khatamPlanBloc = state.extra as KhatamPlanBloc;
+
+          return CreatePlanPage(
+            initialName: initialName,
+            khatamPlanBloc: khatamPlanBloc,
+          );
         },
       ),
       GoRoute(

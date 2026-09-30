@@ -281,15 +281,8 @@ class _HomePageViewState extends State<_HomePageView>
                     )
                   else
                     HomeEmptyState(
-                      onCreatePlanPressed: () async {
-                        final created = await context.push(
-                          AppRouter.createPlanPath,
-                        );
-                        if (created == true && context.mounted) {
-                          context.read<HomeBloc>().add(
-                            const LoadHomeDataEvent(),
-                          );
-                        }
+                      onCreatePlanPressed: () {
+                        AppRouter.openCreatePlan(context: context);
                       },
                     ),
                 ],

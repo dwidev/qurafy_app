@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -21,8 +20,8 @@ import '../widgets/emoji_rain_animation.dart';
 import '../widgets/khatam_empty_state.dart';
 import '../widgets/khatam_progress_card.dart';
 import '../widgets/missed_schedule_banner.dart';
-import '../widgets/pause_plan_sheet.dart';
 import '../widgets/pause_overlay_view.dart';
+import '../widgets/pause_plan_sheet.dart';
 import '../widgets/plan_timeline_header.dart';
 import '../widgets/plan_timeline_list.dart';
 import '../widgets/recovery_plan_sheet.dart';
@@ -160,14 +159,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     }
   }
 
-  void _navigateToCreatePlan({String? initialName}) async {
-    final uri = initialName != null
-        ? '${AppRouter.createPlanPath}?initialName=${Uri.encodeComponent(initialName)}'
-        : AppRouter.createPlanPath;
-    final created = await context.push(uri);
-    if (created == true && mounted) {
-      context.read<KhatamPlanBloc>().add(const LoadActivePlanOverviewEvent());
-    }
+  void _navigateToCreatePlan({String? initialName}) {
+    AppRouter.openCreatePlan(context: context, initialName: initialName);
   }
 
   /// Jeda yang masih berjalan belum punya `shiftDays`, jadi hanya jeda yang
@@ -650,19 +643,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                                 .round(),
                                         streakDays: currentStreak,
                                         completedAt: plan.completedDate,
-                                        onOpenSummary: () =>
-                                            AppRouter.openKhatamCompletion(
-                                              context: context,
-                                              daysDone: daysDone,
-                                              totalDays: totalDays,
-                                              percentCompleted:
-                                                  (overview?.progressPercentage ??
-                                                          100)
-                                                      .round(),
-                                              streakDays: currentStreak,
-                                              completedAt: plan.completedDate,
-                                              planTitle: plan.name,
-                                            ),
+                                        onCreateNew: () => context
+                                            .read<KhatamPlanBloc>()
+                                            .add(LoadPlanOverviewEvent()),
                                       ),
                                       const SizedBox(height: 12),
                                     ],
@@ -740,7 +723,7 @@ class _CompletedPlanBanner extends StatelessWidget {
   final int percentCompleted;
   final int streakDays;
   final DateTime? completedAt;
-  final VoidCallback onOpenSummary;
+  final VoidCallback onCreateNew;
 
   const _CompletedPlanBanner({
     required this.daysDone,
@@ -748,7 +731,7 @@ class _CompletedPlanBanner extends StatelessWidget {
     required this.percentCompleted,
     required this.streakDays,
     required this.completedAt,
-    required this.onOpenSummary,
+    required this.onCreateNew,
   });
 
   /// Tanggal selesainya dipakai kalau backend mengirimnya. Kalau tidak, yang
@@ -803,7 +786,7 @@ class _CompletedPlanBanner extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: onOpenSummary,
+            onPressed: onCreateNew,
             style: TextButton.styleFrom(
               foregroundColor: colors.ink,
               padding: const EdgeInsets.symmetric(
@@ -816,7 +799,7 @@ class _CompletedPlanBanner extends StatelessWidget {
               ),
             ),
             child: Text(
-              'Ringkasan',
+              'Mulai Khatam kembali',
               style: typography.caption.copyWith(
                 color: colors.ink,
                 fontSize: 12.0,
