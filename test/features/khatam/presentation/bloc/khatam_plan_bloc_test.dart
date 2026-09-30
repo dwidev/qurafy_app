@@ -4,6 +4,8 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/services/system_notification_presenter.dart';
+import 'package:qurafy_app/features/khatam/data/models/plan_created_notification_model.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
@@ -26,6 +28,7 @@ import 'package:qurafy_app/features/khatam/domain/usecases/watch_session_created
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_event.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_state.dart';
+import 'package:qurafy_app/features/notification/domain/entities/notification_category.dart';
 
 class MockGetPlanOverviewUseCase extends Mock
     implements GetPlanOverviewUseCase {}
@@ -56,6 +59,9 @@ class MockWatchPlanUpdatedUseCase extends Mock
 class MockWatchSessionCreatedUseCase extends Mock
     implements WatchSessionCreatedUseCase {}
 
+class MockSystemNotificationPresenter extends Mock
+    implements SystemNotificationPresenter {}
+
 void main() {
   late KhatamPlanBloc khatamPlanBloc;
   late MockGetPlanOverviewUseCase mockGetPlanOverview;
@@ -69,6 +75,7 @@ void main() {
   late MockWatchPlanCancelledUseCase mockWatchPlanCancelled;
   late MockWatchPlanUpdatedUseCase mockWatchPlanUpdated;
   late MockWatchSessionCreatedUseCase mockWatchSessionCreated;
+  late MockSystemNotificationPresenter mockNotificationPresenter;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
@@ -121,6 +128,16 @@ void main() {
     hasNextPage: false,
   );
 
+  final firstPlanNotification = PlanCreatedNotificationModel(
+    notificationId: 'n-1',
+    category: NotificationCategory.pencapaian,
+    kind: 'first_plan',
+    title: '🌱 Langkah pertamamu dimulai',
+    body:
+        'Rencana khatammu sudah siap. Hari ini halaman pertama perjalananmu — '
+        'jalani dengan tenang, sedikit demi sedikit, dan nikmati setiap bagiannya.',
+  );
+
   setUpAll(() {
     registerFallbackValue(
       const CreatePlanParams(
@@ -131,6 +148,7 @@ void main() {
       ),
     );
     registerFallbackValue(const GetPlanSchedulesParams(planId: 'p-1'));
+    registerFallbackValue('');
   });
 
   setUp(() {
@@ -145,6 +163,7 @@ void main() {
     mockWatchPlanCancelled = MockWatchPlanCancelledUseCase();
     mockWatchPlanUpdated = MockWatchPlanUpdatedUseCase();
     mockWatchSessionCreated = MockWatchSessionCreatedUseCase();
+    mockNotificationPresenter = MockSystemNotificationPresenter();
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -163,6 +182,14 @@ void main() {
         .thenAnswer((_) => sessionCreatedStreamController.stream);
     when(() => mockGetPlanSchedules(any()))
         .thenAnswer((_) async => Right(pagination));
+    when(
+      () => mockNotificationPresenter.show(
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        category: any(named: 'category'),
+        notificationId: any(named: 'notificationId'),
+      ),
+    ).thenAnswer((_) async {});
 
     khatamPlanBloc = KhatamPlanBloc(
       mockGetPlanOverview,
@@ -176,6 +203,7 @@ void main() {
       mockWatchPlanCancelled,
       mockWatchPlanUpdated,
       mockWatchSessionCreated,
+      mockNotificationPresenter,
     );
   });
 
@@ -228,9 +256,54 @@ void main() {
     blocTest<KhatamPlanBloc, KhatamPlanState>(
       'onCreateNewPlan loads overview and emits KhatamPlanLoaded with overview',
       build: () {
-        when(
-          () => mockCreatePlan(any()),
-        ).thenAnswer((_) async => Right((plan: plan, schedules: [schedule1])));
+        when(() => mockCreatePlan(any())).thenAnswer(
+          (_) async => Right((
+            plan: plan,
+            schedules: [schedule1],
+            firstPlanNotification: null,
+          )),
+        );
+        when(() => mockGetPlanOverview('p-1'))
+            .thenAnswer((_) async => Right(overview));
+        return khatamPlanBloc;
+      },
+      act: (bloc) {
+        bloc.add(
+          CreateNewKhatamPlanEvent(
+            CreatePlanParams(
+              name: 'Ramadhan Plan',
+              startDate: '2026-09-06',
+              targetDate: '2026-10-06',
+              startPosition: const ReadingPosition(page: 1),
+            ),
+          ),
+        );
+        // Di aplikasi, repository memancarkan plan baru lewat `onPlanUpdated`
+        // setelah create berhasil; itulah yang memuat overview dan memunculkan
+        // `KhatamPlanLoaded`.
+        planUpdatedStreamController.add(plan);
+      },
+      expect: () => [
+        const KhatamPlanLoading(),
+        KhatamPlanLoaded(
+          plan: plan,
+          currentSchedule: schedule1,
+          overview: overview,
+          paginatedSchedules: [schedule1],
+        ),
+      ],
+    );
+
+    blocTest<KhatamPlanBloc, KhatamPlanState>(
+      'onCreateNewPlan shows a local notification when the first-plan notification is present',
+      build: () {
+        when(() => mockCreatePlan(any())).thenAnswer(
+          (_) async => Right((
+            plan: plan,
+            schedules: [schedule1],
+            firstPlanNotification: firstPlanNotification,
+          )),
+        );
         when(() => mockGetPlanOverview('p-1'))
             .thenAnswer((_) async => Right(overview));
         return khatamPlanBloc;
@@ -245,15 +318,52 @@ void main() {
           ),
         ),
       ),
-      expect: () => [
-        const KhatamPlanLoading(),
-        KhatamPlanLoaded(
-          plan: plan,
-          currentSchedule: schedule1,
-          overview: overview,
-          paginatedSchedules: [schedule1],
+      verify: (_) {
+        verify(
+          () => mockNotificationPresenter.show(
+            title: firstPlanNotification.title,
+            body: firstPlanNotification.body,
+            category: firstPlanNotification.category,
+            notificationId: firstPlanNotification.notificationId,
+          ),
+        ).called(1);
+      },
+    );
+
+    blocTest<KhatamPlanBloc, KhatamPlanState>(
+      'onCreateNewPlan shows no local notification when the first-plan notification is absent',
+      build: () {
+        when(() => mockCreatePlan(any())).thenAnswer(
+          (_) async => Right((
+            plan: plan,
+            schedules: [schedule1],
+            firstPlanNotification: null,
+          )),
+        );
+        when(() => mockGetPlanOverview('p-1'))
+            .thenAnswer((_) async => Right(overview));
+        return khatamPlanBloc;
+      },
+      act: (bloc) => bloc.add(
+        CreateNewKhatamPlanEvent(
+          CreatePlanParams(
+            name: 'Ramadhan Plan',
+            startDate: '2026-09-06',
+            targetDate: '2026-10-06',
+            startPosition: const ReadingPosition(page: 1),
+          ),
         ),
-      ],
+      ),
+      verify: (_) {
+        verifyNever(
+          () => mockNotificationPresenter.show(
+            title: any(named: 'title'),
+            body: any(named: 'body'),
+            category: any(named: 'category'),
+            notificationId: any(named: 'notificationId'),
+          ),
+        );
+      },
     );
   });
 }

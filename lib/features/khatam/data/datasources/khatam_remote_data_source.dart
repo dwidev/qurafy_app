@@ -11,6 +11,7 @@ import '../models/khatam_progress_model.dart';
 import '../models/khatam_schedule_model.dart';
 import '../models/khatam_schedules_pagination_model.dart';
 import '../models/pause_result_model.dart';
+import '../models/plan_created_notification_model.dart';
 import '../models/reading_session_model.dart';
 import '../models/requests/complete_schedule_request_model.dart';
 import '../models/requests/create_plan_request_model.dart';
@@ -30,7 +31,13 @@ abstract class KhatamRemoteDataSource {
   >
   getActivePlan();
   Future<KhatamScheduleModel?> getTodaySchedule();
-  Future<({KhatamPlanModel plan, List<KhatamScheduleModel> schedules})>
+  Future<
+    ({
+      KhatamPlanModel plan,
+      List<KhatamScheduleModel> schedules,
+      PlanCreatedNotificationModel? firstPlanNotification,
+    })
+  >
   createPlan(CreatePlanParams params);
   Future<KhatamOverviewModel> getPlanOverview(String planId);
   Future<KhatamSchedulesPaginationModel> getPlanSchedules(
@@ -110,7 +117,13 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   }
 
   @override
-  Future<({KhatamPlanModel plan, List<KhatamScheduleModel> schedules})>
+  Future<
+    ({
+      KhatamPlanModel plan,
+      List<KhatamScheduleModel> schedules,
+      PlanCreatedNotificationModel? firstPlanNotification,
+    })
+  >
   createPlan(CreatePlanParams params) async {
     final requestModel = CreatePlanRequestModel.fromDomain(params);
     final response = await _client.post(
@@ -127,7 +140,18 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
         .map((e) => KhatamScheduleModel.fromJson(e as Map<String, dynamic>))
         .toList();
 
-    return (plan: plan, schedules: schedules);
+    // Dikirim server hanya saat ini plan pertama pengguna; absen berarti tidak
+    // ada notifikasi yang perlu dimunculkan.
+    final rawNotification = data['notification'];
+    final firstPlanNotification = rawNotification is Map<String, dynamic>
+        ? PlanCreatedNotificationModel.tryFromJson(rawNotification)
+        : null;
+
+    return (
+      plan: plan,
+      schedules: schedules,
+      firstPlanNotification: firstPlanNotification,
+    );
   }
 
   @override

@@ -653,21 +653,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i975.DeleteSavedVerseUseCase>(),
       ),
     );
-    gh.factory<_i828.KhatamPlanBloc>(
-      () => _i828.KhatamPlanBloc(
-        gh<_i519.GetPlanOverviewUseCase>(),
-        gh<_i162.GetPlanSchedulesUseCase>(),
-        gh<_i396.CreateKhatamPlanUseCase>(),
-        gh<_i214.RegeneratePlanUseCase>(),
-        gh<_i850.PausePlanUseCase>(),
-        gh<_i373.ResumePlanUseCase>(),
-        gh<_i89.CancelPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-      ),
-    );
     gh.factory<_i237.GetAnalyticsUseCase>(
       () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
     );
@@ -697,6 +682,22 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i387.GetChapterVersesUseCase>(),
         gh<_i484.GetJuzVersesUseCase>(),
         gh<_i1018.GetScheduleVersesUseCase>(),
+      ),
+    );
+    gh.factory<_i828.KhatamPlanBloc>(
+      () => _i828.KhatamPlanBloc(
+        gh<_i519.GetPlanOverviewUseCase>(),
+        gh<_i162.GetPlanSchedulesUseCase>(),
+        gh<_i396.CreateKhatamPlanUseCase>(),
+        gh<_i214.RegeneratePlanUseCase>(),
+        gh<_i850.PausePlanUseCase>(),
+        gh<_i373.ResumePlanUseCase>(),
+        gh<_i89.CancelPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i569.SystemNotificationPresenter>(),
       ),
     );
     gh.factory<_i202.HomeBloc>(

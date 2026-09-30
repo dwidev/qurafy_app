@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../../core/services/system_notification_presenter.dart';
 import '../../../domain/entities/khatam_overview.dart';
 import '../../../domain/entities/khatam_schedule.dart';
 import '../../../domain/repositories/khatam_repository.dart';
@@ -33,6 +34,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   final WatchPlanCancelledUseCase _watchPlanCancelled;
   final WatchPlanUpdatedUseCase _watchPlanUpdated;
   final WatchSessionCreatedUseCase _watchSessionCreated;
+  final SystemNotificationPresenter _notificationPresenter;
 
   StreamSubscription? _scheduleSubscription;
   StreamSubscription? _planCancelledSubscription;
@@ -51,6 +53,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     this._watchPlanCancelled,
     this._watchPlanUpdated,
     this._watchSessionCreated,
+    this._notificationPresenter,
   ) : super(const KhatamPlanInitial()) {
     on<LoadActivePlanOverviewEvent>(_onLoadActivePlanOverview);
     on<LoadPlanOverviewEvent>(_onLoadPlanOverview);
@@ -363,7 +366,20 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
 
     await result.fold(
       (failure) async => emit(KhatamPlanError(failure.message)),
-      (data) {},
+      (data) async {
+        // `firstPlanNotification` hanya hadir saat ini plan pertama pengguna;
+        // ketiadaannya berarti tidak ada notifikasi yang perlu dimunculkan.
+        // Teksnya dipakai apa adanya dari server (`BR-NOTIF-3`).
+        final notification = data.firstPlanNotification;
+        if (notification == null) return;
+
+        await _notificationPresenter.show(
+          title: notification.title,
+          body: notification.body,
+          category: notification.category,
+          notificationId: notification.notificationId,
+        );
+      },
     );
   }
 

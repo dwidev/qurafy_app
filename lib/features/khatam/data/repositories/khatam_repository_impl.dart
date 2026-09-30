@@ -9,6 +9,7 @@ import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/khatam_schedules_pagination.dart';
 import '../../domain/entities/pause_result.dart';
+import '../../domain/entities/plan_created_notification.dart';
 import '../../domain/entities/reading_session.dart';
 import '../../domain/entities/resume_result.dart';
 import '../../domain/repositories/khatam_repository.dart';
@@ -73,13 +74,22 @@ class KhatamRepositoryImpl implements KhatamRepository {
   }
 
   @override
-  Future<({KhatamPlan plan, List<KhatamSchedule> schedules})> createPlan(
-    CreatePlanParams params,
-  ) async {
+  Future<
+    ({
+      KhatamPlan plan,
+      List<KhatamSchedule> schedules,
+      PlanCreatedNotification? firstPlanNotification,
+    })
+  >
+  createPlan(CreatePlanParams params) async {
     final result = await _remoteDataSource.createPlan(params);
     _cachedActivePlanId = result.plan.id;
     _planUpdatedController.add(result.plan);
-    return (plan: result.plan, schedules: result.schedules);
+    return (
+      plan: result.plan,
+      schedules: result.schedules,
+      firstPlanNotification: result.firstPlanNotification,
+    );
   }
 
   @override

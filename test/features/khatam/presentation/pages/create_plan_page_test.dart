@@ -4,6 +4,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/services/system_notification_presenter.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedules_pagination.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
@@ -48,6 +49,9 @@ class MockWatchPlanUpdatedUseCase extends Mock
 class MockWatchSessionCreatedUseCase extends Mock
     implements WatchSessionCreatedUseCase {}
 
+class MockSystemNotificationPresenter extends Mock
+    implements SystemNotificationPresenter {}
+
 void main() {
   final sl = GetIt.instance;
 
@@ -91,6 +95,7 @@ void main() {
         watchPlanCancelled,
         watchPlanUpdated,
         watchSessionCreated,
+        MockSystemNotificationPresenter(),
       ),
     );
   });
@@ -103,7 +108,10 @@ void main() {
     'renders CreatePlanPage with inputs and save button in form body',
     (tester) async {
       await tester.pumpWidget(
-        MaterialApp(theme: QurafyTheme.light, home: const CreatePlanPage()),
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: CreatePlanPage(khatamPlanBloc: sl<KhatamPlanBloc>()),
+        ),
       );
 
       expect(find.text('Target Khatam Baru'), findsOneWidget);

@@ -7,6 +7,7 @@ import '../entities/khatam_schedule.dart';
 import '../entities/khatam_schedules_pagination.dart';
 import '../entities/pause_reason.dart';
 import '../entities/pause_result.dart';
+import '../entities/plan_created_notification.dart';
 import '../entities/reading_position.dart';
 import '../entities/reading_session.dart';
 import '../entities/resume_result.dart';
@@ -111,9 +112,14 @@ abstract class KhatamRepository {
   >
   getActivePlan({bool forceRefresh = false});
   Future<KhatamSchedule?> getTodaySchedule();
-  Future<({KhatamPlan plan, List<KhatamSchedule> schedules})> createPlan(
-    CreatePlanParams params,
-  );
+  Future<
+    ({
+      KhatamPlan plan,
+      List<KhatamSchedule> schedules,
+      PlanCreatedNotification? firstPlanNotification,
+    })
+  >
+  createPlan(CreatePlanParams params);
   Future<KhatamOverview> getPlanOverview({String? planId});
   Future<KhatamSchedulesPagination> getPlanSchedules(
     String planId, {
