@@ -12,7 +12,7 @@ import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
 import '../../../notification/presentation/bloc/notification_preferences_bloc.dart';
 import '../../../notification/presentation/bloc/notification_preferences_event.dart';
 import '../../../notification/presentation/bloc/notification_preferences_state.dart';
-import '../../../notification/presentation/widgets/hikmah_send_hour_tile.dart';
+import '../../../notification/presentation/widgets/hikmah_shift_notice.dart';
 import '../../../notification/presentation/widgets/notification_switch_tile.dart';
 import '../../domain/entities/reminder_kind.dart';
 import '../../domain/entities/reminder_settings.dart';
@@ -99,11 +99,9 @@ class _ReminderSettingsView extends StatelessWidget {
             listenWhen: (previous, current) {
               if (current is! NotificationPreferencesLoaded) return false;
               if (previous is! NotificationPreferencesLoaded) {
-                return current.actionError != null ||
-                    current.sendHourSuggestion != null;
+                return current.actionError != null;
               }
-              return current.actionError != previous.actionError ||
-                  current.sendHourSuggestion != previous.sendHourSuggestion;
+              return current.actionError != previous.actionError;
             },
             listener: _onNotificationStateChanged,
           ),
@@ -166,21 +164,8 @@ class _ReminderSettingsView extends StatelessWidget {
   ) {
     if (state is! NotificationPreferencesLoaded) return;
 
-    final suggestion = state.sendHourSuggestion;
     final actionError = state.actionError;
     final bloc = context.read<NotificationPreferencesBloc>();
-
-    if (suggestion != null) {
-      QfSendHourConflictSheet.show(
-        context,
-        message: suggestion.message,
-        options: suggestion.options,
-        onSelected: (hour) => bloc.add(HikmahSendHourChanged(hour)),
-      ).whenComplete(
-        () => bloc.add(const NotificationPreferencesClearFeedback()),
-      );
-      return;
-    }
 
     if (actionError != null) {
       ScaffoldMessenger.of(context)
@@ -532,12 +517,6 @@ class _LoadedView extends StatelessWidget {
                   subtitle: 'Satu ayat pilihan setiap hari',
                   value: pref.hikmahEnabled,
                   onChanged: (val) => notifBloc.add(HikmahEnabledToggled(val)),
-                ),
-                HikmahSendHourTile(
-                  preferences: pref,
-                  enabled: pref.hikmahEnabled,
-                  onHourSelected: (hour) =>
-                      notifBloc.add(HikmahSendHourChanged(hour)),
                 ),
                 if (pref.hikmahEnabled) HikmahShiftNotice(preferences: pref),
                 NotificationSwitchTile(

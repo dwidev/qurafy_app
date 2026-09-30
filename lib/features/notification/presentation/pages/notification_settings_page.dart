@@ -6,12 +6,11 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
-import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
 
 import '../bloc/notification_preferences_bloc.dart';
 import '../bloc/notification_preferences_event.dart';
 import '../bloc/notification_preferences_state.dart';
-import '../widgets/hikmah_send_hour_tile.dart';
+import '../widgets/hikmah_shift_notice.dart';
 import '../widgets/notification_section_card.dart';
 import '../widgets/notification_switch_tile.dart';
 
@@ -68,11 +67,9 @@ class _NotificationSettingsView extends StatelessWidget {
             listenWhen: (previous, current) {
               if (current is! NotificationPreferencesLoaded) return false;
               if (previous is! NotificationPreferencesLoaded) {
-                return current.actionError != null ||
-                    current.sendHourSuggestion != null;
+                return current.actionError != null;
               }
-              return current.actionError != previous.actionError ||
-                  current.sendHourSuggestion != previous.sendHourSuggestion;
+              return current.actionError != previous.actionError;
             },
             listener: _onStateChanged,
             child:
@@ -106,21 +103,8 @@ class _NotificationSettingsView extends StatelessWidget {
   ) {
     if (state is! NotificationPreferencesLoaded) return;
 
-    final suggestion = state.sendHourSuggestion;
     final actionError = state.actionError;
     final bloc = context.read<NotificationPreferencesBloc>();
-
-    if (suggestion != null) {
-      QfSendHourConflictSheet.show(
-        context,
-        message: suggestion.message,
-        options: suggestion.options,
-        onSelected: (hour) => bloc.add(HikmahSendHourChanged(hour)),
-      ).whenComplete(
-        () => bloc.add(const NotificationPreferencesClearFeedback()),
-      );
-      return;
-    }
 
     if (actionError != null) {
       // Alasan penolakan datang dari server apa adanya: server yang memegang
@@ -207,12 +191,6 @@ class _LoadedView extends StatelessWidget {
                   subtitle: 'Satu ayat pilihan setiap hari',
                   value: preferences.hikmahEnabled,
                   onChanged: (value) => bloc.add(HikmahEnabledToggled(value)),
-                ),
-                HikmahSendHourTile(
-                  preferences: preferences,
-                  enabled: preferences.hikmahEnabled,
-                  onHourSelected: (hour) =>
-                      bloc.add(HikmahSendHourChanged(hour)),
                 ),
                 if (preferences.hikmahEnabled)
                   HikmahShiftNotice(preferences: preferences),

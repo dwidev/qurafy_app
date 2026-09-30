@@ -8,21 +8,12 @@ import '../../domain/usecases/update_notification_preferences_use_case.dart';
 import 'notification_preferences_event.dart';
 import 'notification_preferences_state.dart';
 
-/// Kode penolakan jam kirim karena jatuh di dalam jam tenang
-/// (`docs/api-contract.md` §10).
-const String notificationSendHourConflictsQuietHoursCode =
-    'NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS';
-
-/// Pola "HH:mm" pada pesan penolakan server. Dipakai hanya untuk mengambil dua
-/// waktu terdekat yang disebut server; kalimatnya sendiri tidak pernah disusun
-/// di aplikasi.
-final RegExp _timeOfDayPattern = RegExp(r'\b(?:[01]\d|2[0-3]):[0-5]\d\b');
-
-/// Sakelar dan jam kirim mutiara ayat, serta sakelar pencapaian.
+/// Sakelar mutiara ayat dan pencapaian.
 ///
-/// Jam tenang hanya ditampilkan sebagai informasi: ia milik pengaturan
-/// pengingat, dan menawarkan pengubahannya di sini akan membuat dua layar
-/// mengubah satu nilai yang sama.
+/// Jam kirim mutiara ayat tetap sama untuk semua pengguna, jadi tidak ada lagi
+/// pemilih jam di sini. Jam tenang hanya ditampilkan sebagai informasi: ia
+/// milik pengaturan pengingat, dan menawarkan pengubahannya di sini akan
+/// membuat dua layar mengubah satu nilai yang sama.
 @injectable
 class NotificationPreferencesBloc
     extends Bloc<NotificationPreferencesEvent, NotificationPreferencesState> {
@@ -34,7 +25,6 @@ class NotificationPreferencesBloc
     on<NotificationPreferencesLoadRequested>(_onLoad);
     on<HikmahEnabledToggled>(_onHikmahEnabledToggled);
     on<PencapaianEnabledToggled>(_onPencapaianEnabledToggled);
-    on<HikmahSendHourChanged>(_onHikmahSendHourChanged);
     on<NotificationPreferencesClearFeedback>(_onClearFeedback);
   }
 
@@ -70,13 +60,6 @@ class NotificationPreferencesBloc
     );
   }
 
-  Future<void> _onHikmahSendHourChanged(
-    HikmahSendHourChanged event,
-    Emitter<NotificationPreferencesState> emit,
-  ) {
-    return _apply(emit, NotificationUpdate.forHikmahSendHour(event.hour));
-  }
-
   void _onClearFeedback(
     NotificationPreferencesClearFeedback event,
     Emitter<NotificationPreferencesState> emit,
@@ -96,17 +79,6 @@ class NotificationPreferencesBloc
     final current = state;
     if (current is! NotificationPreferencesLoaded) return;
 
-    final validationError = update.validationError;
-    if (validationError != null) {
-      emit(
-        current.copyWith(
-          isActionInProgress: false,
-          actionError: validationError,
-        ),
-      );
-      return;
-    }
-
     emit(current.copyWith(isActionInProgress: true, clearFeedback: true));
 
     final result = await _updatePreferences(update);
@@ -116,7 +88,6 @@ class NotificationPreferencesBloc
         current.copyWith(
           isActionInProgress: false,
           actionError: failure.message,
-          sendHourSuggestion: _suggestionFrom(failure.code, failure.message),
         ),
       ),
       (preferences) => emit(
@@ -127,39 +98,5 @@ class NotificationPreferencesBloc
         ),
       ),
     );
-  }
-
-  /// Menyusun penawaran waktu hanya untuk penolakan jam kirim.
-  ///
-  /// Pesan server menyebut jendela jam tenang lebih dulu, lalu dua waktu yang
-  /// bisa dipakai — jadi dua waktu terakhir yang disebut itulah pilihannya.
-  /// Nilainya sudah jam yang sah menurut server, sehingga tidak dihitung ulang
-  /// di sini.
-  NotificationSendHourSuggestion? _suggestionFrom(
-    String? code,
-    String message,
-  ) {
-    if (code != notificationSendHourConflictsQuietHoursCode) return null;
-
-    final matches = _timeOfDayPattern
-        .allMatches(message)
-        .map((match) => match.group(0)!)
-        .toList();
-
-    final unique = <String>[];
-    for (final time in matches) {
-      if (!unique.contains(time)) unique.add(time);
-    }
-
-    final options = <int>[];
-    if (unique.length >= 2) {
-      for (final time in unique.sublist(unique.length - 2)) {
-        final hour = int.tryParse(time.split(':').first);
-        if (hour == null || options.contains(hour)) continue;
-        options.add(hour);
-      }
-    }
-
-    return NotificationSendHourSuggestion(message: message, options: options);
   }
 }

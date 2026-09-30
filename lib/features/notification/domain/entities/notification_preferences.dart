@@ -8,17 +8,18 @@ import 'package:equatable/equatable.dart';
 /// - [hikmahEnabled] berdefault `true`: mutiara ayat menyala sendiri sejak
 ///   pemasangan, berbeda dari pengingat (`BR-NOTIF-10`). Layar pengaturan
 ///   menampilkan keadaan server, bukan mengasumsikan mati.
-/// - [hikmahEffectiveSendTime] bukan [hikmahSendHour]. Yang pertama adalah jam
-///   yang benar-benar akan dipakai setelah jam tenang menggesernya.
+/// - [hikmahEffectiveSendTime] bukan jam tetap [hikmahSendTime]: yang pertama
+///   adalah jam yang benar-benar akan dipakai setelah jam tenang menggesernya.
 ///
-/// Jam tenang hanya disimpan sebagai tampilan: ia milik pengaturan pengingat
-/// dan tidak pernah diubah dari layar ini, jadi entitasnya tidak perlu ikut
-/// dipinjam dari fitur reminders.
+/// Jam kirim mutiara ayat tetap untuk semua pengguna ([hikmahSendTime]), bukan
+/// pilihan per pengguna. Jam tenang hanya disimpan sebagai tampilan: ia milik
+/// pengaturan pengingat dan tidak pernah diubah dari layar ini, jadi entitasnya
+/// tidak perlu ikut dipinjam dari fitur reminders.
 class NotificationPreferences extends Equatable {
-  final bool hikmahEnabled;
+  /// Jam kirim mutiara ayat, sama untuk semua pengguna (05:00 waktu lokal).
+  static const String hikmahSendTime = '05:00';
 
-  /// Jam kirim pilihan pengguna, 0–23.
-  final int hikmahSendHour;
+  final bool hikmahEnabled;
 
   /// Jam kirim yang benar-benar dipakai, format "HH:mm".
   final String hikmahEffectiveSendTime;
@@ -31,7 +32,6 @@ class NotificationPreferences extends Equatable {
 
   const NotificationPreferences({
     this.hikmahEnabled = true,
-    this.hikmahSendHour = 5,
     this.hikmahEffectiveSendTime = '',
     this.pencapaianEnabled = true,
     this.quietHoursEnabled = false,
@@ -42,8 +42,7 @@ class NotificationPreferences extends Equatable {
   /// Apakah jam kirim bergeser karena jam tenang.
   bool get hikmahShifted =>
       hikmahEffectiveSendTime.isNotEmpty &&
-      hikmahEffectiveSendTime !=
-          '${hikmahSendHour.clamp(0, 23).toString().padLeft(2, '0')}:00';
+      hikmahEffectiveSendTime != hikmahSendTime;
 
   /// Apakah jam tenang punya rentang yang bisa ditampilkan.
   bool get hasQuietHoursWindow =>
@@ -53,7 +52,6 @@ class NotificationPreferences extends Equatable {
 
   NotificationPreferences copyWith({
     bool? hikmahEnabled,
-    int? hikmahSendHour,
     String? hikmahEffectiveSendTime,
     bool? pencapaianEnabled,
     bool? quietHoursEnabled,
@@ -62,7 +60,6 @@ class NotificationPreferences extends Equatable {
   }) {
     return NotificationPreferences(
       hikmahEnabled: hikmahEnabled ?? this.hikmahEnabled,
-      hikmahSendHour: hikmahSendHour ?? this.hikmahSendHour,
       hikmahEffectiveSendTime:
           hikmahEffectiveSendTime ?? this.hikmahEffectiveSendTime,
       pencapaianEnabled: pencapaianEnabled ?? this.pencapaianEnabled,
@@ -75,7 +72,6 @@ class NotificationPreferences extends Equatable {
   @override
   List<Object?> get props => [
     hikmahEnabled,
-    hikmahSendHour,
     hikmahEffectiveSendTime,
     pencapaianEnabled,
     quietHoursEnabled,

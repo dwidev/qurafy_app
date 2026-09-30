@@ -86,7 +86,6 @@ void main() {
     test('NotificationPreferencesModel parses preferences §5.5', () {
       final json = {
         'hikmahEnabled': true,
-        'hikmahSendHour': 5,
         'hikmahEffectiveSendTime': '05:00',
         'pencapaianEnabled': true,
         'quietHours': {
@@ -100,8 +99,8 @@ void main() {
 
       final model = NotificationPreferencesModel.fromJson(json);
       expect(model.hikmahEnabled, isTrue);
-      expect(model.hikmahSendHour, 5);
       expect(model.hikmahEffectiveSendTime, '05:00');
+      expect(model.hikmahShifted, isFalse);
       expect(model.pencapaianEnabled, isTrue);
       expect(model.quietHoursEnabled, isTrue);
       expect(model.quietHoursStartTime, '22:00');

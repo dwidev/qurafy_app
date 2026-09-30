@@ -7,29 +7,16 @@ import 'notification_category.dart';
 /// Semua field opsional: `null` berarti "jangan diubah", sesuai kontrak §5.6.
 /// Objek ini satu-satunya bentuk yang boleh dikirim ke server, sehingga "field
 /// yang tidak sengaja terkirim" tidak mungkin terjadi.
-///
-/// [validationError] hanya menjaga aturan yang bisa diperiksa tanpa server:
-/// rentang jam 0–23. Bentrok jam kirim dengan jam tenang tetap milik server,
-/// dan pesan penolakannya ditampilkan apa adanya dari response.
 class NotificationUpdate extends Equatable {
   final bool? hikmahEnabled;
-  final int? hikmahSendHour;
   final bool? pencapaianEnabled;
 
-  const NotificationUpdate({
-    this.hikmahEnabled,
-    this.hikmahSendHour,
-    this.pencapaianEnabled,
-  });
+  const NotificationUpdate({this.hikmahEnabled, this.pencapaianEnabled});
 
   /// Aksi "matikan" dari dalam notifikasi mutiara ayat (`BR-NOTIF-10`), dan
   /// sakelar di layar pengaturan. Keduanya jalur yang sama.
   factory NotificationUpdate.forHikmahEnabled(bool enabled) {
     return NotificationUpdate(hikmahEnabled: enabled);
-  }
-
-  factory NotificationUpdate.forHikmahSendHour(int hour) {
-    return NotificationUpdate(hikmahSendHour: hour);
   }
 
   factory NotificationUpdate.forPencapaianEnabled(bool enabled) {
@@ -55,19 +42,8 @@ class NotificationUpdate extends Equatable {
     }
   }
 
-  bool get isEmpty =>
-      hikmahEnabled == null &&
-      hikmahSendHour == null &&
-      pencapaianEnabled == null;
-
-  String? get validationError {
-    final hour = hikmahSendHour;
-    if (hour != null && (hour < 0 || hour > 23)) {
-      return 'Jam kirim harus antara 0 dan 23.';
-    }
-    return null;
-  }
+  bool get isEmpty => hikmahEnabled == null && pencapaianEnabled == null;
 
   @override
-  List<Object?> get props => [hikmahEnabled, hikmahSendHour, pencapaianEnabled];
+  List<Object?> get props => [hikmahEnabled, pencapaianEnabled];
 }

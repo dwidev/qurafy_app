@@ -18,7 +18,6 @@ class UpdateNotificationPreferencesRequestModel {
 
   Map<String, dynamic> toJson() => {
     'hikmahEnabled': ?update.hikmahEnabled,
-    'hikmahSendHour': ?update.hikmahSendHour,
     'pencapaianEnabled': ?update.pencapaianEnabled,
   };
 }

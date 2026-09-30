@@ -37,9 +37,3 @@ class NotificationSwitchTile extends StatelessWidget {
     );
   }
 }
-
-/// Jam kirim dalam "HH:mm", dipakai saat pergeseran jam tenang belum diketahui.
-String formatSendHour(int sendHour) {
-  final hour = sendHour.clamp(0, 23).toString().padLeft(2, '0');
-  return '$hour:00';
-}
