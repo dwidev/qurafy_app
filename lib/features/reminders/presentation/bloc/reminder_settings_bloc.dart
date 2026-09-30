@@ -48,7 +48,6 @@ class ReminderSettingsBloc
     on<QuietHoursToggled>(_onQuietHoursToggled);
     on<QuietHoursStartChanged>(_onQuietHoursStartChanged);
     on<QuietHoursEndChanged>(_onQuietHoursEndChanged);
-    on<RemindDuringPauseToggled>(_onRemindDuringPauseToggled);
     on<ReminderClearFeedback>(_onClearFeedback);
 
     // Perubahan bisa datang dari luar layar ini — misalnya tombol "matikan"
@@ -174,13 +173,6 @@ class ReminderSettingsBloc
         endMinutes: event.minutes,
       ),
     );
-  }
-
-  Future<void> _onRemindDuringPauseToggled(
-    RemindDuringPauseToggled event,
-    Emitter<ReminderSettingsState> emit,
-  ) {
-    return _apply(emit, ReminderUpdate.forRemindDuringPause(event.value));
   }
 
   void _onClearFeedback(

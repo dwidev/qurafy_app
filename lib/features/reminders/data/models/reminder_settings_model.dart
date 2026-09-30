@@ -15,7 +15,6 @@ class ReminderSettingsModel extends ReminderSettings {
     super.effectiveSendTime,
     super.shifted,
     super.quietHours,
-    super.remindDuringPause,
     super.kinds,
   });
 
@@ -43,7 +42,6 @@ class ReminderSettingsModel extends ReminderSettings {
       quietHours: rawQuietHours is Map<String, dynamic>
           ? QuietHoursModel.fromJson(rawQuietHours)
           : QuietHours.disabled,
-      remindDuringPause: json['remindDuringPause'] as bool? ?? false,
       kinds: kinds,
     );
   }

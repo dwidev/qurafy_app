@@ -22,7 +22,6 @@ class UpdateRemindersRequestModel {
       'sendHour': ?update.sendHour,
       'timezone': ?update.timezone,
       'quietHours': ?quietHours,
-      'remindDuringPause': ?update.remindDuringPause,
       'kinds': ?kinds,
     };
   }

@@ -1308,7 +1308,6 @@ Dua catatan yang berlaku untuk seluruh area ini:
       "startTime": "22:00",
       "endTime": "04:30"
     },
-    "remindDuringPause": false,
     "kinds": [
       {
         "kind": "daily",
@@ -1347,7 +1346,7 @@ _(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membua
 ### 4.2 Update Reminders
 
 - **Endpoint:** `PATCH /api/v1/reminders`
-- **Description:** Menyalakan atau memadamkan jenis pengingat dan mengubah pengaturan bersama. Semua field **opsional**: field yang tidak dikirim tidak diubah. Menyalakan jenis pertama adalah satu-satunya cara baris pengingat lahir, sehingga pengingat tidak pernah aktif dengan sendirinya (`BR-REM-1`).
+- **Description:** Menyalakan atau memadamkan jenis pengingat dan mengubah pengaturan bersama. Semua field **opsional**: field yang tidak dikirim tidak diubah. Menyalakan jenis pertama adalah satu-satunya cara baris pengingat lahir, sehingga pengingat tidak pernah aktif dengan sendirinya (`BR-REM-1`). Saat rencana dijeda, pengingat berhenti sepenuhnya; hanya satu pesan `resume` yang dikirim ketika jeda berakhir (`BR-PAUSE-11`).
 
 **Request Body:**
 
@@ -1360,7 +1359,6 @@ _(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membua
     "startMinutes": 1320,
     "endMinutes": 270
   },
-  "remindDuringPause": false,
   "kinds": {
     "daily": true,
     "weekend": false
@@ -2421,6 +2419,7 @@ GET    /api/v1/analytics?days=:days&recentLimit=:recentLimit
 | `400`       | `REMINDER_QUIET_HOURS_INVALID`                 | Jam tenang pengingat tidak sah                                               |
 | `400`       | `REMINDER_KIND_INVALID`                        | Jenis pengingat tidak dikenal                                                |
 | `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`            |
+| `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                          |
 | `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                   |
 | `404`       | `SAVED_VERSE_NOT_FOUND`                        | Resource not found                                                           |
 | `409`       | `KHATAM_PLAN_ALREADY_ACTIVE`                   | Active plan conflict                                                         |
@@ -2436,5 +2435,6 @@ GET    /api/v1/analytics?days=:days&recentLimit=:recentLimit
 | `422`       | `REMINDER_TIER_REQUIRED`                       | Jenis pengingat ini memerlukan Qurafy Pro                                    |
 | `422`       | `REMINDER_DAILY_LIMIT_EXCEEDED`                | Jumlah jenis pengingat melampaui batas paket                                 |
 | `422`       | `REMINDER_DEVICE_LIMIT_EXCEEDED`               | Jumlah perangkat terdaftar melampaui batas                                   |
+| `422`       | `NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim mutiara ayat jatuh di jam tenang tanpa waktu layak dalam 120 menit |
 | `429`       | `TOO_MANY_REQUESTS`                            | Rate limit exceeded                                                          |
 | `500`       | `INTERNAL_SERVER_ERROR`                        | Internal server error                                                        |

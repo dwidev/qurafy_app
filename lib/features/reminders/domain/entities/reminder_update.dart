@@ -19,7 +19,6 @@ class ReminderUpdate extends Equatable {
   final bool? quietHoursEnabled;
   final int? quietHoursStartMinutes;
   final int? quietHoursEndMinutes;
-  final bool? remindDuringPause;
 
   /// Jenis yang dinyalakan atau dipadamkan pada request ini.
   final Map<ReminderKind, bool>? kinds;
@@ -30,7 +29,6 @@ class ReminderUpdate extends Equatable {
     this.quietHoursEnabled,
     this.quietHoursStartMinutes,
     this.quietHoursEndMinutes,
-    this.remindDuringPause,
     this.kinds,
   });
 
@@ -40,10 +38,6 @@ class ReminderUpdate extends Equatable {
 
   factory ReminderUpdate.forSendHour(int hour) {
     return ReminderUpdate(sendHour: hour);
-  }
-
-  factory ReminderUpdate.forRemindDuringPause(bool value) {
-    return ReminderUpdate(remindDuringPause: value);
   }
 
   /// Mengubah jam tenang. [startMinutes] dan [endMinutes] hanya ikut terkirim
@@ -66,7 +60,6 @@ class ReminderUpdate extends Equatable {
       quietHoursEnabled == null &&
       quietHoursStartMinutes == null &&
       quietHoursEndMinutes == null &&
-      remindDuringPause == null &&
       (kinds == null || kinds!.isEmpty);
 
   /// Alasan penolakan menurut aturan yang bisa diperiksa di klien, atau null
@@ -104,7 +97,6 @@ class ReminderUpdate extends Equatable {
     quietHoursEnabled,
     quietHoursStartMinutes,
     quietHoursEndMinutes,
-    remindDuringPause,
     kinds == null
         ? null
         : (kinds!.entries.map((e) => '${e.key.wireValue}:${e.value}').toList()

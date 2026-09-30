@@ -21,7 +21,6 @@ import '../bloc/reminder_settings_event.dart';
 import '../bloc/reminder_settings_state.dart';
 import '../widgets/daily_reminder_switch_card.dart';
 import '../widgets/quiet_hours_section.dart';
-import '../widgets/remind_during_pause_tile.dart';
 import '../widgets/reminder_kind_tile.dart';
 import '../widgets/reminder_section_card.dart';
 import '../widgets/reminder_shift_notice.dart';
@@ -274,11 +273,6 @@ class _LoadedView extends StatelessWidget {
                   ),
                   ReminderShiftNotice(settings: settings),
                   for (final kind in _otherKinds) _kindTile(context, kind),
-                  RemindDuringPauseTile(
-                    value: settings.remindDuringPause,
-                    onChanged: (value) =>
-                        bloc.add(RemindDuringPauseToggled(value)),
-                  ),
                 ],
               ),
               const SizedBox(height: QurafySpacing.space4 + 4),

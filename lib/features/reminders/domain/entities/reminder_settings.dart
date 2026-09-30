@@ -28,7 +28,6 @@ class ReminderSettings extends Equatable {
 
   final bool shifted;
   final QuietHours quietHours;
-  final bool remindDuringPause;
   final List<ReminderKindState> kinds;
 
   const ReminderSettings({
@@ -40,7 +39,6 @@ class ReminderSettings extends Equatable {
     this.effectiveSendTime = '',
     this.shifted = false,
     this.quietHours = QuietHours.disabled,
-    this.remindDuringPause = false,
     this.kinds = const [],
   });
 
@@ -62,7 +60,6 @@ class ReminderSettings extends Equatable {
     String? effectiveSendTime,
     bool? shifted,
     QuietHours? quietHours,
-    bool? remindDuringPause,
     List<ReminderKindState>? kinds,
   }) {
     return ReminderSettings(
@@ -74,7 +71,6 @@ class ReminderSettings extends Equatable {
       effectiveSendTime: effectiveSendTime ?? this.effectiveSendTime,
       shifted: shifted ?? this.shifted,
       quietHours: quietHours ?? this.quietHours,
-      remindDuringPause: remindDuringPause ?? this.remindDuringPause,
       kinds: kinds ?? this.kinds,
     );
   }
@@ -89,7 +85,6 @@ class ReminderSettings extends Equatable {
     effectiveSendTime,
     shifted,
     quietHours,
-    remindDuringPause,
     kinds,
   ];
 }

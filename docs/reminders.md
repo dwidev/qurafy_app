@@ -46,7 +46,6 @@ class ReminderSettings {
   final String effectiveSendTime; // "21:59", jam yang benar-benar dipakai
   final bool shifted;           // true bila berbeda dari sendHour
   final QuietHours quietHours;
-  final bool remindDuringPause;
   final List<ReminderKindState> kinds;
 }
 
@@ -119,7 +118,6 @@ Semua endpoint memerlukan header keamanan API dan `Authorization: Bearer <access
       "startTime": "22:00",
       "endTime": "04:30"
     },
-    "remindDuringPause": false,
     "kinds": [
       {
         "kind": "daily",
@@ -160,7 +158,6 @@ Future<void> updateReminders({
   bool? quietHoursEnabled,
   int? quietHoursStartMinutes,
   int? quietHoursEndMinutes,
-  bool? remindDuringPause,
   Map<String, bool>? kinds, // {"daily": true, "weekend": false}
 });
 ```
@@ -327,7 +324,6 @@ Gunakan `offerAvailable`. Selama `false`, jangan tampilkan penawaran pengingat s
 - **Sakelar utama pengingat harian.** Memanggil `PATCH` dengan `{"kinds": {"daily": true|false}}`.
 - **Pemilih jam kirim.** Kirim `sendHour`. Bila server menolak dengan `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS`, `message`-nya sudah menyebut jam pilihan, jendela jam tenang, batas pergeseran, dan dua waktu terdekat yang layak (§3.2). Tawarkan dua waktu itu sebagai pilihan, jangan hanya menampilkan pesannya.
 - **Jam tenang.** Sakelar, jam mulai, jam selesai. Kirim dalam menit dari tengah malam, atau konversi dari pemilih jam di sisi aplikasi.
-- **"Tetap diingatkan selama jeda".** Memanggil `remindDuringPause`. Sembunyikan atau jelaskan dengan benar: menyalakannya berarti pengingat terus tiba saat rencana dijeda, dan itu menyimpang dari perilaku bawaan.
 - **Daftar jenis Pro.** Tampilkan `weekend` dan `behind` dengan penanda Pro bila `availableInTier` false. Setiap jenis punya sakelar sendiri (`BR-REM-3`) — tidak ada "nyalakan semua".
 
 ### 5.3 Menampilkan pergeseran jam
@@ -358,8 +354,7 @@ Sudah ditangani server; aplikasi hanya perlu tahu apa yang diharapkan pengguna.
 
 | Keadaan                                   | Yang terjadi                                                                                                 |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Rencana dijeda, `remindDuringPause` false | Pengingat tidak dikirim. Sakelar tetap menyala.                                                              |
-| Rencana dijeda, `remindDuringPause` true  | Pengingat tetap dikirim seperti biasa.                                                                       |
+| Rencana dijeda                            | Pengingat tidak dikirim. Sakelar tetap menyala.                                                              |
 | Jeda berakhir (sendiri atau di-resume)    | Tepat satu pesan `resume` dikirim, menggantikan pengingat harian hari itu.                                   |
 | Jeda berakhir lebih dari 72 jam lalu      | Tidak ada pesan `resume`. Pesan "selamat kembali" yang tiba berhari-hari kemudian lebih buruk daripada diam. |
 | Rencana selesai atau dibatalkan           | Pengingat berhenti, sakelar tetap menyala. Memulai rencana baru menghidupkannya kembali.                     |
@@ -375,7 +370,7 @@ Baris terakhir berarti aplikasi **tidak perlu** mematikan pengingat saat rencana
 3. `PATCH /reminders` untuk sakelar dan jam kirim, termasuk penanganan penolakan jam tenang.
 4. Penanganan payload push: ketukan mencatat `opened` dan mengarahkan ke layar baca.
 5. Aksi matikan di notifikasi.
-6. Jam tenang dan `remindDuringPause`.
+6. Jam tenang.
 7. Daftar jenis Pro dengan penanda paket.
 
 Langkah 1–3 sudah menghasilkan fitur yang berguna. Langkah 4 yang membuat metrik `BR-REM-11` terisi, jadi jangan ditunda terlalu lama setelah pengiriman berjalan.

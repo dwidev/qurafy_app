@@ -75,15 +75,6 @@ class QuietHoursEndChanged extends ReminderSettingsEvent {
   List<Object?> get props => [minutes];
 }
 
-class RemindDuringPauseToggled extends ReminderSettingsEvent {
-  final bool value;
-
-  const RemindDuringPauseToggled(this.value);
-
-  @override
-  List<Object?> get props => [value];
-}
-
 /// Membuang pesan kegagalan dan penawaran jam setelah ditampilkan, supaya
 /// pesan yang sama tidak muncul lagi saat state berikutnya dibangun.
 class ReminderClearFeedback extends ReminderSettingsEvent {
