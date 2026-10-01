@@ -5,6 +5,7 @@ import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
@@ -25,6 +26,19 @@ import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bl
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 
+/// Diagnostik sementara untuk jalur pesan latar.
+///
+/// Hanya mencatat — tidak menampilkan apa pun — supaya bisa dipastikan apakah
+/// pesan yang tiba saat aplikasi tidak di depan benar-benar sampai ke
+/// aplikasi, dan dalam bentuk apa. Hapus setelah masalahnya jelas.
+@pragma('vm:entry-point')
+Future<void> diagnoseBackgroundMessage(RemoteMessage message) async {
+  debugPrint(
+    '[push/bg] id=${message.messageId} sent=${message.sentTime} '
+    'data=${message.data} title=${message.notification?.title}',
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -34,6 +48,10 @@ Future<void> main() async {
   // 2. Initialize Firebase & Crashlytics
   try {
     await Firebase.initializeApp();
+    // Diagnostik sementara: memastikan pesan yang tiba saat aplikasi tidak di
+    // depan benar-benar sampai. Handler ini tidak menampilkan apa pun — hanya
+    // mencatat — supaya perilaku tampilan tidak ikut berubah.
+    FirebaseMessaging.onBackgroundMessage(diagnoseBackgroundMessage);
     FlutterError.onError = (errorDetails) {
       FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
     };

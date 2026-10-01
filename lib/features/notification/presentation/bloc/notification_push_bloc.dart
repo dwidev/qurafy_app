@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
@@ -67,6 +68,7 @@ class NotificationPushBloc
     // Aplikasi bisa dibuka dari pemberitahuan yang belum sempat dibuka; ketukan
     // itu hanya terlihat lewat jalur ini.
     final initial = await _pushService.getInitialSystemNotification();
+    debugPrint('[push/sys] started initial=${initial?.notificationId}');
     if (initial != null) add(SystemNotificationOpened(initial));
   }
 
@@ -75,6 +77,11 @@ class NotificationPushBloc
     Emitter<NotificationPushState> emit,
   ) async {
     final payload = event.payload;
+
+    debugPrint(
+      '[push/sys] opened notif=${payload.notificationId} '
+      'category=${payload.category}',
+    );
 
     // Dua jalur yang tidak boleh tertukar: pemberitahuan sistem dilaporkan
     // lewat `PATCH /notifications/:id`, sedangkan pengingat lewat
@@ -127,7 +134,24 @@ class NotificationPushBloc
   /// yang mengundang dijaga di satu tempat (`BR-NOTIF-3`), dan menyalinnya
   /// ulang di aplikasi akan menyimpang begitu kalimatnya berubah.
   Future<void> _onForegroundMessage(RemoteMessage message) async {
+    // Diagnostik sementara: mencatat setiap pesan yang tiba lewat jalur depan,
+    // lengkap dengan waktu kirim dan keadaan lifecycle, untuk memastikan apakah
+    // pesan lama diputar ulang saat aplikasi baru dibuka.
+    debugPrint(
+      '[push/sys] onMessage id=${message.messageId} sent=${message.sentTime} '
+      'lifecycle=${WidgetsBinding.instance.lifecycleState} '
+      'category=${message.data['category']}',
+    );
+
     if (!message.isSystemNotification) return;
+
+    // Pesan yang tiba saat aplikasi tidak di depan sudah ditampilkan sistem
+    // operasi. Merendernya lagi di sini menghasilkan dua kartu untuk satu
+    // peristiwa, jadi hanya pesan yang benar-benar tiba di depan yang dirender.
+    if (!_pushService.isAppInForeground) {
+      debugPrint('[push/sys] skip: aplikasi tidak di depan');
+      return;
+    }
 
     final notification = message.notification;
     if (notification == null) return;
@@ -138,6 +162,7 @@ class NotificationPushBloc
 
     final payload = NotificationPushPayload.fromData(message.data);
 
+    debugPrint('[push/sys] render notif=${payload.notificationId}');
     await _presenter.show(
       title: title,
       body: body,

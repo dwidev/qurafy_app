@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
@@ -84,6 +85,7 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
     }
 
     final initial = await _pushService.getInitialReminderMessage();
+    debugPrint('[push/rem] started initial=${initial?.reminderLogId}');
     if (initial != null) {
       add(ReminderNotificationOpened(initial, fromLaunch: true));
     }
@@ -159,7 +161,24 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
   /// server: kalimat yang mengundang dijaga di satu tempat, dan menyalinnya
   /// ulang di aplikasi akan menyimpang begitu kalimatnya berubah.
   Future<void> _onForegroundMessage(RemoteMessage message) async {
+    // Diagnostik sementara: mencatat setiap pesan yang tiba lewat jalur depan,
+    // lengkap dengan waktu kirim dan keadaan lifecycle, untuk memastikan apakah
+    // pesan lama diputar ulang saat aplikasi baru dibuka.
+    debugPrint(
+      '[push/rem] onMessage id=${message.messageId} sent=${message.sentTime} '
+      'lifecycle=${WidgetsBinding.instance.lifecycleState} '
+      'kind=${message.reminderKind}',
+    );
+
     if (!message.isReminder) return;
+
+    // Pesan yang tiba saat aplikasi tidak di depan sudah ditampilkan sistem
+    // operasi. Merendernya lagi di sini menghasilkan dua kartu untuk satu
+    // peristiwa, jadi hanya pesan yang benar-benar tiba di depan yang dirender.
+    if (!_pushService.isAppInForeground) {
+      debugPrint('[push/rem] skip: aplikasi tidak di depan');
+      return;
+    }
 
     final notification = message.notification;
     if (notification == null) return;
@@ -168,6 +187,7 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
     final body = notification.body;
     if (title == null || body == null) return;
 
+    debugPrint('[push/rem] render log=${message.reminderLogId}');
     await _presenter.show(
       title: title,
       body: body,

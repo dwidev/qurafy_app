@@ -114,6 +114,9 @@ class _HomePageViewState extends State<_HomePageView>
   /// bukan hanya saat pertama dibuka.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Diagnostik sementara: penanda waktu untuk mencocokkan kapan aplikasi
+    // kembali ke depan dengan pesan yang dilaporkan jalur push.
+    debugPrint('[lifecycle] $state at ${DateTime.now()}');
     if (state != AppLifecycleState.resumed) return;
     context.read<NotificationBadgeBloc>().add(
       const NotificationBadgeRefreshRequested(),

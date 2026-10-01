@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:injectable/injectable.dart';
 
 /// Kelas dasar pembungkus `FirebaseMessaging`.
@@ -57,6 +58,17 @@ class BasePushNotificationService {
 
   /// Pesan yang tiba saat aplikasi sedang di depan (foreground).
   Stream<RemoteMessage> get onForegroundMessage => FirebaseMessaging.onMessage;
+
+  /// Apakah aplikasi benar-benar sedang di depan.
+  ///
+  /// Dipakai untuk memutuskan perlu-tidaknya merender notifikasi sendiri.
+  /// Pesan yang tiba saat aplikasi di latar sudah ditampilkan sistem operasi;
+  /// merendernya lagi di aplikasi menghasilkan dua kartu untuk satu peristiwa.
+  /// Keadaan lifecycle di sini lebih bisa dipercaya daripada deteksi plugin,
+  /// yang menebak lewat `getRunningAppProcesses` dan bisa keliru saat proses
+  /// aplikasi masih hidup di latar.
+  bool get isAppInForeground =>
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
 
   /// Pembeda jalur payload: hanya notifikasi sistem yang membawa `category`.
   bool isSystemNotification(Map<String, dynamic> data) =>
