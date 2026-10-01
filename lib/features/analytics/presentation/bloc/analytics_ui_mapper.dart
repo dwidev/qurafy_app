@@ -307,6 +307,7 @@ class AnalyticsUiMapper {
   static List<CompletedPlanRecord> mapCompletedPlans(AnalyticsData data) {
     return data.completedPlans.map((plan) {
       return CompletedPlanRecord(
+        id: plan.id,
         title: plan.title,
         durationText: '${plan.totalDays} Hari',
         finishedDate: DateFormat(

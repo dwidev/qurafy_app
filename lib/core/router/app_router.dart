@@ -10,6 +10,8 @@ import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/khatam/domain/entities/khatam_schedule.dart';
 import '../../features/khatam/domain/entities/reading_position.dart';
 import '../../features/khatam/presentation/pages/create_plan_page.dart';
+import '../../features/khatam/presentation/pages/khatam_archive_detail_page.dart';
+import '../../features/khatam/presentation/pages/khatam_archive_page.dart';
 import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
@@ -45,6 +47,7 @@ class AppRouter {
   static const String quranReaderPath = '/quran/reader';
   static const String createPlanPath = '/khatam/create';
   static const String khatamCompletionPath = '/khatam/completed';
+  static const String khatamArchivePath = '/khatam/archive';
   static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
@@ -256,6 +259,16 @@ class AppRouter {
             khatamPlanBloc: khatamPlanBloc,
           );
         },
+      ),
+      GoRoute(
+        path: khatamArchivePath,
+        builder: (context, state) => const KhatamArchivePage(),
+      ),
+      GoRoute(
+        path: '$khatamArchivePath/:planId',
+        builder: (context, state) => KhatamArchiveDetailPage(
+          planId: state.pathParameters['planId'] ?? '',
+        ),
       ),
       GoRoute(
         path: khatamCompletionPath,

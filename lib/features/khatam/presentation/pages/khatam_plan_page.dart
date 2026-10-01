@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -470,37 +471,46 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                     ),
                   ],
                 ),
-                actions: (hasActivePlan && plan.isActive && !plan.isPaused)
-                    ? [
-                        if (!isLocked)
-                          IconButton(
-                            onPressed: () => _showEditPlanSheet(plan, overview),
-                            tooltip: 'Ubah target selesai',
-                            icon: Icon(
-                              LucideIcons.edit2,
-                              color: colors.body,
-                              size: QurafySpacing.space4,
-                            ),
-                          ),
-                        Container(
-                          margin: EdgeInsets.only(right: QurafySpacing.space3),
-                          child: IconButton(
-                            onPressed: () => _showPauseSheet(
-                              plan,
-                              isExtension: plan.isPaused,
-                              isTodayScheduleCompleted:
-                                  schedule?.isCompleted ?? false,
-                            ),
-                            tooltip: 'Jeda rencana',
-                            icon: Icon(
-                              LucideIcons.circlePause,
-                              color: colors.body,
-                              size: QurafySpacing.space4,
-                            ),
-                          ),
+                actions: [
+                  IconButton(
+                    onPressed: () => context.push(AppRouter.khatamArchivePath),
+                    tooltip: 'Arsip khatam',
+                    icon: Icon(
+                      LucideIcons.archive,
+                      color: colors.body,
+                      size: QurafySpacing.space4,
+                    ),
+                  ),
+                  if (hasActivePlan && plan.isActive && !plan.isPaused) ...[
+                    if (!isLocked)
+                      IconButton(
+                        onPressed: () => _showEditPlanSheet(plan, overview),
+                        tooltip: 'Ubah target selesai',
+                        icon: Icon(
+                          LucideIcons.edit2,
+                          color: colors.body,
+                          size: QurafySpacing.space4,
                         ),
-                      ]
-                    : null,
+                      ),
+                    Container(
+                      margin: EdgeInsets.only(right: QurafySpacing.space3),
+                      child: IconButton(
+                        onPressed: () => _showPauseSheet(
+                          plan,
+                          isExtension: plan.isPaused,
+                          isTodayScheduleCompleted:
+                              schedule?.isCompleted ?? false,
+                        ),
+                        tooltip: 'Jeda rencana',
+                        icon: Icon(
+                          LucideIcons.circlePause,
+                          color: colors.body,
+                          size: QurafySpacing.space4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               body: hasActivePlan
                   ? RefreshIndicator(
