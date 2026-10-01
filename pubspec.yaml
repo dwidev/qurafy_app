@@ -56,6 +56,8 @@ dependencies:
   geolocator: ^14.0.2
   geocoding: ^5.0.0
   intl: ^0.20.3
+  path_provider: ^2.1.6
+  share_plus: ^13.3.0
   flutter_timezone: ^5.1.0
   just_audio: ^0.10.6
   scroll_to_index: ^3.0.1

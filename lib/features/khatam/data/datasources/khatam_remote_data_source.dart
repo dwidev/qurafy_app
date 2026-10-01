@@ -1,9 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/error/exceptions.dart';
 import '../../domain/repositories/khatam_repository.dart';
+import '../models/khatam_archive_detail_model.dart';
+import '../models/khatam_archive_pagination_model.dart';
+import '../models/khatam_archive_share_summary_model.dart';
 import '../models/complete_schedule_result_model.dart';
 import '../models/khatam_overview_model.dart';
 import '../models/khatam_plan_model.dart';
@@ -57,6 +61,15 @@ abstract class KhatamRemoteDataSource {
   Future<PauseResultModel> pausePlan(PausePlanParams params);
   Future<ResumeResultModel> resumePlan(ResumePlanParams params);
   Future<void> cancelPlan(String planId);
+  Future<KhatamArchivePaginationModel> getKhatamArchives({
+    required int page,
+    required int limit,
+  });
+  Future<KhatamArchiveDetailModel> getKhatamArchive(String planId);
+  Future<List<int>> exportKhatamArchives();
+  Future<KhatamArchiveShareSummaryModel> getKhatamArchiveShareSummary(
+    String planId,
+  );
 }
 
 @LazySingleton(as: KhatamRemoteDataSource)
@@ -277,5 +290,46 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   @override
   Future<void> cancelPlan(String planId) async {
     await _client.post(ApiEndpoints.khatamPlanCancel(planId));
+  }
+
+  @override
+  Future<KhatamArchivePaginationModel> getKhatamArchives({
+    required int page,
+    required int limit,
+  }) async {
+    final response = await _client.get(
+      ApiEndpoints.khatamPlans,
+      queryParameters: {'status': 'completed', 'page': page, 'limit': limit},
+    );
+    final raw = response.data as Map<String, dynamic>;
+    return KhatamArchivePaginationModel.fromJson(raw);
+  }
+
+  @override
+  Future<KhatamArchiveDetailModel> getKhatamArchive(String planId) async {
+    final response = await _client.get(ApiEndpoints.khatamArchive(planId));
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as Map<String, dynamic>;
+    return KhatamArchiveDetailModel.fromJson(data);
+  }
+
+  @override
+  Future<List<int>> exportKhatamArchives() async {
+    final response = await _client.get<List<int>>(
+      ApiEndpoints.khatamArchiveExport,
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return response.data ?? const <int>[];
+  }
+
+  @override
+  Future<KhatamArchiveShareSummaryModel> getKhatamArchiveShareSummary(
+    String planId,
+  ) async {
+    final response = await _client.get(ApiEndpoints.khatamArchiveShare(planId));
+    final raw = response.data as Map<String, dynamic>;
+    return KhatamArchiveShareSummaryModel.fromJson(
+      raw['data'] as Map<String, dynamic>,
+    );
   }
 }

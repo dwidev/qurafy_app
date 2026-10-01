@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../preview/khatam_archive_preview_data.dart';
+import '../../domain/entities/khatam_archive.dart';
 
 class KhatamArchiveCard extends StatelessWidget {
   const KhatamArchiveCard({
@@ -13,7 +13,7 @@ class KhatamArchiveCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final KhatamArchivePreview archive;
+  final KhatamArchive archive;
   final VoidCallback onTap;
 
   @override
@@ -23,11 +23,11 @@ class KhatamArchiveCard extends StatelessWidget {
     final startDate = DateFormat(
       'd MMM yyyy',
       'id_ID',
-    ).format(DateTime.parse(archive.startDate));
+    ).format(archive.startDate);
     final completedDate = DateFormat(
       'd MMM yyyy',
       'id_ID',
-    ).format(DateTime.parse(archive.completedAt).toLocal());
+    ).format(archive.completedAt.toLocal());
 
     return Semantics(
       button: true,
@@ -86,7 +86,7 @@ class KhatamArchiveCard extends StatelessWidget {
                     ),
                     _ArchiveFact(
                       icon: LucideIcons.bookMarked,
-                      label: archive.startingSurahName,
+                      label: archive.startingSurah.name,
                     ),
                   ],
                 ),

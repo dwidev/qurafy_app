@@ -1,6 +1,9 @@
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 
 import '../entities/complete_schedule_result.dart';
+import '../entities/khatam_archive_detail.dart';
+import '../entities/khatam_archive_pagination.dart';
+import '../entities/khatam_archive_share_summary.dart';
 import '../entities/khatam_overview.dart';
 import '../entities/khatam_plan.dart';
 import '../entities/khatam_schedule.dart';
@@ -138,5 +141,12 @@ abstract class KhatamRepository {
   Future<PauseResult> pausePlan(PausePlanParams params);
   Future<ResumeResult> resumePlan(ResumePlanParams params);
   Future<void> cancelPlan(String planId);
+  Future<KhatamArchivePagination> getKhatamArchives({
+    required int page,
+    int limit = 10,
+  });
+  Future<KhatamArchiveDetail> getKhatamArchive(String planId);
+  Future<List<int>> exportKhatamArchives();
+  Future<KhatamArchiveShareSummary> getKhatamArchiveShareSummary(String planId);
   void clearCache();
 }

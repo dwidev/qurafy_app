@@ -23,6 +23,12 @@ class ApiEndpoints {
 
   // Khatam Tracker
   static const String khatamPlans = '/api/v1/tracker/khatam/plans';
+  static const String khatamArchiveExport =
+      '/api/v1/tracker/khatam/plans/archive/export';
+  static String khatamArchive(String id) =>
+      '/api/v1/tracker/khatam/plans/$id/archive';
+  static String khatamArchiveShare(String id) =>
+      '/api/v1/tracker/khatam/plans/$id/archive/share';
   static const String khatamActivePlan = '/api/v1/tracker/khatam/plans/active';
   static String khatamPlanDetail(String id) =>
       '/api/v1/tracker/khatam/plans/$id';

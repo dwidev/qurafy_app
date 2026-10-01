@@ -4,21 +4,19 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../preview/khatam_archive_preview_data.dart';
+import '../../domain/entities/khatam_archive_day.dart';
+import '../../domain/entities/reading_position.dart';
 
 class KhatamArchiveDayCard extends StatelessWidget {
   const KhatamArchiveDayCard({super.key, required this.day});
 
-  final KhatamArchiveDayPreview day;
+  final KhatamArchiveDay day;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final date = DateFormat(
-      'd MMM yyyy',
-      'id_ID',
-    ).format(DateTime.parse(day.scheduledDate));
+    final date = DateFormat('d MMM yyyy', 'id_ID').format(day.scheduledDate);
 
     return Card(
       margin: EdgeInsets.zero,
@@ -107,12 +105,9 @@ class KhatamArchiveDayCard extends StatelessWidget {
     );
   }
 
-  String _positionRange(
-    KhatamArchivePositionPreview start,
-    KhatamArchivePositionPreview end,
-  ) {
+  String _positionRange(ReadingPosition start, ReadingPosition? end) {
     final startPage = start.page == null ? '—' : 'Hal. ${start.page}';
-    final endPage = end.page == null ? '—' : 'Hal. ${end.page}';
+    final endPage = end?.page == null ? '—' : 'Hal. ${end!.page}';
     return '$startPage – $endPage';
   }
 }
@@ -152,28 +147,23 @@ class _StatusLabel extends StatelessWidget {
 class _ArchiveSessionRow extends StatelessWidget {
   const _ArchiveSessionRow({required this.session});
 
-  final KhatamArchiveSessionPreview session;
+  final KhatamArchiveSession session;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final startedAt = DateTime.parse(session.startedAt).toLocal();
-    final startTime = DateFormat('HH:mm').format(startedAt);
+    final startTime = DateFormat('HH:mm').format(session.startedAt.toLocal());
     final endTime = session.endedAt == null
         ? null
-        : DateFormat('HH:mm')
-              .format(DateTime.parse(session.endedAt!).toLocal());
+        : DateFormat('HH:mm').format(session.endedAt!.toLocal());
     final duration = session.durationSeconds == null
         ? 'Durasi tidak tercatat'
         : _formatDuration(session.durationSeconds!);
     final startPosition = _formatPosition(session.startPosition);
-    final endPosition =
-        session.endPosition.page == null &&
-            session.endPosition.surahName == null &&
-            session.endPosition.verse == null
+    final endPosition = session.endPosition == null
         ? 'Posisi akhir tidak tercatat'
-        : _formatPosition(session.endPosition);
+        : _formatPosition(session.endPosition!);
 
     return Container(
       width: double.infinity,
@@ -221,7 +211,7 @@ class _ArchiveSessionRow extends StatelessWidget {
     );
   }
 
-  String _formatPosition(KhatamArchivePositionPreview position) {
+  String _formatPosition(ReadingPosition position) {
     final segments = <String>[];
     if (position.page != null) segments.add('Hal. ${position.page}');
     final surah = position.surahName;

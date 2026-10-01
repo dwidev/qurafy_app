@@ -85,8 +85,16 @@ import '../../features/khatam/domain/usecases/create_reading_session_use_case.da
     as _i448;
 import '../../features/khatam/domain/usecases/decrypt_reflection_use_case.dart'
     as _i998;
+import '../../features/khatam/domain/usecases/export_khatam_archives_use_case.dart'
+    as _i523;
 import '../../features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart'
     as _i142;
+import '../../features/khatam/domain/usecases/get_khatam_archive_share_summary_use_case.dart'
+    as _i795;
+import '../../features/khatam/domain/usecases/get_khatam_archive_use_case.dart'
+    as _i1032;
+import '../../features/khatam/domain/usecases/get_khatam_archives_use_case.dart'
+    as _i95;
 import '../../features/khatam/domain/usecases/get_plan_overview_use_case.dart'
     as _i519;
 import '../../features/khatam/domain/usecases/get_plan_schedules_use_case.dart'
@@ -109,10 +117,14 @@ import '../../features/khatam/domain/usecases/watch_schedule_completed_use_case.
     as _i969;
 import '../../features/khatam/domain/usecases/watch_session_created_use_case.dart'
     as _i550;
+import '../../features/khatam/presentation/bloc/khatam_archive/khatam_archive_bloc.dart'
+    as _i850;
 import '../../features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart'
     as _i828;
 import '../../features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart'
     as _i78;
+import '../../features/khatam/presentation/services/khatam_archive_file_service.dart'
+    as _i353;
 import '../../features/notification/data/datasources/notification_remote_data_source.dart'
     as _i906;
 import '../../features/notification/data/repositories/notification_repository_impl.dart'
@@ -294,6 +306,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i491.SystemPushNotificationService>(
       () => _i491.SystemPushNotificationService(),
+    );
+    gh.lazySingleton<_i353.KhatamArchiveFileService>(
+      () => _i353.KhatamArchiveFileService(),
     );
     gh.lazySingleton<_i695.FocusLockLocalDataSource>(
       () => _i695.FocusLockLocalDataSource(gh<_i460.SharedPreferences>()),
@@ -603,8 +618,22 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i448.CreateReadingSessionUseCase>(
       () => _i448.CreateReadingSessionUseCase(gh<_i652.KhatamRepository>()),
     );
+    gh.factory<_i523.ExportKhatamArchivesUseCase>(
+      () => _i523.ExportKhatamArchivesUseCase(gh<_i652.KhatamRepository>()),
+    );
     gh.factory<_i142.GetActiveKhatamPlanUseCase>(
       () => _i142.GetActiveKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i795.GetKhatamArchiveShareSummaryUseCase>(
+      () => _i795.GetKhatamArchiveShareSummaryUseCase(
+        gh<_i652.KhatamRepository>(),
+      ),
+    );
+    gh.factory<_i1032.GetKhatamArchiveUseCase>(
+      () => _i1032.GetKhatamArchiveUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i95.GetKhatamArchivesUseCase>(
+      () => _i95.GetKhatamArchivesUseCase(gh<_i652.KhatamRepository>()),
     );
     gh.factory<_i519.GetPlanOverviewUseCase>(
       () => _i519.GetPlanOverviewUseCase(gh<_i652.KhatamRepository>()),
@@ -698,6 +727,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i644.WatchPlanUpdatedUseCase>(),
         gh<_i550.WatchSessionCreatedUseCase>(),
         gh<_i569.SystemNotificationPresenter>(),
+      ),
+    );
+    gh.factory<_i850.KhatamArchiveBloc>(
+      () => _i850.KhatamArchiveBloc(
+        gh<_i95.GetKhatamArchivesUseCase>(),
+        gh<_i1032.GetKhatamArchiveUseCase>(),
+        gh<_i523.ExportKhatamArchivesUseCase>(),
+        gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
       ),
     );
     gh.factory<_i202.HomeBloc>(

@@ -4,6 +4,9 @@ import 'package:injectable/injectable.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 
 import '../../domain/entities/complete_schedule_result.dart';
+import '../../domain/entities/khatam_archive_detail.dart';
+import '../../domain/entities/khatam_archive_pagination.dart';
+import '../../domain/entities/khatam_archive_share_summary.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
@@ -179,6 +182,31 @@ class KhatamRepositoryImpl implements KhatamRepository {
     await _remoteDataSource.cancelPlan(planId);
     _cachedActivePlanId = null;
     _planCancelledController.add(planId);
+  }
+
+  @override
+  Future<KhatamArchivePagination> getKhatamArchives({
+    required int page,
+    int limit = 10,
+  }) {
+    return _remoteDataSource.getKhatamArchives(page: page, limit: limit);
+  }
+
+  @override
+  Future<KhatamArchiveDetail> getKhatamArchive(String planId) {
+    return _remoteDataSource.getKhatamArchive(planId);
+  }
+
+  @override
+  Future<List<int>> exportKhatamArchives() {
+    return _remoteDataSource.exportKhatamArchives();
+  }
+
+  @override
+  Future<KhatamArchiveShareSummary> getKhatamArchiveShareSummary(
+    String planId,
+  ) {
+    return _remoteDataSource.getKhatamArchiveShareSummary(planId);
   }
 
   @override

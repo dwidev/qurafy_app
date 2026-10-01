@@ -193,8 +193,9 @@ class AllTimeKhatamJourneyCard extends StatelessWidget {
                   : '${plan.totalMinutes} mnt';
 
               return InkWell(
-                onTap: () =>
-                    context.push("${AppRouter.khatamArchivePath}/${plan.id}"),
+                onTap: () => context.push(
+                  '${AppRouter.khatamArchivePath}/${Uri.encodeComponent(plan.id)}',
+                ),
                 child: Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(12),
