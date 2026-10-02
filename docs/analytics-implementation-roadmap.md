@@ -1,6 +1,7 @@
 # Analytics Feature Implementation Roadmap (Flutter Client)
 
-**Referensi:** `docs/api-contract.md` §6 (`GET /api/v1/analytics`)  
+**Referensi wire contract:** `docs/api-contract.md` §8. **Policy tier:** `docs/qurafy-subscription-strategy.md` §2. **Target backend:** `docs/backend-subscription-next-features-spec.md` §§5.3, 8.  
+**Status:** historical analytics Pro dan yearly calendar analytics adalah target; backend entitlement/yearly response belum diverifikasi. Active-plan progress tetap Free.  
 **Target File UI:** `lib/features/analytics/presentation/pages/analytics_page.dart`  
 **Arsitektur:** Clean Architecture per-feature (`features/analytics/`) · BLoC + Injectable DI
 
@@ -95,7 +96,11 @@ lib/features/analytics/
 
 ---
 
-### Phase 5: Verification & Formatting
+### Phase 5: Pro gating, yearly analytics, and verification
+- [ ] Historical analytics hanya dimuat untuk Pro setelah server enforcement `ANALYTICS_PRO_REQUIRED` aktif; jangan hanya mengandalkan UI gate.
+- [ ] Active-plan progress tetap dapat dimuat Free dari endpoint plan aktif/overview.
+- [ ] Tambahkan yearly calendar endpoint/model pada kontrak sebelum membuat UI yearly: `year`, timezone, `periodStart/periodEnd`, 12 month buckets, dan `isAvailable`/nullable metrics untuk bulan mendatang.
+- [ ] Pastikan error/entitlement loading state tidak menyamarkan error jaringan sebagai Free atau Pro.
 - [ ] Jalankan `dart format lib test`.
 - [ ] Jalankan unit test / mock repository test jika diperlukan.
 - [ ] Pastikan tidak ada analyzer error / lint warning (`flutter analyze`).

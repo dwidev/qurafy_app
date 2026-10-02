@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(git stash push -u -m verify-preexisting >/dev/null 2>&1 && flutter test test/features/khatam/presentation/bloc/khatam_plan_bloc_test.dart 2>&1 | tail -6; git stash pop >/dev/null 2>&1; git status --short | head -20)",
+      "Shell(flutter:*)",
+      "Shell(rm:*)",
+      "Shell(dart:*)",
+      "Shell(git add lib/core/services/base_push_notification_service.dart lib/features/home/presentation/pages/home_page.dart lib/features/notification/presentation/bloc/notification_push_bloc.dart lib/features/reminders/presentation/bloc/reminder_push_bloc.dart lib/main.dart && git commit -F - <<'EOF' chore(notification): add push diagnostics Log background delivery, foreground delivery, lifecycle state, and local presentation to isolate delayed or duplicate notifications. Gate local rendering on the Flutter resumed lifecycle state. Co-authored-by: CommandCodeBot <noreply@commandcode.ai> EOF git status --short && git log --oneline -2)",
+      "Shell(git:*)",
+      "Shell(git commit -F - <<'EOF' feat(khatam): add archive UI preview Co-authored-by: CommandCodeBot <noreply@commandcode.ai> EOF)",
+      "Shell(git commit -F - <<'EOF' feat(khatam): integrate archive API Co-authored-by: CommandCodeBot <noreply@commandcode.ai> EOF)"
+    ],
+    "deny": [],
+    "defaultMode": "default"
+  }
+}

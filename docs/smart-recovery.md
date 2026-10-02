@@ -2,6 +2,10 @@
 
 Dokumen ini memandu implementasi mobile app (Flutter) untuk menangani jadwal tilawah yang terlewat (*missed schedule*), penguncian tilawah hari ini (*schedule lock*), serta alur pemulihan jadwal (*Smart Recovery / Plan Regeneration*).
 
+**Rujukan kontrak target:** `docs/api-contract.md` §3.6. **Spesifikasi backend:** `docs/backend-subscription-next-features-spec.md` §5.1. Backend request schema/counter belum diterapkan.
+
+**Policy Free/Pro:** Free mendapat maksimal **2 Smart Recovery per plan** saat memulihkan jadwal terlewat; Pro tidak memiliki kuota produk. Ini tidak membatasi perubahan target tanggal biasa. Counter harus ditegakkan server-side; rate limit teknis dan validasi recovery tetap berlaku untuk semua tier. Rujukan tier kanonis: `docs/qurafy-subscription-strategy.md` §2.
+
 ---
 
 ## 1. Konsep Utama & User Flow
@@ -166,6 +170,7 @@ Content-Type: application/json
 Authorization: Bearer <token>
 
 {
+  "operation": "smart_recovery",
   "targetDate": "2026-10-15T00:00:00Z"
 }
 ```

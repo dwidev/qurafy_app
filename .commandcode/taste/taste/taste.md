@@ -1,0 +1,14 @@
+# Taste
+- Communicates with the assistant in Indonesian (Bahasa Indonesia), mixing in English technical terms. Confidence: 0.7
+- Prefers work to stay scoped to the current task and defers related-but-separate follow-ups to a later pass rather than bundling them in. Confidence: 0.5
+- For feature work, prefers receiving a roadmap first and prioritizing UI design/implementation before data or API integration when requesting a phased rollout; UI may be committed separately before API work. Confidence: 0.85
+- Wants pending work committed before starting the next, separate change ("commit dulu baru..."), i.e. a commit-first workflow rather than letting multiple changes pile up uncommitted. Confidence: 0.7
+- Delegates running git commits to the assistant ("commit dulu deh") instead of committing himself, and expects a short report afterwards of the commit hash, files touched, and whether anything was pushed. Confidence: 0.6
+- After code changes, expects the standard verification loop run and reported: `dart format` the touched files, `flutter analyze` (must be clean), then the full `flutter test` suite (reports pass counts). Confidence: 0.6
+- Writes code comments and doc comments in Indonesian, favoring explanations of the "why"/rationale over the "what". Confidence: 0.5
+- When a bug's root cause is not yet certain, prefers to add diagnostic logging/instrumentation and reproduce before applying a fix — even over the assistant's recommended direct fix. Confidence: 0.5
+- Drives mobile changes from backend API-contract changes: when the backend removes or drops a field, expects it removed end-to-end on mobile (entity, response model, update/DTO, bloc events/handlers, widgets, and the mobile guide docs), not left as a dangling reference. Confidence: 0.5
+- Values timely progress updates and dislikes long-running work without a clear status of what remains. Confidence: 0.8
+- For Qurafy monetization, favors reserving retrospective weekly/monthly/yearly analytics for Pro while keeping active-plan progress visible to Free users; sees Pro value in consistency tools, social/group khatam, background audio, scheduled recaps, and richer sharing options. Confidence: 0.9
+- For backend handoffs, prefers an explicit list of the exact policy, API-contract, and feature documents to bring rather than a vague handoff summary. Confidence: 0.7
+- For backend-driven feature work, prefers defining the backend/API contract first, then keeping backend and mobile documentation/schema aligned exactly to avoid misleading implementation. Confidence: 0.9

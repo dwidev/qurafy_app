@@ -824,10 +824,22 @@ _(Catatan: `notification` hanya terisi ketika ini adalah **plan pertama** penggu
 **Request:**
 
 ```json
-{ "targetDate": "2026-10-20" }
+{ "targetDate": "2026-10-20", "operation": "smart_recovery" }
 ```
 
-**Response shape:** sama seperti §3.2 (`plan` + `schedules` baru dari hari ini/besok ke depan).
+- `operation`: wajib, salah satu dari `smart_recovery` | `target_change`.
+  - `smart_recovery`: pemulihan karena jadwal terlewat. Free dibatasi 1x per rolling 7 hari kalender per plan (tolak `422 SMART_RECOVERY_LIMIT_EXCEEDED`; respons error membawa `data.nextAvailableAt` RFC3339 sesuai §10); Pro tanpa kuota produk. Timestamp pemakaian (`last_smart_recovery_at`) dan counter disimpan per plan/user dan di-update atomik di dalam transaksi regenerate yang sukses.
+  - `target_change`: perubahan target tanggal biasa. Tidak memeriksa dan tidak mengurangi kuota Smart Recovery; seluruh validasi tanggal dan aturan plan tetap berlaku.
+  - Operasi tidak dikenal ditolak `400 INVALID_REQUEST`.
+
+**Response shape:** sama seperti §3.2 (`plan` + `schedules` baru dari hari ini/besok ke depan). Response dapat memuat `smartRecoveryCount` (Free) agar client tahu sisa kuota; bentuk pasti kolomnya ditetapkan saat Phase 2–3.
+
+**Error:**
+
+| HTTP  | Code                            | Kapan                                                                                               |
+| ----- | ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `400` | `INVALID_REQUEST`               | Body bukan JSON valid, `targetDate` tidak sah, atau `operation` hilang/tidak dikenal                |
+| `422` | `SMART_RECOVERY_LIMIT_EXCEEDED` | Pengguna Free meminta Smart Recovery dalam kurun 7 hari dari pemakaian terakhir pada plan yang sama |
 
 ### 3.7 Cancel Plan
 
@@ -1270,6 +1282,211 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
 | `409` | `PLAN_NOT_PAUSED`        | Rencana tidak sedang dijeda                 |
 | `409` | `KHATAM_PLAN_NOT_ACTIVE` | Rencana sudah `completed`/`cancelled`       |
 
+### 3.15 List Completed Khatam Archives
+
+- **Endpoint:** `GET /api/v1/tracker/khatam/plans?status=completed`
+- **Auth:** API Security Headers + Bearer Token.
+- **Description:** Daftar ringkasan dasar seluruh plan completed milik pengguna. Gratis tanpa batas jumlah maupun usia. Plan active/cancelled tidak pernah muncul.
+- **Query Parameters:** `status` wajib bernilai `completed`; `page` opsional (default `1`, minimum `1`); `limit` opsional (default `10`, maksimum `50`).
+
+**Response `200 OK`:** `data` langsung berupa array dan memakai pagination standar.
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": [
+    {
+      "planId": "f8c3b2a1-1234-5678-90ab-cdef12345678",
+      "title": "Khatam Ramadhan",
+      "startPosition": {
+        "page": 1,
+        "surah": 1,
+        "verse": 1,
+        "juz": 1,
+        "surahName": "Al-Fatihah"
+      },
+      "startSource": "manual",
+      "startDate": "2026-09-06",
+      "completedAt": "2026-10-06T12:30:00Z",
+      "totalDays": 30,
+      "totalReadingSeconds": 45000,
+      "pagesRead": 604,
+      "startingSurah": {
+        "number": 1,
+        "name": "Al-Fatihah"
+      },
+      "adjustmentCount": null
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "totalItems": 1,
+    "totalPages": 1,
+    "hasNextPage": false
+  }
+}
+```
+
+`pagesRead` adalah jumlah halaman mushaf unik yang disentuh sesi plan; pembacaan ulang halaman tidak dihitung lagi. `adjustmentCount` bernilai `null` jika riwayat plan berasal dari sebelum penghitung tersedia dan jumlahnya tidak dapat diketahui; plan baru mulai dari `0`. List kosong mengembalikan `"data": []`.
+
+**Error:** `400 INVALID_REQUEST` bila parameter pagination/status tidak valid; `401 UNAUTHORIZED` untuk autentikasi tidak sah.
+
+### 3.16 Get Completed Khatam Archive
+
+- **Endpoint:** `GET /api/v1/tracker/khatam/plans/:id/archive`
+- **Auth:** API Security Headers + Bearer Token.
+- **Description:** Ringkasan dasar dan history bacaan satu plan completed milik pengguna. Gratis.
+
+**Response `200 OK`:**
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": {
+    "archive": {
+      "planId": "f8c3b2a1-1234-5678-90ab-cdef12345678",
+      "title": "Khatam Ramadhan",
+      "startPosition": {
+        "page": 1,
+        "surah": 1,
+        "verse": 1,
+        "juz": 1,
+        "surahName": "Al-Fatihah"
+      },
+      "startSource": "manual",
+      "startDate": "2026-09-06",
+      "completedAt": "2026-10-06T12:30:00Z",
+      "totalDays": 30,
+      "totalReadingSeconds": 45000,
+      "pagesRead": 604,
+      "startingSurah": { "number": 1, "name": "Al-Fatihah" },
+      "adjustmentCount": null
+    },
+    "readingHistory": {
+      "days": [
+        {
+          "scheduleId": "s1234567-1234-5678-90ab-cdef12345678",
+          "dayNumber": 1,
+          "scheduledDate": "2026-09-06",
+          "startPosition": {
+            "page": 1,
+            "surah": 1,
+            "verse": 1,
+            "juz": 1,
+            "surahName": "Al-Fatihah"
+          },
+          "endPosition": {
+            "page": 21,
+            "surah": 2,
+            "verse": 141,
+            "juz": 1,
+            "surahName": "Al-Baqarah"
+          },
+          "status": "completed",
+          "sessions": [
+            {
+              "sessionId": "ses-1234567-1234-5678-90ab-cdef12345678",
+              "sessionNumber": 1,
+              "startPosition": {
+                "page": 1,
+                "surah": 1,
+                "verse": 1,
+                "juz": 1,
+                "surahName": "Al-Fatihah"
+              },
+              "endPosition": {
+                "page": 4,
+                "surah": 2,
+                "verse": 25,
+                "juz": 1,
+                "surahName": "Al-Baqarah"
+              },
+              "startedAt": "2026-09-06T08:30:00Z",
+              "endedAt": "2026-09-06T08:40:00Z",
+              "durationSeconds": 600
+            }
+          ]
+        },
+        {
+          "scheduleId": "s2234567-1234-5678-90ab-cdef12345678",
+          "dayNumber": 2,
+          "scheduledDate": "2026-09-07",
+          "startPosition": {
+            "page": 22,
+            "surah": 2,
+            "verse": 142,
+            "juz": 2,
+            "surahName": "Al-Baqarah"
+          },
+          "endPosition": {
+            "page": 42,
+            "surah": 3,
+            "verse": 91,
+            "juz": 3,
+            "surahName": "Ali 'Imran"
+          },
+          "status": null,
+          "sessions": []
+        }
+      ]
+    }
+  }
+}
+```
+
+`days` diurutkan `scheduledDate` lalu `dayNumber`; `sessions` diurutkan `startedAt` lalu waktu pembuatan. Semua schedule yang masih tersimpan untuk plan disertakan, termasuk yang tidak memiliki sesi. `status` hanya mencerminkan nilai persisted (`completed`, `missed`, atau `null`); status turunan `paused` tidak ditambahkan pada arsip historis. `endedAt`, `durationSeconds`, dan `endPosition` dapat `null` bila tidak tercatat. History hanya berisi jadwal dan sesi, tanpa reflection, catatan, atau alasan pause.
+
+- **Error:** `404 KHATAM_ARCHIVE_NOT_FOUND` bila plan tidak ada, bukan milik pengguna, belum completed, atau tidak memiliki waktu completion yang valid. Semua kondisi tersebut menggunakan respons sama.
+
+### 3.17 Export Khatam Archive
+
+- **Endpoint:** `GET /api/v1/tracker/khatam/plans/archive/export`
+- **Auth:** API Security Headers + Bearer Token.
+- **Description:** Ekspor semua arsip pengguna dalam CSV UTF-8; ekspor tidak dipaginasi. Pro-gated untuk akses data terstruktur.
+- **Response `200 OK`:** `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="qurafy-khatam-archive.csv"`.
+- **Kolom CSV berurutan:** `planId,title,startPage,startSurah,startVerse,startJuz,startSource,startDate,completedAt,totalDays,totalReadingSeconds,pagesRead,startingSurahNumber,startingSurahName,adjustmentCount,scheduledDate,dayNumber,scheduleStatus,scheduleStartPage,scheduleStartSurah,scheduleStartVerse,scheduleStartJuz,scheduleEndPage,scheduleEndSurah,scheduleEndVerse,scheduleEndJuz,sessionId,sessionNumber,startedAt,endedAt,sessionStartPage,sessionStartSurah,sessionStartVerse,sessionStartJuz,sessionEndPage,sessionEndSurah,sessionEndVerse,sessionEndJuz,durationSeconds`.
+- CSV diratakan: satu row untuk setiap sesi dan metadata plan/schedule diulang pada setiap row. Schedule yang tidak memiliki sesi tetap menghasilkan satu row dengan kolom sesi kosong; arsip tanpa schedule yang tersimpan menghasilkan satu row ringkasan dengan kolom schedule dan sesi kosong.
+- `adjustmentCount`, status/posisi akhir nullable, waktu selesai sesi, dan durasi kosong bila nilainya tidak diketahui. Catatan/refleksi pribadi tidak pernah diekspor. Field CSV di-escape sesuai standar; nilai teks yang diawali karakter formula spreadsheet dinetralisasi.
+- **Error:**
+
+  | HTTP  | Code                          | Kapan                                                                                                                                      |
+  | ----- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `401` | `UNAUTHORIZED`                | Header keamanan atau access token tidak sah                                                                                                |
+  | `422` | `ARCHIVE_EXPORT_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia. List (`GET /plans?status=completed`) dan detail (`GET /plans/:id/archive`) tetap Free. |
+
+### 3.18 Get Pro Khatam Share Summary
+
+- **Endpoint:** `GET /api/v1/tracker/khatam/plans/:id/archive/share`
+- **Auth:** API Security Headers + Bearer Token.
+- **Description:** Payload ringkasan aman untuk ditampilkan dan dibagikan melalui native share sheet mobile; hanya plan completed milik pengguna dan hanya untuk Pro. Server tidak menghasilkan gambar atau tautan publik.
+
+**Response `200 OK`:**
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": {
+    "startDate": "2026-09-06",
+    "completedAt": "2026-10-06T12:30:00Z",
+    "totalDays": 30,
+    "totalReadingSeconds": 45000,
+    "pagesRead": 604,
+    "startingSurah": {
+      "number": 1,
+      "name": "Al-Fatihah"
+    }
+  }
+}
+```
+
+Payload tidak memuat nama plan (teks bebas), refleksi, catatan tadabbur, alasan jeda, atau data bebas lain. Daftar dan detail arsip tetap gratis tanpa pemeriksaan tier; hanya ekspor CSV (`§3.17`) dan share summary ini yang Pro-gated.
+
+**Error:** `404 KHATAM_ARCHIVE_NOT_FOUND` untuk plan tidak ditemukan/bukan milik pengguna/belum completed/tanggal completion tidak valid; `422 ARCHIVE_SHARE_PRO_REQUIRED` bila tier bukan Pro atau entitlement belum tersedia.
+
 ---
 
 ## 4. Reminders (`/api/v1/reminders`)
@@ -1281,7 +1498,7 @@ Pengingat bacaan harian. Aturan bisnisnya `BR-REM-1` … `BR-REM-11` (`docs/core
 Dua catatan yang berlaku untuk seluruh area ini:
 
 - **Zona waktu.** Header `X-Timezone` (§0.4) menentukan jam kirim dihitung. Nilainya disimpan server saat berubah, karena pengiriman terjadi di latar belakang tanpa request dari pengguna. Header yang tidak dapat diresolusi diabaikan dan nilai tersimpan dipertahankan — ia tidak pernah menghasilkan error.
-- **Jam kirim.** `sendHour` adalah satu jam untuk seluruh pengingat pengguna, bukan satu jam per jenis. Server dapat menggesernya bila jatuh di dalam jam tenang; `effectiveSendTime` pada response adalah jam yang benar-benar akan dipakai.
+- **Jam kirim.** `sendHour` adalah satu jam untuk seluruh pengingat pengguna, bukan satu jam per jenis. Free memakai jam default konfigurasi server; mengubahnya ke jam lain (custom) memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`). Server dapat menggesernya bila jatuh di dalam jam tenang; `effectiveSendTime` pada response adalah jam yang benar-benar akan dipakai. Response GET memuat `sendHourIsCustom` (`true` bila `sendHour` berbeda dari default server). Jam tenang tetap dapat dibaca/diubah seluruh tier.
 
 ### 4.1 Get Reminders
 
@@ -1299,6 +1516,7 @@ Dua catatan yang berlaku untuk seluruh area ini:
     "maxPerDay": 1,
     "timezone": "Asia/Jakarta",
     "sendHour": 23,
+    "sendHourIsCustom": true,
     "effectiveSendTime": "21:59",
     "shifted": true,
     "quietHours": {
@@ -1368,15 +1586,15 @@ _(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membua
 
 **Aturan validasi:**
 
-| Field                                    | Aturan                                                                                                 |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `sendHour`                               | Bilangan bulat 0–23. Ditolak bila jatuh di dalam jam tenang dan tidak ada waktu layak dalam 120 menit. |
-| `timezone`                               | Nama IANA yang dapat diresolusi `time.LoadLocation`.                                                   |
-| `quietHours.startMinutes` / `endMinutes` | 0–1439. Nilai sama saat jam tenang aktif ditolak. Harus menyisakan minimal 240 menit bebas per hari.   |
-| `quietHours.enabled`                     | `false` berarti tidak ada jam tenang; `startMinutes` dan `endMinutes` diabaikan.                       |
-| `kinds.<kind>`                           | Hanya `daily`, `weekend`, `behind`. `behind` dan `weekend` ditolak di paket Gratis.                    |
+| Field                                    | Aturan                                                                                                                                                                                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sendHour`                               | Bilangan bulat 0–23. Mengubahnya ke jam selain default server memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`); nilai yang sama dengan default diperlakukan idempoten. Ditolak bila jatuh di dalam jam tenang tanpa waktu layak dalam 120 menit. |
+| `timezone`                               | Nama IANA yang dapat diresolusi `time.LoadLocation`.                                                                                                                                                                                                          |
+| `quietHours.startMinutes` / `endMinutes` | 0–1439. Nilai sama saat jam tenang aktif ditolak. Harus menyisakan minimal 240 menit bebas per hari.                                                                                                                                                          |
+| `quietHours.enabled`                     | `false` berarti tidak ada jam tenang; `startMinutes` dan `endMinutes` diabaikan.                                                                                                                                                                              |
+| `kinds.<kind>`                           | Hanya `daily`, `weekend`, `behind`. `behind` dan `weekend` ditolak di paket Gratis.                                                                                                                                                                           |
 
-**Response `200 OK`:** bentuk `data` sama persis seperti §4.1, sehingga aplikasi dapat langsung menampilkan `effectiveSendTime` hasil pergeseran tanpa permintaan ulang.
+**Response `200 OK`:** bentuk `data` sama persis seperti §4.1 (termasuk `sendHourIsCustom`), sehingga aplikasi dapat langsung menampilkan `effectiveSendTime` hasil pergeseran tanpa permintaan ulang. Server juga memvalidasi tier ketika menghitung jadwal pengiriman, bukan hanya saat preferensi diubah — pengingat jenis Pro yang masih aktif pada pengguna downgrade tidak dikirim.
 
 **Error:**
 
@@ -1389,7 +1607,8 @@ _(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membua
 | `409` | `REMINDER_PLAN_REQUIRED`                   | Pengingat dinyalakan sebelum pengguna pernah membuat rencana     |
 | `422` | `REMINDER_QUIET_HOURS_TOO_LONG`            | Jam tenang menyisakan kurang dari 240 menit bebas per hari       |
 | `422` | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS` | `sendHour` di dalam jam tenang tanpa waktu layak dalam 120 menit |
-| `422` | `REMINDER_TIER_REQUIRED`                   | Jenis Pro dinyalakan di paket Gratis                             |
+| `422` | `REMINDER_TIER_REQUIRED`                   | Jenis Pro (`weekend`/`behind`) dinyalakan di paket Gratis        |
+| `422` | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`   | `sendHour` custom dinyalakan di paket Gratis                     |
 | `422` | `REMINDER_DAILY_LIMIT_EXCEEDED`            | Jumlah jenis yang dinyalakan melampaui batas paket               |
 
 ### 4.3 Disable Reminders (One Step)
@@ -1764,6 +1983,8 @@ Bentuk pesan pemberitahuan sistem yang dikirim server lewat FCM. Ini bukan endpo
 _(Catatan: `category` adalah yang membuat aksi "matikan" pada notifikasi bekerja tanpa membaca keadaan lebih dulu — ia memanggil §5.6 dengan `hikmahEnabled: false`. `notificationId` dikirim balik lewat §5.2 saat pemberitahuan dibuka. Teks pesan disusun server seluruhnya dan tidak boleh disusun ulang aplikasi. Pemberitahuan sistem tidak pernah memuat ajakan berlangganan, angka yang memeringkat, atau perbandingan dengan pengguna lain (`BR-NOTIF-11`), dan tidak pernah memuat catatan tadabbur, refleksi, alasan jeda, maupun nama rencana (`BR-NOTIF-4`).)_
 
 _(Catatan: pengingat tetap memakai payload pada §4.7 dan `reminderLogId`, bukan `notificationId`. Keduanya jalur terpisah dan tidak boleh tertukar.)_
+
+_(Catatan Android: server memposting lewat channel notifikasi `qurafy_reminders` untuk pengingat, dan `qurafy_notifications` untuk mutiara ayat serta pencapaian. Aplikasi **wajib mendaftarkan kedua channel itu** (id-nya bagian dari kontrak ini); kalau tidak, FCM memakai channel bawaannya, yang importance dan suaranya tidak dikontrol aplikasi.)_
 
 ---
 
@@ -2337,6 +2558,24 @@ POST /api/v1/auth/google
 POST /api/v1/auth/refresh
 POST /api/v1/auth/logout
 
+# Entitlement
+GET  /api/v1/me/entitlements
+# Response 200:
+# {
+#   "tier": "pro",                       // "free" | "pro"
+#   "status": "active",                  // "none" | "active" | "grace" | "expired" | "refunded" | "revoked"
+#   "expiresAt": "2027-01-01T00:00:00Z", // null untuk Free / lifetime
+#   "cancelAtPeriodEnd": false,
+#   "features": [                        // daftar feature key yang aktif
+#     "analytics_history", "archive_export", "archive_share",
+#     "reminder_weekend", "reminder_behind", "reminder_custom_send_hour",
+#     "unlimited_pause", "unlimited_recovery", "group_khatam_host",
+#     "weekly_recap", "background_audio", "share_card_styles",
+#     "pro_badge", "priority_feature_review"
+#   ]
+# }
+POST /api/v1/subscriptions/webhook/:provider
+
 # Quran (proxy + cache)
 GET /api/v1/quran/metadata
 GET /api/v1/quran/chapters
@@ -2350,7 +2589,11 @@ GET /api/v1/quran/recitations/:recitationId/verses/:verseKey
 # Khatam Plan
 POST   /api/v1/tracker/khatam/plans
 GET    /api/v1/tracker/khatam/plans/active
+GET    /api/v1/tracker/khatam/plans?status=completed&page=:page&limit=:limit
+GET    /api/v1/tracker/khatam/plans/archive/export
 GET    /api/v1/tracker/khatam/plans/:id
+GET    /api/v1/tracker/khatam/plans/:id/archive
+GET    /api/v1/tracker/khatam/plans/:id/archive/share
 GET    /api/v1/tracker/khatam/plans/:id/overview
 POST   /api/v1/tracker/khatam/plans/:id/regenerate
 POST   /api/v1/tracker/khatam/plans/:id/cancel
@@ -2395,6 +2638,47 @@ GET    /api/v1/saved-verses/status?surahNumber=:surahNumber
 
 # Analytics & Statistics
 GET    /api/v1/analytics?days=:days&recentLimit=:recentLimit
+GET    /api/v1/analytics/yearly?year=:year
+# Response 200 (example for ?year=2026 when today is October):
+# {
+#   "year": 2026,
+#   "totals": { "totalDurationSeconds": 86400, "totalPagesRead": 240, "totalSessionsCount": 120, "activeDays": 96 },
+#   "months": [
+#     { "monthNumber": 10, "month": "Oktober", "isAvailable": true,
+#       "totalDurationSeconds": 3600, "totalPagesRead": 20, "totalSessionsCount": 5, "activeDays": 4 },
+#     { "monthNumber": 11, "month": "November", "isAvailable": false,
+#       "totalDurationSeconds": null, "totalPagesRead": null, "totalSessionsCount": null, "activeDays": null }
+#   ]
+# }
+# - months always contains exactly 12 entries (1..12)
+# - when isAvailable is false all metric fields are null (future months are not counted as missed)
+# - omitted ?year defaults to the current year per X-Timezone
+# Errors:
+# - 422 ANALYTICS_PRO_REQUIRED (Free tier gated)
+GET    /api/v1/recaps/weekly?weekStart=:weekStart # X-Timezone header required
+# Response 200 (example for weekStart 2026-09-28):
+# {
+#   "weekStart": "2026-09-28", "weekEnd": "2026-10-04", "weekLabel": "28 Sep - 4 Okt 2026",
+#   "isEmpty": false,
+#   "totalDurationMinutes": 135, "totalPagesRead": 30,
+#   "activeDays": 5, "targetMetDays": 4, "missedDays": 1, "pausedDays": 1,
+#   "dailyBreakdown": [
+#     { "date": "2026-09-28", "dayName": "Sen", "status": "completed",
+#       "durationMinutes": 25, "pagesRead": 6, "isTargetMet": true }
+#   ]
+# }
+# - status enum: "completed" | "paused" | "missed" | "today" | "upcoming"
+# - exactly 7 items from weekStart through weekStart+6
+# Errors:
+# - 422 WEEKLY_RECAP_PRO_REQUIRED (Free tier gated)
+
+# Khatam Groups (target)
+POST   /api/v1/tracker/khatam/groups
+GET    /api/v1/tracker/khatam/groups
+GET    /api/v1/tracker/khatam/groups/:groupId
+POST   /api/v1/tracker/khatam/groups/:groupId/invitations
+POST   /api/v1/tracker/khatam/groups/join
+POST   /api/v1/tracker/khatam/groups/:groupId/leave
 ````
 
 ---
@@ -2408,33 +2692,56 @@ GET    /api/v1/analytics?days=:days&recentLimit=:recentLimit
 }
 ```
 
-| HTTP Status | Code Example                                   | Description                                                                  |
-| ----------- | ---------------------------------------------- | ---------------------------------------------------------------------------- |
-| `400`       | `INVALID_REQUEST`                              | Validation failure / invalid JSON / bad date format                          |
-| `400`       | `PAUSE_END_DATE_REQUIRED`                      | Mode jeda tanpa tanggal selesai                                              |
-| `400`       | `PAUSE_REASON_INVALID`                         | Kode alasan jeda tidak dikenal, atau catatan tanpa kode                      |
-| `400`       | `PAUSE_REASON_NOTE_TOO_LONG`                   | Catatan alasan jeda melampaui 280 karakter                                   |
-| `400`       | `REMINDER_SEND_HOUR_INVALID`                   | Jam kirim pengingat di luar 0–23                                             |
-| `400`       | `REMINDER_TIMEZONE_INVALID`                    | Zona waktu pengingat bukan nama IANA yang sah                                |
-| `400`       | `REMINDER_QUIET_HOURS_INVALID`                 | Jam tenang pengingat tidak sah                                               |
-| `400`       | `REMINDER_KIND_INVALID`                        | Jenis pengingat tidak dikenal                                                |
-| `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`            |
-| `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                          |
-| `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                   |
-| `404`       | `SAVED_VERSE_NOT_FOUND`                        | Resource not found                                                           |
-| `409`       | `KHATAM_PLAN_ALREADY_ACTIVE`                   | Active plan conflict                                                         |
-| `409`       | `KHATAM_PLAN_NOT_ACTIVE`                       | Rencana sudah selesai atau dibatalkan                                        |
-| `409`       | `PLAN_NOT_PAUSED`                              | Resume diminta pada rencana yang tidak dijeda                                |
-| `409`       | `REMINDER_PLAN_REQUIRED`                       | Pengingat dinyalakan sebelum ada rencana khatam                              |
-| `422`       | `OUT_OF_BOUNDS_VERSE`                          | Semantic validation error                                                    |
-| `422`       | `PAUSE_DURATION_EXCEEDED`                      | Panjang jeda melampaui batas paket                                           |
-| `422`       | `PAUSE_COUNT_EXCEEDED`                         | Jumlah jeda per rencana melampaui batas paket                                |
-| `422`       | `PAUSE_TOTAL_SHIFT_EXCEEDED`                   | Total pergeseran target melampaui batas paket                                |
-| `422`       | `REMINDER_QUIET_HOURS_TOO_LONG`                | Jam tenang menyisakan kurang dari 240 menit bebas per hari                   |
-| `422`       | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS`     | Jam kirim jatuh di jam tenang tanpa waktu layak dalam 120 menit              |
-| `422`       | `REMINDER_TIER_REQUIRED`                       | Jenis pengingat ini memerlukan Qurafy Pro                                    |
-| `422`       | `REMINDER_DAILY_LIMIT_EXCEEDED`                | Jumlah jenis pengingat melampaui batas paket                                 |
-| `422`       | `REMINDER_DEVICE_LIMIT_EXCEEDED`               | Jumlah perangkat terdaftar melampaui batas                                   |
-| `422`       | `NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim mutiara ayat jatuh di jam tenang tanpa waktu layak dalam 120 menit |
-| `429`       | `TOO_MANY_REQUESTS`                            | Rate limit exceeded                                                          |
-| `500`       | `INTERNAL_SERVER_ERROR`                        | Internal server error                                                        |
+Respons error juga dapat memuat field `data` (opsional) untuk konteks mesin yang dibutuhkan client, misalnya:
+
+```json
+{
+  "code": "SMART_RECOVERY_LIMIT_EXCEEDED",
+  "message": "smart recovery is available once per 7 rolling days on free tier",
+  "data": {
+    "nextAvailableAt": "2026-10-09T08:00:00Z"
+  }
+}
+```
+
+| HTTP Status | Code Example                                   | Description                                                                                   |
+| ----------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `400`       | `INVALID_REQUEST`                              | Validation failure / invalid JSON / bad date format                                           |
+| `400`       | `PAUSE_END_DATE_REQUIRED`                      | Mode jeda tanpa tanggal selesai                                                               |
+| `400`       | `PAUSE_REASON_INVALID`                         | Kode alasan jeda tidak dikenal, atau catatan tanpa kode                                       |
+| `400`       | `PAUSE_REASON_NOTE_TOO_LONG`                   | Catatan alasan jeda melampaui 280 karakter                                                    |
+| `400`       | `REMINDER_SEND_HOUR_INVALID`                   | Jam kirim pengingat di luar 0–23                                                              |
+| `400`       | `REMINDER_TIMEZONE_INVALID`                    | Zona waktu pengingat bukan nama IANA yang sah                                                 |
+| `400`       | `REMINDER_QUIET_HOURS_INVALID`                 | Jam tenang pengingat tidak sah                                                                |
+| `400`       | `REMINDER_KIND_INVALID`                        | Jenis pengingat tidak dikenal                                                                 |
+| `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`                             |
+| `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                                           |
+| `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                                    |
+| `404`       | `SAVED_VERSE_NOT_FOUND`                        | Resource not found                                                                            |
+| `404`       | `KHATAM_ARCHIVE_NOT_FOUND`                     | Arsip tidak ada, bukan milik pengguna, belum completed, atau completion timestamp tidak valid |
+| `409`       | `KHATAM_PLAN_ALREADY_ACTIVE`                   | Active plan conflict                                                                          |
+| `409`       | `KHATAM_PLAN_NOT_ACTIVE`                       | Rencana sudah selesai atau dibatalkan                                                         |
+| `409`       | `PLAN_NOT_PAUSED`                              | Resume diminta pada rencana yang tidak dijeda                                                 |
+| `409`       | `REMINDER_PLAN_REQUIRED`                       | Pengingat dinyalakan sebelum ada rencana khatam                                               |
+| `422`       | `OUT_OF_BOUNDS_VERSE`                          | Semantic validation error                                                                     |
+| `422`       | `PAUSE_DURATION_EXCEEDED`                      | Panjang jeda melampaui batas paket                                                            |
+| `422`       | `PAUSE_COUNT_EXCEEDED`                         | Jumlah jeda per rencana melampaui batas paket                                                 |
+| `422`       | `PAUSE_TOTAL_SHIFT_EXCEEDED`                   | Total pergeseran target melampaui batas paket                                                 |
+| `422`       | `REMINDER_QUIET_HOURS_TOO_LONG`                | Jam tenang menyisakan kurang dari 240 menit bebas per hari                                    |
+| `422`       | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS`     | Jam kirim jatuh di jam tenang tanpa waktu layak dalam 120 menit                               |
+| `422`       | `REMINDER_TIER_REQUIRED`                       | Jenis pengingat ini memerlukan Qurafy Pro                                                     |
+| `422`       | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`       | Jam kirim custom (`sendHour` bukan default server) memerlukan Qurafy Pro                      |
+| `422`       | `ARCHIVE_EXPORT_PRO_REQUIRED`                  | Ekspor archive CSV memerlukan Qurafy Pro                                                      |
+| `422`       | `ARCHIVE_SHARE_PRO_REQUIRED`                   | Ringkasan khatam untuk dibagikan memerlukan Qurafy Pro                                        |
+| `422`       | `SMART_RECOVERY_LIMIT_EXCEEDED`                | Batas 1x per rolling 7 hari Smart Recovery paket Free terlampaui                              |
+| `422`       | `ANALYTICS_PRO_REQUIRED`                       | Historical analytics (weekly/monthly/yearly) memerlukan Qurafy Pro                            |
+| `422`       | `WEEKLY_RECAP_PRO_REQUIRED`                    | Weekly recap memerlukan Qurafy Pro                                                            |
+| `422`       | `GROUP_KHATAM_HOST_PRO_REQUIRED`               | Membuat/mengelola group khatam memerlukan Qurafy Pro                                          |
+| `422`       | `GROUP_MEMBER_LIMIT_EXCEEDED`                  | Group sudah penuh (50 anggota termasuk host)                                                  |
+| `410`       | `GROUP_INVITATION_EXPIRED`                     | Token undangan group kedaluwarsa atau dicabut                                                 |
+| `404`       | `GROUP_INVITATION_INVALID`                     | Token undangan group tidak valid                                                              |
+| `422`       | `REMINDER_DAILY_LIMIT_EXCEEDED`                | Jumlah jenis pengingat melampaui batas paket                                                  |
+| `422`       | `REMINDER_DEVICE_LIMIT_EXCEEDED`               | Jumlah perangkat terdaftar melampaui batas                                                    |
+| `422`       | `NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim mutiara ayat jatuh di jam tenang tanpa waktu layak dalam 120 menit                  |
+| `429`       | `TOO_MANY_REQUESTS`                            | Rate limit exceeded                                                                           |
+| `500`       | `INTERNAL_SERVER_ERROR`                        | Internal server error                                                                         |

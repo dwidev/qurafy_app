@@ -1,8 +1,8 @@
 # Mobile Implementation Guide: Pengingat Harian (Daily Reminder)
 
-Panduan untuk sisi Flutter. Backend sudah selesai; dokumen ini menjelaskan apa yang perlu dibangun di aplikasi: model data, panggilan API, penanganan payload push, dan tampilan pengaturan pengingat.
+Panduan sisi Flutter untuk model data, panggilan API, penanganan payload push, dan tampilan pengaturan pengingat. Aturan tier terbaru merupakan target contract; backend enforcement belum diverifikasi pada workspace ini.
 
-**Rujukan:** `docs/core/api-contract.md` §4 (kontrak endpoint), `docs/features/post-mvp-technical-requirements.md` §2 (keputusan teknis), `docs/core/prd-next-phase.md` §5 (aturan bisnis `BR-REM-1`…`BR-REM-11`).
+**Rujukan:** `docs/api-contract.md` §4 dan §10 (wire contract), `docs/backend-subscription-next-features-spec.md` §5.5 (target backend tier rules), dan `docs/qurafy-subscription-strategy.md` §2 (policy produk). Field `sendHourIsCustom` dan tier enforcement adalah target; backend implementation belum terverifikasi di workspace ini.
 
 ---
 
@@ -13,8 +13,8 @@ Pengingat adalah **preferensi tingkat-pengguna**, bukan bagian dari rencana. Yan
 Empat hal yang membentuk perilakunya:
 
 1. **Pengingat tidak pernah aktif sendiri** (`BR-REM-1`). Penawaran baru muncul setelah pengguna punya rencana khatam, dan menyalakannya selalu aksi eksplisit pengguna.
-2. **Satu jam kirim untuk semua pengingat**, bukan satu jam per jenis. Pengguna memilih "jam 8 malam", bukan jam terpisah untuk tiap jenis.
-3. **Jam tenang bisa menggeser jam kirim.** Server memindahkan pengiriman ke waktu terdekat yang diizinkan, dan memberi tahu aplikasi lewat `effectiveSendTime` + `shifted` sehingga UI dapat menjelaskan kenapa jamnya berbeda dari yang dipilih.
+2. **Satu jam kirim untuk semua pengingat**, bukan jam terpisah untuk tiap jenis. Free memakai jam default server; Pro dapat memilih custom send hour.
+3. **Jam tenang bisa menggeser jam kirim.** Quiet hours tersedia pada semua tier. Server memindahkan pengiriman ke waktu terdekat yang diizinkan, dan memberi tahu aplikasi lewat `effectiveSendTime` + `shifted` sehingga UI dapat menjelaskan kenapa jamnya berbeda dari yang dipilih.
 4. **Satu pengingat per hari.** Bila beberapa jenis jatuh tempo di hari yang sama, server hanya mengirim satu — yang paling informatif. Ini yang membuat paket Pro berarti "tepat sasaran", bukan "lebih banyak".
 
 ### Empat jenis pengingat
@@ -42,9 +42,10 @@ class ReminderSettings {
   final String tier;            // "free" | "pro"
   final int maxPerDay;
   final String timezone;
-  final int sendHour;           // 0..23, pilihan pengguna
+  final int? sendHour;          // nilai user override; null berarti configured default server
+  final bool sendHourIsCustom;  // false pada Free/default; true jika override Pro aktif
   final String effectiveSendTime; // "21:59", jam yang benar-benar dipakai
-  final bool shifted;           // true bila berbeda dari sendHour
+  final bool shifted;           // true bila quiet hours menggeser jam
   final QuietHours quietHours;
   final List<ReminderKindState> kinds;
 }
@@ -108,9 +109,10 @@ Semua endpoint memerlukan header keamanan API dan `Authorization: Bearer <access
     "tier": "free",
     "maxPerDay": 1,
     "timezone": "Asia/Jakarta",
-    "sendHour": 23,
-    "effectiveSendTime": "21:59",
-    "shifted": true,
+    "sendHour": null,
+    "sendHourIsCustom": false,
+    "effectiveSendTime": "<configured-default>",
+    "shifted": false,
     "quietHours": {
       "enabled": true,
       "startMinutes": 1320,
@@ -145,7 +147,7 @@ Semua endpoint memerlukan header keamanan API dan `Authorization: Bearer <access
 }
 ```
 
-Seluruh endpoint di area ini mengembalikan `data` dengan bentuk yang sama, termasuk `PATCH`.
+Pada contoh Free, `sendHour: null` berarti tidak ada user override; `<configured-default>` adalah placeholder dokumentasi. Wire response aktual wajib berisi nilai `effectiveSendTime` format `HH:mm` dari konfigurasi server (bukan string placeholder). Seluruh endpoint di area ini mengembalikan `data` dengan bentuk yang sama, termasuk `PATCH`.
 
 ### 3.2 `PATCH /api/v1/reminders`
 
@@ -153,7 +155,7 @@ Semua field opsional. Field yang tidak dikirim tidak diubah, jadi kirim hanya ya
 
 ```dart
 Future<void> updateReminders({
-  int? sendHour,
+  int? sendHour, // Hanya Pro; jangan kirim pada Free
   String? timezone,
   bool? quietHoursEnabled,
   int? quietHoursStartMinutes,
@@ -162,19 +164,26 @@ Future<void> updateReminders({
 });
 ```
 
-Body yang dikirim:
+Contoh Free (quiet hours dan daily opt-in; tanpa `sendHour`):
 
 ```json
 {
-  "sendHour": 20,
   "quietHours": { "enabled": true, "startMinutes": 1320, "endMinutes": 270 },
   "kinds": { "daily": true }
 }
 ```
 
-Response memuat seluruh read model, jadi aplikasi tidak perlu `GET` ulang untuk menampilkan `effectiveSendTime` hasil pergeseran.
+Contoh Pro (memilih custom jam; quiet hours tetap opsional):
 
-**Menyalakan jenis Pro di paket Gratis ditolak `422 REMINDER_TIER_REQUIRED`.** Menyalakan pengingat sebelum pengguna pernah membuat rencana ditolak `409 REMINDER_PLAN_REQUIRED`.
+```json
+{ "sendHour": 20 }
+```
+
+Response memuat seluruh read model, jadi aplikasi tidak perlu `GET` ulang untuk menampilkan `effectiveSendTime` hasil pergeseran. Field ini wajib berisi jam efektif `HH:mm` dari server; client tidak boleh menampilkan placeholder contoh.
+
+**Menyalakan jenis Pro di paket Gratis ditolak `422 REMINDER_TIER_REQUIRED`.** Mengirim custom `sendHour` pada paket Gratis ditolak `422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`. Menyalakan pengingat sebelum pengguna pernah membuat rencana ditolak `409 REMINDER_PLAN_REQUIRED`.
+
+Perilaku downgrade yang direkomendasikan: saat entitlement Pro berakhir, kembalikan jam kirim ke default Free (`sendHourIsCustom: false`) dan pertahankan quiet hours serta pilihan daily reminder. Ini perilaku target yang perlu ditegakkan/dikonfirmasi backend; jangan menganggap sudah aktif.
 
 **Jam kirim yang tidak bisa ditempatkan ditolak `422 REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS`, dan `message`-nya sudah memuat semua yang dibutuhkan UI.** Contoh nyata:
 
@@ -182,7 +191,7 @@ Response memuat seluruh read model, jadi aplikasi tidak perlu `GET` ulang untuk 
 
 Yang bisa dilakukan aplikasi tanpa menghitung apa pun sendiri:
 
-- **`sendHour 02:00`** — jam pilihan pengguna.
+- **`sendHour 02:00`** — jam custom pilihan pengguna Pro.
 - **`quietHours 22:00-04:30`** — jendela yang menghalanginya.
 - **`within 120 minutes`** — batas pergeseran. Sebutkan ini bila pengguna bertanya kenapa 04:30 tidak dipakai otomatis: jaraknya 150 menit, melewati batas.
 - **`04:30 and 21:59`** — dua waktu yang bisa dipakai. Tawarkan keduanya sebagai tombol, jangan hanya menampilkan teksnya.
@@ -249,6 +258,7 @@ Kedua field opsional; default waktu server dan `push_tap`. Response selalu **`20
 | `422` | `REMINDER_QUIET_HOURS_TOO_LONG`            | Jam tenang menyisakan kurang dari 4 jam bebas per hari |
 | `422` | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim tidak punya waktu layak dalam 120 menit      |
 | `422` | `REMINDER_TIER_REQUIRED`                   | Jenis Pro di paket Gratis; tampilkan penawaran Pro     |
+| `422` | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`   | Custom jam kirim di paket Gratis; arahkan ke Pro       |
 | `422` | `REMINDER_DAILY_LIMIT_EXCEEDED`            | Jumlah jenis yang dinyalakan melampaui batas paket     |
 | `422` | `REMINDER_DEVICE_LIMIT_EXCEEDED`           | Perangkat aktif sudah mencapai batas                   |
 
@@ -322,8 +332,8 @@ Gunakan `offerAvailable`. Selama `false`, jangan tampilkan penawaran pengingat s
 ### 5.2 Komponen minimum
 
 - **Sakelar utama pengingat harian.** Memanggil `PATCH` dengan `{"kinds": {"daily": true|false}}`.
-- **Pemilih jam kirim.** Kirim `sendHour`. Bila server menolak dengan `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS`, `message`-nya sudah menyebut jam pilihan, jendela jam tenang, batas pergeseran, dan dua waktu terdekat yang layak (§3.2). Tawarkan dua waktu itu sebagai pilihan, jangan hanya menampilkan pesannya.
-- **Jam tenang.** Sakelar, jam mulai, jam selesai. Kirim dalam menit dari tengah malam, atau konversi dari pemilih jam di sisi aplikasi.
+- **Jam kirim.** Free melihat jam default server dan tidak dapat mengubahnya; jangan tampilkan kontrol seolah-olah dapat disimpan. Pro dapat memilih jam custom dan mengirim `sendHour`. Jika server menolak karena jam konflik dengan quiet hours, `message` menyebut jam pilihan, jendela quiet hours, batas pergeseran, dan waktu terdekat yang layak (§3.2).
+- **Jam tenang.** Tersedia di semua tier: sakelar, jam mulai, jam selesai. Kirim dalam menit dari tengah malam, atau konversi dari pemilih jam di sisi aplikasi. Quiet hours tidak mengubah entitlement custom send hour.
 - **Daftar jenis Pro.** Tampilkan `weekend` dan `behind` dengan penanda Pro bila `availableInTier` false. Setiap jenis punya sakelar sendiri (`BR-REM-3`) — tidak ada "nyalakan semua".
 
 ### 5.3 Menampilkan pergeseran jam
