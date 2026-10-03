@@ -3,18 +3,23 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
+import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/analytics_data.dart';
 import '../bloc/analytics_bloc.dart';
+import '../bloc/analytics_dummy_data.dart';
 import '../bloc/analytics_event.dart';
 import '../bloc/analytics_state.dart';
 import '../bloc/analytics_ui_mapper.dart';
 import '../widgets/all_time_khatam_journey_card.dart';
 import '../widgets/analytics_empty_state.dart';
 import '../widgets/analytics_hero_card.dart';
+import '../widgets/analytics_paywall_overlay.dart';
 import '../widgets/analytics_period_tabs.dart';
 import '../widgets/analytics_skeleton.dart';
 import '../widgets/monthly_breakdown_card.dart';
@@ -53,154 +58,196 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Scaffold(
-      backgroundColor: colors.paper,
-      appBar: AppBar(
-        backgroundColor: colors.paper,
-        elevation: 0,
-        centerTitle: false,
-        leading: IconButton(
-          icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          'Statistik',
-          style: typography.heading.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colors.ink,
-            fontSize: 18.0,
+    final entitlementState = context.watch<EntitlementCubit>().state;
+    final isPro = entitlementState is EntitlementLoaded
+        ? entitlementState.entitlement.hasFeature(FeatureKeys.analyticsHistory)
+        : entitlementState is EntitlementError
+        ? entitlementState.fallback.hasFeature(FeatureKeys.analyticsHistory)
+        : false;
+
+    return Stack(
+      children: [
+        Scaffold(
+          backgroundColor: colors.paper,
+          appBar: AppBar(
+            backgroundColor: colors.paper,
+            elevation: 0,
+            centerTitle: false,
+            leading: IconButton(
+              icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20),
+              onPressed: () => context.pop(),
+            ),
+            title: Text(
+              'Statistik',
+              style: typography.heading.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colors.ink,
+                fontSize: 18.0,
+              ),
+            ),
           ),
-        ),
-      ),
-      body: SafeArea(
-        child: BlocBuilder<AnalyticsBloc, AnalyticsState>(
-          builder: (context, state) {
-            if (state is AnalyticsLoading || state is AnalyticsInitial) {
-              return SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: QurafySpacing.space4,
-                  vertical: QurafySpacing.space2,
-                ),
-                child: Column(
-                  children: [
-                    AnalyticsPeriodTabs(
-                      selectedPeriod: _selectedPeriod,
-                      onPeriodChanged: (period) {
-                        setState(() => _selectedPeriod = period);
-                      },
+          body: SafeArea(
+            child: !isPro
+                ? SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: QurafySpacing.space4,
+                      vertical: QurafySpacing.space2,
                     ),
-                    const SizedBox(height: QurafySpacing.space4),
-                    const AnalyticsSkeleton(),
-                  ],
-                ),
-              );
-            }
-
-            if (state is AnalyticsFailure) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(QurafySpacing.space6),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        LucideIcons.alertCircle,
-                        size: 40,
-                        color: colors.faint,
-                      ),
-                      const SizedBox(height: QurafySpacing.space3),
-                      Text(
-                        'Gagal Memuat Statistik',
-                        style: typography.heading.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colors.ink,
-                        ),
-                      ),
-                      const SizedBox(height: QurafySpacing.space1),
-                      Text(
-                        state.message,
-                        textAlign: TextAlign.center,
-                        style: typography.caption.copyWith(color: colors.muted),
-                      ),
-                      const SizedBox(height: QurafySpacing.space4),
-                      QfButton(
-                        label: 'Coba Lagi',
-                        onPressed: () {
-                          context.read<AnalyticsBloc>().add(
-                            const LoadAnalyticsEvent(),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            if (state is AnalyticsLoaded) {
-              final data = state.data;
-              final isEmptyData =
-                  data.summary.totalReadingSeconds == 0 &&
-                  data.summary.totalPagesRead == 0 &&
-                  data.recentSessions.isEmpty;
-
-              return RefreshIndicator(
-                onRefresh: () async {
-                  context.read<AnalyticsBloc>().add(const LoadAnalyticsEvent());
-                },
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: QurafySpacing.space4,
-                    vertical: QurafySpacing.space2,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AnalyticsPeriodTabs(
-                        selectedPeriod: _selectedPeriod,
-                        onPeriodChanged: (period) {
-                          setState(() => _selectedPeriod = period);
-                        },
-                      ),
-                      if (isEmptyData)
-                        const AnalyticsEmptyState()
-                      else
-                        Builder(
-                          builder: (context) {
-                            switch (_selectedPeriod) {
-                              case AnalyticsPeriod.week:
-                                return _buildWeeklyView(
-                                  data,
-                                  colors,
-                                  typography,
-                                );
-                              case AnalyticsPeriod.month:
-                                return _buildMonthlyView(
-                                  data,
-                                  colors,
-                                  typography,
-                                );
-                              case AnalyticsPeriod.allTime:
-                                return _buildAllTimeView(
-                                  data,
-                                  colors,
-                                  typography,
-                                );
-                            }
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AnalyticsPeriodTabs(
+                          selectedPeriod: _selectedPeriod,
+                          onPeriodChanged: (period) {
+                            setState(() => _selectedPeriod = period);
                           },
                         ),
-                      const SizedBox(height: QurafySpacing.space6),
-                    ],
-                  ),
-                ),
-              );
-            }
+                        _buildWeeklyView(
+                          AnalyticsDummyData.sample,
+                          colors,
+                          typography,
+                        ),
+                        const SizedBox(height: QurafySpacing.space6),
+                      ],
+                    ),
+                  )
+                : BlocBuilder<AnalyticsBloc, AnalyticsState>(
+                    builder: (context, state) {
+                      if (state is AnalyticsLoading ||
+                          state is AnalyticsInitial) {
+                        return SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: QurafySpacing.space4,
+                            vertical: QurafySpacing.space2,
+                          ),
+                          child: Column(
+                            children: [
+                              AnalyticsPeriodTabs(
+                                selectedPeriod: _selectedPeriod,
+                                onPeriodChanged: (period) {
+                                  setState(() => _selectedPeriod = period);
+                                },
+                              ),
+                              const SizedBox(height: QurafySpacing.space4),
+                              const AnalyticsSkeleton(),
+                            ],
+                          ),
+                        );
+                      }
 
-            return const SizedBox.shrink();
-          },
+                      if (state is AnalyticsFailure) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(QurafySpacing.space6),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  LucideIcons.alertCircle,
+                                  size: 40,
+                                  color: colors.faint,
+                                ),
+                                const SizedBox(height: QurafySpacing.space3),
+                                Text(
+                                  'Gagal Memuat Statistik',
+                                  style: typography.heading.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: colors.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: QurafySpacing.space1),
+                                Text(
+                                  state.message,
+                                  textAlign: TextAlign.center,
+                                  style: typography.caption.copyWith(
+                                    color: colors.muted,
+                                  ),
+                                ),
+                                const SizedBox(height: QurafySpacing.space4),
+                                QfButton(
+                                  label: 'Coba Lagi',
+                                  onPressed: () {
+                                    context.read<AnalyticsBloc>().add(
+                                      const LoadAnalyticsEvent(),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (state is AnalyticsLoaded) {
+                        final data = state.data;
+                        final isEmptyData =
+                            data.summary.totalReadingSeconds == 0 &&
+                            data.summary.totalPagesRead == 0 &&
+                            data.recentSessions.isEmpty;
+
+                        return RefreshIndicator(
+                          onRefresh: () async {
+                            context.read<AnalyticsBloc>().add(
+                              const LoadAnalyticsEvent(),
+                            );
+                          },
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: QurafySpacing.space4,
+                              vertical: QurafySpacing.space2,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AnalyticsPeriodTabs(
+                                  selectedPeriod: _selectedPeriod,
+                                  onPeriodChanged: (period) {
+                                    setState(() => _selectedPeriod = period);
+                                  },
+                                ),
+                                if (isEmptyData)
+                                  const AnalyticsEmptyState()
+                                else
+                                  Builder(
+                                    builder: (context) {
+                                      switch (_selectedPeriod) {
+                                        case AnalyticsPeriod.week:
+                                          return _buildWeeklyView(
+                                            data,
+                                            colors,
+                                            typography,
+                                          );
+                                        case AnalyticsPeriod.month:
+                                          return _buildMonthlyView(
+                                            data,
+                                            colors,
+                                            typography,
+                                          );
+                                        case AnalyticsPeriod.allTime:
+                                          return _buildAllTimeView(
+                                            data,
+                                            colors,
+                                            typography,
+                                          );
+                                      }
+                                    },
+                                  ),
+                                const SizedBox(height: QurafySpacing.space6),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      return const SizedBox.shrink();
+                    },
+                  ),
+          ),
         ),
-      ),
+        // Overlay full-screen (nutupi AppBar juga) untuk Free tier
+        if (!isPro) const AnalyticsPaywallOverlay(),
+      ],
     );
   }
 

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/constants/feature_keys.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
+import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_comparison.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_data.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_speed_insight.dart';
@@ -16,14 +19,22 @@ import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_bloc.d
 import 'package:qurafy_app/features/analytics/presentation/pages/analytics_page.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/all_time_khatam_journey_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/qurafy_consistency_calendar.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/usecases/get_entitlements_use_case.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 
 class MockGetAnalyticsUseCase extends Mock implements GetAnalyticsUseCase {}
 
+class MockGetEntitlementsUseCase extends Mock
+    implements GetEntitlementsUseCase {}
+
 void main() {
   late MockGetAnalyticsUseCase getAnalytics;
+  late MockGetEntitlementsUseCase getEntitlements;
 
   setUpAll(() {
     registerFallbackValue(const GetAnalyticsParams());
+    registerFallbackValue(NoParams());
   });
 
   setUp(() {
@@ -31,10 +42,21 @@ void main() {
     when(() => getAnalytics(any()))
         .thenAnswer((_) async => Right<Failure, AnalyticsData>(_analyticsData));
 
-    // Halaman ini mengambil bloc-nya sendiri dari GetIt, sama seperti di
-    // aplikasi. Test ini yang harus menyiapkan grafnya, bukan halaman yang
-    // dibuat sadar-test.
+    getEntitlements = MockGetEntitlementsUseCase();
+    when(() => getEntitlements(any())).thenAnswer(
+      (_) async => Right<Failure, Entitlement>(
+        const Entitlement(
+          tier: SubscriptionTier.pro,
+          status: SubscriptionStatus.active,
+          features: [FeatureKeys.analyticsHistory],
+        ),
+      ),
+    );
+
     getIt.registerFactory<AnalyticsBloc>(() => AnalyticsBloc(getAnalytics));
+    getIt.registerFactory<EntitlementCubit>(
+      () => EntitlementCubit(getEntitlements),
+    );
   });
 
   tearDown(() async {
@@ -44,8 +66,16 @@ void main() {
   testWidgets('renders AnalyticsPage and switches tabs without runtime error', (
     tester,
   ) async {
+    final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+
     await tester.pumpWidget(
-      MaterialApp(theme: QurafyTheme.light, home: const AnalyticsPage()),
+      MaterialApp(
+        theme: QurafyTheme.light,
+        home: BlocProvider<EntitlementCubit>.value(
+          value: entitlementCubit,
+          child: const AnalyticsPage(),
+        ),
+      ),
     );
 
     await tester.pumpAndSettle();
@@ -55,9 +85,6 @@ void main() {
     expect(find.text('Bulan Ini'), findsOneWidget);
     expect(find.text('Sepanjang Waktu'), findsOneWidget);
 
-    // Yang diperiksa bentuk widgetnya, bukan salinan teks di dalamnya: test ini
-    // menjaga halaman tetap bisa dirender dan tab-nya tetap bertukar, bukan
-    // mengunci kalimat yang boleh berubah kapan saja.
     await tester.tap(find.text('Bulan Ini'));
     await tester.pumpAndSettle();
     expect(find.byType(QurafyConsistencyCalendar), findsOneWidget);
@@ -68,9 +95,6 @@ void main() {
   });
 }
 
-/// Data contoh yang cukup untuk membuat halaman merender isinya. Angkanya
-/// sengaja tidak nol: ringkasan yang serba nol membuat halaman memilih keadaan
-/// kosong, dan tab-nya tidak akan pernah tersentuh.
 final _analyticsData = AnalyticsData(
   summary: const AnalyticsSummary(
     totalReadingSeconds: 3600,
