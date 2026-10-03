@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
+/// Kartu paket Free di katalog langganan.
+///
+/// Tragedi lama: dark card tahunan vs surface bulanan vs Free — tiga visual
+/// personality berbeda. Sekarang: satu surface, beda hanya di CTA.
+/// Free: tombol abu non-interaktif (paket aktif), tidak menyaingi CTA hijau.
 class FreePlanCard extends StatelessWidget {
   const FreePlanCard({super.key});
 
@@ -25,35 +29,41 @@ class FreePlanCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 26.0),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(22.0),
+        borderRadius: BorderRadius.circular(20.0),
         border: Border.all(color: colors.edge, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header
+          // Header: wordmark editorial + label gratis teks biasa
           Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Qurafy Free',
-                      style: typo.heading.copyWith(
-                        fontSize: 17.0,
-                        fontWeight: FontWeight.w700,
-                        color: colors.ink,
-                        letterSpacing: -0.3,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          'Qurafy',
+                          style: typo.fontVoice.copyWith(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.w600,
+                            color: colors.ink,
+                          ),
+                        ),
+                        const SizedBox(width: 4.0),
+                        Text(
+                          'FREE',
+                          style: typo.caption.copyWith(
+                            fontSize: 10.0,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                            color: colors.muted,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 2.0),
                     Text(
@@ -66,22 +76,12 @@ class FreePlanCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10.0,
-                  vertical: 4.0,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.edgeSoft,
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-                ),
-                child: Text(
-                  'Gratis',
-                  style: typo.label.copyWith(
-                    fontSize: 11.0,
-                    fontWeight: FontWeight.w600,
-                    color: colors.muted,
-                  ),
+              Text(
+                'Gratis',
+                style: typo.label.copyWith(
+                  fontSize: 11.0,
+                  fontWeight: FontWeight.w600,
+                  color: colors.muted,
                 ),
               ),
             ],
@@ -108,10 +108,10 @@ class FreePlanCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16.0),
+          const SizedBox(height: 14.0),
           Divider(color: colors.edgeSoft, height: 1.0),
           const SizedBox(height: 14.0),
-          // Clean Feature List
+          // Feature list
           for (final (title, subtitle) in features)
             Padding(
               padding: const EdgeInsets.only(bottom: 10.0),
@@ -157,18 +157,18 @@ class FreePlanCard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 14.0),
-          // Disabled Action Button
+          // Status abu: paket aktif, bukan CTA.
           Container(
-            height: 46.0,
+            height: 48.0,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: colors.edgeSoft,
-              borderRadius: BorderRadius.circular(14.0),
+              borderRadius: BorderRadius.circular(12.0),
             ),
             child: Text(
               'Paket Aktif Saat Ini',
-              style: typo.body.copyWith(
-                fontSize: 13.5,
+              style: typo.label.copyWith(
+                fontSize: 14.0,
                 fontWeight: FontWeight.w600,
                 color: colors.muted,
               ),

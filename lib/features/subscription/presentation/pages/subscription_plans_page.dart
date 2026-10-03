@@ -5,8 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/buttons/qf_button.dart';
-import '../../../../core/widgets/cards/qf_hero_banner.dart';
 import '../../domain/entities/entitlement.dart';
 import '../cubit/entitlement_cubit.dart';
 import '../cubit/entitlement_state.dart';
@@ -111,51 +109,53 @@ class _CatalogSliderView extends StatelessWidget {
 
     return Column(
       children: [
-        // Header
+        // Header: editorial dengan accent bar — single focal point.
+        // Gradient dilarang di sini (§7.7: hanya hero banner boleh gradient).
         Padding(
           padding: const EdgeInsets.fromLTRB(
             QurafySpacing.space4,
-            6.0,
+            8.0,
             QurafySpacing.space4,
             0,
           ),
           child: Column(
             children: [
-              RichText(
-                textAlign: TextAlign.center,
-                text: TextSpan(
-                  style: typo.heading.copyWith(
-                    fontSize: 22.0,
-                    fontWeight: FontWeight.w700,
-                    color: colors.ink,
-                  ),
-                  children: [
-                    const TextSpan(text: 'Pilih Paket '),
-                    TextSpan(
-                      text: 'Qurafy',
-                      style: typo.fontVoice.copyWith(
-                        fontSize: 23.0,
-                        fontWeight: FontWeight.w600,
-                        color: colors.accent,
-                      ),
-                    ),
-                  ],
+              // Accent bar: satu-satunya aksen visual header (R-31: one accent).
+              Container(
+                width: 48.0,
+                height: 3.0,
+                decoration: BoxDecoration(
+                  color: colors.accent,
+                  borderRadius: BorderRadius.circular(2.0),
                 ),
               ),
-              const SizedBox(height: 3.0),
+              const SizedBox(height: QurafySpacing.space3),
+              Text(
+                'Jadwal berubah, khatam tetap jalan',
+                textAlign: TextAlign.center,
+                style: typo.fontVoice.copyWith(
+                  fontSize: 24.0,
+                  fontWeight: FontWeight.w600,
+                  color: colors.ink,
+                  height: 1.2,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const SizedBox(height: 6.0),
               Text(
                 'Seluruh konten Al-Quran tetap bebas akses selamanya',
                 textAlign: TextAlign.center,
-                style: typo.caption.copyWith(
-                  fontSize: 12.5,
+                style: typo.body.copyWith(
+                  fontSize: 14.0,
                   color: colors.muted,
+                  height: 1.5,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: QurafySpacing.space8),
-        // Smooth Sliding Tab Indicator
+        const SizedBox(height: QurafySpacing.space6),
+        // Sliding tab indicator: flat, tanpa shadow
         _SmoothSliderTabs(
           currentIndex: currentPage,
           onTapTab: (idx) {
@@ -292,7 +292,7 @@ class _SmoothSliderTabs extends StatelessWidget {
 
           return Stack(
             children: [
-              // Sliding Indicator Pill
+              // Sliding indicator: surface + border tipis, tanpa shadow
               AnimatedAlign(
                 alignment: Alignment(alignX, 0.0),
                 duration: const Duration(milliseconds: 260),
@@ -305,13 +305,7 @@ class _SmoothSliderTabs extends StatelessWidget {
                     borderRadius: BorderRadius.circular(
                       QurafySpacing.radiusPill,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 6,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
+                    border: Border.all(color: colors.edge, width: 1.0),
                   ),
                 ),
               ),
@@ -348,7 +342,7 @@ class _SmoothSliderTabs extends StatelessWidget {
                                   vertical: 1.5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: colors.accent.withValues(alpha: 0.15),
+                                  color: colors.accentSoft,
                                   borderRadius: BorderRadius.circular(
                                     QurafySpacing.radiusPill,
                                   ),
@@ -398,62 +392,75 @@ class _ProStatusView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          QfHeroBanner(
-            categoryLabel: 'LANGGANAN',
-            title: 'Paket Pro Aktif',
-            description:
-                'Semua fitur eksklusif Qurafy Pro telah terbuka untuk akunmu.',
-            actionLabel: 'Pulihkan Pembelian',
-            anchorIcon: LucideIcons.crown,
-            onActionPressed: () => _showRestoreSnack(context),
+          // Header editorial sama seperti paywall §11 (R-31: identitas
+          // konsisten antara paywall & status).
+          Row(
+            children: [
+              Text(
+                'Qurafy',
+                style: typo.fontVoice.copyWith(
+                  fontSize: 16.0,
+                  fontWeight: FontWeight.w600,
+                  color: colors.ink,
+                ),
+              ),
+              const SizedBox(width: 4.0),
+              Text(
+                'PRO',
+                style: typo.caption.copyWith(
+                  fontSize: 10.0,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: colors.accent,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: QurafySpacing.space4),
+          const SizedBox(height: QurafySpacing.space3),
+          Text(
+            'Paket Pro Aktif',
+            style: typo.heading.copyWith(
+              fontSize: 22.0,
+              fontWeight: FontWeight.w700,
+              color: colors.ink,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 6.0),
+          Text(
+            'Semua fitur eksklusif Qurafy Pro telah terbuka untuk akunmu.',
+            style: typo.body.copyWith(
+              fontSize: 13.5,
+              color: colors.muted,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space6),
           Container(
             padding: const EdgeInsets.all(QurafySpacing.space4),
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(22.0),
+              borderRadius: BorderRadius.circular(16.0),
               border: Border.all(color: colors.edge, width: 1.0),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: colors.ink,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          LucideIcons.crown,
-                          size: 16,
-                          color: colors.paper,
-                        ),
-                      ),
-                    ),
+                    Icon(LucideIcons.crown, size: 18.0, color: colors.muted),
                     const SizedBox(width: QurafySpacing.space2),
                     Text(
                       'Detail Paket',
-                      style: typo.body.copyWith(
-                        fontSize: 16.0,
+                      style: typo.label.copyWith(
+                        fontSize: 13.0,
                         fontWeight: FontWeight.w700,
                         color: colors.ink,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: QurafySpacing.space2),
+                const SizedBox(height: QurafySpacing.space3),
                 Text(
                   expiryText,
                   style: typo.body.copyWith(fontSize: 13.0, color: colors.body),
@@ -466,11 +473,26 @@ class _ProStatusView extends StatelessWidget {
                     color: colors.muted,
                   ),
                 ),
-                const SizedBox(height: QurafySpacing.space3),
-                QfButton(
-                  label: 'Pulihkan Pembelian',
-                  variant: QfButtonVariant.secondary,
+                const SizedBox(height: QurafySpacing.space4),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.accent,
+                    foregroundColor: colors.onAccent,
+                    elevation: 0.0,
+                    minimumSize: const Size.fromHeight(46.0),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.0),
+                    ),
+                  ),
                   onPressed: () => _showRestoreSnack(context),
+                  child: Text(
+                    'Pulihkan Pembelian',
+                    style: typo.label.copyWith(
+                      fontSize: 14.0,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onAccent,
+                    ),
+                  ),
                 ),
               ],
             ),
