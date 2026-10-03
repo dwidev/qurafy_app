@@ -7,14 +7,26 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/widgets/qf_pro_badge.dart';
 
 /// Overlay paywall halaman Statistik untuk tier Free.
 ///
-/// Statistik dummy tampil dan bar chart selesai beranimasi dulu, baru
-/// overlay ini fade-in: blur lembut + scrim tipis, kartu info di tengah,
-/// tombol tutup di kanan atas. Selama overlay tampil, tap ke konten
-/// belakang ditahan.
+/// Design Read: in-app overlay, calm editorial minimal, dial ENERGY 1 /
+/// RHYTHM 1 / MOTION 1. Flat surface, no gradient, no pill badge, no
+/// accent icons. One green accent on CTA only.
+///
+/// Reasons (R-31):
+/// - surface+edge only: keep context calm; gradient reserved for hero
+///   banner per design-system §3.
+/// - left-aligned "Qurafy PRO" wordmark: identity motif Lora, not
+///   center template.
+/// - benefit list as bordered list with dividers: equal weight, honest
+///   layout, no mosaic.
+/// - icons muted: avoid accent everywhere; relevance is enough
+///   (chartColumn=analytics, refreshCw=recovery loop, share2=share).
+/// - radii 24/16/12 from spacing scale: modal>list>button hierarchy.
+/// - copy Indonesian plain, no buzzwords, MR-21 no loss threat.
+/// - close button top-right: exits page (analytics remains locked),
+///   blur hides before pop.
 class AnalyticsPaywallOverlay extends StatefulWidget {
   const AnalyticsPaywallOverlay({super.key});
 
@@ -40,8 +52,7 @@ class _AnalyticsPaywallOverlayState extends State<AnalyticsPaywallOverlay>
       duration: const Duration(milliseconds: 320),
     );
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
-    // Bar chart butuh ~900 ms untuk naik; beri jeda supaya statistik
-    // sempat terlihat dulu sebelum overlay menutup.
+    // Delay agar statistik dummy + bar chart selesai animasi naik dulu.
     Future.delayed(_appearDelay, () {
       if (!mounted) return;
       setState(() => _visible = true);
@@ -56,7 +67,7 @@ class _AnalyticsPaywallOverlayState extends State<AnalyticsPaywallOverlay>
   }
 
   /// Sembunyikan overlay sebelum pop — supaya blur tidak ikut
-  /// membayangi halaman tujuan selama animasi transisi keluar.
+  /// membayangi halaman tujuan selama transisi keluar.
   void _dismissAndPop() {
     setState(() => _visible = false);
     context.pop();
@@ -122,8 +133,7 @@ class _AnalyticsPaywallOverlayState extends State<AnalyticsPaywallOverlay>
                       ),
                     ),
                   ),
-                  // Tombol tutup: keluar halaman karena statistik tetap
-                  // terkunci.
+                  // Tombol tutup kanan atas: keluar halaman.
                   Positioned(
                     top:
                         MediaQuery.of(context).padding.top +
@@ -138,9 +148,7 @@ class _AnalyticsPaywallOverlayState extends State<AnalyticsPaywallOverlay>
               ),
             );
           },
-          child: _PaywallCard(
-            onSeePlans: () => context.push(AppRouter.subscriptionPlansPath),
-          ),
+          child: const _PaywallCard(),
         ),
       ),
     );
@@ -169,7 +177,7 @@ class _CloseButton extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: onPressed,
         child: Padding(
-          padding: const EdgeInsets.all(9.0),
+          padding: const EdgeInsets.all(8.0),
           child: Icon(LucideIcons.x, size: 18.0, color: colors.ink),
         ),
       ),
@@ -178,15 +186,12 @@ class _CloseButton extends StatelessWidget {
 }
 
 class _PaywallCard extends StatelessWidget {
-  final VoidCallback onSeePlans;
-
-  const _PaywallCard({required this.onSeePlans});
+  const _PaywallCard();
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 360.0),
@@ -197,7 +202,7 @@ class _PaywallCard extends StatelessWidget {
         border: Border.all(color: colors.edge, width: 1.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 32.0,
             offset: const Offset(0, 8),
           ),
@@ -205,119 +210,141 @@ class _PaywallCard extends StatelessWidget {
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const QfProBadge(size: 14.0),
-          const SizedBox(height: 14.0),
+          // Header editorial: "Qurafy PRO"
+          Row(
+            children: [
+              Text(
+                'Qurafy',
+                style: typo.fontVoice.copyWith(
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w600,
+                  color: colors.ink,
+                ),
+              ),
+              const SizedBox(width: 4.0),
+              Text(
+                'PRO',
+                style: typo.caption.copyWith(
+                  fontSize: 10.0,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: colors.accent,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: QurafySpacing.space3),
           Text(
-            'Statistik Lengkap',
-            textAlign: TextAlign.center,
+            'Jadwal berubah, khatam tetap jalan',
             style: typo.heading.copyWith(
-              fontSize: 22.0,
+              fontSize: 20.0,
               fontWeight: FontWeight.w700,
               color: colors.ink,
-              letterSpacing: -0.4,
+              height: 1.25,
+              letterSpacing: -0.3,
             ),
           ),
-          const SizedBox(height: 6.0),
+          const SizedBox(height: QurafySpacing.space2),
           Text(
-            'Bagian ini terbuka untuk Qurafy Pro — biar kamu tahu '
-            'seperti apa analisis tilawah yang bisa kamu dapat.',
-            textAlign: TextAlign.center,
-            style: typo.caption.copyWith(
+            'Bagian ini bagian dari Qurafy Pro. Bacaan Al-Quran dan rencana '
+            'khatam aktif tetap bisa dipakai seperti biasa.',
+            style: typo.body.copyWith(
               fontSize: 13.0,
               color: colors.muted,
               height: 1.5,
             ),
           ),
-          const SizedBox(height: 20.0),
-          _BenefitRow(
-            icon: LucideIcons.chartLine,
-            title: 'Grafik & metrik mingguan',
-            subtitle: 'Durasi, halaman, dan sesi baca tiap hari.',
+          const SizedBox(height: QurafySpacing.space6),
+          // Benefit list: bordered container with dividers
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16.0),
+              border: Border.all(color: colors.edgeSoft, width: 1.0),
+            ),
+            child: Column(
+              children: [
+                _BenefitRow(
+                  icon: LucideIcons.chartColumn,
+                  title: 'Statistik perjalanan lengkap',
+                  subtitle: 'Mingguan, bulanan, dan tahunan',
+                ),
+                Divider(height: 1.0, color: colors.edgeSoft),
+                _BenefitRow(
+                  icon: LucideIcons.refreshCw,
+                  title: 'Jeda dan pemulihan tanpa batas',
+                  subtitle: 'Atur ulang jadwal saat hidup mengganggu',
+                ),
+                Divider(height: 1.0, color: colors.edgeSoft),
+                _BenefitRow(
+                  icon: LucideIcons.share2,
+                  title: 'Arsip yang bisa diekspor dan dibagikan',
+                  subtitle: 'Simpan CSV dan bagikan pencapaian',
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 14.0),
-          _BenefitRow(
-            icon: LucideIcons.calendarCheck,
-            title: 'Kalender konsistensi',
-            subtitle: 'Lihat streak dan hari yang terlewat.',
-          ),
-          const SizedBox(height: 14.0),
-          _BenefitRow(
-            icon: LucideIcons.clock,
-            title: 'Waktu produktif & kecepatan baca',
-            subtitle: 'Tahu ritme tilawah terbaikmu.',
-          ),
-          const SizedBox(height: 24.0),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.accent,
-              foregroundColor: colors.onAccent,
-              elevation: 0,
-              minimumSize: const Size.fromHeight(48.0),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+          const SizedBox(height: QurafySpacing.space6),
+          SizedBox(
+            width: double.infinity,
+            height: 48.0,
+            child: FilledButton(
+              onPressed: () => context.push(AppRouter.subscriptionPlansPath),
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.accent,
+                foregroundColor: colors.onAccent,
+                elevation: 0.0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+              ),
+              child: Text(
+                'Lihat Paket Pro',
+                style: typo.label.copyWith(
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w700,
+                  color: colors.onAccent,
+                ),
               ),
             ),
-            onPressed: onSeePlans,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Lihat Paket Qurafy Pro',
-                  style: typo.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14.0,
-                    color: colors.onAccent,
-                  ),
+          ),
+          const SizedBox(height: QurafySpacing.space2),
+          Center(
+            child: TextButton(
+              onPressed: () => context.pop(),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.muted,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 10.0,
                 ),
-                const SizedBox(width: 8.0),
-                _AnimatedArrow(color: colors.onAccent),
-              ],
+                minimumSize: const Size(44.0, 44.0),
+              ),
+              child: Text(
+                'Nanti saja',
+                style: typo.label.copyWith(
+                  fontSize: 13.0,
+                  fontWeight: FontWeight.w500,
+                  color: colors.muted,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space1),
+          Center(
+            child: Text(
+              'Teks mushaf, terjemahan, dan audio qari tetap gratis',
+              textAlign: TextAlign.center,
+              style: typo.caption.copyWith(
+                fontSize: 11.0,
+                color: colors.muted,
+                height: 1.4,
+              ),
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _AnimatedArrow extends StatefulWidget {
-  final Color color;
-
-  const _AnimatedArrow({required this.color});
-
-  @override
-  State<_AnimatedArrow> createState() => _AnimatedArrowState();
-}
-
-class _AnimatedArrowState extends State<_AnimatedArrow>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SlideTransition(
-      position: Tween<Offset>(
-        begin: Offset.zero,
-        end: const Offset(0.28, 0),
-      ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
-      child: Icon(LucideIcons.arrowRight, size: 18.0, color: widget.color),
     );
   }
 }
@@ -338,35 +365,41 @@ class _BenefitRow extends StatelessWidget {
     final colors = context.colors;
     final typo = context.typography;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18.0, color: colors.accent),
-        const SizedBox(width: 12.0),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: typo.label.copyWith(
-                  fontSize: 13.0,
-                  fontWeight: FontWeight.w600,
-                  color: colors.ink,
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space4,
+        vertical: 14.0,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18.0, color: colors.muted),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: typo.label.copyWith(
+                    fontSize: 13.0,
+                    fontWeight: FontWeight.w600,
+                    color: colors.ink,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2.0),
-              Text(
-                subtitle,
-                style: typo.caption.copyWith(
-                  fontSize: 12.0,
-                  color: colors.muted,
+                const SizedBox(height: 2.0),
+                Text(
+                  subtitle,
+                  style: typo.caption.copyWith(
+                    fontSize: 12.0,
+                    color: colors.muted,
+                    height: 1.3,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

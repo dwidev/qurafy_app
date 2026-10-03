@@ -4,9 +4,11 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
 import '../../domain/entities/reading_position.dart';
 import '../bloc/khatam_archive/khatam_archive_bloc.dart';
 import '../bloc/khatam_archive/khatam_archive_event.dart';
@@ -300,48 +302,51 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
                     const SizedBox(height: QurafySpacing.space2),
                 ],
               const SizedBox(height: QurafySpacing.space6),
-              OutlinedButton.icon(
-                onPressed: loaded?.isExporting == true
-                    ? null
-                    : () => context.read<KhatamArchiveBloc>().add(
-                        const ExportKhatamArchivesEvent(),
-                      ),
-                icon: loaded?.isExporting == true
-                    ? const SizedBox.square(
-                        dimension: 18.0,
-                        child: CircularProgressIndicator(strokeWidth: 2.0),
-                      )
-                    : const Icon(LucideIcons.download, size: 18.0),
-                label: const Text('Ekspor seluruh riwayat CSV'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48.0),
+              QfProFeatureWrapper(
+                featureKey: FeatureKeys.archiveExport,
+                showBadge: true,
+                isLoading: loaded?.isExporting == true,
+                child: OutlinedButton.icon(
+                  onPressed: loaded?.isExporting == true
+                      ? null
+                      : () => context.read<KhatamArchiveBloc>().add(
+                          const ExportKhatamArchivesEvent(),
+                        ),
+                  icon: loaded?.isExporting == true
+                      ? const SizedBox.square(
+                          dimension: 18.0,
+                          child: CircularProgressIndicator(strokeWidth: 2.0),
+                        )
+                      : const Icon(LucideIcons.download, size: 18.0),
+                  label: const Text('Ekspor seluruh riwayat CSV'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48.0),
+                  ),
                 ),
               ),
               const SizedBox(height: QurafySpacing.space2),
-              OutlinedButton.icon(
-                onPressed: loaded?.isSharing == true
-                    ? null
-                    : () => context.read<KhatamArchiveBloc>().add(
-                        ShareKhatamArchiveEvent(archive.planId),
-                      ),
-                icon: loaded?.isSharing == true
-                    ? const SizedBox.square(
-                        dimension: 18.0,
-                        child: CircularProgressIndicator(strokeWidth: 2.0),
-                      )
-                    : const Icon(LucideIcons.share2, size: 18.0),
-                label: const Text('Bagikan ringkasan · Pro'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48.0),
+              QfProFeatureWrapper(
+                featureKey: FeatureKeys.archiveShare,
+                showBadge: true,
+                isLoading: loaded?.isSharing == true,
+                child: OutlinedButton.icon(
+                  onPressed: loaded?.isSharing == true
+                      ? null
+                      : () => context.read<KhatamArchiveBloc>().add(
+                          ShareKhatamArchiveEvent(archive.planId),
+                        ),
+                  icon: loaded?.isSharing == true
+                      ? const SizedBox.square(
+                          dimension: 18.0,
+                          child: CircularProgressIndicator(strokeWidth: 2.0),
+                        )
+                      : const Icon(LucideIcons.share2, size: 18.0),
+                  label: const Text('Bagikan ringkasan'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48.0),
+                  ),
                 ),
               ),
-              if (loaded?.shareProRequired ?? false) ...[
-                const SizedBox(height: QurafySpacing.space2),
-                Text(
-                  'Ringkasan ini hanya dapat dibagikan dengan Qurafy Pro.',
-                  style: typography.caption.copyWith(color: colors.muted),
-                ),
-              ],
             ],
           );
         }

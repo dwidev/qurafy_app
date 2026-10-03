@@ -297,6 +297,67 @@ Mengikuti gaya `Icon.svelte` Tadabbur: **line icon, stroke tipis (~1.5px), tanpa
 
 ---
 
+## 11. Paywall & Upgrade Surfaces
+
+Komponen ini muncul saat fitur Pro diakses oleh pengguna Free. **Dilarang** menampilkan kata-kata ancaman kehilangan data (MR-21: "Teks mushaf, terjemahan, dan audio qari tetap gratis" wajib tampil). Desain mengikuti **calm editorial minimal**, dial ENERGY 1 / RHYTHM 1 / MOTION 1.
+
+### 11.1 Prinsip Visual Paywall
+
+| Prinsip                  | Aturan                                                                  |
+| ------------------------ | ----------------------------------------------------------------------- |
+| **Flat, no gradient**    | Gradient hanya untuk Hero Banner (§7.7). Paywall flat surface + border. |
+| **One accent**           | Hijau hanya pada wordmark "PRO" dan CTA utama. Ikon benefit muted.      |
+| **Editorial left-align** | Header "Qurafy PRO" rata kiri (Lora/serif wordmark), bukan center.      |
+| **List not cards**       | Benefit = bordered list dengan divider, bukan mosaic card/grid.         |
+| **Radius hierarchy**     | 24 modal → 16 list container → 12 button (dari skala spacing).          |
+| **Copy plain Indonesian**| No buzzwords, no em dash (R-02), MR-21 trust note wajib di bawah CTA.   |
+
+### 11.2 Bottom Sheet Paywall (`QfPaywallBottomSheet`)
+
+Dipakai untuk aksi terisolasi (Ekspor/Share arsip, recovery, custom reminder, dll).
+
+**Struktur:**
+1. Drag handle (center, 32×4dp, `edge`)
+2. Header: "Qurafy" (Lora 14sp semi) + "PRO" (caption 10sp accent, letter-space 0.8)
+3. Headline: "Jadwal berubah, khatam tetap jalan" (heading 20sp bold, letter-space -0.3)
+4. Sub-copy: "Fitur ini bagian dari Qurafy Pro. Bacaan Al-Quran dan rencana khatam aktif tetap bisa dipakai seperti biasa." (body 13sp muted)
+5. Benefit list: container border `edgeSoft`, radius 16, 3 baris + divider
+   - Ikon 18sp `muted` + title label 13sp semi + subtitle caption 12sp muted
+   - Ikon: `chartColumn` (analytics), `refreshCw` (recovery loop), `share2` (share)
+6. CTA primary: FilledButton full-width 48dp, `accent` bg, radius 12, label 14sp bold "Lihat Paket Pro"
+7. Secondary: TextButton "Nanti saja" (muted)
+8. Trust note: "Teks mushaf, terjemahan, dan audio qari tetap gratis" (caption 11sp muted, center)
+
+### 11.3 Full-Screen Overlay Paywall (`AnalyticsPaywallOverlay`)
+
+Dipakai untuk layar penuh yang terkunci (Analytics retrospektif, Phase 3 Yearly/Weekly).
+
+**Struktur visual sama** dengan bottom sheet, perbedaan:
+- Masuk lewat blur + scrim fade-in (σ=10, delay ~650ms setelah konten dummy selesai animasi)
+- Close button (✕ circle, surface+edge) top-right → pop halaman (bukan dismiss sheet)
+- Tap-backdrop ditahan saat overlay tampil
+- Blur dihapus sebelum pop supaya tidak mengikuti transisi keluar
+
+### 11.4 Wrapper Intercept (`QfProFeatureWrapper`)
+
+Komponen pembungkus tombol fitur Pro untuk tier Free.
+
+**Perilaku:**
+- Pro: render child normal, `onPressed` jalan
+- Free + not loading: `AbsorbPointer(child)` + `Positioned.fill GestureDetector` → `QfPaywallBottomSheet.show()`; `onPressed` **tidak** dipanggil
+- Free + `isLoading==true`: bypass gate, render child normal (loading state shown)
+
+**Gaya visual tombol Free:** tetap enabled, badge "PRO" di sudut kanan atas (via `QfProBadge`), tidak di-disable flat — user _melihat_ kenapa tidak bisa disentuh (reading boundary terlihat, prinsip §1.6).
+
+### 11.5 Pro Badge (`QfProBadge`)
+
+Label kecil "PRO" di dekat elemen terkunci.
+- Ukuran default 12sp, optional `size` prop
+- Background `accentSoft`, teks `accent`, radius pill
+- Dipakai di: profil, samping tombol fitur, header layar Pro-only
+
+---
+
 ## 12. Time-of-Day Background (Dashboard Only)
 
 Elemen dinamis khusus **Home Dashboard** — background bagian atas layar berubah nuansa mengikuti waktu sholat aktif saat ini, dihitung otomatis dari waktu perangkat (bukan dipilih manual oleh user; prayer-time strip yang bisa di-tap hanya untuk **preview** di dalam sesi berjalan, bukan pengaturan permanen).
