@@ -36,9 +36,10 @@ class AnalyticsLoaded extends AnalyticsState {
 
 class AnalyticsFailure extends AnalyticsState {
   final String message;
+  final bool proRequired;
 
-  const AnalyticsFailure(this.message);
+  const AnalyticsFailure(this.message, {this.proRequired = false});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, proRequired];
 }
