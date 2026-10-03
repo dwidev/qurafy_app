@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../../core/network/error/failures.dart';
 import '../../../../../core/services/system_notification_presenter.dart';
 import '../../../domain/entities/khatam_overview.dart';
 import '../../../domain/entities/khatam_schedule.dart';
@@ -389,10 +390,61 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   ) async {
     emit(const KhatamPlanLoading());
     final result = await _regeneratePlan(
-      RegeneratePlanParams(planId: event.planId, targetDate: event.targetDate),
+      RegeneratePlanParams(
+        planId: event.planId,
+        targetDate: event.targetDate,
+        operation: event.operation.wireValue,
+      ),
     );
 
-    result.fold((failure) => emit(KhatamPlanError(failure.message)), (plan) {});
+    await result.fold((failure) async {
+      if (failure.code == 'SMART_RECOVERY_LIMIT_EXCEEDED') {
+        final nextAvailableAt = _nextAvailableAtFrom(failure);
+        emit(
+          KhatamPlanError(
+            nextAvailableAt == null
+                ? 'Smart Recovery untuk paket Free hanya bisa dipakai '
+                      '1x setiap 7 hari. Kamu bisa meng-upgrade ke Qurafy Pro '
+                      'untuk pemulihan tanpa batas.'
+                : 'Smart Recovery untuk paket Free hanya bisa dipakai '
+                      '1x setiap 7 hari. Recovery berikutnya tersedia '
+                      '$nextAvailableAt. Upgrade ke Qurafy Pro untuk '
+                      'pemulihan tanpa batas.',
+          ),
+        );
+        return;
+      }
+      emit(KhatamPlanError(failure.message));
+    }, (plan) {});
+  }
+
+  /// `nextAvailableAt` dikirim server di `data` respons error (§10
+  /// api-contract). Dibaca dari `ServerFailure.data`.
+  String? _nextAvailableAtFrom(Failure failure) {
+    if (failure is! ServerFailure) return null;
+    final data = failure.data;
+    if (data is! Map) return null;
+    final raw = data['nextAvailableAt'];
+    if (raw is! String || raw.isEmpty) return null;
+    final parsed = DateTime.tryParse(raw)?.toLocal();
+    if (parsed == null) return raw;
+    const monthNames = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    return '${parsed.day} ${monthNames[parsed.month - 1]} '
+        '${parsed.year} pukul ${parsed.hour.toString().padLeft(2, '0')}:'
+        '${parsed.minute.toString().padLeft(2, '0')}';
   }
 
   /// Jeda dan lanjut sama-sama mengubah jadwal dan target, jadi keduanya

@@ -67,14 +67,25 @@ class CreateNewKhatamPlanEvent extends KhatamPlanEvent {
 class RegenerateKhatamPlanEvent extends KhatamPlanEvent {
   final String planId;
   final String targetDate;
+  final RegenerateOperation operation;
 
   const RegenerateKhatamPlanEvent({
     required this.planId,
     required this.targetDate,
+    required this.operation,
   });
 
   @override
-  List<Object?> get props => [planId, targetDate];
+  List<Object?> get props => [planId, targetDate, operation];
+}
+
+enum RegenerateOperation {
+  smartRecovery('smart_recovery'),
+  targetChange('target_change');
+
+  final String wireValue;
+
+  const RegenerateOperation(this.wireValue);
 }
 
 class CancelKhatamPlanEvent extends KhatamPlanEvent {

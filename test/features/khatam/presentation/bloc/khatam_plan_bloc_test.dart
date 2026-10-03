@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
 import 'package:qurafy_app/features/khatam/data/models/plan_created_notification_model.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
@@ -148,6 +149,13 @@ void main() {
       ),
     );
     registerFallbackValue(const GetPlanSchedulesParams(planId: 'p-1'));
+    registerFallbackValue(
+      const RegeneratePlanParams(
+        planId: '',
+        targetDate: '2026-10-06',
+        operation: 'target_change',
+      ),
+    );
     registerFallbackValue('');
   });
 
@@ -364,6 +372,78 @@ void main() {
           ),
         );
       },
+    );
+  });
+
+  group('KhatamPlanBloc Regenerate Plan (Smart Recovery)', () {
+    blocTest<KhatamPlanBloc, KhatamPlanState>(
+      'emits KhatamPlanError with nextAvailableAt when SMART_RECOVERY_LIMIT_EXCEEDED',
+      build: () {
+        when(() => mockRegeneratePlan(any())).thenAnswer(
+          (_) async => Left(
+            ServerFailure(
+              message: 'Smart recovery limit exceeded',
+              code: 'SMART_RECOVERY_LIMIT_EXCEEDED',
+              data: {'nextAvailableAt': '2026-10-09T08:00:00Z'},
+            ),
+          ),
+        );
+        return khatamPlanBloc;
+      },
+      act: (bloc) => bloc.add(
+        RegenerateKhatamPlanEvent(
+          planId: 'p-1',
+          targetDate: '2026-10-09',
+          operation: RegenerateOperation.smartRecovery,
+        ),
+      ),
+      expect: () => [
+        const KhatamPlanLoading(),
+        predicate<KhatamPlanError>(
+          (state) =>
+              state.message.contains(
+                'Smart Recovery untuk paket Free hanya bisa dipakai',
+              ) &&
+              state.message.contains('2026'),
+        ),
+      ],
+      verify: (_) {
+        final captured = verify(() => mockRegeneratePlan(captureAny()))
+            .captured;
+        final params = captured.single as RegeneratePlanParams;
+        expect(params.planId, 'p-1');
+        expect(params.targetDate, '2026-10-09');
+        expect(params.operation, 'smart_recovery');
+      },
+    );
+  });
+
+  group('KhatamPlanBloc Regenerate Plan (Target Change)', () {
+    blocTest<KhatamPlanBloc, KhatamPlanState>(
+      'emits KhatamPlanError with generic message on other failure',
+      build: () {
+        when(() => mockRegeneratePlan(any())).thenAnswer(
+          (_) async => Left(
+            ServerFailure(message: 'Server error', code: 'SERVER_ERROR'),
+          ),
+        );
+        return khatamPlanBloc;
+      },
+      act: (bloc) => bloc.add(
+        RegenerateKhatamPlanEvent(
+          planId: 'p-1',
+          targetDate: '2026-10-09',
+          operation: RegenerateOperation.targetChange,
+        ),
+      ),
+      expect: () => [
+        const KhatamPlanLoading(),
+        isA<KhatamPlanError>().having(
+          (s) => s.message,
+          'message',
+          'Server error',
+        ),
+      ],
     );
   });
 }

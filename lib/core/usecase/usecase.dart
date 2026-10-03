@@ -29,6 +29,7 @@ abstract class UseCase<T, Params> {
           message: e.message,
           code: e.code,
           statusCode: e.statusCode,
+          data: e.data,
         ),
       );
     } on NetworkException catch (e, stack) {

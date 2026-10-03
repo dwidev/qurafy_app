@@ -57,7 +57,11 @@ abstract class KhatamRemoteDataSource {
     CreateReadingSessionParams params,
   );
   Future<List<ReadingSessionModel>> getScheduleSessions(String scheduleId);
-  Future<KhatamPlanModel> regeneratePlan(String planId, String targetDate);
+  Future<KhatamPlanModel> regeneratePlan(
+    String planId,
+    String targetDate,
+    String operation,
+  );
   Future<PauseResultModel> pausePlan(PausePlanParams params);
   Future<ResumeResultModel> resumePlan(ResumePlanParams params);
   Future<void> cancelPlan(String planId);
@@ -248,8 +252,12 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
   Future<KhatamPlanModel> regeneratePlan(
     String planId,
     String targetDate,
+    String operation,
   ) async {
-    final requestModel = RegeneratePlanRequestModel(targetDate: targetDate);
+    final requestModel = RegeneratePlanRequestModel(
+      targetDate: targetDate,
+      operation: operation,
+    );
     final response = await _client.post(
       ApiEndpoints.khatamPlanRegenerate(planId),
       data: requestModel.toJson(),

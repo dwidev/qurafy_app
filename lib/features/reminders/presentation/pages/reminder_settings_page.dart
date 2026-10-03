@@ -7,6 +7,7 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
+import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
 import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
 
 import '../../../notification/presentation/bloc/notification_preferences_bloc.dart';
@@ -133,6 +134,12 @@ class _ReminderSettingsView extends StatelessWidget {
     final suggestion = state.sendHourSuggestion;
     final actionError = state.actionError;
     final bloc = context.read<ReminderSettingsBloc>();
+
+    if (state.proRequired) {
+      QfPaywallBottomSheet.show(context: context);
+      bloc.add(const ReminderClearFeedback());
+      return;
+    }
 
     if (suggestion != null) {
       QfSendHourConflictSheet.show(

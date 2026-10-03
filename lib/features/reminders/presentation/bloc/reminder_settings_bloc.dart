@@ -213,7 +213,10 @@ class ReminderSettingsBloc
       (failure) => emit(
         current.copyWith(
           isActionInProgress: false,
-          actionError: failure.message,
+          actionError: failure.code == 'REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED'
+              ? 'Mengubah jam kirim memerlukan Qurafy Pro.'
+              : failure.message,
+          proRequired: failure.code == 'REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED',
           sendHourSuggestion: _suggestionFrom(
             failure.code,
             failure.message,

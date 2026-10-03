@@ -155,6 +155,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
       RegenerateKhatamPlanEvent(
         planId: widget.plan.id,
         targetDate: targetDateStr,
+        operation: RegenerateOperation.smartRecovery,
       ),
     );
   }

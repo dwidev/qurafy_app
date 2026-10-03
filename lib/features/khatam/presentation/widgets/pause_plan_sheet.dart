@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../features/subscription/presentation/cubit/entitlement_cubit.dart';
+import '../../../../features/subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/pause_reason.dart';
 import '../../domain/usecases/pause_plan_use_case.dart';
@@ -27,12 +31,17 @@ const List<String> _monthNames = [
 
 /// Batas Mode Jeda paket Gratis (`docs/mode-jeda.md` §6).
 ///
-/// Masih konstanta: fase ini murni UI, dan data paket langganan belum
-/// tersambung. Saat integrasi, nilai-nilai ini datang dari paket user.
+/// Saat pengguna Pro, batas ini tidak dipakai — server tetap memvalidasi
+/// panjang maksimal (Free 3 hari, Pro 30 hari) dan kuota, tetapi client
+/// tidak memblokir submit.
 class _PauseQuota {
   static const int maxDaysPerPause = 3;
   static const int maxPausesPerPlan = 2;
   static const int maxTotalShiftDays = 6;
+
+  static const int maxDaysPerPausePro = 30;
+  static const int maxPausesPerPlanPro = 6;
+  static const int maxTotalShiftDaysPro = 90;
 }
 
 /// Ikon per alasan. Kode dan labelnya milik domain — di sini hanya bentuk
@@ -77,6 +86,7 @@ class PausePlanSheet extends StatefulWidget {
   final int usedPauseCount;
   final int recordedShiftDays;
   final bool isExtension;
+  final bool isPro;
 
   /// Jadwal hari ini sudah selesai? Jeda mulai besok kalau begitu, sehingga
   /// batas atas tanggalnya ikut bergeser satu hari.
@@ -92,6 +102,7 @@ class PausePlanSheet extends StatefulWidget {
     this.recordedShiftDays = 0,
     this.isExtension = false,
     this.isTodayScheduleCompleted = false,
+    this.isPro = false,
   });
 
   static Future<void> show(
@@ -103,6 +114,20 @@ class PausePlanSheet extends StatefulWidget {
     bool isExtension = false,
     bool isTodayScheduleCompleted = false,
   }) {
+    final ctx = context;
+    bool isPro = false;
+    try {
+      final st = ctx.read<EntitlementCubit>().state;
+      isPro = switch (st) {
+        EntitlementLoaded(entitlement: final e) => e.hasFeature(
+          FeatureKeys.unlimitedPause,
+        ),
+        EntitlementError(fallback: final f) => f.hasFeature(
+          FeatureKeys.unlimitedPause,
+        ),
+        _ => false,
+      };
+    } catch (_) {}
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -114,6 +139,7 @@ class PausePlanSheet extends StatefulWidget {
         recordedShiftDays: recordedShiftDays,
         isExtension: isExtension,
         isTodayScheduleCompleted: isTodayScheduleCompleted,
+        isPro: isPro,
       ),
     );
   }
@@ -134,6 +160,18 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     super.dispose();
   }
 
+  int get _maxDaysPerPause => widget.isPro
+      ? _PauseQuota.maxDaysPerPausePro
+      : _PauseQuota.maxDaysPerPause;
+
+  int get _maxPausesPerPlan => widget.isPro
+      ? _PauseQuota.maxPausesPerPlanPro
+      : _PauseQuota.maxPausesPerPlan;
+
+  int get _maxTotalShiftDays => widget.isPro
+      ? _PauseQuota.maxTotalShiftDaysPro
+      : _PauseQuota.maxTotalShiftDays;
+
   @override
   void initState() {
     super.initState();
@@ -144,9 +182,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
         ? today.add(const Duration(days: 1))
         : today;
 
-    _endDate = _pauseStartDate.add(
-      const Duration(days: _PauseQuota.maxDaysPerPause - 1),
-    );
+    _endDate = _pauseStartDate.add(Duration(days: _maxDaysPerPause - 1));
   }
 
   int get _pauseLength => PlanPauseCalculator.pauseLengthInDays(
@@ -155,7 +191,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   );
 
   int get _remainingPauses =>
-      (_PauseQuota.maxPausesPerPlan - widget.usedPauseCount).clamp(0, 99);
+      (_maxPausesPerPlan - widget.usedPauseCount).clamp(0, 99);
 
   bool get _hasQuotaLeft => _remainingPauses > 0;
 
@@ -163,8 +199,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   /// panjang jeda yang sedang dipilih.
   int get _totalShiftDays => widget.recordedShiftDays + _pauseLength;
 
-  bool get _exceedsTotalShift =>
-      _totalShiftDays > _PauseQuota.maxTotalShiftDays;
+  bool get _exceedsTotalShift => _totalShiftDays > _maxTotalShiftDays;
 
   bool get _canSubmit => _hasQuotaLeft && !_exceedsTotalShift;
 
@@ -175,7 +210,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
 
   Future<void> _pickEndDate() async {
     final lastAllowed = _pauseStartDate.add(
-      const Duration(days: _PauseQuota.maxDaysPerPause - 1),
+      Duration(days: _maxDaysPerPause - 1),
     );
 
     final picked = await showDatePicker(
@@ -258,7 +293,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
 
               _buildQuotaLine(context),
 
-              if (_exceedsTotalShift) ...[
+              if (!widget.isPro && _exceedsTotalShift) ...[
                 const SizedBox(height: QurafySpacing.space3),
                 _buildQuotaNote(
                   context,
@@ -266,7 +301,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                   '${_PauseQuota.maxTotalShiftDays} hari. Pilih tanggal jeda '
                   'yang lebih pendek.',
                 ),
-              ] else if (!_hasQuotaLeft) ...[
+              ] else if (!widget.isPro && !_hasQuotaLeft) ...[
                 const SizedBox(height: QurafySpacing.space3),
                 _buildQuotaNote(
                   context,
@@ -636,6 +671,8 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   Widget _buildQuotaLine(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+
+    if (widget.isPro) return const SizedBox.shrink();
 
     return Row(
       children: [

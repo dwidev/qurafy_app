@@ -8,8 +8,13 @@ import '../repositories/khatam_repository.dart';
 class RegeneratePlanParams {
   final String planId;
   final String targetDate;
+  final String operation;
 
-  const RegeneratePlanParams({required this.planId, required this.targetDate});
+  const RegeneratePlanParams({
+    required this.planId,
+    required this.targetDate,
+    required this.operation,
+  });
 }
 
 @injectable
@@ -25,6 +30,10 @@ class RegeneratePlanUseCase extends UseCase<KhatamPlan, RegeneratePlanParams> {
         message: 'Target tanggal baru tidak boleh kosong.',
       );
     }
-    return _repository.regeneratePlan(params.planId, params.targetDate);
+    return _repository.regeneratePlan(
+      params.planId,
+      params.targetDate,
+      params.operation,
+    );
   }
 }

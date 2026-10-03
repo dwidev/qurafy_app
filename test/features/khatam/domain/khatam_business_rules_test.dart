@@ -196,19 +196,33 @@ void main() {
         status: 'active',
       );
 
-      when(() => mockRepository.regeneratePlan('plan-1', '2026-10-20'))
-          .thenAnswer((_) async => updatedPlan);
+      when(
+        () => mockRepository.regeneratePlan(
+          'plan-1',
+          '2026-10-20',
+          'target_change',
+        ),
+      ).thenAnswer((_) async => updatedPlan);
 
       final result = await regeneratePlanUseCase(
-        const RegeneratePlanParams(planId: 'plan-1', targetDate: '2026-10-20'),
+        const RegeneratePlanParams(
+          planId: 'plan-1',
+          targetDate: '2026-10-20',
+          operation: 'target_change',
+        ),
       );
 
       expect(result.isRight(), isTrue);
       result.fold((_) => fail('Should succeed'), (plan) {
         expect(plan.targetDate, DateTime(2026, 10, 20));
       });
-      verify(() => mockRepository.regeneratePlan('plan-1', '2026-10-20'))
-          .called(1);
+      verify(
+        () => mockRepository.regeneratePlan(
+          'plan-1',
+          '2026-10-20',
+          'target_change',
+        ),
+      ).called(1);
     });
 
     test('Cancel Plan: Calls repository cancelPlan with planId', () async {

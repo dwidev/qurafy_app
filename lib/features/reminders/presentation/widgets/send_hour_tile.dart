@@ -3,7 +3,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
+import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
 
+import '../../domain/entities/reminder_kind.dart';
 import '../../domain/entities/reminder_settings.dart';
 import 'reminder_time.dart';
 
@@ -12,6 +14,10 @@ import 'reminder_time.dart';
 /// Yang ditampilkan adalah jam yang akan dialami pengguna
 /// ([ReminderSettings.effectiveSendTime]), bukan jam yang dipilihnya mentah —
 /// jam tenang bisa menggesernya.
+///
+/// Pengguna Free tidak boleh mengubah jam kirim (422
+/// REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED). Jika Free mencoba ubah, tampilkan
+/// paywall ke Pro.
 class SendHourTile extends StatelessWidget {
   final ReminderSettings settings;
   final bool enabled;
@@ -50,10 +56,20 @@ class SendHourTile extends StatelessWidget {
     onHourSelected(picked.hour);
   }
 
+  void _handleTap(BuildContext context) {
+    // Free user mencoba ubah jam -> paywall Pro
+    if (settings.tier == ReminderTier.free) {
+      QfPaywallBottomSheet.show(context: context);
+      return;
+    }
+    _pickHour(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isFree = settings.tier == ReminderTier.free;
 
     final displayedTime = settings.effectiveSendTime.isNotEmpty
         ? settings.effectiveSendTime
@@ -63,7 +79,9 @@ class SendHourTile extends StatelessWidget {
       opacity: enabled ? 1 : 0.5,
       child: QfSettingsTile(
         title: 'Jam kirim',
-        subtitle: settings.shifted
+        subtitle: isFree && settings.sendHourIsCustom
+            ? 'Jam custom — ubah butuh Qurafy Pro'
+            : settings.shifted
             ? 'Disesuaikan dari jam '
                   '${ReminderTime.formatSendHour(settings.sendHour)}'
             : 'Satu jam untuk semua pengingat',
@@ -78,10 +96,13 @@ class SendHourTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: QurafySpacing.space1),
-            Icon(LucideIcons.chevronRight, size: 16, color: colors.faint),
+            if (isFree && settings.sendHourIsCustom)
+              Icon(LucideIcons.lock, size: 14, color: colors.accent)
+            else
+              Icon(LucideIcons.chevronRight, size: 16, color: colors.faint),
           ],
         ),
-        onTap: enabled ? () => _pickHour(context) : null,
+        onTap: enabled ? () => _handleTap(context) : null,
       ),
     );
   }

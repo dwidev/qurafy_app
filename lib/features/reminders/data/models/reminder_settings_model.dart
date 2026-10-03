@@ -12,6 +12,7 @@ class ReminderSettingsModel extends ReminderSettings {
     super.maxPerDay,
     super.timezone,
     super.sendHour,
+    super.sendHourIsCustom,
     super.effectiveSendTime,
     super.shifted,
     super.quietHours,
@@ -37,6 +38,7 @@ class ReminderSettingsModel extends ReminderSettings {
       maxPerDay: _toInt(json['maxPerDay']) ?? 1,
       timezone: json['timezone'] as String? ?? 'Asia/Jakarta',
       sendHour: _toInt(json['sendHour']) ?? 20,
+      sendHourIsCustom: json['sendHourIsCustom'] as bool? ?? false,
       effectiveSendTime: json['effectiveSendTime'] as String? ?? '',
       shifted: json['shifted'] as bool? ?? false,
       quietHours: rawQuietHours is Map<String, dynamic>

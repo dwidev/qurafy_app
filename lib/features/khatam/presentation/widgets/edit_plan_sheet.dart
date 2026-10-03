@@ -128,6 +128,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
       RegenerateKhatamPlanEvent(
         planId: widget.plan.id,
         targetDate: targetDateStr,
+        operation: RegenerateOperation.targetChange,
       ),
     );
   }

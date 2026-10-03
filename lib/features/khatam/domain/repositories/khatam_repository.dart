@@ -137,7 +137,11 @@ abstract class KhatamRepository {
     CreateReadingSessionParams params,
   );
   Future<List<ReadingSession>> getScheduleSessions(String scheduleId);
-  Future<KhatamPlan> regeneratePlan(String planId, String targetDate);
+  Future<KhatamPlan> regeneratePlan(
+    String planId,
+    String targetDate,
+    String operation,
+  );
   Future<PauseResult> pausePlan(PausePlanParams params);
   Future<ResumeResult> resumePlan(ResumePlanParams params);
   Future<void> cancelPlan(String planId);

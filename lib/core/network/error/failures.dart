@@ -13,10 +13,18 @@ abstract class Failure extends Equatable {
 class ServerFailure extends Failure {
   final int? statusCode;
 
-  const ServerFailure({required super.message, super.code, this.statusCode});
+  /// Payload `data` dari body error (mis. `nextAvailableAt`).
+  final Object? data;
+
+  const ServerFailure({
+    required super.message,
+    super.code,
+    this.statusCode,
+    this.data,
+  });
 
   @override
-  List<Object?> get props => [message, code, statusCode];
+  List<Object?> get props => [message, code, statusCode, data];
 }
 
 class UnauthorizedFailure extends Failure {

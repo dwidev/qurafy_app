@@ -151,8 +151,16 @@ class KhatamRepositoryImpl implements KhatamRepository {
   }
 
   @override
-  Future<KhatamPlan> regeneratePlan(String planId, String targetDate) async {
-    final plan = await _remoteDataSource.regeneratePlan(planId, targetDate);
+  Future<KhatamPlan> regeneratePlan(
+    String planId,
+    String targetDate,
+    String operation,
+  ) async {
+    final plan = await _remoteDataSource.regeneratePlan(
+      planId,
+      targetDate,
+      operation,
+    );
     _planUpdatedController.add(plan);
     return plan;
   }

@@ -59,12 +59,16 @@ class ReminderSettingsLoaded extends ReminderSettingsState {
 
   final SendHourSuggestion? sendHourSuggestion;
 
+  /// True bila kegagalan aksi terakhir adalah penolakan Pro tier.
+  final bool proRequired;
+
   const ReminderSettingsLoaded({
     required this.settings,
     this.permissionGranted = true,
     this.isActionInProgress = false,
     this.actionError,
     this.sendHourSuggestion,
+    this.proRequired = false,
   });
 
   QuietHours get quietHours => settings.quietHours;
@@ -77,6 +81,7 @@ class ReminderSettingsLoaded extends ReminderSettingsState {
     bool? isActionInProgress,
     String? actionError,
     SendHourSuggestion? sendHourSuggestion,
+    bool? proRequired,
     bool clearFeedback = false,
   }) {
     return ReminderSettingsLoaded(
@@ -87,6 +92,7 @@ class ReminderSettingsLoaded extends ReminderSettingsState {
       sendHourSuggestion: clearFeedback
           ? null
           : (sendHourSuggestion ?? this.sendHourSuggestion),
+      proRequired: clearFeedback ? false : (proRequired ?? this.proRequired),
     );
   }
 
@@ -97,5 +103,6 @@ class ReminderSettingsLoaded extends ReminderSettingsState {
     isActionInProgress,
     actionError,
     sendHourSuggestion,
+    proRequired,
   ];
 }

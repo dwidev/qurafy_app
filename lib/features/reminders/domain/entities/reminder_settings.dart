@@ -23,6 +23,10 @@ class ReminderSettings extends Equatable {
   /// Jam kirim pilihan pengguna, 0–23.
   final int sendHour;
 
+  /// `true` bila [sendHour] berbeda dari default server. Mengubah jam kirim
+  /// memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`).
+  final bool sendHourIsCustom;
+
   /// Jam kirim yang benar-benar dipakai, format "HH:mm".
   final String effectiveSendTime;
 
@@ -36,6 +40,7 @@ class ReminderSettings extends Equatable {
     this.maxPerDay = 1,
     this.timezone = 'Asia/Jakarta',
     this.sendHour = 20,
+    this.sendHourIsCustom = false,
     this.effectiveSendTime = '',
     this.shifted = false,
     this.quietHours = QuietHours.disabled,
@@ -51,12 +56,17 @@ class ReminderSettings extends Equatable {
 
   bool isKindActive(ReminderKind kind) => kindState(kind)?.isActive ?? false;
 
+  /// Apakah pengguna Free yang memiliki jam custom (harus upgrade untuk ubah).
+  bool get isFreeWithCustomSendHour =>
+      tier == ReminderTier.free && sendHourIsCustom;
+
   ReminderSettings copyWith({
     bool? offerAvailable,
     ReminderTier? tier,
     int? maxPerDay,
     String? timezone,
     int? sendHour,
+    bool? sendHourIsCustom,
     String? effectiveSendTime,
     bool? shifted,
     QuietHours? quietHours,
@@ -68,6 +78,7 @@ class ReminderSettings extends Equatable {
       maxPerDay: maxPerDay ?? this.maxPerDay,
       timezone: timezone ?? this.timezone,
       sendHour: sendHour ?? this.sendHour,
+      sendHourIsCustom: sendHourIsCustom ?? this.sendHourIsCustom,
       effectiveSendTime: effectiveSendTime ?? this.effectiveSendTime,
       shifted: shifted ?? this.shifted,
       quietHours: quietHours ?? this.quietHours,
@@ -82,6 +93,7 @@ class ReminderSettings extends Equatable {
     maxPerDay,
     timezone,
     sendHour,
+    sendHourIsCustom,
     effectiveSendTime,
     shifted,
     quietHours,
