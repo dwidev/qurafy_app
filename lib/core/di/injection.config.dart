@@ -251,6 +251,16 @@ import '../../features/settings/presentation/bloc/reciters/reciters_cubit.dart'
     as _i672;
 import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
 import '../../features/splash/presentation/bloc/splash_bloc.dart' as _i442;
+import '../../features/subscription/data/datasources/subscription_remote_data_source.dart'
+    as _i663;
+import '../../features/subscription/data/repositories/subscription_repository_impl.dart'
+    as _i331;
+import '../../features/subscription/domain/repositories/subscription_repository.dart'
+    as _i185;
+import '../../features/subscription/domain/usecases/get_entitlements_use_case.dart'
+    as _i346;
+import '../../features/subscription/presentation/cubit/entitlement_cubit.dart'
+    as _i157;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../security/reflection_cipher_service.dart' as _i590;
@@ -420,6 +430,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i806.PrayerTimeBloc>(
       () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
     );
+    gh.lazySingleton<_i663.SubscriptionRemoteDataSource>(
+      () => _i663.SubscriptionRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i590.ReflectionCipherService>(
       () => _i590.ReflectionCipherServiceImpl(gh<_i666.SecureStorageService>()),
     );
@@ -525,6 +538,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i998.DecryptReflectionUseCase>(
       () => _i998.DecryptReflectionUseCase(gh<_i590.ReflectionCipherService>()),
+    );
+    gh.lazySingleton<_i185.SubscriptionRepository>(
+      () => _i331.SubscriptionRepositoryImpl(
+        gh<_i663.SubscriptionRemoteDataSource>(),
+      ),
     );
     gh.lazySingleton<_i652.KhatamRepository>(
       () => _i361.KhatamRepositoryImpl(gh<_i208.KhatamRemoteDataSource>()),
@@ -671,6 +689,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i498.QuranRepository>(
       () => _i82.QuranRepositoryImpl(gh<_i704.QuranRemoteDataSource>()),
     );
+    gh.factory<_i346.GetEntitlementsUseCase>(
+      () => _i346.GetEntitlementsUseCase(gh<_i185.SubscriptionRepository>()),
+    );
     gh.factory<_i885.SavedVersesBloc>(
       () => _i885.SavedVersesBloc(
         gh<_i918.GetSavedVersesUseCase>(),
@@ -684,6 +705,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i237.GetAnalyticsUseCase>(
       () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
+    );
+    gh.factory<_i157.EntitlementCubit>(
+      () => _i157.EntitlementCubit(gh<_i346.GetEntitlementsUseCase>()),
     );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),

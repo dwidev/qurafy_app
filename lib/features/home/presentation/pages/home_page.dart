@@ -19,6 +19,7 @@ import '../../../notification/presentation/widgets/notification_push_listener.da
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_event.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
+import '../../../subscription/presentation/widgets/entitlement_listener.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
@@ -42,9 +43,11 @@ class HomePage extends StatelessWidget {
       // notifikasi itu sendiri.
       child: ReminderPushListener(
         child: NotificationPushListener(
-          child: BlocProvider<NotificationBadgeBloc>(
-            create: _createNotificationBadgeBloc,
-            child: const _HomePageView(),
+          child: EntitlementListener(
+            child: BlocProvider<NotificationBadgeBloc>(
+              create: _createNotificationBadgeBloc,
+              child: const _HomePageView(),
+            ),
           ),
         ),
       ),

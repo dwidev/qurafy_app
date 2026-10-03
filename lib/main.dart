@@ -25,6 +25,7 @@ import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_s
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 
 /// Diagnostik sementara untuk jalur pesan latar.
 ///
@@ -100,6 +101,7 @@ class MyApp extends StatelessWidget {
           create: (_) =>
               getIt<FocusLockBloc>()..add(const FocusLockLoadRequested()),
         ),
+        BlocProvider(create: (_) => getIt<EntitlementCubit>()),
       ],
       child: BlocBuilder<SettingsBloc, SettingsState>(
         buildWhen: (prev, curr) =>

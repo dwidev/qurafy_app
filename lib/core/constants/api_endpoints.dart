@@ -10,6 +10,9 @@ class ApiEndpoints {
   static const String authRefresh = '/api/v1/auth/refresh';
   static const String authLogout = '/api/v1/auth/logout';
 
+  // Entitlement & Subscription
+  static const String entitlements = '/api/v1/me/entitlements';
+
   // Quran Proxy
   static const String quranMetadata = '/api/v1/quran/metadata';
   static const String quranChapters = '/api/v1/quran/chapters';

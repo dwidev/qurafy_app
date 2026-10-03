@@ -25,6 +25,7 @@ import '../../features/settings/presentation/pages/reader_preferences_page.dart'
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
+import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../di/injection.dart';
 import '../monitoring/alice_service.dart';
@@ -51,6 +52,7 @@ class AppRouter {
   static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
+  static const String subscriptionPlansPath = '/subscription/plans';
 
   static Future<String?> navigateToReading({
     required BuildContext context,
@@ -349,6 +351,10 @@ class AppRouter {
       GoRoute(
         path: readerPreferencesPath,
         builder: (context, state) => const ReaderPreferencesPage(),
+      ),
+      GoRoute(
+        path: subscriptionPlansPath,
+        builder: (context, state) => const SubscriptionPlansPage(),
       ),
       GoRoute(
         path: physicalTimerPath,

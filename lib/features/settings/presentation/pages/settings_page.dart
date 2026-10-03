@@ -10,9 +10,12 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../core/widgets/qf_pro_badge.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
+import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/user_settings.dart';
 import '../bloc/settings_bloc.dart';
 import '../bloc/settings_event.dart';
@@ -283,6 +286,24 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                         email: userEmail,
                         onTap: () {},
                       ),
+                      const SizedBox(height: QurafySpacing.space4),
+
+                      // 2b. Qurafy Pro — kebijakan: penempatan natural, bukan
+                      // pop-up. Satu tile di Settings sudah cukup.
+                      BlocBuilder<EntitlementCubit, EntitlementState>(
+                        builder: (context, entState) {
+                          final isPro =
+                              entState is EntitlementLoaded &&
+                              entState.entitlement.isPro;
+
+                          return _ProEntryCard(
+                            isPro: isPro,
+                            onTap: () {
+                              context.push(AppRouter.subscriptionPlansPath);
+                            },
+                          );
+                        },
+                      ),
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
                       // 3. Aktivitas & Pengingat
@@ -404,6 +425,105 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
           },
         );
       },
+    );
+  }
+}
+
+class _ProEntryCard extends StatelessWidget {
+  final bool isPro;
+  final VoidCallback onTap;
+
+  const _ProEntryCard({required this.isPro, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(QurafySpacing.space3 + 2),
+      child: Row(
+        children: [
+          Container(
+            width: 44.0,
+            height: 44.0,
+            decoration: BoxDecoration(
+              color: colors.accentSoft,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(LucideIcons.crown, size: 20.0, color: colors.accent),
+          ),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Upgrade ke Pro',
+                      style: typo.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14.5,
+                        color: colors.ink,
+                      ),
+                    ),
+                    if (isPro) ...[
+                      const SizedBox(width: 6.0),
+                      const QfProBadge(size: 11.0),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 2.0),
+                Text(
+                  isPro
+                      ? 'Paket Qurafy Pro aktif'
+                      : 'Buka analitik & jeda tanpa kuota',
+                  style: typo.caption.copyWith(
+                    fontSize: 12.0,
+                    color: colors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: QurafySpacing.space2),
+          GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14.0,
+                vertical: 8.0,
+              ),
+              decoration: BoxDecoration(
+                color: colors.ink,
+                borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+              ),
+              child: Text(
+                isPro ? 'Detail' : 'Lihat Paket',
+                style: typo.label.copyWith(
+                  fontSize: 12.0,
+                  fontWeight: FontWeight.w600,
+                  color: colors.paper,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
