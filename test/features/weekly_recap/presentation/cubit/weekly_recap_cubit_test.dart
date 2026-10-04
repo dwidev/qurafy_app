@@ -8,7 +8,6 @@ import 'package:qurafy_app/features/weekly_recap/domain/repositories/weekly_reca
 import 'package:qurafy_app/features/weekly_recap/domain/usecases/get_weekly_recap_use_case.dart';
 import 'package:qurafy_app/features/weekly_recap/presentation/cubit/weekly_recap_cubit.dart';
 import 'package:qurafy_app/features/weekly_recap/presentation/cubit/weekly_recap_state.dart';
-import 'package:qurafy_app/features/weekly_recap/presentation/weekly_recap_dummy_data.dart';
 
 class MockGetWeeklyRecapUseCase extends Mock implements GetWeeklyRecapUseCase {}
 
@@ -42,7 +41,6 @@ WeeklyRecapModel _dummyRecap({bool isEmpty = false}) {
 
 void main() {
   setUpAll(() {
-    setWeeklyRecapUseDummyData(false);
     registerFallbackValue(const GetWeeklyRecapParams(weekStart: '2026-09-28'));
   });
 

@@ -3,7 +3,6 @@ import 'package:injectable/injectable.dart';
 
 import '../../domain/repositories/weekly_recap_repository.dart';
 import '../../domain/usecases/get_weekly_recap_use_case.dart';
-import '../weekly_recap_dummy_data.dart';
 import 'weekly_recap_state.dart';
 
 const String weeklyRecapProRequiredCode = 'WEEKLY_RECAP_PRO_REQUIRED';
@@ -17,16 +16,6 @@ class WeeklyRecapCubit extends Cubit<WeeklyRecapState> {
     : super(WeeklyRecapInitial());
 
   Future<void> load({required String weekStart}) async {
-    if (kWeeklyRecapUseDummyData) {
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      emit(
-        kWeeklyRecapDummyData.isEmpty
-            ? WeeklyRecapEmpty(kWeeklyRecapDummyData)
-            : WeeklyRecapLoaded(kWeeklyRecapDummyData),
-      );
-      return;
-    }
-
     emit(WeeklyRecapLoading());
 
     final result = await _getWeeklyRecap(

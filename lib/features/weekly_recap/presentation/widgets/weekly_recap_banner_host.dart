@@ -11,7 +11,6 @@ import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/weekly_recap_helpers.dart';
 import '../cubit/weekly_recap_cubit.dart';
 import '../cubit/weekly_recap_state.dart';
-import '../weekly_recap_dummy_data.dart';
 import '../widgets/weekly_recap_banner.dart';
 
 class WeeklyRecapBannerHost extends StatefulWidget {
@@ -35,8 +34,8 @@ class _WeeklyRecapBannerHostState extends State<WeeklyRecapBannerHost> {
       _ => false,
     };
 
-    // Pratinjau UI: lewati gerbang Pro + hari Senin saat dummy aktif.
-    if (!kWeeklyRecapUseDummyData && (!isPro || !isMonday(DateTime.now()))) {
+    // Pro + Monday gate — banner only for Pro users on Monday.
+    if (!isPro || !isMonday(DateTime.now())) {
       return const SizedBox.shrink();
     }
 
