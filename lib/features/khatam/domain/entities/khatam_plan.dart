@@ -27,6 +27,15 @@ class KhatamPlan extends Equatable {
   final int? _totalPages;
   final int? _readPages;
 
+  /// Berapa kali Smart Recovery pernah dipakai pada plan ini. Di paket Gratis
+  /// counter ini sejalan dengan kuota; di Pro hanya telemetri
+  /// (`docs/smart-recover-free-vs-pro.md` §3.3).
+  final int smartRecoveryCount;
+
+  /// Pemakaian Smart Recovery terakhir. Dasar perhitungan kapan kuota Gratis
+  /// kembali tersedia (window rolling 7 hari, §5.2).
+  final DateTime? lastSmartRecoveryAt;
+
   const KhatamPlan({
     required this.id,
     this.userId = '',
@@ -45,6 +54,8 @@ class KhatamPlan extends Equatable {
     int? currentDay,
     int? totalPages,
     int? readPages,
+    this.smartRecoveryCount = 0,
+    this.lastSmartRecoveryAt,
   }) : name = name ?? title ?? 'Target Khatam',
        _startDate = startDate,
        _targetDate = targetDate,
@@ -70,6 +81,9 @@ class KhatamPlan extends Equatable {
     int? currentDay,
     int? totalPages,
     int? readPages,
+    int? smartRecoveryCount,
+    DateTime? lastSmartRecoveryAt,
+    bool clearLastSmartRecoveryAt = false,
   }) {
     return KhatamPlan(
       id: id ?? this.id,
@@ -88,6 +102,10 @@ class KhatamPlan extends Equatable {
       currentDay: currentDay ?? _currentDay,
       totalPages: totalPages ?? _totalPages,
       readPages: readPages ?? _readPages,
+      smartRecoveryCount: smartRecoveryCount ?? this.smartRecoveryCount,
+      lastSmartRecoveryAt: clearLastSmartRecoveryAt
+          ? null
+          : (lastSmartRecoveryAt ?? this.lastSmartRecoveryAt),
     );
   }
 
@@ -143,5 +161,7 @@ class KhatamPlan extends Equatable {
     _currentDay,
     _totalPages,
     _readPages,
+    smartRecoveryCount,
+    lastSmartRecoveryAt,
   ];
 }

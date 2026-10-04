@@ -9,7 +9,6 @@ class FeatureKeys {
   static const reminderBehind = 'reminder_behind';
   static const reminderCustomSendHour = 'reminder_custom_send_hour';
   static const unlimitedPause = 'unlimited_pause';
-  static const unlimitedRecovery = 'unlimited_recovery';
   static const groupKhatamHost = 'group_khatam_host';
   static const weeklyRecap = 'weekly_recap';
   static const backgroundAudio = 'background_audio';

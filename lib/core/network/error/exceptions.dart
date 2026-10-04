@@ -4,7 +4,7 @@ class ServerException implements Exception {
   final int? statusCode;
 
   /// Payload `data` dari body error, untuk kode yang membawa detail tambahan
-  /// (mis. `nextAvailableAt` pada `SMART_RECOVERY_LIMIT_EXCEEDED`).
+  /// (mis. `maxGroups` pada `GROUP_HOST_LIMIT_EXCEEDED`).
   final Object? data;
 
   const ServerException({

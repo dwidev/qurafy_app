@@ -377,15 +377,46 @@ void main() {
 
   group('KhatamPlanBloc Regenerate Plan (Smart Recovery)', () {
     blocTest<KhatamPlanBloc, KhatamPlanState>(
-      'emits KhatamPlanError with nextAvailableAt when SMART_RECOVERY_LIMIT_EXCEEDED',
+      'sends operation=smart_recovery and surfaces a generic error on failure',
       build: () {
         when(() => mockRegeneratePlan(any())).thenAnswer(
           (_) async => Left(
-            ServerFailure(
-              message: 'Smart recovery limit exceeded',
-              code: 'SMART_RECOVERY_LIMIT_EXCEEDED',
-              data: {'nextAvailableAt': '2026-10-09T08:00:00Z'},
-            ),
+            ServerFailure(message: 'Server error', code: 'SERVER_ERROR'),
+          ),
+        );
+        return khatamPlanBloc;
+      },
+      act: (bloc) => bloc.add(
+        RegenerateKhatamPlanEvent(
+          planId: 'p-1',
+          targetDate: '2026-10-09',
+          operation: RegenerateOperation.smartRecovery,
+        ),
+      ),
+      expect: () => [
+        const KhatamPlanLoading(),
+        isA<KhatamPlanError>().having(
+          (s) => s.message,
+          'message',
+          'Server error',
+        ),
+      ],
+      verify: (_) {
+        final captured = verify(() => mockRegeneratePlan(captureAny()))
+            .captured;
+        final params = captured.single as RegeneratePlanParams;
+        expect(params.planId, 'p-1');
+        expect(params.targetDate, '2026-10-09');
+        expect(params.operation, 'smart_recovery');
+      },
+    );
+
+    blocTest<KhatamPlanBloc, KhatamPlanState>(
+      'has no quota gate: smart recovery never surfaces a Pro/upgrade message',
+      build: () {
+        when(() => mockRegeneratePlan(any())).thenAnswer(
+          (_) async => Left(
+            ServerFailure(message: 'Server error', code: 'SERVER_ERROR'),
           ),
         );
         return khatamPlanBloc;
@@ -401,20 +432,11 @@ void main() {
         const KhatamPlanLoading(),
         predicate<KhatamPlanError>(
           (state) =>
-              state.message.contains(
-                'Smart Recovery untuk paket Free hanya bisa dipakai',
-              ) &&
-              state.message.contains('2026'),
+              !state.message.toLowerCase().contains('pro') &&
+              !state.message.toLowerCase().contains('upgrade') &&
+              !state.message.toLowerCase().contains('langganan'),
         ),
       ],
-      verify: (_) {
-        final captured = verify(() => mockRegeneratePlan(captureAny()))
-            .captured;
-        final params = captured.single as RegeneratePlanParams;
-        expect(params.planId, 'p-1');
-        expect(params.targetDate, '2026-10-09');
-        expect(params.operation, 'smart_recovery');
-      },
     );
   });
 

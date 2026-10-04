@@ -13,7 +13,8 @@ abstract class Failure extends Equatable {
 class ServerFailure extends Failure {
   final int? statusCode;
 
-  /// Payload `data` dari body error (mis. `nextAvailableAt`).
+  /// Payload `data` dari body error (mis. `maxGroups` pada
+  /// `GROUP_HOST_LIMIT_EXCEEDED`).
   final Object? data;
 
   const ServerFailure({

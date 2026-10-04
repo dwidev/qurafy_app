@@ -18,6 +18,8 @@ class KhatamPlanModel extends KhatamPlan {
     super.isPaused = false,
     super.pausedUntil,
     super.pauses = const [],
+    super.smartRecoveryCount = 0,
+    super.lastSmartRecoveryAt,
   });
 
   @override
@@ -38,6 +40,9 @@ class KhatamPlanModel extends KhatamPlan {
     int? currentDay,
     int? totalPages,
     int? readPages,
+    int? smartRecoveryCount,
+    DateTime? lastSmartRecoveryAt,
+    bool clearLastSmartRecoveryAt = false,
   }) {
     return KhatamPlanModel(
       id: id ?? this.id,
@@ -64,6 +69,10 @@ class KhatamPlanModel extends KhatamPlan {
       isPaused: isPaused ?? this.isPaused,
       pausedUntil: pausedUntil ?? this.pausedUntil,
       pauses: pauses ?? this.pauses,
+      smartRecoveryCount: smartRecoveryCount ?? this.smartRecoveryCount,
+      lastSmartRecoveryAt: clearLastSmartRecoveryAt
+          ? null
+          : (lastSmartRecoveryAt ?? this.lastSmartRecoveryAt),
     );
   }
 
@@ -80,6 +89,7 @@ class KhatamPlanModel extends KhatamPlan {
         DateTime.now().add(const Duration(days: 30)).toIso8601String();
     final completedDateStr = json['completedDate'] as String?;
     final pausedUntilStr = json['pausedUntil'] as String?;
+    final lastSmartRecoveryAtStr = json['lastSmartRecoveryAt'] as String?;
     final pausesRaw = json['pauses'] as List<dynamic>? ?? const [];
 
     return KhatamPlanModel(
@@ -104,6 +114,10 @@ class KhatamPlanModel extends KhatamPlan {
           .whereType<Map<String, dynamic>>()
           .map(PlanPauseModel.fromJson)
           .toList(),
+      smartRecoveryCount: json['smartRecoveryCount'] as int? ?? 0,
+      lastSmartRecoveryAt: lastSmartRecoveryAtStr != null
+          ? DateTime.tryParse(lastSmartRecoveryAtStr)
+          : null,
     );
   }
 
