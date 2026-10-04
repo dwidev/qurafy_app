@@ -261,6 +261,18 @@ import '../../features/subscription/domain/usecases/get_entitlements_use_case.da
     as _i346;
 import '../../features/subscription/presentation/cubit/entitlement_cubit.dart'
     as _i157;
+import '../../features/weekly_recap/data/datasources/weekly_recap_local_data_source.dart'
+    as _i857;
+import '../../features/weekly_recap/data/datasources/weekly_recap_remote_data_source.dart'
+    as _i896;
+import '../../features/weekly_recap/data/repositories/weekly_recap_repository_impl.dart'
+    as _i938;
+import '../../features/weekly_recap/domain/repositories/weekly_recap_repository.dart'
+    as _i96;
+import '../../features/weekly_recap/domain/usecases/get_weekly_recap_use_case.dart'
+    as _i397;
+import '../../features/weekly_recap/presentation/cubit/weekly_recap_cubit.dart'
+    as _i639;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../security/reflection_cipher_service.dart' as _i590;
@@ -325,6 +337,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i667.FocusSessionLocalDataSource>(
       () => _i667.FocusSessionLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
+    gh.lazySingleton<_i857.WeeklyRecapLocalDataSource>(
+      () => _i857.WeeklyRecapLocalDataSource(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
       () => _i912.PrayerTimeLocalDataSourceImpl(),
@@ -430,6 +445,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i806.PrayerTimeBloc>(
       () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
     );
+    gh.lazySingleton<_i896.WeeklyRecapRemoteDataSource>(
+      () => _i896.WeeklyRecapRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i663.SubscriptionRemoteDataSource>(
       () => _i663.SubscriptionRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -497,6 +515,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i84.RequestFocusLockAuthUseCase>(
       () => _i84.RequestFocusLockAuthUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.lazySingleton<_i96.WeeklyRecapRepository>(
+      () => _i938.WeeklyRecapRepositoryImpl(
+        gh<_i896.WeeklyRecapRemoteDataSource>(),
+        gh<_i857.WeeklyRecapLocalDataSource>(),
+      ),
     );
     gh.lazySingleton<_i704.QuranRemoteDataSource>(
       () => _i704.QuranRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -618,6 +642,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i787.AuthRepository>(),
         gh<_i652.KhatamRepository>(),
       ),
+    );
+    gh.factory<_i397.GetWeeklyRecapUseCase>(
+      () => _i397.GetWeeklyRecapUseCase(gh<_i96.WeeklyRecapRepository>()),
     );
     gh.factory<_i797.AuthBloc>(
       () => _i797.AuthBloc(
@@ -751,6 +778,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i644.WatchPlanUpdatedUseCase>(),
         gh<_i550.WatchSessionCreatedUseCase>(),
         gh<_i569.SystemNotificationPresenter>(),
+      ),
+    );
+    gh.factory<_i639.WeeklyRecapCubit>(
+      () => _i639.WeeklyRecapCubit(
+        gh<_i397.GetWeeklyRecapUseCase>(),
+        gh<_i96.WeeklyRecapRepository>(),
       ),
     );
     gh.factory<_i850.KhatamArchiveBloc>(

@@ -1,0 +1,240 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/weekly_recap/data/models/weekly_recap_model.dart';
+import 'package:qurafy_app/features/weekly_recap/domain/entities/weekly_recap.dart';
+
+Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
+  return {
+    'weekStart': '2026-09-28',
+    'weekEnd': '2026-10-04',
+    'weekLabel': '28 Sep - 4 Okt 2026',
+    'isEmpty': isEmpty,
+    'totalDurationMinutes': isEmpty ? 0 : 135,
+    'totalPagesRead': isEmpty ? 0 : 30,
+    'activeDays': isEmpty ? 0 : 5,
+    'targetMetDays': isEmpty ? 0 : 4,
+    'missedDays': isEmpty ? 0 : 1,
+    'pausedDays': isEmpty ? 0 : 1,
+    'dailyBreakdown': isEmpty
+        ? List.generate(7, (i) {
+            final dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+            return {
+              'date': '2026-09-${28 + i}',
+              'dayName': dayNames[i],
+              'status': i == 0 ? 'today' : 'upcoming',
+              'durationMinutes': 0,
+              'pagesRead': 0,
+              'isTargetMet': false,
+            };
+          })
+        : [
+            {
+              'date': '2026-09-28',
+              'dayName': 'Sen',
+              'status': 'completed',
+              'durationMinutes': 25,
+              'pagesRead': 6,
+              'isTargetMet': true,
+            },
+            {
+              'date': '2026-09-29',
+              'dayName': 'Sel',
+              'status': 'completed',
+              'durationMinutes': 20,
+              'pagesRead': 5,
+              'isTargetMet': true,
+            },
+            {
+              'date': '2026-09-30',
+              'dayName': 'Rab',
+              'status': 'paused',
+              'durationMinutes': 0,
+              'pagesRead': 0,
+              'isTargetMet': false,
+            },
+            {
+              'date': '2026-10-01',
+              'dayName': 'Kam',
+              'status': 'missed',
+              'durationMinutes': 0,
+              'pagesRead': 0,
+              'isTargetMet': false,
+            },
+            {
+              'date': '2026-10-02',
+              'dayName': 'Jum',
+              'status': 'completed',
+              'durationMinutes': 30,
+              'pagesRead': 7,
+              'isTargetMet': true,
+            },
+            {
+              'date': '2026-10-03',
+              'dayName': 'Sab',
+              'status': 'completed',
+              'durationMinutes': 35,
+              'pagesRead': 8,
+              'isTargetMet': false,
+            },
+            {
+              'date': '2026-10-04',
+              'dayName': 'Min',
+              'status': 'completed',
+              'durationMinutes': 25,
+              'pagesRead': 4,
+              'isTargetMet': true,
+            },
+          ],
+  };
+}
+
+void main() {
+  test('parses filled recap from exact §8.4 contract JSON', () {
+    final model = WeeklyRecapModel.fromJson(_sampleJson());
+
+    expect(model.weekStart, '2026-09-28');
+    expect(model.weekEnd, '2026-10-04');
+    expect(model.weekLabel, '28 Sep - 4 Okt 2026');
+    expect(model.isEmpty, isFalse);
+    expect(model.totalDurationMinutes, 135);
+    expect(model.totalPagesRead, 30);
+    expect(model.activeDays, 5);
+    expect(model.targetMetDays, 4);
+    expect(model.missedDays, 1);
+    expect(model.pausedDays, 1);
+    expect(model.dailyBreakdown, hasLength(7));
+
+    final monday = model.dailyBreakdown.first;
+    expect(monday.date, '2026-09-28');
+    expect(monday.dayName, 'Sen');
+    expect(monday.status, WeeklyDayStatus.completed);
+    expect(monday.durationMinutes, 25);
+    expect(monday.pagesRead, 6);
+    expect(monday.isTargetMet, isTrue);
+
+    expect(model.dailyBreakdown[2].status, WeeklyDayStatus.paused);
+    expect(model.dailyBreakdown[3].status, WeeklyDayStatus.missed);
+  });
+
+  test('parses empty week', () {
+    final model = WeeklyRecapModel.fromJson(_sampleJson(isEmpty: true));
+
+    expect(model.isEmpty, isTrue);
+    expect(model.dailyBreakdown, hasLength(7));
+    expect(model.dailyBreakdown.first.status, WeeklyDayStatus.today);
+    expect(model.dailyBreakdown.last.status, WeeklyDayStatus.upcoming);
+  });
+
+  test('unknown status falls back to missed instead of crashing', () {
+    final json = _sampleJson();
+    (json['dailyBreakdown'] as List).first['status'] = 'typo_status';
+    final model = WeeklyRecapModel.fromJson(json);
+    expect(model.dailyBreakdown.first.status, WeeklyDayStatus.missed);
+  });
+
+  test('round-trips toJson', () {
+    final model = WeeklyRecapModel.fromJson(_sampleJson());
+    final json = model.toJson();
+    expect(json['weekStart'], '2026-09-28');
+    expect((json['dailyBreakdown'] as List), hasLength(7));
+    expect(WeeklyRecapModel.fromJson(json), equals(model));
+  });
+
+  test('parses sessions inside dailyBreakdown when provided', () {
+    final json = _sampleJson();
+    (json['dailyBreakdown'] as List).first['sessions'] = [
+      {
+        'startedAt': '2026-09-28T05:10:00+07:00',
+        'endedAt': '2026-09-28T05:20:00+07:00',
+        'durationSeconds': 600,
+        'startPosition': {
+          'page': 106,
+          'surah': 5,
+          'verse': 1,
+          'surahName': "Al-Ma'idah",
+          'surahNameAr': 'المائدة',
+        },
+        'endPosition': {
+          'page': 109,
+          'surah': 5,
+          'verse': 20,
+          'surahName': "Al-Ma'idah",
+          'surahNameAr': 'المائدة',
+        },
+      },
+      {
+        'startedAt': '2026-09-28T20:05:00+07:00',
+        'endedAt': '2026-09-28T20:20:00+07:00',
+        'durationSeconds': 900,
+        'startPosition': {
+          'page': 109,
+          'surah': 5,
+          'verse': 20,
+          'surahName': "Al-Ma'idah",
+          'surahNameAr': 'المائدة',
+        },
+        'endPosition': {
+          'page': 112,
+          'surah': 5,
+          'verse': 40,
+          'surahName': "Al-Ma'idah",
+          'surahNameAr': 'المائدة',
+        },
+      },
+    ];
+
+    final model = WeeklyRecapModel.fromJson(json);
+    final monday = model.dailyBreakdown.first;
+
+    expect(monday.hasSessions, isTrue);
+    expect(monday.shouldShowSessions, isTrue);
+    expect(monday.sessions, hasLength(2));
+
+    final first = monday.sessions.first;
+    expect(first.durationSeconds, 600);
+    expect(first.durationMinutes, 10);
+    expect(first.positionLabel, "Al-Ma'idah 1 → 20");
+    expect(first.timeRange, '05:10 – 05:20');
+
+    final roundTripped = WeeklyRecapModel.fromJson(model.toJson());
+    expect(roundTripped, equals(model));
+  });
+
+  test('single session day stays collapsed in UI', () {
+    final json = _sampleJson();
+    (json['dailyBreakdown'] as List).first['sessions'] = [
+      {
+        'startedAt': '2026-09-28T05:10:00+07:00',
+        'endedAt': '2026-09-28T05:20:00+07:00',
+        'durationSeconds': 600,
+      },
+    ];
+
+    final model = WeeklyRecapModel.fromJson(json);
+    final monday = model.dailyBreakdown.first;
+
+    expect(monday.hasSessions, isTrue);
+    expect(monday.shouldShowSessions, isFalse);
+  });
+
+  test('uses flat surah fields as fallback when positions are absent', () {
+    final json = _sampleJson();
+    final first =
+        (json['dailyBreakdown'] as List).first as Map<String, dynamic>;
+    first['surahNameId'] = "Al-Ma'idah";
+    first['surahNameArabic'] = 'المائدة';
+
+    final model = WeeklyRecapModel.fromJson(json);
+    final monday = model.dailyBreakdown.first;
+
+    expect(monday.formattedVerseRange, "Al-Ma'idah");
+    expect(monday.formattedArabicRange, 'المائدة');
+  });
+
+  test('days without sessions default to empty list', () {
+    final model = WeeklyRecapModel.fromJson(_sampleJson());
+    for (final day in model.dailyBreakdown) {
+      expect(day.hasSessions, isFalse);
+      expect(day.sessions, isEmpty);
+    }
+  });
+}

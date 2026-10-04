@@ -182,7 +182,7 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
 
 **Response `200 OK`:**
 
-````json
+```json
 {
   "code": "200",
   "message": "success",
@@ -205,6 +205,7 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
     }
   ]
 }
+```
 
 ### 2.3 Verses by Chapter
 
@@ -281,7 +282,7 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
     "hasNextPage": false
   }
 }
-````
+```
 
 ### 2.4 Verses by Juz
 
@@ -1493,12 +1494,22 @@ Payload tidak memuat nama plan (teks bebas), refleksi, catatan tadabbur, alasan 
 
 **Auth:** API Security Headers + Bearer Token.
 
-Pengingat bacaan harian. Aturan bisnisnya `BR-REM-1` … `BR-REM-11` (`docs/core/prd-next-phase.md` §5.4) dan `BR-PAUSE-11` (`docs/core/prd-next-phase.md` §6.4); keputusan teknisnya `docs/features/post-mvp-technical-requirements.md` §2.
+Pengingat bacaan harian. Aturan bisnisnya `BR-REM-1` … `BR-REM-11` (`docs/core/business-rules.md` §3.1) dan `BR-PAUSE-11` (`docs/core/business-rules.md` §3.2); keputusan teknisnya `docs/features/post-mvp-technical-requirements.md` §2.
 
 Dua catatan yang berlaku untuk seluruh area ini:
 
 - **Zona waktu.** Header `X-Timezone` (§0.4) menentukan jam kirim dihitung. Nilainya disimpan server saat berubah, karena pengiriman terjadi di latar belakang tanpa request dari pengguna. Header yang tidak dapat diresolusi diabaikan dan nilai tersimpan dipertahankan — ia tidak pernah menghasilkan error.
-- **Jam kirim.** `sendHour` adalah satu jam untuk seluruh pengingat pengguna, bukan satu jam per jenis. Free memakai jam default konfigurasi server; mengubahnya ke jam lain (custom) memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`). Server dapat menggesernya bila jatuh di dalam jam tenang; `effectiveSendTime` pada response adalah jam yang benar-benar akan dipakai. Response GET memuat `sendHourIsCustom` (`true` bila `sendHour` berbeda dari default server). Jam tenang tetap dapat dibaca/diubah seluruh tier.
+- **Jam kirim.** `sendHour` adalah satu jam untuk seluruh pengingat pengguna, bukan satu jam per jenis. Free memakai jam default konfigurasi server; mengubahnya ke jam lain (custom) memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`). Server dapat menggesernya bila jatuh di dalam jam tenang; `effectiveSendTime` pada response adalah jam yang benar-benar akan dipakai.
+
+  Response memisahkan **jam yang berlaku** dari **jam yang tersimpan**:
+  - `sendHour` + `sendHourIsCustom` — jam yang benar-benar berlaku. `sendHourIsCustom` bernilai `true` hanya bila jam yang berlaku berbeda dari default server.
+  - `storedSendHour` + `storedSendHourIsCustom` — jam yang tersimpan pada baris pengguna, apa pun tier-nya.
+
+  Keduanya berbeda hanya saat pengguna **downgrade dari Pro**: pilihan custom yang lama tetap tersimpan (downgrade tidak menghapus data, `MR-12`) tetapi tidak lagi berlaku, sehingga `sendHour` kembali ke default server (`sendHourIsCustom: false`) sementara `storedSendHour` tetap memuat jam lama (`storedSendHourIsCustom: true`). Pengguna yang upgrade lagi akan langsung memakai jam tersimpan itu kembali. Untuk pengguna Pro, kedua pasangan bernilai sama.
+
+  Ini juga berlaku pada jalur scheduler: pengingat dijadwalkan dan dikirim memakai jam yang berlaku, bukan jam tersimpan. Pengguna downgrade yang barisnya masih memuat jam custom Pro tidak akan dikirim pada jam lama — server menjadwalkannya ulang ke default.
+
+  Jam tenang tetap dapat dibaca/diubah seluruh tier.
 
 ### 4.1 Get Reminders
 
@@ -1515,10 +1526,12 @@ Dua catatan yang berlaku untuk seluruh area ini:
     "tier": "free",
     "maxPerDay": 1,
     "timezone": "Asia/Jakarta",
-    "sendHour": 23,
-    "sendHourIsCustom": true,
-    "effectiveSendTime": "21:59",
-    "shifted": true,
+    "sendHour": 20,
+    "sendHourIsCustom": false,
+    "storedSendHour": 23,
+    "storedSendHourIsCustom": true,
+    "effectiveSendTime": "20:00",
+    "shifted": false,
     "quietHours": {
       "enabled": true,
       "startMinutes": 1320,
@@ -1532,7 +1545,7 @@ Dua catatan yang berlaku untuk seluruh area ini:
         "isActive": true,
         "requiresPro": false,
         "availableInTier": true,
-        "nextSendAt": "2026-09-29T14:59:00Z"
+        "nextSendAt": "2026-09-29T13:00:00Z"
       },
       {
         "kind": "weekend",
@@ -1553,7 +1566,7 @@ Dua catatan yang berlaku untuk seluruh area ini:
 }
 ```
 
-_(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membuat rencana khatam — itu cara `BR-REM-1` menahan penawaran sampai rencana pertama ada. `shifted` bernilai `true` bila `effectiveSendTime` berbeda dari `sendHour` karena jam tenang. `nextSendAt` bernilai `null` bila jenis itu tidak punya jadwal berikutnya, misalnya karena tidak ada rencana aktif.)_
+_(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membuat rencana khatam — itu cara `BR-REM-1` menahan penawaran sampai rencana pertama ada. `shifted` bernilai `true` bila `effectiveSendTime` berbeda dari `sendHour` karena jam tenang. `nextSendAt` bernilai `null` bila jenis itu tidak punya jadwal berikutnya, misalnya karena tidak ada rencana aktif. Contoh di atas menggambarkan pengguna Free yang pernah Pro dan memilih jam 23: jam yang berlaku adalah default 20, sementara jam tersimpannya tetap 23.)_
 
 **Error:**
 
@@ -1594,7 +1607,7 @@ _(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membua
 | `quietHours.enabled`                     | `false` berarti tidak ada jam tenang; `startMinutes` dan `endMinutes` diabaikan.                                                                                                                                                                              |
 | `kinds.<kind>`                           | Hanya `daily`, `weekend`, `behind`. `behind` dan `weekend` ditolak di paket Gratis.                                                                                                                                                                           |
 
-**Response `200 OK`:** bentuk `data` sama persis seperti §4.1 (termasuk `sendHourIsCustom`), sehingga aplikasi dapat langsung menampilkan `effectiveSendTime` hasil pergeseran tanpa permintaan ulang. Server juga memvalidasi tier ketika menghitung jadwal pengiriman, bukan hanya saat preferensi diubah — pengingat jenis Pro yang masih aktif pada pengguna downgrade tidak dikirim.
+**Response `200 OK`:** bentuk `data` sama persis seperti §4.1 (termasuk `sendHourIsCustom`, `storedSendHour`, dan `storedSendHourIsCustom`), sehingga aplikasi dapat langsung menampilkan `effectiveSendTime` hasil pergeseran tanpa permintaan ulang. Server memvalidasi tier saat menghitung jadwal pengiriman, bukan hanya saat preferensi diubah: pengingat jenis Pro yang masih aktif pada pengguna downgrade tidak dikirim, dan jam kirim yang berlaku untuk pengguna downgrade adalah default server — bukan jam custom Pro yang tersimpan.
 
 **Error:**
 
@@ -1758,7 +1771,7 @@ _(Catatan: teks pesan disusun server seluruhnya dan tidak boleh disusun ulang ap
 
 **Auth:** API Security Headers + Bearer Token.
 
-Pusat pemberitahuan: riwayat apa saja yang pernah dikatakan Qurafy kepada pengguna. Aturan bisnisnya `BR-NOTIF-1` … `BR-NOTIF-12` (`docs/core/prd-next-phase.md` §12.4); keputusan teknisnya `docs/features/post-mvp-technical-requirements.md` §4.
+Pusat pemberitahuan: riwayat apa saja yang pernah dikatakan Qurafy kepada pengguna. Aturan bisnisnya `BR-NOTIF-1` … `BR-NOTIF-12` (`docs/core/business-rules.md` §7); keputusan teknisnya `docs/features/post-mvp-technical-requirements.md` §4.
 
 Dua catatan yang berlaku untuk seluruh area ini:
 
@@ -2314,7 +2327,7 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
 
 **Response `200 OK`:**
 
-````json
+```json
 {
   "code": "200",
   "message": "success",
@@ -2547,6 +2560,195 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
     ]
   }
 }
+```
+
+### 8.2 Get Yearly Analytics
+
+Mengembalikan agregasi tilawah per bulan kalender untuk satu tahun. Dibatasi ke Pro.
+
+- **Endpoint:** `GET /api/v1/analytics/yearly`
+- **Auth:** Bearer Token
+- **Headers:** `X-Timezone: Asia/Jakarta` (opsional, default: Asia/Jakarta)
+- **Query Parameters:**
+  - `year` (integer, opsional, default: tahun berjalan menurut `X-Timezone`)
+
+**Response `200 OK`:**
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": {
+    "year": 2026,
+    "totals": {
+      "totalDurationSeconds": 86400,
+      "totalPagesRead": 240,
+      "totalSessionsCount": 120,
+      "activeDays": 96
+    },
+    "months": [
+      {
+        "monthNumber": 10,
+        "month": "Oktober",
+        "isAvailable": true,
+        "totalDurationSeconds": 3600,
+        "totalPagesRead": 20,
+        "totalSessionsCount": 5,
+        "activeDays": 4
+      },
+      {
+        "monthNumber": 11,
+        "month": "November",
+        "isAvailable": false,
+        "totalDurationSeconds": null,
+        "totalPagesRead": null,
+        "totalSessionsCount": null,
+        "activeDays": null
+      }
+    ]
+  }
+}
+```
+
+_(Catatan: `months` selalu berisi tepat 12 entri (`1`–`12`). Saat `isAvailable` bernilai `false` — bulan yang belum berjalan — seluruh field metriknya bernilai `null`, sehingga bulan depan tidak pernah dihitung sebagai terlewat. `?year` yang dihilangkan berdefault tahun berjalan menurut `X-Timezone`.)_
+
+**Error:**
+
+| HTTP  | Code                     | Kapan                                              |
+| ----- | ------------------------ | -------------------------------------------------- |
+| `422` | `ANALYTICS_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia |
+
+### 8.3 Get Weekly Recap
+
+Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
+
+- **Endpoint:** `GET /api/v1/recaps/weekly`
+- **Auth:** Bearer Token
+- **Headers:** `X-Timezone: Asia/Jakarta` (**wajib**, menentukan batas pekan lokal)
+- **Query Parameters:**
+  - `weekStart` (string, `YYYY-MM-DD`, wajib) — hari Senin awal pekan
+
+**Response `200 OK`:**
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": {
+    "weekStart": "2026-09-28",
+    "weekEnd": "2026-10-04",
+    "weekLabel": "28 Sep - 4 Okt 2026",
+    "isEmpty": false,
+    "totalDurationMinutes": 135,
+    "totalPagesRead": 30,
+    "activeDays": 5,
+    "targetMetDays": 4,
+    "missedDays": 1,
+    "pausedDays": 1,
+    "dailyBreakdown": [
+      {
+        "date": "2026-09-28",
+        "dayName": "Sen",
+        "status": "completed",
+        "durationMinutes": 25,
+        "pagesRead": 6,
+        "isTargetMet": true,
+        "planName": "Khatam Ramadhan #1",
+        "surahNameId": "Al-Ma'idah",
+        "surahNameArabic": "المائدة",
+        "startPosition": {
+          "page": 106,
+          "surah": 5,
+          "verse": 1,
+          "juz": 6,
+          "surahName": "Al-Ma'idah",
+          "surahNameAr": "المائدة"
+        },
+        "endPosition": {
+          "page": 112,
+          "surah": 5,
+          "verse": 40,
+          "juz": 6,
+          "surahName": "Al-Ma'idah",
+          "surahNameAr": "المائدة"
+        },
+        "sessions": [
+          {
+            "startPosition": {
+              "page": 106,
+              "surah": 5,
+              "verse": 1,
+              "juz": 6,
+              "surahName": "Al-Ma'idah",
+              "surahNameAr": "المائدة"
+            },
+            "endPosition": {
+              "page": 109,
+              "surah": 5,
+              "verse": 20,
+              "juz": 6,
+              "surahName": "Al-Ma'idah",
+              "surahNameAr": "المائدة"
+            },
+            "durationSeconds": 600,
+            "startedAt": "2026-09-28T05:10:00+07:00",
+            "endedAt": "2026-09-28T05:20:00+07:00"
+          },
+          {
+            "startPosition": {
+              "page": 109,
+              "surah": 5,
+              "verse": 20,
+              "juz": 6,
+              "surahName": "Al-Ma'idah",
+              "surahNameAr": "المائدة"
+            },
+            "endPosition": {
+              "page": 112,
+              "surah": 5,
+              "verse": 40,
+              "juz": 6,
+              "surahName": "Al-Ma'idah",
+              "surahNameAr": "المائدة"
+            },
+            "durationSeconds": 900,
+            "startedAt": "2026-09-28T20:05:00+07:00",
+            "endedAt": "2026-09-28T20:20:00+07:00"
+          }
+        ],
+        "reflection": {
+          "encryptedContent": "U2FsdGVkX1+vupppZksvRf5pq5g5XjFRIipRkw++0019uqYsXIPL...",
+          "encryptionIv": "dGVzdC1pdi12aXZ2YWx1ZQ=="
+        }
+      },
+      {
+        "date": "2026-09-29",
+        "dayName": "Sel",
+        "status": "missed",
+        "durationMinutes": 0,
+        "pagesRead": 0,
+        "isTargetMet": false
+      }
+    ]
+  }
+}
+```
+
+_(Catatan: `dailyBreakdown` berisi tepat 7 item dari `weekStart` sampai `weekStart+6`. `status` bernilai salah satu dari `completed`, `paused`, `missed`, `today`, `upcoming`. Read-model ini dideduplikasi per `user + pekan lokal`. `isEmpty` bernilai `true` saat pekan itu tidak punya aktivitas sama sekali._
+
+_Field `planName`, `surahNameId`, `surahNameArabic` bersifat opsional dan hanya muncul saat hari itu punya jadwal khatam; hari tanpa jadwal menghilangkannya (`omitempty`). Saat satu tanggal punya lebih dari satu jadwal, jadwal dengan `dayNumber` terkecil yang dipakai. `surahNameId` adalah nama surah versi Indonesia dan `surahNameArabic` versi Arab._
+
+_`startPosition` dan `endPosition` adalah rentang **sesi baca aktual** hari itu (bukan yang dijadwalkan): `startPosition` = sesi paling awal, `endPosition` = sesi paling akhir. Keduanya hanya muncul kalau ada sesi baca. Setiap posisi berisi `page`, `surah`, `verse`, `juz` (nullable — field hilang bila tidak diketahui) plus `surahName` (Indonesia) dan `surahNameAr` (Arab)._
+
+_`sessions` berisi seluruh sesi baca hari itu (muncul saat user membaca satu sesi atau lebih), masing-masing `startPosition`, `endPosition`, `durationSeconds`, `startedAt`, dan `endedAt`. Bila hari itu tanpa sesi, `startPosition`/`endPosition`/`sessions` tidak disertakan._
+
+_`reflection.encryptedContent` + `reflection.encryptionIv` adalah ciphertext refleksi apa adanya: backend **tidak pernah mendekripsi** isinya (E2E, lihat `docs/khatam/schedule-reflections.md`). Klien yang bertanggung jawab mendekripsi. Alasan jeda (`pauseReason`) dan distribusi waktu tetap tidak pernah disertakan.)_
+
+**Error:**
+
+| HTTP  | Code                        | Kapan                                              |
+| ----- | --------------------------- | -------------------------------------------------- |
+| `422` | `WEEKLY_RECAP_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia |
 
 ---
 
@@ -2560,21 +2762,12 @@ POST /api/v1/auth/logout
 
 # Entitlement
 GET  /api/v1/me/entitlements
-# Response 200:
-# {
-#   "tier": "pro",                       // "free" | "pro"
-#   "status": "active",                  // "none" | "active" | "grace" | "expired" | "refunded" | "revoked"
-#   "expiresAt": "2027-01-01T00:00:00Z", // null untuk Free / lifetime
-#   "cancelAtPeriodEnd": false,
-#   "features": [                        // daftar feature key yang aktif
-#     "analytics_history", "archive_export", "archive_share",
-#     "reminder_weekend", "reminder_behind", "reminder_custom_send_hour",
-#     "unlimited_pause", "unlimited_recovery", "group_khatam_host",
-#     "weekly_recap", "background_audio", "share_card_styles",
-#     "pro_badge", "priority_feature_review"
-#   ]
-# }
+# Bentuk response ada di §9.1.1.
 POST /api/v1/subscriptions/webhook/:provider
+POST /api/v1/admin/subscriptions/grant
+# Bentuk lengkap kedua endpoint di atas (auth, header signature, body, error)
+# ada di §9.1. Webhook dipanggil adapter toko, bukan aplikasi; grant hanya untuk
+# operator selama pembelian toko belum aktif.
 
 # Quran (proxy + cache)
 GET /api/v1/quran/metadata
@@ -2639,47 +2832,143 @@ GET    /api/v1/saved-verses/status?surahNumber=:surahNumber
 # Analytics & Statistics
 GET    /api/v1/analytics?days=:days&recentLimit=:recentLimit
 GET    /api/v1/analytics/yearly?year=:year
-# Response 200 (example for ?year=2026 when today is October):
-# {
-#   "year": 2026,
-#   "totals": { "totalDurationSeconds": 86400, "totalPagesRead": 240, "totalSessionsCount": 120, "activeDays": 96 },
-#   "months": [
-#     { "monthNumber": 10, "month": "Oktober", "isAvailable": true,
-#       "totalDurationSeconds": 3600, "totalPagesRead": 20, "totalSessionsCount": 5, "activeDays": 4 },
-#     { "monthNumber": 11, "month": "November", "isAvailable": false,
-#       "totalDurationSeconds": null, "totalPagesRead": null, "totalSessionsCount": null, "activeDays": null }
-#   ]
-# }
-# - months always contains exactly 12 entries (1..12)
-# - when isAvailable is false all metric fields are null (future months are not counted as missed)
-# - omitted ?year defaults to the current year per X-Timezone
-# Errors:
-# - 422 ANALYTICS_PRO_REQUIRED (Free tier gated)
-GET    /api/v1/recaps/weekly?weekStart=:weekStart # X-Timezone header required
-# Response 200 (example for weekStart 2026-09-28):
-# {
-#   "weekStart": "2026-09-28", "weekEnd": "2026-10-04", "weekLabel": "28 Sep - 4 Okt 2026",
-#   "isEmpty": false,
-#   "totalDurationMinutes": 135, "totalPagesRead": 30,
-#   "activeDays": 5, "targetMetDays": 4, "missedDays": 1, "pausedDays": 1,
-#   "dailyBreakdown": [
-#     { "date": "2026-09-28", "dayName": "Sen", "status": "completed",
-#       "durationMinutes": 25, "pagesRead": 6, "isTargetMet": true }
-#   ]
-# }
-# - status enum: "completed" | "paused" | "missed" | "today" | "upcoming"
-# - exactly 7 items from weekStart through weekStart+6
-# Errors:
-# - 422 WEEKLY_RECAP_PRO_REQUIRED (Free tier gated)
+GET    /api/v1/recaps/weekly?weekStart=:weekStart
+# Bentuk tahunan ada di §8.2, rekap mingguan di §8.3. Keduanya dibatasi ke Pro
+# (422 ANALYTICS_PRO_REQUIRED / 422 WEEKLY_RECAP_PRO_REQUIRED).
 
 # Khatam Groups (target)
+# Wire shape lengkap (request/response) ada di docs/features/khatam-group.md §6.
 POST   /api/v1/tracker/khatam/groups
 GET    /api/v1/tracker/khatam/groups
 GET    /api/v1/tracker/khatam/groups/:groupId
 POST   /api/v1/tracker/khatam/groups/:groupId/invitations
 POST   /api/v1/tracker/khatam/groups/join
 POST   /api/v1/tracker/khatam/groups/:groupId/leave
-````
+GET    /api/v1/tracker/khatam/groups/:groupId/assignments
+POST   /api/v1/tracker/khatam/groups/:groupId/assignments/:assignmentId/relay
+POST   /api/v1/tracker/khatam/groups/:groupId/visibility
+```
+
+### 9.1 Subscription Endpoints (detail)
+
+Ringkasan rutenya ada di daftar §9 di atas; bentuk lengkapnya di sini.
+
+**Auth:** API Security Headers. Webhook **tidak** memakai reader JWT (dipanggil adapter toko); grant operator juga tidak — keduanya hanya lewat guard basic-auth `/api/v1`.
+
+#### 9.1.1 `GET /api/v1/me/entitlements`
+
+- **Auth:** API Security Headers + Bearer Token.
+- **Description:** Snapshot entitlement kanonis pengguna. Sumber kebenaran tunggal untuk gating di sisi klien.
+
+**Response `200 OK`:**
+
+```json
+{
+  "tier": "pro",
+  "status": "active",
+  "expiresAt": "2027-01-01T00:00:00Z",
+  "cancelAtPeriodEnd": false,
+  "features": [
+    "analytics_history",
+    "archive_export",
+    "archive_share",
+    "reminder_weekend",
+    "reminder_behind",
+    "reminder_custom_send_hour",
+    "unlimited_pause",
+    "unlimited_recovery",
+    "group_khatam_host",
+    "weekly_recap",
+    "background_audio",
+    "share_card_styles",
+    "pro_badge",
+    "priority_feature_review"
+  ]
+}
+```
+
+_(Catatan: `tier` bernilai `free` atau `pro`; `status` salah satu dari `none`, `active`, `grace`, `expired`, `refunded`, `revoked`. `expiresAt` bernilai `null` untuk Free maupun langganan tanpa kedaluwarsa. `features` berisi daftar feature key yang **aktif** — inilah yang dibaca klien, bukan `tier`, supaya penambahan kemampuan baru tidak memerlukan perubahan klien.)_
+
+#### 9.1.2 `POST /api/v1/subscriptions/webhook/:provider`
+
+- **Auth:** API Security Headers (guard basic-auth). Dipanggil **adapter toko**, bukan aplikasi.
+- **Path param:** `provider` bernilai `play_store` atau `app_store`.
+- **Description:** Menerima pemberitahuan pembelian/perpanjangan/pembatalan/refund dari toko, lalu menyesuaikan entitlement pembaca.
+
+**Alur verifikasi:** signature diperiksa **sebelum** body di-decode, sehingga permintaan yang tidak lolos verifikasi tidak pernah menyentuh entitlement. Header signature adalah **`X-Qurafy-Signature`**, berisi digest HMAC-SHA256 (hex huruf kecil) dari **raw body** dengan secret milik provider (`PLAY_STORE_WEBHOOK_SECRET` / `APP_STORE_WEBHOOK_SECRET`). Provider yang secret-nya belum diisi ditolak.
+
+**Request Body** (envelope netral-provider yang dinormalisasi adapter):
+
+```json
+{
+  "eventId": "store-event-id",
+  "eventType": "purchase",
+  "payload": {
+    "userId": "a3b8c9d0-1234-5678-90ab-cdef12345678",
+    "providerSubId": "sub_123",
+    "tier": "pro",
+    "status": "active",
+    "startedAt": "2026-09-06T00:00:00Z",
+    "expiresAt": "2026-10-06T00:00:00Z",
+    "cancelAtPeriodEnd": false,
+    "environment": "production"
+  }
+}
+```
+
+_(Catatan: `eventId` dan `eventType` wajib; sisanya opsional dan bergantung jenis event. `eventType` mengikuti jenis event toko, misalnya `purchase`, `renewal`, `cancel`, `refund`, `expire`.)_
+
+**Response `200 OK`:**
+
+```json
+{ "code": "200", "message": "success" }
+```
+
+_(Catatan: baris event dan baris langganan commit dalam **satu transaksi DB**. `eventId` yang diulang diserap sebagai duplikat — tetap `200`, tidak mengubah apa pun. `eventType` yang tidak dipetakan server ditolak dan **dicatat di log**, tidak dibuang diam-diam.)_
+
+**Error:**
+
+| HTTP  | Code                | Kapan                                                           |
+| ----- | ------------------- | --------------------------------------------------------------- |
+| `400` | `INVALID_REQUEST`   | Body bukan JSON, `eventId`/`eventType` kosong                   |
+| `401` | `SIGNATURE_INVALID` | Signature hilang/tidak cocok, atau provider belum dikonfigurasi |
+
+#### 9.1.3 `POST /api/v1/admin/subscriptions/grant`
+
+- **Auth:** API Security Headers (guard basic-auth) **saja** — sengaja tanpa reader JWT, supaya token klien yang bocor tidak bisa mencetak Pro.
+- **Description:** Memberi Qurafy Pro secara manual sementara integrasi toko belum aktif, untuk mengaktifkan beta tester dan Anggota Pendiri tanpa struk toko. **Endpoint sementara** — hapus setelah pembelian mengalir lewat Google Play dan App Store.
+
+**Request Body:**
+
+```json
+{
+  "userId": "a3b8c9d0-1234-5678-90ab-cdef12345678",
+  "durationDays": 30,
+  "reason": "founding member"
+}
+```
+
+_(Catatan: `durationDays` opsional — hilangkan untuk grant tanpa kedaluwarsa. `reason` opsional dan **tidak pernah** masuk log.)_
+
+**Response `200 OK`:**
+
+```json
+{
+  "userId": "a3b8c9d0-1234-5678-90ab-cdef12345678",
+  "tier": "pro",
+  "status": "active",
+  "provider": "manual",
+  "expiresAt": "2026-10-06T00:00:00Z"
+}
+```
+
+_(Catatan: `provider` bernilai `manual` untuk grant operator; `expiresAt` bernilai `null` bila `durationDays` dihilangkan.)_
+
+**Error:**
+
+| HTTP  | Code                         | Kapan                                                      |
+| ----- | ---------------------------- | ---------------------------------------------------------- |
+| `400` | `SUBSCRIPTION_GRANT_INVALID` | Body bukan JSON, `userId` kosong, atau `durationDays` <= 0 |
 
 ---
 
@@ -2717,6 +3006,8 @@ Respons error juga dapat memuat field `data` (opsional) untuk konteks mesin yang
 | `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`                             |
 | `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                                           |
 | `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                                    |
+| `401`       | `SIGNATURE_INVALID`                            | Signature webhook langganan tidak valid (ditolak sebelum menyentuh entitlement)               |
+| `400`       | `SUBSCRIPTION_GRANT_INVALID`                   | Body grant operator bukan JSON, `userId` kosong, atau `durationDays` <= 0                     |
 | `404`       | `SAVED_VERSE_NOT_FOUND`                        | Resource not found                                                                            |
 | `404`       | `KHATAM_ARCHIVE_NOT_FOUND`                     | Arsip tidak ada, bukan milik pengguna, belum completed, atau completion timestamp tidak valid |
 | `409`       | `KHATAM_PLAN_ALREADY_ACTIVE`                   | Active plan conflict                                                                          |
@@ -2736,8 +3027,14 @@ Respons error juga dapat memuat field `data` (opsional) untuk konteks mesin yang
 | `422`       | `SMART_RECOVERY_LIMIT_EXCEEDED`                | Batas 1x per rolling 7 hari Smart Recovery paket Free terlampaui                              |
 | `422`       | `ANALYTICS_PRO_REQUIRED`                       | Historical analytics (weekly/monthly/yearly) memerlukan Qurafy Pro                            |
 | `422`       | `WEEKLY_RECAP_PRO_REQUIRED`                    | Weekly recap memerlukan Qurafy Pro                                                            |
-| `422`       | `GROUP_KHATAM_HOST_PRO_REQUIRED`               | Membuat/mengelola group khatam memerlukan Qurafy Pro                                          |
-| `422`       | `GROUP_MEMBER_LIMIT_EXCEEDED`                  | Group sudah penuh (50 anggota termasuk host)                                                  |
+| `422`       | `GROUP_KHATAM_HOST_PRO_REQUIRED`               | Membuat grup khatam memerlukan Qurafy Pro (Free tidak boleh host)                             |
+| `422`       | `GROUP_HOST_LIMIT_EXCEEDED`                    | Host melebihi kuota grup paketnya (Free dibatasi 1 grup) — naik Pro untuk beberapa grup       |
+| `422`       | `GROUP_MEMBER_LIMIT_EXCEEDED`                  | Group sudah penuh (kapasitas sesuai paket host: Free 5 / Pro 50)                              |
+| `404`       | `GROUP_NOT_FOUND`                              | Group khatam tidak ditemukan                                                                  |
+| `403`       | `GROUP_MEMBERSHIP_REQUIRED`                    | Pemanggil bukan anggota group                                                                 |
+| `404`       | `GROUP_ASSIGNMENT_NOT_FOUND`                   | Porsi estafet (assignment) tidak ditemukan                                                    |
+| `403`       | `GROUP_ASSIGNMENT_FORBIDDEN`                   | Mengambil porsi yang belum dibuka untuk relay                                                 |
+| `409`       | `GROUP_ARCHIVED`                               | Group terarsip (idle 90 hari) — pulihkan dulu                                                 |
 | `410`       | `GROUP_INVITATION_EXPIRED`                     | Token undangan group kedaluwarsa atau dicabut                                                 |
 | `404`       | `GROUP_INVITATION_INVALID`                     | Token undangan group tidak valid                                                              |
 | `422`       | `REMINDER_DAILY_LIMIT_EXCEEDED`                | Jumlah jenis pengingat melampaui batas paket                                                  |

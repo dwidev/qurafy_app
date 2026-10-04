@@ -9,4 +9,5 @@ class StorageKeys {
   static const String readerSettings = 'settings_reader';
   static const String focusSession = 'read_focus_session';
   static const String focusLockConfig = 'read_focus_lock_config';
+  static const String weeklyRecapDismissed = 'weekly_recap_dismissed';
 }

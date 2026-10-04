@@ -20,6 +20,7 @@ import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_event.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
 import '../../../subscription/presentation/widgets/entitlement_listener.dart';
+import '../../../weekly_recap/presentation/widgets/weekly_recap_banner_host.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
@@ -207,14 +208,12 @@ class _HomePageViewState extends State<_HomePageView>
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: QurafySpacing.space4,
-                        vertical: QurafySpacing.space4,
+                        // vertical: QurafySpacing.space4,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          HomeAnalyticsTile(
-                            onTap: () => context.push(AppRouter.analyticsPath),
-                          ),
+                          const WeeklyRecapBannerHost(),
                           const SizedBox(height: QurafySpacing.space3),
                           QuickReadingCard(
                             tagText: scheduleTag,
@@ -263,7 +262,11 @@ class _HomePageViewState extends State<_HomePageView>
                                 ? null
                                 : () => _startReading(context),
                           ),
-                          const SizedBox(height: QurafySpacing.space4),
+                          const SizedBox(height: QurafySpacing.space3),
+                          HomeAnalyticsTile(
+                            onTap: () => context.push(AppRouter.analyticsPath),
+                          ),
+                          const SizedBox(height: QurafySpacing.space3),
                           KhatamAnalyticsCard(
                             title: plan?.name,
                             percent: progress?.percentCompleted.toInt(),
