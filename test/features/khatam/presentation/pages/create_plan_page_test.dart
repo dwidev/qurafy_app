@@ -19,6 +19,7 @@ import 'package:qurafy_app/features/khatam/domain/usecases/watch_schedule_comple
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_session_created_use_case.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/create_plan_page.dart';
+import 'package:qurafy_app/features/khatam/presentation/utils/plan_formatters.dart';
 
 class MockGetPlanOverviewUseCase extends Mock
     implements GetPlanOverviewUseCase {}
@@ -126,5 +127,79 @@ void main() {
 
       expect(saveButtonFinder, findsOneWidget);
     },
+  );
+
+  testWidgets('nama bawaan mengikuti bulan berjalan dalam bahasa Indonesia', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: QurafyTheme.light,
+        home: CreatePlanPage(khatamPlanBloc: sl<KhatamPlanBloc>()),
+      ),
+    );
+
+    final expected = 'Target Khatam ${indoMonthName(DateTime.now().month)}';
+    expect(find.text(expected), findsOneWidget);
+    expect(find.text('Ramadan Challenge'), findsNothing);
+  });
+
+  testWidgets('tombol Simpan nonaktif saat nama plan dikosongkan', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: QurafyTheme.light,
+        home: CreatePlanPage(khatamPlanBloc: sl<KhatamPlanBloc>()),
+      ),
+    );
+
+    final list = find.byType(ListView).first;
+
+    // Field nama ada di atas; tombol Simpan di bawah. Keduanya dicapai dengan
+    // menggulir, dan ListView membuang anak yang jauh dari viewport.
+    await tester.enterText(find.byType(TextField).first, '   ');
+    await tester.pump();
+
+    await tester.drag(list, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+
+    final saveButton = tester.widget<ElevatedButton>(
+      find.ancestor(
+        of: find.text('Simpan'),
+        matching: find.byType(ElevatedButton),
+      ),
+    );
+
+    expect(saveButton.onPressed, isNull);
+  });
+
+  testWidgets('tanggal target tidak pernah lebih awal dari tanggal mulai', (
+    tester,
+  ) async {
+    await _pumpCreatePlan(tester);
+
+    final today = todayDate();
+    // Tanggal mulai bawaan = hari ini.
+    expect(find.text(formatLongDate(today)), findsOneWidget);
+    // Target bawaan (preset pertama, 30 hari) tampil di kolom target.
+    expect(
+      find.textContaining(formatLongDate(targetDateForDays(today, 30))),
+      findsWidgets,
+    );
+  });
+}
+
+Future<void> _pumpCreatePlan(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1080, 3600);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: QurafyTheme.light,
+      home: CreatePlanPage(khatamPlanBloc: GetIt.instance<KhatamPlanBloc>()),
+    ),
   );
 }

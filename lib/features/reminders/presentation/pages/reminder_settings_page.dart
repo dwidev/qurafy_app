@@ -7,7 +7,6 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
-import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
 import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
 
@@ -315,178 +314,115 @@ class _LoadedView extends StatelessWidget {
     final typography = context.typography;
     final isPro = settings.tier == ReminderTier.pro;
 
-    if (isPro) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: QurafySpacing.space4),
-        padding: const EdgeInsets.all(QurafySpacing.space4),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: colors.accent.withValues(alpha: 0.3),
-            width: 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: colors.accent.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(LucideIcons.crown, size: 19, color: colors.accent),
-            ),
-            const SizedBox(width: QurafySpacing.space3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Qurafy Pro',
-                        style: typography.body.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colors.ink,
-                          fontSize: 14.0,
-                        ),
-                      ),
-                      const SizedBox(width: QurafySpacing.space2),
-                      const QfChip(
-                        label: 'AKTIF',
-                        variant: QfChipVariant.completed,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Semua fitur pengingat dan kabar pencapaian aktif tanpa batas.',
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 12.0,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Banner ajakan beralih ke Pro bagi pengguna Free
     return Container(
       margin: const EdgeInsets.only(bottom: QurafySpacing.space4),
       padding: const EdgeInsets.all(QurafySpacing.space4),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.heroGradientStart, colors.heroGradientEnd],
-        ),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: colors.accent.withValues(alpha: 0.25),
+          color: isPro ? colors.accent.withValues(alpha: 0.3) : colors.edgeSoft,
           width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: colors.accent.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: colors.accent.withValues(alpha: 0.3),
-                    width: 1,
-                  ),
-                ),
-                child: Icon(LucideIcons.crown, size: 20, color: colors.accent),
-              ),
-              const SizedBox(width: QurafySpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: colors.accentSoft,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(LucideIcons.crown, size: 20, color: colors.accent),
+          ),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        const QfChip(
-                          label: 'QURAFY PRO',
-                          variant: QfChipVariant.completed,
-                        ),
-                        const SizedBox(width: QurafySpacing.space2),
-                        Text(
-                          'Paket Gratis',
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: QurafySpacing.space1),
                     Text(
-                      'Beralih ke Qurafy Pro',
-                      style: typography.heading.copyWith(
-                        fontWeight: FontWeight.bold,
+                      'Qurafy',
+                      style: typography.fontVoice.copyWith(
+                        fontSize: 14.0,
+                        fontWeight: FontWeight.w600,
                         color: colors.ink,
-                        fontSize: 15.5,
                       ),
                     ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'PRO',
+                      style: typography.caption.copyWith(
+                        fontSize: 10.0,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                        color: colors.accent,
+                      ),
+                    ),
+                    if (isPro) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6.0,
+                          vertical: 2.0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.accentSoft,
+                          borderRadius: BorderRadius.circular(4.0),
+                        ),
+                        child: Text(
+                          'AKTIF',
+                          style: typography.caption.copyWith(
+                            fontSize: 9.0,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                            color: colors.accent,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          Text(
-            'Buka pengingat fleksibel jelang akhir pekan, notifikasi otomatis saat '
-            'bacaan tertinggal, serta nikmati kebebasan tanpa batasan kuota harian.',
-            style: typography.body.copyWith(
-              color: colors.body,
-              fontSize: 12.5,
-              height: 1.45,
+                const SizedBox(height: 4),
+                Text(
+                  isPro
+                      ? 'Semua fitur pengingat aktif tanpa batas'
+                      : 'Pengingat fleksibel & kabar tertinggal tanpa batas',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 12.0,
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: QurafySpacing.space4),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () => context.push(AppRouter.subscriptionPlansPath),
-              label: Text(
-                'Beralih ke Pro Sekarang',
-                style: typography.caption.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.paper,
-                  fontSize: 13.0,
+          if (!isPro) ...[
+            const SizedBox(width: QurafySpacing.space2),
+            GestureDetector(
+              onTap: () => context.push(AppRouter.subscriptionPlansPath),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14.0,
+                  vertical: 8.0,
                 ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colors.ink,
-                foregroundColor: colors.paper,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                decoration: BoxDecoration(
+                  color: colors.ink,
+                  borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+                ),
+                child: Text(
+                  'Upgrade',
+                  style: typography.label.copyWith(
+                    fontSize: 12.0,
+                    fontWeight: FontWeight.w600,
+                    color: colors.paper,
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

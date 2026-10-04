@@ -378,14 +378,23 @@ class _ProStatusView extends StatelessWidget {
 
   const _ProStatusView({required this.entitlement});
 
+  static const _featureIcons = <String, IconData>{
+    'Seluruh akses paket Free': LucideIcons.bookOpen,
+    'Jeda & Smart Recovery tanpa batas': LucideIcons.refreshCw,
+    'Analitik tilawah mendalam': LucideIcons.chartColumn,
+    'Pengingat cerdas tilawah': LucideIcons.bell,
+    'Kustom jam notifikasi': LucideIcons.clock,
+    'Ekspor riwayat ke CSV': LucideIcons.download,
+  };
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
 
     final expiryText = entitlement.expiresAt != null
-        ? 'Paket aktif hingga ${_formatDate(entitlement.expiresAt!)}.'
-        : 'Status Anggota Pendiri — akses selamanya.';
+        ? 'Aktif hingga ${_formatDate(entitlement.expiresAt!)}'
+        : 'Anggota Pendiri · akses selamanya';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(QurafySpacing.space4),
@@ -414,11 +423,31 @@ class _ProStatusView extends StatelessWidget {
                   color: colors.accent,
                 ),
               ),
+              const SizedBox(width: 8.0),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6.0,
+                  vertical: 2.0,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.accentSoft,
+                  borderRadius: BorderRadius.circular(4.0),
+                ),
+                child: Text(
+                  'AKTIF',
+                  style: typo.caption.copyWith(
+                    fontSize: 9.0,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                    color: colors.accent,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: QurafySpacing.space3),
           Text(
-            'Paket Pro Aktif',
+            'Paketmu aktif',
             style: typo.heading.copyWith(
               fontSize: 22.0,
               fontWeight: FontWeight.w700,
@@ -428,7 +457,7 @@ class _ProStatusView extends StatelessWidget {
           ),
           const SizedBox(height: 6.0),
           Text(
-            'Semua fitur eksklusif Qurafy Pro telah terbuka untuk akunmu.',
+            'Semua fitur Pro sudah terbuka di akunmu.',
             style: typo.body.copyWith(
               fontSize: 13.5,
               color: colors.muted,
@@ -441,56 +470,100 @@ class _ProStatusView extends StatelessWidget {
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: BorderRadius.circular(16.0),
-              border: Border.all(color: colors.edge, width: 1.0),
+              border: Border.all(color: colors.edgeSoft, width: 1.0),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(LucideIcons.crown, size: 18.0, color: colors.muted),
-                    const SizedBox(width: QurafySpacing.space2),
-                    Text(
-                      'Detail Paket',
-                      style: typo.label.copyWith(
-                        fontSize: 13.0,
-                        fontWeight: FontWeight.w700,
-                        color: colors.ink,
+                    Container(
+                      width: 36.0,
+                      height: 36.0,
+                      decoration: BoxDecoration(
+                        color: colors.accentSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        LucideIcons.crown,
+                        size: 18.0,
+                        color: colors.accent,
+                      ),
+                    ),
+                    const SizedBox(width: QurafySpacing.space3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Ringkasan paket',
+                            style: typo.label.copyWith(
+                              fontSize: 13.0,
+                              fontWeight: FontWeight.w700,
+                              color: colors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2.0),
+                          Text(
+                            expiryText,
+                            style: typo.caption.copyWith(
+                              fontSize: 12.0,
+                              color: colors.muted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: QurafySpacing.space3),
-                Text(
-                  expiryText,
-                  style: typo.body.copyWith(fontSize: 13.0, color: colors.body),
-                ),
-                const SizedBox(height: 4.0),
-                Text(
-                  'Kamu bisa memulihkan pembelian jika mengganti perangkat atau reinstall aplikasi.',
-                  style: typo.caption.copyWith(
-                    fontSize: 12.0,
-                    color: colors.muted,
+                const SizedBox(height: QurafySpacing.space4),
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12.0),
+                    border: Border.all(color: colors.edgeSoft, width: 1.0),
+                  ),
+                  child: Column(
+                    children: [
+                      for (
+                        var i = 0;
+                        i < SubscriptionPlanCard.features.length;
+                        i++
+                      ) ...[
+                        if (i > 0) Divider(height: 1.0, color: colors.edgeSoft),
+                        _ProBenefitRow(
+                          icon:
+                              _featureIcons[SubscriptionPlanCard
+                                  .features[i]
+                                  .$1] ??
+                              LucideIcons.check,
+                          title: SubscriptionPlanCard.features[i].$1,
+                          subtitle: SubscriptionPlanCard.features[i].$2,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(height: QurafySpacing.space4),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.accent,
-                    foregroundColor: colors.onAccent,
-                    elevation: 0.0,
-                    minimumSize: const Size.fromHeight(46.0),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.0),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.ink,
+                      side: BorderSide(color: colors.edge, width: 1.0),
+                      minimumSize: const Size.fromHeight(46.0),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.0),
+                      ),
                     ),
-                  ),
-                  onPressed: () => _showRestoreSnack(context),
-                  child: Text(
-                    'Pulihkan Pembelian',
-                    style: typo.label.copyWith(
-                      fontSize: 14.0,
-                      fontWeight: FontWeight.w700,
-                      color: colors.onAccent,
+                    onPressed: () => _showRestoreSnack(context),
+                    child: Text(
+                      'Pulihkan Pembelian',
+                      style: typo.label.copyWith(
+                        fontSize: 13.0,
+                        fontWeight: FontWeight.w600,
+                        color: colors.ink,
+                      ),
                     ),
                   ),
                 ),
@@ -530,6 +603,62 @@ class _ProStatusView extends StatelessWidget {
       'Des',
     ];
     return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+  }
+}
+
+class _ProBenefitRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+
+  const _ProBenefitRow({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space4,
+        vertical: 12.0,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16.0, color: colors.muted),
+          const SizedBox(width: 12.0),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: typo.label.copyWith(
+                    fontSize: 13.0,
+                    fontWeight: FontWeight.w600,
+                    color: colors.ink,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 1.5),
+                  Text(
+                    subtitle!,
+                    style: typo.caption.copyWith(
+                      fontSize: 11.0,
+                      color: colors.faint,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

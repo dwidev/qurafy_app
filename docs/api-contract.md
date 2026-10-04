@@ -1785,12 +1785,12 @@ Dua catatan yang berlaku untuk seluruh area ini:
 
 **Query Parameters:**
 
-| Nama         | Tipe    | Wajib | Keterangan                                                                           |
-| ------------ | ------- | ----- | ------------------------------------------------------------------------------------ |
-| `page`       | integer | tidak | Berdefault `1`.                                                                      |
-| `limit`      | integer | tidak | Berdefault `10`, maksimum `50`.                                                      |
-| `category`   | string  | tidak | `reminder`, `pencapaian`, atau `hikmah`. Bila kosong, seluruh kategori dikembalikan. |
-| `unreadOnly` | boolean | tidak | Bila `true`, hanya yang belum dibaca.                                                |
+| Nama         | Tipe    | Wajib | Keterangan                                                                                    |
+| ------------ | ------- | ----- | --------------------------------------------------------------------------------------------- |
+| `page`       | integer | tidak | Berdefault `1`.                                                                               |
+| `limit`      | integer | tidak | Berdefault `10`, maksimum `50`.                                                               |
+| `category`   | string  | tidak | `reminder`, `pencapaian`, `hikmah`, atau `recap`. Bila kosong, seluruh kategori dikembalikan. |
+| `unreadOnly` | boolean | tidak | Bila `true`, hanya yang belum dibaca.                                                         |
 
 **Response `200 OK`:**
 
@@ -1827,6 +1827,21 @@ Dua catatan yang berlaku untuk seluruh area ini:
       "isRead": true,
       "createdAt": "2026-09-29T05:00:00Z",
       "readAt": "2026-09-29T05:12:40Z"
+    },
+    {
+      "id": "b81f2c47-1234-5678-90ab-cdef12345678",
+      "category": "recap",
+      "kind": "weekly_recap",
+      "title": "📈 Rekap mingguanmu siap",
+      "body": "Pekan 21 - 27 Sep 2026: 5 hari membaca, 32 halaman, 90 menit. Buka untuk melihat rinciannya.",
+      "payload": {
+        "category": "recap",
+        "kind": "weekly_recap",
+        "weekStart": "2026-09-21"
+      },
+      "isRead": false,
+      "createdAt": "2026-09-28T06:00:00Z",
+      "readAt": null
     }
   ],
   "pagination": {
@@ -1839,14 +1854,14 @@ Dua catatan yang berlaku untuk seluruh area ini:
 }
 ```
 
-_(Catatan: `payload` memuat peta `data` yang sama dengan yang dibawa push (§5.7), sehingga logika tautan dalam aplikasi untuk daftar dan untuk ketukan notifikasi adalah kode yang sama. `kind` bernilai salah satu dari `daily`, `weekend`, `behind`, `resume`, `first_plan`, `khatam_completed`, `streak_7`, `streak_30`, `streak_100`, `juz_5`, `juz_10`, `juz_15`, atau `daily_verse`. Teks `title` dan `body` dibekukan saat pemberitahuan dibuat, sehingga riwayat tidak pernah berubah kalimatnya ketika katalog teks diperbarui.)_
+_(Catatan: `payload` memuat peta `data` yang sama dengan yang dibawa push (§5.7), sehingga logika tautan dalam aplikasi untuk daftar dan untuk ketukan notifikasi adalah kode yang sama. `kind` bernilai salah satu dari `daily`, `weekend`, `behind`, `resume`, `first_plan`, `khatam_completed`, `streak_7`, `streak_30`, `streak_100`, `juz_5`, `juz_10`, `juz_15`, atau `daily_verse`. Teks `title` dan `body` dibekukan saat pemberitahuan dibuat, sehingga riwayat tidak pernah berubah kalimatnya ketika katalog teks diperbarui. Khusus `khatam_completed`, bentuk `body` mengikuti titik mulai rencana: "dari halaman pertama sampai halaman terakhir Al-Qur'an" bila rencana dimulai di Al-Fatihah 1:1, atau "dari <nama surah> sampai halaman terakhir Al-Qur'an" bila dimulai di tempat lain. Bentuk `title` dan skema `payload` tidak berubah.)_
 
 **Error:**
 
-| HTTP  | Code                            | Kapan                                        |
-| ----- | ------------------------------- | -------------------------------------------- |
-| `400` | `NOTIFICATION_CATEGORY_INVALID` | `category` di luar ketiga nilai yang dikenal |
-| `401` | `UNAUTHORIZED`                  | Header keamanan atau access token tidak sah  |
+| HTTP  | Code                            | Kapan                                                                               |
+| ----- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| `400` | `NOTIFICATION_CATEGORY_INVALID` | `category` di luar nilai yang dikenal (`reminder`, `pencapaian`, `hikmah`, `recap`) |
+| `401` | `UNAUTHORIZED`                  | Header keamanan atau access token tidak sah                                         |
 
 ### 5.2 Update Notification
 
@@ -1901,9 +1916,9 @@ _(Catatan: `updatedCount` adalah jumlah baris yang benar-benar berubah, sehingga
 
 **Error:**
 
-| HTTP  | Code                            | Kapan                                        |
-| ----- | ------------------------------- | -------------------------------------------- |
-| `400` | `NOTIFICATION_CATEGORY_INVALID` | `category` di luar ketiga nilai yang dikenal |
+| HTTP  | Code                            | Kapan                                                                               |
+| ----- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| `400` | `NOTIFICATION_CATEGORY_INVALID` | `category` di luar nilai yang dikenal (`reminder`, `pencapaian`, `hikmah`, `recap`) |
 
 ### 5.4 Unread Count
 
@@ -2315,8 +2330,11 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
 - **Query Parameters:**
   - `month` (integer, opsional, `1-12`, default: bulan berjalan)
   - `year` (integer, opsional, default: tahun berjalan)
+  - `weekOffset` (integer, opsional, default: 0; `0` = minggu ini, `1` = minggu lalu, dst. Nilai negatif di-clamp ke 0)
   - `days` (integer, opsional, default: 35, min: 7, max: 90)
   - `recentLimit` (integer, opsional, default: 5, max: 20)
+
+> **Backdate:** kirim `month` + `year` untuk melihat bulan lampau (mis. `?month=3&year=2025`) dan/atau `weekOffset` untuk melihat minggu lampau (mis. `?weekOffset=1`). Bulan/minggu lampau dirender sebagai periode penuh (bulan penuh / Senin–Minggu penuh), dan objek `comparison` mengikuti periode yang dipilih.
 
 > **Catatan Durasi untuk Klien Mobile:**
 >
@@ -2830,7 +2848,7 @@ DELETE /api/v1/saved-verses?surahNumber=:surahNumber&verseNumber=:verseNumber&ty
 GET    /api/v1/saved-verses/status?surahNumber=:surahNumber
 
 # Analytics & Statistics
-GET    /api/v1/analytics?days=:days&recentLimit=:recentLimit
+GET    /api/v1/analytics?days=:days&recentLimit=:recentLimit&month=:month&year=:year&weekOffset=:weekOffset
 GET    /api/v1/analytics/yearly?year=:year
 GET    /api/v1/recaps/weekly?weekStart=:weekStart
 # Bentuk tahunan ada di §8.2, rekap mingguan di §8.3. Keduanya dibatasi ke Pro
@@ -3003,7 +3021,7 @@ Respons error juga dapat memuat field `data` (opsional) untuk konteks mesin yang
 | `400`       | `REMINDER_TIMEZONE_INVALID`                    | Zona waktu pengingat bukan nama IANA yang sah                                                 |
 | `400`       | `REMINDER_QUIET_HOURS_INVALID`                 | Jam tenang pengingat tidak sah                                                                |
 | `400`       | `REMINDER_KIND_INVALID`                        | Jenis pengingat tidak dikenal                                                                 |
-| `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`                             |
+| `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`, `recap`                    |
 | `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                                           |
 | `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                                    |
 | `401`       | `SIGNATURE_INVALID`                            | Signature webhook langganan tidak valid (ditolak sebelum menyentuh entitlement)               |
