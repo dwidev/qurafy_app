@@ -38,12 +38,12 @@ class WeeklyRecapPosition extends Equatable {
   List<Object?> get props => [page, surah, verse, juz, surahName, surahNameAr];
 }
 
-/// Reflection note attached to a day's schedule (decrypted preview for display).
-/// BE note: weekly recap should return per-day `reflection` when available:
-/// `{ feelingEmoji, feelingLabel, notePreview }` — `notePreview` is decrypted
-/// snippet (client already decrypts via `DecryptReflectionUseCase` on schedule
-/// detail; for recap we show preview only). Keep encrypted fields optional until
-/// BE confirms shape.
+/// Reflection note attached to a day's schedule.
+/// BE note: weekly recap returns per-day `reflection` when available:
+/// `{ feelingEmoji, feelingLabel, encryptedContent, encryptionIv }` — lihat
+/// `docs/api-contract.md` §8.3. `feelingEmoji`/`feelingLabel` adalah mood
+/// plaintext; badan note E2E-encrypted, jadi klien mendekripsinya di
+/// [GetWeeklyRecapUseCase] dan mengisi [note].
 class WeeklyDayReflection extends Equatable {
   final String feelingEmoji;
   final String feelingLabel;
@@ -51,15 +51,31 @@ class WeeklyDayReflection extends Equatable {
   final String? encryptedContent;
   final String? encryptionIv;
 
+  /// Hasil dekripsi lokal dari [encryptedContent] + [encryptionIv].
+  /// Diisi di use case (bukan UI); null bila tidak ada body atau gagal.
+  final String? note;
+
   const WeeklyDayReflection({
     required this.feelingEmoji,
     required this.feelingLabel,
     this.notePreview,
     this.encryptedContent,
     this.encryptionIv,
+    this.note,
   });
 
-  bool get hasNote => notePreview != null && notePreview!.trim().isNotEmpty;
+  bool get hasNote => note != null && note!.trim().isNotEmpty;
+
+  WeeklyDayReflection copyWith({String? note}) {
+    return WeeklyDayReflection(
+      feelingEmoji: feelingEmoji,
+      feelingLabel: feelingLabel,
+      notePreview: notePreview,
+      encryptedContent: encryptedContent,
+      encryptionIv: encryptionIv,
+      note: note ?? this.note,
+    );
+  }
 
   @override
   List<Object?> get props => [
@@ -68,6 +84,7 @@ class WeeklyDayReflection extends Equatable {
     notePreview,
     encryptedContent,
     encryptionIv,
+    note,
   ];
 }
 
@@ -177,6 +194,24 @@ class WeeklyDayBreakdown extends Equatable {
 
   bool get shouldShowSessions => sessions.length > 1;
 
+  WeeklyDayBreakdown copyWith({WeeklyDayReflection? reflection}) {
+    return WeeklyDayBreakdown(
+      date: date,
+      dayName: dayName,
+      status: status,
+      durationMinutes: durationMinutes,
+      pagesRead: pagesRead,
+      isTargetMet: isTargetMet,
+      planName: planName,
+      surahNameId: surahNameId,
+      surahNameArabic: surahNameArabic,
+      startPosition: startPosition,
+      endPosition: endPosition,
+      reflection: reflection ?? this.reflection,
+      sessions: sessions,
+    );
+  }
+
   String get formattedVerseRange {
     final label = _verseRangeLabel(startPosition, endPosition);
     if (label.isNotEmpty) return label;
@@ -251,6 +286,24 @@ class WeeklyRecap extends Equatable {
 
   int get reflectionsCount =>
       dailyBreakdown.where((d) => d.hasReflection).length;
+
+  WeeklyRecap copyWith({List<WeeklyDayBreakdown>? dailyBreakdown}) {
+    return WeeklyRecap(
+      weekStart: weekStart,
+      weekEnd: weekEnd,
+      weekLabel: weekLabel,
+      isEmpty: isEmpty,
+      totalDurationMinutes: totalDurationMinutes,
+      totalPagesRead: totalPagesRead,
+      activeDays: activeDays,
+      targetMetDays: targetMetDays,
+      missedDays: missedDays,
+      pausedDays: pausedDays,
+      dailyBreakdown: dailyBreakdown ?? this.dailyBreakdown,
+      planId: planId,
+      planName: planName,
+    );
+  }
 
   WeeklyRecapPosition? get weekStartPosition {
     for (final d in dailyBreakdown) {

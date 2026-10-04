@@ -40,6 +40,7 @@ class WeeklyDayReflectionModel extends WeeklyDayReflection {
     super.notePreview,
     super.encryptedContent,
     super.encryptionIv,
+    super.note,
   });
 
   factory WeeklyDayReflectionModel.fromJson(Map<String, dynamic> json) {

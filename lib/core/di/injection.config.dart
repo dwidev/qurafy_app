@@ -641,14 +641,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i728.WatchRemindersUseCase>(),
       ),
     );
+    gh.factory<_i397.GetWeeklyRecapUseCase>(
+      () => _i397.GetWeeklyRecapUseCase(
+        gh<_i96.WeeklyRecapRepository>(),
+        gh<_i590.ReflectionCipherService>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
     gh.factory<_i711.LogoutUseCase>(
       () => _i711.LogoutUseCase(
         gh<_i787.AuthRepository>(),
         gh<_i652.KhatamRepository>(),
       ),
-    );
-    gh.factory<_i397.GetWeeklyRecapUseCase>(
-      () => _i397.GetWeeklyRecapUseCase(gh<_i96.WeeklyRecapRepository>()),
     );
     gh.factory<_i797.AuthBloc>(
       () => _i797.AuthBloc(

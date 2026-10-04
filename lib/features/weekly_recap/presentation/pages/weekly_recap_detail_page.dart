@@ -726,9 +726,10 @@ class _ReflectionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final note = reflection.note?.trim();
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(reflection.feelingEmoji, style: const TextStyle(fontSize: 13.0)),
         const SizedBox(width: 6),
@@ -744,11 +745,10 @@ class _ReflectionRow extends StatelessWidget {
                   fontSize: 11.0,
                 ),
               ),
-              if (reflection.notePreview != null &&
-                  reflection.notePreview!.trim().isNotEmpty) ...[
+              if (note != null && note.isNotEmpty) ...[
                 const SizedBox(height: 1),
                 Text(
-                  reflection.notePreview!,
+                  note,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.0,
