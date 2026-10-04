@@ -39,13 +39,16 @@ class AnalyticsHeroCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(QurafySpacing.space4),
       decoration: BoxDecoration(
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.heroGradientStart, colors.heroGradientEnd],
-        ),
         border: Border.all(color: colors.edgeSoft, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,7 +72,9 @@ class AnalyticsHeroCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: isPositiveDelta ? colors.accentSoft : colors.miss,
+                    color: isPositiveDelta
+                        ? colors.accentSoft
+                        : colors.edgeSoft,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: isPositiveDelta
@@ -86,13 +91,13 @@ class AnalyticsHeroCard extends StatelessWidget {
                             ? LucideIcons.trendingUp
                             : LucideIcons.trendingDown,
                         size: 11,
-                        color: isPositiveDelta ? colors.accent : Colors.red,
+                        color: isPositiveDelta ? colors.accent : colors.muted,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         percentageDeltaText!,
                         style: typography.caption.copyWith(
-                          color: isPositiveDelta ? colors.accent : Colors.red,
+                          color: isPositiveDelta ? colors.accent : colors.muted,
                           fontWeight: FontWeight.bold,
                           fontSize: 11.0,
                         ),

@@ -22,6 +22,13 @@ class AnalyticsSkeleton extends StatelessWidget {
               color: colors.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: colors.edgeSoft, width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,6 +81,13 @@ class AnalyticsSkeleton extends StatelessWidget {
               color: colors.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: colors.edgeSoft, width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
             ),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,6 +119,13 @@ class AnalyticsSkeleton extends StatelessWidget {
               color: colors.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: colors.edgeSoft, width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
             ),
             child: const Row(
               children: [
@@ -146,6 +167,13 @@ class AnalyticsSkeleton extends StatelessWidget {
                 color: colors.surface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: colors.edgeSoft, width: 1),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
               ),
               child: const Row(
                 children: [

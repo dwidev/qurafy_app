@@ -4,6 +4,7 @@ import '../../domain/entities/analytics_data.dart';
 import '../widgets/all_time_khatam_journey_card.dart';
 import '../widgets/analytics_hero_card.dart';
 import '../widgets/monthly_breakdown_card.dart';
+import '../widgets/monthly_comparison_card.dart';
 import '../widgets/qurafy_consistency_calendar.dart';
 import '../widgets/reading_bar_chart.dart';
 import '../widgets/reading_history_tile.dart';
@@ -68,6 +69,7 @@ class AnalyticsUiMapper {
             dayLabel: bar.day,
             minutesRead: bar.durationMinutes,
             isToday: bar.isToday,
+            isTargetMet: bar.isTargetMet,
           ),
         )
         .toList();
@@ -220,6 +222,9 @@ class AnalyticsUiMapper {
         case 'upcoming':
           state = CalendarDayState.upcoming;
           break;
+        case 'paused':
+          state = CalendarDayState.paused;
+          break;
         case 'missed':
         default:
           state = CalendarDayState.missed;
@@ -272,6 +277,49 @@ class AnalyticsUiMapper {
             : 0.0,
       );
     }).toList();
+  }
+
+  static List<MonthlyMetricComparison> mapMonthlyComparison(
+    AnalyticsData data,
+  ) {
+    final thisMonth = data.comparison.thisMonth;
+    final lastMonth = data.comparison.lastMonth;
+
+    final thisDurationText = _formatDurationAdaptive(thisMonth.durationSeconds);
+    final lastDurationText = _formatDurationAdaptive(lastMonth.durationSeconds);
+    final deltaSeconds = thisMonth.durationSeconds - lastMonth.durationSeconds;
+    final deltaDurationText = _formatDeltaDurationAdaptive(deltaSeconds);
+
+    final deltaPages = thisMonth.pagesRead - lastMonth.pagesRead;
+    final deltaPagesText = '${deltaPages >= 0 ? '+' : ''}$deltaPages hal';
+
+    final deltaSessions = thisMonth.sessionCount - lastMonth.sessionCount;
+    final deltaSessionsText =
+        '${deltaSessions >= 0 ? '+' : ''}$deltaSessions sesi';
+
+    return [
+      MonthlyMetricComparison(
+        label: 'Durasi',
+        thisMonthValue: thisDurationText,
+        lastMonthValue: lastDurationText,
+        deltaText: deltaDurationText,
+        isPositive: deltaSeconds >= 0,
+      ),
+      MonthlyMetricComparison(
+        label: 'Halaman',
+        thisMonthValue: '${thisMonth.pagesRead} Hal',
+        lastMonthValue: '${lastMonth.pagesRead} Hal',
+        deltaText: deltaPagesText,
+        isPositive: deltaPages >= 0,
+      ),
+      MonthlyMetricComparison(
+        label: 'Sesi',
+        thisMonthValue: '${thisMonth.sessionCount} Sesi',
+        lastMonthValue: '${lastMonth.sessionCount} Sesi',
+        deltaText: deltaSessionsText,
+        isPositive: deltaSessions >= 0,
+      ),
+    ];
   }
 
   // --- ALL-TIME MAPPERS ---

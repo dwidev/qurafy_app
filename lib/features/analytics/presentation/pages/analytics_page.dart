@@ -11,6 +11,7 @@ import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/analytics_data.dart';
+import '../../domain/entities/monthly_overview.dart';
 import '../bloc/analytics_bloc.dart';
 import '../bloc/analytics_dummy_data.dart';
 import '../bloc/analytics_event.dart';
@@ -22,12 +23,16 @@ import '../widgets/analytics_hero_card.dart';
 import '../widgets/analytics_paywall_overlay.dart';
 import '../widgets/analytics_period_tabs.dart';
 import '../widgets/analytics_skeleton.dart';
+import '../widgets/day_activity_sheet.dart';
 import '../widgets/monthly_breakdown_card.dart';
+import '../widgets/monthly_comparison_card.dart';
+import '../widgets/monthly_progress_card.dart';
 import '../widgets/period_navigator_header.dart';
 import '../widgets/qurafy_consistency_calendar.dart';
 import '../widgets/reading_bar_chart.dart';
 import '../widgets/reading_history_tile.dart';
-import '../widgets/reading_speed_insight_card.dart';
+import '../widgets/streak_card.dart';
+import '../widgets/time_distribution_card.dart';
 import '../widgets/weekly_comparison_card.dart';
 
 class AnalyticsPage extends StatelessWidget {
@@ -57,6 +62,8 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
+    final pageBg = isDark ? colors.paper : const Color(0xFFFAFAFA);
 
     final entitlementState = context.watch<EntitlementCubit>().state;
     final isPro = entitlementState is EntitlementLoaded
@@ -68,10 +75,11 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     return Stack(
       children: [
         Scaffold(
-          backgroundColor: colors.paper,
+          backgroundColor: pageBg,
           appBar: AppBar(
-            backgroundColor: colors.paper,
+            backgroundColor: pageBg,
             elevation: 0,
+            surfaceTintColor: Colors.transparent,
             centerTitle: false,
             leading: IconButton(
               icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20),
@@ -96,12 +104,8 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AnalyticsPeriodTabs(
-                          selectedPeriod: _selectedPeriod,
-                          onPeriodChanged: (period) {
-                            setState(() => _selectedPeriod = period);
-                          },
-                        ),
+                        _buildPeriodSelector(),
+                        const SizedBox(height: QurafySpacing.space3),
                         _buildWeeklyView(
                           AnalyticsDummyData.sample,
                           colors,
@@ -122,12 +126,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                           ),
                           child: Column(
                             children: [
-                              AnalyticsPeriodTabs(
-                                selectedPeriod: _selectedPeriod,
-                                onPeriodChanged: (period) {
-                                  setState(() => _selectedPeriod = period);
-                                },
-                              ),
+                              _buildPeriodSelector(),
                               const SizedBox(height: QurafySpacing.space4),
                               const AnalyticsSkeleton(),
                             ],
@@ -200,12 +199,8 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                AnalyticsPeriodTabs(
-                                  selectedPeriod: _selectedPeriod,
-                                  onPeriodChanged: (period) {
-                                    setState(() => _selectedPeriod = period);
-                                  },
-                                ),
+                                _buildPeriodSelector(),
+                                const SizedBox(height: QurafySpacing.space3),
                                 if (isEmptyData)
                                   const AnalyticsEmptyState()
                                 else
@@ -251,6 +246,15 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     );
   }
 
+  Widget _buildPeriodSelector() {
+    return AnalyticsPeriodTabs(
+      selectedPeriod: _selectedPeriod,
+      onPeriodChanged: (period) {
+        setState(() => _selectedPeriod = period);
+      },
+    );
+  }
+
   // --- 1. MINGGU INI VIEW ---
   Widget _buildWeeklyView(
     AnalyticsData data,
@@ -281,13 +285,22 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           metrics: hero.metrics,
         ),
         const SizedBox(height: QurafySpacing.space3),
-        ReadingBarChart(points: weeklyPoints),
+        StreakCard(
+          currentStreak: data.summary.currentStreak,
+          longestStreak: data.summary.longestStreak,
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        ReadingBarChart(
+          points: weeklyPoints,
+          targetMinutes: data.weeklyOverview.dailyTargetMinutes,
+        ),
         const SizedBox(height: QurafySpacing.space3),
         WeeklyComparisonCard(comparisons: comparisons),
         const SizedBox(height: QurafySpacing.space3),
-        ReadingSpeedInsightCard(
+        TimeDistributionCard(
           averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
           primeTimeWindow: data.speedInsight.primeTimeWindow,
+          timeDistribution: data.speedInsight.timeDistribution,
         ),
         if (historyItems.isNotEmpty) ...[
           const SizedBox(height: QurafySpacing.space4),
@@ -313,6 +326,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     final hero = AnalyticsUiMapper.mapMonthlyHero(data);
     final calendarWeeks = AnalyticsUiMapper.mapConsistencyCalendar(data);
     final monthlyWeeks = AnalyticsUiMapper.mapMonthlyBreakdown(data);
+    final monthlyComparisons = AnalyticsUiMapper.mapMonthlyComparison(data);
 
     final monthlyOverview = data.monthlyOverview;
     final daysInMonth = monthlyOverview.calendar.length;
@@ -339,11 +353,45 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           metrics: hero.metrics,
         ),
         const SizedBox(height: QurafySpacing.space3),
+        StreakCard(
+          currentStreak: data.summary.currentStreak,
+          longestStreak: data.summary.longestStreak,
+        ),
+        const SizedBox(height: QurafySpacing.space3),
         QurafyConsistencyCalendar(
           monthTitle: 'Kalender Konsistensi',
           streakDays: activeDaysCount,
           targetDays: daysInMonth,
           weeks: calendarWeeks,
+          onDayTapped: (date) {
+            DayActivitySheet.show(
+              context,
+              date: date,
+              calendarDay: monthlyOverview.calendar.firstWhere(
+                (d) => d.date.day == date.day && d.date.month == date.month,
+                orElse: () => MonthlyCalendarDayItem(
+                  date: date,
+                  dayNumber: date.day,
+                  status: 'upcoming',
+                  durationMinutes: 0,
+                  pagesRead: 0,
+                ),
+              ),
+              sessions: data.recentSessions
+                  .where(
+                    (s) =>
+                        s.startedAt.day == date.day &&
+                        s.startedAt.month == date.month &&
+                        s.startedAt.year == date.year,
+                  )
+                  .toList(),
+            );
+          },
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        MonthlyProgressCard(
+          completionPercentage: monthlyOverview.completionPercentage,
+          totalPagesRead: monthlyOverview.totalPagesRead,
         ),
         const SizedBox(height: QurafySpacing.space3),
         MonthlyBreakdownCard(
@@ -352,9 +400,12 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           weeks: monthlyWeeks,
         ),
         const SizedBox(height: QurafySpacing.space3),
-        ReadingSpeedInsightCard(
+        MonthlyComparisonCard(comparisons: monthlyComparisons),
+        const SizedBox(height: QurafySpacing.space3),
+        TimeDistributionCard(
           averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
           primeTimeWindow: data.speedInsight.primeTimeWindow,
+          timeDistribution: data.speedInsight.timeDistribution,
         ),
       ],
     );
@@ -387,9 +438,15 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           completedPlans: completedPlans,
         ),
         const SizedBox(height: QurafySpacing.space3),
-        ReadingSpeedInsightCard(
+        StreakCard(
+          currentStreak: data.summary.currentStreak,
+          longestStreak: data.summary.longestStreak,
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        TimeDistributionCard(
           averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
           primeTimeWindow: data.speedInsight.primeTimeWindow,
+          timeDistribution: data.speedInsight.timeDistribution,
         ),
       ],
     );
