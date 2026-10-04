@@ -22,6 +22,7 @@ import 'package:qurafy_app/features/analytics/presentation/bloc/yearly_analytics
 import 'package:qurafy_app/features/analytics/presentation/pages/analytics_page.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/all_time_khatam_journey_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/analytics_hero_card.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/analytics_paywall_overlay.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/qurafy_consistency_calendar.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/streak_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/yearly_month_grid.dart';
@@ -147,6 +148,42 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(QurafyConsistencyCalendar), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Free user does not hit analytics API and sees the paywall overlay',
+    (tester) async {
+      // Free: tanpa feature analyticsHistory.
+      when(() => getEntitlements(any())).thenAnswer(
+        (_) async => Right<Failure, Entitlement>(
+          const Entitlement(
+            tier: SubscriptionTier.free,
+            status: SubscriptionStatus.none,
+            features: [],
+          ),
+        ),
+      );
+
+      final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: BlocProvider<EntitlementCubit>.value(
+            value: entitlementCubit,
+            child: const AnalyticsPage(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Overlay paywall tampil, dan tidak ada request analytics sama sekali
+      // (historis = Pro, gated server `422 ANALYTICS_PRO_REQUIRED`).
+      expect(find.byType(AnalyticsPaywallOverlay), findsOneWidget);
+      verifyNever(() => getAnalytics(any()));
+      verifyNever(() => getYearlyAnalytics(any()));
     },
   );
 }

@@ -47,9 +47,13 @@ class AnalyticsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Analytics historis adalah fitur Pro. Jangan dispatch di sini: provider
+    // lazy akan menjalankan `create` saat pertama dibaca, dan halaman Free
+    // tidak pernah membaca state tersebut — memuat di muka berarti menembak
+    // `GET /analytics` sia-sia (ditolak `422 ANALYTICS_PRO_REQUIRED`).
+    // Pemuatan dijalankan dari _AnalyticsView hanya saat pengguna berhak.
     return BlocProvider(
-      create: (context) =>
-          getIt<AnalyticsBloc>()..add(const LoadAnalyticsEvent()),
+      create: (context) => getIt<AnalyticsBloc>(),
       child: const _AnalyticsView(),
     );
   }
@@ -72,10 +76,37 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   Timer? _periodDebounceTimer;
   static const _debounceDelay = Duration(milliseconds: 400);
 
+  /// Sekali saja: hindari dispatch berulang tiap kali entitlement berubah.
+  bool _didRequestLoad = false;
+
   @override
   void initState() {
     super.initState();
     _yearlyBloc = getIt<YearlyAnalyticsBloc>();
+  }
+
+  bool _hasHistoricalAccess(BuildContext context) {
+    final state = context.read<EntitlementCubit>().state;
+    return switch (state) {
+      EntitlementLoaded(entitlement: final e) => e.hasFeature(
+        FeatureKeys.analyticsHistory,
+      ),
+      EntitlementError(fallback: final f) => f.hasFeature(
+        FeatureKeys.analyticsHistory,
+      ),
+      _ => false,
+    };
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Muat data historis hanya untuk pengguna Pro. Free tidak menembak apa pun
+    // (`422 ANALYTICS_PRO_REQUIRED` hanya membuang request).
+    if (!_didRequestLoad && _hasHistoricalAccess(context)) {
+      _didRequestLoad = true;
+      context.read<AnalyticsBloc>().add(const LoadAnalyticsEvent());
+    }
   }
 
   @override
@@ -131,7 +162,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildPeriodSelector(),
+                        _buildPeriodSelector(canLoadHistorical: false),
                         const SizedBox(height: QurafySpacing.space3),
                         _buildWeeklyView(
                           AnalyticsDummyData.sample,
@@ -153,7 +184,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                           ),
                           child: Column(
                             children: [
-                              _buildPeriodSelector(),
+                              _buildPeriodSelector(canLoadHistorical: true),
                               const SizedBox(height: QurafySpacing.space4),
                               const AnalyticsSkeleton(),
                             ],
@@ -226,7 +257,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _buildPeriodSelector(),
+                                _buildPeriodSelector(canLoadHistorical: true),
                                 const SizedBox(height: QurafySpacing.space3),
                                 if (isEmptyData)
                                   const AnalyticsEmptyState()
@@ -278,11 +309,17 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     );
   }
 
-  Widget _buildPeriodSelector() {
+  /// [canLoadHistorical] = pengguna berhak atas analytics historis (Pro).
+  ///
+  /// Free tidak boleh menembak `GET /analytics/yearly`: request itu akan
+  /// ditolak server (`422 ANALYTICS_PRO_REQUIRED`) dan sia-sia. Tab tetap
+  /// tampil agar paywall overlay tetap punya konteks, tetapi tidak memuat apa pun.
+  Widget _buildPeriodSelector({required bool canLoadHistorical}) {
     return AnalyticsPeriodTabs(
       selectedPeriod: _selectedPeriod,
       onPeriodChanged: (period) {
-        if (period == AnalyticsPeriod.yearly &&
+        if (canLoadHistorical &&
+            period == AnalyticsPeriod.yearly &&
             _yearlyBloc.state is YearlyAnalyticsInitial) {
           _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: _selectedYear));
         }
