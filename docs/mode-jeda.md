@@ -473,6 +473,7 @@ Batas tanggal di date picker:
 
 - Paket Gratis: maksimal **5 hari per jeda** (inklusif) dan **2 kali per rencana**.
 - Paket Pro: **tanpa kuota produk**. Batas atas tanggal jeda adalah **tanggal target** rencana (menjeda melewati target tidak masuk akal); jumlah jeda dan total pergeseran bebas. Server tetap memvalidasi keamanan/downgrade.
+- **Angka batas tidak di-hardcode di klien.** Bacanya dari `GET /api/v1/me/entitlements` → `limits` (`maxDaysPerPause`, `maxPausesPerPlan`, `maxTotalShiftDays`); nilai `0` berarti tanpa batas. Sumber kebenaran tetap `pkg/entitlement/limits.go` di server. Tabel di bawah adalah nilai paket Gratis yang diharapkan, bukan konstanta lokal; kalau response lama belum memuat `limits`, model jatuh ke default 5/2/10 sebagai jaring pengaman.
 - Tanggal mulai jeda = hari ini, kecuali jadwal hari ini sudah `completed` — saat itu mulai besok, sehingga batas atasnya bergeser satu hari. Ambil ini dari `today.status == 'completed'` pada data yang sudah dimuat.
 - Berhenti menawarkan jeda saat kuota habis; tampilkan alasannya, bukan tombol yang selalu gagal.
 

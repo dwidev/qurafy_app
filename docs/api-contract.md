@@ -1165,6 +1165,7 @@ _(Catatan: Field `reflection` bersifat opsional)_
 | Jumlah jeda per rencana      | maksimal 2 kali  | tanpa batas (unmetered) |
 | Total pergeseran target      | maksimal 10 hari | tanpa batas (unmetered) |
 
+- Angka batas ini **tidak di-hardcode klien**. Klien membacanya dari `GET /api/v1/me/entitlements` → `limits` (§9.1.1) dan memakainya sebagai batas UX di sheet jeda. Sumber kebenaran di server tetap `pkg/entitlement/limits.go`.
 - Mengirim `pause` saat rencana sedang dijeda berarti **memperpanjang** jeda. Perpanjangan dihitung sebagai jeda baru, sehingga batas di atas tetap berlaku, dan rentangnya bersambung dengan jeda sebelumnya.
 - Pesan penolakan menyebut batas yang dilampaui dan nilainya, bukan sekadar "tidak diizinkan".
 
@@ -2780,11 +2781,15 @@ POST /api/v1/auth/logout
 # Entitlement
 GET  /api/v1/me/entitlements
 # Bentuk response ada di §9.1.1.
+GET  /api/v1/subscriptions/plans
+POST /api/v1/subscriptions/verify
 POST /api/v1/subscriptions/webhook/:provider
 POST /api/v1/admin/subscriptions/grant
-# Bentuk lengkap kedua endpoint di atas (auth, header signature, body, error)
-# ada di §9.1. Webhook dipanggil adapter toko, bukan aplikasi; grant hanya untuk
-# operator selama pembelian toko belum aktif.
+# Bentuk lengkap endpoint di atas (auth, header, body, error) ada di §9.1.
+# Webhook dipanggil toko (bukan aplikasi); verify dipanggil aplikasi setelah
+# pembelian StoreKit/Play Billing; plans memasok katalog (fitur + SKU, tanpa
+# harga — harga dibaca dari SDK toko); grant hanya untuk operator selama
+# pembelian toko belum aktif.
 
 # Quran (proxy + cache)
 GET /api/v1/quran/metadata
@@ -2870,7 +2875,7 @@ POST   /api/v1/tracker/khatam/groups/:groupId/visibility
 
 Ringkasan rutenya ada di daftar §9 di atas; bentuk lengkapnya di sini.
 
-**Auth:** API Security Headers. Webhook **tidak** memakai reader JWT (dipanggil adapter toko); grant operator juga tidak — keduanya hanya lewat guard basic-auth `/api/v1`.
+**Auth:** API Security Headers. Webhook **tidak** memakai reader JWT (dipanggil adapter toko); `verify` dan `plans` memakai Bearer Token; grant operator tidak memakai reader JWT — hanya lewat guard basic-auth `/api/v1`.
 
 #### 9.1.1 `GET /api/v1/me/entitlements`
 
@@ -2899,32 +2904,75 @@ Ringkasan rutenya ada di daftar §9 di atas; bentuk lengkapnya di sini.
     "share_card_styles",
     "pro_badge",
     "priority_feature_review"
-  ]
+  ],
+  "limits": {
+    "maxDaysPerPause": 0,
+    "maxPausesPerPlan": 0,
+    "maxTotalShiftDays": 0,
+    "maxRemindersPerDay": 3
+  }
 }
 ```
 
 _(Catatan: `tier` bernilai `free` atau `pro`; `status` salah satu dari `none`, `active`, `grace`, `expired`, `refunded`, `revoked`. `expiresAt` bernilai `null` untuk Free maupun langganan tanpa kedaluwarsa. `features` berisi daftar feature key yang **aktif** — inilah yang dibaca klien, bukan `tier`, supaya penambahan kemampuan baru tidak memerlukan perubahan klien.)_
 
+**`limits` — batas mode jeda per paket:**
+
+Server adalah sumber kebenaran angka batas jeda (`pkg/entitlement/limits.go`); klien **tidak** menyimpan salinannya. Nilai **0 berarti tanpa batas** (unmetered). Contoh ini adalah Pro: jeda tanpa batas, pengingat maksimal 3/hari.
+
+| Field                | Arti                                              | Free | Pro               |
+| -------------------- | ------------------------------------------------- | ---- | ----------------- |
+| `maxDaysPerPause`    | Panjang satu jeda, inklusif                       | `5`  | `0` (tanpa batas) |
+| `maxPausesPerPlan`   | Jumlah jeda (dan perpanjangan) per rencana        | `2`  | `0` (tanpa batas) |
+| `maxTotalShiftDays`  | Total pergeseran tanggal target dari seluruh jeda | `10` | `0` (tanpa batas) |
+| `maxRemindersPerDay` | Batas pengingat per hari lokal                    | `1`  | `3`               |
+
+_(Catatan: `limits` disertakan pada **kedua** tier — pengguna Free pun menerima `5/2/10/1`. Nilai ini dipakai sheet jeda sebagai batas UX (disable tombol, batasi date picker) dan untuk menyusun pesan penolakan `422 PAUSE_\*_EXCEEDED` (§3.13), sehingga angka di copy tidak pernah menyimpang dari yang ditegakkan server.)_
+
 #### 9.1.2 `POST /api/v1/subscriptions/webhook/:provider`
 
-- **Auth:** API Security Headers (guard basic-auth). Dipanggil **adapter toko**, bukan aplikasi.
+- **Auth:** API Security Headers (guard basic-auth) + verifikasi toko. Dipanggil **toko**, bukan aplikasi.
 - **Path param:** `provider` bernilai `play_store` atau `app_store`.
 - **Description:** Menerima pemberitahuan pembelian/perpanjangan/pembatalan/refund dari toko, lalu menyesuaikan entitlement pembaca.
 
-**Alur verifikasi:** signature diperiksa **sebelum** body di-decode, sehingga permintaan yang tidak lolos verifikasi tidak pernah menyentuh entitlement. Header signature adalah **`X-Qurafy-Signature`**, berisi digest HMAC-SHA256 (hex huruf kecil) dari **raw body** dengan secret milik provider (`PLAY_STORE_WEBHOOK_SECRET` / `APP_STORE_WEBHOOK_SECRET`). Provider yang secret-nya belum diisi ditolak.
+**Alur verifikasi (toko asli):** verifikasi dilakukan **sebelum** body diubah menjadi entitlement, sehingga permintaan yang tidak lolos tidak pernah menyentuh langganan.
 
-**Request Body** (envelope netral-provider yang dinormalisasi adapter):
+- **Google Play:** RTDN datang sebagai **Pub/Sub push**. Server memverifikasi **OIDC token** pada header `Authorization: Bearer <id_token>` terhadap audience `PLAY_PUBSUB_AUDIENCE` (diverifikasi ke Google), lalu membuka amplop Pub/Sub (`message.data`, base64) menjadi Developer Notification.
+- **Apple App Store:** App Store Server Notifications **V2**. Body berisi `signedPayload` (JWS). Server memverifikasi rantai sertifikat (`x5c`) terhadap root Apple (`APPLE_ROOT_CA_PEM`) dan tanda tangan ES256-nya.
+- **Development:** bila `IAP_ALLOW_HMAC=true` (hanya build dev) dan kredensial toko belum ada, guard HMAC interim dipakai: header `X-Qurafy-Signature` berisi digest HMAC-SHA256 (hex huruf kecil) dari **raw body** dengan `PLAY_STORE_WEBHOOK_SECRET` / `APP_STORE_WEBHOOK_SECRET`. Guard ini **ditolak** saat start pada build produksi.
+
+**Resolusi pengguna:** `userId` **tidak** diambil dari payload (payload dapat dipalsukan bila tanda tangan bocor — SEC-WHK-1). Server mencari baris langganan berdasarkan `providerSubId` (purchase token Play) atau `originalTransactionId` (Apple dan perpanjangan Play). Bila tidak ada baris yang cocok, event tetap dicatat untuk audit tetapi **tidak** ada entitlement yang diberikan (tetap `200`, agar toko berhenti mengulang).
+
+**Request Body Play (amplop Pub/Sub):**
+
+```json
+{
+  "message": {
+    "messageId": "136969346945",
+    "data": "<base64 dari DeveloperNotification: {packageName, subscriptionNotification:{notificationType, purchaseToken}}>"
+  }
+}
+```
+
+**Request Body Apple (V2):**
+
+```json
+{
+  "signedPayload": "<JWS berisi notificationType, data.signedTransactionInfo>"
+}
+```
+
+**Request Body (envelope netral, untuk dev/HMAC):**
 
 ```json
 {
   "eventId": "store-event-id",
   "eventType": "purchase",
   "payload": {
-    "userId": "a3b8c9d0-1234-5678-90ab-cdef12345678",
     "providerSubId": "sub_123",
+    "originalTransactionId": "orig_123",
     "tier": "pro",
     "status": "active",
-    "startedAt": "2026-09-06T00:00:00Z",
     "expiresAt": "2026-10-06T00:00:00Z",
     "cancelAtPeriodEnd": false,
     "environment": "production"
@@ -2932,7 +2980,7 @@ _(Catatan: `tier` bernilai `free` atau `pro`; `status` salah satu dari `none`, `
 }
 ```
 
-_(Catatan: `eventId` dan `eventType` wajib; sisanya opsional dan bergantung jenis event. `eventType` mengikuti jenis event toko, misalnya `purchase`, `renewal`, `cancel`, `refund`, `expire`.)_
+_(Catatan: `eventId` dan `eventType` wajib; sisanya opsional dan bergantung jenis event. `eventType` mengikuti jenis event toko, misalnya `purchase`, `renewal`, `cancelled`, `refund`, `expired`, `grace`, `revoked`.)_
 
 **Response `200 OK`:**
 
@@ -2944,12 +2992,171 @@ _(Catatan: baris event dan baris langganan commit dalam **satu transaksi DB**. `
 
 **Error:**
 
-| HTTP  | Code                | Kapan                                                           |
-| ----- | ------------------- | --------------------------------------------------------------- |
-| `400` | `INVALID_REQUEST`   | Body bukan JSON, `eventId`/`eventType` kosong                   |
-| `401` | `SIGNATURE_INVALID` | Signature hilang/tidak cocok, atau provider belum dikonfigurasi |
+| HTTP  | Code                | Kapan                                                                         |
+| ----- | ------------------- | ----------------------------------------------------------------------------- |
+| `400` | `INVALID_REQUEST`   | Body tidak dapat dinormalisasi, `eventId`/`eventType` kosong                  |
+| `401` | `SIGNATURE_INVALID` | Tanda tangan/OIDC hilang atau tidak cocok                                     |
+| `400` | `INVALID_REQUEST`   | Provider belum dikonfigurasi (pesan: "this purchase provider is not enabled") |
 
-#### 9.1.3 `POST /api/v1/admin/subscriptions/grant`
+#### 9.1.3 `GET /api/v1/subscriptions/plans`
+
+- **Auth:** API Security Headers + Bearer Token.
+- **Description:** Katalog paket yang boleh ditawarkan klien. **Tanpa harga** — harga resmi dibaca klien dari SDK toko (Play Billing / StoreKit), karena berbeda per region, mata uang, dan pajak lokal. Server memasok identitas, fitur (key untuk gating), **teks fitur siap tampil** (`featureItems`) untuk layar paywall, SKU, dan urutan — sehingga copy fitur bisa diubah lewat deploy server tanpa rilis aplikasi.
+
+**Response `200 OK`:**
+
+```json
+{
+  "plans": [
+    {
+      "id": "free",
+      "tier": "free",
+      "displayName": "Gratis",
+      "billingPeriod": "",
+      "features": [],
+      "featureItems": [
+        {
+          "title": "Baca mushaf & audio qari",
+          "subtitle": "Seluruh qari & terjemahan"
+        },
+        {
+          "title": "Khatam tracker",
+          "subtitle": "Satu rencana aktif & progres harian"
+        },
+        {
+          "title": "Smart Recovery",
+          "subtitle": "Pulihkan jadwal tanpa batas"
+        },
+        {
+          "title": "Pengingat harian",
+          "subtitle": "Satu pengingat setiap hari"
+        }
+      ],
+      "sortOrder": 0,
+      "highlighted": false
+    },
+    {
+      "id": "pro_monthly",
+      "tier": "pro",
+      "displayName": "Qurafy Pro Bulanan",
+      "billingPeriod": "monthly",
+      "productIds": {
+        "play_store": "qurafy_pro_monthly",
+        "app_store": "qurafy.pro.monthly"
+      },
+      "features": ["analytics_history", "archive_export", "..."],
+      "featureItems": [
+        {
+          "title": "Seluruh akses paket Free",
+          "subtitle": "Termasuk 30 Juz & audio qari"
+        },
+        {
+          "title": "Jeda tanpa batas",
+          "subtitle": "Durasi, jumlah, dan pergeseran bebas"
+        },
+        {
+          "title": "Analitik tilawah mendalam",
+          "subtitle": "Grafik mingguan, bulanan & tahunan"
+        },
+        {
+          "title": "Pengingat cerdas tilawah",
+          "subtitle": "Otomatis saat weekend & tertinggal"
+        },
+        {
+          "title": "Kustom jam notifikasi",
+          "subtitle": "Fleksibel sesuai waktu luangmu"
+        },
+        {
+          "title": "Ekspor riwayat ke CSV",
+          "subtitle": "Simpan & bagikan pencapaian"
+        }
+      ],
+      "sortOrder": 1,
+      "highlighted": false
+    },
+    {
+      "id": "pro_yearly",
+      "tier": "pro",
+      "displayName": "Qurafy Pro Tahunan",
+      "billingPeriod": "yearly",
+      "productIds": {
+        "play_store": "qurafy_pro_yearly",
+        "app_store": "qurafy.pro.yearly"
+      },
+      "features": ["analytics_history", "archive_export", "..."],
+      "featureItems": [
+        {
+          "title": "Seluruh akses paket Free",
+          "subtitle": "Termasuk 30 Juz & audio qari"
+        },
+        {
+          "title": "Jeda tanpa batas",
+          "subtitle": "Durasi, jumlah, dan pergeseran bebas"
+        },
+        {
+          "title": "Analitik tilawah mendalam",
+          "subtitle": "Grafik mingguan, bulanan & tahunan"
+        },
+        {
+          "title": "Pengingat cerdas tilawah",
+          "subtitle": "Otomatis saat weekend & tertinggal"
+        },
+        {
+          "title": "Kustom jam notifikasi",
+          "subtitle": "Fleksibel sesuai waktu luangmu"
+        },
+        {
+          "title": "Ekspor riwayat ke CSV",
+          "subtitle": "Simpan & bagikan pencapaian"
+        }
+      ],
+      "sortOrder": 2,
+      "highlighted": true
+    }
+  ]
+}
+```
+
+_(Catatan: `billingPeriod` bernilai ``(Free),`monthly`, atau `yearly`. `productIds`hanya ada untuk paket berbayar.`features`adalah **feature key** untuk gating;`featureItems` adalah **teks siap tampil** (`title`tebal +`subtitle`pendukung, boleh kosong) supaya klien merender daftar fitur apa adanya tanpa menyimpan salinan copy-nya sendiri. Paket Pro bulanan dan tahunan berbagi`features`dan`featureItems`yang sama — yang membedakan hanya harga dan periode.`featureItems`Free berisi apa yang sudah dimiliki pembaca.`features` paket Pro selalu sama dengan daftar di §9.1.1.)_
+
+**Error:**
+
+| HTTP  | Code           | Kapan                           |
+| ----- | -------------- | ------------------------------- |
+| `401` | `UNAUTHORIZED` | Bearer Token hilang/tidak valid |
+
+#### 9.1.4 `POST /api/v1/subscriptions/verify`
+
+- **Auth:** API Security Headers + Bearer Token + rate limit.
+- **Description:** Dipanggil aplikasi setelah pembelian store selesai. Server memverifikasi bukti ke toko, lalu menulis entitlement. Ini jalur utama pembelian; webhook tetap dipakai untuk perpanjangan, refund, dan kedaluwarsa.
+
+**Request Body:**
+
+```json
+{
+  "provider": "play_store",
+  "productId": "qurafy_pro_monthly",
+  "purchaseToken": "<Play purchaseToken>"
+}
+```
+
+_(Catatan: untuk `app_store`, kirim `transactionId` (bukan `purchaseToken`) yang berisi transaction id atau JWS. `provider` bernilai `play_store` atau `app_store`.)_
+
+**Alur:** (1) cek `productId` ada di katalog; (2) panggil klien toko untuk verifikasi; (3) tulis baris `iap_verifications` dan baris langganan dalam **satu transaksi** (idempotensi lewat `(provider, transactionId, environment)`); (4) invalidasi cache entitlement; (5) kembalikan snapshot terbaru.
+
+**Response `200 OK`** — sama dengan §9.1.1 (`EntitlementsView`).
+
+**Error:**
+
+| HTTP  | Code                            | Kapan                                                                      |
+| ----- | ------------------------------- | -------------------------------------------------------------------------- |
+| `400` | `INVALID_REQUEST`               | Body bukan JSON, `provider`/`productId` kosong                             |
+| `401` | `UNAUTHORIZED`                  | Bearer Token hilang/tidak valid                                            |
+| `422` | `PURCHASE_PRODUCT_UNKNOWN`      | `productId` tidak ada di katalog, atau produk hasil verifikasi tidak cocok |
+| `422` | `PURCHASE_RECEIPT_INVALID`      | Toko menolak bukti pembelian                                               |
+| `503` | `PURCHASE_PROVIDER_UNAVAILABLE` | Kredensial provider belum dikonfigurasi atau toko tidak dapat dihubungi    |
+
+#### 9.1.5 `POST /api/v1/admin/subscriptions/grant`
 
 - **Auth:** API Security Headers (guard basic-auth) **saja** — sengaja tanpa reader JWT, supaya token klien yang bocor tidak bisa mencetak Pro.
 - **Description:** Memberi Qurafy Pro secara manual sementara integrasi toko belum aktif, untuk mengaktifkan beta tester dan Anggota Pendiri tanpa struk toko. **Endpoint sementara** — hapus setelah pembelian mengalir lewat Google Play dan App Store.
@@ -3022,8 +3229,11 @@ Respons error dapat memuat field `data` (opsional) untuk konteks mesin yang dibu
 | `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`, `recap`                    |
 | `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                                           |
 | `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                                    |
-| `401`       | `SIGNATURE_INVALID`                            | Signature webhook langganan tidak valid (ditolak sebelum menyentuh entitlement)               |
+| `401`       | `SIGNATURE_INVALID`                            | Tanda tangan/OIDC webhook langganan tidak valid (ditolak sebelum menyentuh entitlement)       |
 | `400`       | `SUBSCRIPTION_GRANT_INVALID`                   | Body grant operator bukan JSON, `userId` kosong, atau `durationDays` <= 0                     |
+| `422`       | `PURCHASE_PRODUCT_UNKNOWN`                     | `productId` verifikasi pembelian tidak ada di katalog                                         |
+| `422`       | `PURCHASE_RECEIPT_INVALID`                     | Bukti pembelian ditolak toko                                                                  |
+| `503`       | `PURCHASE_PROVIDER_UNAVAILABLE`                | Kredensial provider IAP belum dikonfigurasi atau toko tidak dapat dihubungi                   |
 | `404`       | `SAVED_VERSE_NOT_FOUND`                        | Resource not found                                                                            |
 | `404`       | `KHATAM_ARCHIVE_NOT_FOUND`                     | Arsip tidak ada, bukan milik pengguna, belum completed, atau completion timestamp tidak valid |
 | `409`       | `KHATAM_PLAN_ALREADY_ACTIVE`                   | Active plan conflict                                                                          |

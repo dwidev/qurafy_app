@@ -59,33 +59,37 @@ enum SubscriptionTier { free, pro }
 
 enum SubscriptionStatus { none, active, grace, expired, refunded, revoked }
 
-class EntitlementsModel {
+/// Batas produk per paket (respons `limits`). `0` = tanpa batas.
+class EntitlementLimits {
+  final int maxDaysPerPause;
+  final int maxPausesPerPlan;
+  final int maxTotalShiftDays;
+  final int maxRemindersPerDay;
+  // ...default 5/2/10/1 sebagai jaring pengaman bila response lama belum memuatnya
+}
+
+class Entitlement {
   final SubscriptionTier tier;
   final SubscriptionStatus status;
   final DateTime? expiresAt;
   final bool cancelAtPeriodEnd;
   final List<String> features;
-
-  const EntitlementsModel({
-    required this.tier,
-    required this.status,
-    this.expiresAt,
-    required this.cancelAtPeriodEnd,
-    required this.features,
-  });
+  final EntitlementLimits limits;
 
   bool get isPro => tier == SubscriptionTier.pro;
 
   bool hasFeature(String featureKey) => isPro && features.contains(featureKey);
+}
 
+class EntitlementsModel extends Entitlement {
   factory EntitlementsModel.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] as Map<String, dynamic>? ?? json;
     return EntitlementsModel(
-      tier: (data['tier'] as String?) == 'pro' ? SubscriptionTier.pro : SubscriptionTier.free,
-      status: _parseStatus(data['status'] as String?),
-      expiresAt: data['expiresAt'] != null ? DateTime.tryParse(data['expiresAt'] as String) : null,
-      cancelAtPeriodEnd: data['cancelAtPeriodEnd'] as bool? ?? false,
-      features: (data['features'] as List<dynamic>? ?? const []).map((e) => e.toString()).toList(),
+      tier: (json['tier'] as String?) == 'pro' ? SubscriptionTier.pro : SubscriptionTier.free,
+      status: _parseStatus(json['status'] as String?),
+      expiresAt: json['expiresAt'] != null ? DateTime.tryParse(json['expiresAt'] as String) : null,
+      cancelAtPeriodEnd: json['cancelAtPeriodEnd'] as bool? ?? false,
+      features: (json['features'] as List<dynamic>? ?? const []).map((e) => e.toString()).toList(),
+      limits: _parseLimits(json['limits'] as Map<String, dynamic>?),
     );
   }
 
@@ -109,6 +113,8 @@ class EntitlementsModel {
   );
 }
 ```
+
+> **`limits` (§9.1.1).** Angka batas produk **tidak di-hardcode** di klien; dibaca dari response dan dipakai sebagai batas UX di sheet jeda — `0` berarti tanpa batas. Field yang hilang jatuh ke default 5/2/10/1 supaya response lama tetap aman. Sumber kebenaran tetap `pkg/entitlement/limits.go` di server.
 
 ### 2.2 Feature Keys Server (`lib/core/constants/feature_keys.dart`)
 
