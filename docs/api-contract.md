@@ -829,18 +829,17 @@ _(Catatan: `notification` hanya terisi ketika ini adalah **plan pertama** penggu
 ```
 
 - `operation`: wajib, salah satu dari `smart_recovery` | `target_change`.
-  - `smart_recovery`: pemulihan karena jadwal terlewat. Free dibatasi 1x per rolling 7 hari kalender per plan (tolak `422 SMART_RECOVERY_LIMIT_EXCEEDED`; respons error membawa `data.nextAvailableAt` RFC3339 sesuai §10); Pro tanpa kuota produk. Timestamp pemakaian (`last_smart_recovery_at`) dan counter disimpan per plan/user dan di-update atomik di dalam transaksi regenerate yang sukses.
-  - `target_change`: perubahan target tanggal biasa. Tidak memeriksa dan tidak mengurangi kuota Smart Recovery; seluruh validasi tanggal dan aturan plan tetap berlaku.
+  - `smart_recovery`: pemulihan karena jadwal terlewat. **Gratis tanpa kuota untuk semua paket** — tidak ada gating tier. Timestamp pemakaian (`last_smart_recovery_at`) dan counter (`smart_recovery_count`) tetap dicatat per plan/user dan di-update atomik di dalam transaksi regenerate yang sukses, semata-mata untuk telemetri.
+  - `target_change`: perubahan target tanggal biasa. Berlaku validasi tanggal; tidak menyentuh counter Smart Recovery.
   - Operasi tidak dikenal ditolak `400 INVALID_REQUEST`.
 
-**Response shape:** sama seperti §3.2 (`plan` + `schedules` baru dari hari ini/besok ke depan). Response dapat memuat `smartRecoveryCount` (Free) agar client tahu sisa kuota; bentuk pasti kolomnya ditetapkan saat Phase 2–3.
+**Response shape:** sama seperti §3.2 (`plan` + `schedules` baru dari hari ini/besok ke depan). Response dapat memuat `smartRecoveryCount` (telemetri) agar client dapat menampilkannya bila perlu; bentuk pasti kolomnya ditetapkan saat Phase 2–3.
 
 **Error:**
 
-| HTTP  | Code                            | Kapan                                                                                               |
-| ----- | ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `400` | `INVALID_REQUEST`               | Body bukan JSON valid, `targetDate` tidak sah, atau `operation` hilang/tidak dikenal                |
-| `422` | `SMART_RECOVERY_LIMIT_EXCEEDED` | Pengguna Free meminta Smart Recovery dalam kurun 7 hari dari pemakaian terakhir pada plan yang sama |
+| HTTP  | Code              | Kapan                                                                                |
+| ----- | ----------------- | ------------------------------------------------------------------------------------ |
+| `400` | `INVALID_REQUEST` | Body bukan JSON valid, `targetDate` tidak sah, atau `operation` hilang/tidak dikenal |
 
 ### 3.7 Cancel Plan
 
@@ -1159,14 +1158,12 @@ _(Catatan: Field `reflection` bersifat opsional)_
 
 **Aturan validasi:**
 
-| Aturan                       | Gratis          | Pro                        |
-| ---------------------------- | --------------- | -------------------------- |
-| `endDate` wajib diisi        | ya              | ya                         |
-| Panjang satu jeda (inklusif) | maksimal 3 hari | tanpa kuota produk         |
-| Jumlah jeda per rencana      | maksimal 2 kali | tanpa kuota produk         |
-| Total pergeseran target      | —               | tanpa kuota produk         |
-
-- Paket Pro **tanpa kuota produk**: server tetap memvalidasi keamanan, kepemilikan, dan downgrade, tetapi tidak membatasi durasi/jumlah/total pergeseran.
+| Aturan                       | Gratis           | Pro                     |
+| ---------------------------- | ---------------- | ----------------------- |
+| `endDate` wajib diisi        | ya               | ya                      |
+| Panjang satu jeda (inklusif) | maksimal 5 hari  | tanpa batas (unmetered) |
+| Jumlah jeda per rencana      | maksimal 2 kali  | tanpa batas (unmetered) |
+| Total pergeseran target      | maksimal 10 hari | tanpa batas (unmetered) |
 
 - Mengirim `pause` saat rencana sedang dijeda berarti **memperpanjang** jeda. Perpanjangan dihitung sebagai jeda baru, sehingga batas di atas tetap berlaku, dan rentangnya bersambung dengan jeda sebelumnya.
 - Pesan penolakan menyebut batas yang dilampaui dan nilainya, bukan sekadar "tidak diizinkan".
@@ -2896,7 +2893,6 @@ Ringkasan rutenya ada di daftar §9 di atas; bentuk lengkapnya di sini.
     "reminder_behind",
     "reminder_custom_send_hour",
     "unlimited_pause",
-    "unlimited_recovery",
     "group_khatam_host",
     "weekly_recap",
     "background_audio",
@@ -3001,14 +2997,14 @@ _(Catatan: `provider` bernilai `manual` untuk grant operator; `expiresAt` bernil
 }
 ```
 
-Respons error juga dapat memuat field `data` (opsional) untuk konteks mesin yang dibutuhkan client, misalnya:
+Respons error dapat memuat field `data` (opsional) untuk konteks mesin yang dibutuhkan client, misalnya:
 
 ```json
 {
-  "code": "SMART_RECOVERY_LIMIT_EXCEEDED",
-  "message": "smart recovery is available once per 7 rolling days on free tier",
+  "code": "GROUP_HOST_LIMIT_EXCEEDED",
+  "message": "host group quota exceeded for current plan",
   "data": {
-    "nextAvailableAt": "2026-10-09T08:00:00Z"
+    "maxGroups": 1
   }
 }
 ```
@@ -3044,7 +3040,6 @@ Respons error juga dapat memuat field `data` (opsional) untuk konteks mesin yang
 | `422`       | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`       | Jam kirim custom (`sendHour` bukan default server) memerlukan Qurafy Pro                      |
 | `422`       | `ARCHIVE_EXPORT_PRO_REQUIRED`                  | Ekspor archive CSV memerlukan Qurafy Pro                                                      |
 | `422`       | `ARCHIVE_SHARE_PRO_REQUIRED`                   | Ringkasan khatam untuk dibagikan memerlukan Qurafy Pro                                        |
-| `422`       | `SMART_RECOVERY_LIMIT_EXCEEDED`                | Batas 1x per rolling 7 hari Smart Recovery paket Free terlampaui                              |
 | `422`       | `ANALYTICS_PRO_REQUIRED`                       | Historical analytics (weekly/monthly/yearly) memerlukan Qurafy Pro                            |
 | `422`       | `WEEKLY_RECAP_PRO_REQUIRED`                    | Weekly recap memerlukan Qurafy Pro                                                            |
 | `422`       | `GROUP_KHATAM_HOST_PRO_REQUIRED`               | Membuat grup khatam memerlukan Qurafy Pro (Free tidak boleh host)                             |

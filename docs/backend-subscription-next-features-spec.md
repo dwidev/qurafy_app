@@ -27,9 +27,9 @@ Jika ada perbedaan:
 | --- | --- | --- | --- | --- |
 | Baca Quran, reader, terjemahan dan transliterasi yang tersedia | Tersedia | Tersedia | Validasi akses konten/lisensi seperti biasa; jangan jadikan paywall subscription | CURRENT CONTRACT untuk Quran API |
 | Active Khatam Plan dan progress plan aktif | Tersedia; satu perjalanan lengkap | Tersedia | Ya untuk ownership dan domain; jangan gate read model progress aktif | CURRENT CONTRACT untuk `/plans/active`, `/overview` |
-| Smart Recovery akibat jadwal terlewat | Maksimal 2 tindakan per plan | Tanpa kuota produk | Ya; counter per plan dan operasi, atomik | TARGET CONTRACT; operasi pembeda dan counter belum terimplementasi |
-| Ubah target tanggal biasa | Sesuai aturan domain plan | Sesuai aturan domain plan | Ya untuk validasi domain; tidak mengurangi kuota Smart Recovery | TARGET CONTRACT; `operation` baru belum diterapkan |
-| Mode Jeda | Maksimal 3 hari per jeda, 2 kali per plan, total shift maksimum 6 hari | Tanpa kuota produk pada durasi/jumlah/total shift | Ya; ownership, domain, idempotency, keamanan dan rate limit berlaku | CURRENT CONTRACT limits Free; target Pro menggantikan 30/6/90 yang lama |
+| Smart Recovery akibat jadwal terlewat | Gratis tanpa kuota untuk semua paket | Tidak ada kuota produk | Counter per plan tetap dicatat, atomik, tetapi hanya telemetri | CURRENT CONTRACT (`api-contract.md` §3.6); `422 SMART_RECOVERY_LIMIT_EXCEEDED` dihapus |
+| Ubah target tanggal biasa | Sesuai aturan domain plan | Sesuai aturan domain plan | Ya untuk validasi domain; tidak menyentuh counter Smart Recovery | `operation: target_change` |
+| Mode Jeda | Maksimal 5 hari per jeda, 2 kali per plan, total shift maksimum 10 hari | Tanpa kuota produk pada durasi/jumlah/total shift | Ya; ownership, domain, idempotency, keamanan dan rate limit berlaku | CURRENT CONTRACT (`api-contract.md` §3.13); target Pro menggantikan 30/6/90 yang lama |
 | Historical analytics | Tidak termasuk weekly/monthly/yearly analytics; progress aktif tetap Free | Weekly, monthly, calendar-year yearly | Ya, server-side | CURRENT response schema; Pro gating dan yearly response TARGET |
 | Melihat daftar/detail archive | Gratis tanpa batas jumlah/usia | Tersedia | Ownership tetap wajib; tier tidak diperiksa | CURRENT CONTRACT |
 | Export archive CSV | Tidak | Pro | Ya, sebelum menghasilkan/stream CSV | TARGET `ARCHIVE_EXPORT_PRO_REQUIRED` |
@@ -92,7 +92,7 @@ Server tetap memvalidasi endpoint secara mandiri meski client menerima entitleme
 - Protected Pro endpoint mengembalikan error fitur spesifik (`ANALYTICS_PRO_REQUIRED`, `ARCHIVE_EXPORT_PRO_REQUIRED`, `ARCHIVE_SHARE_PRO_REQUIRED`, `REMINDER_TIER_REQUIRED`, atau `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`) saat status entitlement berhasil dipastikan Free.
 - `503 ENTITLEMENT_UNAVAILABLE` hanya untuk operasi Pro/read entitlement ketika sumber entitlement tidak bisa diverifikasi; response harus memakai standard error envelope. Jangan mengubah outage menjadi tier Pro atau menyimpan keputusan Pro dari flag client.
 - Operasi Free tidak bergantung pada resolver Pro. Active-plan progress, membaca/completion yang diizinkan, melihat archive, dan konfigurasi quiet hours tetap berjalan saat purchase provider/resolver outage.
-- Quota errors (`SMART_RECOVERY_LIMIT_EXCEEDED`, `PAUSE_*_EXCEEDED`) hanya berlaku setelah user/plan/tier tervalidasi dan limit Free tercapai. Error teknis 5xx/503 tidak boleh menaikkan/mengurangi counter.
+- Quota errors jeda (`PAUSE_*_EXCEEDED`) hanya berlaku setelah user/plan/tier tervalidasi dan limit Free tercapai. Error teknis 5xx/503 tidak boleh menaikkan/mengurangi counter. (`SMART_RECOVERY_LIMIT_EXCEEDED` sudah dihapus — Smart Recovery bebas untuk semua paket.)
 
 ## 4. Authorization dan transaksi domain
 
@@ -114,16 +114,16 @@ Jangan mengurangi kuota jika request gagal validasi, tidak memiliki ownership, g
 **Endpoint existing:** `POST /api/v1/tracker/khatam/plans/:id/regenerate` (`api-contract.md` §3.6).  
 **Perubahan target:** body wajib memiliki `operation`:
 
-- `smart_recovery`: pemulihan karena missed schedule. Free maksimal 2 kali per plan; Pro tanpa kuota produk.
+- `smart_recovery`: pemulihan karena missed schedule. **Bebas tanpa kuota untuk semua paket** (Gratis maupun Pro); counter hanya telemetri.
 - `target_change`: perubahan target tanggal biasa. Tidak mengurangi counter Smart Recovery; semua validasi tanggal dan aturan plan tetap berlaku.
 
-Counter Free harus disimpan per user/plan dan hanya untuk aksi `smart_recovery`; operasi increment dan regenerate harus atomic. Untuk Pro, jangan simpan quota cap produk, tetapi terapkan abuse/rate limits teknis. Kembalikan `422 SMART_RECOVERY_LIMIT_EXCEEDED` hanya jika Free memakai recovery ketiga. Simpan reading sessions dan history; jadwal masa depan boleh diregenerate sesuai kontrak domain.
+Counter Smart Recovery boleh tetap disimpan per user/plan dan hanya untuk aksi `smart_recovery` sebagai **telemetri**; operasi increment dan regenerate harus atomic. **Tidak ada kuota produk** untuk Smart Recovery — semua paket bebas, jadi jangan kembalikan `422 SMART_RECOVERY_LIMIT_EXCEEDED` (dihapus dari kontrak, `api-contract.md` §3.6). Tetap terapkan rate limit teknis. Simpan reading sessions dan history; jadwal masa depan boleh diregenerate sesuai kontrak domain.
 
 ### 5.2 Mode Jeda
 
 **Endpoint existing:** `POST .../plans/:id/pause`, `POST .../plans/:id/resume` (§3.13–§3.14).
 
-- Free: maksimum 3 hari inklusif per jeda, 2 jeda per plan, total shift target 6 hari.
+- Free: maksimum 5 hari inklusif per jeda, 2 jeda per plan, total shift target 10 hari.
 - Pro: tidak ada kuota produk untuk panjang/jumlah/total shift.
 - `PAUSE_DURATION_EXCEEDED`, `PAUSE_COUNT_EXCEEDED`, `PAUSE_TOTAL_SHIFT_EXCEEDED` berlaku untuk batas Free. Pro masih wajib melewati ownership, active-plan, date, idempotency, concurrency, validasi teknis, dan rate limit.
 - Perpanjangan jeda dihitung sebagai aksi/jeda baru untuk counter Free.
@@ -242,7 +242,6 @@ Use stable server-side keys (exact naming can be finalized in backend implementa
 | `reminder_behind` | Behind-schedule reminders |
 | `reminder_custom_send_hour` | Custom reminder send time |
 | `unlimited_pause` | Pause without product quota |
-| `unlimited_recovery` | Missed-schedule recovery without product quota |
 | `group_khatam_host` | Create/manage hosted groups (members may be Free) |
 | `weekly_recap` | In-app weekly recap |
 | `background_audio` | UI/native background playback controls |

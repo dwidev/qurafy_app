@@ -145,7 +145,7 @@ Membangun infrastruktur bersama di `lib/core/`:
   - [ ] UseCase: `GetEntitlementsUseCase` (override `processCall`, return `Future<T>`)
 - **Data Layer (`features/subscription/data/`):**
   - [ ] Models: `EntitlementsModel` (+ `SubscriptionTier` / `SubscriptionStatus` enum, `freeDefault` fallback, parsing field `data.*`, `expiresAt`, `cancelAtPeriodEnd`, `features`)
-  - [ ] Constants: `FeatureKeys` di `core/constants/feature_keys.dart` (`analytics_history`, `archive_export`, `archive_share`, `reminder_weekend`, `reminder_behind`, `reminder_custom_send_hour`, `unlimited_pause`, `unlimited_recovery`, `group_khatam_host`, `weekly_recap`, `background_audio`, `share_card_styles`, `pro_badge`, `priority_feature_review`)
+  - [ ] Constants: `FeatureKeys` di `core/constants/feature_keys.dart` (`analytics_history`, `archive_export`, `archive_share`, `reminder_weekend`, `reminder_behind`, `reminder_custom_send_hour`, `unlimited_pause`, `group_khatam_host`, `weekly_recap`, `background_audio`, `share_card_styles`, `pro_badge`, `priority_feature_review`) — tanpa `unlimited_recovery` (Smart Recovery gratis untuk semua, `api-contract.md` §3.6/§9.1.1)
   - [ ] DataSource: `SubscriptionRemoteDataSource` (`GET /api/v1/me/entitlements`) — pure HTTP I/O, tanpa cache/stream
   - [ ] Repository Impl: `SubscriptionRepositoryImpl` (@LazySingleton(as: SubscriptionRepository))
 - **Presentation Layer (`features/subscription/presentation/`):**
@@ -155,7 +155,8 @@ Membangun infrastruktur bersama di `lib/core/`:
   - [ ] Dio error interceptor tangkap 422 Pro sentinels (`ANALYTICS_PRO_REQUIRED`, `ARCHIVE_EXPORT_PRO_REQUIRED`, `ARCHIVE_SHARE_PRO_REQUIRED`, `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`, `WEEKLY_RECAP_PRO_REQUIRED`, `GROUP_KHATAM_HOST_PRO_REQUIRED`) → picu `PaywallBottomSheet` kontekstual, tanpa crash/error teknis mentah
 
 #### Phase 8.2: Penyesuaian Fitur Eksisting (Server-Gated Enhancements)
-- [ ] **Smart Recovery** (`POST /plans/:id/regenerate`): kirim field `operation` (`smart_recovery` vs `target_change`); tangani `422 SMART_RECOVERY_LIMIT_EXCEEDED` via `data.nextAvailableAt` → dialog edukasi Free 1x/7 hari + tawaran Pro
+- [x] **Smart Recovery** (`POST /plans/:id/regenerate`): kirim field `operation` (`smart_recovery` vs `target_change`); **gratis tanpa kuota untuk semua paket** — tidak ada gating Free/Pro (`api-contract.md` §3.6). `smartRecoveryCount`/`lastSmartRecoveryAt` hanya telemetri. Mode Jeda Free = 5 hari/jeda, 2x/rencana, total 10 hari (§3.13)
+- [x] **Mode Jeda** (`/plans/:id/pause`): kuota Free 5 hari/jeda, 2x/rencana, total pergeseran 10 hari; Pro tanpa kuota produk
 - [ ] **Arsip Khatam**: list & detail tetap Free; tombol Ekspor CSV (`GET /plans/archive/export`) berikon Pro → `ProGateModal` + tangani `422 ARCHIVE_EXPORT_PRO_REQUIRED`; Share Summary (`GET /plans/:id/archive/share`) hanya jika `hasFeature(archiveShare)`
 - [ ] **Pengingat** (`/reminders`): `sendHourIsCustom` → Free pakai jam default server, ubah jam picu paywall Pro; kunci toggle `weekend` & `behind` untuk Free via `availableInTier`/`requiresPro`; `quietHours` tetap Free & Pro
 - [ ] **Analytics retrospektif** (`GET /api/v1/analytics`): dashboard home/active plan tetap Free; tab riwayat Free tampilkan _Paywall Placeholder View_ (bukan layar kosong/error 422)

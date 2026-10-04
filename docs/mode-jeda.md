@@ -471,7 +471,7 @@ Varian paket Pro: baris "Sisa jeda di paketmu: N dari M" diganti "Jeda tanpa bat
 
 Batas tanggal di date picker:
 
-- Paket Gratis: maksimal **3 hari per jeda** (inklusif) dan **2 kali per rencana**.
+- Paket Gratis: maksimal **5 hari per jeda** (inklusif) dan **2 kali per rencana**.
 - Paket Pro: **tanpa kuota produk**. Batas atas tanggal jeda adalah **tanggal target** rencana (menjeda melewati target tidak masuk akal); jumlah jeda dan total pergeseran bebas. Server tetap memvalidasi keamanan/downgrade.
 - Tanggal mulai jeda = hari ini, kecuali jadwal hari ini sudah `completed` — saat itu mulai besok, sehingga batas atasnya bergeser satu hari. Ambil ini dari `today.status == 'completed'` pada data yang sudah dimuat.
 - Berhenti menawarkan jeda saat kuota habis; tampilkan alasannya, bukan tombol yang selalu gagal.
@@ -570,14 +570,14 @@ Ambil angka dari `shift.*`, bukan dari hitungan klien. Inilah pemenuhan `BR-PAUS
 
 | Keadaan                 | Paket Gratis     | Paket Pro                  |
 | ----------------------- | ---------------- | -------------------------- |
-| Panjang satu jeda       | maksimal 3 hari  | bebas sampai tanggal target |
+| Panjang satu jeda       | maksimal 5 hari  | bebas sampai tanggal target |
 | Jumlah jeda per rencana | 2 kali           | bebas                      |
-| Total pergeseran target | 6 hari (turunan) | bebas                      |
+| Total pergeseran target | 10 hari (turunan) | bebas                     |
 | Rentetan dibekukan      | ya               | ya (bukan fitur berbayar)  |
 
 Saat kuota habis (hanya berlaku paket Gratis), tampilkan penjelasan dan arahkan ke halaman paket — bukan tombol mati tanpa alasan:
 
-> "Jeda pada paket Gratis maksimal 3 hari dan 2 kali per rencana. Kuotamu sudah terpakai."
+> "Jeda pada paket Gratis maksimal 5 hari dan 2 kali per rencana. Kuotamu sudah terpakai."
 
 Untuk paket Pro, baris kuota diganti jadi penanda tenang: "Jeda tanpa batas di paket Pro".
 
@@ -624,7 +624,7 @@ Setelah `pause` atau `resume` berhasil, segarkan minimal: plan aktif, plan detai
 - [ ] Catatan 281 karakter tidak dapat diketik (batas `maxLength`).
 - [ ] Riwayat jeda menampilkan "Jeda 18–20 Sep · Sakit"; kode tak dikenal ditampilkan tanpa label.
 - [ ] Alasan dan catatan tidak muncul di log, analytics event, maupun kartu share.
-- [ ] Jeda 3 hari pada paket Gratis berhasil; hari ke-4 tidak dapat dipilih.
+- [ ] Jeda 5 hari pada paket Gratis berhasil; hari ke-6 tidak dapat dipilih.
 - [ ] Jeda ke-3 pada paket Gratis ditolak dengan pesan yang menyebut batas.
 - [ ] Setelah jeda: banner muncul di Dashboard, Plan Detail, dan Reader.
 - [ ] Hari di dalam rentang jeda tampil netral sebagai "Dijeda" — tidak merah, tidak berbunyi "terlambat".

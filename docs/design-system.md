@@ -309,7 +309,7 @@ Bottom sheet ubah durasi / susun ulang target khatam. Dipakai gaya yang sama den
 
 Bottom sheet jeda rencana. Nada copy: "berhenti sebentar, bukan berhenti" — tidak menyalahkan pengguna, tidak menawarkan apa pun yang menghapus bacaan.
 
-- **Field tanggal**: satu baris **putih + border `edge` tipis** (radius 12) — ikon kalender dalam kotak `edgeSoft` kecil beraksen, tanggal besar + rentang ("6 Sep → 8 Sep · 3 hari") sebagai subteks di dalam field yang sama (bukan baris terpisah di luar). Latar field tidak boleh abu `edgeSoft` polos karena terbaca seperti ter-disable. Untuk paket Gratis, di bawah field ada hint kecil `faint`: "Paket Gratis maksimal 3 hari per jeda." (Pro tanpa hint, batasnya tanggal target).
+- **Field tanggal**: satu baris **putih + border `edge` tipis** (radius 12) — ikon kalender dalam kotak `edgeSoft` kecil beraksen, tanggal besar + rentang ("6 Sep → 8 Sep · 3 hari") sebagai subteks di dalam field yang sama (bukan baris terpisah di luar). Latar field tidak boleh abu `edgeSoft` polos karena terbaca seperti ter-disable. Untuk paket Gratis, di bawah field ada hint kecil `faint`: "Paket Gratis maksimal 5 hari per jeda." (Pro tanpa hint, batasnya tanggal target).
 - **Kuota per paket**: baris kuota beda per tier — Gratis "Sisa jeda di paketmu: N dari 2", Pro "Jeda tanpa batas di paket Pro" (ikon `sparkles` accent). Peringatan kuota habis hanya muncul untuk Gratis.
 - **Chip alasan**: pill penuh, terpilih = `accentSoft` + ikon & teks `accent`. Menekan pilihan yang sama membatalkan alasan (semua opsional).
 - **Textarea alasan** (muncul untuk "Lainnya"): putih + border `edge` tipis, fokus `accent`. Radius 12.

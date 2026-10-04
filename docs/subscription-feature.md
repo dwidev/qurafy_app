@@ -121,7 +121,6 @@ class FeatureKeys {
   static const reminderBehind = 'reminder_behind';
   static const reminderCustomSendHour = 'reminder_custom_send_hour';
   static const unlimitedPause = 'unlimited_pause';
-  static const unlimitedRecovery = 'unlimited_recovery';
   static const groupKhatamHost = 'group_khatam_host';
   static const weeklyRecap = 'weekly_recap';
   static const backgroundAudio = 'background_audio';
@@ -174,9 +173,7 @@ Aksi: Picu event global untuk memunculkan `PaywallBottomSheet` dengan konteks pe
      ```
    - **Tombol "Atur Ulang Jadwal Terlewat" (Recovery):** Kirim `operation: "smart_recovery"`.
    - **Tombol "Ubah Target Tanggal" di Pengaturan Plan:** Kirim `operation: "target_change"`.
-2. **Penanganan Error `422 SMART_RECOVERY_LIMIT_EXCEEDED`:**
-   - Respons membawa `data.nextAvailableAt` (format RFC3339).
-   - Tampilkan dialog edukasi: _"Smart Recovery untuk paket Free tersedia 1x setiap 7 hari. Anda dapat melakukan recovery berikutnya pada [Tanggal Jam]. Upgrade ke Pro untuk pemulihan tanpa batas."_
+2. **Error `SMART_RECOVERY_LIMIT_EXCEEDED`:** **Sudah tidak berlaku.** Smart Recovery kini gratis tanpa kuota untuk semua paket (`api-contract.md` §3.6); endpoint regenerate hanya mengembalikan `400 INVALID_REQUEST` untuk payload salah. Tidak ada dialog kuota maupun penawaran Pro di alur ini.
 
 ### 3.2 Arsip Khatam (`/tracker/khatam/plans/archive`)
 
