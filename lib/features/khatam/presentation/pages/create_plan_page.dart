@@ -392,10 +392,6 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             QurafySpacing.space6,
           ),
           children: [
-            // 0. INTRO
-            _buildIntroCard(colors, typography),
-            const SizedBox(height: QurafySpacing.space6),
-
             // 1. NAMA PLAN
             _buildSectionLabel('NAMA PLAN', colors, typography),
             const SizedBox(height: QurafySpacing.space2),
@@ -450,8 +446,8 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             ),
             const SizedBox(height: QurafySpacing.space6),
 
-            // 3. MULAI DARI
-            _buildSectionLabel('MULAI DARI', colors, typography),
+            // 3. TITIK MULAI
+            _buildSectionLabel('TITIK MULAI', colors, typography),
             const SizedBox(height: QurafySpacing.space2),
             Container(
               padding: const EdgeInsets.all(4),
@@ -705,8 +701,8 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             ],
             const SizedBox(height: QurafySpacing.space6),
 
-            // 4. TARGET WAKTU
-            _buildSectionLabel('TARGET WAKTU', colors, typography),
+            // 4. JADWAL
+            _buildSectionLabel('JADWAL', colors, typography),
             const SizedBox(height: QurafySpacing.space2),
             Wrap(
               spacing: QurafySpacing.space2,
@@ -758,8 +754,10 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             ),
             const SizedBox(height: QurafySpacing.space6),
 
-            // 5. RINGKASAN PLAN
-            _buildSummaryCard(
+            // 5. RINGKASAN
+            _buildSectionLabel('RINGKASAN', colors, typography),
+            const SizedBox(height: QurafySpacing.space2),
+            _buildPlanSummaryCard(
               colors,
               typography,
               summary: summary,
@@ -767,7 +765,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             ),
             const SizedBox(height: QurafySpacing.space6),
 
-            // Submit Button
+            // CTA Simpan
             QfButton(
               label: 'Simpan',
               variant: QfButtonVariant.primary,
@@ -783,48 +781,23 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     );
   }
 
-  /// Kartu pengantar singkat: menggantikan deretan label section yang panjang
-  /// tanpa memberi tahu apa yang akan terjadi setelah menekan Simpan.
-  Widget _buildIntroCard(QurafyColors colors, QurafyTypography typography) {
-    return Container(
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.accentSoft,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(
-          color: colors.accent.withValues(alpha: 0.25),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(LucideIcons.compass, size: 20, color: colors.accent),
-          const SizedBox(width: QurafySpacing.space3),
-          Expanded(
-            child: Text(
-              'Tentukan titik mulai dan tanggal target, sisanya kami susun '
-              'jadi jadwal harian yang realistis.',
-              style: typography.body.copyWith(
-                color: colors.body,
-                fontSize: 13.5,
-                height: 1.5,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Ringkasan target sebagai kartu terang yang tenang (bukan kartu gelap),
-  /// konsisten dengan kartu statistik di layar lain.
-  Widget _buildSummaryCard(
+  /// Kartu ringkasan tepat sebelum tombol Simpan.
+  ///
+  /// Polanya mengikuti kartu hero di halaman Statistik: permukaan putih flat
+  /// dengan angka besar sebagai jangkar. Ia menampilkan hasil dari seluruh
+  /// isian di atasnya dan ikut berubah begitu user mengubah input, jadi user
+  /// tahu jadwal seperti apa yang akan dibuat sebelum menekan Simpan.
+  Widget _buildPlanSummaryCard(
     QurafyColors colors,
     QurafyTypography typography, {
     required KhatamPlanSummaryResult summary,
     required int totalDays,
   }) {
+    final name = _nameController.text.trim();
+    final pagesPerDay = summary.pagesPerDay > 0
+        ? summary.pagesPerDay.ceil()
+        : 1;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(QurafySpacing.space4),
@@ -847,7 +820,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'RINGKASAN',
+                'RENCANA KHATAM',
                 style: typography.caption.copyWith(
                   color: colors.faint,
                   fontWeight: FontWeight.bold,
@@ -862,57 +835,79 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
               ),
             ],
           ),
-          const SizedBox(height: QurafySpacing.space3),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '$totalDays',
+                style: typography.fontVoice.copyWith(
+                  fontSize: 36.0,
+                  fontWeight: FontWeight.bold,
+                  color: colors.ink,
+                  height: 1.0,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'hari',
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 15.0,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
           Text(
-            formatLongDate(_targetDate),
-            style: typography.fontVoice.copyWith(
-              fontSize: 26.0,
-              fontWeight: FontWeight.bold,
-              color: colors.ink,
-              height: 1.1,
+            '${formatShortDate(_startDate)} → ${formatShortDate(_targetDate)}',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 13.0,
             ),
           ),
-          const SizedBox(height: QurafySpacing.space1),
-          Text(
-            'Perkiraan tanggal selesai',
-            style: typography.caption.copyWith(color: colors.muted),
-          ),
-          const SizedBox(height: QurafySpacing.space3),
+          const SizedBox(height: 16),
           Divider(color: colors.edgeSoft, height: 1),
-          const SizedBox(height: QurafySpacing.space3),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: _buildSummaryMetric(
                   colors,
                   typography,
-                  label: 'TARGET HARIAN',
-                  value:
-                      '~${summary.pagesPerDay > 0 ? summary.pagesPerDay.ceil() : 1} hal',
+                  label: 'MULAI',
+                  value: formatShortDate(_startDate),
                 ),
               ),
-              Container(width: 1, height: 32, color: colors.edgeSoft),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: QurafySpacing.space4),
-                  child: _buildSummaryMetric(
-                    colors,
-                    typography,
-                    label: 'DIMULAI',
-                    value: formatShortDate(_startDate),
-                  ),
+                child: _buildSummaryMetric(
+                  colors,
+                  typography,
+                  label: 'SELESAI',
+                  value: formatShortDate(_targetDate),
+                ),
+              ),
+              Expanded(
+                child: _buildSummaryMetric(
+                  colors,
+                  typography,
+                  label: 'PER HARI',
+                  value: '~$pagesPerDay hal',
                 ),
               ),
             ],
           ),
-          const SizedBox(height: QurafySpacing.space3),
-          Text(
-            summary.description,
-            style: typography.caption.copyWith(
-              color: colors.muted,
-              height: 1.5,
+          if (name.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              name,
+              style: typography.caption.copyWith(color: colors.muted),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -931,12 +926,12 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
           label,
           style: typography.caption.copyWith(
             color: colors.faint,
-            fontSize: 9.5,
+            fontSize: 10.0,
             fontWeight: FontWeight.bold,
             letterSpacing: 0.5,
           ),
         ),
-        const SizedBox(height: QurafySpacing.space1),
+        const SizedBox(height: 2),
         Text(
           value,
           style: typography.body.copyWith(

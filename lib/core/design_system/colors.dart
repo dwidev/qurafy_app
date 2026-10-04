@@ -17,6 +17,14 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
   final Color heroGradientEnd;
   final Color miss;
 
+  /// Gradasi gelap khas Khatam Plan — dipakai kartu target & CTA utama.
+  ///
+  /// Sebelumnya warna ini disalin hardcoded di 4 file (today_schedule_hero_card,
+  /// recovery_plan_sheet, edit_plan_sheet). Disatukan di sini supaya konsisten.
+  final Color planSurfaceStart;
+  final Color planSurfaceEnd;
+  final Color planSurfaceBorder;
+
   const QurafyColors({
     required this.paper,
     required this.surface,
@@ -33,6 +41,9 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     required this.heroGradientStart,
     required this.heroGradientEnd,
     required this.miss,
+    required this.planSurfaceStart,
+    required this.planSurfaceEnd,
+    required this.planSurfaceBorder,
   });
 
   static final QurafyColors light = QurafyColors(
@@ -57,6 +68,9 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       const Color(0xFFE7000B).withValues(alpha: 0.10),
       const Color(0xFFFFFFFF),
     ),
+    planSurfaceStart: const Color(0xFF26292B),
+    planSurfaceEnd: const Color(0xFF0D0F10),
+    planSurfaceBorder: Colors.white.withValues(alpha: 0.10),
   );
 
   static final QurafyColors dark = QurafyColors(
@@ -78,6 +92,9 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       const Color(0xFFEF4444).withValues(alpha: 0.10),
       const Color(0xFF171717),
     ),
+    planSurfaceStart: const Color(0xFF222222),
+    planSurfaceEnd: const Color(0xFF121212),
+    planSurfaceBorder: const Color(0xFF2E2E2E).withValues(alpha: 0.6),
   );
 
   @override
@@ -97,6 +114,9 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     Color? heroGradientStart,
     Color? heroGradientEnd,
     Color? miss,
+    Color? planSurfaceStart,
+    Color? planSurfaceEnd,
+    Color? planSurfaceBorder,
   }) {
     return QurafyColors(
       paper: paper ?? this.paper,
@@ -114,6 +134,9 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       heroGradientStart: heroGradientStart ?? this.heroGradientStart,
       heroGradientEnd: heroGradientEnd ?? this.heroGradientEnd,
       miss: miss ?? this.miss,
+      planSurfaceStart: planSurfaceStart ?? this.planSurfaceStart,
+      planSurfaceEnd: planSurfaceEnd ?? this.planSurfaceEnd,
+      planSurfaceBorder: planSurfaceBorder ?? this.planSurfaceBorder,
     );
   }
 
@@ -140,6 +163,17 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       )!,
       heroGradientEnd: Color.lerp(heroGradientEnd, other.heroGradientEnd, t)!,
       miss: Color.lerp(miss, other.miss, t)!,
+      planSurfaceStart: Color.lerp(
+        planSurfaceStart,
+        other.planSurfaceStart,
+        t,
+      )!,
+      planSurfaceEnd: Color.lerp(planSurfaceEnd, other.planSurfaceEnd, t)!,
+      planSurfaceBorder: Color.lerp(
+        planSurfaceBorder,
+        other.planSurfaceBorder,
+        t,
+      )!,
     );
   }
 }

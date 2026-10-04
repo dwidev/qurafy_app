@@ -108,21 +108,19 @@ void main() {
   testWidgets(
     'renders CreatePlanPage with inputs and save button in form body',
     (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: QurafyTheme.light,
-          home: CreatePlanPage(khatamPlanBloc: sl<KhatamPlanBloc>()),
-        ),
-      );
+      await _pumpCreatePlan(tester);
 
       expect(find.text('Target Khatam Baru'), findsOneWidget);
       expect(find.text('NAMA PLAN'), findsOneWidget);
       expect(find.text('TANGGAL MULAI'), findsOneWidget);
-      expect(find.text('MULAI DARI'), findsOneWidget);
-      expect(find.text('TARGET WAKTU'), findsOneWidget);
+      expect(find.text('TITIK MULAI'), findsOneWidget);
+      expect(find.text('JADWAL'), findsOneWidget);
+      // Kartu ringkasan (pola Statistik) tampil sebelum tombol Simpan.
+      expect(find.text('RINGKASAN'), findsOneWidget);
+      expect(find.text('RENCANA KHATAM'), findsOneWidget);
 
       final saveButtonFinder = find.text('Simpan');
-      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+      await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
       await tester.pumpAndSettle();
 
       expect(saveButtonFinder, findsOneWidget);
@@ -132,27 +130,18 @@ void main() {
   testWidgets('nama bawaan mengikuti bulan berjalan dalam bahasa Indonesia', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: CreatePlanPage(khatamPlanBloc: sl<KhatamPlanBloc>()),
-      ),
-    );
+    await _pumpCreatePlan(tester);
 
+    // Nama muncul dua kali: di kartu ringkasan dan di dalam TextField.
     final expected = 'Target Khatam ${indoMonthName(DateTime.now().month)}';
-    expect(find.text(expected), findsOneWidget);
+    expect(find.text(expected), findsWidgets);
     expect(find.text('Ramadan Challenge'), findsNothing);
   });
 
   testWidgets('tombol Simpan nonaktif saat nama plan dikosongkan', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: CreatePlanPage(khatamPlanBloc: sl<KhatamPlanBloc>()),
-      ),
-    );
+    await _pumpCreatePlan(tester);
 
     final list = find.byType(ListView).first;
 
@@ -173,6 +162,25 @@ void main() {
 
     expect(saveButton.onPressed, isNull);
   });
+
+  testWidgets(
+    'kartu ringkasan menampilkan nama plan secara live saat diketik',
+    (tester) async {
+      await _pumpCreatePlan(tester);
+
+      // Nama bawaan mengikuti bulan berjalan.
+      final defaultName =
+          'Target Khatam ${indoMonthName(DateTime.now().month)}';
+      expect(find.text(defaultName), findsWidgets);
+
+      await tester.enterText(find.byType(TextField).first, 'Khatam Kilat');
+      await tester.pump();
+
+      // Hero ikut berubah.
+      expect(find.text('Khatam Kilat'), findsWidgets);
+      expect(find.text(defaultName), findsNothing);
+    },
+  );
 
   testWidgets('tanggal target tidak pernah lebih awal dari tanggal mulai', (
     tester,
