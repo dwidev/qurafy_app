@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 
 /// Kerangka baris pemberitahuan saat daftar sedang dimuat.
 ///
-/// Barisnya sengaja polos: kartu pemberitahuan memang berupa baris dengan
-/// pemisah tipis, bukan kartu berbingkai, jadi kerangkanya mengikuti.
+/// Barisnya sengaja polos dan tanpa kotak: kartu pemberitahuan memang berupa
+/// baris editorial berpemisah tipis, jadi kerangkanya mengikuti — bukan
+/// menampilkan kotak yang tidak akan pernah muncul.
 class QfNotificationListSkeleton extends StatelessWidget {
   final int rows;
 
@@ -19,7 +21,10 @@ class QfNotificationListSkeleton extends StatelessWidget {
       children: [
         for (var index = 0; index < rows; index++)
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space4,
+              vertical: QurafySpacing.space4,
+            ),
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(color: colors.edgeSoft, width: 1),
@@ -28,13 +33,22 @@ class QfNotificationListSkeleton extends StatelessWidget {
             child: const Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                QfSkeleton(width: 38, height: 38, borderRadius: 10),
-                SizedBox(width: 14),
+                Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: QfSkeleton(width: 18, height: 18, borderRadius: 4),
+                ),
+                SizedBox(width: QurafySpacing.space3 + 2),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      QfSkeleton(width: 160, height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          QfSkeleton(width: 150, height: 13),
+                          QfSkeleton(width: 40, height: 11),
+                        ],
+                      ),
                       SizedBox(height: 8),
                       QfSkeleton(width: double.infinity, height: 11),
                       SizedBox(height: 6),

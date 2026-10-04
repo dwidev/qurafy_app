@@ -6,11 +6,49 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import '../../domain/entities/notification_category.dart';
 import '../../domain/entities/notification_item.dart';
 
+/// Ikon kategori.
+///
+/// Dipilih yang literal dan sesuai konteks aplikasi ini, bukan metafora umum
+/// yang bisa dipakai produk apa saja:
+/// - [LucideIcons.bookOpenCheck] untuk rencana khatam — khatam adalah
+///   menyelesaikan bacaan Qur'an, jadi ikon buku yang tercentang lebih tepat
+///   daripada metafora perjalanan seperti peta atau rute;
+/// - [LucideIcons.sprout] untuk pencapaian — kebiasaan Qur'an dirawat dan
+///   tumbuh; ini juga menghindari bahasa gamifikasi (api/rentetan hari) yang
+///   nadanya tidak cocok dengan aplikasi ini;
+/// - [LucideIcons.quote] untuk hikmah — hikmah datang sebagai kutipan ayat,
+///   jadi tanda kutip berbicara langsung, bukan kilau "ajaib".
+IconData notificationCategoryIcon(NotificationCategory category) {
+  switch (category) {
+    case NotificationCategory.reminder:
+      return LucideIcons.bookOpenCheck;
+    case NotificationCategory.pencapaian:
+      return LucideIcons.sprout;
+    case NotificationCategory.hikmah:
+      return LucideIcons.quote;
+  }
+}
+
+/// Satu baris pemberitahuan.
+///
+/// Barisnya bukan kartu: tidak ada bingkai, latar, atau bayangan. Pemisahnya
+/// garis tipis, dan bobotnya dibawa oleh tipografi serta ruang kosong —
+/// mengikuti arahan editorial yang tenang. Yang belum dibaca ditandai oleh
+/// judul yang lebih gelap dan tebal saja, bukan oleh hiasan tambahan.
 class NotificationItemCard extends StatelessWidget {
   final NotificationItem item;
   final VoidCallback? onTap;
 
-  const NotificationItemCard({super.key, required this.item, this.onTap});
+  /// Apakah baris terakhir pada kelompoknya — dipakai untuk mematikan garis
+  /// pemisah di ujung, sehingga kelompok tidak diakhiri garis menggantung.
+  final bool isLast;
+
+  const NotificationItemCard({
+    super.key,
+    required this.item,
+    this.onTap,
+    this.isLast = false,
+  });
 
   /// Selisih waktu dihitung dari `createdAt` server, bukan dari jam perangkat
   /// saat barisnya dibuat — perangkat yang jamnya melenceng tetap menampilkan
@@ -18,9 +56,10 @@ class NotificationItemCard extends StatelessWidget {
   String _formatTimeAgo(DateTime dt) {
     final diff = DateTime.now().difference(dt);
     if (diff.inMinutes < 1) return 'Baru saja';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} mnt lalu';
-    if (diff.inHours < 24) return '${diff.inHours} jam lalu';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} mnt';
+    if (diff.inHours < 24) return '${diff.inHours} jam';
     if (diff.inDays == 1) return 'Kemarin';
+    if (diff.inDays < 7) return '${diff.inDays} hari';
     return '${dt.day}/${dt.month}/${dt.year}';
   }
 
@@ -30,116 +69,76 @@ class NotificationItemCard extends StatelessWidget {
     final typography = context.typography;
     final isRead = item.isRead;
 
-    final IconData iconData;
-    final Color iconColor;
-    final Color iconBgColor;
-
-    // Hanya tiga kategori yang dikenal, dan kategori tak dikenal sudah dibuang
-    // saat pembacaan response — jadi tidak ada cabang yang tidak terpakai.
-    switch (item.category) {
-      case NotificationCategory.reminder:
-        iconData = LucideIcons.bookOpen;
-        iconColor = isRead ? colors.faint : colors.accent;
-        iconBgColor = isRead
-            ? colors.edgeSoft.withValues(alpha: 0.6)
-            : colors.accentSoft;
-      case NotificationCategory.pencapaian:
-        iconData = LucideIcons.flame;
-        iconColor = isRead ? colors.faint : colors.accent;
-        iconBgColor = isRead
-            ? colors.edgeSoft.withValues(alpha: 0.6)
-            : colors.accentSoft;
-      case NotificationCategory.hikmah:
-        iconData = LucideIcons.sparkles;
-        iconColor = isRead ? colors.faint : colors.body;
-        iconBgColor = colors.edgeSoft.withValues(alpha: isRead ? 0.5 : 0.9);
-    }
-
     return InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: QurafySpacing.space4,
-          vertical: 14,
+          vertical: QurafySpacing.space4,
         ),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1)),
+          border: isLast
+              ? null
+              : Border(bottom: BorderSide(color: colors.edgeSoft, width: 1)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Category Icon Emblem
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: iconBgColor,
-                borderRadius: BorderRadius.circular(10),
+            // Ikon garis tipis tanpa kotak latar: cukup untuk menandai kategori,
+            // tidak cukup untuk menarik perhatian dari teksnya. Jarak atasnya
+            // disetel agar sejajar dengan tinggi baris judul.
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                notificationCategoryIcon(item.category),
+                size: 18,
+                color: isRead ? colors.faint : colors.body,
               ),
-              child: Icon(iconData, color: iconColor, size: 18),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: QurafySpacing.space3 + 2),
 
-            // Content Column
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Title & Time Row
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                item.title,
-                                style: typography.body.copyWith(
-                                  fontWeight: isRead
-                                      ? FontWeight.w500
-                                      : FontWeight.bold,
-                                  color: isRead ? colors.muted : colors.ink,
-                                  fontSize: 14.0,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (!isRead) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: colors.accent,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ],
-                          ],
+                        child: Text(
+                          item.title,
+                          style: typography.body.copyWith(
+                            fontWeight: isRead
+                                ? FontWeight.w400
+                                : FontWeight.w600,
+                            color: isRead ? colors.muted : colors.ink,
+                            fontSize: 14.5,
+                            height: 1.35,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: QurafySpacing.space3),
                       Text(
                         _formatTimeAgo(item.createdAt),
                         style: typography.caption.copyWith(
-                          color: isRead ? colors.faint : colors.muted,
-                          fontSize: 11.0,
+                          color: colors.faint,
+                          fontSize: 11.5,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 3),
-
-                  // Body Description
                   Text(
                     item.body,
                     style: typography.caption.copyWith(
-                      color: isRead ? colors.faint : colors.body,
-                      fontSize: 12.5,
-                      height: 1.45,
+                      color: isRead ? colors.faint : colors.muted,
+                      fontSize: 13.0,
+                      height: 1.5,
                     ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
