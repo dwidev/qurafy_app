@@ -29,16 +29,16 @@ const List<String> _monthNames = [
   'Des',
 ];
 
-/// Batas Mode Jeda (`docs/mode-jeda.md` §6).
+/// Batas Mode Jeda (`docs/api-contract.md` §3.13).
 ///
-/// Paket Gratis dibatasi produk (3 hari/jeda, 2 kali/rencana, total 6 hari).
+/// Paket Gratis dibatasi produk (5 hari/jeda, 2 kali/rencana, total 10 hari).
 /// Paket Pro **tanpa kuota produk**: durasi, jumlah, dan total pergeseran bebas
 /// — server tetap memvalidasi keamanan/downgrade, jadi batas klien di sini
 /// murni untuk UX, bukan sumber kebenaran.
 class _PauseQuota {
-  static const int maxDaysPerPause = 3;
+  static const int maxDaysPerPause = 5;
   static const int maxPausesPerPlan = 2;
-  static const int maxTotalShiftDays = 6;
+  static const int maxTotalShiftDays = 10;
 }
 
 /// Ikon per alasan. Kode dan labelnya milik domain — di sini hanya bentuk

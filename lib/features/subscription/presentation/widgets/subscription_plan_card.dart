@@ -23,7 +23,7 @@ class SubscriptionPlanCard extends StatelessWidget {
 
   static const features = <(String, String?)>[
     ('Seluruh akses paket Free', 'Termasuk 30 Juz & audio qari'),
-    ('Jeda & Smart Recovery tanpa batas', 'Sesuaikan jadwal tanpa kuota'),
+    ('Jeda tanpa batas', 'Durasi, jumlah, dan pergeseran bebas'),
     ('Analitik tilawah mendalam', 'Grafik mingguan, bulanan & tahunan'),
     ('Pengingat cerdas tilawah', 'Otomatis saat weekend & tertinggal'),
     ('Kustom jam notifikasi', 'Fleksibel sesuai waktu luangmu'),

@@ -14,8 +14,8 @@ class FreePlanCard extends StatelessWidget {
   static const features = <(String, String?)>[
     ('Khatam Al-Qur\'an tanpa batas', 'Akses seluruh 30 Juz & 114 Surah'),
     ('1 Rencana Khatam aktif', 'Target tilawah harian terstruktur'),
-    ('Smart Recovery standar', 'Maksimal 2x penyesuaian per rencana'),
-    ('Mode Jeda bacaan', 'Maksimal 3 hari (2x per rencana)'),
+    ('Smart Recovery', 'Sesuaikan jadwal kapan saja saat terlewat'),
+    ('Mode Jeda bacaan', 'Maksimal 5 hari (2x per rencana)'),
     ('Pengingat harian tilawah', 'Waktu pengingat standar'),
     ('Riwayat & arsip tilawah', 'Catatan capaian khatam tersimpan'),
   ];
