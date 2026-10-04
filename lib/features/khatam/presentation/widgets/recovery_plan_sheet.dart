@@ -224,66 +224,34 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
               ),
 
               // Header
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: colors.accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      LucideIcons.refreshCw,
-                      color: colors.accent,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: QurafySpacing.space3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Sesuaikan Jadwal Khatam',
-                          style: typography.heading.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: colors.ink,
-                            fontSize: 18.0,
-                          ),
-                        ),
-                        Text(
-                          'Smart Recovery',
-                          style: typography.caption.copyWith(
-                            color: colors.accent,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12.0,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: QurafySpacing.space3),
-
               Text(
-                'Ada $_missedDays hari tilawah yang terlewat. Sesuaikan jadwalmu agar porsi harian tetap seimbang dan nyaman dibaca.',
+                'Sesuaikan jadwal khatam',
+                style: typography.heading.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colors.ink,
+                  fontSize: 19.0,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Ada $_missedDays hari tilawah yang terlewat. Pilih cara '
+                'menyesuaikan agar porsi harianmu tetap nyaman dibaca.',
                 style: typography.body.copyWith(
                   color: colors.muted,
                   fontSize: 13.5,
-                  height: 1.4,
+                  height: 1.45,
                 ),
               ),
-              const SizedBox(height: QurafySpacing.space4),
+              const SizedBox(height: QurafySpacing.space6),
 
               // Option 1: Porsi Tetap Santai (Recommended)
               _buildOptionCard(
                 context: context,
                 option: RecoveryOption.relaxedAdjust,
-                title: 'Porsi Tetap Santai (Rekomendasi)',
+                title: 'Tahan porsi harian tetap ringan',
                 description:
-                    'Mundurkan target selesai +$_missedDays hari agar beban bacaan harian tetap ringan.',
+                    'Target selesai mundur +$_missedDays hari, jadi bacaan '
+                    'harianmu tidak menumpuk.',
                 badge: 'Disarankan',
                 isSelected: _selectedOption == RecoveryOption.relaxedAdjust,
                 onTap: () => _onOptionSelected(RecoveryOption.relaxedAdjust),
@@ -294,8 +262,10 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
               _buildOptionCard(
                 context: context,
                 option: RecoveryOption.keepTarget,
-                title: 'Pertahankan Target Tanggal',
-                description: 'Target selesai tetap sama. Porsi bacaan per hari akan disesuaikan bertambah.',
+                title: 'Pertahankan tanggal target',
+                description:
+                    'Tanggal selesai tidak berubah, porsi bacaan harian '
+                    'bertambah untuk mengejar ketertinggalan.',
                 isSelected: _selectedOption == RecoveryOption.keepTarget,
                 onTap: () => _onOptionSelected(RecoveryOption.keepTarget),
               ),
@@ -305,12 +275,13 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
               _buildOptionCard(
                 context: context,
                 option: RecoveryOption.customDate,
-                title: 'Pilih Tanggal Selesai Sendiri',
-                description: 'Tentukan tanggal target khatam sesuai fleksibilitas waktumu.',
+                title: 'Tentukan tanggalnya sendiri',
+                description:
+                    'Pilih tanggal target khatam sesuai waktu luangmu.',
                 isSelected: _selectedOption == RecoveryOption.customDate,
                 onTap: _pickCustomDate,
               ),
-              const SizedBox(height: QurafySpacing.space4),
+              const SizedBox(height: QurafySpacing.space6),
 
               // Summary Preview Box
               QfPlanSurface(
@@ -319,13 +290,16 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Target Selesai Baru',
-                          style: typography.body.copyWith(
-                            color: Colors.white,
-                            fontSize: 13.0,
+                        Expanded(
+                          child: Text(
+                            'Target selesai baru',
+                            style: typography.body.copyWith(
+                              color: Colors.white.withValues(alpha: 0.7),
+                              fontSize: 13.0,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           _formatDate(_selectedTargetDate),
                           style: typography.body.copyWith(
@@ -336,19 +310,22 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: QurafySpacing.space2),
+                    const SizedBox(height: QurafySpacing.space3),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Sisa Waktu',
-                          style: typography.body.copyWith(
-                            color: Colors.white,
-                            fontSize: 13.0,
+                        Expanded(
+                          child: Text(
+                            'Sisa waktu',
+                            style: typography.body.copyWith(
+                              color: Colors.white.withValues(alpha: 0.7),
+                              fontSize: 13.0,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
-                          '$validRemainingDays Hari',
+                          '$validRemainingDays hari',
                           style: typography.body.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -357,19 +334,22 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: QurafySpacing.space2),
+                    const SizedBox(height: QurafySpacing.space3),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Estimasi Bacaan',
-                          style: typography.body.copyWith(
-                            color: Colors.white,
-                            fontSize: 13.0,
+                        Expanded(
+                          child: Text(
+                            'Estimasi bacaan',
+                            style: typography.body.copyWith(
+                              color: Colors.white.withValues(alpha: 0.7),
+                              fontSize: 13.0,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
-                          '~$estPagesPerDay Halaman / hari',
+                          '~$estPagesPerDay halaman / hari',
                           style: typography.body.copyWith(
                             color: colors.accent,
                             fontWeight: FontWeight.bold,
@@ -410,14 +390,16 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                     child: QfButton(
                       label: 'Batal',
                       variant: QfButtonVariant.secondary,
+                      size: QfButtonSize.lg,
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
                   const SizedBox(width: QurafySpacing.space3),
                   Expanded(
                     child: QfButton(
-                      label: 'Perbarui Jadwal',
+                      label: 'Perbarui jadwal',
                       variant: QfButtonVariant.primary,
+                      size: QfButtonSize.lg,
                       onPressed: _handleConfirm,
                     ),
                   ),
@@ -441,38 +423,43 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
   }) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space4,
+          vertical: QurafySpacing.space3,
+        ),
         decoration: BoxDecoration(
-          color: isSelected
-              ? colors.accent.withValues(alpha: isDark ? 0.15 : 0.08)
-              : (isDark ? const Color(0xFF1E2024) : colors.surface),
+          color: isSelected ? colors.accentSoft : colors.edgeSoft,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected ? colors.accent : colors.edge,
-            width: isSelected ? 1.5 : 1,
+            color: isSelected ? colors.accent : Colors.transparent,
+            width: 1.5,
           ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              margin: const EdgeInsets.only(top: 2),
-              width: 18,
-              height: 18,
+              margin: const EdgeInsets.only(top: 1),
+              width: 20,
+              height: 20,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
+                color: isSelected ? colors.accent : Colors.transparent,
                 border: Border.all(
-                  color: isSelected ? colors.accent : colors.muted,
-                  width: isSelected ? 5 : 1.5,
+                  color: isSelected ? colors.accent : colors.faint,
+                  width: 1.5,
                 ),
               ),
+              child: isSelected
+                  ? Icon(LucideIcons.check, size: 12, color: colors.onAccent)
+                  : null,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -485,31 +472,23 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                         child: Text(
                           title,
                           style: typography.body.copyWith(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                             color: colors.ink,
-                            fontSize: 13.5,
+                            fontSize: 14.0,
                           ),
                         ),
                       ),
-                      if (badge != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.accent.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            badge,
-                            style: TextStyle(
-                              color: colors.accent,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                            ),
+                      if (badge != null) ...[
+                        const SizedBox(width: QurafySpacing.space2),
+                        Text(
+                          badge,
+                          style: typography.caption.copyWith(
+                            color: colors.accent,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11.5,
                           ),
                         ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 3),
@@ -518,7 +497,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontSize: 12.0,
-                      height: 1.3,
+                      height: 1.35,
                     ),
                   ),
                 ],
