@@ -467,9 +467,12 @@ Jangan tampilkan tombol jeda saat `plan.status != active`, dan jangan tampilkan 
 └─────────────────────────────────────────────┘
 ```
 
+Varian paket Pro: baris "Sisa jeda di paketmu: N dari M" diganti "Jeda tanpa batas di paket Pro", dan tanggal di `[ 20 Sep 2026 ▾ ]` bebas dipilih sampai tanggal target.
+
 Batas tanggal di date picker:
 
 - Paket Gratis: maksimal **3 hari per jeda** (inklusif) dan **2 kali per rencana**.
+- Paket Pro: **tanpa kuota produk**. Batas atas tanggal jeda adalah **tanggal target** rencana (menjeda melewati target tidak masuk akal); jumlah jeda dan total pergeseran bebas. Server tetap memvalidasi keamanan/downgrade.
 - Tanggal mulai jeda = hari ini, kecuali jadwal hari ini sudah `completed` — saat itu mulai besok, sehingga batas atasnya bergeser satu hari. Ambil ini dari `today.status == 'completed'` pada data yang sudah dimuat.
 - Berhenti menawarkan jeda saat kuota habis; tampilkan alasannya, bukan tombol yang selalu gagal.
 
@@ -565,16 +568,18 @@ Ambil angka dari `shift.*`, bukan dari hitungan klien. Inilah pemenuhan `BR-PAUS
 
 ## 6. Wording Paket
 
-| Keadaan                 | Paket Gratis     | Paket Pro                 |
-| ----------------------- | ---------------- | ------------------------- |
-| Panjang satu jeda       | maksimal 3 hari  | maksimal 30 hari          |
-| Jumlah jeda per rencana | 2 kali           | 6 kali                    |
-| Total pergeseran target | 6 hari (turunan) | 90 hari                   |
-| Rentetan dibekukan      | ya               | ya (bukan fitur berbayar) |
+| Keadaan                 | Paket Gratis     | Paket Pro                  |
+| ----------------------- | ---------------- | -------------------------- |
+| Panjang satu jeda       | maksimal 3 hari  | bebas sampai tanggal target |
+| Jumlah jeda per rencana | 2 kali           | bebas                      |
+| Total pergeseran target | 6 hari (turunan) | bebas                      |
+| Rentetan dibekukan      | ya               | ya (bukan fitur berbayar)  |
 
-Saat kuota habis, tampilkan penjelasan dan arahkan ke halaman paket — bukan tombol mati tanpa alasan:
+Saat kuota habis (hanya berlaku paket Gratis), tampilkan penjelasan dan arahkan ke halaman paket — bukan tombol mati tanpa alasan:
 
 > "Jeda pada paket Gratis maksimal 3 hari dan 2 kali per rencana. Kuotamu sudah terpakai."
+
+Untuk paket Pro, baris kuota diganti jadi penanda tenang: "Jeda tanpa batas di paket Pro".
 
 ---
 

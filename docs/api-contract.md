@@ -1159,12 +1159,14 @@ _(Catatan: Field `reflection` bersifat opsional)_
 
 **Aturan validasi:**
 
-| Aturan                       | Gratis          | Pro              |
-| ---------------------------- | --------------- | ---------------- |
-| `endDate` wajib diisi        | ya              | ya               |
-| Panjang satu jeda (inklusif) | maksimal 3 hari | maksimal 30 hari |
-| Jumlah jeda per rencana      | maksimal 2 kali | maksimal 6 kali  |
-| Total pergeseran target      | —               | maksimal 90 hari |
+| Aturan                       | Gratis          | Pro                        |
+| ---------------------------- | --------------- | -------------------------- |
+| `endDate` wajib diisi        | ya              | ya                         |
+| Panjang satu jeda (inklusif) | maksimal 3 hari | tanpa kuota produk         |
+| Jumlah jeda per rencana      | maksimal 2 kali | tanpa kuota produk         |
+| Total pergeseran target      | —               | tanpa kuota produk         |
+
+- Paket Pro **tanpa kuota produk**: server tetap memvalidasi keamanan, kepemilikan, dan downgrade, tetapi tidak membatasi durasi/jumlah/total pergeseran.
 
 - Mengirim `pause` saat rencana sedang dijeda berarti **memperpanjang** jeda. Perpanjangan dihitung sebagai jeda baru, sehingga batas di atas tetap berlaku, dan rentangnya bersambung dengan jeda sebelumnya.
 - Pesan penolakan menyebut batas yang dilampaui dan nilainya, bukan sekadar "tidak diizinkan".

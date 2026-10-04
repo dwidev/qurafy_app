@@ -29,19 +29,16 @@ const List<String> _monthNames = [
   'Des',
 ];
 
-/// Batas Mode Jeda paket Gratis (`docs/mode-jeda.md` §6).
+/// Batas Mode Jeda (`docs/mode-jeda.md` §6).
 ///
-/// Saat pengguna Pro, batas ini tidak dipakai — server tetap memvalidasi
-/// panjang maksimal (Free 3 hari, Pro 30 hari) dan kuota, tetapi client
-/// tidak memblokir submit.
+/// Paket Gratis dibatasi produk (3 hari/jeda, 2 kali/rencana, total 6 hari).
+/// Paket Pro **tanpa kuota produk**: durasi, jumlah, dan total pergeseran bebas
+/// — server tetap memvalidasi keamanan/downgrade, jadi batas klien di sini
+/// murni untuk UX, bukan sumber kebenaran.
 class _PauseQuota {
   static const int maxDaysPerPause = 3;
   static const int maxPausesPerPlan = 2;
   static const int maxTotalShiftDays = 6;
-
-  static const int maxDaysPerPausePro = 30;
-  static const int maxPausesPerPlanPro = 6;
-  static const int maxTotalShiftDaysPro = 90;
 }
 
 /// Ikon per alasan. Kode dan labelnya milik domain — di sini hanya bentuk
@@ -160,17 +157,27 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     super.dispose();
   }
 
-  int get _maxDaysPerPause => widget.isPro
-      ? _PauseQuota.maxDaysPerPausePro
-      : _PauseQuota.maxDaysPerPause;
+  /// Batas atas tanggal jeda. Pro menahan sampai **tanggal target** rencana,
+  /// bukan sekadar beberapa hari: menjeda melewati target tidak masuk akal.
+  ///
+  /// Kalau target sudah lewat/dekat, batasnya dijepit agar tak pernah mendahului
+  /// hari mulai — `showDatePicker` menolak `lastDate < firstDate`.
+  DateTime get _lastAllowedEndDate {
+    final free = _pauseStartDate.add(
+      Duration(days: _PauseQuota.maxDaysPerPause - 1),
+    );
+    if (!widget.isPro) return free;
 
-  int get _maxPausesPerPlan => widget.isPro
-      ? _PauseQuota.maxPausesPerPlanPro
-      : _PauseQuota.maxPausesPerPlan;
+    final target = PlanPauseCalculator.dateOnly(widget.plan.targetDate);
+    return target.isBefore(_pauseStartDate) ? _pauseStartDate : target;
+  }
 
-  int get _maxTotalShiftDays => widget.isPro
-      ? _PauseQuota.maxTotalShiftDaysPro
-      : _PauseQuota.maxTotalShiftDays;
+  /// Pro tanpa kuota produk, jadi tidak ada batas jumlah maupun total shift.
+  int get _maxPausesPerPlan =>
+      widget.isPro ? 1 << 30 : _PauseQuota.maxPausesPerPlan;
+
+  int get _maxTotalShiftDays =>
+      widget.isPro ? 1 << 30 : _PauseQuota.maxTotalShiftDays;
 
   @override
   void initState() {
@@ -182,7 +189,12 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
         ? today.add(const Duration(days: 1))
         : today;
 
-    _endDate = _pauseStartDate.add(Duration(days: _maxDaysPerPause - 1));
+    // Free default 3 hari; Pro default 3 hari juga (awal yang tenang), tetapi
+    // pengguna Pro bebas memanjangkan sampai tanggal target. Dijepit ke batas
+    // atas kalau targetnya lebih pendek.
+    final defaultEnd = _pauseStartDate.add(const Duration(days: 2));
+    final lastAllowed = _lastAllowedEndDate;
+    _endDate = defaultEnd.isAfter(lastAllowed) ? lastAllowed : defaultEnd;
   }
 
   int get _pauseLength => PlanPauseCalculator.pauseLengthInDays(
@@ -209,9 +221,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   );
 
   Future<void> _pickEndDate() async {
-    final lastAllowed = _pauseStartDate.add(
-      Duration(days: _maxDaysPerPause - 1),
-    );
+    final lastAllowed = _lastAllowedEndDate;
 
     final picked = await showDatePicker(
       context: context,
@@ -402,38 +412,61 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
         Text(
           'Sampai kapan?',
           style: typography.label.copyWith(
-            color: colors.muted,
+            color: colors.ink,
             fontWeight: FontWeight.w600,
-            fontSize: 12.0,
-            letterSpacing: 0.3,
+            fontSize: 14.0,
           ),
         ),
         const SizedBox(height: QurafySpacing.space2),
         InkWell(
           onTap: _pickEndDate,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+          borderRadius: BorderRadius.circular(12),
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space4,
-              vertical: 14.0,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             decoration: BoxDecoration(
-              color: colors.paper,
-              borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: colors.edge, width: 1),
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.calendarClock, size: 18, color: colors.muted),
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.edgeSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    LucideIcons.calendarClock,
+                    size: 17,
+                    color: colors.accent,
+                  ),
+                ),
                 const SizedBox(width: QurafySpacing.space3),
                 Expanded(
-                  child: Text(
-                    _formatDate(_endDate),
-                    style: typography.body.copyWith(
-                      color: colors.ink,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15.0,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _formatDate(_endDate),
+                        style: typography.body.copyWith(
+                          color: colors.ink,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15.0,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${_formatShortDate(_pauseStartDate)} → '
+                        '${_formatShortDate(_endDate)} · $_pauseLength hari',
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 12.0,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Icon(LucideIcons.chevronDown, size: 18, color: colors.faint),
@@ -441,15 +474,16 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
             ),
           ),
         ),
-        const SizedBox(height: QurafySpacing.space2),
-        Text(
-          '${_formatShortDate(_pauseStartDate)} → ${_formatShortDate(_endDate)}'
-          ' · $_pauseLength hari',
-          style: typography.caption.copyWith(
-            color: colors.muted,
-            fontSize: 12.0,
+        if (!widget.isPro) ...[
+          const SizedBox(height: QurafySpacing.space2),
+          Text(
+            'Paket Gratis maksimal ${_PauseQuota.maxDaysPerPause} hari per jeda.',
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontSize: 11.5,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -467,10 +501,9 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
             Text(
               'Alasan menjeda',
               style: typography.label.copyWith(
-                color: colors.muted,
+                color: colors.ink,
                 fontWeight: FontWeight.w600,
-                fontSize: 12.0,
-                letterSpacing: 0.3,
+                fontSize: 14.0,
               ),
             ),
             const SizedBox(width: QurafySpacing.space2),
@@ -511,24 +544,24 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                 fontSize: 11.0,
               ),
               filled: true,
-              fillColor: colors.paper,
+              fillColor: colors.surface,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: QurafySpacing.space4,
                 vertical: QurafySpacing.space3,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+                borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: colors.edge, width: 1),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+                borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: colors.edge, width: 1),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+                borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(
                   color: colors.accent.withValues(alpha: 0.55),
-                  width: 2,
+                  width: 1.5,
                 ),
               ),
             ),
@@ -591,19 +624,25 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     );
   }
 
+  /// Ringkasan efek jeda sebagai daftar ringkas beraksen.
+  ///
+  /// Bukan kotak abu berisi dinding teks: tiap baris punya ikon, dan baris
+  /// yang benar-benar mengubah sesuatu (target bergeser) diberi aksen hijau
+  /// sebagai satu-satunya titik terang. Sisanya tetap tenang.
   Widget _buildEffectsCard(BuildContext context) {
     final colors = context.colors;
 
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: QurafySpacing.space4,
-        vertical: 14.0,
+        vertical: QurafySpacing.space4,
       ),
       decoration: BoxDecoration(
         color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildEffectRow(
             context,
@@ -623,18 +662,15 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
             text:
                 'Target khatam bergeser jadi '
                 '${_formatDate(_projectedTargetDate)}',
+            highlight: true,
           ),
           const SizedBox(height: QurafySpacing.space3),
           _buildEffectRow(
             context,
             icon: LucideIcons.bellOff,
-            text: 'Tidak ada notifikasi selama jeda',
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          _buildEffectRow(
-            context,
-            icon: LucideIcons.bellRing,
-            text: 'Kami kabari kamu untuk kembali saat hari jeda berakhir',
+            text:
+                'Notifikasi dimatikan selama jeda, lalu kami kabari '
+                'saat hari jeda berakhir',
           ),
         ],
       ),
@@ -645,6 +681,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     BuildContext context, {
     required IconData icon,
     required String text,
+    bool highlight = false,
   }) {
     final colors = context.colors;
     final typography = context.typography;
@@ -652,13 +689,14 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 15, color: colors.muted),
+        Icon(icon, size: 16, color: highlight ? colors.accent : colors.muted),
         const SizedBox(width: QurafySpacing.space3),
         Expanded(
           child: Text(
             text,
             style: typography.body.copyWith(
-              color: colors.body,
+              color: highlight ? colors.ink : colors.body,
+              fontWeight: highlight ? FontWeight.w600 : FontWeight.normal,
               fontSize: 13.0,
               height: 1.35,
             ),
@@ -672,18 +710,27 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     final colors = context.colors;
     final typography = context.typography;
 
-    if (widget.isPro) return const SizedBox.shrink();
+    final text = widget.isPro
+        ? 'Jeda tanpa batas di paket Pro'
+        : 'Sisa jeda di paketmu: $_remainingPauses dari '
+              '${_PauseQuota.maxPausesPerPlan}';
 
     return Row(
       children: [
-        Icon(LucideIcons.info, size: 14, color: colors.faint),
+        Icon(
+          widget.isPro ? LucideIcons.sparkles : LucideIcons.info,
+          size: 14,
+          color: widget.isPro ? colors.accent : colors.faint,
+        ),
         const SizedBox(width: QurafySpacing.space2),
-        Text(
-          'Sisa jeda di paketmu: $_remainingPauses dari '
-          '${_PauseQuota.maxPausesPerPlan}',
-          style: typography.caption.copyWith(
-            color: colors.muted,
-            fontSize: 12.0,
+        Expanded(
+          child: Text(
+            text,
+            style: typography.caption.copyWith(
+              color: widget.isPro ? colors.accent : colors.muted,
+              fontWeight: widget.isPro ? FontWeight.w600 : FontWeight.normal,
+              fontSize: 12.0,
+            ),
           ),
         ),
       ],
@@ -702,9 +749,8 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
         vertical: 12.0,
       ),
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edge, width: 1),
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         message,

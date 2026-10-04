@@ -305,6 +305,18 @@ Bottom sheet ubah durasi / susun ulang target khatam. Dipakai gaya yang sama den
 - Header: judul + subtitle + tombol tutup bundar (`edgeSoft`). `Column` judul dibungkus `Expanded` agar subtitle panjang tidak overflow.
 - CTA utama ("Simpan & Susun Ulang Jadwal") tinggi 52, radius 14, teks 15 — selaras tombol `Buat Rencana Khatam`. Tombol sekunder tetap `QfDestructiveButton` (netral, lihat §7.5).
 
+### 9.4b `PausePlanSheet` ("Jeda rencana" / "Perpanjang jeda")
+
+Bottom sheet jeda rencana. Nada copy: "berhenti sebentar, bukan berhenti" — tidak menyalahkan pengguna, tidak menawarkan apa pun yang menghapus bacaan.
+
+- **Field tanggal**: satu baris **putih + border `edge` tipis** (radius 12) — ikon kalender dalam kotak `edgeSoft` kecil beraksen, tanggal besar + rentang ("6 Sep → 8 Sep · 3 hari") sebagai subteks di dalam field yang sama (bukan baris terpisah di luar). Latar field tidak boleh abu `edgeSoft` polos karena terbaca seperti ter-disable. Untuk paket Gratis, di bawah field ada hint kecil `faint`: "Paket Gratis maksimal 3 hari per jeda." (Pro tanpa hint, batasnya tanggal target).
+- **Kuota per paket**: baris kuota beda per tier — Gratis "Sisa jeda di paketmu: N dari 2", Pro "Jeda tanpa batas di paket Pro" (ikon `sparkles` accent). Peringatan kuota habis hanya muncul untuk Gratis.
+- **Chip alasan**: pill penuh, terpilih = `accentSoft` + ikon & teks `accent`. Menekan pilihan yang sama membatalkan alasan (semua opsional).
+- **Textarea alasan** (muncul untuk "Lainnya"): putih + border `edge` tipis, fokus `accent`. Radius 12.
+- **Ringkasan efek jeda**: kotak `edgeSoft` berisi daftar ringkas (ikon + satu baris), **bukan dinding teks**. Baris yang benar-benar mengubah keadaan (target bergeser) diberi aksen: ikon `accent` + teks lebih tebal — satu-satunya titik terang di daftar.
+- **Info kuota** (`_buildQuotaLine`) dibungkus `Expanded` agar tidak overflow; peringatan kuota habis memakai latar `edgeSoft` lembut (bukan kartu putih ber-border).
+- Sebutan label section (`Sampai kapan?`, `Alasan menjeda`) sentence-case, `ink`, weight 600, fontSize 14 — sama dengan `_buildFieldLabel` di §9.6.
+
 ### 9.5 `QfPlanSurface` (kartu gelap Khatam)
 
 Primitif `lib/core/widgets/cards/qf_plan_surface.dart` — permukaan gelap bergradasi yang jadi penanda kartu target Khatam:
