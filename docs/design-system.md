@@ -119,6 +119,8 @@ Skala 4px, konsisten dengan pola Tailwind di repo referensi (`gap-1`, `py-6`, `p
 | `radius-lg`   | 8–12  | card, highlight ayat aktif |
 | `radius-pill` | 999   | badge status, avatar       |
 
+> **Varian kontrol form khatam (`CreatePlanPage`).** Sejak revisi "soft controls", kontrol form khatam tidak lagi memakai satu resep `radius-md` + border `edge` yang seragam — itu terasa kaku. Pemetaan yang dipakai sekarang: field teks & date field = radius **12** dengan latar **`surface` putih + border tipis `edge`** saat idle (border `accent` saat fokus); latar field **tidak boleh abu `edgeSoft`** karena terbaca seperti field ter-disable. Kontrol kecil (stepper +/-) = radius **10**; chip/pill pilihan cepat (durasi khatam) = **`radius-pill`** penuh. Tab pilihan titik awal bacaan memakai pola **indikator meluncur** yang sama dengan `AnalyticsPeriodTabs` / `_SmoothSliderTabs`: satu bar pill `edgeSoft` dengan blok `surface` yang bergeser halus lewat `AnimatedAlign` (260ms, `easeInOutCubic`), bukan tiga kotak terpisah. Aksen (`accent`/`accentSoft`) hanya muncul di state aktif atau di ikon kalender.
+
 ---
 
 ## 5. Elevation & Border
@@ -292,17 +294,28 @@ List `PlanSchedule` per hari (Plan Detail screen). Item: `day_number`, tanggal, 
 
 Bottom sheet konfirmasi saat regenerate/ubah target date. Mengikuti pola `motion-slide`, isi penjelasan singkat "riwayat bacaanmu tidak akan hilang" (menegaskan Rule §5.7 PRD secara visual, bukan cuma copy teknis).
 
+### 9.4a `EditPlanSheet` ("Sesuaikan Rencana")
+
+Bottom sheet ubah durasi / susun ulang target khatam. Dipakai gaya yang sama dengan §9.6:
+
+- **Satu massa gelap.** Kartu status target (`QfPlanSurface`) jadi satu-satunya fokal point: baris "Progres baca" + badge pill hijau, "$N/$M hari", "Bacaan terakhir" + posisi terakhir, satu kotak penjelasan lembut, lalu divider halus, lalu baris "Estimasi selesai" & "Target harian". Tombol CTA hitam diletakkan di luar kartu (dipisah ruang), bukan massa gelap kedua.
+- **Tanpa label uppercase ber-tracking.** Semua label sentence-case (`Progres baca`, `Bacaan terakhir`, `Target waktu baru`, `Estimasi selesai`, `Target harian`). Sudah tidak ada `letterSpacing` dekoratif.
+- **Chip durasi berbentuk pill.** Preset (30/60/90/180 hari) dan "Pilih tanggal" memakai `radius-pill`; terpilih = `accentSoft` + border `accent` + teks `accent` (bukan blok hitam seperti sebelumnya).
+- **Tanpa kartu putih kedua.** Estimasi dulu punya kartu putih terpisah yang menduplikasi data — kini menyatu di kartu gelap.
+- Header: judul + subtitle + tombol tutup bundar (`edgeSoft`). `Column` judul dibungkus `Expanded` agar subtitle panjang tidak overflow.
+- CTA utama ("Simpan & Susun Ulang Jadwal") tinggi 52, radius 14, teks 15 — selaras tombol `Buat Rencana Khatam`. Tombol sekunder tetap `QfDestructiveButton` (netral, lihat §7.5).
+
 ### 9.5 `QfPlanSurface` (kartu gelap Khatam)
 
 Primitif `lib/core/widgets/cards/qf_plan_surface.dart` — permukaan gelap bergradasi yang jadi penanda kartu target Khatam:
 
 - Background: `linear-gradient(135deg, planSurfaceStart → planSurfaceEnd)`, border tipis `planSurfaceBorder`, shadow `rgba(0,0,0,0.12)` blur 16 offset (0,4). Radius default 20.
-- Dipakai di: kartu jadwal hari ini (dashboard), ringkasan recovery sheet, kartu status target di edit sheet.
-- **Bukan** untuk layar form. Halaman buat/tambah rencana memakai kartu terang (lihat §9.6), supaya halaman pengisian terasa tenang dan hasilnya baru muncul sebagai ringkasan di bawah.
+- Dipakai di: kartu jadwal hari ini (dashboard), ringkasan recovery sheet, kartu status target di edit sheet, dan massa khatam di layar buat rencana (lihat §9.6).
+- Aturan: satu massa gelap per layar. Jika gelap muncul dua kali, tidak ada lagi fokal point.
 
-### 9.6 Ringkasan Rencana (kartu terang, pola Statistik)
+### 9.6 Layar Buat Rencana (massa khatam)
 
-Kartu ringkasan sebelum tombol simpan di layar buat rencana memakai pola yang sama dengan kartu hero halaman Statistik: `surface` + border `edgeSoft` + shadow tipis `rgba(0,0,0,0.03)`, radius 16. Header label `caption` faint bold + chip, angka utama `fontVoice` 36 (mis. jumlah hari), subtitle `caption` muted, `Divider` `edgeSoft`, lalu 2–3 metrik label/value. Dipakai agar bahasa kartu ringkasan seragam lintas fitur (Khatam ↔ Statistik).
+Layar buat/ubah rencana menaruh kontrol (nama, rentang tanggal, titik awal bacaan) di area **terang** yang tenang: latar `paper`, field `surface`, label sentence-case (bukan uppercase ber-tracking), pemisah section berupa ruang. Di bawahnya, satu **massa gelap** `QfPlanSurface` menutup halaman sebagai ringkasan murni: jumlah hari, rentang tanggal, metrik per hari/halaman/juz, ditutup tombol `Buat Rencana Khatam` (putih solid). Tanggal selesai diletakkan tepat setelah tanggal mulai supaya terbaca sebagai satu rentang, dengan pill durasi (30/60/90/180 hari, Atur sendiri) tepat di bawahnya. Aturan: kontrol di terang, hasil di gelap; maksimum satu massa gelap per layar.
 
 ---
 

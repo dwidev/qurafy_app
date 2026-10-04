@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_destructive_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
@@ -231,23 +232,28 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Sesuaikan Rencana',
-                        style: typography.heading.copyWith(
-                          color: colors.ink,
-                          fontSize: 18.0,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sesuaikan Rencana',
+                          style: typography.heading.copyWith(
+                            color: colors.ink,
+                            fontSize: 18.0,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Ubah durasi atau atur ulang target khatam',
-                        style: typography.caption.copyWith(color: colors.muted),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          'Ubah durasi atau atur ulang target khatam',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   InkWell(
                     onTap: () => Navigator.of(context).pop(),
                     borderRadius: BorderRadius.circular(20),
@@ -272,34 +278,31 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'STATUS TARGET SAAT INI',
-                          style: typography.caption.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white.withValues(alpha: 0.6),
-                            fontSize: 10.5,
-                            letterSpacing: 0.8,
+                        Expanded(
+                          child: Text(
+                            'Progres baca',
+                            style: typography.body.copyWith(
+                              color: Colors.white.withValues(alpha: 0.7),
+                              fontSize: 12.5,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
+                            horizontal: 10,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
                             color: colors.accent.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: colors.accent.withValues(alpha: 0.4),
-                              width: 1,
-                            ),
+                            borderRadius: BorderRadius.circular(100),
                           ),
                           child: Text(
                             progressText,
                             style: typography.caption.copyWith(
                               color: colors.accent,
                               fontWeight: FontWeight.bold,
-                              fontSize: 11.0,
+                              fontSize: 11.5,
                             ),
                           ),
                         ),
@@ -313,70 +316,50 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'PROGRESS BACA',
-                                style: typography.caption.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.5),
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
                                 '$completedDays/$totalDays hari',
                                 style: typography.body.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
-                                  fontSize: 14.0,
+                                  fontSize: 15.0,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        Container(
-                          width: 1,
-                          height: 32,
-                          color: Colors.white.withValues(alpha: 0.15),
-                        ),
                         Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'BACAAN TERAKHIR',
-                                  style: typography.caption.copyWith(
-                                    color: Colors.white.withValues(alpha: 0.5),
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.5,
-                                  ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Bacaan terakhir',
+                                style: typography.caption.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.6),
+                                  fontSize: 11.5,
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  lastPositionText ?? 'Belum mulai',
-                                  style: typography.body.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: colors.accent,
-                                    fontSize: 14.0,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                lastPositionText ?? 'Belum mulai',
+                                style: typography.body.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: colors.accent,
+                                  fontSize: 14.0,
                                 ),
-                              ],
-                            ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         lastPositionText != null
@@ -389,6 +372,59 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    Divider(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      height: 1,
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Estimasi selesai',
+                            style: typography.body.copyWith(
+                              color: Colors.white.withValues(alpha: 0.7),
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _formatDate(_targetDate),
+                          style: typography.body.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Target harian',
+                            style: typography.body.copyWith(
+                              color: Colors.white.withValues(alpha: 0.7),
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '~$estPagesPerDay hal / hari',
+                          style: typography.body.copyWith(
+                            color: colors.accent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -396,12 +432,11 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
 
               // Section Label: Target Waktu Baru
               Text(
-                'TARGET WAKTU BARU',
-                style: typography.caption.copyWith(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                  fontSize: 11.0,
-                  color: colors.faint,
+                'Target waktu baru',
+                style: typography.label.copyWith(
+                  color: colors.ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14.0,
                 ),
               ),
               const SizedBox(height: 10),
@@ -411,88 +446,19 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _buildPresetChip(30, '30 Hari', colors, typography),
-                  _buildPresetChip(60, '60 Hari', colors, typography),
-                  _buildPresetChip(90, '90 Hari', colors, typography),
-                  _buildPresetChip(180, '180 Hari', colors, typography),
+                  _buildPresetChip(30, '30 hari', colors, typography),
+                  _buildPresetChip(60, '60 hari', colors, typography),
+                  _buildPresetChip(90, '90 hari', colors, typography),
+                  _buildPresetChip(180, '180 hari', colors, typography),
                   _buildCustomChip(colors, typography),
                 ],
-              ),
-              const SizedBox(height: 16),
-
-              // Target Summary Card (Clean & Warm)
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.edgeSoft, width: 1.0),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ESTIMASI SELESAI',
-                            style: typography.caption.copyWith(
-                              color: colors.muted,
-                              fontSize: 10.0,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _formatDate(_targetDate),
-                            style: typography.body.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: colors.ink,
-                              fontSize: 14.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(width: 1, height: 36, color: colors.edgeSoft),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'TARGET HARIAN',
-                              style: typography.caption.copyWith(
-                                color: colors.muted,
-                                fontSize: 10.0,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '~$estPagesPerDay hal / hari',
-                              style: typography.body.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: colors.accent,
-                                fontSize: 14.0,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
               const SizedBox(height: 24),
 
               // Action Buttons: Modern Primary + Destructive
               SizedBox(
                 width: double.infinity,
-                height: 50,
+                height: 52,
                 child: ElevatedButton(
                   onPressed: _isSubmitting || _isCanceling
                       ? null
@@ -523,7 +489,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                           style: typography.body.copyWith(
                             color: colors.paper,
                             fontWeight: FontWeight.bold,
-                            fontSize: 14.5,
+                            fontSize: 15,
                           ),
                         ),
                 ),
@@ -553,24 +519,24 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
     final isSelected = _selectedPresetDays == days;
     return InkWell(
       onTap: () => _onPresetDaysChanged(days),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
-          color: isSelected ? colors.ink : colors.surface,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected ? colors.accentSoft : colors.surface,
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
           border: Border.all(
-            color: isSelected ? colors.ink : colors.edge,
-            width: 1.0,
+            color: isSelected ? colors.accent : colors.edge,
+            width: isSelected ? 1.5 : 1.0,
           ),
         ),
         child: Text(
           label,
-          style: typography.body.copyWith(
-            color: isSelected ? colors.paper : colors.body,
+          style: typography.caption.copyWith(
+            color: isSelected ? colors.accent : colors.body,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            fontSize: 13.0,
+            fontSize: 12.5,
           ),
         ),
       ),
@@ -581,16 +547,16 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
     final isSelected = _selectedPresetDays == null;
     return InkWell(
       onTap: _pickCustomTargetDate,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          color: isSelected ? colors.ink : colors.surface,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected ? colors.accentSoft : colors.surface,
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
           border: Border.all(
-            color: isSelected ? colors.ink : colors.edge,
-            width: 1.0,
+            color: isSelected ? colors.accent : colors.edge,
+            width: isSelected ? 1.5 : 1.0,
           ),
         ),
         child: Row(
@@ -599,15 +565,15 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
             Icon(
               LucideIcons.calendar,
               size: 14,
-              color: isSelected ? colors.paper : colors.muted,
+              color: isSelected ? colors.accent : colors.muted,
             ),
             const SizedBox(width: 6),
             Text(
-              isSelected ? _formatDate(_targetDate) : 'Pilih Tanggal',
-              style: typography.body.copyWith(
-                color: isSelected ? colors.paper : colors.body,
+              isSelected ? _formatDate(_targetDate) : 'Pilih tanggal',
+              style: typography.caption.copyWith(
+                color: isSelected ? colors.accent : colors.body,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 13.0,
+                fontSize: 12.5,
               ),
             ),
           ],
