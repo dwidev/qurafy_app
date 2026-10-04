@@ -6,6 +6,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
@@ -13,21 +14,7 @@ import '../../domain/entities/reading_position.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
-
-const List<String> _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
+import '../utils/plan_formatters.dart';
 
 enum RecoveryOption { relaxedAdjust, keepTarget, customDate }
 
@@ -139,9 +126,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
     }
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
-  }
+  String _formatDate(DateTime date) => formatShortDate(date);
 
   void _handleConfirm() {
     setState(() {
@@ -164,7 +149,6 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     final remainingDays = _selectedTargetDate.difference(_startDate).inDays + 1;
     final validRemainingDays = remainingDays > 0 ? remainingDays : 1;
@@ -329,35 +313,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
               const SizedBox(height: QurafySpacing.space4),
 
               // Summary Preview Box
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDark
-                        ? const [Color(0xFF222222), Color(0xFF121212)]
-                        : const [Color(0xFF26292B), Color(0xFF0D0F10)],
-                  ),
-                  border: isDark
-                      ? Border.all(
-                          color: colors.edge.withValues(alpha: 0.6),
-                          width: 1,
-                        )
-                      : Border.all(
-                          color: Colors.white.withValues(alpha: 0.1),
-                          width: 1,
-                        ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
+              QfPlanSurface(
                 child: Column(
                   children: [
                     Row(

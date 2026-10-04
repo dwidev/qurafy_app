@@ -38,8 +38,11 @@ Diadaptasi dari `layout.css` Tadabbur, dengan satu perubahan sengaja: light mode
 | `chart`             | Warna grafik progress khatam                           | `#16A34A`                  | `#22C55E`        |
 | `heroGradientStart` | Titik awal gradasi hero banner                         | `#ECFDF5`                  | `#052E14`        |
 | `heroGradientEnd`   | Titik akhir gradasi hero banner (menyatu ke `surface`) | `#FFFFFF`                  | `#0A0A0A`        |
+| `planSurfaceStart`  | Titik awal kartu gelap Khatam (kiri-atas)              | `#26292B`                  | `#222222`        |
+| `planSurfaceEnd`    | Titik akhir kartu gelap Khatam (kanan-bawah)           | `#0D0F10`                  | `#121212`        |
+| `planSurfaceBorder` | Border tipis di atas kartu gelap Khatam                | putih 10%                  | `edge` 60%       |
 
-> **Gradient dipakai sangat terbatas** — hanya untuk satu elemen per layar: **hero banner** di puncak halaman (lihat §7.7). Gradient tidak pernah dipakai di card biasa, button, chip, atau progress bar — semua elemen itu tetap flat sesuai §5. Ini menjaga gradasi tetap terasa sebagai "aksen satu tempat", bukan gaya berulang yang membuat UI ramai.
+> **Gradient dipakai terbatas** — dua keluarga saja: (1) **hero banner terang** `heroGradientStart → heroGradientEnd` di puncak halaman (lihat §7.7), (2) **kartu Khatam gelap** `planSurfaceStart → planSurfaceEnd`, khusus untuk kartu target di dashboard Khatam dan bottom sheet aksi (jadwal hari ini, recovery, ubah target) — lihat §9.5. Di luar keduanya, elemen tetap flat sesuai §5: kartu biasa, tombol, chip, dan progress bar tidak pakai gradient. Layar form (mis. buat rencana) tetap flat; ringkasan pakai kartu terang, bukan gelap.
 
 > **Catatan implementasi Flutter:** definisikan sebagai `ThemeExtension<QurafyColors>` agar dapat diakses via `Theme.of(context).extension<QurafyColors>()`, sama seperti `@theme inline` di Tailwind — satu sumber token, dipakai di seluruh widget tanpa hardcode hex.
 
@@ -288,6 +291,18 @@ List `PlanSchedule` per hari (Plan Detail screen). Item: `day_number`, tanggal, 
 ### 9.4 `RegenerateConfirmSheet`
 
 Bottom sheet konfirmasi saat regenerate/ubah target date. Mengikuti pola `motion-slide`, isi penjelasan singkat "riwayat bacaanmu tidak akan hilang" (menegaskan Rule §5.7 PRD secara visual, bukan cuma copy teknis).
+
+### 9.5 `QfPlanSurface` (kartu gelap Khatam)
+
+Primitif `lib/core/widgets/cards/qf_plan_surface.dart` — permukaan gelap bergradasi yang jadi penanda kartu target Khatam:
+
+- Background: `linear-gradient(135deg, planSurfaceStart → planSurfaceEnd)`, border tipis `planSurfaceBorder`, shadow `rgba(0,0,0,0.12)` blur 16 offset (0,4). Radius default 20.
+- Dipakai di: kartu jadwal hari ini (dashboard), ringkasan recovery sheet, kartu status target di edit sheet.
+- **Bukan** untuk layar form. Halaman buat/tambah rencana memakai kartu terang (lihat §9.6), supaya halaman pengisian terasa tenang dan hasilnya baru muncul sebagai ringkasan di bawah.
+
+### 9.6 Ringkasan Rencana (kartu terang, pola Statistik)
+
+Kartu ringkasan sebelum tombol simpan di layar buat rencana memakai pola yang sama dengan kartu hero halaman Statistik: `surface` + border `edgeSoft` + shadow tipis `rgba(0,0,0,0.03)`, radius 16. Header label `caption` faint bold + chip, angka utama `fontVoice` 36 (mis. jumlah hari), subtitle `caption` muted, `Divider` `edgeSoft`, lalu 2–3 metrik label/value. Dipakai agar bahasa kartu ringkasan seragam lintas fitur (Khatam ↔ Statistik).
 
 ---
 

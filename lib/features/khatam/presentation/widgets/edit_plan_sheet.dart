@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_destructive_button.dart';
+import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../domain/entities/khatam_overview.dart';
@@ -12,21 +13,7 @@ import '../../domain/entities/reading_position.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
-
-const List<String> _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
+import '../utils/plan_formatters.dart';
 
 class EditPlanSheet extends StatefulWidget {
   final KhatamPlan plan;
@@ -112,9 +99,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
     }
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
-  }
+  String _formatDate(DateTime date) => formatShortDate(date);
 
   Future<void> _handleSaveRegenerate() async {
     setState(() {
@@ -155,7 +140,6 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     final completedDays = widget.overview?.completedDays ?? 0;
     final totalDays = widget.overview?.totalDays ?? 30;
@@ -280,33 +264,8 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
               ),
               const SizedBox(height: 18),
 
-              // Status Target Saat Ini Card (Modern Gradient Card)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDark
-                        ? const [Color(0xFF26292E), Color(0xFF141517)]
-                        : const [Color(0xFF2A2D33), Color(0xFF111315)],
-                  ),
-                  border: Border.all(
-                    color: isDark
-                        ? colors.edge.withValues(alpha: 0.7)
-                        : Colors.white.withValues(alpha: 0.12),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
+              // Status Target Saat Ini Card
+              QfPlanSurface(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
