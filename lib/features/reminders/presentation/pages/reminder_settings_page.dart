@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
@@ -466,8 +467,7 @@ class _LoadedView extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () =>
-                  _showProUpgradeSheet(context, 'Qurafy Pro Langganan'),
+              onPressed: () => context.push(AppRouter.subscriptionPlansPath),
               label: Text(
                 'Beralih ke Pro Sekarang',
                 style: typography.caption.copyWith(
@@ -551,99 +551,7 @@ class _LoadedView extends StatelessWidget {
       state: kindState,
       onChanged: (value) =>
           bloc.add(ReminderKindToggled(kind: kind, isActive: value)),
-      onLockedTap: () => _showProUpgradeSheet(
-        context,
-        kind == ReminderKind.weekend
-            ? 'Jelang akhir pekan'
-            : 'Ketika tertinggal',
-      ),
-    );
-  }
-
-  void _showProUpgradeSheet(BuildContext context, String featureName) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: colors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(QurafySpacing.space6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: colors.accent.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      LucideIcons.crown,
-                      color: colors.accent,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: QurafySpacing.space3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Tersedia di Qurafy Pro',
-                          style: typography.heading.copyWith(
-                            fontSize: 16.0,
-                            fontWeight: FontWeight.bold,
-                            color: colors.ink,
-                          ),
-                        ),
-                        Text(
-                          featureName,
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: QurafySpacing.space4),
-              Text(
-                'Pengingat "$featureName" merupakan fitur eksklusif Qurafy Pro untuk membantu Anda menjaga konsistensi bacaan khatam ketika jadwal padat atau tertinggal.',
-                style: typography.body.copyWith(
-                  color: colors.body,
-                  fontSize: 13.5,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space6),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.ink,
-                    foregroundColor: colors.paper,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text('Mengerti'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      onLockedTap: () => QfPaywallBottomSheet.show(context: context),
     );
   }
 }

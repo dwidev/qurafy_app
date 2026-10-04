@@ -4,10 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
+import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
 import '../bloc/khatam_archive/khatam_archive_bloc.dart';
 import '../bloc/khatam_archive/khatam_archive_event.dart';
 import '../bloc/khatam_archive/khatam_archive_state.dart';
@@ -96,12 +99,20 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
           return current is KhatamArchiveError;
         }
         return (previous.exportedCsv == null && current.exportedCsv != null) ||
-            (previous.exportError == null && current.exportError != null);
+            (previous.exportError == null && current.exportError != null) ||
+            (!previous.exportProRequired && current.exportProRequired);
       },
       listener: (context, state) {
         if (state is KhatamArchiveLoaded) {
           final bytes = state.exportedCsv;
           if (bytes != null) _exportCsv(bytes);
+          if (state.exportProRequired) {
+            QfPaywallBottomSheet.show(context: context);
+            context.read<KhatamArchiveBloc>().add(
+              const ClearKhatamArchiveActionEvent(),
+            );
+            return;
+          }
           if (state.exportError != null) {
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(state.exportError!)));
@@ -221,27 +232,35 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                 const _ArchiveLoadingRow(),
                               ],
                               const SizedBox(height: QurafySpacing.space4),
-                              OutlinedButton.icon(
-                                onPressed: loaded?.isExporting == true
-                                    ? null
-                                    : () =>
-                                          context.read<KhatamArchiveBloc>().add(
-                                            const ExportKhatamArchivesEvent(),
+                              QfProFeatureWrapper(
+                                featureKey: FeatureKeys.archiveExport,
+                                showBadge: true,
+                                isLoading: loaded?.isExporting == true,
+                                child: OutlinedButton.icon(
+                                  onPressed: loaded?.isExporting == true
+                                      ? null
+                                      : () => context
+                                            .read<KhatamArchiveBloc>()
+                                            .add(
+                                              const ExportKhatamArchivesEvent(),
+                                            ),
+                                  icon: loaded?.isExporting == true
+                                      ? const SizedBox.square(
+                                          dimension: 18.0,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.0,
                                           ),
-                                icon: loaded?.isExporting == true
-                                    ? const SizedBox.square(
-                                        dimension: 18.0,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.0,
+                                        )
+                                      : const Icon(
+                                          LucideIcons.download,
+                                          size: 18.0,
                                         ),
-                                      )
-                                    : const Icon(
-                                        LucideIcons.download,
-                                        size: 18.0,
-                                      ),
-                                label: const Text('Ekspor seluruh riwayat CSV'),
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size.fromHeight(48.0),
+                                  label: const Text(
+                                    'Ekspor seluruh riwayat CSV',
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(48.0),
+                                  ),
                                 ),
                               ),
                             ],

@@ -195,6 +195,7 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
         isExporting: true,
         clearExportError: true,
         clearExportedCsv: true,
+        exportProRequired: false,
       ),
     );
 
@@ -204,7 +205,14 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
       if (emit.isDone || latest is! KhatamArchiveLoaded) return;
       result.fold(
         (failure) => emit(
-          latest.copyWith(isExporting: false, exportError: failure.message),
+          latest.copyWith(
+            isExporting: false,
+            exportError: failure.message,
+            exportProRequired:
+                failure is ServerFailure &&
+                failure.statusCode == 422 &&
+                failure.code == 'ARCHIVE_EXPORT_PRO_REQUIRED',
+          ),
         ),
         (bytes) =>
             emit(latest.copyWith(isExporting: false, exportedCsv: bytes)),
@@ -270,8 +278,10 @@ class KhatamArchiveBloc extends Bloc<KhatamArchiveEvent, KhatamArchiveState> {
         current.copyWith(
           clearExportedCsv: true,
           clearExportError: true,
+          exportProRequired: false,
           clearShareSummary: true,
           clearShareError: true,
+          shareProRequired: false,
         ),
       );
     }

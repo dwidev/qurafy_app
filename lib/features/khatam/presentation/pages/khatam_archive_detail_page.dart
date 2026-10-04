@@ -8,6 +8,7 @@ import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
 import '../../domain/entities/reading_position.dart';
 import '../bloc/khatam_archive/khatam_archive_bloc.dart';
@@ -121,21 +122,22 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
         return (previous.exportedCsv == null && current.exportedCsv != null) ||
             (previous.shareSummary == null && current.shareSummary != null) ||
             (previous.exportError == null && current.exportError != null) ||
-            (previous.shareError == null && current.shareError != null);
+            (previous.shareError == null && current.shareError != null) ||
+            (!previous.exportProRequired && current.exportProRequired) ||
+            (!previous.shareProRequired && current.shareProRequired);
       },
       listener: (context, state) {
         if (state is! KhatamArchiveLoaded) return;
         if (state.exportedCsv case final bytes?) _exportCsv(context, bytes);
         if (state.shareSummary != null) _shareSummary(context, state);
-        if (state.shareProRequired) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Fitur berbagi ringkasan tersedia untuk Qurafy Pro.',
-              ),
-            ),
+        if (state.exportProRequired || state.shareProRequired) {
+          QfPaywallBottomSheet.show(context: context);
+          context.read<KhatamArchiveBloc>().add(
+            const ClearKhatamArchiveActionEvent(),
           );
-        } else if (state.exportError != null || state.shareError != null) {
+          return;
+        }
+        if (state.exportError != null || state.shareError != null) {
           final error = state.exportError ?? state.shareError!;
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(error)));

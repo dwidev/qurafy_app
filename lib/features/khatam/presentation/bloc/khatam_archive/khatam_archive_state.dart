@@ -35,6 +35,7 @@ class KhatamArchiveLoaded extends KhatamArchiveState {
     this.isExporting = false,
     this.exportedCsv,
     this.exportError,
+    this.exportProRequired = false,
     this.isSharing = false,
     this.shareSummary,
     this.shareError,
@@ -55,6 +56,7 @@ class KhatamArchiveLoaded extends KhatamArchiveState {
   final bool isExporting;
   final List<int>? exportedCsv;
   final String? exportError;
+  final bool exportProRequired;
   final bool isSharing;
   final KhatamArchiveShareSummary? shareSummary;
   final String? shareError;
@@ -80,6 +82,7 @@ class KhatamArchiveLoaded extends KhatamArchiveState {
     bool clearExportedCsv = false,
     String? exportError,
     bool clearExportError = false,
+    bool? exportProRequired,
     bool? isSharing,
     KhatamArchiveShareSummary? shareSummary,
     bool clearShareSummary = false,
@@ -104,6 +107,7 @@ class KhatamArchiveLoaded extends KhatamArchiveState {
       isExporting: isExporting ?? this.isExporting,
       exportedCsv: clearExportedCsv ? null : (exportedCsv ?? this.exportedCsv),
       exportError: clearExportError ? null : (exportError ?? this.exportError),
+      exportProRequired: exportProRequired ?? this.exportProRequired,
       isSharing: isSharing ?? this.isSharing,
       shareSummary: clearShareSummary
           ? null
@@ -129,6 +133,7 @@ class KhatamArchiveLoaded extends KhatamArchiveState {
     isExporting,
     exportedCsv,
     exportError,
+    exportProRequired,
     isSharing,
     shareSummary,
     shareError,
