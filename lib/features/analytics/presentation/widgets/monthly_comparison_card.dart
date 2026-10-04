@@ -21,8 +21,13 @@ class MonthlyMetricComparison {
 
 class MonthlyComparisonCard extends StatelessWidget {
   final List<MonthlyMetricComparison> comparisons;
+  final String title;
 
-  const MonthlyComparisonCard({super.key, required this.comparisons});
+  const MonthlyComparisonCard({
+    super.key,
+    required this.comparisons,
+    this.title = 'PERBANDINGAN BULANAN',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +52,7 @@ class MonthlyComparisonCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'PERBANDINGAN BULANAN',
+            title,
             style: typography.caption.copyWith(
               color: colors.faint,
               fontWeight: FontWeight.bold,

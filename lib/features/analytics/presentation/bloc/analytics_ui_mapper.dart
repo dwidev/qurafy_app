@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../domain/entities/analytics_data.dart';
+import '../../domain/entities/yearly_analytics.dart';
 import '../widgets/all_time_khatam_journey_card.dart';
 import '../widgets/analytics_hero_card.dart';
 import '../widgets/monthly_breakdown_card.dart';
@@ -316,6 +317,107 @@ class AnalyticsUiMapper {
         label: 'Sesi',
         thisMonthValue: '${thisMonth.sessionCount} Sesi',
         lastMonthValue: '${lastMonth.sessionCount} Sesi',
+        deltaText: deltaSessionsText,
+        isPositive: deltaSessions >= 0,
+      ),
+    ];
+  }
+
+  // --- YEARLY MAPPERS ---
+
+  static AnalyticsHeroCardData mapYearlyHero(
+    YearlyAnalytics yearly, {
+    YearlyAnalytics? previousYear,
+  }) {
+    final totals = yearly.totals;
+    final primaryHours = (totals.totalDurationSeconds / 3600.0).toStringAsFixed(
+      1,
+    );
+
+    String? percentageDeltaText;
+    bool isPositiveDelta = true;
+
+    if (previousYear != null && previousYear.totals.totalDurationSeconds > 0) {
+      final delta =
+          ((totals.totalDurationSeconds -
+                  previousYear.totals.totalDurationSeconds) /
+              previousYear.totals.totalDurationSeconds) *
+          100;
+      isPositiveDelta = delta >= 0;
+      percentageDeltaText =
+          '${isPositiveDelta ? '+' : ''}${delta.toStringAsFixed(0)}%';
+    }
+
+    final availableMonths = yearly.months.where((m) => m.isAvailable).length;
+
+    return AnalyticsHeroCardData(
+      dateRange: 'Tahun ${yearly.year}',
+      primaryValue: primaryHours,
+      primaryUnit: 'Jam',
+      subtitle: '${totals.activeDays} hari aktif dalam setahun',
+      percentageDeltaText: percentageDeltaText,
+      isPositiveDelta: isPositiveDelta,
+      metrics: [
+        AnalyticsMetricItem(
+          label: 'Halaman',
+          value: '${_formatNumber(totals.totalPagesRead)} Hal',
+        ),
+        AnalyticsMetricItem(
+          label: 'Sesi',
+          value: '${_formatNumber(totals.totalSessionsCount)} Sesi',
+        ),
+        AnalyticsMetricItem(
+          label: 'Bulan Aktif',
+          value: '$availableMonths Bln',
+        ),
+      ],
+    );
+  }
+
+  static List<MonthlyMetricComparison> mapYearlyComparison(
+    YearlyAnalytics current,
+    YearlyAnalytics previous,
+  ) {
+    final thisTotals = current.totals;
+    final lastTotals = previous.totals;
+
+    final thisDurationText = _formatDurationAdaptive(
+      thisTotals.totalDurationSeconds,
+    );
+    final lastDurationText = _formatDurationAdaptive(
+      lastTotals.totalDurationSeconds,
+    );
+    final deltaSeconds =
+        thisTotals.totalDurationSeconds - lastTotals.totalDurationSeconds;
+    final deltaDurationText = _formatDeltaDurationAdaptive(deltaSeconds);
+
+    final deltaPages = thisTotals.totalPagesRead - lastTotals.totalPagesRead;
+    final deltaPagesText = '${deltaPages >= 0 ? '+' : ''}$deltaPages hal';
+
+    final deltaSessions =
+        thisTotals.totalSessionsCount - lastTotals.totalSessionsCount;
+    final deltaSessionsText =
+        '${deltaSessions >= 0 ? '+' : ''}$deltaSessions sesi';
+
+    return [
+      MonthlyMetricComparison(
+        label: 'Durasi',
+        thisMonthValue: thisDurationText,
+        lastMonthValue: lastDurationText,
+        deltaText: deltaDurationText,
+        isPositive: deltaSeconds >= 0,
+      ),
+      MonthlyMetricComparison(
+        label: 'Halaman',
+        thisMonthValue: '${thisTotals.totalPagesRead} Hal',
+        lastMonthValue: '${lastTotals.totalPagesRead} Hal',
+        deltaText: deltaPagesText,
+        isPositive: deltaPages >= 0,
+      ),
+      MonthlyMetricComparison(
+        label: 'Sesi',
+        thisMonthValue: '${thisTotals.totalSessionsCount} Sesi',
+        lastMonthValue: '${lastTotals.totalSessionsCount} Sesi',
         deltaText: deltaSessionsText,
         isPositive: deltaSessions >= 0,
       ),

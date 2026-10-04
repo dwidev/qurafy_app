@@ -14,26 +14,37 @@ import 'package:qurafy_app/features/analytics/domain/entities/analytics_speed_in
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_summary.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/monthly_overview.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/weekly_overview.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/yearly_analytics.dart';
 import 'package:qurafy_app/features/analytics/domain/usecases/get_analytics_use_case.dart';
+import 'package:qurafy_app/features/analytics/domain/usecases/get_yearly_analytics_use_case.dart';
 import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_bloc.dart';
+import 'package:qurafy_app/features/analytics/presentation/bloc/yearly_analytics_bloc.dart';
 import 'package:qurafy_app/features/analytics/presentation/pages/analytics_page.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/all_time_khatam_journey_card.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/analytics_hero_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/qurafy_consistency_calendar.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/streak_card.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/yearly_month_grid.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/get_entitlements_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 
 class MockGetAnalyticsUseCase extends Mock implements GetAnalyticsUseCase {}
 
+class MockGetYearlyAnalyticsUseCase extends Mock
+    implements GetYearlyAnalyticsUseCase {}
+
 class MockGetEntitlementsUseCase extends Mock
     implements GetEntitlementsUseCase {}
 
 void main() {
   late MockGetAnalyticsUseCase getAnalytics;
+  late MockGetYearlyAnalyticsUseCase getYearlyAnalytics;
   late MockGetEntitlementsUseCase getEntitlements;
 
   setUpAll(() {
     registerFallbackValue(const GetAnalyticsParams());
+    registerFallbackValue(const YearlyAnalyticsParams(year: 2026));
     registerFallbackValue(NoParams());
   });
 
@@ -41,6 +52,11 @@ void main() {
     getAnalytics = MockGetAnalyticsUseCase();
     when(() => getAnalytics(any()))
         .thenAnswer((_) async => Right<Failure, AnalyticsData>(_analyticsData));
+
+    getYearlyAnalytics = MockGetYearlyAnalyticsUseCase();
+    when(() => getYearlyAnalytics(any())).thenAnswer(
+      (_) async => Right<Failure, YearlyAnalytics>(_yearlyAnalyticsData),
+    );
 
     getEntitlements = MockGetEntitlementsUseCase();
     when(() => getEntitlements(any())).thenAnswer(
@@ -54,6 +70,9 @@ void main() {
     );
 
     getIt.registerFactory<AnalyticsBloc>(() => AnalyticsBloc(getAnalytics));
+    getIt.registerFactory<YearlyAnalyticsBloc>(
+      () => YearlyAnalyticsBloc(getYearlyAnalytics),
+    );
     getIt.registerFactory<EntitlementCubit>(
       () => EntitlementCubit(getEntitlements),
     );
@@ -81,18 +100,55 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Statistik'), findsOneWidget);
-    expect(find.text('Minggu Ini'), findsOneWidget);
-    expect(find.text('Bulan Ini'), findsOneWidget);
-    expect(find.text('Sepanjang Waktu'), findsOneWidget);
+    expect(find.text('Mingguan'), findsOneWidget);
+    expect(find.text('Bulanan'), findsOneWidget);
+    expect(find.text('Tahunan'), findsOneWidget);
+    expect(find.text('Semua'), findsOneWidget);
 
-    await tester.tap(find.text('Bulan Ini'));
+    await tester.tap(find.text('Bulanan'));
     await tester.pumpAndSettle();
     expect(find.byType(QurafyConsistencyCalendar), findsOneWidget);
 
-    await tester.tap(find.text('Sepanjang Waktu'));
+    await tester.tap(find.text('Semua'));
     await tester.pumpAndSettle();
     expect(find.byType(AllTimeKhatamJourneyCard), findsOneWidget);
   });
+
+  testWidgets(
+    'shows yearly hero, streak, month grid and yearly comparison on Tahunan tab',
+    (tester) async {
+      final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: BlocProvider<EntitlementCubit>.value(
+            value: entitlementCubit,
+            child: const AnalyticsPage(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Tahunan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tahun 2026'), findsOneWidget);
+      expect(find.byType(AnalyticsHeroCard), findsOneWidget);
+      expect(find.byType(StreakCard), findsOneWidget);
+      expect(find.byType(YearlyMonthGrid), findsOneWidget);
+      expect(find.text('Januari'), findsOneWidget);
+      expect(find.text('Desember'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Oktober'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Oktober'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(QurafyConsistencyCalendar), findsOneWidget);
+    },
+  );
 }
 
 final _analyticsData = AnalyticsData(
@@ -203,3 +259,40 @@ final _analyticsData = AnalyticsData(
   recentSessions: const [],
   completedPlans: const [],
 );
+
+final _yearlyAnalyticsData = YearlyAnalytics(
+  year: 2026,
+  totals: const YearlyTotals(
+    totalDurationSeconds: 86400,
+    totalPagesRead: 240,
+    totalSessionsCount: 120,
+    activeDays: 96,
+  ),
+  months: List.generate(12, (index) {
+    final monthNumber = index + 1;
+    return YearlyMonthBucket(
+      monthNumber: monthNumber,
+      month: _monthNames[index],
+      isAvailable: monthNumber <= 10,
+      totalDurationSeconds: 3600,
+      totalPagesRead: 20,
+      totalSessionsCount: 5,
+      activeDays: 4,
+    );
+  }),
+);
+
+const _monthNames = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];

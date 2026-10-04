@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
-enum AnalyticsPeriod { week, month, allTime }
+enum AnalyticsPeriod { week, month, yearly, allTime }
 
 class AnalyticsPeriodTabs extends StatelessWidget {
   final AnalyticsPeriod selectedPeriod;
@@ -15,10 +15,11 @@ class AnalyticsPeriodTabs extends StatelessWidget {
     required this.onPeriodChanged,
   });
 
-  static const _labels = ['Minggu Ini', 'Bulan Ini', 'Sepanjang Waktu'];
+  static const _labels = ['Mingguan', 'Bulanan', 'Tahunan', 'Semua'];
   static const _periods = [
     AnalyticsPeriod.week,
     AnalyticsPeriod.month,
+    AnalyticsPeriod.yearly,
     AnalyticsPeriod.allTime,
   ];
 

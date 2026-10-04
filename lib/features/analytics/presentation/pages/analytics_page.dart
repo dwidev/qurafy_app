@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +19,10 @@ import '../bloc/analytics_dummy_data.dart';
 import '../bloc/analytics_event.dart';
 import '../bloc/analytics_state.dart';
 import '../bloc/analytics_ui_mapper.dart';
+import '../bloc/yearly_analytics_bloc.dart';
+import '../bloc/yearly_analytics_event.dart';
+import '../bloc/yearly_analytics_state.dart';
+import '../utils/period_labels.dart';
 import '../widgets/all_time_khatam_journey_card.dart';
 import '../widgets/analytics_empty_state.dart';
 import '../widgets/analytics_hero_card.dart';
@@ -34,6 +40,7 @@ import '../widgets/reading_history_tile.dart';
 import '../widgets/streak_card.dart';
 import '../widgets/time_distribution_card.dart';
 import '../widgets/weekly_comparison_card.dart';
+import '../widgets/yearly_month_grid.dart';
 
 class AnalyticsPage extends StatelessWidget {
   const AnalyticsPage({super.key});
@@ -57,6 +64,26 @@ class _AnalyticsView extends StatefulWidget {
 
 class _AnalyticsViewState extends State<_AnalyticsView> {
   AnalyticsPeriod _selectedPeriod = AnalyticsPeriod.week;
+  int _selectedYear = DateTime.now().year;
+  int _weekOffset = 0;
+  int _selectedMonth = DateTime.now().month;
+  int _monthYear = DateTime.now().year;
+  late final YearlyAnalyticsBloc _yearlyBloc;
+  Timer? _periodDebounceTimer;
+  static const _debounceDelay = Duration(milliseconds: 400);
+
+  @override
+  void initState() {
+    super.initState();
+    _yearlyBloc = getIt<YearlyAnalyticsBloc>();
+  }
+
+  @override
+  void dispose() {
+    _periodDebounceTimer?.cancel();
+    _yearlyBloc.close();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -219,6 +246,11 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                                             colors,
                                             typography,
                                           );
+                                        case AnalyticsPeriod.yearly:
+                                          return _buildYearlyView(
+                                            context,
+                                            data,
+                                          );
                                         case AnalyticsPeriod.allTime:
                                           return _buildAllTimeView(
                                             data,
@@ -250,6 +282,10 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     return AnalyticsPeriodTabs(
       selectedPeriod: _selectedPeriod,
       onPeriodChanged: (period) {
+        if (period == AnalyticsPeriod.yearly &&
+            _yearlyBloc.state is YearlyAnalyticsInitial) {
+          _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: _selectedYear));
+        }
         setState(() => _selectedPeriod = period);
       },
     );
@@ -269,11 +305,17 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PeriodNavigatorHeader(
-          label: hero.dateRange,
-          onPrevious: () {},
-          onNext: () {},
-          isNextDisabled: true,
+        Builder(
+          builder: (ctx) {
+            final weekStart = startOfWeek(DateTime.now())
+                .subtract(Duration(days: _weekOffset * 7));
+            return PeriodNavigatorHeader(
+              label: weekRangeLabel(weekStart),
+              onPrevious: () => _changeWeek(ctx, _weekOffset + 1),
+              onNext: () => _changeWeek(ctx, _weekOffset - 1),
+              isNextDisabled: _weekOffset <= 0,
+            );
+          },
         ),
         AnalyticsHeroCard(
           dateRange: hero.dateRange,
@@ -338,10 +380,20 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PeriodNavigatorHeader(
-          label: '${monthlyOverview.month} ${monthlyOverview.year}',
-          onPrevious: () {},
-          onNext: () {},
-          isNextDisabled: true,
+          label: monthYearLabel(_selectedMonth, _monthYear),
+          onPrevious: () {
+            final prevMonth = _selectedMonth == 1 ? 12 : _selectedMonth - 1;
+            final prevYear = _selectedMonth == 1 ? _monthYear - 1 : _monthYear;
+            _changeMonth(context, prevMonth, prevYear);
+          },
+          onNext: () {
+            final nextMonth = _selectedMonth == 12 ? 1 : _selectedMonth + 1;
+            final nextYear = _selectedMonth == 12 ? _monthYear + 1 : _monthYear;
+            _changeMonth(context, nextMonth, nextYear);
+          },
+          isNextDisabled:
+              _monthYear == DateTime.now().year &&
+              _selectedMonth >= DateTime.now().month,
         ),
         AnalyticsHeroCard(
           dateRange: hero.dateRange,
@@ -450,6 +502,153 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         ),
       ],
     );
+  }
+
+  // --- 4. TAHUN INI VIEW ---
+  Widget _buildYearlyView(BuildContext context, AnalyticsData data) {
+    final currentYear = DateTime.now().year;
+
+    return BlocProvider.value(
+      value: _yearlyBloc,
+      child: BlocBuilder<YearlyAnalyticsBloc, YearlyAnalyticsState>(
+        builder: (context, state) {
+          if (state is YearlyAnalyticsLoading ||
+              state is YearlyAnalyticsInitial) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(QurafySpacing.space6),
+                child: CircularProgressIndicator(),
+              ),
+            );
+          }
+
+          if (state is YearlyAnalyticsFailure) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(QurafySpacing.space6),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      LucideIcons.alertCircle,
+                      size: 40,
+                      color: context.colors.faint,
+                    ),
+                    const SizedBox(height: QurafySpacing.space3),
+                    Text(
+                      'Gagal Memuat Statistik Tahunan',
+                      style: context.typography.heading.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: context.colors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: QurafySpacing.space1),
+                    Text(
+                      state.message,
+                      textAlign: TextAlign.center,
+                      style: context.typography.caption.copyWith(
+                        color: context.colors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: QurafySpacing.space4),
+                    QfButton(
+                      label: 'Coba Lagi',
+                      onPressed: () {
+                        context.read<YearlyAnalyticsBloc>().add(
+                          LoadYearlyAnalyticsEvent(year: _selectedYear),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          if (state is YearlyAnalyticsLoaded) {
+            final yearly = state.data;
+            final hero = AnalyticsUiMapper.mapYearlyHero(yearly);
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PeriodNavigatorHeader(
+                  label: 'Tahun $_selectedYear',
+                  onPrevious: _selectedYear > 2000
+                      ? () => _changeYear(context, _selectedYear - 1)
+                      : null,
+                  onNext: () => _changeYear(context, _selectedYear + 1),
+                  isNextDisabled: _selectedYear >= currentYear,
+                ),
+                AnalyticsHeroCard(
+                  dateRange: hero.dateRange,
+                  primaryValue: hero.primaryValue,
+                  primaryUnit: hero.primaryUnit,
+                  subtitle: hero.subtitle,
+                  percentageDeltaText: hero.percentageDeltaText,
+                  isPositiveDelta: hero.isPositiveDelta,
+                  metrics: hero.metrics,
+                ),
+                const SizedBox(height: QurafySpacing.space3),
+                StreakCard(
+                  currentStreak: data.summary.currentStreak,
+                  longestStreak: data.summary.longestStreak,
+                ),
+                const SizedBox(height: QurafySpacing.space3),
+                YearlyMonthGrid(
+                  months: yearly.months,
+                  onMonthTap: (month) {
+                    context.read<AnalyticsBloc>().add(
+                      LoadAnalyticsEvent(
+                        month: month.monthNumber,
+                        year: _selectedYear,
+                      ),
+                    );
+                    setState(() {
+                      _selectedMonth = month.monthNumber;
+                      _monthYear = _selectedYear;
+                      _selectedPeriod = AnalyticsPeriod.month;
+                    });
+                  },
+                ),
+              ],
+            );
+          }
+
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+
+  void _changeYear(BuildContext context, int year) {
+    setState(() => _selectedYear = year);
+    _periodDebounceTimer?.cancel();
+    _periodDebounceTimer = Timer(_debounceDelay, () {
+      _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: year));
+    });
+  }
+
+  void _changeWeek(BuildContext context, int weekOffset) {
+    if (weekOffset < 0) return;
+    final bloc = context.read<AnalyticsBloc>();
+    setState(() => _weekOffset = weekOffset);
+    _periodDebounceTimer?.cancel();
+    _periodDebounceTimer = Timer(_debounceDelay, () {
+      bloc.add(LoadAnalyticsEvent(weekOffset: weekOffset));
+    });
+  }
+
+  void _changeMonth(BuildContext context, int month, int year) {
+    final bloc = context.read<AnalyticsBloc>();
+    setState(() {
+      _selectedMonth = month;
+      _monthYear = year;
+    });
+    _periodDebounceTimer?.cancel();
+    _periodDebounceTimer = Timer(_debounceDelay, () {
+      bloc.add(LoadAnalyticsEvent(month: month, year: year));
+    });
   }
 
   Widget _buildSectionTitle(String title, dynamic colors, dynamic typography) {

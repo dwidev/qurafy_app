@@ -82,6 +82,7 @@ class ApiEndpoints {
 
   // Analytics
   static const String analytics = '/api/v1/analytics';
+  static const String analyticsYearly = '/api/v1/analytics/yearly';
 
   // Weekly Recap
   static const String weeklyRecap = '/api/v1/recaps/weekly';

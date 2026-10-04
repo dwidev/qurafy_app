@@ -1,10 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
-class DailyReadingPoint {
+class DailyReadingPoint extends Equatable {
   final String dayLabel; // 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Aha'
   final int minutesRead;
   final bool isToday;
@@ -16,6 +17,9 @@ class DailyReadingPoint {
     this.isToday = false,
     this.isTargetMet = false,
   });
+
+  @override
+  List<Object?> get props => [dayLabel, minutesRead, isToday, isTargetMet];
 }
 
 class ReadingBarChart extends StatefulWidget {
@@ -36,34 +40,70 @@ class ReadingBarChart extends StatefulWidget {
 
 class _ReadingBarChartState extends State<ReadingBarChart>
     with SingleTickerProviderStateMixin {
-  late AnimationController _animationController;
-  late Animation<double> _curvedAnimation;
+  late final AnimationController _controller;
+  late final CurvedAnimation _curved;
+
+  // Interpolasi tinggi bar: nilai tampil = from + (to - from) * value.
+  // Saat backdate, dari = nilai tampil sekarang, bukan nol — tidak ada flicker.
+  List<double> _from = const [];
+  List<double> _to = const [];
+  bool _isFirstRun = true;
 
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
+    _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
-    _curvedAnimation = CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeOutCubic,
-    );
-    _animationController.forward();
+    _curved = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+    _to = _factorsOf(widget);
+    _from = List<double>.filled(_to.length, 0.04);
+    _controller.forward().whenComplete(() {
+      if (mounted) _isFirstRun = false;
+    });
   }
 
   @override
   void didUpdateWidget(covariant ReadingBarChart oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.points != widget.points) {
-      _animationController.forward(from: 0.0);
+    if (oldWidget.points == widget.points &&
+        oldWidget.maxMinutes == widget.maxMinutes) {
+      return;
     }
+    final next = _factorsOf(widget);
+    if (next == _to) return;
+
+    // Ambil nilai tampil sekarang sebagai titik awal transisi.
+    final t = _curved.value;
+    _from = [
+      for (var i = 0; i < _to.length; i++) _from[i] + (_to[i] - _from[i]) * t,
+    ];
+    // Samakan panjang bila jumlah titik berubah (jarang; selalu 7 hari).
+    if (_from.length != next.length) {
+      _from = List<double>.generate(
+        next.length,
+        (i) => i < _from.length ? _from[i] : 0.04,
+      );
+    }
+    _to = next;
+    _controller.forward(from: 0.0);
+  }
+
+  List<double> _factorsOf(ReadingBarChart w) {
+    final highest = w.points.isEmpty
+        ? 0
+        : w.points.map((p) => p.minutesRead).reduce(math.max);
+    final max = w.maxMinutes ?? (highest > 0 ? highest + 5 : 30);
+    return [
+      for (final p in w.points)
+        p.minutesRead <= 0 ? 0.04 : (p.minutesRead / max).clamp(0.04, 1.0),
+    ];
   }
 
   @override
   void dispose() {
-    _animationController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
@@ -72,7 +112,6 @@ class _ReadingBarChartState extends State<ReadingBarChart>
     final colors = context.colors;
     final typography = context.typography;
 
-    // Hitung max dinamis dari data tertinggi minggu ini + buffer 5 menit
     final highestMinutes = widget.points.isEmpty
         ? 0
         : widget.points.map((p) => p.minutesRead).reduce(math.max);
@@ -122,16 +161,15 @@ class _ReadingBarChartState extends State<ReadingBarChart>
           ),
           const SizedBox(height: QurafySpacing.space4),
 
-          // Bar chart representation
           SizedBox(
             height: 18 + 4 + 100 + 8 + 16,
             child: AnimatedBuilder(
-              animation: _curvedAnimation,
+              animation: _curved,
               builder: (context, child) {
+                final t = _curved.value;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Minute labels row
                     Row(
                       children: widget.points.map((point) {
                         return Expanded(
@@ -140,7 +178,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                               horizontal: 4.0,
                             ),
                             child: Opacity(
-                              opacity: _curvedAnimation.value,
+                              opacity: _isFirstRun ? t : 1.0,
                               child: Center(
                                 child: point.minutesRead > 0
                                     ? Text(
@@ -170,7 +208,6 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                     ),
                     const SizedBox(height: 4),
 
-                    // Bar area with target line overlay
                     SizedBox(
                       height: 100,
                       child: Stack(
@@ -189,14 +226,12 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                             ),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
-                            children: widget.points.map((point) {
-                              final barHeightFactor =
-                                  (point.minutesRead / effectiveMax).clamp(
-                                    0.04,
-                                    1.0,
-                                  );
-                              final animatedHeightFactor =
-                                  barHeightFactor * _curvedAnimation.value;
+                            children: List.generate(widget.points.length, (i) {
+                              final point = widget.points[i];
+                              final from = i < _from.length ? _from[i] : 0.04;
+                              final to = i < _to.length ? _to[i] : 0.04;
+                              final heightFactor = (from + (to - from) * t)
+                                  .clamp(0.04, 1.0);
                               final isCompleted = point.minutesRead > 0;
                               final meetsTarget = point.isTargetMet;
 
@@ -209,10 +244,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                                     alignment: Alignment.bottomCenter,
                                     child: FractionallySizedBox(
                                       heightFactor: isCompleted
-                                          ? animatedHeightFactor.clamp(
-                                              0.04,
-                                              1.0,
-                                            )
+                                          ? heightFactor
                                           : 0.04,
                                       child: Container(
                                         width: double.infinity,
@@ -237,14 +269,13 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                                   ),
                                 ),
                               );
-                            }).toList(),
+                            }),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 8),
 
-                    // Day labels row
                     Row(
                       children: widget.points.map((point) {
                         return Expanded(

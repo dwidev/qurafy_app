@@ -22,44 +22,41 @@ class PeriodNavigatorHeader extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      decoration: BoxDecoration(color: colors.surface),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            onPressed: onPrevious,
-            icon: Icon(
-              LucideIcons.chevronLeft,
-              size: 20,
-              color: onPrevious != null ? colors.ink : colors.faint,
-            ),
-            splashRadius: 20,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: EdgeInsets.zero,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        IconButton(
+          onPressed: onPrevious,
+          icon: Icon(
+            LucideIcons.chevronLeft,
+            size: 20,
+            color: onPrevious != null ? colors.ink : colors.faint,
           ),
-          Text(
-            label,
-            style: typography.caption.copyWith(
-              fontWeight: FontWeight.w600,
-              color: colors.body,
-            ),
+          splashRadius: 20,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          padding: EdgeInsets.zero,
+        ),
+        Text(
+          label,
+          style: typography.caption.copyWith(
+            fontWeight: FontWeight.w600,
+            color: colors.body,
           ),
-          IconButton(
-            onPressed: isNextDisabled ? null : onNext,
-            icon: Icon(
-              LucideIcons.chevronRight,
-              size: 20,
-              color: !isNextDisabled && onNext != null
-                  ? colors.ink
-                  : colors.faint,
-            ),
-            splashRadius: 20,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            padding: EdgeInsets.zero,
+        ),
+        IconButton(
+          onPressed: isNextDisabled || onNext == null ? null : onNext,
+          icon: Icon(
+            LucideIcons.chevronRight,
+            size: 20,
+            color: !isNextDisabled && onNext != null
+                ? colors.ink
+                : colors.faint,
           ),
-        ],
-      ),
+          splashRadius: 20,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          padding: EdgeInsets.zero,
+        ),
+      ],
     );
   }
 }

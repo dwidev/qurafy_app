@@ -18,21 +18,24 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     LoadAnalyticsEvent event,
     Emitter<AnalyticsState> emit,
   ) async {
-    emit(const AnalyticsLoading());
+    final hasData = state is AnalyticsLoaded;
+    if (!hasData) {
+      emit(const AnalyticsLoading());
+    }
 
     final result = await _getAnalytics(
       GetAnalyticsParams(
         month: event.month,
         year: event.year,
+        weekOffset: event.weekOffset,
         days: event.days,
         recentLimit: event.recentLimit,
       ),
     );
 
-    result.fold(
-      (failure) => emit(AnalyticsFailure(failure.message)),
-      (data) => emit(AnalyticsLoaded(data: data)),
-    );
+    result.fold((failure) {
+      if (!hasData) emit(AnalyticsFailure(failure.message));
+    }, (data) => emit(AnalyticsLoaded(data: data)));
   }
 
   Future<void> _onRefreshAnalytics(
@@ -48,6 +51,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
       GetAnalyticsParams(
         month: event.month,
         year: event.year,
+        weekOffset: event.weekOffset,
         days: event.days,
         recentLimit: event.recentLimit,
       ),
