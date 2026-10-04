@@ -7,6 +7,7 @@ class EntitlementsModel extends Entitlement {
     super.expiresAt,
     super.cancelAtPeriodEnd,
     super.features,
+    super.limits,
   });
 
   static const freeDefault = EntitlementsModel();
@@ -24,8 +25,40 @@ class EntitlementsModel extends Entitlement {
       features: (json['features'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .toList(),
+      limits: _parseLimits(json['limits'] as Map<String, dynamic>?),
     );
   }
+
+  /// Membaca `limits` (§9.1.1). Field yang hilang jatuh ke default paket Gratis
+  /// supaya response lama tetap aman; `0` dipertahankan sebagai "tanpa batas".
+  static EntitlementLimits _parseLimits(Map<String, dynamic>? json) {
+    if (json == null) return EntitlementLimits.free;
+    const fallback = EntitlementLimits.free;
+    return EntitlementLimits(
+      maxDaysPerPause: _asInt(
+        json['maxDaysPerPause'],
+        fallback.maxDaysPerPause,
+      ),
+      maxPausesPerPlan: _asInt(
+        json['maxPausesPerPlan'],
+        fallback.maxPausesPerPlan,
+      ),
+      maxTotalShiftDays: _asInt(
+        json['maxTotalShiftDays'],
+        fallback.maxTotalShiftDays,
+      ),
+      maxRemindersPerDay: _asInt(
+        json['maxRemindersPerDay'],
+        fallback.maxRemindersPerDay,
+      ),
+    );
+  }
+
+  static int _asInt(Object? raw, int fallback) => switch (raw) {
+    final int v => v,
+    final num v => v.toInt(),
+    _ => fallback,
+  };
 
   static SubscriptionStatus _parseStatus(String? raw) {
     switch (raw) {

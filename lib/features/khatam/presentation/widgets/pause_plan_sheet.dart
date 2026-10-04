@@ -7,6 +7,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../features/subscription/domain/entities/entitlement.dart';
 import '../../../../features/subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../../features/subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/khatam_plan.dart';
@@ -28,18 +29,6 @@ const List<String> _monthNames = [
   'Nov',
   'Des',
 ];
-
-/// Batas Mode Jeda (`docs/api-contract.md` §3.13).
-///
-/// Paket Gratis dibatasi produk (5 hari/jeda, 2 kali/rencana, total 10 hari).
-/// Paket Pro **tanpa kuota produk**: durasi, jumlah, dan total pergeseran bebas
-/// — server tetap memvalidasi keamanan/downgrade, jadi batas klien di sini
-/// murni untuk UX, bukan sumber kebenaran.
-class _PauseQuota {
-  static const int maxDaysPerPause = 5;
-  static const int maxPausesPerPlan = 2;
-  static const int maxTotalShiftDays = 10;
-}
 
 /// Ikon per alasan. Kode dan labelnya milik domain — di sini hanya bentuk
 /// visualnya.
@@ -85,6 +74,11 @@ class PausePlanSheet extends StatefulWidget {
   final bool isExtension;
   final bool isPro;
 
+  /// Batas produk dari `/me/entitlements` → `limits` (§9.1.1). Angka di sini
+  /// **bukan** salinan lokal, melainkan nilai yang ditegakkan server; `0`
+  /// berarti tanpa batas.
+  final EntitlementLimits limits;
+
   /// Jadwal hari ini sudah selesai? Jeda mulai besok kalau begitu, sehingga
   /// batas atas tanggalnya ikut bergeser satu hari.
   final bool isTodayScheduleCompleted;
@@ -100,6 +94,7 @@ class PausePlanSheet extends StatefulWidget {
     this.isExtension = false,
     this.isTodayScheduleCompleted = false,
     this.isPro = false,
+    this.limits = EntitlementLimits.free,
   });
 
   static Future<void> show(
@@ -113,17 +108,18 @@ class PausePlanSheet extends StatefulWidget {
   }) {
     final ctx = context;
     bool isPro = false;
+    var limits = EntitlementLimits.free;
     try {
       final st = ctx.read<EntitlementCubit>().state;
-      isPro = switch (st) {
-        EntitlementLoaded(entitlement: final e) => e.hasFeature(
-          FeatureKeys.unlimitedPause,
-        ),
-        EntitlementError(fallback: final f) => f.hasFeature(
-          FeatureKeys.unlimitedPause,
-        ),
-        _ => false,
+      final entitlement = switch (st) {
+        EntitlementLoaded(entitlement: final e) => e,
+        EntitlementError(fallback: final f) => f,
+        _ => null,
       };
+      if (entitlement != null) {
+        isPro = entitlement.hasFeature(FeatureKeys.unlimitedPause);
+        limits = entitlement.limits;
+      }
     } catch (_) {}
     return showModalBottomSheet(
       context: context,
@@ -137,6 +133,7 @@ class PausePlanSheet extends StatefulWidget {
         isExtension: isExtension,
         isTodayScheduleCompleted: isTodayScheduleCompleted,
         isPro: isPro,
+        limits: limits,
       ),
     );
   }
@@ -157,27 +154,36 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     super.dispose();
   }
 
+  /// Batas panjang satu jeda efektif. Pro (atau `0` dari server) = tanpa batas.
+  int get _maxDaysPerPause => widget.isPro ? 0 : widget.limits.maxDaysPerPause;
+
+  /// Batas jumlah jeda efektif. Pro (atau `0` dari server) = tanpa batas.
+  int get _maxPausesPerPlan =>
+      widget.isPro ? 0 : widget.limits.maxPausesPerPlan;
+
+  /// Batas total pergeseran target efektif. Pro (atau `0`) = tanpa batas.
+  int get _maxTotalShiftDays =>
+      widget.isPro ? 0 : widget.limits.maxTotalShiftDays;
+
   /// Batas atas tanggal jeda. Pro menahan sampai **tanggal target** rencana,
   /// bukan sekadar beberapa hari: menjeda melewati target tidak masuk akal.
   ///
   /// Kalau target sudah lewat/dekat, batasnya dijepit agar tak pernah mendahului
   /// hari mulai — `showDatePicker` menolak `lastDate < firstDate`.
   DateTime get _lastAllowedEndDate {
-    final free = _pauseStartDate.add(
-      Duration(days: _PauseQuota.maxDaysPerPause - 1),
-    );
-    if (!widget.isPro) return free;
-
     final target = PlanPauseCalculator.dateOnly(widget.plan.targetDate);
-    return target.isBefore(_pauseStartDate) ? _pauseStartDate : target;
+    if (_maxDaysPerPause == 0) {
+      // Tanpa batas panjang: jepit ke tanggal target agar tetap masuk akal.
+      return target.isBefore(_pauseStartDate) ? _pauseStartDate : target;
+    }
+
+    final free = _pauseStartDate.add(Duration(days: _maxDaysPerPause - 1));
+    // Jangan izinkan melewati tanggal target walau batas paket lebih longgar.
+    if (target.isBefore(free)) {
+      return target.isBefore(_pauseStartDate) ? _pauseStartDate : target;
+    }
+    return free;
   }
-
-  /// Pro tanpa kuota produk, jadi tidak ada batas jumlah maupun total shift.
-  int get _maxPausesPerPlan =>
-      widget.isPro ? 1 << 30 : _PauseQuota.maxPausesPerPlan;
-
-  int get _maxTotalShiftDays =>
-      widget.isPro ? 1 << 30 : _PauseQuota.maxTotalShiftDays;
 
   @override
   void initState() {
@@ -202,8 +208,11 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     endDate: _endDate,
   );
 
-  int get _remainingPauses =>
-      (_maxPausesPerPlan - widget.usedPauseCount).clamp(0, 99);
+  /// Sisa kuota jeda. Tak terbatas (`0`) dipetakan ke angka besar supaya
+  /// perhitungan "masih ada sisa" tetap sederhana.
+  int get _remainingPauses => _maxPausesPerPlan == 0
+      ? 1 << 30
+      : (_maxPausesPerPlan - widget.usedPauseCount).clamp(0, 99);
 
   bool get _hasQuotaLeft => _remainingPauses > 0;
 
@@ -211,7 +220,8 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   /// panjang jeda yang sedang dipilih.
   int get _totalShiftDays => widget.recordedShiftDays + _pauseLength;
 
-  bool get _exceedsTotalShift => _totalShiftDays > _maxTotalShiftDays;
+  bool get _exceedsTotalShift =>
+      _maxTotalShiftDays != 0 && _totalShiftDays > _maxTotalShiftDays;
 
   bool get _canSubmit => _hasQuotaLeft && !_exceedsTotalShift;
 
@@ -308,7 +318,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                 _buildQuotaNote(
                   context,
                   'Total pergeseran target paket Gratis maksimal '
-                  '${_PauseQuota.maxTotalShiftDays} hari. Pilih tanggal jeda '
+                  '$_maxTotalShiftDays hari. Pilih tanggal jeda '
                   'yang lebih pendek.',
                 ),
               ] else if (!widget.isPro && !_hasQuotaLeft) ...[
@@ -316,8 +326,8 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                 _buildQuotaNote(
                   context,
                   'Jeda pada paket Gratis maksimal '
-                  '${_PauseQuota.maxDaysPerPause} hari dan '
-                  '${_PauseQuota.maxPausesPerPlan} kali per rencana. '
+                  '$_maxDaysPerPause hari dan '
+                  '$_maxPausesPerPlan kali per rencana. '
                   'Kuotamu sudah terpakai.',
                 ),
               ],
@@ -477,7 +487,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
         if (!widget.isPro) ...[
           const SizedBox(height: QurafySpacing.space2),
           Text(
-            'Paket Gratis maksimal ${_PauseQuota.maxDaysPerPause} hari per jeda.',
+            'Paket Gratis maksimal $_maxDaysPerPause hari per jeda.',
             style: typography.caption.copyWith(
               color: colors.faint,
               fontSize: 11.5,
@@ -712,8 +722,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
 
     final text = widget.isPro
         ? 'Jeda tanpa batas di paket Pro'
-        : 'Sisa jeda di paketmu: $_remainingPauses dari '
-              '${_PauseQuota.maxPausesPerPlan}';
+        : 'Sisa jeda di paketmu: $_remainingPauses dari $_maxPausesPerPlan';
 
     return Row(
       children: [

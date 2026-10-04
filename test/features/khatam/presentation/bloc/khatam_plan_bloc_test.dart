@@ -157,6 +157,9 @@ void main() {
       ),
     );
     registerFallbackValue('');
+    registerFallbackValue(
+      PausePlanParams(planId: 'p-1', endDate: DateTime(2026, 9, 20)),
+    );
   });
 
   setUp(() {
@@ -467,5 +470,103 @@ void main() {
         ),
       ],
     );
+  });
+
+  group('KhatamPlanBloc Pause Plan quota errors (§3.13)', () {
+    // Seed: dorong ke state Loaded lewat stream plan-updated (pola sama dengan
+    // tes reactivity), lalu kirim event pause yang gagal dari server.
+    void seedLoadedPlan() {
+      when(() => mockGetPlanOverview('p-1'))
+          .thenAnswer((_) async => Right(overview));
+    }
+
+    Future<void> assertPauseError({
+      required String code,
+      required Matcher messageMatcher,
+    }) async {
+      when(() => mockPausePlan(any())).thenAnswer(
+        (_) async => Left(ServerFailure(message: 'raw server', code: code)),
+      );
+      seedLoadedPlan();
+
+      // 1. Tunggu sampai plan termuat (state Loaded) — pause hanya diproses dari
+      //    state ini.
+      final loaded = khatamPlanBloc.stream.firstWhere(
+        (state) => state is KhatamPlanLoaded,
+      );
+      planUpdatedStreamController.add(plan);
+      await loaded;
+
+      // 2. Kirim pause, lalu tangkap state Loaded yang membawa actionError.
+      final errored = khatamPlanBloc.stream.firstWhere(
+        (state) => state is KhatamPlanLoaded && state.actionError != null,
+      );
+      khatamPlanBloc.add(
+        PauseKhatamPlanEvent(planId: 'p-1', endDate: DateTime(2026, 9, 20)),
+      );
+      final state = await errored;
+      final message = (state as KhatamPlanLoaded).actionError!;
+
+      expect(message, messageMatcher);
+      // Nada manusiawi: tanpa kata yang menghakimi atau menakut-nakuti.
+      final lower = message.toLowerCase();
+      for (final banned in ['gagal', 'dilarang', 'tidak diizinkan', 'error']) {
+        expect(lower.contains(banned), isFalse, reason: 'mengandung "$banned"');
+      }
+    }
+
+    test(
+      'PAUSE_DURATION_EXCEEDED → pesan tentang batas panjang jeda',
+      () async {
+        await assertPauseError(
+          code: 'PAUSE_DURATION_EXCEEDED',
+          messageMatcher: allOf(
+            contains('batas maksimalnya'),
+            contains('lebih dekat'),
+          ),
+        );
+      },
+    );
+
+    test('PAUSE_COUNT_EXCEEDED → pesan menenangkan kuota jeda', () async {
+      await assertPauseError(
+        code: 'PAUSE_COUNT_EXCEEDED',
+        messageMatcher: allOf(contains('Kuota jeda'), contains('aman')),
+      );
+    });
+
+    test(
+      'PAUSE_TOTAL_SHIFT_EXCEEDED → pesan menawarkan Smart Recovery',
+      () async {
+        await assertPauseError(
+          code: 'PAUSE_TOTAL_SHIFT_EXCEEDED',
+          messageMatcher: allOf(contains('target'), contains('Smart Recovery')),
+        );
+      },
+    );
+
+    test('kode tak dikenal → pesan server diteruskan apa adanya', () async {
+      when(() => mockPausePlan(any())).thenAnswer(
+        (_) async =>
+            Left(ServerFailure(message: 'raw server', code: 'SOMETHING_ELSE')),
+      );
+      seedLoadedPlan();
+
+      final loaded = khatamPlanBloc.stream.firstWhere(
+        (state) => state is KhatamPlanLoaded,
+      );
+      planUpdatedStreamController.add(plan);
+      await loaded;
+
+      final errored = khatamPlanBloc.stream.firstWhere(
+        (state) => state is KhatamPlanLoaded && state.actionError != null,
+      );
+      khatamPlanBloc.add(
+        PauseKhatamPlanEvent(planId: 'p-1', endDate: DateTime(2026, 9, 20)),
+      );
+      final state = await errored;
+
+      expect((state as KhatamPlanLoaded).actionError, 'raw server');
+    });
   });
 }

@@ -84,6 +84,66 @@ void main() {
     });
   });
 
+  group('EntitlementsModel limits (§9.1.1)', () {
+    test('parses free limits 5/2/10/1', () {
+      final model = EntitlementsModel.fromJson({
+        'tier': 'free',
+        'limits': {
+          'maxDaysPerPause': 5,
+          'maxPausesPerPlan': 2,
+          'maxTotalShiftDays': 10,
+          'maxRemindersPerDay': 1,
+        },
+      });
+
+      expect(model.limits.maxDaysPerPause, 5);
+      expect(model.limits.maxPausesPerPlan, 2);
+      expect(model.limits.maxTotalShiftDays, 10);
+      expect(model.limits.maxRemindersPerDay, 1);
+      expect(model.limits.isPauseUnlimited, false);
+    });
+
+    test('pro limits of 0 mean unlimited', () {
+      final model = EntitlementsModel.fromJson({
+        'tier': 'pro',
+        'limits': {
+          'maxDaysPerPause': 0,
+          'maxPausesPerPlan': 0,
+          'maxTotalShiftDays': 0,
+          'maxRemindersPerDay': 3,
+        },
+      });
+
+      expect(model.limits.isPauseUnlimited, true);
+      expect(model.limits.maxRemindersPerDay, 3);
+    });
+
+    test('missing limits falls back to free defaults', () {
+      final model = EntitlementsModel.fromJson({'tier': 'free'});
+      expect(model.limits, EntitlementLimits.free);
+    });
+
+    test('partial limits fill the missing fields from free defaults', () {
+      final model = EntitlementsModel.fromJson({
+        'limits': {'maxDaysPerPause': 7},
+      });
+
+      expect(model.limits.maxDaysPerPause, 7);
+      expect(model.limits.maxPausesPerPlan, 2);
+      expect(model.limits.maxTotalShiftDays, 10);
+      expect(model.limits.maxRemindersPerDay, 1);
+    });
+
+    test('non-integer limit values fall back per field', () {
+      final model = EntitlementsModel.fromJson({
+        'limits': {'maxDaysPerPause': 'x', 'maxPausesPerPlan': null},
+      });
+
+      expect(model.limits.maxDaysPerPause, 5);
+      expect(model.limits.maxPausesPerPlan, 2);
+    });
+  });
+
   group('Entitlement.hasFeature', () {
     test('returns false for pro tier without the key', () {
       const entitlement = Entitlement(

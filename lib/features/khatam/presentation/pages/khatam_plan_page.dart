@@ -246,8 +246,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     final actionError = state.actionError;
     if (actionError != null) {
       QfLoadingDialog.hide(context);
-      // Pesan 422 dari server sudah memuat batas paket beserta angkanya;
-      // jangan diganti dengan kalimat sendiri.
+      // Sebagian besar pesan sudah dibentuk BLoC dengan nada Qurafy (mis. kuota
+      // jeda §3.13). Sisa kode diteruskan apa adanya — jangan diganti.
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(actionError)));
       context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());

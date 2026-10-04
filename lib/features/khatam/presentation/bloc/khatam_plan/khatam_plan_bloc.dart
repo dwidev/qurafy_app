@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../../core/network/error/failures.dart';
 import '../../../../../core/services/system_notification_presenter.dart';
 import '../../../domain/entities/khatam_overview.dart';
 import '../../../domain/entities/khatam_schedule.dart';
@@ -431,7 +432,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       (failure) async => emit(
         current.copyWith(
           isActionInProgress: false,
-          actionError: failure.message,
+          actionError: _pauseErrorMessage(failure),
         ),
       ),
       (pause) async {
@@ -454,6 +455,28 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
         );
       },
     );
+  }
+
+  /// Pesan penolakan kuota jeda (§3.13) yang menenangkan, bukan menghakimi.
+  ///
+  /// Nada: mengakui pengguna butuh jeda, lalu menawarkan langkah berikutnya —
+  /// tanpa kata "gagal", "dilarang", atau ancaman kehilangan bacaan. Angka
+  /// batas **tidak** di-hardcode di sini: sheet sudah menampilkannya dari
+  /// `/me/entitlements` → `limits`, sedangkan pesan server turut menyebut
+  /// nilainya. Kode lain jatuh ke pesan server apa adanya.
+  String _pauseErrorMessage(Failure failure) {
+    return switch (failure.code) {
+      'PAUSE_DURATION_EXCEEDED' =>
+        'Satu kali jeda paketmu sudah mencapai batas maksimalnya. Pilih '
+            'tanggal yang lebih dekat, atau lanjut jeda setelah ini.',
+      'PAUSE_COUNT_EXCEEDED' =>
+        'Kuota jeda rencana ini sudah terpakai penuh. Jeda bacaanmu tetap '
+            'aman — setelah jeda ini selesai, rencana lanjut seperti biasa.',
+      'PAUSE_TOTAL_SHIFT_EXCEEDED' =>
+        'Tanggal target rencana ini sudah bergeser sejauh yang bisa paketmu '
+            'tampung. Kamu bisa menyesuaikan jadwal lewat Smart Recovery.',
+      _ => failure.message,
+    };
   }
 
   Future<void> _onResumePlan(
