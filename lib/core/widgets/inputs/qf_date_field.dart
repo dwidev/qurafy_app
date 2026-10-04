@@ -53,25 +53,31 @@ class QfDateField extends StatelessWidget {
         ],
         InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+          borderRadius: BorderRadius.circular(12),
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space3,
-              vertical: QurafySpacing.space3,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: colors.edge, width: 1),
             ),
             child: Row(
               children: [
-                Icon(
-                  LucideIcons.calendar,
-                  size: 18,
-                  color: isPlaceholder ? colors.faint : colors.muted,
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.edgeSoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    LucideIcons.calendar,
+                    size: 17,
+                    color: isPlaceholder ? colors.faint : colors.accent,
+                  ),
                 ),
-                const SizedBox(width: QurafySpacing.space2),
+                const SizedBox(width: QurafySpacing.space3),
                 Expanded(
                   child: Text(
                     value,

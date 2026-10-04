@@ -70,7 +70,8 @@ All visual values **must** reference tokens in `docs/design-system.md`, never ha
 
 - **Palette: white–black–green only.** `paper #FAFAFA`, `ink #0A0A0A`, `accent #16A34A`. Do NOT add new colors (incl. red for error/danger states — "missed" status still neutral gray, not red) unless asked explicit.
 - **Cards**: thin border (`edgeSoft` 1px) + very soft shadow (`0 1px 2px rgba(0,0,0,0.04)`) — never heavy shadow.
-- **Gradients**: dua keluarga saja. (1) **Hero banner terang** `heroGradientStart → heroGradientEnd` (135deg) — 1 per layar, di puncak halaman. (2) **Kartu Khatam gelap** `planSurfaceStart → planSurfaceEnd` via `QfPlanSurface` — hanya untuk kartu target Khatam (dashboard hero, sheet recovery/ubah target). Di luar keduanya **flat**: kartu biasa, tombol, chip, progress bar. Layar form (buat rencana) tetap flat — ringkasannya pakai kartu terang pola Statistik, bukan gelap.
+- **Gradients**: dua keluarga saja. (1) **Hero banner terang** `heroGradientStart → heroGradientEnd` (135deg) — 1 per layar, di puncak halaman. (2) **Kartu Khatam gelap** `planSurfaceStart → planSurfaceEnd` via `QfPlanSurface` — kartu target Khatam (dashboard hero, sheet recovery/ubah target) dan massa khatam di layar buat rencana. **Maksimum satu massa gelap per layar** (fokal point tunggal). Di luar itu **flat**: kartu biasa, tombol, chip, progress bar.
+- **Form labels**: sentence-case, jangan uppercase ber-tracking (`NAMA PLAN` → `Nama rencana`). Uppercase + letter-spacing lebar adalah ciri default AI. Pemisah section pakai ruang, bukan garis/kotak tambahan.
 - **Fonts**: sans-serif for all UI text. Serif (Lora/`font-voice`) ONLY for "Qurafy" wordmark + plan titles in hero banner — nowhere else.
 - **Icons**: line/outline style (Lucide), consistent stroke, no fill except to mark active state.
 - If `docs/design-system.md` not cover the case (new component) → **stop, ask first**. No guess, no invent new style on own.

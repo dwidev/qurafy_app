@@ -6,7 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/chips/qf_chip.dart';
 import '../../../../core/widgets/inputs/qf_date_field.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -76,16 +76,16 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     super.initState();
     final today = todayDate();
 
-    // Nama bawaan mengikuti bulan berjalan supaya tidak lagi terpaku
-    // "Ramadan Challenge" yang tidak relevan di luar Ramadan.
-    _nameController = TextEditingController(
-      text: widget.initialName ?? 'Target Khatam ${indoMonthName(today.month)}',
-    );
+    // Field nama mulai kosong: user yang memilih namanya. Hint di field jadi
+    // contoh referensi, bukan isian otomatis yang terasa dibuat mesin.
+    _nameController = TextEditingController(text: widget.initialName ?? '');
 
     _startDate = today;
     _targetDays = planDurationPresets.first;
     _targetDate = targetDateForDays(_startDate, _targetDays);
-    _selectedPresetDays = _targetDays;
+    // Tidak ada pill durasi yang terpilih saat halaman dibuka; user memilih
+    // sendiri. _targetDays tetap terisi sebagai nilai internal untuk ringkasan.
+    _selectedPresetDays = null;
     _startMode = StartMode.juz;
     _selectedJuz = 1;
 
@@ -361,39 +361,36 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
         }
       },
       child: Scaffold(
-        backgroundColor: colors.surface,
+        backgroundColor: colors.paper,
         appBar: AppBar(
-          backgroundColor: colors.surface,
+          backgroundColor: colors.paper,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
+          scrolledUnderElevation: 0,
           leading: IconButton(
-            icon: Icon(LucideIcons.arrowLeft, color: colors.ink),
+            icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20),
             onPressed: () => Navigator.of(context).pop(),
           ),
           title: Text(
-            'Target Khatam Baru',
+            'Rencana Baru',
             style: typography.heading.copyWith(
-              fontWeight: FontWeight.bold,
-              fontSize: 18.0,
+              fontWeight: FontWeight.w600,
+              fontSize: 17.0,
               color: colors.ink,
             ),
           ),
-          centerTitle: true,
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Divider(color: colors.edgeSoft, height: 1),
-          ),
+          centerTitle: false,
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(
             QurafySpacing.space4,
+            QurafySpacing.space2,
             QurafySpacing.space4,
-            QurafySpacing.space4,
-            QurafySpacing.space6,
+            QurafySpacing.space8,
           ),
           children: [
-            // 1. NAMA PLAN
-            _buildSectionLabel('NAMA PLAN', colors, typography),
+            // 1. NAMA RENCANA
+            _buildFieldLabel('Nama rencana', colors, typography),
             const SizedBox(height: QurafySpacing.space2),
             TextField(
               controller: _nameController,
@@ -405,40 +402,40 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                 fontWeight: FontWeight.w500,
               ),
               decoration: InputDecoration(
-                hintText: 'Contoh: Khatam Sepanjang Tahun',
+                hintText: 'Misal: Khatam Ramadan 1447',
                 hintStyle: typography.body.copyWith(color: colors.faint),
                 counterText: '',
                 filled: true,
                 fillColor: colors.surface,
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: QurafySpacing.space3,
-                  vertical: QurafySpacing.space3,
+                  horizontal: QurafySpacing.space4,
+                  vertical: 16,
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: colors.edge, width: 1),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: colors.edge, width: 1),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                  borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: colors.accent, width: 1.5),
                 ),
               ),
             ),
-            const SizedBox(height: QurafySpacing.space6),
+            const SizedBox(height: QurafySpacing.space8),
 
-            // 2. TANGGAL MULAI
-            _buildSectionLabel('TANGGAL MULAI', colors, typography),
+            // 2. MULAI MEMBACA
+            _buildFieldLabel('Mulai membaca', colors, typography),
             const SizedBox(height: QurafySpacing.space2),
             QfDateField(
               value: formatLongDate(_startDate),
               onTap: _pickStartDate,
               trailing: _isDateToday(_startDate)
                   ? const QfChip(
-                      label: 'Hari Ini',
+                      label: 'Hari ini',
                       variant: QfChipVariant.completed,
                       shape: QfChipShape.square,
                     )
@@ -446,39 +443,52 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             ),
             const SizedBox(height: QurafySpacing.space6),
 
-            // 3. TITIK MULAI
-            _buildSectionLabel('TITIK MULAI', colors, typography),
+            // 3. TARGET SELESAI — diletakkan tepat setelah mulai membaca supaya
+            //    dua tanggal ini terbaca sebagai satu keputusan: "rentang".
+            _buildFieldLabel('Target selesai', colors, typography),
             const SizedBox(height: QurafySpacing.space2),
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: colors.edgeSoft,
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-              ),
-              child: Row(
-                children: [
-                  _buildSegmentTab(
-                    label: 'Juz',
-                    mode: StartMode.juz,
-                    colors: colors,
-                    typography: typography,
-                  ),
-                  _buildSegmentTab(
-                    label: 'Surah:Ayat',
-                    mode: StartMode.surahAyat,
-                    colors: colors,
-                    typography: typography,
-                  ),
-                  _buildSegmentTab(
-                    label: 'Halaman',
-                    mode: StartMode.halaman,
-                    colors: colors,
-                    typography: typography,
-                  ),
-                ],
+            QfDateField(
+              value: formatLongDate(_targetDate),
+              onTap: _pickTargetDate,
+              trailing: QfChip(
+                label: '$_targetDays hari',
+                variant: QfChipVariant.neutral,
+                shape: QfChipShape.square,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: QurafySpacing.space3),
+
+            // Pill durasi mengisi tanggal target secara instan, jadi ia bagian
+            // dari blok tanggal, bukan blok ringkasan.
+            Wrap(
+              spacing: QurafySpacing.space2,
+              runSpacing: QurafySpacing.space2,
+              children: [
+                ...planDurationPresets.map(
+                  (daysNum) => _buildDurationPill(
+                    label: '$daysNum hari',
+                    isSelected: _selectedPresetDays == daysNum,
+                    onTap: () => _selectPresetDays(daysNum),
+                    colors: colors,
+                    typography: typography,
+                  ),
+                ),
+                _buildDurationPill(
+                  label: 'Atur sendiri',
+                  isSelected: _selectedPresetDays == null,
+                  onTap: _pickTargetDate,
+                  colors: colors,
+                  typography: typography,
+                ),
+              ],
+            ),
+            const SizedBox(height: QurafySpacing.space8),
+
+            // 4. TITIK AWAL BACAAN
+            _buildFieldLabel('Titik awal bacaan', colors, typography),
+            const SizedBox(height: QurafySpacing.space2),
+            _buildStartModeTabs(colors, typography),
+            const SizedBox(height: 14),
 
             // Sub-fields according to mode
             if (_startMode == StartMode.juz) ...[
@@ -512,27 +522,25 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                     final isSelected = _selectedJuz == juz;
                     return InkWell(
                       onTap: () => _selectJuz(juz),
-                      borderRadius: BorderRadius.circular(
-                        QurafySpacing.radiusMd,
-                      ),
+                      borderRadius: BorderRadius.circular(12),
                       child: Container(
                         width: 44,
                         height: 44,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: isSelected ? colors.accent : colors.surface,
-                          borderRadius: BorderRadius.circular(
-                            QurafySpacing.radiusMd,
-                          ),
+                          color: isSelected
+                              ? colors.accentSoft
+                              : colors.surface,
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isSelected ? colors.accent : colors.edge,
-                            width: 1,
+                            color: isSelected ? colors.accent : colors.edgeSoft,
+                            width: isSelected ? 1.5 : 1,
                           ),
                         ),
                         child: Text(
                           '$juz',
                           style: typography.body.copyWith(
-                            color: isSelected ? colors.onAccent : colors.ink,
+                            color: isSelected ? colors.accent : colors.ink,
                             fontWeight: isSelected
                                 ? FontWeight.bold
                                 : FontWeight.w500,
@@ -555,7 +563,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
               // Surah Picker Card
               InkWell(
                 onTap: _openSurahPickerModal,
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                borderRadius: BorderRadius.circular(12),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -563,7 +571,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                   ),
                   decoration: BoxDecoration(
                     color: colors.surface,
-                    borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: colors.edge, width: 1),
                   ),
                   child: Row(
@@ -574,9 +582,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: colors.edgeSoft,
-                          borderRadius: BorderRadius.circular(
-                            QurafySpacing.radiusSm,
-                          ),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           '$_selectedSurah',
@@ -699,143 +705,76 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                 style: typography.caption.copyWith(color: colors.faint),
               ),
             ],
-            const SizedBox(height: QurafySpacing.space6),
+            const SizedBox(height: QurafySpacing.space8),
 
-            // 4. JADWAL
-            _buildSectionLabel('JADWAL', colors, typography),
-            const SizedBox(height: QurafySpacing.space2),
-            Wrap(
-              spacing: QurafySpacing.space2,
-              runSpacing: QurafySpacing.space2,
-              children: planDurationPresets.map((daysNum) {
-                final isSelected = _selectedPresetDays == daysNum;
-                return InkWell(
-                  onTap: () => _selectPresetDays(daysNum),
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: QurafySpacing.space4,
-                      vertical: QurafySpacing.space3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected ? colors.accentSoft : colors.surface,
-                      borderRadius: BorderRadius.circular(
-                        QurafySpacing.radiusMd,
-                      ),
-                      border: Border.all(
-                        color: isSelected ? colors.accent : colors.edge,
-                        width: isSelected ? 1.5 : 1,
-                      ),
-                    ),
-                    child: Text(
-                      '$daysNum Hari',
-                      style: typography.body.copyWith(
-                        color: isSelected ? colors.accent : colors.ink,
-                        fontWeight: isSelected
-                            ? FontWeight.bold
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: QurafySpacing.space3),
-
-            // Target Date Custom Picker
-            QfDateField(
-              value: 'Target selesai: ${formatLongDate(_targetDate)}',
-              onTap: _pickTargetDate,
-              trailing: QfChip(
-                label: '$_targetDays hari',
-                variant: QfChipVariant.neutral,
-                shape: QfChipShape.square,
-              ),
-            ),
-            const SizedBox(height: QurafySpacing.space6),
-
-            // 5. RINGKASAN
-            _buildSectionLabel('RINGKASAN', colors, typography),
-            const SizedBox(height: QurafySpacing.space2),
-            _buildPlanSummaryCard(
+            // 5. RINGKASAN RENCANA — hasil dari semua isian di atas, gelap
+            //    sebagai satu-satunya massa berat di layar. Isinya murni
+            //    informasi, ditutup dengan CTA.
+            _buildPlanSurfaceCard(
               colors,
               typography,
               summary: summary,
               totalDays: totalDays,
             ),
-            const SizedBox(height: QurafySpacing.space6),
-
-            // CTA Simpan
-            QfButton(
-              label: 'Simpan',
-              variant: QfButtonVariant.primary,
-              size: QfButtonSize.lg,
-              onPressed: _isSubmitting || _nameController.text.trim().isEmpty
-                  ? null
-                  : _handleSubmitPlan,
-            ),
-            const SizedBox(height: QurafySpacing.space6),
           ],
         ),
       ),
     );
   }
 
-  /// Kartu ringkasan tepat sebelum tombol Simpan.
+  /// Satu-satunya massa gelap di layar: ringkasan hidup, pilihan durasi, dan
+  /// CTA menyatu dalam satu bidang.
   ///
-  /// Polanya mengikuti kartu hero di halaman Statistik: permukaan putih flat
-  /// dengan angka besar sebagai jangkar. Ia menampilkan hasil dari seluruh
-  /// isian di atasnya dan ikut berubah begitu user mengubah input, jadi user
-  /// tahu jadwal seperti apa yang akan dibuat sebelum menekan Simpan.
-  Widget _buildPlanSummaryCard(
+  /// Dipisah dari isian terang di atasnya supaya hierarki terbaca sekali
+  /// lihat: isian = tenang, keputusan akhir = gelap dan tegas.
+  Widget _buildPlanSurfaceCard(
     QurafyColors colors,
     QurafyTypography typography, {
     required KhatamPlanSummaryResult summary,
     required int totalDays,
   }) {
-    final name = _nameController.text.trim();
     final pagesPerDay = summary.pagesPerDay > 0
         ? summary.pagesPerDay.ceil()
         : 1;
+    final canSubmit = _nameController.text.trim().isNotEmpty && !_isSubmitting;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
+    return QfPlanSurface(
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'RENCANA KHATAM',
-                style: typography.caption.copyWith(
-                  color: colors.faint,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 10.5,
-                  letterSpacing: 0.8,
+              Expanded(
+                child: Text(
+                  'RENCANA KHATAM',
+                  style: typography.caption.copyWith(
+                    color: Colors.white.withValues(alpha: 0.6),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 10.5,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
-              QfChip(
-                label: '$totalDays hari',
-                variant: QfChipVariant.completed,
-                shape: QfChipShape.square,
+              const SizedBox(width: QurafySpacing.space2),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: Text(
+                  formatShortDate(_targetDate),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 11.0,
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -843,9 +782,9 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
               Text(
                 '$totalDays',
                 style: typography.fontVoice.copyWith(
-                  fontSize: 36.0,
+                  color: Colors.white,
+                  fontSize: 34.0,
                   fontWeight: FontWeight.bold,
-                  color: colors.ink,
                   height: 1.0,
                 ),
               ),
@@ -853,7 +792,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
               Text(
                 'hari',
                 style: typography.body.copyWith(
-                  color: colors.muted,
+                  color: Colors.white.withValues(alpha: 0.7),
                   fontWeight: FontWeight.w500,
                   fontSize: 15.0,
                 ),
@@ -864,57 +803,99 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
           Text(
             '${formatShortDate(_startDate)} → ${formatShortDate(_targetDate)}',
             style: typography.caption.copyWith(
-              color: colors.muted,
+              color: Colors.white.withValues(alpha: 0.7),
               fontSize: 13.0,
             ),
           ),
-          const SizedBox(height: 16),
-          Divider(color: colors.edgeSoft, height: 1),
+          const SizedBox(height: 18),
+          Container(height: 1, color: Colors.white.withValues(alpha: 0.10)),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: _buildSummaryMetric(
-                  colors,
-                  typography,
-                  label: 'MULAI',
-                  value: formatShortDate(_startDate),
-                ),
-              ),
-              Expanded(
-                child: _buildSummaryMetric(
-                  colors,
-                  typography,
-                  label: 'SELESAI',
-                  value: formatShortDate(_targetDate),
-                ),
-              ),
-              Expanded(
-                child: _buildSummaryMetric(
-                  colors,
+                child: _buildSurfaceMetric(
                   typography,
                   label: 'PER HARI',
                   value: '~$pagesPerDay hal',
                 ),
               ),
+              Expanded(
+                child: _buildSurfaceMetric(
+                  typography,
+                  label: 'HALAMAN',
+                  value: '${KhatamPlanCalculator.defaultTotalPages}',
+                ),
+              ),
+              Expanded(
+                child: _buildSurfaceMetric(
+                  typography,
+                  label: 'JUZ',
+                  value: '$_selectedJuz',
+                ),
+              ),
             ],
           ),
-          if (name.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(
-              name,
-              style: typography.caption.copyWith(color: colors.muted),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: canSubmit ? _handleSubmitPlan : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+                disabledBackgroundColor: Colors.white.withValues(alpha: 0.14),
+                disabledForegroundColor: Colors.white.withValues(alpha: 0.4),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: const Text(
+                'Buat Rencana Khatam',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              ),
             ),
-          ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildSummaryMetric(
-    QurafyColors colors,
+  /// Pill durasi di area terang: terpilih memakai aksen, lainnya netral.
+  Widget _buildDurationPill({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+    required QurafyColors colors,
+    required QurafyTypography typography,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: isSelected ? colors.accentSoft : colors.surface,
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+          border: Border.all(
+            color: isSelected ? colors.accent : colors.edgeSoft,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Text(
+          label,
+          style: typography.caption.copyWith(
+            color: isSelected ? colors.accent : colors.ink,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            fontSize: 12.5,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSurfaceMetric(
     QurafyTypography typography, {
     required String label,
     required String value,
@@ -924,80 +905,120 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
       children: [
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 10.0,
+            color: Colors.white.withValues(alpha: 0.55),
+            fontSize: 9.5,
             fontWeight: FontWeight.bold,
             letterSpacing: 0.5,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
           value,
           style: typography.body.copyWith(
+            color: Colors.white,
             fontWeight: FontWeight.bold,
-            color: colors.ink,
-            fontSize: 14.0,
+            fontSize: 13.0,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildSectionLabel(
+  /// Label field tenang: sentence-case, bukan uppercase ber-tracking.
+  ///
+  /// Huruf besar ber-tracking adalah ciri default AI; kalimat biasa lebih
+  /// manusiawi dan tidak berteriak pada pengguna.
+  Widget _buildFieldLabel(
     String label,
     QurafyColors colors,
     QurafyTypography typography,
   ) {
     return Text(
       label,
-      style: typography.caption.copyWith(
-        color: colors.faint,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 0.8,
+      style: typography.label.copyWith(
+        color: colors.ink,
+        fontWeight: FontWeight.w600,
+        fontSize: 14.0,
       ),
     );
   }
 
-  Widget _buildSegmentTab({
-    required String label,
-    required StartMode mode,
-    required QurafyColors colors,
-    required QurafyTypography typography,
-  }) {
-    final isSelected = _startMode == mode;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _startMode = mode;
-          });
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected ? colors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 2,
-                      offset: const Offset(0, 1),
+  /// Tiga pilihan titik awal bacaan sebagai tab dengan indikator meluncur.
+  ///
+  /// Mengikuti pola `AnalyticsPeriodTabs` / `_SmoothSliderTabs`: satu bar
+  /// `edgeSoft` beradius pill, dengan blok `surface` yang meluncur halus ke
+  /// kolom terpilih lewat `AnimatedAlign` (bukan tiga kotak terpisah).
+  Widget _buildStartModeTabs(QurafyColors colors, QurafyTypography typography) {
+    const modes = [StartMode.juz, StartMode.surahAyat, StartMode.halaman];
+    const labels = ['Juz', 'Surah:Ayat', 'Halaman'];
+    final currentIndex = modes.indexOf(_startMode);
+
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final tabWidth = constraints.maxWidth / labels.length;
+          final alignX = labels.length == 1
+              ? 0.0
+              : (currentIndex / (labels.length - 1)) * 2 - 1;
+
+          return Stack(
+            children: [
+              AnimatedAlign(
+                alignment: Alignment(alignX, 0.0),
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeInOutCubic,
+                child: Container(
+                  width: tabWidth,
+                  height: double.infinity,
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(
+                      QurafySpacing.radiusPill,
                     ),
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: typography.caption.copyWith(
-                color: isSelected ? colors.ink : colors.muted,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    border: Border.all(color: colors.edge, width: 1),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
+              Row(
+                children: List.generate(labels.length, (index) {
+                  final isSelected = index == currentIndex;
+                  return Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        setState(() {
+                          _startMode = modes[index];
+                        });
+                      },
+                      child: Center(
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 200),
+                          style: typography.label.copyWith(
+                            fontSize: 12.0,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: isSelected ? colors.ink : colors.muted,
+                          ),
+                          child: Text(labels[index], maxLines: 1),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1018,18 +1039,15 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
       children: [
         InkWell(
           onTap: canDecrement ? onDecrement : null,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+          borderRadius: BorderRadius.circular(10),
           child: Container(
             width: 36,
             height: 36,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-              border: Border.all(
-                color: canDecrement ? colors.edge : colors.edgeSoft,
-                width: 1,
-              ),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: colors.edgeSoft, width: 1),
             ),
             child: Icon(
               LucideIcons.minus,
@@ -1056,15 +1074,15 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
               filled: true,
               fillColor: colors.surface,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-                borderSide: BorderSide(color: colors.edge, width: 1),
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: colors.edgeSoft, width: 1),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-                borderSide: BorderSide(color: colors.edge, width: 1),
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: colors.edgeSoft, width: 1),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: colors.accent, width: 1.5),
               ),
             ),
@@ -1073,18 +1091,15 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
         const SizedBox(width: 6),
         InkWell(
           onTap: canIncrement ? onIncrement : null,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+          borderRadius: BorderRadius.circular(10),
           child: Container(
             width: 36,
             height: 36,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-              border: Border.all(
-                color: canIncrement ? colors.edge : colors.edgeSoft,
-                width: 1,
-              ),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: colors.edgeSoft, width: 1),
             ),
             child: Icon(
               LucideIcons.plus,
