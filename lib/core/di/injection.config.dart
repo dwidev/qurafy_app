@@ -79,6 +79,8 @@ import '../../features/khatam/data/repositories/khatam_repository_impl.dart'
     as _i361;
 import '../../features/khatam/domain/repositories/khatam_repository.dart'
     as _i652;
+import '../../features/khatam/domain/services/khatam_notification_center.dart'
+    as _i637;
 import '../../features/khatam/domain/usecases/cancel_plan_use_case.dart'
     as _i89;
 import '../../features/khatam/domain/usecases/complete_schedule_use_case.dart'
@@ -335,6 +337,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i353.KhatamArchiveFileService>(
       () => _i353.KhatamArchiveFileService(),
+    );
+    gh.lazySingleton<_i637.KhatamNotificationCenter>(
+      () => _i637.KhatamNotificationCenter(
+        gh<_i569.SystemNotificationPresenter>(),
+      ),
     );
     gh.lazySingleton<_i695.FocusLockLocalDataSource>(
       () => _i695.FocusLockLocalDataSource(gh<_i460.SharedPreferences>()),
@@ -775,22 +782,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1018.GetScheduleVersesUseCase>(),
       ),
     );
-    gh.factory<_i828.KhatamPlanBloc>(
-      () => _i828.KhatamPlanBloc(
-        gh<_i519.GetPlanOverviewUseCase>(),
-        gh<_i162.GetPlanSchedulesUseCase>(),
-        gh<_i396.CreateKhatamPlanUseCase>(),
-        gh<_i214.RegeneratePlanUseCase>(),
-        gh<_i850.PausePlanUseCase>(),
-        gh<_i373.ResumePlanUseCase>(),
-        gh<_i89.CancelPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-        gh<_i569.SystemNotificationPresenter>(),
-      ),
-    );
     gh.factory<_i608.YearlyAnalyticsBloc>(
       () => _i608.YearlyAnalyticsBloc(gh<_i373.GetYearlyAnalyticsUseCase>()),
     );
@@ -815,6 +806,23 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i329.WatchPlanCancelledUseCase>(),
         gh<_i644.WatchPlanUpdatedUseCase>(),
         gh<_i550.WatchSessionCreatedUseCase>(),
+      ),
+    );
+    gh.factory<_i828.KhatamPlanBloc>(
+      () => _i828.KhatamPlanBloc(
+        gh<_i519.GetPlanOverviewUseCase>(),
+        gh<_i162.GetPlanSchedulesUseCase>(),
+        gh<_i396.CreateKhatamPlanUseCase>(),
+        gh<_i214.RegeneratePlanUseCase>(),
+        gh<_i850.PausePlanUseCase>(),
+        gh<_i373.ResumePlanUseCase>(),
+        gh<_i89.CancelPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i569.SystemNotificationPresenter>(),
+        gh<_i637.KhatamNotificationCenter>(),
       ),
     );
     gh.factory<_i476.CompleteScheduleUseCase>(

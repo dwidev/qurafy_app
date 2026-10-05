@@ -72,6 +72,11 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   String? _activeRainEmoji;
   String? _handledReadingToken;
 
+  /// Smart Recovery hanya ditawarkan sekali per kunjungan layar. Tanpa penanda
+  /// ini, setiap `KhatamPlanLoaded` baru — termasuk yang datang setelah sheet
+  /// ditutup — akan membuka ulang sheetnya.
+  bool _hasShownSmartRecovery = false;
+
   @override
   void initState() {
     super.initState();
@@ -148,7 +153,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
   void _showSmartRecovery(KhatamPlanState state) {
     if (!widget.initialShowRecovery) return;
+    if (_hasShownSmartRecovery) return;
     if (state is KhatamPlanLoaded) {
+      _hasShownSmartRecovery = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         RecoveryPlanSheet.show(
@@ -201,6 +208,10 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
   /// Hasil jeda dan lanjut datang dari server, jadi dialog serta pesannya
   /// ditampilkan setelah response diterima — bukan optimistis di sisi klien.
+  ///
+  /// Konfirmasi jeda dan lanjut kini muncul sebagai notifikasi lokal dari BLoC;
+  /// yang tersisa di sini hanya dialog "Mulai baca" (lanjut) karena membawa aksi
+  /// yang harus disentuh, dan snackbar galat yang menuntut perhatian langsung.
   void _handlePlanActionFeedback(KhatamPlanState state) {
     if (state is! KhatamPlanLoaded) return;
 
@@ -212,15 +223,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     final pauseResult = state.pauseResult;
     if (pauseResult != null) {
       QfLoadingDialog.hide(context);
-      final shifted = DateFormat(
-        'd MMM yyyy',
-        'id_ID',
-      ).format(pauseResult.projectedTargetDate.toLocal());
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Rencana dijeda. Target khatam bergeser ke $shifted.'),
-        ),
-      );
+      // Pesan jeda ditampilkan sebagai notifikasi lokal oleh BLoC, bukan
+      // snackbar di sini — pesannya tetap terlihat setelah layar berganti.
       context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
       return;
     }

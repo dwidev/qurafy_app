@@ -182,10 +182,9 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
           if (_isSubmitting) {
             _isSubmitting = false;
             QfLoadingDialog.hide(context);
+            // Konfirmasi keberhasilan muncul sebagai notifikasi lokal dari
+            // BLoC, bukan snackbar di sini — sheet ini langsung ditutup.
             Navigator.of(context).pop();
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Jadwal berhasil disesuaikan!')),
-            );
           }
         } else if (state is KhatamPlanError) {
           if (_isSubmitting) {

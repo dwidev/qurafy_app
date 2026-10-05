@@ -6,6 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedules_pagination.dart';
+import 'package:qurafy_app/features/khatam/domain/services/khatam_notification_center.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_overview_use_case.dart';
@@ -53,6 +54,9 @@ class MockWatchSessionCreatedUseCase extends Mock
 class MockSystemNotificationPresenter extends Mock
     implements SystemNotificationPresenter {}
 
+class MockKhatamNotificationCenter extends Mock
+    implements KhatamNotificationCenter {}
+
 void main() {
   final sl = GetIt.instance;
 
@@ -97,6 +101,7 @@ void main() {
         watchPlanUpdated,
         watchSessionCreated,
         MockSystemNotificationPresenter(),
+        MockKhatamNotificationCenter(),
       ),
     );
   });

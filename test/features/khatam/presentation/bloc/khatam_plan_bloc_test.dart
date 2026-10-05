@@ -15,6 +15,7 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedules_pagi
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
+import 'package:qurafy_app/features/khatam/domain/services/khatam_notification_center.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_overview_use_case.dart';
@@ -63,6 +64,9 @@ class MockWatchSessionCreatedUseCase extends Mock
 class MockSystemNotificationPresenter extends Mock
     implements SystemNotificationPresenter {}
 
+class MockKhatamNotificationCenter extends Mock
+    implements KhatamNotificationCenter {}
+
 void main() {
   late KhatamPlanBloc khatamPlanBloc;
   late MockGetPlanOverviewUseCase mockGetPlanOverview;
@@ -77,6 +81,7 @@ void main() {
   late MockWatchPlanUpdatedUseCase mockWatchPlanUpdated;
   late MockWatchSessionCreatedUseCase mockWatchSessionCreated;
   late MockSystemNotificationPresenter mockNotificationPresenter;
+  late MockKhatamNotificationCenter mockNotificationCenter;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
@@ -175,6 +180,7 @@ void main() {
     mockWatchPlanUpdated = MockWatchPlanUpdatedUseCase();
     mockWatchSessionCreated = MockWatchSessionCreatedUseCase();
     mockNotificationPresenter = MockSystemNotificationPresenter();
+    mockNotificationCenter = MockKhatamNotificationCenter();
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -201,6 +207,22 @@ void main() {
         notificationId: any(named: 'notificationId'),
       ),
     ).thenAnswer((_) async {});
+    when(
+      () => mockNotificationCenter.planPaused(
+        projectedTargetDate: any(named: 'projectedTargetDate'),
+      ),
+    ).thenAnswer((_) async {});
+    when(
+      () => mockNotificationCenter.planResumed(
+        newTargetDate: any(named: 'newTargetDate'),
+        shiftDays: any(named: 'shiftDays'),
+      ),
+    ).thenAnswer((_) async {});
+    when(
+      () => mockNotificationCenter.smartRecoveryApplied(
+        newTargetDate: any(named: 'newTargetDate'),
+      ),
+    ).thenAnswer((_) async {});
 
     khatamPlanBloc = KhatamPlanBloc(
       mockGetPlanOverview,
@@ -215,6 +237,7 @@ void main() {
       mockWatchPlanUpdated,
       mockWatchSessionCreated,
       mockNotificationPresenter,
+      mockNotificationCenter,
     );
   });
 

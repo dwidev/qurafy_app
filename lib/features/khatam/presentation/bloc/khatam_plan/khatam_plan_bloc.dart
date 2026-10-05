@@ -8,6 +8,7 @@ import '../../../../../core/services/system_notification_presenter.dart';
 import '../../../domain/entities/khatam_overview.dart';
 import '../../../domain/entities/khatam_schedule.dart';
 import '../../../domain/repositories/khatam_repository.dart';
+import '../../../domain/services/khatam_notification_center.dart';
 import '../../../domain/usecases/cancel_plan_use_case.dart';
 import '../../../domain/usecases/create_khatam_plan_use_case.dart';
 import '../../../domain/usecases/get_plan_overview_use_case.dart';
@@ -36,6 +37,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   final WatchPlanUpdatedUseCase _watchPlanUpdated;
   final WatchSessionCreatedUseCase _watchSessionCreated;
   final SystemNotificationPresenter _notificationPresenter;
+  final KhatamNotificationCenter _notificationCenter;
 
   StreamSubscription? _scheduleSubscription;
   StreamSubscription? _planCancelledSubscription;
@@ -55,6 +57,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     this._watchPlanUpdated,
     this._watchSessionCreated,
     this._notificationPresenter,
+    this._notificationCenter,
   ) : super(const KhatamPlanInitial()) {
     on<LoadActivePlanOverviewEvent>(_onLoadActivePlanOverview);
     on<LoadPlanOverviewEvent>(_onLoadPlanOverview);
@@ -402,7 +405,11 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     // server sebagai telemetri saja, bukan dasar gating.
     await result.fold(
       (failure) async => emit(KhatamPlanError(failure.message)),
-      (plan) {},
+      (plan) async {
+        await _notificationCenter.smartRecoveryApplied(
+          newTargetDate: plan.targetDate,
+        );
+      },
     );
   }
 
@@ -452,6 +459,10 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
             isActionInProgress: false,
             pauseResult: pause,
           ),
+        );
+
+        await _notificationCenter.planPaused(
+          projectedTargetDate: pause.projectedTargetDate,
         );
       },
     );
@@ -516,6 +527,11 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
             isActionInProgress: false,
             resumeResult: resume,
           ),
+        );
+
+        await _notificationCenter.planResumed(
+          newTargetDate: resume.newTargetDate,
+          shiftDays: resume.shiftDays,
         );
       },
     );
