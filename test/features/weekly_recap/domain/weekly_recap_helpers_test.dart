@@ -10,6 +10,25 @@ void main() {
     });
   });
 
+  group('isWeeklyRecapVisible', () {
+    // 2026-09-28 is a Monday; 2026-09-29 is Tuesday.
+    test('hidden on Monday before 06:00', () {
+      expect(isWeeklyRecapVisible(DateTime(2026, 9, 28, 0, 0)), isFalse);
+      expect(isWeeklyRecapVisible(DateTime(2026, 9, 28, 5, 59, 59)), isFalse);
+    });
+
+    test('shows on Monday from 06:00', () {
+      expect(isWeeklyRecapVisible(DateTime(2026, 9, 28, 6, 0)), isTrue);
+      expect(isWeeklyRecapVisible(DateTime(2026, 9, 28, 12, 30)), isTrue);
+      expect(isWeeklyRecapVisible(DateTime(2026, 9, 28, 23, 59, 59)), isTrue);
+    });
+
+    test('hidden on every other day, any hour', () {
+      expect(isWeeklyRecapVisible(DateTime(2026, 9, 29, 6, 0)), isFalse);
+      expect(isWeeklyRecapVisible(DateTime(2026, 9, 29, 20, 0)), isFalse);
+    });
+  });
+
   group('formatWeekStart', () {
     test('formats as yyyy-MM-dd with zero padding', () {
       expect(formatWeekStart(DateTime(2026, 9, 28)), '2026-09-28');

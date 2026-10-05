@@ -34,8 +34,9 @@ class _WeeklyRecapBannerHostState extends State<WeeklyRecapBannerHost> {
       _ => false,
     };
 
-    // Pro + Monday gate — banner only for Pro users on Monday.
-    if (!isPro || !isMonday(DateTime.now())) {
+    // Pro + Monday-from-06:00 gate — rekap pekan lalu hanya untuk Pro, dan
+    // baru muncul Senin pagi (lihat [isWeeklyRecapVisible]).
+    if (!isPro || !isWeeklyRecapVisible(DateTime.now())) {
       return const SizedBox.shrink();
     }
 

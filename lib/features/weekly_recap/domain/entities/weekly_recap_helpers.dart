@@ -1,5 +1,16 @@
 bool isMonday(DateTime date) => date.weekday == DateTime.monday;
 
+/// Jam berapa rekap pekan lalu boleh muncul di hari Senin. Pagi, setelah
+/// subuh — sebelum itu rekap pekan sebelumnya masih terasa terlalu dini.
+const int weeklyRecapUnlockHour = 6;
+
+/// Gate tampil banner rekap: hanya Senin, dan baru sejak pukul 06:00 pagi.
+/// Sebelum 06:00 rekap belum muncul; setelah lewat tengah malam Senin
+/// berikutnya, [isMonday] sudah false, jadi banner hilang sendiri.
+bool isWeeklyRecapVisible(DateTime date) {
+  return isMonday(date) && date.hour >= weeklyRecapUnlockHour;
+}
+
 String formatWeekStart(DateTime date) {
   final y = date.year.toString().padLeft(4, '0');
   final m = date.month.toString().padLeft(2, '0');
