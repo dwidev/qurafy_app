@@ -86,6 +86,9 @@ class Verse extends Equatable {
   final List<TranslationItem> translations;
   final VerseAudio? audio;
   final List<WordItem> words;
+  final bool? bismillahPre;
+  final String? surahName;
+  final String? surahNameArabic;
 
   const Verse({
     required this.id,
@@ -104,6 +107,9 @@ class Verse extends Equatable {
     this.translations = const [],
     this.audio,
     this.words = const [],
+    this.bismillahPre,
+    this.surahName,
+    this.surahNameArabic,
   });
 
   int get surahNumber {
@@ -191,5 +197,8 @@ class Verse extends Equatable {
     translations,
     audio,
     words,
+    bismillahPre,
+    surahName,
+    surahNameArabic,
   ];
 }

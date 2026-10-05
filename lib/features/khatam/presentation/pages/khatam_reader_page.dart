@@ -17,10 +17,12 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../domain/entities/complete_schedule_result.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_verse_card.dart';
+import '../../../../core/widgets/reader/qf_surah_bismillah_header.dart';
 import '../../../../core/widgets/reader/qf_verse_list_view.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
 import '../../../quran/domain/entities/verse.dart';
+import '../../../quran/domain/utils/surah_bismillah_helper.dart';
 import '../../../quran/presentation/bloc/reader/reader_bloc.dart';
 import '../../../quran/presentation/bloc/reader/reader_event.dart';
 import '../../../quran/presentation/bloc/reader/reader_state.dart';
@@ -575,6 +577,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                         arabicFontFamily: fontFamily,
                         arabicFontSize: fontSize,
                         autoScrollController: _scrollController,
+                        showSurahBismillahHeader: true,
                         favoriteVerseNumbers: savedState.currentSurahFavorites,
                         bookmarkedVerseNumbers:
                             savedState.currentSurahBookmarks,
@@ -643,6 +646,17 @@ class _KhatamReaderPageState extends State<KhatamReaderPage>
                         footerWidgets: [
                           if (nextVerse != null) ...[
                             const SizedBox(height: QurafySpacing.space4),
+                            if (SurahBismillahHelper.shouldShowBismillahForNextVerse(
+                              verses,
+                              nextVerse,
+                            ))
+                              QfSurahBismillahHeader(
+                                surahName: nextVerse.surahName,
+                                surahNameArabic: nextVerse.surahNameArabic,
+                                showBismillah: true,
+                                arabicFontFamily: fontFamily,
+                                arabicFontSize: fontSize,
+                              ),
                             ScheduleBoundaryLock(
                               isLocked: true,
                               child: QfVerseCard(

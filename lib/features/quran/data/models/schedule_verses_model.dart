@@ -8,8 +8,10 @@ class NextVerseModel extends NextVerse {
     required super.verse,
     required super.juz,
     required super.surahName,
+    super.surahNameArabic,
     required super.textUthmani,
     super.translation,
+    super.bismillahPre,
   });
 
   factory NextVerseModel.fromJson(Map<String, dynamic> json) {
@@ -18,7 +20,9 @@ class NextVerseModel extends NextVerse {
     final verse = json['verseNumber'] as int? ?? 1;
     final juz = json['juzNumber'] as int? ?? 1;
     final surahName = json['surahName'] as String? ?? '';
+    final surahNameArabic = json['surahNameArabic'] as String?;
     final textUthmani = json['textUthmani'] as String? ?? '';
+    final bismillahPre = json['bismillahPre'] as bool?;
 
     String? translation;
     if (json['translations'] is List &&
@@ -37,8 +41,10 @@ class NextVerseModel extends NextVerse {
       verse: verse,
       juz: juz,
       surahName: surahName,
+      surahNameArabic: surahNameArabic,
       textUthmani: textUthmani,
       translation: translation,
+      bismillahPre: bismillahPre,
     );
   }
 
@@ -49,8 +55,10 @@ class NextVerseModel extends NextVerse {
       'verseNumber': verse,
       'juzNumber': juz,
       'surahName': surahName,
+      if (surahNameArabic != null) 'surahNameArabic': surahNameArabic,
       'textUthmani': textUthmani,
       if (translation != null) 'translation': translation,
+      if (bismillahPre != null) 'bismillahPre': bismillahPre,
     };
   }
 }

@@ -8,8 +8,10 @@ class NextVerse extends Equatable {
   final int verse;
   final int juz;
   final String surahName;
+  final String? surahNameArabic;
   final String textUthmani;
   final String? translation;
+  final bool? bismillahPre;
 
   const NextVerse({
     required this.page,
@@ -17,8 +19,10 @@ class NextVerse extends Equatable {
     required this.verse,
     required this.juz,
     required this.surahName,
+    this.surahNameArabic,
     required this.textUthmani,
     this.translation,
+    this.bismillahPre,
   });
 
   @override
@@ -28,8 +32,10 @@ class NextVerse extends Equatable {
     verse,
     juz,
     surahName,
+    surahNameArabic,
     textUthmani,
     translation,
+    bismillahPre,
   ];
 }
 
