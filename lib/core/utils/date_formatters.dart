@@ -27,3 +27,21 @@ String indoMonthShort(int month) =>
 /// `6 Sep 2026`
 String formatShortDate(DateTime dt) =>
     '${dt.day} ${indoMonthShort(dt.month)} ${dt.year}';
+
+/// Selisih hari `dt` dari hari ini dalam bahasa manusia:
+/// `Hari ini`, `Kemarin`, `Besok`, atau `N hari lalu`/`N hari lagi`.
+///
+/// Selalu dibandingkan pada batas hari (bukan jam), jadi hasilnya stabil
+/// sepanjang hari. Dipakai daftar bacaan analitik agar rentang ayat punya rasa
+/// waktu tanpa tanggal penuh yang berat.
+String formatRelativeDay(DateTime dt, {DateTime? now}) {
+  final base = now ?? DateTime.now();
+  final a = DateTime(dt.year, dt.month, dt.day);
+  final b = DateTime(base.year, base.month, base.day);
+  final diff = a.difference(b).inDays;
+  if (diff == 0) return 'Hari ini';
+  if (diff == -1) return 'Kemarin';
+  if (diff == 1) return 'Besok';
+  if (diff < 0) return '${-diff} hari lalu';
+  return '$diff hari lagi';
+}

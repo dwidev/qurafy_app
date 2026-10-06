@@ -1,0 +1,393 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/utils/date_formatters.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
+
+import '../../domain/entities/khatam_group.dart';
+import '../../domain/entities/khatam_group_member.dart';
+import '../cubit/group_detail/group_detail_cubit.dart';
+import '../cubit/group_detail/group_detail_state.dart';
+import '../cubit/group_dummy_data.dart';
+
+/// Layar **Detail riwayat grup** — perjalanan satu grup lampau.
+///
+/// Sepenuhnya **read-only**: tak ada tombol yang mengubah grup. Satu-satunya
+/// aksi adalah membuka **analitik** grup itu untuk melihat kemajuannya dulu.
+class GroupHistoryDetailPage extends StatelessWidget {
+  final String groupId;
+
+  const GroupHistoryDetailPage({super.key, required this.groupId});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => GroupDetailCubit(groupId)..load(),
+      child: const _HistoryDetailView(),
+    );
+  }
+}
+
+class _HistoryDetailView extends StatelessWidget {
+  const _HistoryDetailView();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Scaffold(
+      backgroundColor: colors.paper,
+      appBar: AppBar(
+        backgroundColor: colors.paper,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(LucideIcons.chevronLeft, color: colors.ink),
+          onPressed: () => context.pop(),
+        ),
+        title: Text(
+          'Riwayat grup',
+          style: typography.heading.copyWith(
+            color: colors.ink,
+            fontWeight: FontWeight.w600,
+            fontSize: 18.0,
+          ),
+        ),
+      ),
+      body: BlocBuilder<GroupDetailCubit, GroupDetailState>(
+        builder: (context, state) {
+          final group = state.group;
+          if (state.isLoading || group == null) {
+            return Center(
+              child: CircularProgressIndicator(color: colors.accent),
+            );
+          }
+          return _HistoryBody(group: group, members: state.members);
+        },
+      ),
+    );
+  }
+}
+
+class _HistoryBody extends StatelessWidget {
+  final KhatamGroup group;
+  final List<KhatamGroupMember> members;
+
+  const _HistoryBody({required this.group, required this.members});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final summary = GroupDummyData.historySummaryFor(group);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space5,
+        QurafySpacing.space3,
+        QurafySpacing.space5,
+        QurafySpacing.space8,
+      ),
+      children: [
+        // ── Kepala riwayat: nama + label status. ────────────────────────
+        Text(
+          group.name,
+          style: typography.heading.copyWith(
+            color: colors.ink,
+            fontWeight: FontWeight.w700,
+            fontSize: 24.0,
+            letterSpacing: -0.4,
+            height: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8.0),
+        _StatusLine(status: summary.status, group: group),
+
+        const SizedBox(height: QurafySpacing.space5),
+
+        // ── Tutup cerita: progres akhir. ────────────────────────────────
+        _HistoryEndCard(
+          percent: group.collectiveProgressPercent,
+          status: summary.status,
+        ),
+
+        const SizedBox(height: QurafySpacing.space4),
+
+        // ── Aksi tunggal: buka analitik grup ini. ───────────────────────
+        QfButton(
+          label: 'Lihat analitik grup',
+          icon: LucideIcons.chartNoAxesColumn,
+          variant: QfButtonVariant.secondary,
+          size: QfButtonSize.lg,
+          onPressed: () => context.push(
+            '${AppRouter.khatamGroupDetailPath}/${group.id}/'
+            '${AppRouter.khatamGroupAnalyticsSegment}',
+          ),
+        ),
+
+        const SizedBox(height: QurafySpacing.space6),
+
+        // ── Anggota yang ikut. ───────────────────────────────────────────
+        _SectionLabel(title: 'Yang ikut khatam'),
+        const SizedBox(height: QurafySpacing.space3),
+        if (members.isEmpty)
+          Text(
+            '${group.memberCount} anggota',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 13.0,
+            ),
+          )
+        else
+          Wrap(
+            spacing: QurafySpacing.space3,
+            runSpacing: QurafySpacing.space3,
+            children: [
+              for (final member in members)
+                _MemberChip(name: member.name, initials: member.initials),
+            ],
+          ),
+
+        const SizedBox(height: QurafySpacing.space6),
+
+        // ── Catatan read-only. ──────────────────────────────────────────
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(LucideIcons.info, size: 15.0, color: colors.faint),
+            const SizedBox(width: 8.0),
+            Expanded(
+              child: Text(
+                'Riwayat ini hanya untuk dikenang — tak ada yang bisa diubah '
+                'dari sini.',
+                style: typography.caption.copyWith(
+                  color: colors.faint,
+                  fontSize: 12.0,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Baris status: label + mode + tanggal berakhir.
+class _StatusLine extends StatelessWidget {
+  final GroupHistoryStatus status;
+  final KhatamGroup group;
+
+  const _StatusLine({required this.status, required this.group});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final isDone = status == GroupHistoryStatus.completed;
+    final fg = isDone ? colors.accent : colors.muted;
+
+    return Row(
+      children: [
+        Icon(
+          isDone ? LucideIcons.checkCheck : LucideIcons.history,
+          size: 15.0,
+          color: fg,
+        ),
+        const SizedBox(width: 7.0),
+        Flexible(
+          child: Text(
+            '${status.label} · ${group.mode.label} · '
+            'berakhir ${formatShortDate(group.targetDate)}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 13.0,
+              height: 1.4,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Kalimat penutup riwayat: satu angka besar + label status.
+class _HistoryEndCard extends StatelessWidget {
+  final int percent;
+  final GroupHistoryStatus status;
+
+  const _HistoryEndCard({required this.percent, required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final clamped = percent.clamp(0, 100) / 100.0;
+    final isDone = status == GroupHistoryStatus.completed;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(QurafySpacing.space5),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isDone ? LucideIcons.checkCheck : LucideIcons.archive,
+                size: 18.0,
+                color: isDone ? colors.accent : colors.muted,
+              ),
+              const SizedBox(width: 8.0),
+              Flexible(
+                child: Text(
+                  isDone ? 'KHATAM TUNTAS' : 'DIARSIPKAN',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.caption.copyWith(
+                    color: isDone ? colors.accent : colors.faint,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 10.5,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '$percent%',
+                style: typography.heading.copyWith(
+                  color: colors.ink,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 34.0,
+                  letterSpacing: -1.0,
+                ),
+              ),
+              const SizedBox(width: 10.0),
+              Expanded(
+                child: Text(
+                  'kemajuan saat berakhir',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 13.0,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(100.0),
+            child: Stack(
+              children: [
+                Container(height: 7.0, color: colors.edgeSoft),
+                FractionallySizedBox(
+                  widthFactor: clamped,
+                  child: Container(height: 7.0, color: colors.accent),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Label bagian kecil, huruf kapital berspasi.
+class _SectionLabel extends StatelessWidget {
+  final String title;
+
+  const _SectionLabel({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Text(
+      title.toUpperCase(),
+      style: typography.caption.copyWith(
+        color: colors.faint,
+        fontWeight: FontWeight.bold,
+        fontSize: 10.0,
+        letterSpacing: 0.8,
+      ),
+    );
+  }
+}
+
+/// Chip anggota: avatar inisial + nama. Tanpa angka — ini kenangan, bukan skor.
+class _MemberChip extends StatelessWidget {
+  final String name;
+  final String initials;
+
+  const _MemberChip({required this.name, required this.initials});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6.0, 6.0, 12.0, 6.0),
+      decoration: BoxDecoration(
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 24.0,
+            height: 24.0,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.surface,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              initials,
+              style: typography.caption.copyWith(
+                color: colors.accent,
+                fontWeight: FontWeight.w700,
+                fontSize: 10.0,
+              ),
+            ),
+          ),
+          const SizedBox(width: 7.0),
+          Text(
+            name,
+            style: typography.caption.copyWith(
+              color: colors.body,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

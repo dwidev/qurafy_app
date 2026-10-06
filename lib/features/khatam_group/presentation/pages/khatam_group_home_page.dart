@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 
 import '../../domain/entities/khatam_group.dart';
+import '../cubit/group_dummy_data.dart';
 import '../cubit/my_group/my_group_cubit.dart';
 import '../cubit/my_group/my_group_state.dart';
+import '../widgets/group_history_card.dart';
 import '../widgets/group_mode_info_sheet.dart';
 import '../widgets/group_stage_view.dart';
 import '../widgets/join_by_code_dialog.dart';
@@ -301,7 +305,128 @@ class _NoGroupYet extends StatelessWidget {
             ),
           ),
         ),
+
+        // ── Riwayat grup: daftar langsung di bawah kode/QR ──────────────
+        // Bukan pintu masuk tersembunyi: grup-grup lampau ditampilkan apa
+        // adanya di sini, supaya perjalanan pengguna tetap terlihat walau ia
+        // sedang tidak punya grup aktif.
+        const _HistorySection(),
       ],
+    );
+  }
+}
+
+/// Seksi riwayat grup di layar pembuka: judul + beberapa kartu grup lampau +
+/// tombol "Lihat semua" ke halaman riwayat penuh.
+///
+/// Ditampilkan langsung (bukan di balik tombol) supaya perjalanan pengguna
+/// tetap terlihat saat ia sedang tidak punya grup aktif. Bila belum ada riwayat
+/// sama sekali, seksi ini menghilang seluruhnya — tak perlu ruang kosong.
+class _HistorySection extends StatelessWidget {
+  const _HistorySection();
+
+  /// Jumlah grup lampau yang ditampilkan ringkas di layar pembuka.
+  static const int _maxItems = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final groups = GroupDummyData.historyGroups;
+    if (groups.isEmpty) return const SizedBox.shrink();
+
+    final shown = groups.take(_maxItems).toList();
+    final hasMore = groups.length > shown.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: QurafySpacing.space8),
+        Row(
+          children: [
+            Text(
+              'RIWAYAT GRUP',
+              style: typography.caption.copyWith(
+                color: colors.faint,
+                fontSize: 10.0,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              '${groups.length} grup',
+              style: typography.caption.copyWith(
+                color: colors.faint,
+                fontSize: 11.0,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        for (var i = 0; i < shown.length; i++) ...[
+          GroupHistoryCard(
+            summary: GroupDummyData.historySummaryFor(shown[i]),
+            elevated: false,
+            onTap: () => context.push(
+              '\${AppRouter.khatamGroupHistoryPath}/\${shown[i].id}',
+            ),
+          ),
+          if (i < shown.length - 1)
+            const SizedBox(height: QurafySpacing.space3),
+        ],
+        if (hasMore) ...[
+          const SizedBox(height: QurafySpacing.space3),
+          _SeeAllHistory(
+            onTap: () => context.push(AppRouter.khatamGroupHistoryPath),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Tombol "Lihat semua riwayat" — selebar kartu, garis tipis, tenang.
+class _SeeAllHistory extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _SeeAllHistory({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 13.0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+            border: Border.all(color: colors.edge, width: 1.0),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(LucideIcons.history, size: 15.0, color: colors.body),
+              const SizedBox(width: 8.0),
+              Text(
+                'Lihat semua riwayat',
+                style: typography.caption.copyWith(
+                  color: colors.body,
+                  fontSize: 13.0,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

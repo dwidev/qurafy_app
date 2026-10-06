@@ -1,0 +1,282 @@
+import 'package:equatable/equatable.dart';
+
+import 'khatam_group_member.dart';
+
+/// Sebaran status porsi pada papan giliran (mode Estafet).
+///
+/// Angka-arahan, bukan peringkat: hanya menghitung berapa porsi di tiap status.
+class KhatamSlotBreakdown extends Equatable {
+  final int done;
+  final int running;
+  final int scheduled;
+  final int missed;
+  final int open;
+
+  const KhatamSlotBreakdown({
+    required this.done,
+    required this.running,
+    required this.scheduled,
+    required this.missed,
+    required this.open,
+  });
+
+  int get total => done + running + scheduled + missed + open;
+
+  /// Bagian dari total, 0–1. Nol bila [total] nol (menghindari bagi nol).
+  double ratio(int count) => total == 0 ? 0 : count / total;
+
+  @override
+  List<Object?> get props => [done, running, scheduled, missed, open];
+}
+
+/// Satu titik pada grafik progres kolektif (per hari).
+class KhatamProgressPoint extends Equatable {
+  final DateTime date;
+
+  /// Progres kolektif grup pada hari itu, 0–100.
+  final int percent;
+
+  const KhatamProgressPoint({required this.date, required this.percent});
+
+  @override
+  List<Object?> get props => [date, percent];
+}
+
+/// Ringkasan kontribusi satu anggota — **tanpa peringkat**.
+///
+/// Tidak ada urutan "siapa paling rajin". Field di sini hanya fakta tentang
+/// anggota itu sendiri, dan seluruh angka progres tetap tunduk pada consent:
+/// anggota tanpa consent ([KhatamGroupMember.hasConsent] `false`) tidak
+/// membawa angka apa pun.
+class KhatamMemberContribution extends Equatable {
+  final KhatamGroupMember member;
+
+  /// Jumlah porsi yang sudah dituntaskan anggota ini.
+  final int portionsDone;
+
+  /// Jumlah porsi yang pernah terbuka dan diambilnya.
+  final int portionsTaken;
+
+  const KhatamMemberContribution({
+    required this.member,
+    required this.portionsDone,
+    required this.portionsTaken,
+  });
+
+  @override
+  List<Object?> get props => [member, portionsDone, portionsTaken];
+}
+
+/// Data analitik satu grup (dummy).
+///
+/// Seluruh angka di sini bersifat **kolektif atau pribadi-tanpa-banding**:
+/// tak ada peringkat, tak ada daftar penunggak, dan angka anggota tanpa
+/// consent tetap `null` (`docs/khatam-group-ui.md` §2).
+class KhatamGroupAnalytics extends Equatable {
+  /// Seri progres kolektif harian, urut waktu (mis. 14–30 titik terakhir).
+  final List<KhatamProgressPoint> progress;
+
+  /// Sebaran status porsi saat ini.
+  final KhatamSlotBreakdown slots;
+
+  /// Kontribusi tiap anggota, **tanpa urutan berarti** (bukan peringkat).
+  final List<KhatamMemberContribution> contributions;
+
+  /// Rincian per anggota: kontribusi + daftar bacaan yang dipegangnya.
+  /// Urutannya **setara** (mengikuti roster), bukan peringkat.
+  final List<KhatamMemberDetail> memberDetails;
+
+  /// Rentetan hari grup punya kegiatan (satu porsi tuntas), saat ini.
+  final int currentStreak;
+
+  /// Rentetan terpanjang sepanjang riwayat grup.
+  final int longestStreak;
+
+  /// Rata-rata porsi tuntas per hari, dibulatkan satu desimal.
+  final double averagePortionsPerDay;
+
+  /// Rentang tanggal yang dicakup analitik ini (untuk label di hero).
+  final DateTime rangeStart;
+  final DateTime rangeEnd;
+
+  const KhatamGroupAnalytics({
+    required this.progress,
+    required this.slots,
+    required this.contributions,
+    required this.memberDetails,
+    required this.currentStreak,
+    required this.longestStreak,
+    required this.averagePortionsPerDay,
+    required this.rangeStart,
+    required this.rangeEnd,
+  });
+
+  /// Progres kolektif terkini (titik terakhir), atau 0 bila seri kosong.
+  int get latestPercent => progress.isEmpty ? 0 : progress.last.percent;
+
+  /// Perubahan persen dibanding titik awal rentang. Bisa negatif.
+  int get deltaPercent =>
+      progress.isEmpty ? 0 : progress.last.percent - progress.first.percent;
+
+  /// Total ayat tuntas dibaca **seluruh anggota** (jumlah lintas [memberDetails]).
+  ///
+  /// Menghitung hanya bacaan berstatus tuntas; anggota tanpa consent memang
+  /// membawa `versesRead` 0, jadi tak ada angka yang dikarang untuk mereka.
+  int get totalVersesRead =>
+      memberDetails.fold<int>(0, (sum, d) => sum + d.versesRead);
+
+  /// Nomor surah yang tersentuh bacaan mana pun (urut menaik, unik).
+  ///
+  /// Dipakai ikhtisar "surah yang dibaca bersama" — fakta kolektif, bukan
+  /// pencapaian individu.
+  List<int> get surahsTouched {
+    final set = <int>{};
+    for (final detail in memberDetails) {
+      for (final reading in detail.readings) {
+        final s = reading.startSurah;
+        if (s != null) set.add(s);
+        final e = reading.endSurah;
+        // Rentang yang menyeberang surah (mis. Al-Baqarah → Ali Imran) menandai
+        // kedua ujungnya, karena keduanya benar-benar dibaca.
+        if (e != null && e != s) set.add(e);
+      }
+    }
+    final list = set.toList()..sort();
+    return list;
+  }
+
+  @override
+  List<Object?> get props => [
+    progress,
+    slots,
+    contributions,
+    memberDetails,
+    currentStreak,
+    longestStreak,
+    averagePortionsPerDay,
+    rangeStart,
+    rangeEnd,
+  ];
+}
+
+/// Status satu bacaan anggota di daftar detail — diturunkan dari
+/// [KhatamRelaySlot], jadi istilahnya konsisten dengan papan giliran.
+enum KhatamReadingStatus {
+  done('Selesai'),
+  running('Berjalan'),
+  scheduled('Terjadwal'),
+  missed('Terlewat'),
+  open('Terbuka');
+
+  const KhatamReadingStatus(this.label);
+
+  final String label;
+}
+
+/// Satu bacaan (porsi) milik seorang anggota — "apa yang dibaca siapa".
+///
+/// Ini unit paling rinci pada analitik: rentang ayat, halaman, juz, jumlah ayat,
+/// status, dan kapan. Ditampilkan per anggota supaya pengguna bisa menelusuri
+/// kontribusi tiap orang sampai ke surah & ayatnya.
+class KhatamReadingDetail extends Equatable {
+  final String id;
+
+  /// Rentang ayat siap tampil, mis. "Al-Baqarah 21 – 40".
+  final String verseRange;
+
+  /// Contoh terstruktur; `null` bila tak tersedia (data lama).
+  final int? startSurah;
+  final int? startVerse;
+  final int? endSurah;
+  final int? endVerse;
+
+  /// Jumlah ayat pada porsi ini, bila diketahui.
+  final int? verseCount;
+
+  /// Juz & halaman awal porsi, bila diketahui (data contoh, R-38).
+  final int? juz;
+  final int? page;
+
+  final KhatamReadingStatus status;
+  final DateTime date;
+
+  /// Slot jam, mis. "05:00 – 14:00". Boleh kosong untuk mode Bersama.
+  final String timeRange;
+
+  const KhatamReadingDetail({
+    required this.id,
+    required this.verseRange,
+    required this.status,
+    required this.date,
+    this.startSurah,
+    this.startVerse,
+    this.endSurah,
+    this.endVerse,
+    this.verseCount,
+    this.juz,
+    this.page,
+    this.timeRange = '',
+  });
+
+  bool get isDone => status == KhatamReadingStatus.done;
+
+  @override
+  List<Object?> get props => [
+    id,
+    verseRange,
+    startSurah,
+    startVerse,
+    endSurah,
+    endVerse,
+    verseCount,
+    juz,
+    page,
+    status,
+    date,
+    timeRange,
+  ];
+}
+
+/// Rincian lengkap satu anggota: kontribusi + daftar bacaan yang dipegangnya.
+///
+/// Tunduk pada consent: anggota tanpa consent membawa [readings] **kosong** dan
+/// [isHidden] `true` — tidak ada satu pun angka atau rentang ayat yang bocor
+/// (`docs/khatam-group-ui.md` §2.2).
+class KhatamMemberDetail extends Equatable {
+  final KhatamGroupMember member;
+
+  /// Bacaan yang dipegang anggota ini, urut waktu. Kosong bila [isHidden].
+  final List<KhatamReadingDetail> readings;
+
+  /// Jumlah porsi tuntas anggota ini (0 bila tersembunyi).
+  final int portionsDone;
+
+  /// Jumlah porsi yang pernah diambil anggota ini (0 bila tersembunyi).
+  final int portionsTaken;
+
+  /// Total ayat yang dituntaskan anggota ini (0 bila tersembunyi).
+  final int versesRead;
+
+  const KhatamMemberDetail({
+    required this.member,
+    required this.readings,
+    required this.portionsDone,
+    required this.portionsTaken,
+    required this.versesRead,
+  });
+
+  bool get isHidden => !member.hasConsent;
+
+  /// Bacaan tuntas saja — dipakai ringkas dan tak pernah bocor bila tersembunyi.
+  List<KhatamReadingDetail> get doneReadings =>
+      readings.where((r) => r.isDone).toList();
+
+  @override
+  List<Object?> get props => [
+    member,
+    readings,
+    portionsDone,
+    portionsTaken,
+    versesRead,
+  ];
+}

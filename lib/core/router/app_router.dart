@@ -15,6 +15,9 @@ import '../../features/khatam/presentation/pages/khatam_archive_page.dart';
 import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
+import '../../features/khatam_group/presentation/pages/group_analytics_page.dart';
+import '../../features/khatam_group/presentation/pages/group_history_detail_page.dart';
+import '../../features/khatam_group/presentation/pages/group_history_page.dart';
 import '../../features/khatam_group/presentation/pages/khatam_group_detail_page.dart';
 import '../../features/khatam_group/presentation/pages/khatam_group_home_page.dart';
 import '../../features/khatam_group/presentation/pages/khatam_group_manage_invite_page.dart';
@@ -61,6 +64,15 @@ class AppRouter {
   /// Basis path detail grup. Layar turunan menambahkan segmennya sendiri, mis.
   /// `'$khatamGroupDetailPath/<id>/rotation'`.
   static const String khatamGroupDetailPath = '/khatam/groups';
+
+  /// Riwayat grup: daftar grup lampau, dan detail satu grup riwayat.
+  ///
+  /// Sengaja **bukan** di bawah `/khatam/groups/...` supaya tak pernah bentrok
+  /// dengan rute berparam `:groupId` di sana.
+  static const String khatamGroupHistoryPath = '/khatam/history/groups';
+
+  /// Analitik satu grup (`/khatam/groups/<id>/analytics`).
+  static const String khatamGroupAnalyticsSegment = 'analytics';
   static const String createPlanPath = '/khatam/create';
   static const String khatamCompletionPath = '/khatam/completed';
   static const String khatamArchivePath = '/khatam/archive';
@@ -297,6 +309,16 @@ class AppRouter {
       // bawah dan langsung menampilkan grup pengguna; rute ini hanya untuk
       // membuka satu grup lewat tautan langsung.
       GoRoute(
+        path: khatamGroupHistoryPath,
+        builder: (context, state) => const GroupHistoryPage(),
+      ),
+      GoRoute(
+        path: '$khatamGroupHistoryPath/:groupId',
+        builder: (context, state) => GroupHistoryDetailPage(
+          groupId: state.pathParameters['groupId'] ?? '',
+        ),
+      ),
+      GoRoute(
         path: '$khatamGroupDetailPath/:groupId',
         builder: (context, state) => KhatamGroupDetailPage(
           groupId: state.pathParameters['groupId'] ?? '',
@@ -305,6 +327,12 @@ class AppRouter {
       GoRoute(
         path: '$khatamGroupDetailPath/:groupId/rotation',
         builder: (context, state) => KhatamGroupRotationBoardPage(
+          groupId: state.pathParameters['groupId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId/$khatamGroupAnalyticsSegment',
+        builder: (context, state) => GroupAnalyticsPage(
           groupId: state.pathParameters['groupId'] ?? '',
         ),
       ),

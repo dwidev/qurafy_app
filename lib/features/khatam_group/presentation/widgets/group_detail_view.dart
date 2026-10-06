@@ -355,6 +355,27 @@ class _GroupDetailBody extends StatelessWidget {
                   ),
               ],
 
+              // ── Zona 5b: perjalanan grup — terbuka untuk semua anggota ──
+              // Bukan "pengaturan": ini cara melihat perjalanan grup, jadi
+              // diberi seksi sendiri dan tidak dikunci host. Riwayat grup
+              // **tidak** di sini — ia pintunya di tab "Bareng", di luar Detail.
+              _row(
+                _SectionLabel(title: 'Perjalanan grup'),
+                top: QurafySpacing.space8,
+              ),
+              _row(
+                _SettingsRow(
+                  icon: LucideIcons.chartNoAxesColumn,
+                  label: 'Analitik grup',
+                  subtitle: 'Kemajuan, sebaran porsi, dan kontribusi anggota',
+                  onTap: () => context.push(
+                    '${AppRouter.khatamGroupDetailPath}/${group.id}/'
+                    '${AppRouter.khatamGroupAnalyticsSegment}',
+                  ),
+                ),
+                top: QurafySpacing.space2,
+              ),
+
               // ── Zona 6: pengaturan (host) ───────────────────────────────
               // Kelola grup & undang anggota hanya untuk host. Anggota biasa
               // tak perlu — privasi sudah punya gerbang sendiri di header.

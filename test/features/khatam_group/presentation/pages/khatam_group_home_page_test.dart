@@ -141,6 +141,25 @@ void main() {
     // Format kode selalu GRP-XXXX-XXXX.
     expect(RegExp(r'^GRP-[A-Z0-9]{4}-[A-Z0-9]{4}$').hasMatch(code), isTrue);
   });
+
+  testWidgets('layar pembuka menampilkan daftar riwayat grup langsung', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.pumpAndSettle();
+
+    // Buka skenario "Belum punya grup" → layar pembuka.
+    await _pickScenario(tester, 'Belum punya grup');
+
+    // Riwayat tampil sebagai seksi langsung di bawah kode/QR, bukan tombol.
+    expect(find.text('RIWAYAT GRUP'), findsOneWidget);
+    expect(
+      find.text(GroupDummyData.historyGroups.first.name),
+      findsOneWidget,
+    );
+    // Karena ada lebih dari 3 grup contoh → tautan "Lihat semua" muncul.
+    expect(find.text('Lihat semua riwayat'), findsOneWidget);
+  });
 }
 
 /// Buka pemilih state demo lalu pilih opsi [label].
