@@ -13,11 +13,11 @@ import '../../../../core/utils/date_formatters.dart';
 import '../../domain/entities/khatam_bersama_today.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_member.dart';
+import '../../domain/entities/khatam_relay_board.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
 import '../bloc/group_detail/group_detail_bloc.dart';
 import 'group_member_avatar.dart';
 import 'group_member_tile.dart';
-import 'today_slot_finder.dart';
 
 /// Isi layar Detail grup (`docs` §6 & §8).
 ///
@@ -154,32 +154,31 @@ class _GroupDetailBody extends StatelessWidget {
 
           final group = state.group!;
           final isEstafet = group.mode == KhatamGroupMode.estafet;
-          final isComplete = group.collectiveProgressPercent >= 100;
+          final isComplete = group.isComplete;
 
-          // Sumber porsi digabung ([relaySlots] + [openRelaySlots]): kontrak
-          // membolehkan porsi terbuka muncul di salah satu atau kedua daftar, jadi
-          // kita cari di keduanya agar tak bergantung pada pilihan backend.
-          final unionSlots = isEstafet
-              ? <KhatamRelaySlot>{
+          // Roster dengan host di depan (aturan urutan ada di entity).
+          final orderedMembers = KhatamGroupMember.hostsFirst(state.members);
+
+          // Papan giliran menyatukan [relaySlots] + [openRelaySlots]: kontrak
+          // membolehkan porsi terbuka muncul di salah satu/kedua daftar, jadi
+          // pencarian tak bergantung pilihan backend. Semua aturan pemilihan
+          // ("giliran hari ini", "berikutnya", "terbuka") ada di entity; view
+          // tinggal memanggil.
+          final board = isEstafet
+              ? KhatamRelayBoard([
                   ...state.relaySlots,
                   ...state.openRelaySlots,
-                }.toList()
-              : const <KhatamRelaySlot>[];
+                ])
+              : const KhatamRelayBoard.empty();
 
           // Giliran pribadiku hari ini — ditentukan `isMe` (§3.20.0), BUKAN
-          // `status` dan bukan kecocokan nama. Porsi `scheduled` hari ini yang
-          // `isMe:true` justru yang paling harus tampil (dengan tombol "Mulai
-          // baca"); `running` berarti sudah kuambil.
-          final myTurn = isEstafet ? findMyTodaySlot(unionSlots) : null;
+          // `status`/kecocokan nama.
+          final myTurn = board.myTodaySlot();
 
-          final openSlots = isEstafet
-              ? state.relaySlots.where((s) => s.isOpenForRelay).toList()
-              : const <KhatamRelaySlot>[];
-          // Porsi HARI INI yang bukan giliranku — entah belum dipegang (terbuka,
-          // bisa langsung diambil) atau dipegang anggota lain tapi belum
-          // berjalan. Tanpa ini, zona "giliran hari ini" kosong padahal ada
-          // porsi hari ini.
-          final todaySlot = isEstafet ? findTodayScheduled(unionSlots) : null;
+          final openSlots = board.openSlots;
+          // Porsi HARI INI yang bukan giliranku — terbuka atau dipegang orang
+          // lain. Tanpa ini, zona "giliran hari ini" kosong padahal ada porsi.
+          final todaySlot = isEstafet ? board.todaySlotForOthers() : null;
           // Porsi terbuka hari ini yang bisa langsung diambil dari zona giliran.
           final todayOpenSlot = todaySlot != null && todaySlot.isOpenForRelay
               ? todaySlot
@@ -196,22 +195,18 @@ class _GroupDetailBody extends StatelessWidget {
             );
           }
 
-          // Porsi terjadwal setelah hari ini, dasar angka "Giliran sisa".
+          // Porsi berikutnya (bukan terbuka — sudah tampil di bilah sendiri)
+          // untuk deret "Giliran berikutnya" + angka "Giliran sisa".
           final upcomingSlots = isEstafet
-              ? _upcomingAfterToday(state.relaySlots)
+              ? board.upcomingAfter()
               : const <KhatamRelaySlot>[];
           final upcomingCount = upcomingSlots.length;
-          // Daftar "Giliran berikutnya" menyembunyikan porsi terbuka: bagian itu
-          // sudah tampil di bilah "Bagian terbuka", jadi tak perlu dobel.
           final listedUpcoming = isEstafet
-              ? upcomingSlots.where((s) => !s.isOpenForRelay).toList()
+              ? board.listedUpcoming()
               : const <KhatamRelaySlot>[];
 
-          // Hari tersisa jadi teks netral saat target terlewat/dituntaskan —
-          // "0 hari lagi" terdengar seperti kesalahan, bukan keadaan.
-          final daysFact = group.daysRemaining == 0
-              ? (isComplete ? 'sudah tuntas' : 'lewat target')
-              : '${group.daysRemaining} hari lagi';
+          // Kabar hari tersisa (netral saat target terlewat/dituntaskan).
+          final daysFact = group.remainingDaysLabel;
 
           return Container(
             color: colors.paper,
@@ -281,8 +276,6 @@ class _GroupDetailBody extends StatelessWidget {
                   _row(
                     _MyTurnBlock(
                       slot: myTurn,
-                      isDone: myTurn.status == RelayStatus.done,
-                      isRunning: myTurn.status == RelayStatus.running,
                       onRead: () => _openReader(context),
                     ),
                     top: QurafySpacing.space8,
@@ -400,16 +393,16 @@ class _GroupDetailBody extends StatelessWidget {
                   ),
                   top: QurafySpacing.space8,
                 ),
-                for (var i = 0; i < state.members.length; i++) ...[
+                for (var i = 0; i < orderedMembers.length; i++) ...[
                   // Host melihat progres seluruh anggota (tak ada yang ditutupi);
                   // anggota lain tetap tunduk pada consent masing-masing.
                   _row(
                     GroupMemberTile(
-                      member: state.members[i],
+                      member: orderedMembers[i],
                       viewerIsHost: group.isHost,
                     ),
                   ),
-                  if (i < state.members.length - 1)
+                  if (i < orderedMembers.length - 1)
                     _row(
                       _Hairline(colors.edgeSoft, inset: 52.0),
                       top: QurafySpacing.space2,
@@ -544,23 +537,6 @@ class _GroupDetailBody extends StatelessWidget {
         },
       ),
     );
-  }
-
-  /// Seluruh porsi terjadwal setelah hari ini — dasar deret "Giliran
-  /// berikutnya" sekaligus angka "Giliran sisa".
-  List<KhatamRelaySlot> _upcomingAfterToday(List<KhatamRelaySlot> slots) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    return [
-      for (final slot in slots)
-        if (DateTime(
-              slot.date.year,
-              slot.date.month,
-              slot.date.day,
-            ).isAfter(today) &&
-            slot.status == RelayStatus.scheduled)
-          slot,
-    ];
   }
 
   /// Gutter kiri–kanan halaman. Sedikit lebih lega dari `space4` supaya
@@ -1124,23 +1100,19 @@ class _ProgressHero extends StatelessWidget {
 /// (`date` sebelum 24:00) disebut tersendiri.
 class _MyTurnBlock extends StatelessWidget {
   final KhatamRelaySlot slot;
-  final bool isDone;
-  final bool isRunning;
   final VoidCallback onRead;
 
-  const _MyTurnBlock({
-    required this.slot,
-    required this.isDone,
-    required this.isRunning,
-    required this.onRead,
-  });
+  const _MyTurnBlock({required this.slot, required this.onRead});
 
   @override
   Widget build(BuildContext context) {
-    final isMissed = slot.status == RelayStatus.missed;
-    final isScheduled = !isDone && !isRunning && !isMissed; // status scheduled
-    final isToday = _isTodayDate(slot.date);
-    final isTomorrow = _isTomorrowDate(slot.date);
+    // Semua keadaan diambil dari entity porsi — view tak menyimpulkan sendiri.
+    final isDone = slot.isDone;
+    final isRunning = slot.isRunning;
+    final isMissed = slot.isMissed;
+    final isScheduled = slot.isScheduled;
+    final isToday = slot.isToday();
+    final isTomorrow = slot.isTomorrow();
 
     // Label status menyebut keadaan sebenarnya — jangan mengaku "berjalan"
     // padahal porsi masih terjadwal, atau sebaliknya.
@@ -1167,15 +1139,8 @@ class _MyTurnBlock extends StatelessWidget {
 
     // Porsi ini MILIKKU, jadi selalu bisa dibaca — terlepas dari `timeRange`
     // yang hanyalah perkiraan. "Menyembunyikan tombol baca di luar timeRange
-    // adalah bug" (§3.20.0). `timeRange` tak pernah jadi gerbang. Tombol baca
-    // di bawah karena itu selalu tampil, tanpa cabang "terkunci".
-    final buttonLabel = isDone
-        ? 'Baca lagi hari ini'
-        : isRunning
-        ? 'Lanjut baca'
-        : isMissed
-        ? 'Baca sekarang'
-        : 'Mulai baca';
+    // adalah bug" (§3.20.0). Label tombol berasal dari entity.
+    final buttonLabel = slot.readActionLabel;
 
     // Bobot kartu: berjalan atau giliran hari ini = aktif; masih scheduled dan
     // bukan hari ini = biasa (tetap tanpa gerbang).
@@ -1716,20 +1681,6 @@ List<String> _bersamaMetaLine(
   return parts;
 }
 
-/// Apakah [date] jatuh pada hari ini (abaikan jam).
-bool _isTodayDate(DateTime date) {
-  final now = DateTime.now();
-  return date.year == now.year &&
-      date.month == now.month &&
-      date.day == now.day;
-}
-
-/// Apakah [date] jatuh besok.
-bool _isTomorrowDate(DateTime date) {
-  final t = DateTime.now().add(const Duration(days: 1));
-  return date.year == t.year && date.month == t.month && date.day == t.day;
-}
-
 /// Nama surah Arab dari nomor surah, bila valid.
 String? _surahArabicOf(int? surah) {
   if (surah == null || surah < 1 || surah > quranSurahs.length) return null;
@@ -2224,15 +2175,8 @@ class _UpcomingSlotRow extends StatelessWidget {
   });
 
   /// Pemegang porsi bila consent-nya ada dan namanya cocok dengan anggota.
-  KhatamGroupMember? get _holder {
-    if (slot.isHidden) return null;
-    final name = slot.holderName;
-    if (name == null || name.isEmpty) return null;
-    for (final member in members) {
-      if (member.name == name) return member;
-    }
-    return null;
-  }
+  KhatamGroupMember? get _holder =>
+      KhatamRelayBoard.holderOf(slot, members);
 
   static const List<String> _months = [
     'Jan',
@@ -2259,7 +2203,7 @@ class _UpcomingSlotRow extends StatelessWidget {
     final dateLabel =
         'Hari ${slot.dayNumber} · ${slot.date.day} '
         '${_months[slot.date.month - 1]}';
-    final isMissed = slot.status == RelayStatus.missed;
+    final isMissed = slot.isMissed;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10.0),

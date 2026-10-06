@@ -94,6 +94,19 @@ class KhatamGroup extends Equatable {
     return diff < 0 ? 0 : diff;
   }
 
+  /// Grup sudah tuntas — progres kolektif menyentuh 100%.
+  bool get isComplete => collectiveProgressPercent >= 100;
+
+  /// Kabar hari tersisa untuk ditampilkan di Detail.
+  ///
+  /// Saat [daysRemaining] nol teksnya jadi netral — "0 hari lagi" terdengar
+  /// seperti kesalahan, bukan keadaan. Grup yang tuntas dibedakan dari yang
+  /// cuma lewat target.
+  String get remainingDaysLabel {
+    if (daysRemaining > 0) return '$daysRemaining hari lagi';
+    return isComplete ? 'sudah tuntas' : 'lewat target';
+  }
+
   KhatamGroup copyWith({
     String? name,
     KhatamGroupMode? mode,

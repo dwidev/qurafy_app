@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'calendar_day.dart';
 import 'verse_position.dart';
 
 /// Status satu porsi relay di papan giliran.
@@ -112,11 +113,56 @@ class KhatamRelaySlot extends Equatable {
     return holderName!;
   }
 
-  /// Porsi ini milik pemanggil dan boleh dibaca.
+  /// `true` bila porsi ini milik pemanggil — dasar "giliranmu".
   ///
-  /// Alias tipis untuk [isMe] supaya maksud pemanggil di UI terbaca jelas;
-  /// keputusannya tetap [isMe], bukan [status].
-  bool get canRead => isMe;
+  /// Sama dengan [isMe]; disediakan sebagai nama yang membaca maksud di sisi
+  /// UI. **Jangan** simpulkan "giliranmu" dari [status]
+  /// (`docs/api-contract.md` §3.20.0): porsi `scheduled` hari ini justru bisa
+  /// jadi giliran pemanggil yang harus segera dibaca.
+  bool get isMine => isMe;
+
+  bool get isScheduled => status == RelayStatus.scheduled;
+  bool get isRunning => status == RelayStatus.running;
+  bool get isDone => status == RelayStatus.done;
+  bool get isMissed => status == RelayStatus.missed;
+
+  /// Porsi hari ini, menurut [now] (abaikan jam).
+  bool isToday({DateTime? now}) {
+    final today = now ?? DateTime.now();
+    return isSameCalendarDay(date, today);
+  }
+
+  /// Porsi jatuh **besok**, menurut [now].
+  bool isTomorrow({DateTime? now}) {
+    final tomorrow = dateOnly(now ?? DateTime.now()).add(
+      const Duration(days: 1),
+    );
+    return isSameCalendarDay(date, tomorrow);
+  }
+
+  /// Porsi terjadwal pada hari **setelah** [day]. Dasar deret "giliran
+  /// berikutnya" dan angka "giliran sisa".
+  bool isUpcomingAfter(DateTime day) =>
+      isScheduled && dateOnly(date).isAfter(dateOnly(day));
+
+  /// Bahasa baca singkat untuk tombol aksi porsi milik pemanggil.
+  ///
+  /// `scheduled` = giliran hari ini yang belum diambil → "Mulai baca";
+  /// `running` = sudah diambil → "Lanjut baca"; `done` → "Baca lagi hari ini";
+  /// `missed` → "Baca sekarang". Semua status **boleh dibaca** — [status]
+  /// bukan gerbang untuk menyembunyikan tombol baca.
+  String get readActionLabel {
+    switch (status) {
+      case RelayStatus.running:
+        return 'Lanjut baca';
+      case RelayStatus.done:
+        return 'Baca lagi hari ini';
+      case RelayStatus.missed:
+        return 'Baca sekarang';
+      case RelayStatus.scheduled:
+        return 'Mulai baca';
+    }
+  }
 
   KhatamRelaySlot copyWith({
     RelayStatus? status,

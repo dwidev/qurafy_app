@@ -8,7 +8,9 @@ import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
+import '../../domain/entities/calendar_day.dart';
 import '../../domain/entities/khatam_group_member.dart';
+import '../../domain/entities/khatam_relay_board.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
 import '../bloc/group_detail/group_detail_bloc.dart';
 import '../bloc/rotation_board/group_rotation_board_bloc.dart';
@@ -101,8 +103,8 @@ class _RotationBoardView extends StatelessWidget {
                 );
               }
 
-              final slots = state.slots;
-              final days = _groupedByDay(slots);
+              final board = KhatamRelayBoard(state.slots);
+              final days = board.groupedByDay();
 
               return ListView(
                 padding: EdgeInsets.only(
@@ -113,10 +115,7 @@ class _RotationBoardView extends StatelessWidget {
                   // Ringkasan tenang di atas: jumlah porsi & yang masih terbuka.
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                    child: _BoardSummary(
-                      slots: slots,
-                      openCount: slots.where((s) => s.isOpenForRelay).length,
-                    ),
+                    child: _BoardSummary(board: board),
                   ),
                   const SizedBox(height: QurafySpacing.space5),
                   for (var d = 0; d < days.length; d++) ...[
@@ -166,54 +165,24 @@ class _RotationBoardView extends StatelessWidget {
       const SnackBar(content: Text('Giliran diambil. Sekarang milikmu.')),
     );
   }
-
-  /// Mengelompokkan porsi per hari, urut waktu. Urutan hari mengikuti urutan
-  /// kemunculan papan (sudah urut), bukan nama tanggal.
-  static List<_DayGroup> _groupedByDay(List<KhatamRelaySlot> slots) {
-    final groups = <_DayGroup>[];
-    for (final slot in slots) {
-      final key = DateTime(slot.date.year, slot.date.month, slot.date.day);
-      if (groups.isNotEmpty && _sameDay(groups.last.date, key)) {
-        groups.last.slots.add(slot);
-      } else {
-        groups.add(_DayGroup(date: key, slots: [slot]));
-      }
-    }
-    return groups;
-  }
-
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-}
-
-/// Satu hari pada timeline: tanggal + porsi-porsinya.
-class _DayGroup {
-  final DateTime date;
-  final List<KhatamRelaySlot> slots;
-
-  _DayGroup({required this.date, required this.slots});
 }
 
 /// Ringkasan tenang di atas papan: berapa porsi dan berapa yang masih terbuka.
 class _BoardSummary extends StatelessWidget {
-  final List<KhatamRelaySlot> slots;
-  final int openCount;
+  final KhatamRelayBoard board;
 
-  const _BoardSummary({required this.slots, required this.openCount});
+  const _BoardSummary({required this.board});
 
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
     final colors = context.colors;
 
-    final total = slots.length;
-    final done = slots.where((s) => s.status == RelayStatus.done).length;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$total bagian · $done selesai',
+          '${board.total} bagian · ${board.doneCount} selesai',
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w700,
@@ -223,9 +192,9 @@ class _BoardSummary extends StatelessWidget {
         ),
         const SizedBox(height: 4.0),
         Text(
-          openCount == 0
+          board.openCount == 0
               ? 'Semua bagian sudah ada pemegangnya.'
-              : '$openCount bagian masih terbuka untuk diambil.',
+              : '${board.openCount} bagian masih terbuka untuk diambil.',
           style: typography.body.copyWith(
             color: colors.muted,
             fontSize: 13.0,
@@ -239,7 +208,7 @@ class _BoardSummary extends StatelessWidget {
 
 /// Judul hari: "Hari ini", "Besok", atau "Hari N · 12 Mei".
 class _DayHeader extends StatelessWidget {
-  final _DayGroup day;
+  final KhatamRelayDay day;
 
   const _DayHeader({required this.day});
 
@@ -264,9 +233,8 @@ class _DayHeader extends StatelessWidget {
     final colors = context.colors;
 
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     final date = day.date;
-    final diff = date.difference(today).inDays;
+    final diff = calendarDaysBetween(date, now);
 
     final String primary;
     if (diff == 0) {
@@ -373,19 +341,11 @@ class _TimelineRow extends StatelessWidget {
     this.onTake,
   });
 
-  KhatamGroupMember? get _holder {
-    if (slot.isHidden) return null;
-    final name = slot.holderName;
-    if (name == null || name.isEmpty) return null;
-    for (final member in members) {
-      if (member.name == name) return member;
-    }
-    return null;
-  }
+  KhatamGroupMember? get _holder => KhatamRelayBoard.holderOf(slot, members);
 
   /// Porsi milik pemanggil — ditentukan [KhatamRelaySlot.isMe], bukan
   /// kecocokan nama atau `status` (`docs/api-contract.md` §3.20.0).
-  bool get _isMine => slot.isMe;
+  bool get _isMine => slot.isMine;
 
   @override
   Widget build(BuildContext context) {

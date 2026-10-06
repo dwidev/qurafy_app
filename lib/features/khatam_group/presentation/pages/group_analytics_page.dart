@@ -989,7 +989,7 @@ class _ReadingSummary extends StatelessWidget {
     final typography = context.typography;
 
     final surahs = analytics.surahsTouched;
-    final activeDays = analytics.progress.where((p) => p.percent > 0).length;
+    final activeDays = analytics.activeDayCount;
 
     return Container(
       padding: const EdgeInsets.all(QurafySpacing.space4),

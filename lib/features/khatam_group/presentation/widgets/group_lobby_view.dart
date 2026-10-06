@@ -79,8 +79,7 @@ class _LobbyBody extends StatelessWidget {
     final isHost = group.isHost;
 
     // Host selalu di depan.
-    final ordered = [...members]
-      ..sort((a, b) => (a.isHost ? 0 : 1).compareTo(b.isHost ? 0 : 1));
+    final ordered = KhatamGroupMember.hostsFirst(members);
 
     return Container(
       color: colors.paper,

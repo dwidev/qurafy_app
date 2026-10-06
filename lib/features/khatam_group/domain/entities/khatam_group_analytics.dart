@@ -116,6 +116,9 @@ class KhatamGroupAnalytics extends Equatable {
   /// Progres kolektif terkini (titik terakhir), atau 0 bila seri kosong.
   int get latestPercent => progress.isEmpty ? 0 : progress.last.percent;
 
+  /// Jumlah hari yang punya kegiatan (progres > 0) pada rentang ini.
+  int get activeDayCount => progress.where((p) => p.percent > 0).length;
+
   /// Perubahan persen dibanding titik awal rentang. Bisa negatif.
   int get deltaPercent =>
       progress.isEmpty ? 0 : progress.last.percent - progress.first.percent;
