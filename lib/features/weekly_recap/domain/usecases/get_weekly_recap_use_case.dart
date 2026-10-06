@@ -30,9 +30,7 @@ class GetWeeklyRecapUseCase extends UseCase<WeeklyRecap, GetWeeklyRecapParams> {
 
   @override
   Future<WeeklyRecap> processCall(GetWeeklyRecapParams params) async {
-    final recap = await _repository.getWeeklyRecap(
-      weekStart: params.weekStart,
-    );
+    final recap = await _repository.getWeeklyRecap(weekStart: params.weekStart);
 
     return _decryptReflections(recap);
   }
@@ -91,9 +89,6 @@ class GetWeeklyRecapUseCase extends UseCase<WeeklyRecap, GetWeeklyRecapParams> {
   bool _hasEncryptedBody(WeeklyDayReflection? reflection) {
     final content = reflection?.encryptedContent;
     final iv = reflection?.encryptionIv;
-    return content != null &&
-        content.isNotEmpty &&
-        iv != null &&
-        iv.isNotEmpty;
+    return content != null && content.isNotEmpty && iv != null && iv.isNotEmpty;
   }
 }

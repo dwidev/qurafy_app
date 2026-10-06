@@ -1,0 +1,792 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_plan_surface.dart';
+
+import '../../domain/entities/khatam_group.dart';
+import '../cubit/my_group/my_group_cubit.dart';
+import '../cubit/my_group/my_group_state.dart';
+import '../widgets/group_mode_info_sheet.dart';
+import '../widgets/group_stage_view.dart';
+import '../widgets/join_by_code_dialog.dart';
+import 'create_group_page.dart';
+import 'debug_state_page.dart';
+import 'scan_qr_page.dart';
+
+/// Isi tab "Bareng".
+///
+/// Karena satu orang hanya mengikuti satu grup, tab ini bukan daftar: ia
+/// langsung menampilkan grup pengguna, atau, bila belum punya, satu layar
+/// pembuka yang menuntun ke "Buat grup" atau "Gabung dengan kode".
+class KhatamGroupHomePage extends StatelessWidget {
+  const KhatamGroupHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => MyGroupCubit()..load(),
+      child: const _KhatamGroupHomeView(),
+    );
+  }
+}
+
+class _KhatamGroupHomeView extends StatelessWidget {
+  const _KhatamGroupHomeView();
+
+  Future<void> _createGroup(BuildContext context) async {
+    final group = await CreateGroupPage.show(context);
+    if (group == null || !context.mounted) return;
+    context.read<MyGroupCubit>().setGroup(group);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('Grup "${group.name}" dibuat.')));
+  }
+
+  Future<void> _joinByCode(BuildContext context) async {
+    final group = await JoinByCodeDialog.show(context);
+    if (group == null || !context.mounted) return;
+    context.read<MyGroupCubit>().setGroup(group);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Kamu bergabung ke "${group.name}".')),
+    );
+  }
+
+  /// Pindai QR → langsung konfirmasi grup tanpa lewat dialog kode, karena QR
+  /// sudah membawa undangannya sendiri.
+  Future<void> _scanQr(BuildContext context) async {
+    final group = await ScanQrPage.show(context);
+    if (group == null || !context.mounted) return;
+    context.read<MyGroupCubit>().setGroup(group);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Kamu bergabung ke "${group.name}".')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        BlocBuilder<MyGroupCubit, MyGroupState>(
+          builder: (context, state) {
+            switch (state.status) {
+              case MyGroupStatus.loading:
+                return const _HomeLoading();
+              case MyGroupStatus.empty:
+                return _NoGroupYet(
+                  onCreate: () => _createGroup(context),
+                  onJoinByCode: () => _joinByCode(context),
+                  onScanQr: () => _scanQr(context),
+                );
+              case MyGroupStatus.error:
+                return _HomeError(
+                  message: state.errorMessage ?? 'Grup belum dapat dimuat.',
+                  onRetry: () => context.read<MyGroupCubit>().retry(),
+                );
+              case MyGroupStatus.loaded:
+                final group = state.group;
+                if (group == null) {
+                  return _NoGroupYet(
+                    onCreate: () => _createGroup(context),
+                    onJoinByCode: () => _joinByCode(context),
+                    onScanQr: () => _scanQr(context),
+                  );
+                }
+                return _GroupHome(
+                  group: group,
+                  onLeaveGroup: () => context.read<MyGroupCubit>().leaveGroup(),
+                );
+            }
+          },
+        ),
+        // Tombol simulasi state — selalu bisa dijangkau di tiap keadaan.
+        const Positioned(right: 12.0, bottom: 12.0, child: _DemoStateButton()),
+      ],
+    );
+  }
+}
+
+/// Tombol kecil pembuka pemilih state demo (pojok kanan bawah).
+///
+/// Hanya untuk pengembangan: membuka halaman penuh [DebugStatePage] yang
+/// memindahkan antara keadaan grup & kondisi app tanpa perlu ubah kode.
+class _DemoStateButton extends StatelessWidget {
+  const _DemoStateButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Material(
+      color: colors.ink.withValues(alpha: 0.82),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => _openDebugPage(context),
+        child: const SizedBox(
+          width: 40.0,
+          height: 40.0,
+          child: Icon(
+            LucideIcons.flaskConical,
+            size: 18.0,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openDebugPage(BuildContext context) {
+    final cubit = context.read<MyGroupCubit>();
+    DebugStatePage.show(
+      context,
+      onPickCreate: cubit.useScenario,
+      onPickTurn: cubit.useTurnScenario,
+      onPickDetail: cubit.useDetailScenario,
+    );
+  }
+}
+
+/// Kerangka isi tab saat grup sedang dimuat.
+class _HomeLoading extends StatelessWidget {
+  const _HomeLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    Widget block(double height, double radius) => Container(
+      width: double.infinity,
+      height: height,
+      decoration: BoxDecoration(
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+
+    return Container(
+      color: colors.paper,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(
+          QurafySpacing.space5,
+          MediaQuery.paddingOf(context).top + QurafySpacing.space4,
+          QurafySpacing.space5,
+          QurafySpacing.space8,
+        ),
+        children: [
+          block(148.0, 20.0),
+          const SizedBox(height: QurafySpacing.space6),
+          block(112.0, 20.0),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pembungkus grup pengguna: ruang tunggu atau detail, tanpa app bar.
+///
+/// Halaman ini memakai header in-flow di dalam tahapnya (judul grup besar +
+/// tombol pengaturan), jadi tidak perlu app bar terpisah. Isi sudah menangani
+/// safe-area sendiri. [KhatamGroupStage] yang memilih lobby vs. detail sesuai
+/// status grup.
+class _GroupHome extends StatelessWidget {
+  final KhatamGroup group;
+  final VoidCallback onLeaveGroup;
+
+  const _GroupHome({required this.group, required this.onLeaveGroup});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Scaffold(
+      backgroundColor: colors.paper,
+      body: KhatamGroupStage(
+        groupId: group.id,
+        group: group,
+        onLeaveGroup: onLeaveGroup,
+      ),
+    );
+  }
+}
+
+/// Layar pembuka saat pengguna belum punya grup.
+///
+/// Satu permukaan fokus gelap di puncak (bahasa Khatam Plan) yang memuat judul,
+/// pratinjau tampilan grup, dan **CTA utama** (buat grup) sekaligus — supaya
+/// mata tidak berpindah-pindah. Di bawahnya hanya tersisa satu urusan lain:
+/// gabung ke grup lewat kode atau QR, disajikan sebagai satu baris tenang.
+class _NoGroupYet extends StatelessWidget {
+  final VoidCallback onCreate;
+  final VoidCallback onJoinByCode;
+  final VoidCallback onScanQr;
+
+  const _NoGroupYet({
+    required this.onCreate,
+    required this.onJoinByCode,
+    required this.onScanQr,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        QurafySpacing.space5,
+        MediaQuery.paddingOf(context).top + QurafySpacing.space4,
+        QurafySpacing.space5,
+        QurafySpacing.space8,
+      ),
+      children: [
+        _EmptyHero(onCreate: onCreate),
+
+        const SizedBox(height: QurafySpacing.space8),
+
+        // Dua cara membaca — baris ringkas berikon, tanpa kartu.
+        Text(
+          'DUA CARA MEMBACA',
+          style: typography.caption.copyWith(
+            color: colors.faint,
+            fontSize: 10.0,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.8,
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space1),
+        _ModeRow(
+          icon: LucideIcons.repeat2,
+          mode: KhatamGroupMode.estafet,
+          onTap: () =>
+              GroupModeInfoSheet.show(context, KhatamGroupMode.estafet),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 54.0),
+          child: Container(height: 1.0, color: colors.edgeSoft),
+        ),
+        _ModeRow(
+          icon: LucideIcons.usersRound,
+          mode: KhatamGroupMode.bersama,
+          onTap: () =>
+              GroupModeInfoSheet.show(context, KhatamGroupMode.bersama),
+        ),
+
+        const SizedBox(height: QurafySpacing.space8),
+
+        // Satu-satunya urusan lain: gabung. Disajikan ringan, bukan deretan
+        // tombol — tautan undangan bahkan tidak perlu di sini karena ia membuka
+        // aplikasi sendiri lalu langsung menggabungkan pengguna.
+        Text(
+          'PUNYA UNDANGAN?',
+          style: typography.caption.copyWith(
+            color: colors.faint,
+            fontSize: 10.0,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.8,
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        _JoinStrip(onJoin: onJoinByCode, onScanQr: onScanQr),
+        const SizedBox(height: QurafySpacing.space3),
+        Center(
+          child: Text(
+            'Atau ketuk tautan undangan — kamu langsung masuk.',
+            textAlign: TextAlign.center,
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontSize: 11.5,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Baris gabung: dua jalan (kode & QR) sebagai sel tenang dalam satu wadah.
+///
+/// Sengaja bukan dua tombol penuh: aksi utama (buat grup) sudah ada di hero,
+/// jadi di sini cukup satu kontrol ringan dengan dua pilihan.
+class _JoinStrip extends StatelessWidget {
+  final VoidCallback onJoin;
+  final VoidCallback onScanQr;
+
+  const _JoinStrip({required this.onJoin, required this.onScanQr});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        border: Border.all(color: colors.edge, width: 1.0),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _JoinCell(
+              icon: LucideIcons.keyRound,
+              label: 'Masukkan kode',
+              onTap: onJoin,
+            ),
+          ),
+          Container(width: 1.0, height: 40.0, color: colors.edgeSoft),
+          Expanded(
+            child: _JoinCell(
+              icon: LucideIcons.qrCode,
+              label: 'Scan QR',
+              onTap: onScanQr,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu sel gabung: ikon + label dalam satu baris horizontal, rata tengah.
+class _JoinCell extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _JoinCell({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 15.0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17.0, color: colors.ink),
+              const SizedBox(width: 8.0),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.caption.copyWith(
+                    color: colors.body,
+                    fontSize: 13.0,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Permukaan gelap pembuka: judul + pratinjau tampilan grup + CTA utama.
+class _EmptyHero extends StatelessWidget {
+  final VoidCallback onCreate;
+
+  const _EmptyHero({required this.onCreate});
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+
+    return QfPlanSurface(
+      padding: const EdgeInsets.all(20.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10.0,
+              vertical: 4.0,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+            ),
+            child: const Text(
+              'KHATAM BARENG',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 10.0,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16.0),
+          Text(
+            'Satu khatam,\nbersama orang terdekat',
+            style: typography.heading.copyWith(
+              color: Colors.white,
+              fontSize: 24.0,
+              fontWeight: FontWeight.w700,
+              height: 1.25,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 10.0),
+          Text(
+            'Tiap orang membaca di waktu dan ritmenya sendiri. Kemajuan '
+            'kelompok terlihat tanpa harus saling mengawasi.',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.62),
+              fontSize: 13.0,
+              height: 1.55,
+            ),
+          ),
+          const SizedBox(height: 22.0),
+          const _GroupPreviewCard(),
+          const SizedBox(height: 20.0),
+          _HeroCta(onPressed: onCreate),
+        ],
+      ),
+    );
+  }
+}
+
+/// CTA utama di dalam hero.
+///
+/// Tombol putih-penuh dengan teks gelap dan panah di kanan — kontras tenang di
+/// atas gradasi gelap, bukan hijau menyala yang meneriakkan "tombol default".
+class _HeroCta extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _HeroCta({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 15.0),
+          child: Row(
+            children: [
+              const Icon(
+                LucideIcons.plus,
+                size: 18.0,
+                color: Color(0xFF0A0A0A),
+              ),
+              const SizedBox(width: 10.0),
+              Expanded(
+                child: Text(
+                  'Buat grup baru',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.body.copyWith(
+                    color: const Color(0xFF0A0A0A),
+                    fontSize: 15.0,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Icon(
+                LucideIcons.arrowRight,
+                size: 18.0,
+                color: Color(0xFF0A0A0A),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pratinjau mini tampilan grup: tumpukan avatar + bilah kemajuan.
+///
+/// Murni ilustrasi (angka contoh), agar layar kosong tetap "bernyawa" dan
+/// pengguna langsung paham wujud halaman grup. Avatar memakai foto contoh
+/// (wajah muslim) yang dipangkas bulat — bukan inisial.
+class _GroupPreviewCard extends StatelessWidget {
+  const _GroupPreviewCard();
+
+  /// Foto contoh anggota. Dipangkas `cover` + rata atas supaya wajah yang
+  /// tampil, bukan badan/watermark di bagian bawah gambar.
+  static const List<String> _photos = [
+    'assets/images/1.jpeg',
+    'assets/images/2.webp',
+    'assets/images/4.webp',
+    'assets/images/3.webp',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.10),
+          width: 1.0,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 26.0 + (_photos.length - 1) * 15.0,
+                height: 26.0,
+                child: Stack(
+                  children: [
+                    for (var i = 0; i < _photos.length; i++)
+                      Positioned(
+                        left: i * 15.0,
+                        child: Container(
+                          width: 26.0,
+                          height: 26.0,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.22),
+                              width: 1.4,
+                            ),
+                          ),
+                          child: ClipOval(
+                            child: Image.asset(
+                              _photos[i],
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              errorBuilder: (_, _, _) => ColoredBox(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                child: Icon(
+                                  LucideIcons.user,
+                                  size: 14.0,
+                                  color: Colors.white.withValues(alpha: 0.7),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10.0),
+              Expanded(
+                child: Text(
+                  '4 anggota bergiliran',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.caption.copyWith(
+                    color: Colors.white.withValues(alpha: 0.62),
+                    fontSize: 12.0,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14.0),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  'KEMAJUAN KELOMPOK',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.caption.copyWith(
+                    color: Colors.white.withValues(alpha: 0.45),
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+              const SizedBox(width: QurafySpacing.space2),
+              Text(
+                '62%',
+                style: typography.heading.copyWith(
+                  color: Colors.white,
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8.0),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(100.0),
+            child: Stack(
+              children: [
+                Container(
+                  height: 6.0,
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+                FractionallySizedBox(
+                  widthFactor: 0.62,
+                  child: Container(
+                    height: 6.0,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(0xFF4ADE80), Color(0xFF16A34A)],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Baris ringkas satu cara membaca: ikon + judul + deskripsi + chevron.
+class _ModeRow extends StatelessWidget {
+  final IconData icon;
+  final KhatamGroupMode mode;
+  final VoidCallback onTap;
+
+  const _ModeRow({required this.icon, required this.mode, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12.0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38.0,
+                height: 38.0,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.edgeSoft,
+                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                ),
+                child: Icon(icon, size: 19.0, color: colors.muted),
+              ),
+              const SizedBox(width: QurafySpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 1.0),
+                    Text(
+                      mode.label,
+                      style: typography.body.copyWith(
+                        color: colors.ink,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15.0,
+                      ),
+                    ),
+                    const SizedBox(height: 3.0),
+                    Text(
+                      mode.description,
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: QurafySpacing.space2),
+              Padding(
+                padding: const EdgeInsets.only(top: 9.0),
+                child: Icon(
+                  LucideIcons.chevronRight,
+                  size: 18.0,
+                  color: colors.faint,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keadaan gagal memuat grup.
+class _HomeError extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _HomeError({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(QurafySpacing.space8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.cloudOff, size: 30.0, color: colors.muted),
+            const SizedBox(height: QurafySpacing.space4),
+            Text(
+              'Grup belum dapat dimuat',
+              textAlign: TextAlign.center,
+              style: typography.heading.copyWith(
+                color: colors.ink,
+                fontWeight: FontWeight.w600,
+                fontSize: 17.0,
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space2),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 12.5,
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space4),
+            QfButton(
+              onPressed: onRetry,
+              variant: QfButtonVariant.secondary,
+              size: QfButtonSize.md,
+              label: 'Coba lagi',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

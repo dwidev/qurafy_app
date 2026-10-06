@@ -63,7 +63,13 @@ class HomeScreen extends StatelessWidget {
             ),
             BottomNavigationBarItem(
               icon: Icon(
-                currentIndex == 3 ? LucideIcons.settings : LucideIcons.settings,
+                currentIndex == 3 ? LucideIcons.usersRound : LucideIcons.users,
+              ),
+              label: 'Bareng',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(
+                currentIndex == 4 ? LucideIcons.settings : LucideIcons.settings,
               ),
               label: 'Settings',
             ),

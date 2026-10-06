@@ -234,7 +234,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
               const SizedBox(height: 6),
               Text(
                 'Ada $_missedDays hari tilawah yang terlewat. Pilih cara '
-                'menyesuaikan agar porsi harianmu tetap nyaman dibaca.',
+                'menyesuaikan agar bagian harianmu tetap nyaman dibaca.',
                 style: typography.body.copyWith(
                   color: colors.muted,
                   fontSize: 13.5,
@@ -247,7 +247,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
               _buildOptionCard(
                 context: context,
                 option: RecoveryOption.relaxedAdjust,
-                title: 'Tahan porsi harian tetap ringan',
+                title: 'Tahan bagian harian tetap ringan',
                 description:
                     'Target selesai mundur +$_missedDays hari, jadi bacaan '
                     'harianmu tidak menumpuk.',
@@ -263,7 +263,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                 option: RecoveryOption.keepTarget,
                 title: 'Pertahankan tanggal target',
                 description:
-                    'Tanggal selesai tidak berubah, porsi bacaan harian '
+                    'Tanggal selesai tidak berubah, bagian bacaan harian '
                     'bertambah untuk mengejar ketertinggalan.',
                 isSelected: _selectedOption == RecoveryOption.keepTarget,
                 onTap: () => _onOptionSelected(RecoveryOption.keepTarget),

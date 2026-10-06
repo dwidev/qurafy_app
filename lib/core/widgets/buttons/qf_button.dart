@@ -4,7 +4,17 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
-enum QfButtonVariant { primary, secondary, ghost, activeSelected, destructive }
+enum QfButtonVariant {
+  primary,
+  secondary,
+  ghost,
+  activeSelected,
+  destructive,
+
+  /// Tombol gelap khas Khatam (`planSurface`). Dipakai untuk aksi utama yang
+  /// tidak ingin berlatar hijau `accent` — mis. "Mulai grup" di ruang tunggu.
+  dark,
+}
 
 enum QfButtonSize { sm, md, lg }
 
@@ -35,11 +45,14 @@ class QfButton extends StatelessWidget {
 
     // Resolve color styling
     Color bg = Colors.transparent;
+    Gradient? gradient;
     BorderSide border = BorderSide.none;
     Color textColor = colors.body;
 
     if (!isEnabled) {
-      bg = variant == QfButtonVariant.primary
+      bg =
+          (variant == QfButtonVariant.primary ||
+              variant == QfButtonVariant.dark)
           ? colors.edgeSoft
           : colors.surface;
       border = BorderSide(color: colors.edgeSoft, width: 1);
@@ -49,6 +62,14 @@ class QfButton extends StatelessWidget {
         case QfButtonVariant.primary:
           bg = colors.accent;
           textColor = colors.onAccent;
+          break;
+        case QfButtonVariant.dark:
+          gradient = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [colors.planSurfaceStart, colors.planSurfaceEnd],
+          );
+          textColor = Colors.white;
           break;
         case QfButtonVariant.secondary:
           bg = colors.surface;
@@ -110,15 +131,22 @@ class QfButton extends StatelessWidget {
         if (icon != null && (labelText != null || childWidget != null))
           const SizedBox(width: QurafySpacing.space2),
         if (labelText != null)
-          Text(labelText, style: style.copyWith(color: textColor)),
+          Flexible(
+            child: Text(
+              labelText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style.copyWith(color: textColor),
+            ),
+          ),
         if (labelText == null && childWidget != null) childWidget,
       ],
     );
 
-    return ElevatedButton(
+    final button = ElevatedButton(
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
-        backgroundColor: bg,
+        backgroundColor: gradient == null ? bg : Colors.transparent,
         foregroundColor: textColor,
         elevation: 0,
         minimumSize: Size(0, height),
@@ -131,6 +159,16 @@ class QfButton extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
       ),
       child: buttonContent,
+    );
+
+    // Varian gelap memakai gradasi sebagai latar; tombol di atasnya transparan.
+    if (gradient == null) return button;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: gradient,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+      ),
+      child: button,
     );
   }
 }

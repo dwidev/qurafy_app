@@ -15,6 +15,12 @@ import '../../features/khatam/presentation/pages/khatam_archive_page.dart';
 import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_detail_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_home_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_manage_invite_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_privacy_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_rotation_board_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_settings_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/reminders/presentation/pages/reminder_settings_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
@@ -48,6 +54,13 @@ class AppRouter {
   static const String surahPath = '/home/surah';
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
+
+  /// Tab daftar Khatam Bareng (bagian dari shell bottom bar).
+  static const String khatamGroupListPath = '/home/groups';
+
+  /// Basis path detail grup. Layar turunan menambahkan segmennya sendiri, mis.
+  /// `'$khatamGroupDetailPath/<id>/rotation'`.
+  static const String khatamGroupDetailPath = '/khatam/groups';
   static const String createPlanPath = '/khatam/create';
   static const String khatamCompletionPath = '/khatam/completed';
   static const String khatamArchivePath = '/khatam/archive';
@@ -280,6 +293,39 @@ class AppRouter {
           planId: state.pathParameters['planId'] ?? '',
         ),
       ),
+      // Layar turunan Khatam Bareng. Tab "Bareng" berada di dalam shell di
+      // bawah dan langsung menampilkan grup pengguna; rute ini hanya untuk
+      // membuka satu grup lewat tautan langsung.
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId',
+        builder: (context, state) => KhatamGroupDetailPage(
+          groupId: state.pathParameters['groupId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId/rotation',
+        builder: (context, state) => KhatamGroupRotationBoardPage(
+          groupId: state.pathParameters['groupId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId/invite',
+        builder: (context, state) => KhatamGroupManageInvitePage(
+          groupId: state.pathParameters['groupId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId/settings',
+        builder: (context, state) => KhatamGroupSettingsPage(
+          groupId: state.pathParameters['groupId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId/privacy',
+        builder: (context, state) => KhatamGroupPrivacyPage(
+          groupId: state.pathParameters['groupId'] ?? '',
+        ),
+      ),
       GoRoute(
         path: khatamCompletionPath,
         builder: (context, state) {
@@ -423,6 +469,19 @@ class AppRouter {
                 path: surahPath,
                 pageBuilder: (context, state) =>
                     const NoTransitionPage(child: SurahPage()),
+              ),
+            ],
+          ),
+          // Urutan branch harus sama persis dengan urutan item bottom bar
+          // (`HomeScreen`): 0 Home, 1 Plan, 2 Surah, 3 Bareng, 4 Settings.
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: khatamGroupListPath,
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  key: ValueKey('khatam_group_home'),
+                  child: KhatamGroupHomePage(),
+                ),
               ),
             ],
           ),
