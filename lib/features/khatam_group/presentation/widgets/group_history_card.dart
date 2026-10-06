@@ -70,7 +70,7 @@ class GroupHistoryCard extends StatelessWidget {
                 // ── Wajah + label hasil ──────────────────────────────────
                 Row(
                   children: [
-                    _MemberStack(members: group.previewMembers),
+                    _MemberStack(members: group.members),
                     const Spacer(),
                     _StatusBadge(status: summary.status),
                   ],

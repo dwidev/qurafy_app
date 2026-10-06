@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
 
 import '../widgets/group_stage_view.dart';
 
@@ -26,6 +27,9 @@ class KhatamGroupDetailPage extends StatelessWidget {
       backgroundColor: colors.paper,
       body: KhatamGroupStage(
         groupId: groupId,
+        // Setelah host menghapus grup, rute tautan langsung tak punya tujuan
+        // untuk kembali — arahkan ke tab "Bareng" (tampilan tanpa grup).
+        onGroupDeleted: () => context.go(AppRouter.khatamGroupListPath),
         headerLeading: Material(
           color: Colors.transparent,
           shape: const CircleBorder(),

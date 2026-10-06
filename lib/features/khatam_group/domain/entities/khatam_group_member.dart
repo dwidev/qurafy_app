@@ -1,5 +1,33 @@
 import 'package:equatable/equatable.dart';
 
+/// Status keanggotaan satu anggota grup (`docs/api-contract.md` §3.20.0).
+///
+/// `active` = anggota penuh; `pending` = sudah diundang tetapi belum menerima.
+enum GroupMemberStatus {
+  active('Aktif'),
+  pending('Menunggu');
+
+  const GroupMemberStatus(this.label);
+
+  /// Label UI status keanggotaan.
+  final String label;
+
+  String get wireValue => name;
+
+  /// Memetakan nilai `membershipStatus` wire ke enum. Nilai tak dikenal /
+  /// absen jatuh ke [active] — payload lama tak punya field ini dan anggota
+  /// umumnya memang sudah aktif.
+  static GroupMemberStatus fromWire(String? value) {
+    switch (value) {
+      case 'pending':
+        return GroupMemberStatus.pending;
+      case 'active':
+      default:
+        return GroupMemberStatus.active;
+    }
+  }
+}
+
 /// Anggota satu kelompok Khatam Bareng (dummy).
 ///
 /// Anggota tanpa consent **tidak** menampilkan angka apa pun — bukan `0`, bukan
@@ -13,15 +41,20 @@ class KhatamGroupMember extends Equatable {
 
   /// `true` untuk anggota yang sedang login (diri pengguna). Dipakai layar
   /// Detail untuk mengenali giliran pribadi: slot dengan pemegang ini-lah yang
-  /// ditampilkan sebagai "giliranmu", bukan slot siapa pun yang kebetulan
+  /// ditampilkan sebagai "gilurnya kamu", bukan slot siapa pun yang kebetulan
   /// sedang berjalan.
   final bool isMe;
 
-  /// Consent visibilitas progres. Bawaan mati (`docs` §10).
+  /// Consent visibilitas progres. **Bawaan tampil** (`true`) per kontrak
+  /// §3.20.0 — anggota dapat menyembunyikannya kemudian.
   final bool hasConsent;
 
   /// Progres pribadi 0–100. Hanya bermakna saat [hasConsent] `true`.
   final int? progressPercent;
+
+  /// Status keanggotaan: penuh ([GroupMemberStatus.active]) atau masih
+  /// menunggu penerimaan ([GroupMemberStatus.pending]).
+  final GroupMemberStatus membershipStatus;
 
   const KhatamGroupMember({
     required this.id,
@@ -30,7 +63,11 @@ class KhatamGroupMember extends Equatable {
     required this.hasConsent,
     this.isMe = false,
     this.progressPercent,
+    this.membershipStatus = GroupMemberStatus.active,
   });
+
+  /// `true` bila anggota masih menunggu menerima undangan.
+  bool get isPending => membershipStatus == GroupMemberStatus.pending;
 
   /// Progres yang boleh ditampilkan UI, atau `null` bila harus "Tersembunyi".
   ///
@@ -52,6 +89,7 @@ class KhatamGroupMember extends Equatable {
       hasConsent: hasConsent,
       isMe: isMe ?? this.isMe,
       progressPercent: progressPercent,
+      membershipStatus: membershipStatus,
     );
   }
 
@@ -79,5 +117,6 @@ class KhatamGroupMember extends Equatable {
     isMe,
     hasConsent,
     progressPercent,
+    membershipStatus,
   ];
 }

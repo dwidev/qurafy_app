@@ -64,10 +64,13 @@ class KhatamGroup extends Equatable {
   /// daftar anggota yang sudah bergabung — sampai host menekan **Start**.
   final bool isStarted;
 
-  /// Cuplikan anggota untuk tumpukan avatar di kartu daftar. Hanya sebagian
-  /// anggota (mis. 5 pertama) — bukan seluruh daftar, dan tidak dipakai untuk
-  /// apa pun selain menampilkan siapa saja yang ada di grup.
-  final List<KhatamGroupMember> previewMembers;
+  /// Daftar anggota grup (`docs/api-contract.md` §3.20.0).
+  ///
+  /// Berisi **roster penuh** pada `GET /groups/me`, `GET /groups/{id}`, dan
+  /// `GET /groups/history/{id}`. Pada kartu ringkasan arsip (§3.20.15) ia hanya
+  /// **cuplikan (maks. 5)** untuk tumpukan avatar — di sana [memberCount]-lah
+  /// yang menjadi acuan jumlah total, bukan panjang daftar ini.
+  final List<KhatamGroupMember> members;
 
   const KhatamGroup({
     required this.id,
@@ -79,7 +82,7 @@ class KhatamGroup extends Equatable {
     this.isArchived = false,
     this.isHost = false,
     this.isStarted = true,
-    this.previewMembers = const [],
+    this.members = const [],
   });
 
   /// Sisa hari menuju tanggal target. Tidak pernah negatif.
@@ -100,7 +103,7 @@ class KhatamGroup extends Equatable {
     bool? isArchived,
     bool? isHost,
     bool? isStarted,
-    List<KhatamGroupMember>? previewMembers,
+    List<KhatamGroupMember>? members,
   }) {
     return KhatamGroup(
       id: id,
@@ -113,7 +116,7 @@ class KhatamGroup extends Equatable {
       isArchived: isArchived ?? this.isArchived,
       isHost: isHost ?? this.isHost,
       isStarted: isStarted ?? this.isStarted,
-      previewMembers: previewMembers ?? this.previewMembers,
+      members: members ?? this.members,
     );
   }
 
@@ -128,6 +131,6 @@ class KhatamGroup extends Equatable {
     isArchived,
     isHost,
     isStarted,
-    previewMembers,
+    members,
   ];
 }

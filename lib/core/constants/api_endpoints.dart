@@ -71,6 +71,7 @@ class ApiEndpoints {
   static String groupInviteReopen(String id) =>
       '/api/v1/khatam/groups/$id/invite/reopen';
   static String groupUpdate(String id) => '/api/v1/khatam/groups/$id';
+  static String groupDelete(String id) => '/api/v1/khatam/groups/$id';
   static String groupPrivacy(String id) => '/api/v1/khatam/groups/$id/privacy';
   static String groupMembership(String id) =>
       '/api/v1/khatam/groups/$id/membership';
@@ -79,6 +80,13 @@ class ApiEndpoints {
       '/api/v1/khatam/groups/$id/analytics';
   static String groupHistoryDetail(String id) =>
       '/api/v1/khatam/groups/history/$id';
+  // Undangan pending (§3.20.19). `invitations` (literal) terdaftar sebelum
+  // `/{groupId}` di server, jadi tak perlu URL-encoding.
+  static String get groupInvitations => '/api/v1/khatam/groups/invitations';
+  static String groupInvitationAccept(String id) =>
+      '/api/v1/khatam/groups/$id/invitations/accept';
+  static String groupInvitationReject(String id) =>
+      '/api/v1/khatam/groups/$id/invitations/reject';
 
   // User Settings
   static const String userSettings = '/api/v1/settings';

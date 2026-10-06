@@ -59,12 +59,22 @@ class GroupMemberTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 1.0),
-                Text(
-                  member.isHost ? 'Host' : 'Anggota',
-                  style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontSize: 12.0,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      member.isHost ? 'Host' : 'Anggota',
+                      style: typography.caption.copyWith(
+                        color: colors.faint,
+                        fontSize: 12.0,
+                      ),
+                    ),
+                    // Anggota yang baru diundang & belum menerima ditandai
+                    // badge tenang — bukan angka progres (yang memang tak ada).
+                    if (member.isPending) ...[
+                      const SizedBox(width: QurafySpacing.space2),
+                      _PendingBadge(),
+                    ],
+                  ],
                 ),
               ],
             ),
@@ -99,6 +109,34 @@ class GroupMemberTile extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Badge kecil "Menunggu" untuk anggota yang belum menerima undangan.
+///
+/// Netral (`edgeSoft` + teks `muted`) supaya senada dengan palet tenang dan
+/// tidak bersaing dengan angka progres di kanan.
+class _PendingBadge extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.0),
+      decoration: BoxDecoration(
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+      ),
+      child: Text(
+        GroupMemberStatus.pending.label,
+        style: typography.caption.copyWith(
+          color: colors.muted,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

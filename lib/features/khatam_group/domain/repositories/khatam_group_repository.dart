@@ -1,3 +1,4 @@
+import '../entities/group_invitation.dart';
 import '../entities/group_invite.dart';
 import '../entities/group_user.dart';
 import '../entities/khatam_group.dart';
@@ -154,6 +155,9 @@ abstract class KhatamGroupRepository {
   /// `DELETE /groups/{id}/membership` — keluar grup.
   Future<void> leaveGroup(String groupId);
 
+  /// DELETE /groups/{id}?confirm=true — hapus grup permanen (host).
+  Future<void> deleteGroup(String groupId);
+
   /// `POST /groups/{id}/restore` — pulihkan grup arsip.
   Future<KhatamGroup> restoreGroup(String groupId);
 
@@ -162,6 +166,19 @@ abstract class KhatamGroupRepository {
     String query, {
     Set<String> excludeIds = const {},
   });
+
+  /// `GET /groups/invitations` — undangan pending untuk pemanggil (§3.20.19).
+  ///
+  /// Hanya undangan yang belum kedaluwarsa; boleh berupa daftar kosong.
+  Future<List<GroupInvitation>> getMyInvitations();
+
+  /// `POST /groups/{id}/invitations/accept` — terima undangan pending.
+  ///
+  /// Mengembalikan `Group` dari sudut pandang penerima (kini `active`).
+  Future<KhatamGroup> acceptGroupInvitation(String groupId);
+
+  /// `POST /groups/{id}/invitations/reject` — tolak undangan pending (204).
+  Future<void> rejectGroupInvitation(String groupId);
 
   /// `GET /groups/{id}/analytics` — analitik grup.
   Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId);

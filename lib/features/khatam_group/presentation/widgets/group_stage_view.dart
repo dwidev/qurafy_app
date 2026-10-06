@@ -27,6 +27,10 @@ class KhatamGroupStage extends StatelessWidget {
   /// Diteruskan ke [GroupDetailView] saat pengguna keluar grup.
   final VoidCallback? onLeaveGroup;
 
+  /// Diteruskan ke [GroupDetailView] setelah host menghapus permanen grup,
+  /// agar penampung (mis. tab "Bareng") kembali ke keadaan kosong.
+  final VoidCallback? onGroupDeleted;
+
   /// Tombol opsional di kiri judul (mis. "kembali" pada rute tautan langsung).
   final Widget? headerLeading;
 
@@ -35,6 +39,7 @@ class KhatamGroupStage extends StatelessWidget {
     required this.groupId,
     this.group,
     this.onLeaveGroup,
+    this.onGroupDeleted,
     this.headerLeading,
   });
 
@@ -61,6 +66,7 @@ class KhatamGroupStage extends StatelessWidget {
             groupId: groupId,
             provideCubit: false,
             onLeaveGroup: onLeaveGroup,
+            onGroupDeleted: onGroupDeleted,
             headerLeading: headerLeading,
           );
         },

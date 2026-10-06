@@ -42,6 +42,9 @@ class GroupDetailState extends Equatable {
   /// Kode error register §3.20.17 untuk pemetaan copy.
   final String? errorCode;
 
+  /// Grup baru saja dihapus permanen (§3.20.17) — layar harus keluar.
+  final bool deleted;
+
   const GroupDetailState({
     this.isLoading = true,
     this.group,
@@ -56,6 +59,7 @@ class GroupDetailState extends Equatable {
     this.message,
     this.error,
     this.errorCode,
+    this.deleted = false,
   });
 
   bool get isHost => group?.isHost ?? false;
@@ -74,6 +78,7 @@ class GroupDetailState extends Equatable {
     String? message,
     String? error,
     String? errorCode,
+    bool? deleted,
     bool clearMessage = false,
     bool clearError = false,
   }) {
@@ -91,6 +96,7 @@ class GroupDetailState extends Equatable {
       message: clearMessage ? null : (message ?? this.message),
       error: clearError ? null : (error ?? this.error),
       errorCode: clearError ? null : (errorCode ?? this.errorCode),
+      deleted: deleted ?? this.deleted,
     );
   }
 
@@ -109,5 +115,6 @@ class GroupDetailState extends Equatable {
     message,
     error,
     errorCode,
+    deleted,
   ];
 }

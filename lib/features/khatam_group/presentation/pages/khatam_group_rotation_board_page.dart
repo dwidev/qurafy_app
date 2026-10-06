@@ -103,7 +103,6 @@ class _RotationBoardView extends StatelessWidget {
 
               final slots = state.slots;
               final days = _groupedByDay(slots);
-              final myName = _myName(members);
 
               return ListView(
                 padding: EdgeInsets.only(
@@ -129,7 +128,6 @@ class _RotationBoardView extends StatelessWidget {
                     _DayTrack(
                       slots: days[d].slots,
                       members: members,
-                      myName: myName,
                       onTake: (slot) => _take(context, slot),
                     ),
                     if (d < days.length - 1)
@@ -167,14 +165,6 @@ class _RotationBoardView extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Giliran diambil. Sekarang milikmu.')),
     );
-  }
-
-  /// Nama anggota yang sedang login (`isMe`), untuk menandai porsi milik sendiri.
-  static String? _myName(List<KhatamGroupMember> members) {
-    for (final member in members) {
-      if (member.isMe) return member.name;
-    }
-    return null;
   }
 
   /// Mengelompokkan porsi per hari, urut waktu. Urutan hari mengikuti urutan
@@ -330,13 +320,11 @@ class _DayHeader extends StatelessWidget {
 class _DayTrack extends StatelessWidget {
   final List<KhatamRelaySlot> slots;
   final List<KhatamGroupMember> members;
-  final String? myName;
   final ValueChanged<KhatamRelaySlot> onTake;
 
   const _DayTrack({
     required this.slots,
     required this.members,
-    required this.myName,
     required this.onTake,
   });
 
@@ -351,7 +339,6 @@ class _DayTrack extends StatelessWidget {
             _TimelineRow(
               slot: slots[i],
               members: members,
-              myName: myName,
               isFirst: i == 0,
               isLast: i == slots.length - 1,
               onTake: slots[i].isOpenForRelay ? () => onTake(slots[i]) : null,
@@ -374,7 +361,6 @@ class _DayTrack extends StatelessWidget {
 class _TimelineRow extends StatelessWidget {
   final KhatamRelaySlot slot;
   final List<KhatamGroupMember> members;
-  final String? myName;
   final bool isFirst;
   final bool isLast;
   final VoidCallback? onTake;
@@ -382,7 +368,6 @@ class _TimelineRow extends StatelessWidget {
   const _TimelineRow({
     required this.slot,
     required this.members,
-    required this.myName,
     required this.isFirst,
     required this.isLast,
     this.onTake,
@@ -398,8 +383,9 @@ class _TimelineRow extends StatelessWidget {
     return null;
   }
 
-  bool get _isMine =>
-      myName != null && !slot.isHidden && slot.holderName == myName;
+  /// Porsi milik pemanggil — ditentukan [KhatamRelaySlot.isMe], bukan
+  /// kecocokan nama atau `status` (`docs/api-contract.md` §3.20.0).
+  bool get _isMine => slot.isMe;
 
   @override
   Widget build(BuildContext context) {

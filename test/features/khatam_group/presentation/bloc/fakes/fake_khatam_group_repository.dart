@@ -1,3 +1,4 @@
+import 'package:qurafy_app/features/khatam_group/domain/entities/group_invitation.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_invite.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_user.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
@@ -47,6 +48,22 @@ KhatamRelaySlot sampleSlot({String id = 'slot-1', bool open = false}) =>
       isOpenForRelay: open,
     );
 
+/// Undangan pending contoh (§3.20.19).
+GroupInvitation sampleInvitation({
+  String groupId = 'grp-1',
+  String groupName = 'Khatam Keluarga',
+  String hostName = 'Fahmi',
+}) => GroupInvitation(
+  groupId: groupId,
+  groupName: groupName,
+  mode: KhatamGroupMode.estafet,
+  targetDate: DateTime(2026, 10, 6),
+  hostId: 'u-host',
+  hostName: hostName,
+  invitedAt: DateTime(2026, 9, 12, 8),
+  expiresAt: DateTime(2026, 9, 19, 8),
+);
+
 /// Repository palsu serba-bisa: tiap method bisa di-set lewat callback atau
 /// nilai langsung. Cukup untuk menguji BLoC tanpa jaringan.
 class FakeKhatamGroupRepository implements KhatamGroupRepository {
@@ -67,9 +84,22 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   List<KhatamGroupArchiveSummary> history = const [];
   GroupHistoryDetail? historyDetail;
 
+  List<GroupInvitation> invitations = const [];
+  KhatamGroup? acceptedGroup;
+  Object? invitationsError;
+  Object? acceptInvitationError;
+  Object? rejectInvitationError;
+
+  String? lastAcceptedGroupId;
+  String? lastRejectedGroupId;
+
   Object? takeSlotError;
   Object? getDetailError;
   Object? relaySlotsError;
+  Object? deleteGroupError;
+
+  bool deleteGroupCalled = false;
+  String? lastDeleteGroupId;
 
   int takeSlotCalls = 0;
   int getRelaySlotsCalls = 0;
@@ -174,6 +204,13 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   Future<void> leaveGroup(String groupId) async {}
 
   @override
+  Future<void> deleteGroup(String groupId) async {
+    deleteGroupCalled = true;
+    lastDeleteGroupId = groupId;
+    if (deleteGroupError != null) throw deleteGroupError!;
+  }
+
+  @override
   Future<KhatamGroup> restoreGroup(String groupId) async =>
       restoredGroup ?? sampleGroup(id: groupId);
 
@@ -185,6 +222,25 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
     lastSearchQuery = query;
     lastSearchExcludeIds = excludeIds;
     return userSearch;
+  }
+
+  @override
+  Future<List<GroupInvitation>> getMyInvitations() async {
+    if (invitationsError != null) throw invitationsError!;
+    return invitations;
+  }
+
+  @override
+  Future<KhatamGroup> acceptGroupInvitation(String groupId) async {
+    lastAcceptedGroupId = groupId;
+    if (acceptInvitationError != null) throw acceptInvitationError!;
+    return acceptedGroup ?? sampleGroup(id: groupId);
+  }
+
+  @override
+  Future<void> rejectGroupInvitation(String groupId) async {
+    lastRejectedGroupId = groupId;
+    if (rejectInvitationError != null) throw rejectInvitationError!;
   }
 
   @override

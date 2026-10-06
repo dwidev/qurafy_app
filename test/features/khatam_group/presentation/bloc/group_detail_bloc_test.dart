@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/delete_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_detail_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/restore_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/set_group_consent_use_case.dart';
@@ -22,6 +23,7 @@ GroupDetailBloc buildBloc(
   UpdateGroupUseCase(repo),
   SetGroupConsentUseCase(repo),
   RestoreGroupUseCase(repo),
+  DeleteGroupUseCase(repo),
 );
 
 void main() {
@@ -208,6 +210,55 @@ void main() {
           isA<GroupDetailState>()
               .having((s) => s.visibilityOn, 'kembali ke off', false)
               .having((s) => s.error, 'error', isNotNull),
+        ),
+      );
+
+      await bloc.close();
+    });
+
+    test('delete → deleted true + pesan', () async {
+      final repo = FakeKhatamGroupRepository();
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await expectLater(bloc.stream, emitsThrough(isA<GroupDetailState>()));
+
+      bloc.add(const DeleteGroup());
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<GroupDetailState>()
+              .having((s) => s.deleted, 'deleted', true)
+              .having((s) => s.message, 'pesan', 'Grup dihapus permanen.')
+              .having((s) => s.error, 'tanpa error', isNull),
+        ),
+      );
+      expect(repo.deleteGroupCalled, true);
+
+      await bloc.close();
+    });
+
+    test('delete gagal → error, deleted false', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..deleteGroupError = const ServerException(
+          message: 'Hanya host yang dapat menghapus grup.',
+          code: 'GROUP_HOST_ONLY',
+          statusCode: 403,
+        );
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await expectLater(bloc.stream, emitsThrough(isA<GroupDetailState>()));
+
+      bloc.add(const DeleteGroup());
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<GroupDetailState>()
+              .having((s) => s.deleted, 'deleted', false)
+              .having((s) => s.errorCode, 'kode error', 'GROUP_HOST_ONLY'),
         ),
       );
 

@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/error/exceptions.dart';
+import '../../domain/entities/group_invitation.dart';
 import '../../domain/entities/group_invite.dart';
 import '../../domain/entities/group_user.dart';
 import '../../domain/entities/khatam_group.dart';
@@ -14,6 +15,7 @@ import '../models/group_analytics_model.dart';
 import '../models/group_archive_summary_model.dart';
 import '../models/group_detail_model.dart';
 import '../models/group_history_detail_model.dart';
+import '../models/group_invitation_model.dart';
 import '../models/group_invite_model.dart';
 import '../models/group_model.dart';
 import '../models/group_user_model.dart';
@@ -48,11 +50,15 @@ abstract class KhatamGroupRemoteDataSource {
   Future<KhatamGroup> updateGroup(UpdateGroupParams params);
   Future<bool> setGroupConsent(String groupId, bool visibilityOn);
   Future<void> leaveGroup(String groupId);
+  Future<void> deleteGroup(String groupId);
   Future<KhatamGroup> restoreGroup(String groupId);
   Future<List<GroupUser>> searchGroupUsers(
     String query, {
     Set<String> excludeIds,
   });
+  Future<List<GroupInvitation>> getMyInvitations();
+  Future<KhatamGroup> acceptGroupInvitation(String groupId);
+  Future<void> rejectGroupInvitation(String groupId);
   Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId);
   Future<List<KhatamGroupArchiveSummary>> getGroupHistory();
   Future<GroupHistoryDetail> getGroupHistoryDetail(String groupId);
@@ -199,6 +205,14 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
   }
 
   @override
+  Future<void> deleteGroup(String groupId) async {
+    await _client.delete(
+      ApiEndpoints.groupDelete(groupId),
+      queryParameters: {'confirm': true},
+    );
+  }
+
+  @override
   Future<KhatamGroup> restoreGroup(String groupId) async {
     final response = await _client.post(ApiEndpoints.groupRestore(groupId));
     final raw = response.data as Map<String, dynamic>;
@@ -230,6 +244,31 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
     final response = await _client.get(ApiEndpoints.groupAnalytics(groupId));
     final raw = response.data as Map<String, dynamic>;
     return GroupAnalyticsModel.fromJson(raw['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<List<GroupInvitation>> getMyInvitations() async {
+    final response = await _client.get(ApiEndpoints.groupInvitations);
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as List<dynamic>? ?? const [];
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(GroupInvitationModel.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<KhatamGroup> acceptGroupInvitation(String groupId) async {
+    final response = await _client.post(
+      ApiEndpoints.groupInvitationAccept(groupId),
+    );
+    final raw = response.data as Map<String, dynamic>;
+    return GroupModel.fromJson(raw['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> rejectGroupInvitation(String groupId) async {
+    await _client.post(ApiEndpoints.groupInvitationReject(groupId));
   }
 
   @override

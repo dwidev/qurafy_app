@@ -15,10 +15,15 @@ class GroupDetailModel extends GroupDetail {
     required super.openRelayCount,
   });
 
+  
+
   factory GroupDetailModel.fromJson(Map<String, dynamic> json) {
+    final groupJson = json['group'] as Map<String, dynamic>;
     return GroupDetailModel(
-      group: GroupModel.fromJson(json['group'] as Map<String, dynamic>),
-      members: _members(json['members']),
+      group: GroupModel.fromJson(groupJson),
+      // Roster kini bersarang di `data.group.members` (§3.20.3). Fallback ke
+      // `data.members` top-level dipertahankan agar fixture lama tetap jalan.
+      members: _members(groupJson['members'] ?? json['members']),
       relaySlots: _slots(json['relaySlots']),
       openRelaySlots: _slots(json['openRelaySlots']),
       openRelayCount: json['openRelayCount'] as int? ?? 0,

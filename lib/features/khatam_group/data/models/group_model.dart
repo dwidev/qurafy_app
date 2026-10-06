@@ -13,11 +13,11 @@ class GroupModel extends KhatamGroup {
     super.isArchived,
     super.isHost,
     super.isStarted,
-    super.previewMembers,
+    super.members,
   });
 
   factory GroupModel.fromJson(Map<String, dynamic> json) {
-    final previewRaw = json['previewMembers'] as List<dynamic>? ?? const [];
+    final membersRaw = json['members'] as List<dynamic>? ?? const [];
     final targetDateStr = json['targetDate'] as String?;
 
     return GroupModel(
@@ -31,7 +31,7 @@ class GroupModel extends KhatamGroup {
       isArchived: json['isArchived'] as bool? ?? false,
       isHost: json['isHost'] as bool? ?? false,
       isStarted: json['isStarted'] as bool? ?? true,
-      previewMembers: previewRaw
+      members: membersRaw
           .whereType<Map<String, dynamic>>()
           .map(GroupMemberModel.fromJson)
           .toList(),
@@ -49,7 +49,7 @@ class GroupModel extends KhatamGroup {
       'isArchived': isArchived,
       'isHost': isHost,
       'isStarted': isStarted,
-      'previewMembers': previewMembers
+      'members': members
           .map(
             (m) => m is GroupMemberModel
                 ? m.toJson()
@@ -60,6 +60,7 @@ class GroupModel extends KhatamGroup {
                     isMe: m.isMe,
                     hasConsent: m.hasConsent,
                     progressPercent: m.progressPercent,
+                    membershipStatus: m.membershipStatus,
                   ).toJson(),
           )
           .toList(),

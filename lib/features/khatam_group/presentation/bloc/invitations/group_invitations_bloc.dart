@@ -1,0 +1,147 @@
+export 'group_invitations_event.dart';
+export 'group_invitations_state.dart';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
+
+import '../../../../../core/usecase/usecase.dart';
+import '../../../domain/usecases/group_invitation_use_cases.dart';
+import 'group_invitations_event.dart';
+import 'group_invitations_state.dart';
+
+/// BLoC permukaan undangan pending (§3.20.19) — diundang, lalu Terima/Tolak.
+///
+/// Undangan yang diterima menghilang dari daftar dan memunculkan grup lewat
+/// [GroupInvitationsState.acceptedGroup]; UI memakai sinyal itu untuk menyegarkan
+/// `MyGroupBloc`. Undangan yang ditolak cukup dihapus dari daftar.
+@injectable
+class GroupInvitationsBloc
+    extends Bloc<GroupInvitationsEvent, GroupInvitationsState> {
+  final GetMyInvitationsUseCase _getMyInvitations;
+  final AcceptGroupInvitationUseCase _acceptInvitation;
+  final RejectGroupInvitationUseCase _rejectInvitation;
+
+  GroupInvitationsBloc(
+    this._getMyInvitations,
+    this._acceptInvitation,
+    this._rejectInvitation,
+  ) : super(const GroupInvitationsState()) {
+    on<LoadInvitations>(_onLoad);
+    on<RefreshInvitations>(_onRefresh);
+    on<AcceptInvitation>(_onAccept);
+    on<RejectInvitation>(_onReject);
+    on<ClearInvitationsMessage>(_onClearMessage);
+  }
+
+  Future<void> _onLoad(
+    LoadInvitations event,
+    Emitter<GroupInvitationsState> emit,
+  ) async {
+    emit(
+      state.copyWith(status: GroupInvitationsStatus.loading, clearError: true),
+    );
+    await _fetch(emit);
+  }
+
+  Future<void> _onRefresh(
+    RefreshInvitations event,
+    Emitter<GroupInvitationsState> emit,
+  ) async {
+    await _fetch(emit);
+  }
+
+  Future<void> _fetch(Emitter<GroupInvitationsState> emit) async {
+    final result = await _getMyInvitations(const NoParams());
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          status: GroupInvitationsStatus.error,
+          errorMessage: failure.message,
+        ),
+      ),
+      (invitations) => emit(
+        state.copyWith(
+          status: GroupInvitationsStatus.loaded,
+          invitations: invitations,
+          clearError: true,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onAccept(
+    AcceptInvitation event,
+    Emitter<GroupInvitationsState> emit,
+  ) async {
+    emit(state.copyWith(isActionInProgress: true, clearError: true));
+    final result = await _acceptInvitation(event.groupId);
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          isActionInProgress: false,
+          errorMessage: _messageForAcceptFailure(failure.code, failure.message),
+        ),
+      ),
+      (group) => emit(
+        state.copyWith(
+          isActionInProgress: false,
+          invitations: state.invitations
+              .where((i) => i.groupId != event.groupId)
+              .toList(),
+          acceptedGroup: group,
+          message: 'Undangan diterima.',
+          clearError: true,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onReject(
+    RejectInvitation event,
+    Emitter<GroupInvitationsState> emit,
+  ) async {
+    emit(state.copyWith(isActionInProgress: true, clearError: true));
+    final result = await _rejectInvitation(event.groupId);
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          isActionInProgress: false,
+          errorMessage: failure.message,
+        ),
+      ),
+      (_) => emit(
+        state.copyWith(
+          isActionInProgress: false,
+          invitations: state.invitations
+              .where((i) => i.groupId != event.groupId)
+              .toList(),
+          message: 'Undangan ditolak.',
+          clearError: true,
+        ),
+      ),
+    );
+  }
+
+  void _onClearMessage(
+    ClearInvitationsMessage event,
+    Emitter<GroupInvitationsState> emit,
+  ) {
+    if (state.message != null) {
+      emit(state.copyWith(clearMessage: true));
+    }
+  }
+
+  /// Memetakan kode error Terima ke copy layar (§3.20.18).
+  String _messageForAcceptFailure(String? code, String fallback) {
+    switch (code) {
+      case 'GROUP_FULL':
+        return 'Grup sudah penuh.';
+      case 'ALREADY_IN_ACTIVE_GROUP':
+        return 'Kamu sudah punya grup aktif.';
+      case 'INVITATION_NOT_FOUND':
+        return 'Undangan sudah tidak berlaku.';
+      default:
+        return fallback;
+    }
+  }
+}

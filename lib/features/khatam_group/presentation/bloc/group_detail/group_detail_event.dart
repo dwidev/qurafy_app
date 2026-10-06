@@ -68,6 +68,11 @@ class RestoreGroup extends GroupDetailEvent {
   const RestoreGroup();
 }
 
+/// Hapus grup permanen (host) — `DELETE /groups/{id}?confirm=true` (§3.20.17).
+class DeleteGroup extends GroupDetailEvent {
+  const DeleteGroup();
+}
+
 /// Bersihkan pesan sekali-pakai (snackbar).
 class ClearGroupDetailMessage extends GroupDetailEvent {
   const ClearGroupDetailMessage();

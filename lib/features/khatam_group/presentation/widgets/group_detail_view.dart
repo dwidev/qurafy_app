@@ -31,11 +31,17 @@ import 'today_slot_finder.dart';
 /// pengaturan. Hierarki dibangun dari ukuran dan bobot, satu aksen hijau hemat
 /// (bilah + centang), tanpa serif.
 ///
-/// Zona "giliranmu" menyesuaikan identitas pengguna (`KhatamGroupMember.isMe`):
-///  - giliranku sedang berjalan → blok + tombol baca;
-///  - giliranku terjadwal/terlewat → blok tanpa aksi baca;
-///  - giliranku selesai → blok + tombol "baca lagi";
-///  - sedang giliran orang lain → kabar tenang, tanpa tombol.
+/// Zona "giliranmu" ditentukan `RelaySlot.isMe` (`docs/api-contract.md`
+/// §3.20.0) — **bukan** `status`, yang sejak §3.20.0 memakai `scheduled` untuk
+/// giliran hari ini yang belum diambil dan `running` untuk yang sudah diambil:
+///  - porsi HARI INI milikku (`isMe:true`), apa pun statusnya → blok + tombol
+///    baca ("Mulai baca" saat `scheduled`, "Lanjut baca" saat `running`, dst.);
+///  - porsi hari ini bukan milikku → kartu terbuka/anggota lain;
+///  - tak ada porsi hari ini untukku → kartu tenang.
+///
+/// `timeRange` selalu disajikan sebagai **perkiraan**; yang mengikat adalah
+/// `date` (selesai sebelum 24:00). Tombol baca tak pernah disembunyikan di luar
+/// `timeRange`.
 ///
 /// Yang tidak pernah tampil: peringkat, daftar penunggak, dan angka anggota
 /// tanpa consent (label "Tersembunyi") — lihat `docs/khatam-group-ui.md` §2.
@@ -45,6 +51,12 @@ class GroupDetailView extends StatelessWidget {
   /// Dipanggil saat pengguna keluar grup, agar penampung bisa pindah ke
   /// keadaan kosong.
   final VoidCallback? onLeaveGroup;
+
+  /// Dipanggil setelah host **menghapus permanen** grup dan server
+  /// mengonfirmasi. Penampung memakainya untuk kembali ke tab "Bareng" (mis.
+  /// memuat ulang grup aktif sehingga layar jatuh ke keadaan kosong). Bila
+  /// `null`, view mencoba navigasi sendiri (pop, atau ke tab "Bareng").
+  final VoidCallback? onGroupDeleted;
 
   /// Tombol opsional di kiri judul grup — mis. tombol "kembali" pada rute
   /// tautan langsung.
@@ -59,6 +71,7 @@ class GroupDetailView extends StatelessWidget {
     super.key,
     required this.groupId,
     this.onLeaveGroup,
+    this.onGroupDeleted,
     this.headerLeading,
     this.provideCubit = true,
   });
@@ -67,6 +80,7 @@ class GroupDetailView extends StatelessWidget {
   Widget build(BuildContext context) {
     final body = _GroupDetailBody(
       onLeaveGroup: onLeaveGroup,
+      onGroupDeleted: onGroupDeleted,
       headerLeading: headerLeading,
     );
     if (!provideCubit) {
@@ -83,9 +97,14 @@ class GroupDetailView extends StatelessWidget {
 
 class _GroupDetailBody extends StatelessWidget {
   final VoidCallback? onLeaveGroup;
+  final VoidCallback? onGroupDeleted;
   final Widget? headerLeading;
 
-  const _GroupDetailBody({this.onLeaveGroup, this.headerLeading});
+  const _GroupDetailBody({
+    this.onLeaveGroup,
+    this.onGroupDeleted,
+    this.headerLeading,
+  });
 
   void _openReader(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -98,428 +117,432 @@ class _GroupDetailBody extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return BlocBuilder<GroupDetailBloc, GroupDetailState>(
-      builder: (context, state) {
-        // Galat lebih dulu dari memuat: setelah pemuatan gagal, `group` tetap
-        // null, jadi tanpa cabang ini layar akan terjebak di kerangka memuat.
-        if (state.error != null && state.group == null) {
-          return _DetailError(
-            message: state.error!,
-            onRetry: () =>
-                context.read<GroupDetailBloc>().add(const RefreshGroupDetail()),
-          );
+    return BlocListener<GroupDetailBloc, GroupDetailState>(
+      listenWhen: (previous, current) => current.deleted && !previous.deleted,
+      listener: (context, state) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Grup dihapus permanen.')));
+        // Penampung (mis. tab "Bareng") tahu cara kembali dengan benar: memuat
+        // ulang grup aktif sehingga layar jatuh ke keadaan kosong. Bila tak ada
+        // penampung yang menangani, barulah view navigasi sendiri.
+        if (onGroupDeleted != null) {
+          onGroupDeleted!();
+          return;
         }
-        if (state.isLoading || state.group == null) {
-          return const _DetailLoading();
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(AppRouter.khatamGroupListPath);
         }
-
-        final group = state.group!;
-        final isEstafet = group.mode == KhatamGroupMode.estafet;
-        final isComplete = group.collectiveProgressPercent >= 100;
-
-        // Siapa "aku" di grup ini (anggota bertanda `isMe`). Dipakai untuk
-        // memisahkan giliran pribadi dari giliran orang lain — bukan sekadar
-        // mengambil slot mana pun yang kebetulan sedang berjalan.
-        KhatamGroupMember? me;
-        for (final member in state.members) {
-          if (member.isMe) {
-            me = member;
-            break;
+      },
+      child: BlocBuilder<GroupDetailBloc, GroupDetailState>(
+        builder: (context, state) {
+          // Galat lebih dulu dari memuat: setelah pemuatan gagal, `group` tetap
+          // null, jadi tanpa cabang ini layar akan terjebak di kerangka memuat.
+          if (state.error != null && state.group == null) {
+            return _DetailError(
+              message: state.error!,
+              onRetry: () => context.read<GroupDetailBloc>().add(
+                const RefreshGroupDetail(),
+              ),
+            );
           }
-        }
+          if (state.isLoading || state.group == null) {
+            return const _DetailLoading();
+          }
 
-        // Giliran pribadiku (bila ada) dan siapa yang sedang berjalan sekarang.
-        final myTurn = isEstafet && me != null
-            ? _findMyTurn(state.relaySlots, me.name)
-            : null;
-        final runningSlot = isEstafet
-            ? _findRunningSlot(state.relaySlots)
-            : null;
-        // Sedang berjalan tapi bukan milikku → kondisi "giliran orang lain".
-        final otherRunning =
-            runningSlot != null && runningSlot.holderName != me?.name
-            ? runningSlot
-            : null;
+          final group = state.group!;
+          final isEstafet = group.mode == KhatamGroupMode.estafet;
+          final isComplete = group.collectiveProgressPercent >= 100;
 
-        final openSlots = isEstafet
-            ? state.relaySlots.where((s) => s.isOpenForRelay).toList()
-            : const <KhatamRelaySlot>[];
-        // Porsi TERJADWAL hari ini yang belum jadi "giliranku" — entah belum
-        // dipegang (terbuka) atau dipegang anggota lain tapi belum berjalan.
-        // Tanpa ini, zona "giliran hari ini" kosong padahal ada porsi hari ini.
-        //
-        // Sumber digabung ([relaySlots] + [openRelaySlots]): kontrak membolehkan
-        // porsi terbuka muncul di salah satu atau kedua daftar, jadi kita cari di
-        // keduanya agar tak bergantung pada pilihan backend.
-        final todaySlot = isEstafet
-            ? findTodayScheduled(
-                {...state.relaySlots, ...state.openRelaySlots}.toList(),
-                me?.name,
-              )
-            : null;
-        // Porsi terbuka hari ini yang bisa langsung diambil dari zona giliran.
-        final todayOpenSlot = todaySlot != null && todaySlot.isOpenForRelay
-            ? todaySlot
-            : null;
+          // Sumber porsi digabung ([relaySlots] + [openRelaySlots]): kontrak
+          // membolehkan porsi terbuka muncul di salah satu atau kedua daftar, jadi
+          // kita cari di keduanya agar tak bergantung pada pilihan backend.
+          final unionSlots = isEstafet
+              ? <KhatamRelaySlot>{
+                  ...state.relaySlots,
+                  ...state.openRelaySlots,
+                }.toList()
+              : const <KhatamRelaySlot>[];
 
-        // Ambil porsi — dipakai bilah "Bagian terbuka" maupun kartu giliran
-        // hari-ini yang terbuka, agar satu alur & satu pesan.
-        void takeSlot(KhatamRelaySlot slot) {
-          context.read<GroupDetailBloc>().add(TakeRelaySlotEvent(slot.id));
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Giliran diambil. Sekarang milikmu.')),
-          );
-        }
+          // Giliran pribadiku hari ini — ditentukan `isMe` (§3.20.0), BUKAN
+          // `status` dan bukan kecocokan nama. Porsi `scheduled` hari ini yang
+          // `isMe:true` justru yang paling harus tampil (dengan tombol "Mulai
+          // baca"); `running` berarti sudah kuambil.
+          final myTurn = isEstafet ? findMyTodaySlot(unionSlots) : null;
 
-        // Porsi terjadwal setelah hari ini, dasar angka "Giliran sisa".
-        final upcomingSlots = isEstafet
-            ? _upcomingAfterToday(state.relaySlots)
-            : const <KhatamRelaySlot>[];
-        final upcomingCount = upcomingSlots.length;
-        // Daftar "Giliran berikutnya" menyembunyikan porsi terbuka: bagian itu
-        // sudah tampil di bilah "Bagian terbuka", jadi tak perlu dobel.
-        final listedUpcoming = isEstafet
-            ? upcomingSlots.where((s) => !s.isOpenForRelay).toList()
-            : const <KhatamRelaySlot>[];
+          final openSlots = isEstafet
+              ? state.relaySlots.where((s) => s.isOpenForRelay).toList()
+              : const <KhatamRelaySlot>[];
+          // Porsi HARI INI yang bukan giliranku — entah belum dipegang (terbuka,
+          // bisa langsung diambil) atau dipegang anggota lain tapi belum
+          // berjalan. Tanpa ini, zona "giliran hari ini" kosong padahal ada
+          // porsi hari ini.
+          final todaySlot = isEstafet ? findTodayScheduled(unionSlots) : null;
+          // Porsi terbuka hari ini yang bisa langsung diambil dari zona giliran.
+          final todayOpenSlot = todaySlot != null && todaySlot.isOpenForRelay
+              ? todaySlot
+              : null;
 
-        // Hari tersisa jadi teks netral saat target terlewat/dituntaskan —
-        // "0 hari lagi" terdengar seperti kesalahan, bukan keadaan.
-        final daysFact = group.daysRemaining == 0
-            ? (isComplete ? 'sudah tuntas' : 'lewat target')
-            : '${group.daysRemaining} hari lagi';
-
-        return Container(
-          color: colors.paper,
-          child: ListView(
-            padding: EdgeInsets.only(
-              top: MediaQuery.paddingOf(context).top + QurafySpacing.space4,
-              bottom: QurafySpacing.space8,
-            ),
-            children: [
-              // ── Zona 1: identitas grup ──────────────────────────────────
-              _row(
-                _GroupHeadline(
-                  group: group,
-                  members: state.members,
-                  leading: headerLeading,
-                  // Gear di header = Privasi, bukan pengaturan grup: semua
-                  // anggota perlu mengatur visibilitas kemajuannya sendiri.
-                  onSettings: () => context.push(
-                    '${AppRouter.khatamGroupDetailPath}/${group.id}/privacy',
-                  ),
-                ),
+          // Ambil porsi — dipakai bilah "Bagian terbuka" maupun kartu giliran
+          // hari-ini yang terbuka, agar satu alur & satu pesan.
+          void takeSlot(KhatamRelaySlot slot) {
+            context.read<GroupDetailBloc>().add(TakeRelaySlotEvent(slot.id));
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Giliran diambil. Sekarang milikmu.'),
               ),
+            );
+          }
 
-              // ── Zona 2: jangkar halaman ─────────────────────────────────
-              // Satu angka besar (persentase) memimpin; sisa ukuran grup
-              // jatuh sebagai baris tenang di bawah bilah, bukan tiga angka
-              // besar yang ikut berteriak.
-              _row(
-                _ProgressHero(
-                  percent: group.collectiveProgressPercent,
-                  ayatLabel: isEstafet
-                      ? '${(group.collectiveProgressPercent / 100 * 6236).round()} dari 6236 ayat'
-                      : 'dari total target',
-                  facts: isEstafet
-                      ? [
-                          '${openSlots.length} bagian terbuka',
-                          '$upcomingCount giliran sisa',
-                          daysFact,
-                        ]
-                      : [
-                          state.bersamaAggregate == null
-                              ? 'Belum ada data'
-                              : '${state.bersamaAggregate!.doneCount} dari '
-                                    '${state.bersamaAggregate!.totalCount} '
-                                    'sudah baca',
-                          daysFact,
-                        ],
-                ),
-                top: QurafySpacing.space6,
+          // Porsi terjadwal setelah hari ini, dasar angka "Giliran sisa".
+          final upcomingSlots = isEstafet
+              ? _upcomingAfterToday(state.relaySlots)
+              : const <KhatamRelaySlot>[];
+          final upcomingCount = upcomingSlots.length;
+          // Daftar "Giliran berikutnya" menyembunyikan porsi terbuka: bagian itu
+          // sudah tampil di bilah "Bagian terbuka", jadi tak perlu dobel.
+          final listedUpcoming = isEstafet
+              ? upcomingSlots.where((s) => !s.isOpenForRelay).toList()
+              : const <KhatamRelaySlot>[];
+
+          // Hari tersisa jadi teks netral saat target terlewat/dituntaskan —
+          // "0 hari lagi" terdengar seperti kesalahan, bukan keadaan.
+          final daysFact = group.daysRemaining == 0
+              ? (isComplete ? 'sudah tuntas' : 'lewat target')
+              : '${group.daysRemaining} hari lagi';
+
+          return Container(
+            color: colors.paper,
+            child: ListView(
+              padding: EdgeInsets.only(
+                top: MediaQuery.paddingOf(context).top + QurafySpacing.space4,
+                bottom: QurafySpacing.space8,
               ),
-
-              // ── Zona 3: giliranmu / kabar giliran hari ini ──────────────
-              // Empat keadaan berbeda diperlakukan berbeda:
-              //  (a) giliranku sedang berjalan → blok penuh + tombol baca;
-              //  (b) giliranku terjadwal → blok tanpa tombol aktif, jam main;
-              //  (c) aku sudah tuntas hari ini → blok "selesai" + baca lagi;
-              //  (d) sedang giliran orang lain → kabar berdenyut, tanpa tombol.
-              //
-              // Bila grup sudah tuntas seluruhnya, kartu perayaan menggantikan
-              // seluruh keadaan di atas — tak ada lagi yang perlu dikejar.
-              if (isComplete)
+              children: [
+                // ── Zona 1: identitas grup ──────────────────────────────────
                 _row(
-                  _KhatamCompleteCard(mode: group.mode),
-                  top: QurafySpacing.space8,
-                )
-              else if (isEstafet && myTurn != null)
-                _row(
-                  _MyTurnBlock(
-                    slot: myTurn,
-                    isDone: myTurn.status == RelayStatus.done,
-                    isRunning: myTurn.status == RelayStatus.running,
-                    onRead: () => _openReader(context),
+                  _GroupHeadline(
+                    group: group,
+                    members: state.members,
+                    leading: headerLeading,
+                    // Gear di header = Privasi, bukan pengaturan grup: semua
+                    // anggota perlu mengatur visibilitas kemajuannya sendiri.
+                    onSettings: () => context.push(
+                      '${AppRouter.khatamGroupDetailPath}/${group.id}/privacy',
+                    ),
                   ),
-                  top: QurafySpacing.space8,
-                )
-              else if (isEstafet && otherRunning != null)
-                _row(
-                  _OtherTurnNote(slot: otherRunning),
-                  top: QurafySpacing.space8,
-                )
-              // Ada porsi terjadwal HARI INI yang bukan giliranku: terbuka
-              // (bisa diambil) atau dipegang orang lain tapi belum berjalan.
-              // Inilah yang dulu jatuh ke lubang dan membuat zona ini kosong.
-              else if (isEstafet && todaySlot != null)
-                _row(
-                  _TodaySlotBlock(
-                    slot: todaySlot,
-                    onTake: todayOpenSlot != null
-                        ? () => takeSlot(todaySlot)
-                        : null,
-                  ),
-                  top: QurafySpacing.space8,
-                )
-              else if (!isEstafet && state.bersamaToday != null)
-                _row(
-                  _TodayTogetherBlock(
-                    today: state.bersamaToday!,
-                    aggregate: state.bersamaAggregate,
-                    onRead: () => _openReader(context),
-                  ),
-                  top: QurafySpacing.space8,
-                )
-              // Tak ada giliran/tujuan hari ini untukku dan tak ada yang
-              // berjalan — tetap beri kartu tenang, jangan biarkan zona ini
-              // kosong. Cabang Bersama penting: tanpa ini, grup Bersama yang
-              // belum punya tujuan hari ini akan meninggalkan lubang di sini.
-              else if (isEstafet && openSlots.isEmpty)
-                _row(const _NoTurnTodayCard(), top: QurafySpacing.space8)
-              else if (!isEstafet)
-                _row(const _NoTurnTodayCard(), top: QurafySpacing.space8),
-
-              // ── Zona 3b: bagian terbuka untuk diambil (Estafet) ─────────
-              // Selalu tampil selama ada porsi yang belum dipegang siapa pun,
-              // apa pun keadaan giliranku — bagian terbuka adalah pintu masuk
-              // utama untuk ikut ambil bagian. Sembuh dari percabangan di atas
-              // supaya tak tergerus oleh state "giliranku sedang berjalan".
-              if (isEstafet && openSlots.isNotEmpty) ...[
-                _row(
-                  _SectionLabel(
-                    title: 'Bagian terbuka',
-                    trailing: '${openSlots.length}',
-                  ),
-                  top: QurafySpacing.space8,
                 ),
-                _railRow(
-                  _OpenSlotsRail(slots: openSlots, onTake: takeSlot),
-                  top: QurafySpacing.space3,
-                ),
-              ],
 
-              // ── Zona 4: giliran berikutnya (Estafet) ────────────────────
-              // Daftar memakai [listedUpcoming] (porsi terbuka disembunyikan,
-              // sudah tampil di bilahnya sendiri); angka "Giliran sisa" di hero
-              // tetap menghitung semua porsi terjadwal lewat [upcomingCount].
-              if (isEstafet) ...[
+                // ── Zona 2: jangkar halaman ─────────────────────────────────
+                // Satu angka besar (persentase) memimpin; sisa ukuran grup
+                // jatuh sebagai baris tenang di bawah bilah, bukan tiga angka
+                // besar yang ikut berteriak.
                 _row(
-                  _SectionLabel(
-                    title: 'Giliran berikutnya',
-                    trailing: listedUpcoming.isEmpty
-                        ? null
-                        : '${listedUpcoming.length}',
+                  _ProgressHero(
+                    percent: group.collectiveProgressPercent,
+                    ayatLabel: isEstafet
+                        ? '${(group.collectiveProgressPercent / 100 * 6236).round()} dari 6236 ayat'
+                        : 'dari total target',
+                    facts: isEstafet
+                        ? [
+                            '${openSlots.length} bagian terbuka',
+                            '$upcomingCount giliran sisa',
+                            daysFact,
+                          ]
+                        : [
+                            state.bersamaAggregate == null
+                                ? 'Belum ada data'
+                                : '${state.bersamaAggregate!.doneCount} dari '
+                                      '${state.bersamaAggregate!.totalCount} '
+                                      'sudah baca',
+                            daysFact,
+                          ],
                   ),
-                  top: QurafySpacing.space8,
+                  top: QurafySpacing.space6,
                 ),
-                ...() {
-                  final shown = listedUpcoming.take(4).toList();
-                  if (shown.isEmpty) {
-                    return [
-                      _row(
-                        _QuietNote('Belum ada giliran terjadwal.'),
-                        top: QurafySpacing.space3,
-                      ),
-                    ];
-                  }
-                  return [
-                    for (var i = 0; i < shown.length; i++) ...[
-                      _row(
-                        _UpcomingSlotRow(
-                          slot: shown[i],
-                          members: state.members,
-                          index: i + 1,
-                        ),
-                        top: QurafySpacing.space1,
-                      ),
-                      if (i < shown.length - 1)
+
+                // ── Zona 3: giliranmu / kabar giliran hari ini ──────────────
+                // Keadaan ditentukan `isMe` (§3.20.0), bukan `status`:
+                //  (a) ada porsi HARI INI milikku → blok penuh + tombol baca
+                //      (termasuk `scheduled` yang belum diambil);
+                //  (b) porsi hari ini bukan milikku → kartu terbuka/anggota lain;
+                //  (c) tak ada porsi hari ini untukku → kartu tenang.
+                //
+                // Bila grup sudah tuntas seluruhnya, kartu perayaan menggantikan
+                // seluruh keadaan di atas — tak ada lagi yang perlu dikejar.
+                if (isComplete)
+                  _row(
+                    _KhatamCompleteCard(mode: group.mode),
+                    top: QurafySpacing.space8,
+                  )
+                else if (isEstafet && myTurn != null)
+                  _row(
+                    _MyTurnBlock(
+                      slot: myTurn,
+                      isDone: myTurn.status == RelayStatus.done,
+                      isRunning: myTurn.status == RelayStatus.running,
+                      onRead: () => _openReader(context),
+                    ),
+                    top: QurafySpacing.space8,
+                  )
+                // Ada porsi HARI INI yang bukan giliranku: terbuka (bisa diambil)
+                // atau dipegang orang lain tapi belum berjalan. Inilah yang dulu
+                // jatuh ke lubang dan membuat zona ini kosong.
+                else if (isEstafet && todaySlot != null)
+                  _row(
+                    _TodaySlotBlock(
+                      slot: todaySlot,
+                      onTake: todayOpenSlot != null
+                          ? () => takeSlot(todaySlot)
+                          : null,
+                    ),
+                    top: QurafySpacing.space8,
+                  )
+                else if (!isEstafet && state.bersamaToday != null)
+                  _row(
+                    _TodayTogetherBlock(
+                      today: state.bersamaToday!,
+                      aggregate: state.bersamaAggregate,
+                      onRead: () => _openReader(context),
+                    ),
+                    top: QurafySpacing.space8,
+                  )
+                // Tak ada giliran/tujuan hari ini untukku dan tak ada yang
+                // berjalan — tetap beri kartu tenang, jangan biarkan zona ini
+                // kosong. Cabang Bersama penting: tanpa ini, grup Bersama yang
+                // belum punya tujuan hari ini akan meninggalkan lubang di sini.
+                else if (isEstafet && openSlots.isEmpty)
+                  _row(const _NoTurnTodayCard(), top: QurafySpacing.space8)
+                else if (!isEstafet)
+                  _row(const _NoTurnTodayCard(), top: QurafySpacing.space8),
+
+                // ── Zona 3b: bagian terbuka untuk diambil (Estafet) ─────────
+                // Selalu tampil selama ada porsi yang belum dipegang siapa pun,
+                // apa pun keadaan giliranku — bagian terbuka adalah pintu masuk
+                // utama untuk ikut ambil bagian. Sembuh dari percabangan di atas
+                // supaya tak tergerus oleh state "giliranku sedang berjalan".
+                if (isEstafet && openSlots.isNotEmpty) ...[
+                  _row(
+                    _SectionLabel(
+                      title: 'Bagian terbuka',
+                      trailing: '${openSlots.length}',
+                    ),
+                    top: QurafySpacing.space8,
+                  ),
+                  _railRow(
+                    _OpenSlotsRail(slots: openSlots, onTake: takeSlot),
+                    top: QurafySpacing.space3,
+                  ),
+                ],
+
+                // ── Zona 4: giliran berikutnya (Estafet) ────────────────────
+                // Daftar memakai [listedUpcoming] (porsi terbuka disembunyikan,
+                // sudah tampil di bilahnya sendiri); angka "Giliran sisa" di hero
+                // tetap menghitung semua porsi terjadwal lewat [upcomingCount].
+                if (isEstafet) ...[
+                  _row(
+                    _SectionLabel(
+                      title: 'Giliran berikutnya',
+                      trailing: listedUpcoming.isEmpty
+                          ? null
+                          : '${listedUpcoming.length}',
+                    ),
+                    top: QurafySpacing.space8,
+                  ),
+                  ...() {
+                    final shown = listedUpcoming.take(4).toList();
+                    if (shown.isEmpty) {
+                      return [
                         _row(
-                          _Hairline(colors.edgeSoft, inset: 44.0),
+                          _QuietNote('Belum ada giliran terjadwal.'),
+                          top: QurafySpacing.space3,
+                        ),
+                      ];
+                    }
+                    return [
+                      for (var i = 0; i < shown.length; i++) ...[
+                        _row(
+                          _UpcomingSlotRow(
+                            slot: shown[i],
+                            members: state.members,
+                            index: i + 1,
+                          ),
                           top: QurafySpacing.space1,
                         ),
-                    ],
-                  ];
-                }(),
-                // Pintu masuk ke timeline lengkap — hanya bila ada porsi lebih
-                // dari yang dipratinjau, atau ada yang masih terbuka.
-                if (state.relaySlots.length > 4 || openSlots.isNotEmpty)
-                  _row(
-                    _SeeAllRow(
-                      onTap: () => context.push(
-                        '${AppRouter.khatamGroupDetailPath}/${group.id}/rotation',
+                        if (i < shown.length - 1)
+                          _row(
+                            _Hairline(colors.edgeSoft, inset: 44.0),
+                            top: QurafySpacing.space1,
+                          ),
+                      ],
+                    ];
+                  }(),
+                  // Pintu masuk ke timeline lengkap — hanya bila ada porsi lebih
+                  // dari yang dipratinjau, atau ada yang masih terbuka.
+                  if (state.relaySlots.length > 4 || openSlots.isNotEmpty)
+                    _row(
+                      _SeeAllRow(
+                        onTap: () => context.push(
+                          '${AppRouter.khatamGroupDetailPath}/${group.id}/rotation',
+                        ),
                       ),
+                      top: QurafySpacing.space4,
                     ),
-                    top: QurafySpacing.space4,
-                  ),
-              ],
+                ],
 
-              // ── Zona 5: anggota ─────────────────────────────────────────
-              _row(
-                _SectionLabel(
-                  title: 'Anggota',
-                  trailing: '${state.members.length} orang',
-                ),
-                top: QurafySpacing.space8,
-              ),
-              for (var i = 0; i < state.members.length; i++) ...[
-                // Host melihat progres seluruh anggota (tak ada yang ditutupi);
-                // anggota lain tetap tunduk pada consent masing-masing.
+                // ── Zona 5: anggota ─────────────────────────────────────────
                 _row(
-                  GroupMemberTile(
-                    member: state.members[i],
-                    viewerIsHost: group.isHost,
+                  _SectionLabel(
+                    title: 'Anggota',
+                    trailing: '${state.members.length} orang',
                   ),
+                  top: QurafySpacing.space8,
                 ),
-                if (i < state.members.length - 1)
+                for (var i = 0; i < state.members.length; i++) ...[
+                  // Host melihat progres seluruh anggota (tak ada yang ditutupi);
+                  // anggota lain tetap tunduk pada consent masing-masing.
                   _row(
-                    _Hairline(colors.edgeSoft, inset: 52.0),
-                    top: QurafySpacing.space2,
+                    GroupMemberTile(
+                      member: state.members[i],
+                      viewerIsHost: group.isHost,
+                    ),
                   ),
-              ],
+                  if (i < state.members.length - 1)
+                    _row(
+                      _Hairline(colors.edgeSoft, inset: 52.0),
+                      top: QurafySpacing.space2,
+                    ),
+                ],
 
-              // ── Zona 5b: perjalanan grup — terbuka untuk semua anggota ──
-              // Bukan "pengaturan": ini cara melihat perjalanan grup, jadi
-              // diberi seksi sendiri dan tidak dikunci host. Riwayat grup
-              // **tidak** di sini — ia pintunya di tab "Bareng", di luar Detail.
-              _row(
-                _SectionLabel(title: 'Perjalanan grup'),
-                top: QurafySpacing.space8,
-              ),
-              _row(
-                _SettingsRow(
-                  icon: LucideIcons.chartNoAxesColumn,
-                  label: 'Analitik grup',
-                  subtitle: 'Kemajuan, sebaran porsi, dan kontribusi anggota',
-                  onTap: () => context.push(
-                    '${AppRouter.khatamGroupDetailPath}/${group.id}/'
-                    '${AppRouter.khatamGroupAnalyticsSegment}',
-                  ),
-                ),
-                top: QurafySpacing.space2,
-              ),
-
-              // ── Zona 6: pengaturan (host) ───────────────────────────────
-              // Kelola grup & undang anggota hanya untuk host. Anggota biasa
-              // tak perlu — privasi sudah punya gerbang sendiri di header.
-              if (state.isHost) ...[
+                // ── Zona 5b: perjalanan grup — terbuka untuk semua anggota ──
+                // Bukan "pengaturan": ini cara melihat perjalanan grup, jadi
+                // diberi seksi sendiri dan tidak dikunci host. Riwayat grup
+                // **tidak** di sini — ia pintunya di tab "Bareng", di luar Detail.
                 _row(
-                  _SectionLabel(title: 'Pengaturan host'),
+                  _SectionLabel(title: 'Perjalanan grup'),
                   top: QurafySpacing.space8,
                 ),
                 _row(
                   _SettingsRow(
-                    icon: LucideIcons.slidersHorizontal,
-                    label: 'Kelola grup',
-                    subtitle: 'Nama dan target khatam',
+                    icon: LucideIcons.chartNoAxesColumn,
+                    label: 'Analitik grup',
+                    subtitle: 'Kemajuan, sebaran porsi, dan kontribusi anggota',
                     onTap: () => context.push(
-                      '${AppRouter.khatamGroupDetailPath}/${group.id}/settings',
+                      '${AppRouter.khatamGroupDetailPath}/${group.id}/'
+                      '${AppRouter.khatamGroupAnalyticsSegment}',
                     ),
                   ),
                   top: QurafySpacing.space2,
                 ),
-                _row(
-                  _Hairline(colors.edgeSoft, inset: 32.0),
-                  top: QurafySpacing.space1,
-                ),
-                _row(
-                  _SettingsRow(
-                    icon: LucideIcons.userPlus,
-                    label: 'Undang anggota',
-                    subtitle: 'Bagikan tautan agar ikut khatam',
-                    onTap: () => context.push(
-                      '${AppRouter.khatamGroupDetailPath}/${group.id}/invite',
+
+                // ── Zona 6: pengaturan (host) ───────────────────────────────
+                // Kelola grup & undang anggota hanya untuk host. Anggota biasa
+                // tak perlu — privasi sudah punya gerbang sendiri di header.
+                if (state.isHost) ...[
+                  _row(
+                    _SectionLabel(title: 'Pengaturan host'),
+                    top: QurafySpacing.space8,
+                  ),
+                  _row(
+                    _SettingsRow(
+                      icon: LucideIcons.slidersHorizontal,
+                      label: 'Kelola grup',
+                      subtitle: 'Nama dan target khatam',
+                      onTap: () => context.push(
+                        '${AppRouter.khatamGroupDetailPath}/${group.id}/settings',
+                      ),
+                    ),
+                    top: QurafySpacing.space2,
+                  ),
+                  _row(
+                    _Hairline(colors.edgeSoft, inset: 32.0),
+                    top: QurafySpacing.space1,
+                  ),
+                  _row(
+                    _SettingsRow(
+                      icon: LucideIcons.userPlus,
+                      label: 'Undang anggota',
+                      subtitle: 'Bagikan tautan agar ikut khatam',
+                      onTap: () => context.push(
+                        '${AppRouter.khatamGroupDetailPath}/${group.id}/invite',
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
 
-              // ── Gerbang keluar — berdiri sendiri, di luar daftar di atas ──
-              // Bukan bagian "pengaturan": keluar itu keputusan keluar dari
-              // grup, jadi diberi jarak dan label sendiri supaya tak terasa
-              // seperti salah satu setelan.
-              if (onLeaveGroup != null) ...[
-                _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space6),
-                _row(
-                  _SettingsRow(
-                    icon: LucideIcons.logOut,
-                    label: 'Keluar grup',
-                    subtitle: 'Berhenti ikut grup ini',
-                    onTap: () => _confirmLeave(context),
+                // ── Gerbang keluar — berdiri sendiri, di luar daftar di atas ──
+                // Bukan bagian "pengaturan": keluar itu keputusan keluar dari
+                // grup, jadi diberi jarak dan label sendiri supaya tak terasa
+                // seperti salah satu setelan.
+                if (onLeaveGroup != null) ...[
+                  _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space6),
+                  _row(
+                    _SettingsRow(
+                      icon: LucideIcons.logOut,
+                      label: 'Keluar grup',
+                      subtitle: 'Berhenti ikut grup ini',
+                      onTap: () => _confirmLeave(context),
+                    ),
+                    top: QurafySpacing.space4,
                   ),
-                  top: QurafySpacing.space4,
-                ),
-              ],
+                ],
 
-              // ── Zona berbahaya (host) — hapus permanen, dipisah tegas ─────
-              // Aksi tak bisa dibatalkan: hanya host yang melihatnya, dan
-              // diletakkan paling bawah dengan jarak lebih lebar supaya tak
-              // pernah tertukar dengan "Keluar grup" di atasnya.
-              if (group.isHost) ...[
-                _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space6),
-                _row(
-                  _SettingsRow(
-                    icon: LucideIcons.trash2,
-                    label: 'Hapus permanen grup',
-                    subtitle: 'Menghapus grup untuk semua anggota',
-                    danger: true,
-                    onTap: () => _confirmDelete(context, group.name),
+                // ── Zona berbahaya (host) — hapus permanen, dipisah tegas ─────
+                // Aksi tak bisa dibatalkan: hanya host yang melihatnya, dan
+                // diletakkan paling bawah dengan jarak lebih lebar supaya tak
+                // pernah tertukar dengan "Keluar grup" di atasnya.
+                if (group.isHost) ...[
+                  _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space6),
+                  _row(
+                    _SettingsRow(
+                      icon: LucideIcons.trash2,
+                      label: 'Hapus permanen grup',
+                      subtitle: 'Menghapus grup untuk semua anggota',
+                      danger: true,
+                      onTap: () => _confirmDelete(context, group.name),
+                    ),
+                    top: QurafySpacing.space4,
                   ),
-                  top: QurafySpacing.space4,
-                ),
-              ],
+                ],
 
-              if (group.isArchived) ...[
-                _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space4),
-                _row(
-                  _ArchivedNote(
-                    onRestore: () {
-                      context.read<GroupDetailBloc>().add(const RestoreGroup());
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Grup dipulihkan dan kembali aktif.'),
-                        ),
-                      );
-                    },
+                if (group.isArchived) ...[
+                  _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space4),
+                  _row(
+                    _ArchivedNote(
+                      onRestore: () {
+                        context.read<GroupDetailBloc>().add(
+                          const RestoreGroup(),
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Grup dipulihkan dan kembali aktif.'),
+                          ),
+                        );
+                      },
+                    ),
+                    top: QurafySpacing.space4,
                   ),
-                  top: QurafySpacing.space4,
-                ),
-              ],
+                ],
 
-              _row(
-                Center(
-                  child: Text(
-                    'Kemajuan dibagi tanpa peringkat',
-                    style: typography.caption.copyWith(
-                      color: colors.faint,
-                      fontSize: 11.5,
+                _row(
+                  Center(
+                    child: Text(
+                      'Kemajuan dibagi tanpa peringkat',
+                      style: typography.caption.copyWith(
+                        color: colors.faint,
+                        fontSize: 11.5,
+                      ),
                     ),
                   ),
+                  top: QurafySpacing.space8,
                 ),
-                top: QurafySpacing.space8,
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -538,59 +561,6 @@ class _GroupDetailBody extends StatelessWidget {
             slot.status == RelayStatus.scheduled)
           slot,
     ];
-  }
-
-  /// Giliran pribadi [myName] pada papan.
-  ///
-  /// Prioritas: porsi yang **sedang berjalan**, lalu yang **hari ini**, lalu
-  /// porsi milikku paling awal. Tidak pernah mengembalikan porsi milik orang
-  /// lain, dan tidak pernah jatuh ke porsi sembarang ketika aku tak punya
-  /// giliran sama sekali.
-  KhatamRelaySlot? _findMyTurn(List<KhatamRelaySlot> slots, String myName) {
-    final mine = slots.where((s) => _heldBy(s, myName)).toList();
-    if (mine.isEmpty) return null;
-
-    KhatamRelaySlot? running;
-    for (final slot in mine) {
-      if (slot.status == RelayStatus.running) {
-        running = slot;
-        break;
-      }
-    }
-    if (running != null) return running;
-
-    KhatamRelaySlot? todaySlot;
-    for (final slot in mine) {
-      if (_isToday(slot.date)) {
-        todaySlot = slot;
-        break;
-      }
-    }
-    return todaySlot ?? mine.first;
-  }
-
-  /// Porsi yang sedang berjalan (milik siapa pun), untuk kabar "giliran orang
-  /// lain".
-  KhatamRelaySlot? _findRunningSlot(List<KhatamRelaySlot> slots) {
-    for (final slot in slots) {
-      if (slot.status == RelayStatus.running) return slot;
-    }
-    return null;
-  }
-
-  /// Apakah porsi dipegang [name]. Pemegang tersembunyi tidak dihitung milik
-  /// siapa pun supaya tidak salah klaim.
-  static bool _heldBy(KhatamRelaySlot slot, String name) =>
-      !slot.isHidden &&
-      slot.holderName != null &&
-      slot.holderName!.isNotEmpty &&
-      slot.holderName == name;
-
-  static bool _isToday(DateTime date) {
-    final now = DateTime.now();
-    return date.year == now.year &&
-        date.month == now.month &&
-        date.day == now.day;
   }
 
   /// Gutter kiri–kanan halaman. Sedikit lebih lega dari `space4` supaya
@@ -671,8 +641,8 @@ class _GroupDetailBody extends StatelessWidget {
   /// konfirmasi aktif. Gerbang mengetik dipilih karena aksi ini tak bisa
   /// dibatalkan dan menghapus grup untuk semua anggota — bukan sekadar keluar.
   ///
-  /// API hapus sedang dikembangkan; untuk sekarang aksi hanya menampilkan pesan
-  /// placeholder tanpa mengubah apa pun.
+  /// Setelah dikonfirmasi, aksi dikirim ke `GroupDetailBloc`; snackbar dan
+  /// navigasi keluar ditangani `BlocListener` saat state `deleted` tiba.
   Future<void> _confirmDelete(BuildContext context, String groupName) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -680,9 +650,7 @@ class _GroupDetailBody extends StatelessWidget {
     );
 
     if (confirmed != true || !context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Fitur hapus permanen sedang disiapkan.')),
-    );
+    context.read<GroupDetailBloc>().add(const DeleteGroup());
   }
 }
 
@@ -1148,6 +1116,12 @@ class _ProgressHero extends StatelessWidget {
 /// tampil **gelap bergradasi** — menonjol seperti kartu target di beranda;
 /// yang belum waktunya tampil **terkunci** (tanda gembok + keterangan); sisanya
 /// kartu terang biasa.
+///
+/// Porsi ini sudah pasti milikku ([KhatamRelaySlot.isMe], §3.20.0), jadi tombol
+/// baca selalu tampil — termasuk saat `status` masih `scheduled` (giliran hari
+/// ini yang belum diambil), yang justru wajib punya tombol "Mulai baca".
+/// `timeRange` ditampilkan sebagai **perkiraan**, dan tenggat mengikatnya
+/// (`date` sebelum 24:00) disebut tersendiri.
 class _MyTurnBlock extends StatelessWidget {
   final KhatamRelaySlot slot;
   final bool isDone;
@@ -1164,6 +1138,7 @@ class _MyTurnBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMissed = slot.status == RelayStatus.missed;
+    final isScheduled = !isDone && !isRunning && !isMissed; // status scheduled
     final isToday = _isTodayDate(slot.date);
     final isTomorrow = _isTomorrowDate(slot.date);
 
@@ -1175,7 +1150,7 @@ class _MyTurnBlock extends StatelessWidget {
     } else if (isRunning) {
       label = 'Giliranmu berjalan';
     } else if (isMissed) {
-      label = 'Terlewat';
+      label = 'Terlewat — giliranmu';
     } else if (isToday) {
       label = 'Giliranmu hari ini';
     } else if (isTomorrow) {
@@ -1190,20 +1165,22 @@ class _MyTurnBlock extends StatelessWidget {
     final endTime = slot.timeRange.split('–').last.trim();
     final meta = _slotMetaLine(slot, '');
 
-    // Tombol hanya aktif saat giliran benar-benar bisa dibaca sekarang
-    // (sedang berjalan atau sudah selesai untuk dibaca ulang). Terjadwal dan
-    // terlewat tampil tanpa tombol baca — tidak ada yang bisa dibaca dari sini.
-    final canRead = isDone || isRunning || isMissed;
-    final buttonLabel = isDone ? 'Baca lagi hari ini' : 'Lanjut baca';
+    // Porsi ini MILIKKU, jadi selalu bisa dibaca — terlepas dari `timeRange`
+    // yang hanyalah perkiraan. "Menyembunyikan tombol baca di luar timeRange
+    // adalah bug" (§3.20.0). `timeRange` tak pernah jadi gerbang. Tombol baca
+    // di bawah karena itu selalu tampil, tanpa cabang "terkunci".
+    final buttonLabel = isDone
+        ? 'Baca lagi hari ini'
+        : isRunning
+        ? 'Lanjut baca'
+        : isMissed
+        ? 'Baca sekarang'
+        : 'Mulai baca';
 
-    // Bobot kartu: berjalan = aktif; belum waktunya = terkunci; sisanya biasa.
-    // Semua kartu kini bergradasi gelap — tone hanya menentukan sinyal isi.
-    final isActive = isRunning && !isDone;
-    final tone = isActive
-        ? _BlockTone.active
-        : canRead
-        ? _BlockTone.plain
-        : _BlockTone.locked;
+    // Bobot kartu: berjalan atau giliran hari ini = aktif; masih scheduled dan
+    // bukan hari ini = biasa (tetap tanpa gerbang).
+    final isActive = (isRunning || (isScheduled && isToday)) && !isDone;
+    final tone = isActive ? _BlockTone.active : _BlockTone.plain;
 
     // Semua kartu gelap, jadi teks selalu memakai tinta terang.
     const onDark = true;
@@ -1216,7 +1193,7 @@ class _MyTurnBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Header: status di kiri, jam baca di kanan. ──────────────────
+          // ── Header: status di kiri, jam (perkiraan) di kanan. ───────────
           Row(
             children: [
               Expanded(
@@ -1228,13 +1205,12 @@ class _MyTurnBlock extends StatelessWidget {
                   onDark: onDark,
                 ),
               ),
-              // Badge jam hanya bila giliran bisa/sedang dibaca. Yang masih
-              // terkunci tidak menampilkannya — waktunya sudah disebut di
-              // keterangan gembok, jangan diulang dua kali.
-              if (canRead && !isDone && !isMissed) ...[
+              // Badge jam adalah **perkiraan urutan**, bukan jadwal mengikat —
+              // diberi awalan "±" agar tak terbaca sebagai gerbang waktu.
+              if (!isDone && !isMissed) ...[
                 const SizedBox(width: 8.0),
                 _TimeBadge(
-                  label: '$startTime–$endTime',
+                  label: '± $startTime–$endTime',
                   isActive: isActive,
                   onDark: onDark,
                 ),
@@ -1257,24 +1233,25 @@ class _MyTurnBlock extends StatelessWidget {
             _MetaLine(parts: meta, onDark: onDark),
           ],
 
-          if (canRead) ...[
-            const SizedBox(height: 16.0),
-            _ReadButton(
-              label: buttonLabel,
-              isDone: isDone,
-              onRead: onRead,
-              onDark: onDark,
-            ),
-          ] else ...[
-            const SizedBox(height: 12.0),
-            _LockedNote(
-              text: isToday
-                  ? 'Belum dibuka. Mulai saat jamnya tiba.'
-                  : isTomorrow
-                  ? 'Terkunci — dibuka besok pukul $startTime.'
-                  : 'Terkunci — dibuka pukul $startTime.',
-            ),
-          ],
+          // ── Perkiraan giliran + tenggat mengikat. ───────────────────────
+          // `timeRange` = perkiraan urutan; yang mengikat adalah `date`
+          // (selesai sebelum 24:00 hari itu).
+          const SizedBox(height: 10.0),
+          _MetaLine(
+            parts: [
+              'Perkiraan giliran $startTime–$endTime',
+              'Selesai sebelum 24:00 · ${formatShortDate(slot.date)}',
+            ],
+            onDark: onDark,
+          ),
+
+          const SizedBox(height: 16.0),
+          _ReadButton(
+            label: buttonLabel,
+            isDone: isDone,
+            onRead: onRead,
+            onDark: onDark,
+          ),
         ],
       ),
     );
@@ -1348,55 +1325,6 @@ class _TodaySlotBlock extends StatelessWidget {
                 height: 1.35,
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Kabar tenang saat porsi yang sedang berjalan dipegang orang lain.
-///
-/// Sengaja tanpa tombol baca — pengguna tidak bisa membaca porsi orang lain.
-/// Nama pemegang dihormati: tersembunyi tetap "tersembunyi".
-class _OtherTurnNote extends StatelessWidget {
-  final KhatamRelaySlot slot;
-
-  const _OtherTurnNote({required this.slot});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    final startTime = slot.timeRange.split('–').first.trim();
-    final endTime = slot.timeRange.split('–').last.trim();
-    final holder = slot.isHidden ? 'Anggota lain' : slot.holderLabel;
-
-    return _BlockCard(
-      tone: _BlockTone.plain,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Overline(
-            label: 'Sedang giliran $holder',
-            showDone: false,
-            // Titik kedip hijau: penanda "ada yang sedang membaca" — kontras
-            // lembut di atas kartu gelap tanpa meneriakkan peringatan.
-            color: colors.accent,
-            accentDot: true,
-            pulse: true,
-            onDark: true,
-          ),
-          const SizedBox(height: 12.0),
-          _VerseRangeRow(
-            range: slot.verseRange,
-            surah: slot.start?.surah,
-            onDark: true,
-          ),
-          const SizedBox(height: 12.0),
-          _MetaLine(
-            parts: ['$startTime–$endTime', 'dibaca sampai selesai'],
-            onDark: true,
-          ),
         ],
       ),
     );
@@ -1967,7 +1895,7 @@ class _MetaLine extends StatelessWidget {
 /// kartu target di beranda. `light` disediakan untuk kartu kecil di bilah
 /// "Bagian terbuka": kartu terang biasa, bukan gradasi gelap, supaya deretan
 /// pilihan tidak menumpuk jadi blok hitam yang berat.
-enum _BlockTone { active, locked, plain, light }
+enum _BlockTone { active, plain, light }
 
 /// Wadah kartu untuk blok giliran: gradasi gelap diagonal `planSurfaceStart` →
 /// `planSurfaceEnd`, sejalan `QfPlanSurface` dan kartu target di beranda.
@@ -2039,47 +1967,6 @@ class _BlockCard extends StatelessWidget {
 
 /// Radius seluruh kartu blok giliran — sama dengan permukaan rencana.
 const double _blockRadius = 20.0;
-
-/// Baris keterangan bergembok: ikon gembok kecil + satu kalimat tenang, di
-/// kotak kaca gelap. Untuk kartu giliran yang belum waktunya dibuka.
-class _LockedNote extends StatelessWidget {
-  final String text;
-
-  const _LockedNote({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    final typography = context.typography;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.12),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        children: [
-          const Icon(LucideIcons.lock, size: 14.0, color: Colors.white70),
-          const SizedBox(width: 8.0),
-          Expanded(
-            child: Text(
-              text,
-              style: typography.caption.copyWith(
-                color: Colors.white.withValues(alpha: 0.85),
-                fontSize: 12.0,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Satu baris bacaan: rentang ayat (Latin) di kiri, nama surah Arab di kanan —
 /// sejajar pada baseline, sama persis seperti kartu target di beranda.

@@ -139,6 +139,8 @@ import '../../features/khatam_group/domain/repositories/khatam_group_repository.
     as _i989;
 import '../../features/khatam_group/domain/usecases/create_group_use_case.dart'
     as _i292;
+import '../../features/khatam_group/domain/usecases/delete_group_use_case.dart'
+    as _i246;
 import '../../features/khatam_group/domain/usecases/get_group_analytics_use_case.dart'
     as _i678;
 import '../../features/khatam_group/domain/usecases/get_group_detail_use_case.dart'
@@ -149,6 +151,8 @@ import '../../features/khatam_group/domain/usecases/get_my_group_use_case.dart'
     as _i315;
 import '../../features/khatam_group/domain/usecases/group_history_use_cases.dart'
     as _i637;
+import '../../features/khatam_group/domain/usecases/group_invitation_use_cases.dart'
+    as _i796;
 import '../../features/khatam_group/domain/usecases/group_invite_use_cases.dart'
     as _i182;
 import '../../features/khatam_group/domain/usecases/join_group_use_case.dart'
@@ -173,6 +177,8 @@ import '../../features/khatam_group/presentation/bloc/group_detail/group_detail_
     as _i221;
 import '../../features/khatam_group/presentation/bloc/history/group_history_bloc.dart'
     as _i708;
+import '../../features/khatam_group/presentation/bloc/invitations/group_invitations_bloc.dart'
+    as _i419;
 import '../../features/khatam_group/presentation/bloc/manage_invite/manage_invite_bloc.dart'
     as _i800;
 import '../../features/khatam_group/presentation/bloc/my_group/my_group_bloc.dart'
@@ -843,6 +849,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i292.CreateGroupUseCase>(
       () => _i292.CreateGroupUseCase(gh<_i989.KhatamGroupRepository>()),
     );
+    gh.factory<_i246.DeleteGroupUseCase>(
+      () => _i246.DeleteGroupUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
     gh.factory<_i678.GetGroupAnalyticsUseCase>(
       () => _i678.GetGroupAnalyticsUseCase(gh<_i989.KhatamGroupRepository>()),
     );
@@ -861,6 +870,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i637.GetGroupHistoryDetailUseCase>(
       () =>
           _i637.GetGroupHistoryDetailUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i796.GetMyInvitationsUseCase>(
+      () => _i796.GetMyInvitationsUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i796.AcceptGroupInvitationUseCase>(
+      () =>
+          _i796.AcceptGroupInvitationUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i796.RejectGroupInvitationUseCase>(
+      () =>
+          _i796.RejectGroupInvitationUseCase(gh<_i989.KhatamGroupRepository>()),
     );
     gh.factory<_i182.GetGroupInviteUseCase>(
       () => _i182.GetGroupInviteUseCase(gh<_i989.KhatamGroupRepository>()),
@@ -962,17 +982,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i75.GetCurrentUserUseCase>(),
       ),
     );
-    gh.factoryParam<_i221.GroupDetailBloc, String, dynamic>(
-      (param1, _) => _i221.GroupDetailBloc(
-        param1,
-        gh<_i310.GetGroupDetailUseCase>(),
-        gh<_i538.StartGroupUseCase>(),
-        gh<_i936.TakeRelaySlotUseCase>(),
-        gh<_i860.UpdateGroupUseCase>(),
-        gh<_i873.SetGroupConsentUseCase>(),
-        gh<_i501.RestoreGroupUseCase>(),
-      ),
-    );
     gh.factoryParam<_i800.ManageInviteBloc, String, dynamic>(
       (param1, _) => _i800.ManageInviteBloc(
         param1,
@@ -991,11 +1000,30 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i70.AnalyticsBloc>(
       () => _i70.AnalyticsBloc(gh<_i237.GetAnalyticsUseCase>()),
     );
+    gh.factoryParam<_i221.GroupDetailBloc, String, dynamic>(
+      (param1, _) => _i221.GroupDetailBloc(
+        param1,
+        gh<_i310.GetGroupDetailUseCase>(),
+        gh<_i538.StartGroupUseCase>(),
+        gh<_i936.TakeRelaySlotUseCase>(),
+        gh<_i860.UpdateGroupUseCase>(),
+        gh<_i873.SetGroupConsentUseCase>(),
+        gh<_i501.RestoreGroupUseCase>(),
+        gh<_i246.DeleteGroupUseCase>(),
+      ),
+    );
     gh.factoryParam<_i695.GroupRotationBoardBloc, String, dynamic>(
       (param1, _) => _i695.GroupRotationBoardBloc(
         param1,
         gh<_i561.GetGroupRelaySlotsUseCase>(),
         gh<_i936.TakeRelaySlotUseCase>(),
+      ),
+    );
+    gh.factory<_i419.GroupInvitationsBloc>(
+      () => _i419.GroupInvitationsBloc(
+        gh<_i796.GetMyInvitationsUseCase>(),
+        gh<_i796.AcceptGroupInvitationUseCase>(),
+        gh<_i796.RejectGroupInvitationUseCase>(),
       ),
     );
     gh.factoryParam<_i708.GroupHistoryDetailBloc, String, dynamic>(

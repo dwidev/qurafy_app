@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/group_analytics_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/group_archive_summary_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/group_detail_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/group_invitation_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/group_invite_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/group_member_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/group_model.dart';
@@ -11,6 +12,7 @@ import 'package:qurafy_app/features/khatam_group/data/models/relay_slot_page_mod
 import 'package:qurafy_app/features/khatam_group/data/models/verse_position_model.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_archive_summary.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
 
 /// Fixture persis dari `docs/api-contract.md` §3.20.0 — `VersePosition`.
@@ -34,7 +36,7 @@ const Map<String, dynamic> _groupJson = {
   'isArchived': false,
   'isHost': true,
   'isStarted': true,
-  'previewMembers': [
+  'members': [
     {
       'id': 'm-1',
       'name': 'Kamu',
@@ -109,7 +111,7 @@ void main() {
   });
 
   group('GroupModel.fromJson', () {
-    test('memetakan Group lengkap + previewMembers', () {
+    test('memetakan Group lengkap + members', () {
       final model = GroupModel.fromJson(_groupJson);
 
       expect(model.id, 'grp-estafet-1');
@@ -121,18 +123,18 @@ void main() {
       expect(model.isArchived, isFalse);
       expect(model.isHost, isTrue);
       expect(model.isStarted, isTrue);
-      expect(model.previewMembers.length, 2);
+      expect(model.members.length, 2);
     });
 
     test('anggota tanpa consent → progressPercent null, bukan 0 (§3.20.0)', () {
       final model = GroupModel.fromJson(_groupJson);
 
-      final fajar = model.previewMembers.firstWhere((m) => m.id == 'm-3');
+      final fajar = model.members.firstWhere((m) => m.id == 'm-3');
       expect(fajar.hasConsent, isFalse);
       expect(fajar.progressPercent, isNull);
       expect(fajar.visibleProgress(), isNull);
 
-      final kamu = model.previewMembers.firstWhere((m) => m.id == 'm-1');
+      final kamu = model.members.firstWhere((m) => m.id == 'm-1');
       expect(kamu.progressPercent, 46);
       expect(kamu.visibleProgress(), 46);
     });
@@ -173,6 +175,51 @@ void main() {
       // Host melihat 99; anggota lain tetap "Tersembunyi".
       expect(hosted.visibleProgress(viewerIsHost: true), 99);
       expect(hosted.visibleProgress(), isNull);
+    });
+
+    test('hasConsent absen → default true (tampil per §3.20.0)', () {
+      final member = GroupMemberModel.fromJson({
+        'id': 'm',
+        'name': 'X',
+        'isHost': false,
+        'isMe': false,
+        'progressPercent': 30,
+      });
+      expect(member.hasConsent, isTrue);
+      expect(member.visibleProgress(), 30);
+    });
+
+    test('membershipStatus wire dipetakan; absen → active', () {
+      final active = GroupMemberModel.fromJson({
+        'id': 'm',
+        'name': 'X',
+        'isHost': false,
+        'isMe': false,
+        'hasConsent': true,
+      });
+      expect(active.membershipStatus, GroupMemberStatus.active);
+      expect(active.isPending, isFalse);
+
+      final pending = GroupMemberModel.fromJson({
+        'id': 'm',
+        'name': 'X',
+        'isHost': false,
+        'isMe': false,
+        'hasConsent': true,
+        'membershipStatus': 'pending',
+      });
+      expect(pending.membershipStatus, GroupMemberStatus.pending);
+      expect(pending.isPending, isTrue);
+
+      final unknown = GroupMemberModel.fromJson({
+        'id': 'm',
+        'name': 'X',
+        'isHost': false,
+        'isMe': false,
+        'hasConsent': true,
+        'membershipStatus': 'kuno',
+      });
+      expect(unknown.membershipStatus, GroupMemberStatus.active);
     });
   });
 
@@ -248,46 +295,53 @@ void main() {
   });
 
   group('GroupDetailModel.fromJson — §3.20.3 (openRelaySlots)', () {
-    test(
-      'membaca group, members, relaySlots, openRelaySlots, openRelayCount',
-      () {
-        final detail = GroupDetailModel.fromJson({
-          'group': _groupJson,
-          'members': [
-            {
-              'id': 'm-1',
-              'name': 'Kamu',
-              'isHost': true,
-              'isMe': true,
-              'hasConsent': true,
-              'progressPercent': 46,
-            },
-          ],
-          'relaySlots': [_relaySlotJson],
-          'openRelaySlots': [
-            {
-              ..._relaySlotJson,
-              'id': 'slot-6',
-              'holderName': null,
-              'isOpenForRelay': true,
-            },
-          ],
-          'openRelayCount': 1,
-        });
+    test('roster dari group.members bersarang + relaySlots top-level', () {
+      final detail = GroupDetailModel.fromJson({
+        // Roster kini bersarang di `group.members`, bukan top-level.
+        'group': _groupJson,
+        'relaySlots': [_relaySlotJson],
+        'openRelaySlots': [
+          {
+            ..._relaySlotJson,
+            'id': 'slot-6',
+            'holderName': null,
+            'isOpenForRelay': true,
+          },
+        ],
+        'openRelayCount': 1,
+      });
 
-        expect(detail.group.id, 'grp-estafet-1');
-        expect(detail.members.length, 1);
-        expect(detail.relaySlots.length, 1);
-        expect(detail.openRelaySlots.length, 1);
-        expect(detail.openRelaySlots.first.isOpenForRelay, isTrue);
-        expect(detail.openRelayCount, 1);
-      },
-    );
+      expect(detail.group.id, 'grp-estafet-1');
+      expect(detail.members.length, 2);
+      expect(detail.members.first.id, 'm-1');
+      expect(detail.relaySlots.length, 1);
+      expect(detail.openRelaySlots.length, 1);
+      expect(detail.openRelaySlots.first.isOpenForRelay, isTrue);
+      expect(detail.openRelayCount, 1);
+    });
+
+    test('fallback ke members top-level bila group.members absen', () {
+      final detail = GroupDetailModel.fromJson({
+        'group': {..._groupJson}..remove('members'),
+        'members': [
+          {
+            'id': 'm-1',
+            'name': 'Kamu',
+            'isHost': true,
+            'isMe': true,
+            'hasConsent': true,
+            'progressPercent': 46,
+          },
+        ],
+        'relaySlots': const [],
+      });
+      expect(detail.members.length, 1);
+      expect(detail.members.first.id, 'm-1');
+    });
 
     test('openRelaySlots absen → daftar kosong, bukan crash', () {
       final detail = GroupDetailModel.fromJson({
         'group': _groupJson,
-        'members': const [],
         'relaySlots': const [],
       });
       expect(detail.openRelaySlots, isEmpty);
@@ -320,6 +374,47 @@ void main() {
       });
       expect(invite.closedAt, isNull);
       expect(invite.validUntil, isNull);
+    });
+  });
+
+  group('GroupInvitationModel.fromJson — §3.20.19', () {
+    test('memetakan seluruh field undangan pending', () {
+      final invitation = GroupInvitationModel.fromJson({
+        'groupId': 'grp-estafet-1',
+        'groupName': 'Khatam Keluarga',
+        'mode': 'estafet',
+        'targetDate': '2026-10-06',
+        'hostId': 'u-host',
+        'hostName': 'Fahmi',
+        'invitedAt': '2026-09-12T08:00:00Z',
+        'expiresAt': '2026-09-19T08:00:00Z',
+      });
+
+      expect(invitation.groupId, 'grp-estafet-1');
+      expect(invitation.groupName, 'Khatam Keluarga');
+      expect(invitation.mode, KhatamGroupMode.estafet);
+      expect(invitation.targetDate, DateTime(2026, 10, 6));
+      expect(invitation.hostId, 'u-host');
+      expect(invitation.hostName, 'Fahmi');
+      expect(invitation.invitedAt.isBefore(invitation.expiresAt), isTrue);
+    });
+
+    test('field absen → fallback aman, bukan crash', () {
+      final invitation = GroupInvitationModel.fromJson(const {});
+
+      expect(invitation.groupId, '');
+      expect(invitation.groupName, '');
+      expect(invitation.mode, KhatamGroupMode.estafet);
+      expect(invitation.hostName, '');
+    });
+
+    test('mode tak dikenal jatuh ke estafet', () {
+      final invitation = GroupInvitationModel.fromJson({
+        'groupId': 'g',
+        'groupName': 'G',
+        'mode': 'aneh',
+      });
+      expect(invitation.mode, KhatamGroupMode.estafet);
     });
   });
 

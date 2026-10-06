@@ -15,6 +15,7 @@ class GroupMemberModel extends KhatamGroupMember {
     required super.isMe,
     required super.hasConsent,
     super.progressPercent,
+    super.membershipStatus,
   });
 
   factory GroupMemberModel.fromJson(Map<String, dynamic> json) {
@@ -23,11 +24,16 @@ class GroupMemberModel extends KhatamGroupMember {
       name: json['name'] as String? ?? '',
       isHost: json['isHost'] as bool? ?? false,
       isMe: json['isMe'] as bool? ?? false,
-      hasConsent: json['hasConsent'] as bool? ?? false,
+      // Bawaan TAMPIL (`true`) per kontrak §3.20.0 — anggota dapat
+      // menyembunyikannya kemudian.
+      hasConsent: json['hasConsent'] as bool? ?? true,
       // Simpan APA ADANYA: server yang berwenang memutuskan siapa boleh melihat
       // angka (host dikecualikan). Jangan menormalkan `null` → `0`, dan jangan
       // membuang angka yang sengaja dikirim server untuk host.
       progressPercent: (json['progressPercent'] as num?)?.toInt(),
+      membershipStatus: GroupMemberStatus.fromWire(
+        json['membershipStatus'] as String?,
+      ),
     );
   }
 
@@ -39,6 +45,7 @@ class GroupMemberModel extends KhatamGroupMember {
       'isMe': isMe,
       'hasConsent': hasConsent,
       'progressPercent': progressPercent,
+      'membershipStatus': membershipStatus.wireValue,
     };
   }
 }

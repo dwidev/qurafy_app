@@ -7,6 +7,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../../core/network/error/failures.dart';
 import '../../../domain/repositories/khatam_group_repository.dart';
+import '../../../domain/usecases/delete_group_use_case.dart';
 import '../../../domain/usecases/get_group_detail_use_case.dart';
 import '../../../domain/usecases/restore_group_use_case.dart';
 import '../../../domain/usecases/set_group_consent_use_case.dart';
@@ -31,6 +32,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   final UpdateGroupUseCase _updateGroup;
   final SetGroupConsentUseCase _setGroupConsent;
   final RestoreGroupUseCase _restoreGroup;
+  final DeleteGroupUseCase _deleteGroup;
 
   GroupDetailBloc(
     @factoryParam String param1,
@@ -40,6 +42,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     this._updateGroup,
     this._setGroupConsent,
     this._restoreGroup,
+    this._deleteGroup,
   ) : groupId = param1,
       super(const GroupDetailState()) {
     on<LoadGroupDetail>(_onLoad);
@@ -50,6 +53,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     on<ChangeTargetDate>(_onChangeTargetDate);
     on<SetConsent>(_onSetConsent);
     on<RestoreGroup>(_onRestore);
+    on<DeleteGroup>(_onDelete);
     on<ClearGroupDetailMessage>(_onClearMessage);
   }
 
@@ -186,6 +190,23 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     final result = await _restoreGroup(groupId);
     result.fold((failure) => _emitFailure(emit, failure), (group) {
       emit(state.copyWith(group: group));
+    });
+  }
+
+  Future<void> _onDelete(
+    DeleteGroup event,
+    Emitter<GroupDetailState> emit,
+  ) async {
+    emit(state.copyWith(isActionInProgress: true, clearError: true));
+    final result = await _deleteGroup(groupId);
+    result.fold((failure) => _emitFailure(emit, failure), (_) {
+      emit(
+        state.copyWith(
+          isActionInProgress: false,
+          deleted: true,
+          message: 'Grup dihapus permanen.',
+        ),
+      );
     });
   }
 

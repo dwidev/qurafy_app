@@ -16,6 +16,7 @@ class RelaySlotModel extends KhatamRelaySlot {
     super.verseCount,
     required super.status,
     super.holderName,
+    super.isMe,
     super.isHidden,
     super.isOpenForRelay,
   });
@@ -32,6 +33,7 @@ class RelaySlotModel extends KhatamRelaySlot {
       verseCount: json['verseCount'] as int?,
       status: RelayStatus.fromWire(json['status'] as String?),
       holderName: json['holderName'] as String?,
+      isMe: json['isMe'] as bool? ?? false,
       isHidden: json['isHidden'] as bool? ?? false,
       isOpenForRelay: json['isOpenForRelay'] as bool? ?? false,
     );
@@ -67,6 +69,7 @@ class RelaySlotModel extends KhatamRelaySlot {
       'verseCount': verseCount,
       'status': status.wireValue,
       'holderName': holderName,
+      'isMe': isMe,
       'isHidden': isHidden,
       'isOpenForRelay': isOpenForRelay,
     };

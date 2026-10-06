@@ -14,8 +14,10 @@ import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
 
 import '../../domain/entities/khatam_group.dart';
 import '../bloc/history/group_history_bloc.dart';
+import '../bloc/invitations/group_invitations_bloc.dart';
 import '../bloc/my_group/my_group_bloc.dart';
 import '../widgets/group_history_card.dart';
+import '../widgets/group_invitations_block.dart';
 import '../widgets/group_mode_info_sheet.dart';
 import '../widgets/group_stage_view.dart';
 import '../widgets/join_by_code_dialog.dart';
@@ -32,8 +34,17 @@ class KhatamGroupHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => GetIt.I<MyGroupBloc>()..add(const LoadMyGroup()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => GetIt.I<MyGroupBloc>()..add(const LoadMyGroup()),
+        ),
+        // Undangan pending (§3.20.19) — diambil terpisah dari grup aktif.
+        BlocProvider(
+          create: (_) =>
+              GetIt.I<GroupInvitationsBloc>()..add(const LoadInvitations()),
+        ),
+      ],
       child: const _KhatamGroupHomeView(),
     );
   }
@@ -98,12 +109,15 @@ class _KhatamGroupHomeView extends StatelessWidget {
             onCreate: () => _createGroup(context),
             onJoinByCode: () => _joinByCode(context),
             onScanQr: () => _scanQr(context),
+            onInvitationAccepted: () => _reload(context),
           );
         }
         return _GroupHome(
           group: group,
           onLeaveGroup: () =>
               context.read<MyGroupBloc>().add(const LeaveGroupEvent()),
+          onGroupDeleted: () =>
+              context.read<MyGroupBloc>().add(const LoadMyGroup()),
         );
       },
     );
@@ -156,7 +170,15 @@ class _GroupHome extends StatelessWidget {
   final KhatamGroup group;
   final VoidCallback onLeaveGroup;
 
-  const _GroupHome({required this.group, required this.onLeaveGroup});
+  /// Dipanggil setelah host menghapus grup — memuat ulang grup aktif agar tab
+  /// kembali ke keadaan "belum punya grup".
+  final VoidCallback onGroupDeleted;
+
+  const _GroupHome({
+    required this.group,
+    required this.onLeaveGroup,
+    required this.onGroupDeleted,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -168,6 +190,7 @@ class _GroupHome extends StatelessWidget {
         groupId: group.id,
         group: group,
         onLeaveGroup: onLeaveGroup,
+        onGroupDeleted: onGroupDeleted,
       ),
     );
   }
@@ -183,11 +206,13 @@ class _NoGroupYet extends StatelessWidget {
   final VoidCallback onCreate;
   final VoidCallback onJoinByCode;
   final VoidCallback onScanQr;
+  final VoidCallback onInvitationAccepted;
 
   const _NoGroupYet({
     required this.onCreate,
     required this.onJoinByCode,
     required this.onScanQr,
+    required this.onInvitationAccepted,
   });
 
   @override
@@ -204,6 +229,12 @@ class _NoGroupYet extends StatelessWidget {
       ),
       children: [
         _EmptyHero(onCreate: onCreate),
+
+        // Undangan pending (§3.20.19) tampil di atas segalanya: ini hal
+        // terdekat yang bisa pengguna lakukan, dan Terima langsung memunculkan
+        // grupnya tanpa lewat kode/QR.
+        const SizedBox(height: QurafySpacing.space6),
+        GroupInvitationsBlock(onAccepted: (_) => onInvitationAccepted()),
 
         const SizedBox(height: QurafySpacing.space8),
 

@@ -70,6 +70,16 @@ class KhatamRelaySlot extends Equatable {
   /// berarti "Belum dipegang".
   final String? holderName;
 
+  /// **`true` bila porsi ini milik pemanggil** (`docs/api-contract.md`
+  /// §3.20.0).
+  ///
+  /// Ini satu-satunya sumber kebenaran untuk "giliranmu" — **jangan**
+  /// menyimpulkannya dari [status]. Sejak §3.20.0 `status` `scheduled`
+  /// **termasuk** porsi hari ini yang gilirannya sedang berjalan; `running`
+  /// justru berarti porsi sudah diambil/dibaca. Menyimpulkan "giliranmu" dari
+  /// `status` membuat porsi `scheduled` hari ini hilang dari layar.
+  final bool isMe;
+
   /// Pemegang ada tetapi tanpa consent → UI menampilkan "Tersembunyi".
   final bool isHidden;
 
@@ -90,6 +100,7 @@ class KhatamRelaySlot extends Equatable {
     this.verseCount,
     required this.status,
     this.holderName,
+    this.isMe = false,
     this.isHidden = false,
     this.isOpenForRelay = false,
   });
@@ -101,9 +112,16 @@ class KhatamRelaySlot extends Equatable {
     return holderName!;
   }
 
+  /// Porsi ini milik pemanggil dan boleh dibaca.
+  ///
+  /// Alias tipis untuk [isMe] supaya maksud pemanggil di UI terbaca jelas;
+  /// keputusannya tetap [isMe], bukan [status].
+  bool get canRead => isMe;
+
   KhatamRelaySlot copyWith({
     RelayStatus? status,
     String? holderName,
+    bool? isMe,
     bool? isHidden,
     bool? isOpenForRelay,
   }) {
@@ -118,6 +136,7 @@ class KhatamRelaySlot extends Equatable {
       verseCount: verseCount,
       status: status ?? this.status,
       holderName: holderName ?? this.holderName,
+      isMe: isMe ?? this.isMe,
       isHidden: isHidden ?? this.isHidden,
       isOpenForRelay: isOpenForRelay ?? this.isOpenForRelay,
     );
@@ -135,6 +154,7 @@ class KhatamRelaySlot extends Equatable {
     verseCount,
     status,
     holderName,
+    isMe,
     isHidden,
     isOpenForRelay,
   ];

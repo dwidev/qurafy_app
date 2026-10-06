@@ -1,5 +1,6 @@
 import 'package:injectable/injectable.dart';
 
+import '../../domain/entities/group_invitation.dart';
 import '../../domain/entities/group_invite.dart';
 import '../../domain/entities/group_user.dart';
 import '../../domain/entities/khatam_group.dart';
@@ -77,6 +78,9 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
   Future<void> leaveGroup(String groupId) => _remote.leaveGroup(groupId);
 
   @override
+  Future<void> deleteGroup(String groupId) => _remote.deleteGroup(groupId);
+
+  @override
   Future<KhatamGroup> restoreGroup(String groupId) =>
       _remote.restoreGroup(groupId);
 
@@ -85,6 +89,18 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
     String query, {
     Set<String> excludeIds = const {},
   }) => _remote.searchGroupUsers(query, excludeIds: excludeIds);
+
+  @override
+  Future<List<GroupInvitation>> getMyInvitations() =>
+      _remote.getMyInvitations();
+
+  @override
+  Future<KhatamGroup> acceptGroupInvitation(String groupId) =>
+      _remote.acceptGroupInvitation(groupId);
+
+  @override
+  Future<void> rejectGroupInvitation(String groupId) =>
+      _remote.rejectGroupInvitation(groupId);
 
   @override
   Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId) =>
