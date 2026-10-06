@@ -5,8 +5,8 @@ import 'khatam_group_member.dart';
 /// Mode kelompok Khatam Bareng.
 ///
 /// Mode terkunci setelah grup dibuat — tidak ada aksi ganti mode di UI
-/// (`docs/khatam-group-ui.md` §2.4). Enum ini murni untuk tampilan; wire-nya
-/// kelak berasal dari server.
+/// (`docs/khatam-group-ui.md` §2.4). v1 hanya mendukung [estafet]; mode
+/// [bersama] ditunda (`docs/khatam-group-implementation-roadmap.md` §4).
 enum KhatamGroupMode {
   estafet('Estafet', 'Bacaan dibagi rata, dibaca bergiliran.'),
   bersama('Khatam Bersama', 'Satu bagian yang sama, dibaca bersama.');
@@ -18,9 +18,23 @@ enum KhatamGroupMode {
 
   /// Deskripsi singkat di sheet buat grup.
   final String description;
+
+  /// Nilai `mode` wire (§3.20.0). Hanya `estafet` yang didukung v1.
+  String get wireValue => name;
+
+  /// Memetakan nilai `mode` wire ke enum. Nilai tak dikenal jatuh ke [estafet].
+  static KhatamGroupMode fromWire(String? value) {
+    switch (value) {
+      case 'bersama':
+        return KhatamGroupMode.bersama;
+      case 'estafet':
+      default:
+        return KhatamGroupMode.estafet;
+    }
+  }
 }
 
-/// Satu kelompok Khatam Bareng (dummy).
+/// Satu kelompok Khatam Bareng.
 ///
 /// Angka `collectiveProgressPercent` adalah agregat kolektif — bukan angka
 /// pribadi, dan tidak pernah dipakai untuk membandingkan antar grup
@@ -39,10 +53,6 @@ class KhatamGroup extends Equatable {
 
   /// Grup yang lama tidak aktif. Grup arsip tetap tampil di bagian "Terarsip".
   final bool isArchived;
-
-  /// Rentang target — hanya bermakna untuk mode [KhatamGroupMode.bersama].
-  /// Di mode Estafet nilainya `null` (porsi otomatis khatam penuh).
-  final String? targetRange;
 
   /// Apakah pengguna saat ini adalah host grup.
   final bool isHost;
@@ -67,7 +77,6 @@ class KhatamGroup extends Equatable {
     required this.memberCount,
     required this.collectiveProgressPercent,
     this.isArchived = false,
-    this.targetRange,
     this.isHost = false,
     this.isStarted = true,
     this.previewMembers = const [],
@@ -89,7 +98,6 @@ class KhatamGroup extends Equatable {
     int? memberCount,
     int? collectiveProgressPercent,
     bool? isArchived,
-    String? targetRange,
     bool? isHost,
     bool? isStarted,
     List<KhatamGroupMember>? previewMembers,
@@ -103,7 +111,6 @@ class KhatamGroup extends Equatable {
       collectiveProgressPercent:
           collectiveProgressPercent ?? this.collectiveProgressPercent,
       isArchived: isArchived ?? this.isArchived,
-      targetRange: targetRange ?? this.targetRange,
       isHost: isHost ?? this.isHost,
       isStarted: isStarted ?? this.isStarted,
       previewMembers: previewMembers ?? this.previewMembers,
@@ -119,7 +126,6 @@ class KhatamGroup extends Equatable {
     memberCount,
     collectiveProgressPercent,
     isArchived,
-    targetRange,
     isHost,
     isStarted,
     previewMembers,

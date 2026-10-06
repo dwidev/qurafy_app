@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -8,8 +9,8 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 
-import '../cubit/group_detail/group_detail_cubit.dart';
-import '../cubit/group_detail/group_detail_state.dart';
+import '../bloc/group_detail/group_detail_bloc.dart';
+import '../bloc/manage_invite/manage_invite_bloc.dart';
 import '../widgets/group_lobby_view.dart' show GroupInviteHero;
 
 /// Kelola undangan (host) — `docs` §9.
@@ -19,6 +20,9 @@ import '../widgets/group_lobby_view.dart' show GroupInviteHero;
 /// QR, kode, dan tautan — tapi tanpa tombol "Mulai grup". Tempat tombol itu
 /// digantikan **"Stop undangan"**: menutup penerimaan anggota baru sementara
 /// grup tetap berjalan.
+///
+/// Nama grup dibaca dari [GroupDetailBloc]; kode/tautan & status undangan dari
+/// [ManageInviteBloc].
 class KhatamGroupManageInvitePage extends StatelessWidget {
   final String groupId;
 
@@ -26,8 +30,19 @@ class KhatamGroupManageInvitePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => GroupDetailCubit(groupId)..load(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) =>
+              GetIt.I<GroupDetailBloc>(param1: groupId)
+                ..add(const LoadGroupDetail()),
+        ),
+        BlocProvider(
+          create: (_) =>
+              GetIt.I<ManageInviteBloc>(param1: groupId)
+                ..add(const LoadInvite()),
+        ),
+      ],
       child: const _ManageInviteView(),
     );
   }
@@ -48,13 +63,13 @@ class _ManageInviteView extends StatelessWidget {
       isDestructive: true,
     );
     if (confirmed != true || !context.mounted) return;
-    context.read<GroupDetailCubit>().stopInvite();
+    context.read<ManageInviteBloc>().add(const CloseInvite());
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Undangan ditutup.')));
   }
 
   Future<void> _reopenInvite(BuildContext context) async {
-    context.read<GroupDetailCubit>().reopenInvite();
+    context.read<ManageInviteBloc>().add(const ReopenInviteEvent());
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Undangan dibuka lagi.')));
   }
@@ -83,53 +98,65 @@ class _ManageInviteView extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocBuilder<GroupDetailCubit, GroupDetailState>(
-        builder: (context, state) {
-          final group = state.group;
+      body: BlocBuilder<GroupDetailBloc, GroupDetailState>(
+        builder: (context, detailState) {
+          final group = detailState.group;
           if (group == null) return const SizedBox.shrink();
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              QurafySpacing.space4,
-              QurafySpacing.space2,
-              QurafySpacing.space4,
-              QurafySpacing.space8,
-            ),
-            children: [
-              Text(
-                state.inviteClosed
-                    ? 'Undangan untuk "${group.name}" sudah ditutup.'
-                    : 'Bagikan QR, tautan, atau kode agar orang lain bisa '
-                          'bergabung ke "${group.name}".',
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 14.0,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space6),
+          return BlocBuilder<ManageInviteBloc, ManageInviteState>(
+            builder: (context, inviteState) {
+              final invite = inviteState.invite;
+              final isClosed = inviteState.isClosed;
 
-              // Kartu undangan yang sama seperti di ruang tunggu host.
-              GroupInviteHero(group: group, inviteClosed: state.inviteClosed),
-              const SizedBox(height: QurafySpacing.space6),
-
-              if (state.inviteClosed)
-                QfButton(
-                  onPressed: () => _reopenInvite(context),
-                  variant: QfButtonVariant.secondary,
-                  size: QfButtonSize.lg,
-                  icon: LucideIcons.refreshCw,
-                  label: 'Buka undangan lagi',
-                )
-              else
-                QfButton(
-                  onPressed: () => _stopInvite(context),
-                  variant: QfButtonVariant.destructive,
-                  size: QfButtonSize.lg,
-                  icon: LucideIcons.ban,
-                  label: 'Stop undangan',
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  QurafySpacing.space4,
+                  QurafySpacing.space2,
+                  QurafySpacing.space4,
+                  QurafySpacing.space8,
                 ),
-            ],
+                children: [
+                  Text(
+                    isClosed
+                        ? 'Undangan untuk "${group.name}" sudah ditutup.'
+                        : 'Bagikan QR, tautan, atau kode agar orang lain bisa '
+                              'bergabung ke "${group.name}".',
+                    style: typography.body.copyWith(
+                      color: colors.muted,
+                      fontSize: 14.0,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: QurafySpacing.space6),
+
+                  // Kartu undangan yang sama seperti di ruang tunggu host.
+                  GroupInviteHero(
+                    group: group,
+                    inviteClosed: isClosed,
+                    code: invite?.code,
+                    link: invite?.inviteLink,
+                  ),
+                  const SizedBox(height: QurafySpacing.space6),
+
+                  if (isClosed)
+                    QfButton(
+                      onPressed: () => _reopenInvite(context),
+                      variant: QfButtonVariant.secondary,
+                      size: QfButtonSize.lg,
+                      icon: LucideIcons.refreshCw,
+                      label: 'Buka undangan lagi',
+                    )
+                  else
+                    QfButton(
+                      onPressed: () => _stopInvite(context),
+                      variant: QfButtonVariant.destructive,
+                      size: QfButtonSize.lg,
+                      icon: LucideIcons.ban,
+                      label: 'Stop undangan',
+                    ),
+                ],
+              );
+            },
           );
         },
       ),

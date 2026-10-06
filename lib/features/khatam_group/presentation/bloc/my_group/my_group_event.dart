@@ -1,0 +1,71 @@
+import 'package:equatable/equatable.dart';
+
+/// Aksi rencana pribadi saat bergabung grup (`docs/api-contract.md` §3.20.8).
+enum PersonalPlanAction {
+  keep('keep'),
+  pause('pause');
+
+  const PersonalPlanAction(this.wireValue);
+
+  final String wireValue;
+}
+
+/// Event tab "Bareng" — `MyGroupBloc`.
+abstract class MyGroupEvent extends Equatable {
+  const MyGroupEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+/// Muat grup milik pengguna.
+class LoadMyGroup extends MyGroupEvent {
+  const LoadMyGroup();
+}
+
+/// Muat ulang grup milik pengguna (pull-to-refresh).
+class RefreshMyGroup extends MyGroupEvent {
+  const RefreshMyGroup();
+}
+
+/// Buat grup baru.
+class CreateGroupEvent extends MyGroupEvent {
+  final String name;
+  final String targetDate; // YYYY-MM-DD
+  final String timezone;
+  final List<String> inviteUserIds;
+
+  const CreateGroupEvent({
+    required this.name,
+    required this.targetDate,
+    required this.timezone,
+    this.inviteUserIds = const [],
+  });
+
+  @override
+  List<Object?> get props => [name, targetDate, timezone, inviteUserIds];
+}
+
+/// Gabung grup lewat kode.
+class JoinGroupEvent extends MyGroupEvent {
+  final String code;
+  final PersonalPlanAction personalPlanAction;
+
+  const JoinGroupEvent({
+    required this.code,
+    this.personalPlanAction = PersonalPlanAction.keep,
+  });
+
+  @override
+  List<Object?> get props => [code, personalPlanAction];
+}
+
+/// Keluar dari grup.
+class LeaveGroupEvent extends MyGroupEvent {
+  const LeaveGroupEvent();
+}
+
+/// Bersihkan pesan sekali-pakai (snackbar).
+class ClearMyGroupMessage extends MyGroupEvent {
+  const ClearMyGroupMessage();
+}

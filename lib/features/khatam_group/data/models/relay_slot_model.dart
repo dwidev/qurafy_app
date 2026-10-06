@@ -1,0 +1,80 @@
+import '../../domain/entities/khatam_relay_slot.dart';
+import 'verse_position_model.dart';
+
+/// DTO `RelaySlot` (`docs/api-contract.md` §3.20.0).
+///
+/// Wire mengirim posisi sebagai objek `start`/`end`, bukan field datar.
+class RelaySlotModel extends KhatamRelaySlot {
+  const RelaySlotModel({
+    required super.id,
+    required super.dayNumber,
+    required super.date,
+    required super.timeRange,
+    required super.verseRange,
+    super.start,
+    super.end,
+    super.verseCount,
+    required super.status,
+    super.holderName,
+    super.isHidden,
+    super.isOpenForRelay,
+  });
+
+  factory RelaySlotModel.fromJson(Map<String, dynamic> json) {
+    return RelaySlotModel(
+      id: json['id'] as String? ?? '',
+      dayNumber: json['dayNumber'] as int? ?? 0,
+      date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
+      timeRange: json['timeRange'] as String? ?? '',
+      verseRange: json['verseRange'] as String? ?? '',
+      start: VersePositionModel.tryFromJson(json['start']),
+      end: VersePositionModel.tryFromJson(json['end']),
+      verseCount: json['verseCount'] as int?,
+      status: RelayStatus.fromWire(json['status'] as String?),
+      holderName: json['holderName'] as String?,
+      isHidden: json['isHidden'] as bool? ?? false,
+      isOpenForRelay: json['isOpenForRelay'] as bool? ?? false,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final startModel = start;
+    final endModel = end;
+    return {
+      'id': id,
+      'dayNumber': dayNumber,
+      'date': _formatDate(date),
+      'timeRange': timeRange,
+      'verseRange': verseRange,
+      if (startModel != null)
+        'start': VersePositionModel(
+          surah: startModel.surah,
+          verse: startModel.verse,
+          surahNameId: startModel.surahNameId,
+          surahNameArabic: startModel.surahNameArabic,
+          juz: startModel.juz,
+          page: startModel.page,
+        ).toJson(),
+      if (endModel != null)
+        'end': VersePositionModel(
+          surah: endModel.surah,
+          verse: endModel.verse,
+          surahNameId: endModel.surahNameId,
+          surahNameArabic: endModel.surahNameArabic,
+          juz: endModel.juz,
+          page: endModel.page,
+        ).toJson(),
+      'verseCount': verseCount,
+      'status': status.wireValue,
+      'holderName': holderName,
+      'isHidden': isHidden,
+      'isOpenForRelay': isOpenForRelay,
+    };
+  }
+}
+
+String _formatDate(DateTime d) {
+  final month = d.month.toString().padLeft(2, '0');
+  final day = d.day.toString().padLeft(2, '0');
+  return '${d.year}-$month-$day';
+}

@@ -1,0 +1,174 @@
+import '../entities/group_invite.dart';
+import '../entities/group_user.dart';
+import '../entities/khatam_group.dart';
+import '../entities/khatam_group_analytics.dart';
+import '../entities/khatam_group_archive_summary.dart';
+import '../entities/khatam_group_member.dart';
+import '../entities/khatam_relay_slot.dart';
+
+/// Parameter pembuatan grup (`docs/api-contract.md` §3.20.2).
+class CreateGroupParams {
+  final String name;
+  final String targetDate; // YYYY-MM-DD
+  final String timezone;
+  final List<String> inviteUserIds;
+
+  const CreateGroupParams({
+    required this.name,
+    required this.targetDate,
+    this.timezone = 'UTC',
+    this.inviteUserIds = const [],
+  });
+}
+
+/// Parameter gabung grup (`docs/api-contract.md` §3.20.8).
+class JoinGroupParams {
+  final String code;
+
+  /// `keep` (bawaan) | `pause`. `pause` memakai kuota jeda paket.
+  final String personalPlanAction;
+
+  const JoinGroupParams({required this.code, this.personalPlanAction = 'keep'});
+}
+
+/// Parameter pembaruan grup (`docs/api-contract.md` §3.20.9). Kirim hanya yang
+/// berubah; `mode` tidak boleh ada di sini.
+class UpdateGroupParams {
+  final String groupId;
+  final String? name;
+  final String? targetDate; // YYYY-MM-DD
+
+  const UpdateGroupParams({required this.groupId, this.name, this.targetDate});
+}
+
+/// Hasil gabung grup — `group` + `portionsRecalculated` (`§3.20.8`).
+///
+/// `portionsRecalculated` berada di dalam `data`, bersaudara dengan `group`.
+class JoinGroupResult {
+  final KhatamGroup group;
+  final bool portionsRecalculated;
+
+  const JoinGroupResult({
+    required this.group,
+    required this.portionsRecalculated,
+  });
+}
+
+/// Detail satu grup: `group` + `members` + potongan `relaySlots` +
+/// `openRelaySlots` + `openRelayCount` (`docs/api-contract.md` §3.20.3).
+class GroupDetail {
+  final KhatamGroup group;
+  final List<KhatamGroupMember> members;
+  final List<KhatamRelaySlot> relaySlots;
+  final List<KhatamRelaySlot> openRelaySlots;
+  final int openRelayCount;
+
+  const GroupDetail({
+    required this.group,
+    required this.members,
+    required this.relaySlots,
+    required this.openRelaySlots,
+    required this.openRelayCount,
+  });
+}
+
+/// Halaman papan giliran penuh (`docs/api-contract.md` §3.20.4).
+class RelaySlotPage {
+  final List<KhatamRelaySlot> slots;
+  final int page;
+  final int limit;
+  final int totalItems;
+  final int totalPages;
+  final bool hasNextPage;
+
+  const RelaySlotPage({
+    required this.slots,
+    required this.page,
+    required this.limit,
+    required this.totalItems,
+    required this.totalPages,
+    required this.hasNextPage,
+  });
+}
+
+/// Detail riwayat grup: `group` + `members` + `summary` (`§3.20.16`).
+class GroupHistoryDetail {
+  final KhatamGroup group;
+  final List<KhatamGroupMember> members;
+  final KhatamGroupArchiveSummary summary;
+
+  const GroupHistoryDetail({
+    required this.group,
+    required this.members,
+    required this.summary,
+  });
+}
+
+/// Kontrak data Khatam Bareng — satu method per endpoint §3.20.
+///
+/// Return `Future<...>` murni (bukan `Either`); pemetaan `Failure` dilakukan oleh
+/// use case lewat `UseCase` (`core/usecase/usecase.dart`).
+abstract class KhatamGroupRepository {
+  /// `GET /groups/me` — grup aktif milik pemanggil, atau `null`.
+  Future<KhatamGroup?> getMyGroup();
+
+  /// `POST /groups` — buat grup (pemanggil jadi host).
+  Future<KhatamGroup> createGroup(CreateGroupParams params);
+
+  /// `GET /groups/{id}` — detail grup.
+  Future<GroupDetail> getGroupDetail(String groupId);
+
+  /// `GET /groups/{id}/relay-slots` — papan giliran penuh (berpaginasi).
+  Future<RelaySlotPage> getGroupRelaySlots(
+    String groupId, {
+    int page = 1,
+    int limit = 20,
+    String status = 'all',
+    String? date,
+  });
+
+  /// `POST /groups/{id}/start` — mulai grup (host).
+  Future<KhatamGroup> startGroup(String groupId);
+
+  /// `POST /groups/{id}/relay-slots/{slotId}/take` — ambil porsi.
+  Future<KhatamRelaySlot> takeRelaySlot(String groupId, String slotId);
+
+  /// `GET /groups/{id}/invite` — info undangan (host).
+  Future<GroupInvite> getGroupInvite(String groupId);
+
+  /// `POST /groups/{id}/invite/close` — stop undangan (host).
+  Future<GroupInvite> closeGroupInvite(String groupId);
+
+  /// `POST /groups/{id}/invite/reopen` — buka lagi undangan (host).
+  Future<GroupInvite> reopenGroupInvite(String groupId);
+
+  /// `POST /groups/join` — gabung via kode.
+  Future<JoinGroupResult> joinGroup(JoinGroupParams params);
+
+  /// `PATCH /groups/{id}` — pengaturan grup (host).
+  Future<KhatamGroup> updateGroup(UpdateGroupParams params);
+
+  /// `PUT /groups/{id}/privacy` — set consent pemanggil.
+  Future<bool> setGroupConsent(String groupId, bool visibilityOn);
+
+  /// `DELETE /groups/{id}/membership` — keluar grup.
+  Future<void> leaveGroup(String groupId);
+
+  /// `POST /groups/{id}/restore` — pulihkan grup arsip.
+  Future<KhatamGroup> restoreGroup(String groupId);
+
+  /// `GET /groups/user-search` — cari pengguna untuk diundang.
+  Future<List<GroupUser>> searchGroupUsers(
+    String query, {
+    Set<String> excludeIds = const {},
+  });
+
+  /// `GET /groups/{id}/analytics` — analitik grup.
+  Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId);
+
+  /// `GET /groups/history` — riwayat grup (daftar).
+  Future<List<KhatamGroupArchiveSummary>> getGroupHistory();
+
+  /// `GET /groups/history/{id}` — detail riwayat grup.
+  Future<GroupHistoryDetail> getGroupHistoryDetail(String groupId);
+}

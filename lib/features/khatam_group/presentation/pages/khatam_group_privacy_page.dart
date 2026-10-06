@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
-import '../cubit/group_detail/group_detail_cubit.dart';
-import '../cubit/group_detail/group_detail_state.dart';
+import '../bloc/group_detail/group_detail_bloc.dart';
 
 /// Privasi grup — siapa yang bisa melihat kemajuan pribadi.
 ///
@@ -22,7 +22,9 @@ class KhatamGroupPrivacyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => GroupDetailCubit(groupId)..load(),
+      create: (_) =>
+          GetIt.I<GroupDetailBloc>(param1: groupId)
+            ..add(const LoadGroupDetail()),
       child: const _GroupPrivacyView(),
     );
   }
@@ -55,7 +57,7 @@ class _GroupPrivacyView extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocBuilder<GroupDetailCubit, GroupDetailState>(
+      body: BlocBuilder<GroupDetailBloc, GroupDetailState>(
         builder: (context, state) {
           return ListView(
             padding: const EdgeInsets.fromLTRB(
@@ -108,8 +110,9 @@ class _GroupPrivacyView extends StatelessWidget {
                     Switch.adaptive(
                       value: state.visibilityOn,
                       activeThumbColor: colors.accent,
-                      onChanged: (_) =>
-                          context.read<GroupDetailCubit>().toggleVisibility(),
+                      onChanged: (_) => context.read<GroupDetailBloc>().add(
+                        SetConsent(!state.visibilityOn),
+                      ),
                     ),
                   ],
                 ),

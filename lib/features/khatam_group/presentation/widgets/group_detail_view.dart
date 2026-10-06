@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -13,10 +14,10 @@ import '../../domain/entities/khatam_bersama_today.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_member.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
-import '../cubit/group_detail/group_detail_cubit.dart';
-import '../cubit/group_detail/group_detail_state.dart';
+import '../bloc/group_detail/group_detail_bloc.dart';
 import 'group_member_avatar.dart';
 import 'group_member_tile.dart';
+import 'today_slot_finder.dart';
 
 /// Isi layar Detail grup (`docs` §6 & §8).
 ///
@@ -49,9 +50,9 @@ class GroupDetailView extends StatelessWidget {
   /// tautan langsung.
   final Widget? headerLeading;
 
-  /// Bila `false`, view memakai `GroupDetailCubit` yang sudah disediakan
+  /// Bila `false`, view memakai `GroupDetailBloc` yang sudah disediakan
   /// pemanggil (mis. oleh [KhatamGroupStage] yang berpindah antara lobby dan
-  /// detail). Bila `true` (bawaan), view membuat cubitnya sendiri.
+  /// detail). Bila `true` (bawaan), view membuat bloc-nya sendiri.
   final bool provideCubit;
 
   const GroupDetailView({
@@ -72,7 +73,9 @@ class GroupDetailView extends StatelessWidget {
       return body;
     }
     return BlocProvider(
-      create: (_) => GroupDetailCubit(groupId)..load(),
+      create: (_) =>
+          GetIt.I<GroupDetailBloc>(param1: groupId)
+            ..add(const LoadGroupDetail()),
       child: body,
     );
   }
@@ -95,14 +98,15 @@ class _GroupDetailBody extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return BlocBuilder<GroupDetailCubit, GroupDetailState>(
+    return BlocBuilder<GroupDetailBloc, GroupDetailState>(
       builder: (context, state) {
         // Galat lebih dulu dari memuat: setelah pemuatan gagal, `group` tetap
         // null, jadi tanpa cabang ini layar akan terjebak di kerangka memuat.
         if (state.error != null && state.group == null) {
           return _DetailError(
             message: state.error!,
-            onRetry: () => context.read<GroupDetailCubit>().retry(),
+            onRetry: () =>
+                context.read<GroupDetailBloc>().add(const RefreshGroupDetail()),
           );
         }
         if (state.isLoading || state.group == null) {
@@ -140,6 +144,33 @@ class _GroupDetailBody extends StatelessWidget {
         final openSlots = isEstafet
             ? state.relaySlots.where((s) => s.isOpenForRelay).toList()
             : const <KhatamRelaySlot>[];
+        // Porsi TERJADWAL hari ini yang belum jadi "giliranku" — entah belum
+        // dipegang (terbuka) atau dipegang anggota lain tapi belum berjalan.
+        // Tanpa ini, zona "giliran hari ini" kosong padahal ada porsi hari ini.
+        //
+        // Sumber digabung ([relaySlots] + [openRelaySlots]): kontrak membolehkan
+        // porsi terbuka muncul di salah satu atau kedua daftar, jadi kita cari di
+        // keduanya agar tak bergantung pada pilihan backend.
+        final todaySlot = isEstafet
+            ? findTodayScheduled(
+                {...state.relaySlots, ...state.openRelaySlots}.toList(),
+                me?.name,
+              )
+            : null;
+        // Porsi terbuka hari ini yang bisa langsung diambil dari zona giliran.
+        final todayOpenSlot = todaySlot != null && todaySlot.isOpenForRelay
+            ? todaySlot
+            : null;
+
+        // Ambil porsi — dipakai bilah "Bagian terbuka" maupun kartu giliran
+        // hari-ini yang terbuka, agar satu alur & satu pesan.
+        void takeSlot(KhatamRelaySlot slot) {
+          context.read<GroupDetailBloc>().add(TakeRelaySlotEvent(slot.id));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Giliran diambil. Sekarang milikmu.')),
+          );
+        }
+
         // Porsi terjadwal setelah hari ini, dasar angka "Giliran sisa".
         final upcomingSlots = isEstafet
             ? _upcomingAfterToday(state.relaySlots)
@@ -236,6 +267,19 @@ class _GroupDetailBody extends StatelessWidget {
                   _OtherTurnNote(slot: otherRunning),
                   top: QurafySpacing.space8,
                 )
+              // Ada porsi terjadwal HARI INI yang bukan giliranku: terbuka
+              // (bisa diambil) atau dipegang orang lain tapi belum berjalan.
+              // Inilah yang dulu jatuh ke lubang dan membuat zona ini kosong.
+              else if (isEstafet && todaySlot != null)
+                _row(
+                  _TodaySlotBlock(
+                    slot: todaySlot,
+                    onTake: todayOpenSlot != null
+                        ? () => takeSlot(todaySlot)
+                        : null,
+                  ),
+                  top: QurafySpacing.space8,
+                )
               else if (!isEstafet && state.bersamaToday != null)
                 _row(
                   _TodayTogetherBlock(
@@ -268,17 +312,7 @@ class _GroupDetailBody extends StatelessWidget {
                   top: QurafySpacing.space8,
                 ),
                 _railRow(
-                  _OpenSlotsRail(
-                    slots: openSlots,
-                    onTake: (slot) {
-                      context.read<GroupDetailCubit>().takeRelay(slot.id);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Giliran diambil. Sekarang milikmu.'),
-                        ),
-                      );
-                    },
-                  ),
+                  _OpenSlotsRail(slots: openSlots, onTake: takeSlot),
                   top: QurafySpacing.space3,
                 ),
               ],
@@ -347,7 +381,14 @@ class _GroupDetailBody extends StatelessWidget {
                 top: QurafySpacing.space8,
               ),
               for (var i = 0; i < state.members.length; i++) ...[
-                _row(GroupMemberTile(member: state.members[i])),
+                // Host melihat progres seluruh anggota (tak ada yang ditutupi);
+                // anggota lain tetap tunduk pada consent masing-masing.
+                _row(
+                  GroupMemberTile(
+                    member: state.members[i],
+                    viewerIsHost: group.isHost,
+                  ),
+                ),
                 if (i < state.members.length - 1)
                   _row(
                     _Hairline(colors.edgeSoft, inset: 52.0),
@@ -428,12 +469,30 @@ class _GroupDetailBody extends StatelessWidget {
                 ),
               ],
 
+              // ── Zona berbahaya (host) — hapus permanen, dipisah tegas ─────
+              // Aksi tak bisa dibatalkan: hanya host yang melihatnya, dan
+              // diletakkan paling bawah dengan jarak lebih lebar supaya tak
+              // pernah tertukar dengan "Keluar grup" di atasnya.
+              if (group.isHost) ...[
+                _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space6),
+                _row(
+                  _SettingsRow(
+                    icon: LucideIcons.trash2,
+                    label: 'Hapus permanen grup',
+                    subtitle: 'Menghapus grup untuk semua anggota',
+                    danger: true,
+                    onTap: () => _confirmDelete(context, group.name),
+                  ),
+                  top: QurafySpacing.space4,
+                ),
+              ],
+
               if (group.isArchived) ...[
                 _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space4),
                 _row(
                   _ArchivedNote(
                     onRestore: () {
-                      context.read<GroupDetailCubit>().restore();
+                      context.read<GroupDetailBloc>().add(const RestoreGroup());
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Grup dipulihkan dan kembali aktif.'),
@@ -607,6 +666,172 @@ class _GroupDetailBody extends StatelessWidget {
     );
     if (confirmed == true) onLeaveGroup?.call();
   }
+
+  /// Konfirmasi hapus permanen: pengguna **wajib mengetik "hapus"** agar tombol
+  /// konfirmasi aktif. Gerbang mengetik dipilih karena aksi ini tak bisa
+  /// dibatalkan dan menghapus grup untuk semua anggota — bukan sekadar keluar.
+  ///
+  /// API hapus sedang dikembangkan; untuk sekarang aksi hanya menampilkan pesan
+  /// placeholder tanpa mengubah apa pun.
+  Future<void> _confirmDelete(BuildContext context, String groupName) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => _DeleteGroupDialog(groupName: groupName),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Fitur hapus permanen sedang disiapkan.')),
+    );
+  }
+}
+
+/// Dialog konfirmasi hapus grup dengan gerbang mengetik "hapus".
+class _DeleteGroupDialog extends StatefulWidget {
+  final String groupName;
+
+  const _DeleteGroupDialog({required this.groupName});
+
+  @override
+  State<_DeleteGroupDialog> createState() => _DeleteGroupDialogState();
+}
+
+class _DeleteGroupDialogState extends State<_DeleteGroupDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  /// Kata kunci yang harus diketik persis (tanpa peduli huruf besar/kecil).
+  static const String _keyword = 'hapus';
+
+  bool get _canConfirm => _controller.text.trim().toLowerCase() == _keyword;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    const destructiveColor = Color(0xFFEF4444);
+
+    return AlertDialog(
+      backgroundColor: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+      ),
+      title: Text(
+        'Hapus grup permanen?',
+        style: typography.heading.copyWith(
+          color: colors.ink,
+          fontSize: 17.0,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Grup "${widget.groupName}" akan dihapus untuk semua anggota. '
+            'Tindakan ini tidak bisa dibatalkan.',
+            style: typography.body.copyWith(
+              color: colors.muted,
+              fontSize: 14.0,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+          Text.rich(
+            TextSpan(
+              text: 'Ketik ',
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 12.5,
+              ),
+              children: [
+                TextSpan(
+                  text: _keyword,
+                  style: typography.caption.copyWith(
+                    color: colors.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+                const TextSpan(text: ' untuk mengonfirmasi.'),
+              ],
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space2),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) {
+              if (_canConfirm) Navigator.of(context).pop(true);
+            },
+            style: typography.body.copyWith(color: colors.ink, fontSize: 14.0),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: _keyword,
+              hintStyle: typography.body.copyWith(
+                color: colors.faint,
+                fontSize: 14.0,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space3,
+                vertical: QurafySpacing.space3,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                borderSide: BorderSide(color: colors.edge, width: 1.0),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                borderSide: BorderSide(color: colors.edge, width: 1.0),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                borderSide: BorderSide(
+                  color: _canConfirm ? destructiveColor : colors.accent,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(
+            'Batal',
+            style: typography.label.copyWith(
+              color: colors.body,
+              fontWeight: FontWeight.w500,
+              fontSize: 14.0,
+            ),
+          ),
+        ),
+        TextButton(
+          // Aktif hanya setelah kata kunci diketik tepat.
+          onPressed: _canConfirm ? () => Navigator.of(context).pop(true) : null,
+          child: Text(
+            'Hapus permanen',
+            style: typography.label.copyWith(
+              color: _canConfirm ? destructiveColor : colors.faint,
+              fontWeight: FontWeight.w600,
+              fontSize: 14.0,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Garis pemisah tipis, meniru pemisah Khatam Plan.
@@ -726,17 +951,6 @@ class _GroupHeadline extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (!group.isArchived && group.targetRange != null) ...[
-                    const SizedBox(height: 4.0),
-                    Text(
-                      group.targetRange!,
-                      style: typography.caption.copyWith(
-                        color: colors.faint,
-                        fontSize: 12.5,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -1033,7 +1247,7 @@ class _MyTurnBlock extends StatelessWidget {
           // satu baris berbasis baseline, sama seperti kartu di beranda. ──
           _VerseRangeRow(
             range: slot.verseRange,
-            surah: slot.startSurah,
+            surah: slot.start?.surah,
             onDark: onDark,
           ),
 
@@ -1061,6 +1275,79 @@ class _MyTurnBlock extends StatelessWidget {
                   : 'Terkunci — dibuka pukul $startTime.',
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Kartu zona "giliran hari ini" ketika porsi hari ini **bukan** giliranku.
+///
+/// Menutup celah lama: porsi terjadwal hari ini yang belum dipegang (terbuka)
+/// atau dipegang orang lain tapi belum berjalan dulu jatuh ke lubang, sehingga
+/// zona ini kosong padahal ada porsi hari ini. Dua rupa:
+///  - **Terbuka** ([onTake] tidak `null`) → ajakan mengambil, tombol "Ambil".
+///  - **Dipegang orang lain** → kabar tenang, hormati nama/kesembunyiannya.
+class _TodaySlotBlock extends StatelessWidget {
+  final KhatamRelaySlot slot;
+
+  /// Aksi ambil; `null` bila porsi bukan milik bersama (sudah ada pemegangnya).
+  final VoidCallback? onTake;
+
+  const _TodaySlotBlock({required this.slot, this.onTake});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final startTime = slot.timeRange.split('–').first.trim();
+    final endTime = slot.timeRange.split('–').last.trim();
+    final isOpen = onTake != null;
+    final holder = slot.isHidden ? 'Anggota lain' : slot.holderLabel;
+
+    final label = isOpen ? 'Bagian terbuka hari ini' : 'Sedang giliran $holder';
+
+    return _BlockCard(
+      tone: _BlockTone.plain,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _Overline(
+            label: label,
+            showDone: false,
+            color: colors.accent,
+            accentDot: isOpen,
+            pulse: isOpen,
+            onDark: true,
+          ),
+          const SizedBox(height: 12.0),
+          _VerseRangeRow(
+            range: slot.verseRange,
+            surah: slot.start?.surah,
+            endSurah: slot.end?.surah,
+            onDark: true,
+          ),
+          const SizedBox(height: 12.0),
+          _MetaLine(parts: ['$startTime–$endTime'], onDark: true),
+          const SizedBox(height: 16.0),
+          if (isOpen)
+            _ReadButton(
+              label: 'Ambil giliran ini',
+              isDone: false,
+              onRead: onTake!,
+              onDark: true,
+            )
+          else
+            Text(
+              'Porsi ini sedang dikerjakan anggota lain. Giliranmu menyusul — '
+              'lihat daftar giliran berikutnya di bawah.',
+              style: typography.caption.copyWith(
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 12.5,
+                height: 1.35,
+              ),
+            ),
         ],
       ),
     );
@@ -1102,7 +1389,7 @@ class _OtherTurnNote extends StatelessWidget {
           const SizedBox(height: 12.0),
           _VerseRangeRow(
             range: slot.verseRange,
-            surah: slot.startSurah,
+            surah: slot.start?.surah,
             onDark: true,
           ),
           const SizedBox(height: 12.0),
@@ -1212,8 +1499,8 @@ class _OpenSlotCard extends StatelessWidget {
                 // dan dua nama Arabnya tampil berdampingan.
                 _VerseRangeRow(
                   range: slot.verseRange,
-                  surah: slot.startSurah,
-                  endSurah: slot.endSurah,
+                  surah: slot.start?.surah,
+                  endSurah: slot.end?.surah,
                   compact: true,
                 ),
               ],
@@ -1464,14 +1751,17 @@ class _KhatamCompleteCard extends StatelessWidget {
 /// latinnnya sudah menjadi bagian rentang ayat. Bagian kosong cukup dilewati.
 List<String> _slotMetaLine(KhatamRelaySlot slot, String time) {
   final parts = <String>[];
-  if (slot.startPage != null) {
+  final startPage = slot.start?.page;
+  final endPage = slot.end?.page;
+  if (startPage != null) {
     parts.add(
-      slot.endPage != null && slot.endPage != slot.startPage
-          ? 'Hal. ${slot.startPage}–${slot.endPage}'
-          : 'Hal. ${slot.startPage}',
+      endPage != null && endPage != startPage
+          ? 'Hal. $startPage–$endPage'
+          : 'Hal. $startPage',
     );
   }
-  if (slot.startJuz != null) parts.add('Juz ${slot.startJuz}');
+  final startJuz = slot.start?.juz;
+  if (startJuz != null) parts.add('Juz $startJuz');
   if (slot.verseCount != null) parts.add('${slot.verseCount} ayat');
   if (time.isNotEmpty) parts.add(time);
   return parts;
@@ -2307,17 +2597,27 @@ class _SettingsRow extends StatelessWidget {
   final String? subtitle;
   final VoidCallback onTap;
 
+  /// Menandai aksi berbahaya (mis. hapus permanen): ikon & label diberi warna
+  /// merah agar tak terlewat, tapi tetap satu baris tenang — bukan tombol
+  /// merah besar yang meneriakkan bahaya.
+  final bool danger;
+
   const _SettingsRow({
     required this.icon,
     required this.label,
     required this.onTap,
     this.subtitle,
+    this.danger = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
     final colors = context.colors;
+    const destructiveColor = Color(0xFFEF4444);
+
+    final iconColor = danger ? destructiveColor : colors.body;
+    final labelColor = danger ? destructiveColor : colors.ink;
 
     return Material(
       color: Colors.transparent,
@@ -2331,7 +2631,7 @@ class _SettingsRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(icon, size: 19.0, color: colors.body),
+              Icon(icon, size: 19.0, color: iconColor),
               const SizedBox(width: QurafySpacing.space3),
               Expanded(
                 child: Column(
@@ -2340,7 +2640,7 @@ class _SettingsRow extends StatelessWidget {
                     Text(
                       label,
                       style: typography.body.copyWith(
-                        color: colors.ink,
+                        color: labelColor,
                         fontWeight: FontWeight.w500,
                         fontSize: 14.5,
                       ),

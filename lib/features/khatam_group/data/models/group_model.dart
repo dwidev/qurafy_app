@@ -1,0 +1,74 @@
+import '../../domain/entities/khatam_group.dart';
+import 'group_member_model.dart';
+
+/// DTO `Group` (`docs/api-contract.md` §3.20.0).
+class GroupModel extends KhatamGroup {
+  const GroupModel({
+    required super.id,
+    required super.name,
+    required super.mode,
+    required super.targetDate,
+    required super.memberCount,
+    required super.collectiveProgressPercent,
+    super.isArchived,
+    super.isHost,
+    super.isStarted,
+    super.previewMembers,
+  });
+
+  factory GroupModel.fromJson(Map<String, dynamic> json) {
+    final previewRaw = json['previewMembers'] as List<dynamic>? ?? const [];
+    final targetDateStr = json['targetDate'] as String?;
+
+    return GroupModel(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      mode: KhatamGroupMode.fromWire(json['mode'] as String?),
+      targetDate: DateTime.tryParse(targetDateStr ?? '') ?? DateTime.now(),
+      memberCount: json['memberCount'] as int? ?? 0,
+      collectiveProgressPercent:
+          (json['collectiveProgressPercent'] as num?)?.toInt() ?? 0,
+      isArchived: json['isArchived'] as bool? ?? false,
+      isHost: json['isHost'] as bool? ?? false,
+      isStarted: json['isStarted'] as bool? ?? true,
+      previewMembers: previewRaw
+          .whereType<Map<String, dynamic>>()
+          .map(GroupMemberModel.fromJson)
+          .toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'mode': mode.wireValue,
+      'targetDate': _formatDate(targetDate),
+      'memberCount': memberCount,
+      'collectiveProgressPercent': collectiveProgressPercent,
+      'isArchived': isArchived,
+      'isHost': isHost,
+      'isStarted': isStarted,
+      'previewMembers': previewMembers
+          .map(
+            (m) => m is GroupMemberModel
+                ? m.toJson()
+                : GroupMemberModel(
+                    id: m.id,
+                    name: m.name,
+                    isHost: m.isHost,
+                    isMe: m.isMe,
+                    hasConsent: m.hasConsent,
+                    progressPercent: m.progressPercent,
+                  ).toJson(),
+          )
+          .toList(),
+    };
+  }
+}
+
+String _formatDate(DateTime d) {
+  final month = d.month.toString().padLeft(2, '0');
+  final day = d.day.toString().padLeft(2, '0');
+  return '${d.year}-$month-$day';
+}

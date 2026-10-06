@@ -12,7 +12,9 @@ import 'group_member_avatar.dart';
 ///
 /// **Tanpa peringkat**: urutan mengikuti daftar apa adanya, tidak pernah
 /// diurutkan "paling rajin" (`docs` §2.1). Anggota tanpa consent menampilkan
-/// label "Tersembunyi", bukan `0` (§2.2).
+/// label "Tersembunyi", bukan `0` (§2.2) — **kecuali** dilihat host
+/// ([viewerIsHost] `true`): host melihat progres semua anggota, tak ada yang
+/// ditutupi.
 ///
 /// Tanpa kapsul: progres adalah angka tebal di kanan, host dan "tersembunyi"
 /// adalah teks kecil di bawah nama. Lebih tenang, dan tidak ada tiga pil
@@ -20,14 +22,21 @@ import 'group_member_avatar.dart';
 class GroupMemberTile extends StatelessWidget {
   final KhatamGroupMember member;
 
-  const GroupMemberTile({super.key, required this.member});
+  /// `true` bila penonton adalah host grup — membuka gerbang consent.
+  final bool viewerIsHost;
+
+  const GroupMemberTile({
+    super.key,
+    required this.member,
+    this.viewerIsHost = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    final visible = member.visibleProgress;
+    final visible = member.visibleProgress(viewerIsHost: viewerIsHost);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10.0),

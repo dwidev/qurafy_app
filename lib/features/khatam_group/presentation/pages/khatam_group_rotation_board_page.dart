@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -9,8 +10,8 @@ import '../../../../core/extensions/context_extension.dart';
 
 import '../../domain/entities/khatam_group_member.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
-import '../cubit/group_detail/group_detail_cubit.dart';
-import '../cubit/group_detail/group_detail_state.dart';
+import '../bloc/group_detail/group_detail_bloc.dart';
+import '../bloc/rotation_board/group_rotation_board_bloc.dart';
 import '../widgets/group_member_avatar.dart';
 
 /// Gutter kiri–kanan seluruh halaman. Lega supaya baris timeline tidak menempel
@@ -42,8 +43,21 @@ class KhatamGroupRotationBoardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => GroupDetailCubit(groupId)..load(),
+    return MultiBlocProvider(
+      providers: [
+        // Papan giliran berpaginasi dari BLoC khusus.
+        BlocProvider(
+          create: (_) =>
+              GetIt.I<GroupRotationBoardBloc>(param1: groupId)
+                ..add(const LoadRelaySlots()),
+        ),
+        // Anggota (untuk nama pemegang & avatar) tetap dari detail grup.
+        BlocProvider(
+          create: (_) =>
+              GetIt.I<GroupDetailBloc>(param1: groupId)
+                ..add(const LoadGroupDetail()),
+        ),
+      ],
       child: const _RotationBoardView(),
     );
   }
@@ -76,51 +90,72 @@ class _RotationBoardView extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocBuilder<GroupDetailCubit, GroupDetailState>(
-        builder: (context, state) {
-          if (state.isLoading) {
-            return Center(
-              child: CircularProgressIndicator(color: colors.accent),
-            );
-          }
+      body: BlocBuilder<GroupDetailBloc, GroupDetailState>(
+        builder: (context, detailState) {
+          final members = detailState.members;
+          return BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
+            builder: (context, state) {
+              if (state.isLoading) {
+                return Center(
+                  child: CircularProgressIndicator(color: colors.accent),
+                );
+              }
 
-          final days = _groupedByDay(state.relaySlots);
-          final myName = _myName(state.members);
+              final slots = state.slots;
+              final days = _groupedByDay(slots);
+              final myName = _myName(members);
 
-          return ListView(
-            padding: EdgeInsets.only(
-              top: QurafySpacing.space4,
-              bottom: QurafySpacing.space8,
-            ),
-            children: [
-              // Ringkasan tenang di atas: jumlah porsi & yang masih terbuka.
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                child: _BoardSummary(
-                  slots: state.relaySlots,
-                  openCount: state.relaySlots
-                      .where((s) => s.isOpenForRelay)
-                      .length,
+              return ListView(
+                padding: EdgeInsets.only(
+                  top: QurafySpacing.space4,
+                  bottom: QurafySpacing.space8,
                 ),
-              ),
-              const SizedBox(height: QurafySpacing.space5),
-              for (var d = 0; d < days.length; d++) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                  child: _DayHeader(day: days[d]),
-                ),
-                const SizedBox(height: QurafySpacing.space2),
-                _DayTrack(
-                  slots: days[d].slots,
-                  members: state.members,
-                  myName: myName,
-                  onTake: (slot) => _take(context, slot),
-                ),
-                if (d < days.length - 1)
+                children: [
+                  // Ringkasan tenang di atas: jumlah porsi & yang masih terbuka.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: _gutter),
+                    child: _BoardSummary(
+                      slots: slots,
+                      openCount: slots.where((s) => s.isOpenForRelay).length,
+                    ),
+                  ),
                   const SizedBox(height: QurafySpacing.space5),
-              ],
-              const SizedBox(height: QurafySpacing.space2),
-            ],
+                  for (var d = 0; d < days.length; d++) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: _gutter),
+                      child: _DayHeader(day: days[d]),
+                    ),
+                    const SizedBox(height: QurafySpacing.space2),
+                    _DayTrack(
+                      slots: days[d].slots,
+                      members: members,
+                      myName: myName,
+                      onTake: (slot) => _take(context, slot),
+                    ),
+                    if (d < days.length - 1)
+                      const SizedBox(height: QurafySpacing.space5),
+                  ],
+                  // Muat halaman berikutnya bila papan masih panjang.
+                  if (state.hasNextPage) ...[
+                    const SizedBox(height: QurafySpacing.space5),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: _gutter),
+                      child: Center(
+                        child: state.isLoadingMore
+                            ? CircularProgressIndicator(color: colors.accent)
+                            : TextButton(
+                                onPressed: () => context
+                                    .read<GroupRotationBoardBloc>()
+                                    .add(const LoadMoreRelaySlots()),
+                                child: const Text('Muat lebih banyak'),
+                              ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: QurafySpacing.space2),
+                ],
+              );
+            },
           );
         },
       ),
@@ -128,7 +163,7 @@ class _RotationBoardView extends StatelessWidget {
   }
 
   void _take(BuildContext context, KhatamRelaySlot slot) {
-    context.read<GroupDetailCubit>().takeRelay(slot.id);
+    context.read<GroupRotationBoardBloc>().add(TakeRelaySlotFromBoard(slot.id));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Giliran diambil. Sekarang milikmu.')),
     );
@@ -413,7 +448,7 @@ class _TimelineRow extends StatelessWidget {
                       ),
                       if (_isMine) ...[const SizedBox(width: 8.0), _MineChip()],
                       const Spacer(),
-                      _BoardArabicSurah(surah: slot.startSurah),
+                      _BoardArabicSurah(surah: slot.start?.surah),
                     ],
                   ),
                   const SizedBox(height: 5.0),

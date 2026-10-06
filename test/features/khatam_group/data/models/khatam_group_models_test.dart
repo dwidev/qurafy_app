@@ -1,0 +1,484 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/group_analytics_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/group_archive_summary_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/group_detail_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/group_invite_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/group_member_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/group_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/group_user_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/relay_slot_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/relay_slot_page_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/verse_position_model.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_archive_summary.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
+
+/// Fixture persis dari `docs/api-contract.md` §3.20.0 — `VersePosition`.
+const Map<String, dynamic> _versePositionJson = {
+  'surah': 2,
+  'verse': 41,
+  'surahNameId': 'Al-Baqarah',
+  'surahNameArabic': 'البقرة',
+  'juz': 1,
+  'page': 5,
+};
+
+/// Fixture §3.20.0 — `Group`, dengan satu anggota `progressPercent: null`.
+const Map<String, dynamic> _groupJson = {
+  'id': 'grp-estafet-1',
+  'name': 'Khatam Keluarga',
+  'mode': 'estafet',
+  'targetDate': '2026-10-06',
+  'memberCount': 5,
+  'collectiveProgressPercent': 42,
+  'isArchived': false,
+  'isHost': true,
+  'isStarted': true,
+  'previewMembers': [
+    {
+      'id': 'm-1',
+      'name': 'Kamu',
+      'isHost': true,
+      'isMe': true,
+      'hasConsent': true,
+      'progressPercent': 46,
+    },
+    {
+      'id': 'm-3',
+      'name': 'Fajar',
+      'isHost': false,
+      'isMe': false,
+      'hasConsent': false,
+      'progressPercent': null,
+    },
+  ],
+};
+
+/// Fixture §3.20.0 — `RelaySlot`, dengan `start`/`end` terstruktur.
+const Map<String, dynamic> _relaySlotJson = {
+  'id': 'slot-3',
+  'dayNumber': 2,
+  'date': '2026-09-13',
+  'timeRange': '05:00 – 14:00',
+  'verseRange': 'Al-Baqarah 41 – 60',
+  'start': _versePositionJson,
+  'end': {
+    'surah': 2,
+    'verse': 60,
+    'surahNameId': 'Al-Baqarah',
+    'surahNameArabic': 'البقرة',
+    'juz': 1,
+    'page': 7,
+  },
+  'verseCount': 20,
+  'status': 'running',
+  'holderName': 'Kamu',
+  'isHidden': false,
+  'isOpenForRelay': false,
+};
+
+void main() {
+  group('VersePositionModel.fromJson', () {
+    test('memetakan seluruh field kontrak §3.20.0', () {
+      final model = VersePositionModel.fromJson(_versePositionJson);
+
+      expect(model.surah, 2);
+      expect(model.verse, 41);
+      expect(model.surahNameId, 'Al-Baqarah');
+      expect(model.surahNameArabic, 'البقرة');
+      expect(model.juz, 1);
+      expect(model.page, 5);
+    });
+
+    test('tryFromJson null-safe untuk start/end yang kosong', () {
+      expect(VersePositionModel.tryFromJson(null), isNull);
+      expect(VersePositionModel.tryFromJson('bukan objek'), isNull);
+      expect(VersePositionModel.tryFromJson(_versePositionJson), isNotNull);
+    });
+
+    test('juz & page boleh null', () {
+      final model = VersePositionModel.fromJson({
+        'surah': 1,
+        'verse': 1,
+        'surahNameId': 'Al-Fatihah',
+        'surahNameArabic': 'الفاتحة',
+      });
+      expect(model.juz, isNull);
+      expect(model.page, isNull);
+    });
+  });
+
+  group('GroupModel.fromJson', () {
+    test('memetakan Group lengkap + previewMembers', () {
+      final model = GroupModel.fromJson(_groupJson);
+
+      expect(model.id, 'grp-estafet-1');
+      expect(model.name, 'Khatam Keluarga');
+      expect(model.mode, KhatamGroupMode.estafet);
+      expect(model.targetDate, DateTime(2026, 10, 6));
+      expect(model.memberCount, 5);
+      expect(model.collectiveProgressPercent, 42);
+      expect(model.isArchived, isFalse);
+      expect(model.isHost, isTrue);
+      expect(model.isStarted, isTrue);
+      expect(model.previewMembers.length, 2);
+    });
+
+    test('anggota tanpa consent → progressPercent null, bukan 0 (§3.20.0)', () {
+      final model = GroupModel.fromJson(_groupJson);
+
+      final fajar = model.previewMembers.firstWhere((m) => m.id == 'm-3');
+      expect(fajar.hasConsent, isFalse);
+      expect(fajar.progressPercent, isNull);
+      expect(fajar.visibleProgress(), isNull);
+
+      final kamu = model.previewMembers.firstWhere((m) => m.id == 'm-1');
+      expect(kamu.progressPercent, 46);
+      expect(kamu.visibleProgress(), 46);
+    });
+
+    test('mode tak dikenal jatuh ke estafet', () {
+      final model = GroupModel.fromJson({..._groupJson, 'mode': 'aneh'});
+      expect(model.mode, KhatamGroupMode.estafet);
+    });
+  });
+
+  group('GroupMemberModel.fromJson', () {
+    test('tanpa consent + server kirim null → progressPercent null', () {
+      final hidden = GroupMemberModel.fromJson({
+        'id': 'm',
+        'name': 'X',
+        'isHost': false,
+        'isMe': false,
+        'hasConsent': false,
+        'progressPercent': null,
+      });
+      expect(hidden.progressPercent, isNull);
+      // Non-host: tetap "Tersembunyi".
+      expect(hidden.visibleProgress(), isNull);
+    });
+
+    test('tanpa consent TAPI server kirim angka (pengecualian host) → angka '
+        'disimpan apa adanya, host melihatnya', () {
+      final hosted = GroupMemberModel.fromJson({
+        'id': 'm',
+        'name': 'X',
+        'isHost': false,
+        'isMe': false,
+        'hasConsent': false,
+        'progressPercent': 99,
+      });
+      // DTO tak membuang angka yang sengaja dikirim server untuk host.
+      expect(hosted.progressPercent, 99);
+      // Host melihat 99; anggota lain tetap "Tersembunyi".
+      expect(hosted.visibleProgress(viewerIsHost: true), 99);
+      expect(hosted.visibleProgress(), isNull);
+    });
+  });
+
+  group('RelaySlotModel.fromJson', () {
+    test('start/end menjadi VersePosition terstruktur', () {
+      final slot = RelaySlotModel.fromJson(_relaySlotJson);
+
+      expect(slot.id, 'slot-3');
+      expect(slot.dayNumber, 2);
+      expect(slot.date, DateTime(2026, 9, 13));
+      expect(slot.timeRange, '05:00 – 14:00');
+      expect(slot.verseRange, 'Al-Baqarah 41 – 60');
+      expect(slot.start?.surah, 2);
+      expect(slot.start?.verse, 41);
+      expect(slot.end?.verse, 60);
+      expect(slot.verseCount, 20);
+      expect(slot.status, RelayStatus.running);
+      expect(slot.holderLabel, 'Kamu');
+    });
+
+    test('start/end null → kartu jatuh ke verseRange', () {
+      final slot = RelaySlotModel.fromJson({
+        'id': 'slot-9',
+        'dayNumber': 1,
+        'date': '2026-09-12',
+        'timeRange': '05:00 – 14:00',
+        'verseRange': 'An-Nas 1 – 6',
+        'status': 'scheduled',
+        'holderName': null,
+        'isHidden': false,
+        'isOpenForRelay': false,
+      });
+      expect(slot.start, isNull);
+      expect(slot.end, isNull);
+      expect(slot.verseRange, 'An-Nas 1 – 6');
+    });
+
+    test('papan terbuka: isOpenForRelay true tanpa pemegang', () {
+      final slot = RelaySlotModel.fromJson({
+        ..._relaySlotJson,
+        'holderName': null,
+        'isOpenForRelay': true,
+        'status': 'scheduled',
+      });
+      expect(slot.isOpenForRelay, isTrue);
+      expect(slot.holderLabel, 'Belum dipegang');
+    });
+  });
+
+  group('RelaySlotPageModel.fromJson — envelope paginasi §3.20.4', () {
+    test('membaca array data + sibling pagination', () {
+      final page = RelaySlotPageModel.fromJson({
+        'code': '200',
+        'message': 'success',
+        'data': [_relaySlotJson],
+        'pagination': {
+          'page': 1,
+          'limit': 20,
+          'totalItems': 63,
+          'totalPages': 4,
+          'hasNextPage': true,
+        },
+      });
+
+      expect(page.slots.length, 1);
+      expect(page.slots.first.id, 'slot-3');
+      expect(page.page, 1);
+      expect(page.limit, 20);
+      expect(page.totalItems, 63);
+      expect(page.totalPages, 4);
+      expect(page.hasNextPage, isTrue);
+    });
+  });
+
+  group('GroupDetailModel.fromJson — §3.20.3 (openRelaySlots)', () {
+    test(
+      'membaca group, members, relaySlots, openRelaySlots, openRelayCount',
+      () {
+        final detail = GroupDetailModel.fromJson({
+          'group': _groupJson,
+          'members': [
+            {
+              'id': 'm-1',
+              'name': 'Kamu',
+              'isHost': true,
+              'isMe': true,
+              'hasConsent': true,
+              'progressPercent': 46,
+            },
+          ],
+          'relaySlots': [_relaySlotJson],
+          'openRelaySlots': [
+            {
+              ..._relaySlotJson,
+              'id': 'slot-6',
+              'holderName': null,
+              'isOpenForRelay': true,
+            },
+          ],
+          'openRelayCount': 1,
+        });
+
+        expect(detail.group.id, 'grp-estafet-1');
+        expect(detail.members.length, 1);
+        expect(detail.relaySlots.length, 1);
+        expect(detail.openRelaySlots.length, 1);
+        expect(detail.openRelaySlots.first.isOpenForRelay, isTrue);
+        expect(detail.openRelayCount, 1);
+      },
+    );
+
+    test('openRelaySlots absen → daftar kosong, bukan crash', () {
+      final detail = GroupDetailModel.fromJson({
+        'group': _groupJson,
+        'members': const [],
+        'relaySlots': const [],
+      });
+      expect(detail.openRelaySlots, isEmpty);
+      expect(detail.openRelayCount, 0);
+    });
+  });
+
+  group('GroupInviteModel.fromJson — §3.20.7', () {
+    test('memetakan kode, tautan, status & waktu', () {
+      final invite = GroupInviteModel.fromJson({
+        'code': 'QRF-8K2M',
+        'inviteLink': 'https://qurafy.app/join/QRF-8K2M',
+        'isClosed': true,
+        'closedAt': '2026-09-10T12:00:00Z',
+        'validUntil': '2026-09-20T00:00:00Z',
+      });
+
+      expect(invite.code, 'QRF-8K2M');
+      expect(invite.inviteLink, 'https://qurafy.app/join/QRF-8K2M');
+      expect(invite.isClosed, isTrue);
+      expect(invite.closedAt, isNotNull);
+      expect(invite.validUntil, isNotNull);
+    });
+
+    test('closedAt/validUntil null → null, bukan error', () {
+      final invite = GroupInviteModel.fromJson({
+        'code': 'QRF-0000',
+        'inviteLink': 'https://qurafy.app/join/QRF-0000',
+        'isClosed': false,
+      });
+      expect(invite.closedAt, isNull);
+      expect(invite.validUntil, isNull);
+    });
+  });
+
+  group('GroupUserModel.fromJson — §3.20.13', () {
+    test('memetakan id & nama', () {
+      final user = GroupUserModel.fromJson({'id': 'u-1', 'name': 'Aisyah'});
+      expect(user.id, 'u-1');
+      expect(user.name, 'Aisyah');
+    });
+  });
+
+  group('GroupArchiveSummaryModel.fromJson — §3.20.15', () {
+    test('memetakan status wire ke enum', () {
+      final summary = GroupArchiveSummaryModel.fromJson({
+        'group': _groupJson,
+        'status': 'completed',
+        'portionsDone': 30,
+        'portionsTotal': 30,
+        'memberCount': 4,
+      });
+
+      expect(summary.status, KhatamGroupArchiveStatus.completed);
+      expect(summary.portionsDone, 30);
+      expect(summary.portionsTotal, 30);
+      expect(summary.memberCount, 4);
+      expect(summary.isComplete, isTrue);
+    });
+
+    test('status tak dikenal jatuh ke active', () {
+      final summary = GroupArchiveSummaryModel.fromJson({
+        'group': _groupJson,
+        'status': 'kuno',
+        'portionsDone': 0,
+        'portionsTotal': 0,
+        'memberCount': 0,
+      });
+      expect(summary.status, KhatamGroupArchiveStatus.active);
+    });
+  });
+
+  group('GroupAnalyticsModel.fromJson — §3.20.14', () {
+    test('memetakan seluruh blok analitik + consent terpaksa aman', () {
+      final analytics = GroupAnalyticsModel.fromJson({
+        'progress': [
+          {'date': '2026-09-01', 'percent': 10},
+          {'date': '2026-09-02', 'percent': 42},
+        ],
+        'slots': {
+          'done': 3,
+          'running': 1,
+          'scheduled': 2,
+          'missed': 0,
+          'open': 1,
+        },
+        'contributions': [
+          {
+            'member': {
+              'id': 'm-1',
+              'name': 'Kamu',
+              'isHost': true,
+              'isMe': true,
+              'hasConsent': true,
+              'progressPercent': 46,
+            },
+            'portionsDone': 3,
+            'portionsTaken': 4,
+          },
+        ],
+        'memberDetails': [
+          {
+            'member': {
+              'id': 'm-1',
+              'name': 'Kamu',
+              'isHost': true,
+              'isMe': true,
+              'hasConsent': true,
+              'progressPercent': 46,
+            },
+            'readings': [
+              {
+                'id': 'r-1',
+                'verseRange': 'Al-Baqarah 41 – 60',
+                'start': _versePositionJson,
+                'end': {
+                  'surah': 2,
+                  'verse': 60,
+                  'surahNameId': 'Al-Baqarah',
+                  'surahNameArabic': 'البقرة',
+                  'juz': 1,
+                  'page': 7,
+                },
+                'verseCount': 20,
+                'status': 'done',
+                'date': '2026-09-13',
+                'timeRange': '05:00 – 14:00',
+              },
+            ],
+            'portionsDone': 3,
+            'portionsTaken': 4,
+            'versesRead': 20,
+          },
+          {
+            'member': {
+              'id': 'm-3',
+              'name': 'Fajar',
+              'isHost': false,
+              'isMe': false,
+              'hasConsent': false,
+              'progressPercent': null,
+            },
+            // Server sengaja mengirim bacaan untuk anggota ini (mis. karena
+            // pemanggil adalah host) — model memercayakan apa adanya, tak
+            // memaksa-nol. Penyaringan anggota tersembunyi adalah wewenang
+            // server (`docs/features/khatam-group.md` §4).
+            'readings': [
+              {
+                'id': 'bocor',
+                'verseRange': 'rahasia',
+                'status': 'done',
+                'date': '2026-09-13',
+              },
+            ],
+            'portionsDone': 5,
+            'portionsTaken': 5,
+            'versesRead': 5,
+          },
+        ],
+        'currentStreak': 2,
+        'longestStreak': 5,
+        'averagePortionsPerDay': 1.5,
+        'rangeStart': '2026-09-01',
+        'rangeEnd': '2026-09-14',
+      });
+
+      expect(analytics.progress.length, 2);
+      expect(analytics.latestPercent, 42);
+      expect(analytics.deltaPercent, 32);
+      expect(analytics.slots.total, 7);
+      expect(analytics.currentStreak, 2);
+      expect(analytics.averagePortionsPerDay, 1.5);
+      expect(analytics.rangeStart, DateTime(2026, 9, 1));
+
+      // Klien memercayakan isi dari server (host dikecualikan di sisi server):
+      // angka & bacaan yang dikirim TIDAK dipaksa-nol lagi oleh klien.
+      final hidden = analytics.memberDetails.firstWhere(
+        (d) => d.member.id == 'm-3',
+      );
+      expect(hidden.readings, isNotEmpty);
+      expect(hidden.portionsDone, 5);
+      expect(hidden.versesRead, 5);
+      // Non-host tetap melihatnya "Tersembunyi"; host tidak.
+      expect(hidden.isHidden(), isTrue);
+      expect(hidden.isHidden(viewerIsHost: true), isFalse);
+
+      // surahsTouched dari bacaan yang tuntas.
+      expect(analytics.surahsTouched, [2]);
+      // Mencakup ayat anggota tersembunyi yang kini diteruskan apa adanya
+      // (20 dari m-1 + 5 dari m-3) — klien tak lagi memaksa-nol.
+      expect(analytics.totalVersesRead, 25);
+    });
+  });
+}

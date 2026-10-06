@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -7,8 +8,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 
-import '../cubit/group_detail/group_detail_cubit.dart';
-import '../cubit/group_detail/group_detail_state.dart';
+import '../bloc/group_detail/group_detail_bloc.dart';
 
 /// Pengaturan grup — identitas grup saja: nama dan tanggal target.
 ///
@@ -23,7 +23,9 @@ class KhatamGroupSettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => GroupDetailCubit(groupId)..load(),
+      create: (_) =>
+          GetIt.I<GroupDetailBloc>(param1: groupId)
+            ..add(const LoadGroupDetail()),
       child: const _GroupSettingsView(),
     );
   }
@@ -68,7 +70,7 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
   void _saveName() {
     final name = _nameController.text.trim();
     if (name.isEmpty) return;
-    context.read<GroupDetailCubit>().rename(name);
+    context.read<GroupDetailBloc>().add(RenameGroup(name));
     setState(() => _savedName = name);
     FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context)
@@ -84,7 +86,12 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
       lastDate: DateTime(now.year + 3),
     );
     if (picked == null || !mounted) return;
-    context.read<GroupDetailCubit>().changeTargetDate(picked);
+    // ChangeTargetDate memakai format wire `YYYY-MM-DD`.
+    final wire =
+        '${picked.year.toString().padLeft(4, '0')}-'
+        '${picked.month.toString().padLeft(2, '0')}-'
+        '${picked.day.toString().padLeft(2, '0')}';
+    context.read<GroupDetailBloc>().add(ChangeTargetDate(wire));
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Tanggal target diperbarui.')));
@@ -93,7 +100,7 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final group = context.read<GroupDetailCubit>().state.group;
+    final group = context.read<GroupDetailBloc>().state.group;
     if (group != null) _seedName(group.name);
   }
 
@@ -121,7 +128,7 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
           ),
         ),
       ),
-      body: BlocBuilder<GroupDetailCubit, GroupDetailState>(
+      body: BlocBuilder<GroupDetailBloc, GroupDetailState>(
         builder: (context, state) {
           final group = state.group;
           if (group == null) return const SizedBox.shrink();

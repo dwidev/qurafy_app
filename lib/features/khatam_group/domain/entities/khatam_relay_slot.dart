@@ -1,9 +1,15 @@
 import 'package:equatable/equatable.dart';
 
+import 'verse_position.dart';
+
 /// Status satu porsi relay di papan giliran.
 ///
 /// `missed` sengaja netral — bukan "gagal", bukan "kamu lalai"
 /// (`docs/khatam-group-ui.md` §7). Tidak ada visual alarm/merah untuknya.
+///
+/// Status persisted hanya empat ini; keadaan "terbuka untuk diambil" dikirim
+/// terpisah lewat [KhatamRelaySlot.isOpenForRelay], bukan sebagai status
+/// (`docs/api-contract.md` §3.20.0).
 enum RelayStatus {
   scheduled('Terjadwal'),
   running('Sedang berjalan'),
@@ -13,6 +19,24 @@ enum RelayStatus {
   const RelayStatus(this.label);
 
   final String label;
+
+  /// Memetakan nilai `status` wire (§3.20) ke enum. Nilai tak dikenal jatuh ke
+  /// [RelayStatus.scheduled] agar satu nilai baru tak menjatuhkan papan.
+  static RelayStatus fromWire(String? value) {
+    switch (value) {
+      case 'running':
+        return RelayStatus.running;
+      case 'done':
+        return RelayStatus.done;
+      case 'missed':
+        return RelayStatus.missed;
+      case 'scheduled':
+      default:
+        return RelayStatus.scheduled;
+    }
+  }
+
+  String get wireValue => name;
 }
 
 /// Satu baris pada papan giliran (timeline porsi Estafet).
@@ -27,19 +51,17 @@ class KhatamRelaySlot extends Equatable {
   /// Slot jam, mis. "05:00 – 14:00".
   final String timeRange;
 
-  /// Rentang ayat, mis. "Al-Baqarah 21 – 141".
+  /// Rentang ayat siap tampil, mis. "Al-Baqarah 21 – 141".
   final String verseRange;
 
-  /// Data terstruktur porsi, supaya kartu bisa menampilkan nama surah Arab,
-  /// halaman, juz, dan jumlah ayat tanpa mem-parsing [verseRange].
-  /// Opsional: sumber data lama mungkin belum mengisinya.
-  final int? startSurah;
-  final int? startVerse;
-  final int? endSurah;
-  final int? endVerse;
-  final int? startPage;
-  final int? endPage;
-  final int? startJuz;
+  /// Posisi awal porsi terstruktur. `null` bila data terstruktur tak tersedia —
+  /// kartu jatuh ke [verseRange].
+  final VersePosition? start;
+
+  /// Posisi akhir porsi terstruktur. `null` mengikuti aturan [start].
+  final VersePosition? end;
+
+  /// Jumlah ayat porsi, bila diketahui.
   final int? verseCount;
 
   final RelayStatus status;
@@ -51,7 +73,10 @@ class KhatamRelaySlot extends Equatable {
   /// Pemegang ada tetapi tanpa consent → UI menampilkan "Tersembunyi".
   final bool isHidden;
 
-  /// Porsi terbuka untuk relay → tampilkan tombol "Ambil bagian ini".
+  /// Porsi terbuka untuk diambil siapa pun → tampilkan tombol "Ambil".
+  ///
+  /// `true` = belum ada pemegang dan boleh diambil. Pemicunya **belum ada
+  /// pemegang**, bukan porsi terlewat.
   final bool isOpenForRelay;
 
   const KhatamRelaySlot({
@@ -60,13 +85,8 @@ class KhatamRelaySlot extends Equatable {
     required this.date,
     required this.timeRange,
     required this.verseRange,
-    this.startSurah,
-    this.startVerse,
-    this.endSurah,
-    this.endVerse,
-    this.startPage,
-    this.endPage,
-    this.startJuz,
+    this.start,
+    this.end,
     this.verseCount,
     required this.status,
     this.holderName,
@@ -93,13 +113,8 @@ class KhatamRelaySlot extends Equatable {
       date: date,
       timeRange: timeRange,
       verseRange: verseRange,
-      startSurah: startSurah,
-      startVerse: startVerse,
-      endSurah: endSurah,
-      endVerse: endVerse,
-      startPage: startPage,
-      endPage: endPage,
-      startJuz: startJuz,
+      start: start,
+      end: end,
       verseCount: verseCount,
       status: status ?? this.status,
       holderName: holderName ?? this.holderName,
@@ -115,13 +130,8 @@ class KhatamRelaySlot extends Equatable {
     date,
     timeRange,
     verseRange,
-    startSurah,
-    startVerse,
-    endSurah,
-    endVerse,
-    startPage,
-    endPage,
-    startJuz,
+    start,
+    end,
     verseCount,
     status,
     holderName,

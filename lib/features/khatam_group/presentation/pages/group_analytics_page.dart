@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -12,9 +13,8 @@ import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/khatam_group_member.dart';
-import '../cubit/group_detail/group_detail_cubit.dart';
-import '../cubit/group_detail/group_detail_state.dart';
-import '../cubit/group_dummy_data.dart';
+import '../bloc/analytics/group_analytics_bloc.dart';
+import '../bloc/group_detail/group_detail_bloc.dart';
 
 /// Layar **Analitik grup** — perjalanan kolektif sebuah grup Khatam Bareng.
 ///
@@ -28,6 +28,9 @@ import '../cubit/group_dummy_data.dart';
 /// Halaman ini sengaja **selengkap mungkin**: dari satu angka besar (sejauh mana
 /// grup melaju), turun ke grafik harian, sebaran porsi, ringkasan bacaan, lalu
 /// **rincian bacaan per anggota** sampai ke surah & ayat yang dibaca tiap orang.
+///
+/// Identitas & anggota grup dibaca dari [GroupDetailBloc]; angka analitik dari
+/// [GroupAnalyticsBloc]. Dua BLoC supaya tiap sumber tetap sesuai pemiliknya.
 class GroupAnalyticsPage extends StatelessWidget {
   final String groupId;
 
@@ -35,8 +38,19 @@ class GroupAnalyticsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => GroupDetailCubit(groupId)..load(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) =>
+              GetIt.I<GroupDetailBloc>(param1: groupId)
+                ..add(const LoadGroupDetail()),
+        ),
+        BlocProvider(
+          create: (_) =>
+              GetIt.I<GroupAnalyticsBloc>(param1: groupId)
+                ..add(const LoadGroupAnalytics()),
+        ),
+      ],
       child: const _GroupAnalyticsView(),
     );
   }
@@ -69,19 +83,28 @@ class _GroupAnalyticsView extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocBuilder<GroupDetailCubit, GroupDetailState>(
-        builder: (context, state) {
-          final group = state.group;
-          if (state.isLoading || group == null) {
+      body: BlocBuilder<GroupDetailBloc, GroupDetailState>(
+        builder: (context, detailState) {
+          final group = detailState.group;
+          if (detailState.isLoading || group == null) {
             return Center(
               child: CircularProgressIndicator(color: colors.accent),
             );
           }
-          final analytics = GroupDummyData.analyticsFor(group);
-          return _AnalyticsBody(
-            group: group,
-            members: state.members,
-            analytics: analytics,
+          return BlocBuilder<GroupAnalyticsBloc, GroupAnalyticsState>(
+            builder: (context, analyticsState) {
+              final analytics = analyticsState.analytics;
+              if (analyticsState.isLoading || analytics == null) {
+                return Center(
+                  child: CircularProgressIndicator(color: colors.accent),
+                );
+              }
+              return _AnalyticsBody(
+                group: group,
+                members: detailState.members,
+                analytics: analytics,
+              );
+            },
           );
         },
       ),
@@ -186,7 +209,7 @@ class _AnalyticsBody extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space3),
         for (final detail in analytics.memberDetails) ...[
-          _MemberReadingCard(detail: detail),
+          _MemberReadingCard(detail: detail, viewerIsHost: group.isHost),
           if (detail != analytics.memberDetails.last)
             const SizedBox(height: QurafySpacing.space3),
         ],
@@ -207,6 +230,7 @@ class _AnalyticsBody extends StatelessWidget {
         _ContributionList(
           contributions: analytics.contributions,
           totalPortions: analytics.slots.total,
+          viewerIsHost: group.isHost,
         ),
       ],
     );
@@ -486,10 +510,7 @@ class _HeroStat extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: typography.caption.copyWith(
-            color: labelColor,
-            fontSize: 10.5,
-          ),
+          style: typography.caption.copyWith(color: labelColor, fontSize: 10.5),
         ),
       ],
     );
@@ -631,7 +652,9 @@ class _ProgressChart extends StatelessWidget {
                       strong: true,
                     ),
                     const SizedBox(width: QurafySpacing.space3),
-                    _ChartLegendDot(color: colors.accent.withValues(alpha: 0.5)),
+                    _ChartLegendDot(
+                      color: colors.accent.withValues(alpha: 0.5),
+                    ),
                     const SizedBox(width: 6.0),
                     Flexible(
                       child: Text(
@@ -966,9 +989,7 @@ class _ReadingSummary extends StatelessWidget {
     final typography = context.typography;
 
     final surahs = analytics.surahsTouched;
-    final activeDays = analytics.progress
-        .where((p) => p.percent > 0)
-        .length;
+    final activeDays = analytics.progress.where((p) => p.percent > 0).length;
 
     return Container(
       padding: const EdgeInsets.all(QurafySpacing.space4),
@@ -1022,10 +1043,7 @@ class _ReadingSummary extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: _SummaryStat(
-                  value: '$activeDays',
-                  label: 'hari aktif',
-                ),
+                child: _SummaryStat(value: '$activeDays', label: 'hari aktif'),
               ),
             ],
           ),
@@ -1123,7 +1141,10 @@ class _SummaryStat extends StatelessWidget {
 class _MemberReadingCard extends StatefulWidget {
   final KhatamMemberDetail detail;
 
-  const _MemberReadingCard({required this.detail});
+  /// `true` bila penonton host — membuka gerbang consent (host melihat semua).
+  final bool viewerIsHost;
+
+  const _MemberReadingCard({required this.detail, this.viewerIsHost = false});
 
   @override
   State<_MemberReadingCard> createState() => _MemberReadingCardState();
@@ -1139,7 +1160,7 @@ class _MemberReadingCardState extends State<_MemberReadingCard> {
     final detail = widget.detail;
     final member = detail.member;
     final isMe = member.isMe;
-    final hidden = detail.isHidden;
+    final hidden = detail.isHidden(viewerIsHost: widget.viewerIsHost);
     final canExpand = !hidden && detail.readings.isNotEmpty;
 
     return Container(
@@ -1254,7 +1275,9 @@ class _MemberReadingCardState extends State<_MemberReadingCard> {
   }
 
   String _subtitle(KhatamMemberDetail detail) {
-    if (detail.isHidden) return 'Progres disembunyikan';
+    if (detail.isHidden(viewerIsHost: widget.viewerIsHost)) {
+      return 'Progres disembunyikan';
+    }
     if (detail.readings.isEmpty) return 'Belum ada bacaan tercatat';
     return '${detail.portionsDone}/${detail.readings.length} porsi tuntas · '
         '${detail.versesRead} ayat';
@@ -1272,7 +1295,7 @@ class _ReadingRow extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final status = _statusStyle(reading.status, colors);
-    final arabic = _surahArabic(reading.startSurah);
+    final arabic = _surahArabic(reading.start?.surah);
     final meta = _metaLine(reading);
 
     return Padding(
@@ -1405,10 +1428,7 @@ class _StatusPill extends StatelessWidget {
     case KhatamReadingStatus.done:
       return (color: colors.accent, label: status.label);
     case KhatamReadingStatus.running:
-      return (
-        color: colors.accent.withValues(alpha: 0.6),
-        label: status.label,
-      );
+      return (color: colors.accent.withValues(alpha: 0.6), label: status.label);
     case KhatamReadingStatus.open:
       return (color: colors.edge, label: status.label);
     case KhatamReadingStatus.scheduled:
@@ -1423,9 +1443,13 @@ class _ContributionList extends StatelessWidget {
   final List<KhatamMemberContribution> contributions;
   final int totalPortions;
 
+  /// `true` bila penonton host — membuka gerbang consent.
+  final bool viewerIsHost;
+
   const _ContributionList({
     required this.contributions,
     required this.totalPortions,
+    this.viewerIsHost = false,
   });
 
   @override
@@ -1454,6 +1478,7 @@ class _ContributionList extends StatelessWidget {
             _ContributionRow(
               contribution: contributions[i],
               totalPortions: totalPortions,
+              viewerIsHost: viewerIsHost,
             ),
             if (i < contributions.length - 1)
               Padding(
@@ -1479,16 +1504,20 @@ class _ContributionRow extends StatelessWidget {
   const _ContributionRow({
     required this.contribution,
     required this.totalPortions,
+    this.viewerIsHost = false,
   });
+
+  /// `true` bila penonton host — membuka gerbang consent.
+  final bool viewerIsHost;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
     final member = contribution.member;
-    final visible = member.visibleProgress;
+    final visible = member.visibleProgress(viewerIsHost: viewerIsHost);
     final isMe = member.isMe;
-    final hidden = !member.hasConsent;
+    final hidden = !viewerIsHost && !member.hasConsent;
 
     return Padding(
       padding: const EdgeInsets.all(QurafySpacing.space4),

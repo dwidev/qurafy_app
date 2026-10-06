@@ -1,0 +1,287 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_analytics.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/verse_position.dart';
+
+/// Fixture posisi surah/ayat ringkas — cukup untuk menguji pemetaan tanpa I/O.
+VersePosition _pos(int surah, int verse, String name, {int? juz, int? page}) =>
+    VersePosition(
+      surah: surah,
+      verse: verse,
+      surahNameId: name,
+      surahNameArabic: 'ع',
+      juz: juz,
+      page: page,
+    );
+
+void main() {
+  group('VersePosition', () {
+    test('membawa surah, ayat, nama ID/Arab, juz & halaman', () {
+      const position = VersePosition(
+        surah: 2,
+        verse: 41,
+        surahNameId: 'Al-Baqarah',
+        surahNameArabic: 'البقرة',
+        juz: 1,
+        page: 7,
+      );
+
+      expect(position.surah, 2);
+      expect(position.verse, 41);
+      expect(position.surahNameId, 'Al-Baqarah');
+      expect(position.surahNameArabic, 'البقرة');
+      expect(position.juz, 1);
+      expect(position.page, 7);
+    });
+
+    test('dua posisi dengan nilai sama dianggap setara (Equatable)', () {
+      expect(
+        _pos(2, 41, 'Al-Baqarah', juz: 1),
+        equals(_pos(2, 41, 'Al-Baqarah', juz: 1)),
+      );
+      expect(
+        _pos(2, 41, 'Al-Baqarah', juz: 1),
+        isNot(equals(_pos(2, 42, 'Al-Baqarah', juz: 1))),
+      );
+    });
+  });
+
+  group('KhatamRelaySlot.holderLabel — empat keadaan', () {
+    KhatamRelaySlot slotWith({
+      String? holderName,
+      bool isHidden = false,
+      bool isOpenForRelay = false,
+    }) => KhatamRelaySlot(
+      id: 'slot-1',
+      dayNumber: 1,
+      date: DateTime(2026, 9, 1),
+      timeRange: '05:00 – 14:00',
+      verseRange: 'Al-Baqarah 21 – 40',
+      start: _pos(2, 21, 'Al-Baqarah'),
+      end: _pos(2, 40, 'Al-Baqarah'),
+      status: RelayStatus.scheduled,
+      holderName: holderName,
+      isHidden: isHidden,
+      isOpenForRelay: isOpenForRelay,
+    );
+
+    test('ada pemegang → tampilkan namanya', () {
+      expect(slotWith(holderName: 'Aisyah').holderLabel, 'Aisyah');
+    });
+
+    test('belum dipegang → "Belum dipegang"', () {
+      expect(slotWith().holderLabel, 'Belum dipegang');
+    });
+
+    test('tersembunyi → "Tersembunyi" (tak bocorkan nama)', () {
+      expect(
+        slotWith(holderName: 'Aisyah', isHidden: true).holderLabel,
+        'Tersembunyi',
+      );
+    });
+
+    test('terbuka untuk relay → tetap "Belum dipegang"', () {
+      expect(slotWith(isOpenForRelay: true).holderLabel, 'Belum dipegang');
+    });
+
+    test('RelayStatus.fromWire memetakan nilai wire & jatuh ke scheduled', () {
+      expect(RelayStatus.fromWire('running'), RelayStatus.running);
+      expect(RelayStatus.fromWire('done'), RelayStatus.done);
+      expect(RelayStatus.fromWire('missed'), RelayStatus.missed);
+      expect(RelayStatus.fromWire('scheduled'), RelayStatus.scheduled);
+      expect(RelayStatus.fromWire('aneh'), RelayStatus.scheduled);
+      expect(RelayStatus.fromWire(null), RelayStatus.scheduled);
+    });
+  });
+
+  group('KhatamGroupAnalytics.surahsTouched — lintas surah', () {
+    KhatamReadingDetail reading(int startSurah, int endSurah) {
+      return KhatamReadingDetail(
+        id: 'r-$startSurah-$endSurah',
+        verseRange: 'x',
+        start: _pos(startSurah, 1, 'S$startSurah'),
+        end: _pos(endSurah, 10, 'S$endSurah'),
+        status: KhatamReadingStatus.done,
+        date: DateTime(2026, 9, 1),
+      );
+    }
+
+    KhatamMemberDetail detailOf(
+      String id,
+      bool hasConsent,
+      List<KhatamReadingDetail> readings,
+    ) => KhatamMemberDetail(
+      member: KhatamGroupMember(
+        id: id,
+        name: id,
+        isHost: false,
+        hasConsent: hasConsent,
+      ),
+      readings: readings,
+      portionsDone: 0,
+      portionsTaken: 0,
+      versesRead: 0,
+    );
+
+    KhatamGroupAnalytics analyticsOf(List<KhatamMemberDetail> details) =>
+        KhatamGroupAnalytics(
+          progress: const [],
+          slots: const KhatamSlotBreakdown(
+            done: 0,
+            running: 0,
+            scheduled: 0,
+            missed: 0,
+            open: 0,
+          ),
+          contributions: const [],
+          memberDetails: details,
+          currentStreak: 0,
+          longestStreak: 0,
+          averagePortionsPerDay: 0,
+          rangeStart: DateTime(2026, 9, 1),
+          rangeEnd: DateTime(2026, 9, 2),
+        );
+
+    test('menyentuh kedua ujung saat rentang menyeberang surah', () {
+      // Al-Baqarah (2) → Ali Imran (3): dua surah tersentuh.
+      final analytics = analyticsOf([
+        detailOf('a', true, [reading(2, 3)]),
+      ]);
+      expect(analytics.surahsTouched, [2, 3]);
+    });
+
+    test('satu surah dalam rentang hanya menandai satu surah', () {
+      final analytics = analyticsOf([
+        detailOf('a', true, [reading(2, 2)]),
+      ]);
+      expect(analytics.surahsTouched, [2]);
+    });
+
+    test('unik & urut menaik lintas anggota', () {
+      final analytics = analyticsOf([
+        detailOf('a', true, [reading(3, 3)]),
+        detailOf('b', true, [reading(2, 2)]),
+        detailOf('c', true, [reading(2, 3)]),
+      ]);
+      final list = analytics.surahsTouched;
+      expect(list, equals([...list]..sort()));
+      expect(list.toSet().length, list.length);
+      expect(list, [2, 3]);
+    });
+
+    test(
+      'anggota tanpa consent membawa bacaan kosong → tak menyentuh apa pun',
+      () {
+        final analytics = analyticsOf([
+          detailOf('hidden', false, const []),
+          detailOf('shown', true, [reading(2, 2)]),
+        ]);
+        expect(analytics.surahsTouched, [2]);
+      },
+    );
+
+    test('totalVersesRead menjumlahkan lintas anggota', () {
+      KhatamMemberDetail withVerses(int verses) => KhatamMemberDetail(
+        member: const KhatamGroupMember(
+          id: 'm',
+          name: 'm',
+          isHost: false,
+          hasConsent: true,
+        ),
+        readings: const [],
+        portionsDone: 0,
+        portionsTaken: 0,
+        versesRead: verses,
+      );
+
+      final analytics = analyticsOf([withVerses(10), withVerses(5)]);
+      expect(analytics.totalVersesRead, 15);
+    });
+  });
+
+  group('KhatamGroup.daysRemaining', () {
+    KhatamGroup groupWith(DateTime target) => KhatamGroup(
+      id: 'g',
+      name: 'Grup',
+      mode: KhatamGroupMode.estafet,
+      targetDate: target,
+      memberCount: 1,
+      collectiveProgressPercent: 0,
+    );
+
+    test('nol untuk hari ini (jam dinormalkan)', () {
+      final now = DateTime.now();
+      expect(
+        groupWith(DateTime(now.year, now.month, now.day, 23, 59)).daysRemaining,
+        0,
+      );
+    });
+
+    test('menghitung sisa hari ke depan', () {
+      final now = DateTime.now();
+      final future = now.add(const Duration(days: 5));
+      expect(groupWith(future).daysRemaining, 5);
+    });
+
+    test('tidak pernah negatif untuk tanggal lampau', () {
+      final past = DateTime.now().subtract(const Duration(days: 40));
+      expect(groupWith(past).daysRemaining, 0);
+    });
+  });
+
+  group('KhatamGroupMember.visibleProgress', () {
+    test('tanpa consent → null (UI "Tersembunyi")', () {
+      const member = KhatamGroupMember(
+        id: 'm',
+        name: 'M',
+        isHost: false,
+        hasConsent: false,
+        progressPercent: 80,
+      );
+      expect(member.visibleProgress(), isNull);
+    });
+
+    test('dengan consent → membawa angka apa adanya', () {
+      const member = KhatamGroupMember(
+        id: 'm',
+        name: 'M',
+        isHost: false,
+        hasConsent: true,
+        progressPercent: 80,
+      );
+      expect(member.visibleProgress(), 80);
+    });
+
+    test('tanpa consent TETAPI penonton host → angka tetap tampil', () {
+      const member = KhatamGroupMember(
+        id: 'm',
+        name: 'M',
+        isHost: false,
+        hasConsent: false,
+        progressPercent: 80,
+      );
+      expect(member.visibleProgress(viewerIsHost: true), 80);
+    });
+
+    test('host pun tak bisa menampilkan apa yang server tak kirim (null)', () {
+      const member = KhatamGroupMember(
+        id: 'm',
+        name: 'M',
+        isHost: false,
+        hasConsent: false,
+      );
+      expect(member.visibleProgress(viewerIsHost: true), isNull);
+    });
+  });
+
+  group('KhatamGroupMode.fromWire', () {
+    test('mendukung estafet & bersama, jatuh ke estafet untuk nilai lain', () {
+      expect(KhatamGroupMode.fromWire('bersama'), KhatamGroupMode.bersama);
+      expect(KhatamGroupMode.fromWire('estafet'), KhatamGroupMode.estafet);
+      expect(KhatamGroupMode.fromWire('aneh'), KhatamGroupMode.estafet);
+      expect(KhatamGroupMode.fromWire(null), KhatamGroupMode.estafet);
+    });
+  });
+}

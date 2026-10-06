@@ -1,0 +1,228 @@
+import 'package:qurafy_app/features/khatam_group/domain/entities/group_invite.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/group_user.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_analytics.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_archive_summary.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
+import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
+
+/// Grup contoh untuk perekaman hasil palsu.
+KhatamGroup sampleGroup({
+  String id = 'grp-1',
+  String name = 'Khatam Keluarga',
+  bool isHost = true,
+  bool isStarted = true,
+}) => KhatamGroup(
+  id: id,
+  name: name,
+  mode: KhatamGroupMode.estafet,
+  targetDate: DateTime(2026, 10, 6),
+  memberCount: 2,
+  collectiveProgressPercent: 42,
+  isHost: isHost,
+  isStarted: isStarted,
+);
+
+/// Anggota contoh.
+const KhatamGroupMember sampleMember = KhatamGroupMember(
+  id: 'm-1',
+  name: 'Kamu',
+  isHost: true,
+  isMe: true,
+  hasConsent: true,
+  progressPercent: 46,
+);
+
+/// Slot relay contoh.
+KhatamRelaySlot sampleSlot({String id = 'slot-1', bool open = false}) =>
+    KhatamRelaySlot(
+      id: id,
+      dayNumber: 1,
+      date: DateTime(2026, 9, 13),
+      timeRange: '05:00 – 14:00',
+      verseRange: 'Al-Baqarah 41 – 60',
+      status: RelayStatus.running,
+      holderName: open ? null : 'Kamu',
+      isOpenForRelay: open,
+    );
+
+/// Repository palsu serba-bisa: tiap method bisa di-set lewat callback atau
+/// nilai langsung. Cukup untuk menguji BLoC tanpa jaringan.
+class FakeKhatamGroupRepository implements KhatamGroupRepository {
+  KhatamGroup? myGroup;
+  KhatamGroup? createdGroup;
+  KhatamGroup? startedGroup;
+  KhatamGroup? updatedGroup;
+  KhatamGroup? restoredGroup;
+
+  GroupDetail? detail;
+  RelaySlotPage? relaySlotPage;
+  GroupInvite? invite;
+  GroupInvite? closedInvite;
+  GroupInvite? reopenedInvite;
+  JoinGroupResult? joinResult;
+  List<GroupUser> userSearch = const [];
+  KhatamGroupAnalytics? analytics;
+  List<KhatamGroupArchiveSummary> history = const [];
+  GroupHistoryDetail? historyDetail;
+
+  Object? takeSlotError;
+  Object? getDetailError;
+  Object? relaySlotsError;
+
+  int takeSlotCalls = 0;
+  int getRelaySlotsCalls = 0;
+  int? lastRelaySlotsPage;
+  Set<String>? lastSearchExcludeIds;
+  String? lastSearchQuery;
+
+  @override
+  Future<KhatamGroup?> getMyGroup() async => myGroup;
+
+  @override
+  Future<KhatamGroup> createGroup(CreateGroupParams params) async =>
+      createdGroup ?? sampleGroup(name: params.name);
+
+  @override
+  Future<GroupDetail> getGroupDetail(String groupId) async {
+    if (getDetailError != null) throw getDetailError!;
+    return detail ??
+        GroupDetail(
+          group: sampleGroup(id: groupId),
+          members: const [sampleMember],
+          relaySlots: [sampleSlot()],
+          openRelaySlots: const [],
+          openRelayCount: 0,
+        );
+  }
+
+  @override
+  Future<RelaySlotPage> getGroupRelaySlots(
+    String groupId, {
+    int page = 1,
+    int limit = 20,
+    String status = 'all',
+    String? date,
+  }) async {
+    getRelaySlotsCalls++;
+    lastRelaySlotsPage = page;
+    if (relaySlotsError != null) throw relaySlotsError!;
+    return relaySlotPage ??
+        RelaySlotPage(
+          slots: [sampleSlot(id: 'slot-p$page')],
+          page: page,
+          limit: limit,
+          totalItems: 1,
+          totalPages: 1,
+          hasNextPage: false,
+        );
+  }
+
+  @override
+  Future<KhatamGroup> startGroup(String groupId) async =>
+      startedGroup ?? sampleGroup(id: groupId, isStarted: true);
+
+  @override
+  Future<KhatamRelaySlot> takeRelaySlot(String groupId, String slotId) async {
+    takeSlotCalls++;
+    if (takeSlotError != null) throw takeSlotError!;
+    return sampleSlot(id: slotId, open: false);
+  }
+
+  @override
+  Future<GroupInvite> getGroupInvite(String groupId) async =>
+      invite ??
+      const GroupInvite(
+        code: 'QRF-8K2M',
+        inviteLink: 'https://qurafy.app/join/QRF-8K2M',
+        isClosed: false,
+      );
+
+  @override
+  Future<GroupInvite> closeGroupInvite(String groupId) async =>
+      closedInvite ??
+      const GroupInvite(
+        code: 'QRF-8K2M',
+        inviteLink: 'https://qurafy.app/join/QRF-8K2M',
+        isClosed: true,
+      );
+
+  @override
+  Future<GroupInvite> reopenGroupInvite(String groupId) async =>
+      reopenedInvite ??
+      const GroupInvite(
+        code: 'QRF-8K2M',
+        inviteLink: 'https://qurafy.app/join/QRF-8K2M',
+        isClosed: false,
+      );
+
+  @override
+  Future<JoinGroupResult> joinGroup(JoinGroupParams params) async =>
+      joinResult ??
+      JoinGroupResult(group: sampleGroup(), portionsRecalculated: false);
+
+  @override
+  Future<KhatamGroup> updateGroup(UpdateGroupParams params) async =>
+      updatedGroup ?? sampleGroup(name: params.name ?? 'Khatam Keluarga');
+
+  @override
+  Future<bool> setGroupConsent(String groupId, bool visibilityOn) async =>
+      visibilityOn;
+
+  @override
+  Future<void> leaveGroup(String groupId) async {}
+
+  @override
+  Future<KhatamGroup> restoreGroup(String groupId) async =>
+      restoredGroup ?? sampleGroup(id: groupId);
+
+  @override
+  Future<List<GroupUser>> searchGroupUsers(
+    String query, {
+    Set<String> excludeIds = const {},
+  }) async {
+    lastSearchQuery = query;
+    lastSearchExcludeIds = excludeIds;
+    return userSearch;
+  }
+
+  @override
+  Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId) async =>
+      analytics ??
+      KhatamGroupAnalytics(
+        progress: const [],
+        slots: const KhatamSlotBreakdown(
+          done: 0,
+          running: 0,
+          scheduled: 0,
+          missed: 0,
+          open: 0,
+        ),
+        contributions: const [],
+        memberDetails: const [],
+        currentStreak: 0,
+        longestStreak: 0,
+        averagePortionsPerDay: 0,
+        rangeStart: DateTime(2026, 9, 1),
+        rangeEnd: DateTime(2026, 9, 14),
+      );
+
+  @override
+  Future<List<KhatamGroupArchiveSummary>> getGroupHistory() async => history;
+
+  @override
+  Future<GroupHistoryDetail> getGroupHistoryDetail(String groupId) async =>
+      historyDetail ??
+      GroupHistoryDetail(
+        group: sampleGroup(id: groupId),
+        members: const [sampleMember],
+        summary: KhatamGroupArchiveSummary(
+          group: sampleGroup(id: groupId),
+          status: KhatamGroupArchiveStatus.completed,
+          portionsDone: 30,
+          portionsTotal: 30,
+          memberCount: 2,
+        ),
+      );
+}

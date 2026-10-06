@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -10,9 +11,8 @@ import '../../../../core/widgets/buttons/qf_button.dart';
 
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_member.dart';
-import '../cubit/group_detail/group_detail_cubit.dart';
-import '../cubit/group_detail/group_detail_state.dart';
-import '../cubit/group_dummy_data.dart';
+import '../bloc/group_detail/group_detail_bloc.dart';
+import '../bloc/manage_invite/manage_invite_bloc.dart';
 import 'group_member_avatar.dart';
 
 /// Ruang tunggu (lobby) grup yang belum dimulai — `docs` §6 (papan kosong).
@@ -24,17 +24,25 @@ import 'group_member_avatar.dart';
 /// Untuk anggota, kartu undangan tidak ada — yang tersisa hanya kehadiran dan
 /// satu baris "menunggu host".
 class GroupLobbyView extends StatelessWidget {
-  /// Dipanggil saat host menekan Start, setelah cubit menandai grup berjalan.
+  /// Id grup — dipakai untuk membaca detail & kelola undangan.
+  final String groupId;
+
+  /// Dipanggil saat host menekan Start, setelah bloc menandai grup berjalan.
   final VoidCallback? onStarted;
 
   /// Tombol opsional di kiri judul — mis. "kembali" pada rute tautan langsung.
   final Widget? headerLeading;
 
-  const GroupLobbyView({super.key, this.onStarted, this.headerLeading});
+  const GroupLobbyView({
+    super.key,
+    required this.groupId,
+    this.onStarted,
+    this.headerLeading,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<GroupDetailCubit, GroupDetailState>(
+    return BlocBuilder<GroupDetailBloc, GroupDetailState>(
       builder: (context, state) {
         final group = state.group;
         if (state.isLoading || group == null) {
@@ -101,7 +109,25 @@ class _LobbyBody extends StatelessWidget {
                     const Spacer(),
                     _PresenceBar(members: ordered),
                     const SizedBox(height: QurafySpacing.space4),
-                    GroupInviteHero(group: group, compact: compact),
+                    // Kode & tautan undangan berasal dari ManageInviteBloc —
+                    // satu-satunya sumber undangan yang nyata.
+                    BlocProvider(
+                      create: (_) =>
+                          GetIt.I<ManageInviteBloc>(param1: group.id)
+                            ..add(const LoadInvite()),
+                      child: BlocBuilder<ManageInviteBloc, ManageInviteState>(
+                        builder: (context, inviteState) {
+                          final invite = inviteState.invite;
+                          return GroupInviteHero(
+                            group: group,
+                            compact: compact,
+                            code: invite?.code,
+                            link: invite?.inviteLink,
+                            inviteClosed: inviteState.isClosed,
+                          );
+                        },
+                      ),
+                    ),
                     if (!compact) ...[
                       const SizedBox(height: QurafySpacing.space3),
                       Text(
@@ -118,7 +144,7 @@ class _LobbyBody extends StatelessWidget {
                     const Spacer(),
                     _StartBlock(
                       onStart: () {
-                        context.read<GroupDetailCubit>().start();
+                        context.read<GroupDetailBloc>().add(const StartGroup());
                         onStarted?.call();
                       },
                     ),
@@ -240,21 +266,46 @@ class GroupInviteHero extends StatelessWidget {
   /// undangan setelah host menekan "Stop undangan".
   final bool inviteClosed;
 
+  /// Kode undangan dari server (`GRP-XXXX-XXXX`). `null` selama belum termuat —
+  /// placeholder ditampilkan alih-alih kode karangan.
+  final String? code;
+
+  /// Tautan undangan dari server. `null` selama belum termuat.
+  final String? link;
+
   const GroupInviteHero({
     super.key,
     required this.group,
     this.compact = false,
     this.inviteClosed = false,
+    this.code,
+    this.link,
   });
 
-  String get _code => GroupDummyData.codeFor(group);
+  /// Kode undangan yang ditampilkan, atau placeholder netral bila belum ada.
+  ///
+  /// Kode nyata berasal dari server (`ManageInviteBloc`); placeholder dipakai
+  /// hanya selama pemuatan agar kartu tidak menampilkan kode karangan.
+  String get _code => code ?? 'GRP-••••-••••';
 
   /// Tautan singkat yang ditampilkan dan dikodekan ke QR. Sengaja pendek agar
   /// rapi dan mudah dibaca ulang; tetap menyalin tautan penuh saat ditekan.
-  String get _shortLink => 'qurafy.app/g/${_code.substring(4)}';
+  String get _shortLink {
+    if (link != null && link!.isNotEmpty) return link!;
+    final raw = code;
+    if (raw != null && raw.length > 4) {
+      return 'qurafy.app/g/${raw.substring(4)}';
+    }
+    return 'qurafy.app/g/••••••';
+  }
 
   /// Tautan penuh (versi panjang) yang disalin ke clipboard.
-  String get _link => 'https://qurafy.app/join/$_code';
+  String get _link {
+    if (link != null && link!.isNotEmpty) return link!;
+    final raw = code;
+    if (raw != null && raw.isNotEmpty) return 'https://qurafy.app/join/$raw';
+    return 'https://qurafy.app/join/';
+  }
 
   /// Ukuran petak QR. Menyusut satu langkah di layar pendek agar tetap muat
   /// tanpa gulir, tapi tidak pernah lebih kecil dari yang masih terbaca.
@@ -638,9 +689,11 @@ class _MemberHeroState extends State<_MemberHero>
     final members = widget.members;
     final group = widget.group;
 
-    // Target bacaan: rentang eksplisit (mode Bersama) atau khatam penuh
-    // (mode Estafet), karena porsi di mode estafet baru dibagi saat dimulai.
-    final target = group.targetRange ?? 'Khatam 30 juz penuh';
+    // Target bacaan: porsi di mode estafet baru dibagi saat grup dimulai, jadi
+    // ruang tunggu cukup menyebut "khatam penuh" sampai rentangnya diketahui.
+    // `KhatamGroup.targetRange` sudah dihapus dari entitas; tak ada sumber
+    // rentang lain di state ini.
+    const target = 'Khatam 30 juz penuh';
     final days = group.daysRemaining;
     final compact = widget.compact;
     final modeIcon = group.mode == KhatamGroupMode.estafet

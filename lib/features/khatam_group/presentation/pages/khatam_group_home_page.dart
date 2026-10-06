@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
+import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
 
 import '../../domain/entities/khatam_group.dart';
-import '../cubit/group_dummy_data.dart';
-import '../cubit/my_group/my_group_cubit.dart';
-import '../cubit/my_group/my_group_state.dart';
+import '../bloc/history/group_history_bloc.dart';
+import '../bloc/my_group/my_group_bloc.dart';
 import '../widgets/group_history_card.dart';
 import '../widgets/group_mode_info_sheet.dart';
 import '../widgets/group_stage_view.dart';
 import '../widgets/join_by_code_dialog.dart';
 import 'create_group_page.dart';
-import 'debug_state_page.dart';
 import 'scan_qr_page.dart';
 
 /// Isi tab "Bareng".
@@ -32,7 +33,7 @@ class KhatamGroupHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => MyGroupCubit()..load(),
+      create: (_) => GetIt.I<MyGroupBloc>()..add(const LoadMyGroup()),
       child: const _KhatamGroupHomeView(),
     );
   }
@@ -41,10 +42,14 @@ class KhatamGroupHomePage extends StatelessWidget {
 class _KhatamGroupHomeView extends StatelessWidget {
   const _KhatamGroupHomeView();
 
+  /// Setelah grup dibuat/diikuti, muat ulang agar state selaras server.
+  void _reload(BuildContext context) =>
+      context.read<MyGroupBloc>().add(const RefreshMyGroup());
+
   Future<void> _createGroup(BuildContext context) async {
     final group = await CreateGroupPage.show(context);
     if (group == null || !context.mounted) return;
-    context.read<MyGroupCubit>().setGroup(group);
+    _reload(context);
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text('Grup "${group.name}" dibuat.')));
   }
@@ -52,7 +57,7 @@ class _KhatamGroupHomeView extends StatelessWidget {
   Future<void> _joinByCode(BuildContext context) async {
     final group = await JoinByCodeDialog.show(context);
     if (group == null || !context.mounted) return;
-    context.read<MyGroupCubit>().setGroup(group);
+    _reload(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Kamu bergabung ke "${group.name}".')),
     );
@@ -63,7 +68,7 @@ class _KhatamGroupHomeView extends StatelessWidget {
   Future<void> _scanQr(BuildContext context) async {
     final group = await ScanQrPage.show(context);
     if (group == null || !context.mounted) return;
-    context.read<MyGroupCubit>().setGroup(group);
+    _reload(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Kamu bergabung ke "${group.name}".')),
     );
@@ -71,84 +76,36 @@ class _KhatamGroupHomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        BlocBuilder<MyGroupCubit, MyGroupState>(
-          builder: (context, state) {
-            switch (state.status) {
-              case MyGroupStatus.loading:
-                return const _HomeLoading();
-              case MyGroupStatus.empty:
-                return _NoGroupYet(
-                  onCreate: () => _createGroup(context),
-                  onJoinByCode: () => _joinByCode(context),
-                  onScanQr: () => _scanQr(context),
-                );
-              case MyGroupStatus.error:
-                return _HomeError(
-                  message: state.errorMessage ?? 'Grup belum dapat dimuat.',
-                  onRetry: () => context.read<MyGroupCubit>().retry(),
-                );
-              case MyGroupStatus.loaded:
-                final group = state.group;
-                if (group == null) {
-                  return _NoGroupYet(
-                    onCreate: () => _createGroup(context),
-                    onJoinByCode: () => _joinByCode(context),
-                    onScanQr: () => _scanQr(context),
-                  );
-                }
-                return _GroupHome(
-                  group: group,
-                  onLeaveGroup: () => context.read<MyGroupCubit>().leaveGroup(),
-                );
-            }
-          },
-        ),
-        // Tombol simulasi state — selalu bisa dijangkau di tiap keadaan.
-        const Positioned(right: 12.0, bottom: 12.0, child: _DemoStateButton()),
-      ],
-    );
-  }
-}
+    return BlocBuilder<MyGroupBloc, MyGroupState>(
+      builder: (context, state) {
+        final group = switch (state) {
+          MyGroupLoaded(:final group) => group,
+          MyGroupFailure(:final group) => group,
+          _ => null,
+        };
 
-/// Tombol kecil pembuka pemilih state demo (pojok kanan bawah).
-///
-/// Hanya untuk pengembangan: membuka halaman penuh [DebugStatePage] yang
-/// memindahkan antara keadaan grup & kondisi app tanpa perlu ubah kode.
-class _DemoStateButton extends StatelessWidget {
-  const _DemoStateButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Material(
-      color: colors.ink.withValues(alpha: 0.82),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: () => _openDebugPage(context),
-        child: const SizedBox(
-          width: 40.0,
-          height: 40.0,
-          child: Icon(
-            LucideIcons.flaskConical,
-            size: 18.0,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _openDebugPage(BuildContext context) {
-    final cubit = context.read<MyGroupCubit>();
-    DebugStatePage.show(
-      context,
-      onPickCreate: cubit.useScenario,
-      onPickTurn: cubit.useTurnScenario,
-      onPickDetail: cubit.useDetailScenario,
+        if (state is MyGroupLoading) {
+          return const _HomeLoading();
+        }
+        if (state is MyGroupFailure && group == null) {
+          return _HomeError(
+            message: state.message,
+            onRetry: () => context.read<MyGroupBloc>().add(const LoadMyGroup()),
+          );
+        }
+        if (group == null) {
+          return _NoGroupYet(
+            onCreate: () => _createGroup(context),
+            onJoinByCode: () => _joinByCode(context),
+            onScanQr: () => _scanQr(context),
+          );
+        }
+        return _GroupHome(
+          group: group,
+          onLeaveGroup: () =>
+              context.read<MyGroupBloc>().add(const LeaveGroupEvent()),
+        );
+      },
     );
   }
 }
@@ -333,56 +290,63 @@ class _HistorySection extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    final groups = GroupDummyData.historyGroups;
-    if (groups.isEmpty) return const SizedBox.shrink();
+    return BlocProvider(
+      create: (_) => GetIt.I<GroupHistoryBloc>()..add(const LoadGroupHistory()),
+      child: BlocBuilder<GroupHistoryBloc, GroupHistoryState>(
+        builder: (context, state) {
+          final groups = state.summaries;
+          if (groups.isEmpty) return const SizedBox.shrink();
 
-    final shown = groups.take(_maxItems).toList();
-    final hasMore = groups.length > shown.length;
+          final shown = groups.take(_maxItems).toList();
+          final hasMore = groups.length > shown.length;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: QurafySpacing.space8),
-        Row(
-          children: [
-            Text(
-              'RIWAYAT GRUP',
-              style: typography.caption.copyWith(
-                color: colors.faint,
-                fontSize: 10.0,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.8,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: QurafySpacing.space8),
+              Row(
+                children: [
+                  Text(
+                    'RIWAYAT GRUP',
+                    style: typography.caption.copyWith(
+                      color: colors.faint,
+                      fontSize: 10.0,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${groups.length} grup',
+                    style: typography.caption.copyWith(
+                      color: colors.faint,
+                      fontSize: 11.0,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const Spacer(),
-            Text(
-              '${groups.length} grup',
-              style: typography.caption.copyWith(
-                color: colors.faint,
-                fontSize: 11.0,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: QurafySpacing.space3),
-        for (var i = 0; i < shown.length; i++) ...[
-          GroupHistoryCard(
-            summary: GroupDummyData.historySummaryFor(shown[i]),
-            elevated: false,
-            onTap: () => context.push(
-              '\${AppRouter.khatamGroupHistoryPath}/\${shown[i].id}',
-            ),
-          ),
-          if (i < shown.length - 1)
-            const SizedBox(height: QurafySpacing.space3),
-        ],
-        if (hasMore) ...[
-          const SizedBox(height: QurafySpacing.space3),
-          _SeeAllHistory(
-            onTap: () => context.push(AppRouter.khatamGroupHistoryPath),
-          ),
-        ],
-      ],
+              const SizedBox(height: QurafySpacing.space3),
+              for (var i = 0; i < shown.length; i++) ...[
+                GroupHistoryCard(
+                  summary: shown[i],
+                  elevated: false,
+                  onTap: () => context.push(
+                    '${AppRouter.khatamGroupHistoryPath}/${shown[i].group.id}',
+                  ),
+                ),
+                if (i < shown.length - 1)
+                  const SizedBox(height: QurafySpacing.space3),
+              ],
+              if (hasMore) ...[
+                const SizedBox(height: QurafySpacing.space3),
+                _SeeAllHistory(
+                  onTap: () => context.push(AppRouter.khatamGroupHistoryPath),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -581,7 +545,13 @@ class _EmptyHero extends StatelessWidget {
           const SizedBox(height: 22.0),
           const _GroupPreviewCard(),
           const SizedBox(height: 20.0),
-          _HeroCta(onPressed: onCreate),
+          // Membuat grup = peran host — fitur Pro (`feature_keys.dart`).
+          // Non-Pro melihat tombol ter-pudar + badge; tap membuka paywall.
+          QfProFeatureWrapper(
+            featureKey: FeatureKeys.groupKhatamHost,
+            showBadge: true,
+            child: _HeroCta(onPressed: onCreate),
+          ),
         ],
       ),
     );

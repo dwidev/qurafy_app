@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
@@ -7,14 +9,18 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 
 import '../../domain/entities/khatam_group.dart';
-import '../cubit/group_dummy_data.dart';
-import 'group_mode_badge.dart';
+import '../bloc/my_group/my_group_bloc.dart';
 
 /// Dialog "Gabung dengan kode" (`docs` §5).
 ///
-/// Pengguna mengetik **kode unik** grup (mis. `GRP-8FA2-31KD`). Setelah kode
-/// cocok, info grup muncul untuk dikonfirmasi sebelum bergabung. Tanpa API,
-/// pencarian kode memakai [GroupDummyData.groupForCode].
+/// Pengguna mengetik **kode unik** grup (mis. `GRP-8FA2-31KD`) lalu menekan
+/// "Gabung grup". Karena tak ada endpoint "lihat grup dari kode", kode langsung
+/// dipakai untuk **bergabung** lewat `JoinGroupEvent` ke [MyGroupBloc]; grup
+/// hasil gabung dikembalikan ke pemanggil.
+///
+/// **Keterbatasan:** tak ada langkah pratinjau grup sebelum bergabung — kode
+/// yang salah akan ditolak server. Pilihan "Rencana pribadimu" tetap dikirim
+/// sebagai `personalPlanAction` (§3.20.8).
 ///
 /// Sajiannya dialog tengah yang ringkas — bukan bottom sheet — supaya fokus
 /// pada satu isian pendek dan terasa seperti prompt cepat, bukan panel besar.
@@ -26,7 +32,10 @@ class JoinByCodeDialog extends StatefulWidget {
   static Future<KhatamGroup?> show(BuildContext context) {
     return showDialog<KhatamGroup>(
       context: context,
-      builder: (_) => const JoinByCodeDialog(),
+      builder: (_) => BlocProvider(
+        create: (_) => GetIt.I<MyGroupBloc>(),
+        child: const JoinByCodeDialog(),
+      ),
     );
   }
 
@@ -37,12 +46,11 @@ class JoinByCodeDialog extends StatefulWidget {
 class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
   final TextEditingController _codeController = TextEditingController();
 
-  /// Grup hasil pencarian kode, atau `null` bila belum ada / tidak ketemu.
-  KhatamGroup? _matched;
+  /// Pesan galat dari server saat kode tak dikenali, atau `null`.
+  String? _error;
 
-  /// Kode terakhir yang dicari, untuk membedakan "belum dicari" dari
-  /// "sudah dicari tapi tidak ketemu".
-  String _lastQuery = '';
+  /// Aksi gabung sedang berjalan.
+  bool _isSubmitting = false;
 
   /// Perlakuan rencana pribadi. Bawaan: tetap jalan.
   bool _keepPersonalPlan = true;
@@ -53,15 +61,28 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
     super.dispose();
   }
 
-  bool get _hasQuery => _lastQuery.isNotEmpty;
-  bool get _notFound => _hasQuery && _matched == null;
-
-  void _lookup() {
-    final query = _codeController.text.trim();
+  /// Bergabung lewat kode. Karena tak ada lookup-by-code, kode langsung dipakai
+  /// untuk join; server yang memutuskan sah atau tidak. Hasil ditangani lewat
+  /// [BlocListener] pada [MyGroupBloc].
+  void _join() {
+    final code = _codeController.text.trim();
+    if (code.isEmpty) {
+      setState(() => _error = 'Masukkan kode undangan grup.');
+      return;
+    }
     setState(() {
-      _lastQuery = query;
-      _matched = GroupDummyData.groupForCode(query);
+      _isSubmitting = true;
+      _error = null;
     });
+
+    context.read<MyGroupBloc>().add(
+      JoinGroupEvent(
+        code: code,
+        personalPlanAction: _keepPersonalPlan
+            ? PersonalPlanAction.keep
+            : PersonalPlanAction.pause,
+      ),
+    );
   }
 
   @override
@@ -69,88 +90,97 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Dialog(
-      backgroundColor: colors.surface,
-      insetPadding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space5,
-        vertical: QurafySpacing.space6,
-      ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420.0),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: QurafySpacing.all5,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Header(onClose: () => Navigator.of(context).pop()),
-                const SizedBox(height: QurafySpacing.space5),
-
-                _FieldLabel('Kode grup'),
-                const SizedBox(height: QurafySpacing.space2),
-                TextField(
-                  controller: _codeController,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.characters,
-                  textInputAction: TextInputAction.search,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9-]')),
-                    LengthLimitingTextInputFormatter(14),
-                  ],
-                  onSubmitted: (_) => _lookup(),
-                  decoration: _inputDecoration(colors),
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontSize: 15.0,
-                    letterSpacing: 1.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: QurafySpacing.space2),
-                Text(
-                  'Minta kode 8 karakter ini ke host grup.',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.0,
-                  ),
-                ),
-
-                // Hasil pencarian kode.
-                if (_notFound) ...[
-                  const SizedBox(height: QurafySpacing.space3),
-                  const _NotFoundNotice(),
-                ],
-                if (_matched case final group?) ...[
+    return BlocListener<MyGroupBloc, MyGroupState>(
+      listener: (context, state) {
+        if (!mounted) return;
+        switch (state) {
+          case MyGroupLoaded(:final group):
+            Navigator.of(context).pop(group);
+          case MyGroupFailure(:final message):
+            setState(() {
+              _isSubmitting = false;
+              _error = message;
+            });
+          default:
+            break;
+        }
+      },
+      child: Dialog(
+        backgroundColor: colors.surface,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space5,
+          vertical: QurafySpacing.space6,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20.0),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420.0),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: QurafySpacing.all5,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Header(onClose: () => Navigator.of(context).pop()),
                   const SizedBox(height: QurafySpacing.space5),
-                  _GroupPreview(group: group),
+
+                  _FieldLabel('Kode grup'),
+                  const SizedBox(height: QurafySpacing.space2),
+                  TextField(
+                    controller: _codeController,
+                    autofocus: true,
+                    enabled: !_isSubmitting,
+                    textCapitalization: TextCapitalization.characters,
+                    textInputAction: TextInputAction.go,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9-]')),
+                      LengthLimitingTextInputFormatter(14),
+                    ],
+                    onSubmitted: (_) => _join(),
+                    decoration: _inputDecoration(colors),
+                    style: typography.body.copyWith(
+                      color: colors.ink,
+                      fontSize: 15.0,
+                      letterSpacing: 1.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: QurafySpacing.space2),
+                  Text(
+                    'Minta kode 8 karakter ini ke host grup.',
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 12.0,
+                    ),
+                  ),
+
+                  // Kegagalan bergabung (kode tak dikenali, dsb.).
+                  if (_error != null) ...[
+                    const SizedBox(height: QurafySpacing.space3),
+                    _NotFoundNotice(message: _error!),
+                  ],
+
                   const SizedBox(height: QurafySpacing.space5),
                   _PlanSection(
                     keepPersonalPlan: _keepPersonalPlan,
                     onChanged: (keep) =>
                         setState(() => _keepPersonalPlan = keep),
                   ),
-                ],
 
-                const SizedBox(height: QurafySpacing.space6),
-                SizedBox(
-                  width: double.infinity,
-                  child: _matched == null
-                      ? QfButton(
-                          onPressed: _lookup,
-                          variant: QfButtonVariant.dark,
-                          size: QfButtonSize.lg,
-                          label: 'Cari grup',
-                        )
-                      : QfButton(
-                          onPressed: () => Navigator.of(context).pop(_matched),
-                          variant: QfButtonVariant.dark,
-                          size: QfButtonSize.lg,
-                          label: 'Gabung grup',
-                        ),
-                ),
-              ],
+                  const SizedBox(height: QurafySpacing.space6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: QfButton(
+                      onPressed: _isSubmitting ? null : _join,
+                      variant: QfButtonVariant.dark,
+                      size: QfButtonSize.lg,
+                      label: _isSubmitting ? 'Menghubungkan…' : 'Gabung grup',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -159,6 +189,7 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
   }
 
   InputDecoration _inputDecoration(QurafyColors colors) {
+    final hasError = _error != null;
     return InputDecoration(
       hintText: 'Mis. GRP-8FA2-31KD',
       filled: true,
@@ -171,16 +202,13 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.0),
         borderSide: BorderSide(
-          color: _notFound ? colors.ink : colors.edge,
+          color: hasError ? colors.ink : colors.edge,
           width: 1.0,
         ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.0),
-        borderSide: BorderSide(
-          color: _notFound ? colors.ink : colors.ink,
-          width: 1.4,
-        ),
+        borderSide: BorderSide(color: colors.ink, width: 1.4),
       ),
     );
   }
@@ -238,70 +266,6 @@ class _Header extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Kartu ringkas grup yang ditemukan dari kode.
-class _GroupPreview extends StatelessWidget {
-  final KhatamGroup group;
-
-  const _GroupPreview({required this.group});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      width: double.infinity,
-      padding: QurafySpacing.all4,
-      decoration: BoxDecoration(
-        color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(LucideIcons.checkCircle2, size: 16.0, color: colors.accent),
-              const SizedBox(width: 6.0),
-              Text(
-                'Grup ditemukan',
-                style: typography.caption.copyWith(
-                  color: colors.accent,
-                  fontSize: 12.0,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          Text(
-            group.name,
-            style: typography.body.copyWith(
-              color: colors.ink,
-              fontWeight: FontWeight.w600,
-              fontSize: 16.0,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space2),
-          Row(
-            children: [
-              GroupModeBadge(mode: group.mode),
-              const SizedBox(width: QurafySpacing.space2),
-              Text(
-                '${group.memberCount} anggota',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 12.0,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
@@ -440,7 +404,9 @@ class _PlanChoice extends StatelessWidget {
 }
 
 class _NotFoundNotice extends StatelessWidget {
-  const _NotFoundNotice();
+  final String message;
+
+  const _NotFoundNotice({required this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -461,8 +427,7 @@ class _NotFoundNotice extends StatelessWidget {
           const SizedBox(width: 6.0),
           Expanded(
             child: Text(
-              'Kode tidak dikenali. Periksa kembali, atau minta kode baru ke '
-              'host.',
+              message,
               style: typography.caption.copyWith(
                 color: colors.body,
                 fontSize: 12.5,

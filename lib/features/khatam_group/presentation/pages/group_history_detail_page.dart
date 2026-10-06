@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -10,10 +11,9 @@ import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 
 import '../../domain/entities/khatam_group.dart';
+import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../../domain/entities/khatam_group_member.dart';
-import '../cubit/group_detail/group_detail_cubit.dart';
-import '../cubit/group_detail/group_detail_state.dart';
-import '../cubit/group_dummy_data.dart';
+import '../bloc/history/group_history_bloc.dart';
 
 /// Layar **Detail riwayat grup** — perjalanan satu grup lampau.
 ///
@@ -27,7 +27,9 @@ class GroupHistoryDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => GroupDetailCubit(groupId)..load(),
+      create: (_) =>
+          GetIt.I<GroupHistoryDetailBloc>(param1: groupId)
+            ..add(const LoadGroupHistoryDetail()),
       child: const _HistoryDetailView(),
     );
   }
@@ -60,15 +62,20 @@ class _HistoryDetailView extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocBuilder<GroupDetailCubit, GroupDetailState>(
+      body: BlocBuilder<GroupHistoryDetailBloc, GroupHistoryDetailState>(
         builder: (context, state) {
           final group = state.group;
-          if (state.isLoading || group == null) {
+          final summary = state.summary;
+          if (state.isLoading || group == null || summary == null) {
             return Center(
               child: CircularProgressIndicator(color: colors.accent),
             );
           }
-          return _HistoryBody(group: group, members: state.members);
+          return _HistoryBody(
+            group: group,
+            members: state.members,
+            summary: summary,
+          );
         },
       ),
     );
@@ -78,14 +85,18 @@ class _HistoryDetailView extends StatelessWidget {
 class _HistoryBody extends StatelessWidget {
   final KhatamGroup group;
   final List<KhatamGroupMember> members;
+  final KhatamGroupArchiveSummary summary;
 
-  const _HistoryBody({required this.group, required this.members});
+  const _HistoryBody({
+    required this.group,
+    required this.members,
+    required this.summary,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final summary = GroupDummyData.historySummaryFor(group);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -182,7 +193,7 @@ class _HistoryBody extends StatelessWidget {
 
 /// Baris status: label + mode + tanggal berakhir.
 class _StatusLine extends StatelessWidget {
-  final GroupHistoryStatus status;
+  final KhatamGroupArchiveStatus status;
   final KhatamGroup group;
 
   const _StatusLine({required this.status, required this.group});
@@ -192,7 +203,7 @@ class _StatusLine extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    final isDone = status == GroupHistoryStatus.completed;
+    final isDone = status == KhatamGroupArchiveStatus.completed;
     final fg = isDone ? colors.accent : colors.muted;
 
     return Row(
@@ -224,7 +235,7 @@ class _StatusLine extends StatelessWidget {
 /// Kalimat penutup riwayat: satu angka besar + label status.
 class _HistoryEndCard extends StatelessWidget {
   final int percent;
-  final GroupHistoryStatus status;
+  final KhatamGroupArchiveStatus status;
 
   const _HistoryEndCard({required this.percent, required this.status});
 
@@ -233,7 +244,7 @@ class _HistoryEndCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final clamped = percent.clamp(0, 100) / 100.0;
-    final isDone = status == GroupHistoryStatus.completed;
+    final isDone = status == KhatamGroupArchiveStatus.completed;
 
     return Container(
       width: double.infinity,

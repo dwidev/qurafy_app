@@ -9,23 +9,22 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 
 import '../../domain/entities/khatam_group.dart';
-import '../cubit/group_dummy_data.dart';
 
 /// Layar pemindai QR grup (`docs` §5) — langit kamera gelap dengan bingkai
 /// bidik elegan dan **pola titik yang berkelip** (muncul-hilang) sebagai tanda
 /// sedang membaca kode.
 ///
 /// **Sementara tanpa kamera asli.** Belum ada paket pemindai yang dipasang, jadi
-/// layar ini menyajikan pengalaman visualnya dulu: setelah beberapa saat
-/// "membidik", ia mengembalikan grup contoh ([GroupDummyData.estafetGroup])
-/// seperti QR sungguhan yang berhasil dibaca. Saat paket pemindai nyata masuk,
-/// cukup ganti [_startMockCapture] dengan callback dari stream kamera — sisa
-/// tata visual & alurnya tetap.
+/// layar ini hanya menyajikan pengalaman visualnya: setelah beberapa saat
+/// "membidik", ia mengembalikan **`null`** (belum ada hasil) seperti QR yang
+/// belum terbaca. Saat paket pemindai nyata masuk, ganti [_startMockCapture]
+/// dengan callback dari stream kamera — sisa tata visual & alurnya tetap.
 class ScanQrPage extends StatefulWidget {
   const ScanQrPage({super.key});
 
   /// Membuka layar pemindai dan mengembalikan grup yang terbaca, atau `null`
-  /// bila dibatalkan. Pemanggil langsung memakai hasilnya untuk konfirmasi grup.
+  /// bila dibatalkan / belum ada pemindaian. Pemanggil langsung memakai hasilnya
+  /// untuk konfirmasi grup.
   static Future<KhatamGroup?> show(BuildContext context) {
     return Navigator.of(context).push<KhatamGroup>(
       MaterialPageRoute<KhatamGroup>(
@@ -72,14 +71,20 @@ class _ScanQrPageState extends State<ScanQrPage>
   }
 
   /// MENIRU pembacaan kamera: beri jeda singkat "membidik" seolah sedang
-  /// memfokuskan QR, lalu kembalikan grup contoh. Ganti isi method ini dengan
-  /// hasil stream pemindai nyata saat paket kamera dipasang.
+  /// memfokuskan QR.
+  ///
+  /// **Keterbatasan:** pemindaian QR belum didukung — tak ada paket kamera yang
+  /// dipasang, dan tak ada use case "gabung dari QR". Karena itu layar ini
+  /// mengembalikan `null` (tak ada hasil) alih-alih grup karangan; pengguna
+  /// diarahkan ke tombol "Masukkan kode manual". Ganti isi method ini dengan
+  /// hasil stream pemindai nyata (lalu panggil use case gabung) saat kamera
+  /// tersedia.
   void _startMockCapture() {
     _captureTimer = Timer(const Duration(milliseconds: 1700), () {
       if (!mounted || _handled) return;
       _handled = true;
       _scanController.stop();
-      Navigator.of(context).pop(GroupDummyData.estafetGroup);
+      Navigator.of(context).pop();
     });
   }
 

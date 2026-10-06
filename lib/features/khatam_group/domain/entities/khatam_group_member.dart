@@ -33,7 +33,16 @@ class KhatamGroupMember extends Equatable {
   });
 
   /// Progres yang boleh ditampilkan UI, atau `null` bila harus "Tersembunyi".
-  int? get visibleProgress => hasConsent ? progressPercent : null;
+  ///
+  /// **Pengecualian host:** bila [viewerIsHost] `true`, angka ditampilkan apa
+  /// adanya tanpa digerbangi consent — host berhak melihat progres seluruh
+  /// anggotanya. Non-host tetap tunduk: tanpa consent → `null` ("Tersembunyi").
+  ///
+  /// Catatan: ini hanya melepas gerbang *klien*. Angka tetap `null` bila backend
+  /// tidak mengirimkannya (kontrak §3.20.0 mengirim `null` untuk tanpa consent);
+  /// pengecualian host idealnya juga ditegakkan di sisi server.
+  int? visibleProgress({bool viewerIsHost = false}) =>
+      (viewerIsHost || hasConsent) ? progressPercent : null;
 
   KhatamGroupMember copyWith({bool? isMe}) {
     return KhatamGroupMember(

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../domain/entities/khatam_group.dart';
-import '../cubit/group_detail/group_detail_cubit.dart';
-import '../cubit/group_detail/group_detail_state.dart';
+import '../bloc/group_detail/group_detail_bloc.dart';
 import 'group_detail_view.dart';
 import 'group_lobby_view.dart';
 
@@ -14,14 +14,14 @@ import 'group_lobby_view.dart';
 /// Begitu host menekan Start — atau grup memang sudah berjalan saat dimuat —
 /// layar langsung berganti ke [GroupDetailView].
 ///
-/// Satu [GroupDetailCubit] dipakai bersama supaya perpindahan tahap instan dan
+/// Satu [GroupDetailBloc] dipakai bersama supaya perpindahan tahap instan dan
 /// tidak ada pemuatan ulang. Dipakai oleh tab "Bareng" dan rute detail.
 class KhatamGroupStage extends StatelessWidget {
   final String groupId;
 
-  /// Grup yang sudah dipegang pemanggil. Wajib diisi saat grup belum ada di
-  /// data contoh (mis. grup yang baru saja dibuat), agar tahap yang benar yang
-  /// tampil — bukan hasil pencarian `groupId` yang jatuh ke contoh.
+  /// Grup yang sudah dipegang pemanggil (mis. grup yang baru saja dibuat),
+  /// dipakai sebagai cadangan sebelum detail dari server tiba — agar tahap yang
+  /// benar yang tampil tanpa menunggu jaringan.
   final KhatamGroup? group;
 
   /// Diteruskan ke [GroupDetailView] saat pengguna keluar grup.
@@ -41,14 +41,21 @@ class KhatamGroupStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => GroupDetailCubit(groupId, seed: group)..load(),
-      child: BlocBuilder<GroupDetailCubit, GroupDetailState>(
+      create: (_) =>
+          GetIt.I<GroupDetailBloc>(param1: groupId)
+            ..add(const LoadGroupDetail()),
+      child: BlocBuilder<GroupDetailBloc, GroupDetailState>(
         builder: (context, state) {
-          final current = state.group;
+          // Pakai grup dari server bila sudah ada, kalau tidak jatuh ke grup
+          // yang dipegang pemanggil selama pemuatan berlangsung.
+          final current = state.group ?? group;
           final isWaiting = current != null && !current.isStarted;
 
           if (isWaiting) {
-            return GroupLobbyView(headerLeading: headerLeading);
+            return GroupLobbyView(
+              groupId: groupId,
+              headerLeading: headerLeading,
+            );
           }
           return GroupDetailView(
             groupId: groupId,

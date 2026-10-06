@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 
 import 'khatam_group_member.dart';
+import 'khatam_relay_slot.dart';
+import 'verse_position.dart';
 
 /// Sebaran status porsi pada papan giliran (mode Estafet).
 ///
@@ -133,9 +135,9 @@ class KhatamGroupAnalytics extends Equatable {
     final set = <int>{};
     for (final detail in memberDetails) {
       for (final reading in detail.readings) {
-        final s = reading.startSurah;
+        final s = reading.start?.surah;
         if (s != null) set.add(s);
-        final e = reading.endSurah;
+        final e = reading.end?.surah;
         // Rentang yang menyeberang surah (mis. Al-Baqarah → Ali Imran) menandai
         // kedua ujungnya, karena keduanya benar-benar dibaca.
         if (e != null && e != s) set.add(e);
@@ -171,6 +173,26 @@ enum KhatamReadingStatus {
   const KhatamReadingStatus(this.label);
 
   final String label;
+
+  /// Memetakan nilai `status` wire (§3.20.0 `MemberReading`) ke enum. Nilai tak
+  /// dikenal jatuh ke [KhatamReadingStatus.scheduled].
+  static KhatamReadingStatus fromWire(String? value) {
+    switch (value) {
+      case 'done':
+        return KhatamReadingStatus.done;
+      case 'running':
+        return KhatamReadingStatus.running;
+      case 'missed':
+        return KhatamReadingStatus.missed;
+      case 'open':
+        return KhatamReadingStatus.open;
+      case 'scheduled':
+      default:
+        return KhatamReadingStatus.scheduled;
+    }
+  }
+
+  String get wireValue => name;
 }
 
 /// Satu bacaan (porsi) milik seorang anggota — "apa yang dibaca siapa".
@@ -184,18 +206,14 @@ class KhatamReadingDetail extends Equatable {
   /// Rentang ayat siap tampil, mis. "Al-Baqarah 21 – 40".
   final String verseRange;
 
-  /// Contoh terstruktur; `null` bila tak tersedia (data lama).
-  final int? startSurah;
-  final int? startVerse;
-  final int? endSurah;
-  final int? endVerse;
+  /// Posisi awal bacaan terstruktur; `null` bila tak tersedia (data lama).
+  final VersePosition? start;
+
+  /// Posisi akhir bacaan terstruktur; `null` mengikuti aturan [start].
+  final VersePosition? end;
 
   /// Jumlah ayat pada porsi ini, bila diketahui.
   final int? verseCount;
-
-  /// Juz & halaman awal porsi, bila diketahui (data contoh, R-38).
-  final int? juz;
-  final int? page;
 
   final KhatamReadingStatus status;
   final DateTime date;
@@ -208,29 +226,27 @@ class KhatamReadingDetail extends Equatable {
     required this.verseRange,
     required this.status,
     required this.date,
-    this.startSurah,
-    this.startVerse,
-    this.endSurah,
-    this.endVerse,
+    this.start,
+    this.end,
     this.verseCount,
-    this.juz,
-    this.page,
     this.timeRange = '',
   });
 
   bool get isDone => status == KhatamReadingStatus.done;
 
+  /// Juz posisi awal, bila diketahui — kenyamanan untuk kartu.
+  int? get juz => start?.juz;
+
+  /// Halaman posisi awal, bila diketahui — kenyamanan untuk kartu.
+  int? get page => start?.page;
+
   @override
   List<Object?> get props => [
     id,
     verseRange,
-    startSurah,
-    startVerse,
-    endSurah,
-    endVerse,
+    start,
+    end,
     verseCount,
-    juz,
-    page,
     status,
     date,
     timeRange,
@@ -265,7 +281,11 @@ class KhatamMemberDetail extends Equatable {
     required this.versesRead,
   });
 
-  bool get isHidden => !member.hasConsent;
+  /// `true` bila rincian anggota ini harus tampil "Tersembunyi".
+  ///
+  /// Host ([viewerIsHost] `true`) melihat semuanya — tak ada yang ditutupi.
+  bool isHidden({bool viewerIsHost = false}) =>
+      !viewerIsHost && !member.hasConsent;
 
   /// Bacaan tuntas saja — dipakai ringkas dan tak pernah bocor bila tersembunyi.
   List<KhatamReadingDetail> get doneReadings =>

@@ -53,6 +53,33 @@ class ApiEndpoints {
   static String khatamScheduleComplete(String id) =>
       '/api/v1/tracker/khatam/schedules/$id/complete';
 
+  // Khatam Groups (Khatam Bareng) — `docs/api-contract.md` §3.20
+  static const String groupsMe = '/api/v1/khatam/groups/me';
+  static const String groups = '/api/v1/khatam/groups';
+  static const String groupsJoin = '/api/v1/khatam/groups/join';
+  static const String groupsUserSearch = '/api/v1/khatam/groups/user-search';
+  static const String groupsHistory = '/api/v1/khatam/groups/history';
+  static String groupDetail(String id) => '/api/v1/khatam/groups/$id';
+  static String groupRelaySlots(String id) =>
+      '/api/v1/khatam/groups/$id/relay-slots';
+  static String groupStart(String id) => '/api/v1/khatam/groups/$id/start';
+  static String groupRelaySlotTake(String id, String slotId) =>
+      '/api/v1/khatam/groups/$id/relay-slots/$slotId/take';
+  static String groupInvite(String id) => '/api/v1/khatam/groups/$id/invite';
+  static String groupInviteClose(String id) =>
+      '/api/v1/khatam/groups/$id/invite/close';
+  static String groupInviteReopen(String id) =>
+      '/api/v1/khatam/groups/$id/invite/reopen';
+  static String groupUpdate(String id) => '/api/v1/khatam/groups/$id';
+  static String groupPrivacy(String id) => '/api/v1/khatam/groups/$id/privacy';
+  static String groupMembership(String id) =>
+      '/api/v1/khatam/groups/$id/membership';
+  static String groupRestore(String id) => '/api/v1/khatam/groups/$id/restore';
+  static String groupAnalytics(String id) =>
+      '/api/v1/khatam/groups/$id/analytics';
+  static String groupHistoryDetail(String id) =>
+      '/api/v1/khatam/groups/history/$id';
+
   // User Settings
   static const String userSettings = '/api/v1/settings';
 

@@ -5,8 +5,8 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/utils/date_formatters.dart';
 
+import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../../domain/entities/khatam_group_member.dart';
-import '../cubit/group_dummy_data.dart';
 import 'group_member_avatar.dart';
 
 /// Kartu riwayat satu grup — dipakai bersama oleh seksi ringkas di layar
@@ -21,7 +21,7 @@ import 'group_member_avatar.dart';
 /// kolektif (bukan peringkat), dan anggota tanpa consent tetap "Tersembunyi"
 /// pada avatarnya (lihat [GroupMemberAvatar] & `docs` §2).
 class GroupHistoryCard extends StatelessWidget {
-  final GroupArchiveSummary summary;
+  final KhatamGroupArchiveSummary summary;
 
   /// `true` → kartu penuh dengan bayangan lembut (halaman riwayat penuh).
   /// `false` → versi ringkas tanpa bayangan (seksi di layar pembuka).
@@ -235,7 +235,7 @@ class _ProgressLine extends StatelessWidget {
 
 /// Badge status akhir grup: Tuntas (hijau), lainnya netral.
 class _StatusBadge extends StatelessWidget {
-  final GroupHistoryStatus status;
+  final KhatamGroupArchiveStatus status;
 
   const _StatusBadge({required this.status});
 
@@ -244,14 +244,14 @@ class _StatusBadge extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    final isDone = status == GroupHistoryStatus.completed;
+    final isDone = status == KhatamGroupArchiveStatus.completed;
     final bg = isDone ? colors.accentSoft : colors.edgeSoft;
     final fg = isDone ? colors.accent : colors.muted;
     final icon = switch (status) {
-      GroupHistoryStatus.completed => LucideIcons.check,
-      GroupHistoryStatus.left => LucideIcons.logOut,
-      GroupHistoryStatus.archived => LucideIcons.archive,
-      GroupHistoryStatus.active => LucideIcons.circle,
+      KhatamGroupArchiveStatus.completed => LucideIcons.check,
+      KhatamGroupArchiveStatus.left => LucideIcons.logOut,
+      KhatamGroupArchiveStatus.archived => LucideIcons.archive,
+      KhatamGroupArchiveStatus.active => LucideIcons.circle,
     };
 
     return Container(
