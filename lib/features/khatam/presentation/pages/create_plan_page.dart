@@ -9,6 +9,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/chips/qf_chip.dart';
 import '../../../../core/widgets/inputs/qf_date_field.dart';
+import '../../../../core/widgets/nav/qf_tab_bar.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../domain/entities/reading_position.dart';
 import '../../domain/repositories/khatam_repository.dart';
@@ -487,7 +488,12 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             // 4. TITIK AWAL BACAAN
             _buildFieldLabel('Titik awal bacaan', colors, typography),
             const SizedBox(height: QurafySpacing.space2),
-            _buildStartModeTabs(colors, typography),
+            QfTabBar(
+              labels: const ['Juz', 'Surah:Ayat', 'Halaman'],
+              selectedIndex: _startMode.index,
+              onChanged: (index) =>
+                  setState(() => _startMode = StartMode.values[index]),
+            ),
             const SizedBox(height: 14),
 
             // Sub-fields according to mode
@@ -942,83 +948,6 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
         color: colors.ink,
         fontWeight: FontWeight.w600,
         fontSize: 14.0,
-      ),
-    );
-  }
-
-  /// Tiga pilihan titik awal bacaan sebagai tab dengan indikator meluncur.
-  ///
-  /// Mengikuti pola `AnalyticsPeriodTabs` / `_SmoothSliderTabs`: satu bar
-  /// `edgeSoft` beradius pill, dengan blok `surface` yang meluncur halus ke
-  /// kolom terpilih lewat `AnimatedAlign` (bukan tiga kotak terpisah).
-  Widget _buildStartModeTabs(QurafyColors colors, QurafyTypography typography) {
-    const modes = [StartMode.juz, StartMode.surahAyat, StartMode.halaman];
-    const labels = ['Juz', 'Surah:Ayat', 'Halaman'];
-    final currentIndex = modes.indexOf(_startMode);
-
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final tabWidth = constraints.maxWidth / labels.length;
-          final alignX = labels.length == 1
-              ? 0.0
-              : (currentIndex / (labels.length - 1)) * 2 - 1;
-
-          return Stack(
-            children: [
-              AnimatedAlign(
-                alignment: Alignment(alignX, 0.0),
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeInOutCubic,
-                child: Container(
-                  width: tabWidth,
-                  height: double.infinity,
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(
-                      QurafySpacing.radiusPill,
-                    ),
-                    border: Border.all(color: colors.edge, width: 1),
-                  ),
-                ),
-              ),
-              Row(
-                children: List.generate(labels.length, (index) {
-                  final isSelected = index == currentIndex;
-                  return Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        setState(() {
-                          _startMode = modes[index];
-                        });
-                      },
-                      child: Center(
-                        child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 200),
-                          style: typography.label.copyWith(
-                            fontSize: 12.0,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: isSelected ? colors.ink : colors.muted,
-                          ),
-                          child: Text(labels[index], maxLines: 1),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ],
-          );
-        },
       ),
     );
   }

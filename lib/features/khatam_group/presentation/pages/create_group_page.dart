@@ -6,7 +6,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/utils/search_text.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/inputs/qf_stepper_field.dart';
+import '../../../../core/widgets/nav/qf_tab_bar.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 
 import '../../domain/entities/group_user.dart';
@@ -34,6 +37,33 @@ KhatamGroupMember _asMember(GroupUser user) => KhatamGroupMember(
   isHost: false,
   hasConsent: false,
 );
+
+/// Nama bulan Indonesia — dipakai untuk label tanggal panjang.
+const List<String> _months = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+/// Tanggal panjang berbahasa Indonesia, mis. `6 Okt 2026`.
+String _formatLong(DateTime date) =>
+    '${date.day} ${_months[date.month - 1]} ${date.year}';
+
+/// Apakah [date] jatuh pada hari ini (abaikan jam).
+bool _isToday(DateTime date) => _isSameDay(date, DateTime.now());
+
+/// Apakah [a] dan [b] menunjuk hari yang sama.
+bool _isSameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
 
 /// Titik awal bacaan grup — menentukan rentang target yang dihitung grup.
 ///
@@ -87,18 +117,39 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   final TextEditingController _searchController = TextEditingController();
 
   KhatamGroupMode _mode = KhatamGroupMode.estafet;
-  DateTime _targetDate = DateTime.now().add(const Duration(days: 30));
+
+  /// Tanggal mulai bacaan. **Belum dikirim ke server** — kontrak `startDate`
+  /// sedang disiapkan di BE; nilainya hanya dipakai di ringkasan & UI untuk kini.
+  DateTime _startDate = DateTime.now();
+
+  /// Tanggal selesai (dulu "tanggal target") — dikirim sebagai `targetDate`.
+  DateTime _endDate = DateTime.now().add(const Duration(days: 30));
+
   bool _showNameError = false;
 
   /// Rentang target grup: khatam penuh, mulai dari juz, atau mulai dari surah.
   _RangeMode _rangeMode = _RangeMode.full;
 
-  /// Juz awal bila [_rangeMode] == [juz].
+  /// Juz awal bila [_rangeMode] == [juz]. Nilai valid terakhir (1–30).
   int _startJuz = 1;
+
+  /// Kolom angka juz — dipakai saat mode [juz]. Divalidasi 1–30.
+  final TextEditingController _juzController = TextEditingController(text: '1');
 
   /// Nomor surah awal bila [_rangeMode] == [surah]. Bacaan selalu mulai dari
   /// ayat 1 surah ini — pemilih ayat sengaja tidak ada.
   int _startSurah = 1;
+
+  /// Kueri pencarian surah di picker inline (bukan bottom sheet).
+  String _surahQuery = '';
+
+  /// Pengendali kolom cari surah — supaya pencarian bisa dikosongkan saat
+  /// picker dibuka/ditutup, bukan hanya nilai state-nya.
+  final TextEditingController _surahSearchController = TextEditingController();
+
+  /// Apakah container pemilih surah sedang terbuka. Tertutup = hanya tampil
+  /// surah terpilih + tombol "Pilih surah". Setelah memilih, container menutup.
+  bool _surahPicking = false;
 
   /// Apakah kolom nama sudah berisi teks — dipakai untuk checklist syarat yang
   /// berubah hijau begitu terpenuhi.
@@ -107,31 +158,25 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   /// Pengguna yang sudah dipilih untuk diundang, terurut sesuai penambahan.
   final List<GroupUser> _invited = [];
 
+  /// Anggota yang diundang langsung masuk tanpa perlu ACC.
+  ///
+  /// **Belum dikirim ke server** — kontrak `autoJoin` sedang disiapkan di BE;
+  /// nilainya baru dipakai di UI & ringkasan untuk kini. Default mati: perilaku
+  /// lama (butuh konfirmasi) tetap jadi standar sampai kontrak siap.
+  bool _autoJoin = false;
+
   /// Aksi buat grup sedang berjalan.
   bool _isSubmitting = false;
 
   /// Pesan galat dari server saat pembuatan grup gagal, atau `null`.
   String? _submitError;
 
-  static const List<String> _months = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-
   @override
   void dispose() {
     _nameController.dispose();
     _searchController.dispose();
+    _juzController.dispose();
+    _surahSearchController.dispose();
     super.dispose();
   }
 
@@ -174,15 +219,28 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
     setState(() => _invited.removeWhere((m) => m.id == user.id));
   }
 
-  Future<void> _pickTargetDate() async {
+  Future<void> _pickStartDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _targetDate,
-      firstDate: now,
-      lastDate: DateTime(now.year + 3),
+      initialDate: _startDate,
+      firstDate: now.subtract(const Duration(days: 365)),
+      lastDate: _endDate,
+      helpText: 'Pilih tanggal mulai',
     );
-    if (picked != null) setState(() => _targetDate = picked);
+    if (picked != null) setState(() => _startDate = picked);
+  }
+
+  Future<void> _pickEndDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _endDate,
+      firstDate: _startDate.isAfter(now) ? _startDate : now,
+      lastDate: DateTime(now.year + 3),
+      helpText: 'Pilih tanggal selesai',
+    );
+    if (picked != null) setState(() => _endDate = picked);
   }
 
   /// Langkah 1 membuat grup: periksa nama, lalu buka konfirmasi.
@@ -213,9 +271,11 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
       builder: (_) => _ConfirmSheet(
         name: name,
         mode: _mode,
-        targetDate: _targetDate,
+        startDate: _startDate,
+        endDate: _endDate,
         range: range,
         invited: _invited,
+        autoJoin: _autoJoin,
       ),
     );
     if (approved != true || !mounted) return;
@@ -226,12 +286,13 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
     });
 
     final targetDate =
-        '${_targetDate.year.toString().padLeft(4, '0')}-'
-        '${_targetDate.month.toString().padLeft(2, '0')}-'
-        '${_targetDate.day.toString().padLeft(2, '0')}';
+        '${_endDate.year.toString().padLeft(4, '0')}-'
+        '${_endDate.month.toString().padLeft(2, '0')}-'
+        '${_endDate.day.toString().padLeft(2, '0')}';
 
     // Timezone perangkat dikirim agar status porsi & label tanggal konsisten
     // (interceptor `X-Timezone` mengisi header; payload memuatnya juga).
+    // Catatan: `startDate` belum dikirim — kontrak di BE sedang disiapkan.
     context.read<MyGroupBloc>().add(
       CreateGroupEvent(
         name: name,
@@ -252,6 +313,8 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    // "Hari ini" hanya relevan bila tanggal selesai jatuh hari ini.
+    final isEndToday = _isToday(_endDate);
 
     return BlocListener<MyGroupBloc, MyGroupState>(
       listener: (context, state) {
@@ -320,328 +383,280 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                 height: 1.5,
               ),
             ),
-            const SizedBox(height: QurafySpacing.space6),
+            const SizedBox(height: QurafySpacing.space5),
 
-            const _Hairline(),
-            const SizedBox(height: QurafySpacing.space6),
-
-            const _SectionLabel('Nama grup'),
-            const SizedBox(height: QurafySpacing.space2),
-            TextField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              onChanged: (value) {
-                final filled = value.trim().isNotEmpty;
-                if (filled == _nameFilled && !_showNameError) return;
-                setState(() {
-                  _nameFilled = filled;
-                  if (filled) _showNameError = false;
-                });
-              },
-              decoration: _inputDecoration(
-                colors,
-                hint: 'Mis. Khatam Keluarga',
-                hasError: _showNameError,
-              ),
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontSize: 15.0,
-              ),
-            ),
-
-            // Syarat terpenuhi: checklist kecil yang berubah hijau saat nama diisi.
-            if (_nameFilled) ...[
-              const SizedBox(height: QurafySpacing.space2),
-              _NameChecklistItem(
-                text: 'Nama grup sudah diisi',
-                isMet: true,
-                colors: colors,
-                typography: typography,
-              ),
-            ] else ...[
-              const SizedBox(height: QurafySpacing.space2),
-              _NameChecklistItem(
-                text: 'Isi nama grup untuk melanjutkan',
-                isMet: false,
-                colors: colors,
-                typography: typography,
-              ),
-            ],
-
-            // Error saat menekan "Buat grup" tanpa mengisi nama: banner jelas.
-            if (_showNameError) ...[
-              const SizedBox(height: QurafySpacing.space2),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: QurafySpacing.space3,
-                  vertical: 10.0,
+            // ── Kartu 1: Detail grup ─────────────────────────────────────
+            _FormCard(
+              title: 'Detail grup',
+              children: [
+                TextField(
+                  controller: _nameController,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (value) {
+                    final filled = value.trim().isNotEmpty;
+                    if (filled == _nameFilled && !_showNameError) return;
+                    setState(() {
+                      _nameFilled = filled;
+                      if (filled) _showNameError = false;
+                    });
+                  },
+                  decoration: _inputDecoration(
+                    colors,
+                    hint: 'Nama grup, mis. Khatam Keluarga',
+                    hasError: _showNameError,
+                  ),
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontSize: 15.0,
+                  ),
                 ),
-                decoration: BoxDecoration(
-                  color: _errorFill,
-                  borderRadius: BorderRadius.circular(10.0),
-                  border: Border.all(color: _errorBorder, width: 1.0),
+
+                // Syarat terpenuhi: checklist kecil yang berubah hijau.
+                if (_nameFilled) ...[
+                  const SizedBox(height: QurafySpacing.space2),
+                  _NameChecklistItem(
+                    text: 'Nama grup sudah diisi',
+                    isMet: true,
+                    colors: colors,
+                    typography: typography,
+                  ),
+                ] else ...[
+                  const SizedBox(height: QurafySpacing.space2),
+                  _NameChecklistItem(
+                    text: 'Isi nama grup untuk melanjutkan',
+                    isMet: false,
+                    colors: colors,
+                    typography: typography,
+                  ),
+                ],
+
+                // Error saat menekan "Buat grup" tanpa mengisi nama.
+                if (_showNameError) ...[
+                  const SizedBox(height: QurafySpacing.space2),
+                  _InlineError(message: 'Nama grup tidak boleh kosong.'),
+                ],
+
+                const _CardDivider(),
+
+                // Cara membaca — dua opsi bertumpuk.
+                const _FieldLabel('Cara membaca'),
+                const SizedBox(height: QurafySpacing.space2),
+                _ModeOption(
+                  title: KhatamGroupMode.estafet.label,
+                  description: KhatamGroupMode.estafet.description,
+                  icon: LucideIcons.users,
+                  isSelected: _mode == KhatamGroupMode.estafet,
+                  onTap: () => setState(() => _mode = KhatamGroupMode.estafet),
                 ),
-                child: Row(
+                const SizedBox(height: QurafySpacing.space2),
+                _ModeOption(
+                  title: KhatamGroupMode.bersama.label,
+                  description: KhatamGroupMode.bersama.description,
+                  icon: LucideIcons.usersRound,
+                  isSelected: _mode == KhatamGroupMode.bersama,
+                  onTap: () => setState(() => _mode = KhatamGroupMode.bersama),
+                ),
+                const SizedBox(height: QurafySpacing.space2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      LucideIcons.alertCircle,
-                      size: 16.0,
-                      color: _errorBorder,
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1.0),
+                      child: Icon(
+                        LucideIcons.info,
+                        size: 13.0,
+                        color: colors.faint,
+                      ),
                     ),
-                    const SizedBox(width: QurafySpacing.space2),
+                    const SizedBox(width: 6.0),
                     Expanded(
                       child: Text(
-                        'Nama grup tidak boleh kosong.',
-                        style: typography.body.copyWith(
-                          color: _errorBorder,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                        'Mode tidak bisa diubah setelah grup dibuat.',
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 12.0,
+                          height: 1.45,
                         ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
 
-            const SizedBox(height: QurafySpacing.space6),
-            const _Hairline(),
-            const SizedBox(height: QurafySpacing.space6),
+                const _CardDivider(),
 
-            const _SectionLabel('Cara membaca'),
-            const SizedBox(height: QurafySpacing.space3),
-            _ModeOption(
-              title: KhatamGroupMode.estafet.label,
-              description: KhatamGroupMode.estafet.description,
-              icon: LucideIcons.users,
-              isSelected: _mode == KhatamGroupMode.estafet,
-              onTap: () => setState(() => _mode = KhatamGroupMode.estafet),
-            ),
-            const SizedBox(height: QurafySpacing.space2),
-            _ModeOption(
-              title: KhatamGroupMode.bersama.label,
-              description: KhatamGroupMode.bersama.description,
-              icon: LucideIcons.usersRound,
-              isSelected: _mode == KhatamGroupMode.bersama,
-              onTap: () => setState(() => _mode = KhatamGroupMode.bersama),
-            ),
-            const SizedBox(height: QurafySpacing.space3),
-
-            // Konteks ringkas: satu khatam sama dengan 30 juz, 114 surah.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 1.0),
-                  child: Icon(
-                    LucideIcons.info,
-                    size: 13.0,
-                    color: colors.faint,
-                  ),
+                // Rentang bacaan — semua pilihan inline, tanpa sheet.
+                const _FieldLabel('Rentang bacaan'),
+                const SizedBox(height: QurafySpacing.space2),
+                _RangeInlinePicker(
+                  mode: _rangeMode,
+                  onModeChanged: (mode) => setState(() => _rangeMode = mode),
+                  juzController: _juzController,
+                  juzValue: _startJuz,
+                  onJuzChanged: (juz) => setState(() => _startJuz = juz),
+                  selectedSurah: _startSurahModel,
+                  isPickingSurah: _surahPicking,
+                  onToggleSurahPicker: () => setState(() {
+                    _surahPicking = !_surahPicking;
+                    // Buka/tutup picker selalu mulai dari pencarian bersih —
+                    // bersihkan state sekaligus teks di kolomnya.
+                    _surahQuery = '';
+                    _surahSearchController.clear();
+                  }),
+                  surahSearchController: _surahSearchController,
+                  surahQuery: _surahQuery,
+                  onSurahQueryChanged: (q) => setState(() => _surahQuery = q),
+                  onSurahSelected: (surah) => setState(() {
+                    _startSurah = surah.number;
+                    _surahQuery = '';
+                    _surahSearchController.clear();
+                    // Pilih selesai → tutup container picker.
+                    _surahPicking = false;
+                  }),
                 ),
-                const SizedBox(width: 6.0),
-                Expanded(
-                  child: Text(
-                    'Satu khatam berarti 30 juz, 114 surah. Mode tidak bisa diubah '
-                    'setelah grup dibuat.',
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 12.0,
-                      height: 1.45,
+
+                const _CardDivider(),
+
+                // Jadwal — mulai & selesai berdampingan.
+                Row(
+                  children: [
+                    Expanded(
+                      child: _DateField(
+                        label: 'Tanggal mulai',
+                        value: _formatLong(_startDate),
+                        isToday: _isToday(_startDate),
+                        onTap: _pickStartDate,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: QurafySpacing.space3),
+                    Expanded(
+                      child: _DateField(
+                        label: 'Tanggal selesai',
+                        value: isEndToday ? 'Hari ini' : _formatLong(_endDate),
+                        isToday: isEndToday,
+                        onTap: _pickEndDate,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
 
-            const SizedBox(height: QurafySpacing.space6),
-            const _Hairline(),
-            const SizedBox(height: QurafySpacing.space6),
-
-            const _SectionLabel('Target'),
-            const SizedBox(height: QurafySpacing.space3),
-            _FieldRow(
-              icon: LucideIcons.calendar,
-              label: 'Tanggal target',
-              value:
-                  '${_targetDate.day} ${_months[_targetDate.month - 1]} ${_targetDate.year}',
-              onTap: _pickTargetDate,
-            ),
-
-            // Rentang target tampil untuk kedua mode. Bukan teks bebas: pengguna
-            // memilih bentuk bacaan, lalu (bila perlu) hanya Juz atau Surah.
             const SizedBox(height: QurafySpacing.space4),
-            const _FieldLabel('Rentang bacaan'),
-            const SizedBox(height: QurafySpacing.space2),
-            _RangeModeSelector(
-              mode: _rangeMode,
-              onChanged: (mode) => setState(() => _rangeMode = mode),
-            ),
 
-            if (_rangeMode == _RangeMode.juz) ...[
-              const SizedBox(height: QurafySpacing.space3),
-              _JuzPickerRow(
-                selected: _startJuz,
-                onSelected: (juz) => setState(() => _startJuz = juz),
-              ),
-            ],
-
-            if (_rangeMode == _RangeMode.surah) ...[
-              const SizedBox(height: QurafySpacing.space3),
-              _SurahPickerRow(
-                surah: _startSurahModel,
-                onTap: () async {
-                  final picked = await showModalBottomSheet<SurahModel>(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder: (_) =>
-                        _SurahPickerSheet(initialSurahNumber: _startSurah),
-                  );
-                  if (picked != null) {
-                    setState(() => _startSurah = picked.number);
-                  }
-                },
-              ),
-            ],
-
-            const SizedBox(height: QurafySpacing.space6),
-            const _Hairline(),
-            const SizedBox(height: QurafySpacing.space6),
-
-            const _SectionLabel('Anggota'),
-            const SizedBox(height: QurafySpacing.space1),
-            Text(
-              'Kamu otomatis jadi host. Cari nama untuk menambah anggota lain — '
-              'bisa juga menyusul lewat kode undangan nanti.',
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontSize: 12.5,
-                height: 1.45,
-              ),
-            ),
-            const SizedBox(height: QurafySpacing.space3),
-            TextField(
-              key: const Key('createGroup.searchField'),
-              controller: _searchController,
-              onChanged: _onSearchChanged,
-              textInputAction: TextInputAction.search,
-              decoration: _inputDecoration(colors, hint: 'Cari nama pengguna')
-                  .copyWith(
-                    prefixIcon: Icon(
-                      LucideIcons.search,
-                      size: 18.0,
-                      color: colors.faint,
-                    ),
-                    prefixIconConstraints: const BoxConstraints(
-                      minWidth: 42.0,
-                      minHeight: 42.0,
-                    ),
+            // ── Kartu 2: Undang anggota ──────────────────────────────────
+            _FormCard(
+              title: 'Undang anggota',
+              children: [
+                Text(
+                  'Kamu otomatis jadi host. Cari nama untuk menambah anggota — '
+                  'bisa juga menyusul lewat kode undangan nanti.',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 12.5,
+                    height: 1.45,
                   ),
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontSize: 15.0,
-              ),
-            ),
-
-            // Peserta terpilih — tumpukan avatar yang bisa diketuk untuk
-            // menyebar jadi chip (lihat nama + lepas satu per satu).
-            if (_invited.isNotEmpty) ...[
-              const SizedBox(height: QurafySpacing.space3),
-              _InvitedStack(members: _invited, onRemove: _uninvite),
-            ],
-
-            // Hasil pencarian — dari UserSearchBloc. Pengguna yang sudah dipilih
-            // disaring keluar agar tidak tampil dobel.
-            BlocBuilder<UserSearchBloc, UserSearchState>(
-              builder: (context, searchState) {
-                if (searchState.status == UserSearchStatus.idle) {
-                  return const SizedBox.shrink();
-                }
-                if (searchState.status == UserSearchStatus.loading) {
-                  // Kerangka baris hasil (avatar + nama + tombol tambah) —
-                  // bukan spinner, supaya tata letak tak meloncat saat data tiba.
-                  return const _SearchResultSkeleton();
-                }
-                if (searchState.status == UserSearchStatus.error) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: QurafySpacing.space3,
-                    ),
-                    child: Text(
-                      searchState.error ?? 'Pencarian gagal.',
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  );
-                }
-
-                final visible = searchState.results
-                    .where((u) => !_invitedIds.contains(u.id))
-                    .toList();
-                if (visible.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: QurafySpacing.space3,
-                    ),
-                    child: Text(
-                      'Tidak ada pengguna yang cocok.',
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  );
-                }
-                return Column(
-                  children: [
-                    for (final user in visible)
-                      _SearchResultTile(user: user, onAdd: () => _invite(user)),
-                  ],
-                );
-              },
-            ),
-
-            // Galat saat pembuatan grup gagal.
-            if (_submitError != null) ...[
-              const SizedBox(height: QurafySpacing.space2),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: QurafySpacing.space3,
-                  vertical: 10.0,
                 ),
-                decoration: BoxDecoration(
-                  color: _errorFill,
-                  borderRadius: BorderRadius.circular(10.0),
-                  border: Border.all(color: _errorBorder, width: 1.0),
+                const SizedBox(height: QurafySpacing.space3),
+                _AutoJoinToggle(
+                  value: _autoJoin,
+                  onChanged: (v) => setState(() => _autoJoin = v),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      LucideIcons.alertCircle,
-                      size: 16.0,
-                      color: _errorBorder,
-                    ),
-                    const SizedBox(width: QurafySpacing.space2),
-                    Expanded(
-                      child: Text(
-                        _submitError!,
-                        style: typography.body.copyWith(
-                          color: _errorBorder,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                const _CardDivider(),
+                TextField(
+                  key: const Key('createGroup.searchField'),
+                  controller: _searchController,
+                  onChanged: _onSearchChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration:
+                      _inputDecoration(
+                        colors,
+                        hint: 'Cari nama pengguna',
+                      ).copyWith(
+                        prefixIcon: Icon(
+                          LucideIcons.search,
+                          size: 18.0,
+                          color: colors.faint,
+                        ),
+                        prefixIconConstraints: const BoxConstraints(
+                          minWidth: 42.0,
+                          minHeight: 42.0,
                         ),
                       ),
-                    ),
-                  ],
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontSize: 15.0,
+                  ),
                 ),
-              ),
-            ],
 
-            const SizedBox(height: QurafySpacing.space8),
+                // Peserta terpilih — tumpukan avatar beranimasi (tetap).
+                if (_invited.isNotEmpty) ...[
+                  const SizedBox(height: QurafySpacing.space3),
+                  _InvitedStack(members: _invited, onRemove: _uninvite),
+                ],
+
+                // Hasil pencarian — dari UserSearchBloc.
+                BlocBuilder<UserSearchBloc, UserSearchState>(
+                  builder: (context, searchState) {
+                    if (searchState.status == UserSearchStatus.idle) {
+                      return const SizedBox.shrink();
+                    }
+                    if (searchState.status == UserSearchStatus.loading) {
+                      return const _SearchResultSkeleton();
+                    }
+                    if (searchState.status == UserSearchStatus.error) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: QurafySpacing.space3,
+                        ),
+                        child: Text(
+                          searchState.error ?? 'Pencarian gagal.',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      );
+                    }
+
+                    final visible = searchState.results
+                        .where((u) => !_invitedIds.contains(u.id))
+                        .toList();
+                    if (visible.isEmpty) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: QurafySpacing.space3,
+                        ),
+                        child: Text(
+                          'Tidak ada pengguna yang cocok.',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final user in visible)
+                          _SearchResultTile(
+                            user: user,
+                            onAdd: () => _invite(user),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+
+                // Galat saat pembuatan grup gagal.
+                if (_submitError != null) ...[
+                  const SizedBox(height: QurafySpacing.space3),
+                  _InlineError(message: _submitError!),
+                ],
+              ],
+            ),
+
+            const SizedBox(height: QurafySpacing.space6),
             SizedBox(
               width: double.infinity,
               child: QfButton(
@@ -689,37 +704,288 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   }
 }
 
-/// Garis pemisah setipis mungkin antar bagian form.
+/// Kartu putih lembut yang membungkus satu kelompok isian.
 ///
-/// Dipakai sebagai satu-satunya pembatas visual — tanpa kartu, tanpa warna.
-class _Hairline extends StatelessWidget {
-  const _Hairline();
+/// Bahasa visual "clean & modern": permukaan `surface` ber-radius 20, tanpa
+/// border keras, dengan bayangan sangat halus agar terangkat tipis dari kertas.
+/// Isi kartu dipisah [kartu lain][_CardDivider] alih-alih garis luar per-field.
+class _FormCard extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 1.0, color: context.colors.edgeSoft);
-  }
-}
-
-/// Label section: tenang, huruf kecil, huruf besar semua.
-///
-/// Bukan judul field tebal — hanya penanda bagian agar mata bisa melompat.
-class _SectionLabel extends StatelessWidget {
-  final String text;
-
-  const _SectionLabel(this.text);
+  const _FormCard({required this.title, required this.children});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    return Text(
-      text.toUpperCase(),
-      style: typography.caption.copyWith(
-        color: colors.faint,
-        fontSize: 10.5,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.0,
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space4,
+        QurafySpacing.space4,
+        QurafySpacing.space4,
+        QurafySpacing.space4,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: typography.heading.copyWith(
+              color: colors.ink,
+              fontSize: 15.0,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+/// Garis pemisah tipis antar-blok di dalam [_FormCard].
+class _CardDivider extends StatelessWidget {
+  const _CardDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space4),
+      child: Container(height: 1.0, color: context.colors.edgeSoft),
+    );
+  }
+}
+
+/// Aksi minor "Auto masuk": satu baris tipis — ikon · label · switch kecil.
+///
+/// Sengaja tanpa kotak/latar: ini opsi sekunder, bukan isian utama. Satu
+/// keterangan muncul hanya saat aktif, agar barisnya tetap ringan.
+class _AutoJoinToggle extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _AutoJoinToggle({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return GestureDetector(
+      onTap: () => onChanged(!value),
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        children: [
+          Icon(
+            LucideIcons.userCheck,
+            size: 16.0,
+            color: value ? colors.accent : colors.muted,
+          ),
+          const SizedBox(width: QurafySpacing.space2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Auto masuk',
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (value) ...[
+                  const SizedBox(height: 1.0),
+                  Text(
+                    'Yang diundang langsung ikut, tanpa konfirmasi.',
+                    style: typography.caption.copyWith(
+                      color: colors.accent,
+                      fontSize: 11.5,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: QurafySpacing.space2),
+          SizedBox(
+            height: 28.0,
+            child: Transform.scale(
+              scale: 0.8,
+              child: Switch.adaptive(
+                value: value,
+                activeThumbColor: colors.accent,
+                activeTrackColor: colors.accentSoft,
+                onChanged: onChanged,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Banner galat inline (nama kosong / gagal buat grup).
+class _InlineError extends StatelessWidget {
+  final String message;
+
+  const _InlineError({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space3,
+        vertical: 10.0,
+      ),
+      decoration: BoxDecoration(
+        color: _errorFill,
+        borderRadius: BorderRadius.circular(10.0),
+        border: Border.all(color: _errorBorder, width: 1.0),
+      ),
+      child: Row(
+        children: [
+          const Icon(LucideIcons.alertCircle, size: 16.0, color: _errorBorder),
+          const SizedBox(width: QurafySpacing.space2),
+          Expanded(
+            child: Text(
+              message,
+              style: typography.body.copyWith(
+                color: _errorBorder,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Field tanggal ringkas: label kecil + nilai tebal + ikon kalender.
+///
+/// Lebar dijaga kecil agar dua field (mulai & selesai) muat berdampingan.
+/// Bila [isToday], field ditandai hijau lembut + pil "Hari ini" agar jelas.
+class _DateField extends StatelessWidget {
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  /// Tanggal jatuh hari ini — beri penekanan hijau + pil "Hari ini".
+  final bool isToday;
+
+  const _DateField({
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.isToday = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeInOut,
+        padding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space3,
+          vertical: 11.0,
+        ),
+        decoration: BoxDecoration(
+          color: isToday ? colors.accentSoft : colors.paper,
+          borderRadius: BorderRadius.circular(12.0),
+          border: Border.all(
+            color: isToday ? colors.accent.withValues(alpha: 0.5) : colors.edge,
+            width: 1.0,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  LucideIcons.calendar,
+                  size: 12.5,
+                  color: isToday ? colors.accent : colors.faint,
+                ),
+                const SizedBox(width: 5.0),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typography.caption.copyWith(
+                      color: isToday ? colors.accent : colors.faint,
+                      fontSize: 11.0,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (isToday) ...[
+                  const SizedBox(width: 5.0),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6.0,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.accent,
+                      borderRadius: BorderRadius.circular(100.0),
+                    ),
+                    child: Text(
+                      'Hari ini',
+                      style: typography.caption.copyWith(
+                        color: colors.paper,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 3.0),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: typography.body.copyWith(
+                color: colors.ink,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -882,92 +1148,6 @@ class _SelectionMark extends StatelessWidget {
   }
 }
 
-/// Baris field seragam: kotak ikon · label kecil + nilai · aksi kanan.
-///
-/// Menyatukan pola tanggal, rentang, dan sejenisnya dengan bahasa visual yang
-/// sama, sehingga form terasa konsisten tanpa perlu kartu terpisah.
-class _FieldRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String? value;
-  final VoidCallback onTap;
-
-  const _FieldRow({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final hasValue = value != null && value!.trim().isNotEmpty;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: 12.0,
-        ),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(color: colors.edge, width: 1.0),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 34.0,
-              height: 34.0,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.edgeSoft,
-                borderRadius: BorderRadius.circular(10.0),
-              ),
-              child: Icon(icon, size: 17.0, color: colors.muted),
-            ),
-            const SizedBox(width: QurafySpacing.space3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    style: typography.caption.copyWith(
-                      color: colors.faint,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 1.0),
-                  Text(
-                    hasValue ? value! : '—',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.body.copyWith(
-                      color: hasValue ? colors.ink : colors.faint,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: QurafySpacing.space2),
-            Icon(LucideIcons.chevronDown, size: 16.0, color: colors.faint),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Label kecil di atas kelompok kontrol (mis. "Rentang bacaan").
 class _FieldLabel extends StatelessWidget {
   final String text;
@@ -990,433 +1170,442 @@ class _FieldLabel extends StatelessWidget {
   }
 }
 
-/// Pemilih bentuk rentang bacaan: khatam penuh / dari juz / dari surah.
+/// Pemilih rentang bacaan **inline** di dalam form — tanpa bottom sheet.
 ///
-/// Satu segmented control ramping (bukan tiga tombol kotak besar): segmen aktif
-/// ditandai latar `ink` + teks terang, sisanya tenang dengan teks `muted`.
-/// Tanpa warna hijau supaya tidak menyita perhatian dari isian.
-class _RangeModeSelector extends StatelessWidget {
+/// Tab bar gaya pil (sama seperti layar rencana) di atas, lalu isi yang
+/// menyesuaikan langsung di bawahnya: keterangan singkat, stepper juz, atau
+/// picker surah dengan pencarian. Semua terlihat sebagai satu blok form tenang.
+class _RangeInlinePicker extends StatelessWidget {
   final _RangeMode mode;
-  final ValueChanged<_RangeMode> onChanged;
+  final ValueChanged<_RangeMode> onModeChanged;
+  final TextEditingController juzController;
+  final int juzValue;
+  final ValueChanged<int> onJuzChanged;
+  final SurahModel selectedSurah;
+  final bool isPickingSurah;
+  final VoidCallback onToggleSurahPicker;
+  final TextEditingController surahSearchController;
+  final String surahQuery;
+  final ValueChanged<String> onSurahQueryChanged;
+  final ValueChanged<SurahModel> onSurahSelected;
 
-  const _RangeModeSelector({required this.mode, required this.onChanged});
+  const _RangeInlinePicker({
+    required this.mode,
+    required this.onModeChanged,
+    required this.juzController,
+    required this.juzValue,
+    required this.onJuzChanged,
+    required this.selectedSurah,
+    required this.isPickingSurah,
+    required this.onToggleSurahPicker,
+    required this.surahSearchController,
+    required this.surahQuery,
+    required this.onSurahQueryChanged,
+    required this.onSurahSelected,
+  });
 
-  static const Map<_RangeMode, String> _labels = {
-    _RangeMode.full: 'Khatam penuh',
-    _RangeMode.juz: 'Dari Juz',
-    _RangeMode.surah: 'Dari Surah',
-  };
+  /// Urutan label mengikuti urutan [_RangeMode] — dipakai oleh [QfTabBar].
+  static const List<String> _labels = [
+    'Khatam penuh',
+    'Dari Juz',
+    'Dari Surah',
+  ];
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      padding: const EdgeInsets.all(3.0),
-      decoration: BoxDecoration(
-        color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(12.0),
-      ),
-      child: Row(
-        children: [
-          for (final entry in _labels.entries)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(entry.key),
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  curve: Curves.easeInOut,
-                  height: 34.0,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: mode == entry.key ? colors.ink : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9.0),
-                  ),
-                  child: Text(
-                    entry.value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.body.copyWith(
-                      color: mode == entry.key ? colors.paper : colors.muted,
-                      fontSize: 12.5,
-                      fontWeight: mode == entry.key
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Tab bar pil — seragam dengan layar rencana individu.
+        QfTabBar(
+          labels: _labels,
+          selectedIndex: mode.index,
+          onChanged: (index) => onModeChanged(_RangeMode.values[index]),
+        ),
+
+        const SizedBox(height: QurafySpacing.space3),
+
+        // Isi menyesuaikan bentuk terpilih — langsung terlihat, tanpa sheet.
+        switch (mode) {
+          _RangeMode.full => _RangeHint(
+            icon: LucideIcons.bookOpen,
+            text: 'Seluruh 30 juz, porsi dibagi otomatis ke semua anggota.',
+            colors: colors,
+            typography: typography,
+          ),
+          _RangeMode.juz => Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Juz awal',
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
+              QfStepperField(
+                controller: juzController,
+                value: juzValue,
+                min: 1,
+                max: 30,
+                onChanged: onJuzChanged,
+              ),
+            ],
+          ),
+          _RangeMode.surah => _SurahInlinePicker(
+            selected: selectedSurah,
+            isPicking: isPickingSurah,
+            onToggle: onToggleSurahPicker,
+            searchController: surahSearchController,
+            query: surahQuery,
+            onQueryChanged: onSurahQueryChanged,
+            onSelected: onSurahSelected,
+          ),
+        },
+      ],
+    );
+  }
+}
+
+/// Keterangan tenang untuk pilihan "Khatam penuh".
+class _RangeHint extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final QurafyColors colors;
+  final QurafyTypography typography;
+
+  const _RangeHint({
+    required this.icon,
+    required this.text,
+    required this.colors,
+    required this.typography,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space3,
+        vertical: 12.0,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(12.0),
+        border: Border.all(color: colors.edge, width: 1.0),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18.0, color: colors.muted),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Text(
+              text,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 12.5,
+                height: 1.4,
+              ),
             ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Pemilih juz awal 1–30 dalam baris yang bisa digulir mendatar.
-class _JuzPickerRow extends StatelessWidget {
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  const _JuzPickerRow({required this.selected, required this.onSelected});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return SizedBox(
-      height: 38.0,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.zero,
-        itemCount: 30,
-        separatorBuilder: (_, _) => const SizedBox(width: QurafySpacing.space2),
-        itemBuilder: (_, index) {
-          final juz = index + 1;
-          final isSelected = selected == juz;
-          return GestureDetector(
-            onTap: () => onSelected(juz),
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              width: 40.0,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isSelected ? colors.ink : colors.paper,
-                borderRadius: BorderRadius.circular(10.0),
-                border: Border.all(
-                  color: isSelected ? colors.ink : colors.edge,
-                  width: 1.0,
-                ),
-              ),
-              child: Text(
-                '$juz',
-                style: typography.body.copyWith(
-                  color: isSelected ? colors.paper : colors.ink,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Kartu pemilih surah awal — menampilkan surah terpilih, membuka sheet
-/// pencarian saat diketuk. Bacaan selalu mulai dari ayat 1 surah ini.
-class _SurahPickerRow extends StatelessWidget {
-  final SurahModel surah;
-  final VoidCallback onTap;
-
-  const _SurahPickerRow({required this.surah, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: 12.0,
-        ),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(color: colors.edge, width: 1.0),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 34.0,
-              height: 34.0,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.edgeSoft,
-                borderRadius: BorderRadius.circular(10.0),
-              ),
-              child: Text(
-                '${surah.number}',
-                style: typography.label.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
-                ),
-              ),
-            ),
-            const SizedBox(width: QurafySpacing.space3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    surah.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.body.copyWith(
-                      color: colors.ink,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14.5,
-                    ),
-                  ),
-                  const SizedBox(height: 1.0),
-                  Text(
-                    'Mulai ayat 1 · ${surah.totalVerses} ayat',
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 12.0,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: QurafySpacing.space2),
-            Icon(LucideIcons.chevronDown, size: 16.0, color: colors.faint),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Sheet pencarian & pemilih surah awal.
+/// Pemilih surah inline dengan mode lipat.
 ///
-/// Menyalin pola sheet yang sama di layar Rencana Khatam: pencarian nama/nomor,
-/// daftar menggulir, dan baris terpilih ditandai. Tidak ada pemilih ayat —
-/// pemilihan surah selalu berarti mulai dari ayat 1.
-class _SurahPickerSheet extends StatefulWidget {
-  final int initialSurahNumber;
+/// Tertutup (default): hanya baris surah terpilih + tombol "Pilih surah" /
+/// "Ganti". Ketuk tombol → container picker (field cari + daftar) mengembang.
+/// Setelah surah dipilih, container menutup sendiri dan kembali ke baris ringkas.
+class _SurahInlinePicker extends StatelessWidget {
+  final SurahModel selected;
+  final bool isPicking;
+  final VoidCallback onToggle;
+  final TextEditingController searchController;
+  final String query;
+  final ValueChanged<String> onQueryChanged;
+  final ValueChanged<SurahModel> onSelected;
 
-  const _SurahPickerSheet({required this.initialSurahNumber});
-
-  @override
-  State<_SurahPickerSheet> createState() => _SurahPickerSheetState();
-}
-
-class _SurahPickerSheetState extends State<_SurahPickerSheet> {
-  final TextEditingController _searchController = TextEditingController();
-  String _query = '';
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  const _SurahInlinePicker({
+    required this.selected,
+    required this.isPicking,
+    required this.onToggle,
+    required this.searchController,
+    required this.query,
+    required this.onQueryChanged,
+    required this.onSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
+    // Pencarian longgar: abaikan tanda hubung/spasi & besar-kecil huruf, jadi
+    // "al fatiha" pun cocok dengan "Al-Fatihah". Nomor surah juga bisa dicari.
+    final q = normalizeForSearch(query);
     final filtered = quranSurahs.where((surah) {
-      if (_query.isEmpty) return true;
-      final q = _query.toLowerCase().trim();
-      return surah.number.toString() == q ||
-          surah.name.toLowerCase().contains(q) ||
-          surah.translation.toLowerCase().contains(q);
+      if (q.isEmpty) return true;
+      return surah.number.toString() == query.trim() ||
+          matchesQuery(surah.name, query) ||
+          matchesQuery(surah.translation, query);
     }).toList();
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.85,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
-      builder: (context, scrollController) {
-        return Container(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Baris surah terpilih + tombol buka/tutup picker.
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: QurafySpacing.space3,
+            vertical: 10.0,
+          ),
           decoration: BoxDecoration(
             color: colors.surface,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(20.0),
-            ),
+            borderRadius: BorderRadius.circular(12.0),
+            border: Border.all(color: colors.edge, width: 1.0),
           ),
-          child: Column(
+          child: Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: QurafySpacing.space4,
-                  vertical: 10.0,
+              Container(
+                width: 32.0,
+                height: 32.0,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.edgeSoft,
+                  borderRadius: BorderRadius.circular(9.0),
                 ),
+                child: Text(
+                  '${selected.number}',
+                  style: typography.label.copyWith(
+                    color: colors.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.0,
+                  ),
+                ),
+              ),
+              const SizedBox(width: QurafySpacing.space3),
+              Expanded(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 36.0,
-                      height: 4.0,
-                      decoration: BoxDecoration(
-                        color: colors.edge,
-                        borderRadius: BorderRadius.circular(2.0),
+                    Text(
+                      selected.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.body.copyWith(
+                        color: colors.ink,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14.0,
                       ),
                     ),
-                    const SizedBox(height: QurafySpacing.space3),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Pilih surah awal',
-                          style: typography.heading.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: colors.ink,
-                            fontSize: 17.0,
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () => Navigator.pop(context),
-                          child: Container(
-                            padding: const EdgeInsets.all(8.0),
-                            decoration: BoxDecoration(
-                              color: colors.edgeSoft,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              LucideIcons.x,
-                              color: colors.ink,
-                              size: 18.0,
-                            ),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      'Mulai ayat 1 · ${selected.totalVerses} ayat',
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontSize: 11.5,
+                      ),
                     ),
                   ],
                 ),
               ),
-              Container(height: 1.0, color: colors.edgeSoft),
-              Padding(
-                padding: const EdgeInsets.all(QurafySpacing.space4),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (v) => setState(() => _query = v),
-                  style: typography.body.copyWith(color: colors.ink),
-                  decoration: InputDecoration(
-                    hintText: 'Cari surah (nama atau nomor)',
-                    hintStyle: TextStyle(color: colors.faint, fontSize: 14.5),
-                    prefixIcon: Icon(
-                      LucideIcons.search,
-                      size: 18.0,
-                      color: colors.muted,
-                    ),
-                    prefixIconConstraints: const BoxConstraints(
-                      minWidth: 42.0,
-                      minHeight: 42.0,
-                    ),
-                    filled: true,
-                    fillColor: colors.edgeSoft,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12.0,
-                      vertical: 10.0,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.0),
-                      borderSide: BorderSide.none,
-                    ),
+              const SizedBox(width: QurafySpacing.space2),
+              GestureDetector(
+                onTap: onToggle,
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10.0,
+                    vertical: 6.0,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.edgeSoft,
+                    borderRadius: BorderRadius.circular(9.0),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isPicking ? 'Tutup' : 'Pilih surah',
+                        style: typography.caption.copyWith(
+                          color: colors.ink,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 4.0),
+                      Icon(
+                        isPicking
+                            ? LucideIcons.chevronUp
+                            : LucideIcons.chevronDown,
+                        size: 15.0,
+                        color: colors.ink,
+                      ),
+                    ],
                   ),
                 ),
               ),
-              Expanded(
-                child: filtered.isEmpty
-                    ? Center(
-                        child: Text(
-                          'Surah tidak ditemukan.',
-                          style: typography.body.copyWith(color: colors.muted),
-                        ),
-                      )
-                    : ListView.separated(
-                        controller: scrollController,
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, _) =>
-                            Container(height: 1.0, color: colors.edgeSoft),
-                        itemBuilder: (_, index) {
-                          final surah = filtered[index];
-                          final isSelected =
-                              surah.number == widget.initialSurahNumber;
-                          return GestureDetector(
-                            onTap: () => Navigator.pop(context, surah),
-                            behavior: HitTestBehavior.opaque,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: QurafySpacing.space4,
-                                vertical: 12.0,
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 32.0,
-                                    height: 32.0,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? colors.ink
-                                          : colors.edgeSoft,
-                                      borderRadius: BorderRadius.circular(8.0),
-                                    ),
-                                    child: Text(
-                                      '${surah.number}',
-                                      style: typography.label.copyWith(
-                                        color: isSelected
-                                            ? colors.paper
-                                            : colors.ink,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 12.0,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: QurafySpacing.space3),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          surah.name,
-                                          style: typography.body.copyWith(
-                                            color: colors.ink,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${surah.translation} • '
-                                          '${surah.totalVerses} ayat',
-                                          style: typography.caption.copyWith(
-                                            color: colors.muted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Text(
-                                    surah.arabicName,
-                                    style: typography.arabic.copyWith(
-                                      fontSize: 18.0,
-                                      color: colors.ink,
-                                      height: 1.2,
-                                    ),
-                                    textDirection: TextDirection.rtl,
-                                  ),
-                                  if (isSelected) ...[
-                                    const SizedBox(width: QurafySpacing.space2),
-                                    Icon(
-                                      LucideIcons.check,
-                                      size: 16.0,
-                                      color: colors.ink,
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-              ),
             ],
           ),
-        );
-      },
+        ),
+
+        // Container picker — hanya saat terbuka.
+        if (isPicking) ...[
+          const SizedBox(height: QurafySpacing.space2),
+          TextField(
+            controller: searchController,
+            onChanged: onQueryChanged,
+            textInputAction: TextInputAction.search,
+            style: typography.body.copyWith(color: colors.ink, fontSize: 14.5),
+            decoration: InputDecoration(
+              hintText: 'Cari surah (nama atau nomor)',
+              hintStyle: TextStyle(color: colors.faint, fontSize: 14.0),
+              prefixIcon: Icon(
+                LucideIcons.search,
+                size: 18.0,
+                color: colors.muted,
+              ),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 42.0,
+                minHeight: 42.0,
+              ),
+              filled: true,
+              fillColor: colors.edgeSoft,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12.0,
+                vertical: 10.0,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12.0),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: QurafySpacing.space2),
+
+          // Hasil — kotak mengecil mengikuti jumlah item, dibatasi 200px agar
+          // daftar panjang tetap menggulir di dalam kotak.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 200.0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(12.0),
+                border: Border.all(color: colors.edge, width: 1.0),
+              ),
+              child: filtered.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14.0),
+                      child: Center(
+                        child: Text(
+                          'Surah tidak ditemukan.',
+                          style: typography.body.copyWith(
+                            color: colors.muted,
+                            fontSize: 13.0,
+                          ),
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(vertical: 4.0),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, _) =>
+                          Container(height: 1.0, color: colors.edgeSoft),
+                      itemBuilder: (_, index) {
+                        final surah = filtered[index];
+                        final isSelected = surah.number == selected.number;
+                        return GestureDetector(
+                          onTap: () => onSelected(surah),
+                          behavior: HitTestBehavior.opaque,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: QurafySpacing.space3,
+                              vertical: 10.0,
+                            ),
+                            color: isSelected ? colors.edgeSoft : null,
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 30.0,
+                                  height: 30.0,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? colors.ink
+                                        : colors.edgeSoft,
+                                    borderRadius: BorderRadius.circular(8.0),
+                                  ),
+                                  child: Text(
+                                    '${surah.number}',
+                                    style: typography.label.copyWith(
+                                      color: isSelected
+                                          ? colors.paper
+                                          : colors.ink,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: QurafySpacing.space3),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        surah.name,
+                                        style: typography.body.copyWith(
+                                          color: colors.ink,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${surah.translation} • '
+                                        '${surah.totalVerses} ayat',
+                                        style: typography.caption.copyWith(
+                                          color: colors.muted,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  surah.arabicName,
+                                  style: typography.arabic.copyWith(
+                                    fontSize: 16.0,
+                                    color: colors.ink,
+                                    height: 1.2,
+                                  ),
+                                  textDirection: TextDirection.rtl,
+                                ),
+                                if (isSelected) ...[
+                                  const SizedBox(width: QurafySpacing.space2),
+                                  Icon(
+                                    LucideIcons.check,
+                                    size: 16.0,
+                                    color: colors.ink,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -1874,45 +2063,32 @@ class _SheetShell extends StatelessWidget {
 
 /// Sheet konfirmasi sebelum grup benar-benar dibuat.
 ///
-/// Ringkasan ringkas: nama, mode, tanggal target, rentang, jumlah anggota, dan
-/// siapa saja yang diundang — lalu satu tombol tegas.
+/// Ringkasan ringkas: nama, mode, tanggal mulai & selesai, rentang, jumlah
+/// anggota, dan siapa saja yang diundang — lalu satu tombol tegas.
 class _ConfirmSheet extends StatelessWidget {
   final String name;
   final KhatamGroupMode mode;
-  final DateTime targetDate;
+  final DateTime startDate;
+  final DateTime endDate;
   final String? range;
   final List<GroupUser> invited;
+  final bool autoJoin;
 
   const _ConfirmSheet({
     required this.name,
     required this.mode,
-    required this.targetDate,
+    required this.startDate,
+    required this.endDate,
     required this.range,
     required this.invited,
+    required this.autoJoin,
   });
-
-  static const List<String> _months = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    final dateLabel =
-        '${targetDate.day} ${_months[targetDate.month - 1]} ${targetDate.year}';
     final totalPeople = invited.length + 1; // Pembuat + yang diundang.
 
     return _SheetShell(
@@ -1939,7 +2115,9 @@ class _ConfirmSheet extends StatelessWidget {
               const SizedBox(height: QurafySpacing.space4),
               _ConfirmRow(label: 'Mode', value: mode.label),
               const SizedBox(height: QurafySpacing.space3),
-              _ConfirmRow(label: 'Tanggal target', value: dateLabel),
+              _ConfirmRow(label: 'Mulai', value: _formatLong(startDate)),
+              const SizedBox(height: QurafySpacing.space3),
+              _ConfirmRow(label: 'Selesai', value: _formatLong(endDate)),
               if (range != null) ...[
                 const SizedBox(height: QurafySpacing.space3),
                 _ConfirmRow(label: 'Rentang target', value: range!),
@@ -1951,6 +2129,15 @@ class _ConfirmSheet extends StatelessWidget {
                     ? 'Kamu dulu'
                     : '$totalPeople orang (termasuk kamu)',
               ),
+              if (invited.isNotEmpty) ...[
+                const SizedBox(height: QurafySpacing.space3),
+                _ConfirmRow(
+                  label: 'Masuk',
+                  value: autoJoin
+                      ? 'Otomatis, tanpa konfirmasi'
+                      : 'Perlu konfirmasi anggota',
+                ),
+              ],
               if (invited.isNotEmpty) ...[
                 const SizedBox(height: QurafySpacing.space3),
                 _InvitedPreview(invited: invited),
