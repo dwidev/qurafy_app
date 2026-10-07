@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../../core/usecase/usecase.dart';
+import '../../../domain/entities/group_gone.dart';
 import '../../../domain/entities/khatam_group.dart';
 import '../../../domain/repositories/khatam_group_repository.dart';
 import '../../../domain/usecases/create_group_use_case.dart';
@@ -56,13 +57,20 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
   ) async {
     final result = await _getMyGroup(const NoParams());
     result.fold(
-      (failure) => emit(
-        MyGroupFailure(
-          message: failure.message,
-          code: failure.code,
-          group: _currentGroup(),
-        ),
-      ),
+      (failure) {
+        if (isGroupGoneCode(failure.code)) {
+          emit(const MyGroupEmpty());
+          return;
+        }
+
+        emit(
+          MyGroupFailure(
+            message: failure.message,
+            code: failure.code,
+            group: _currentGroup(),
+          ),
+        );
+      },
       (group) => emit(
         group == null ? const MyGroupEmpty() : MyGroupLoaded(group: group),
       ),

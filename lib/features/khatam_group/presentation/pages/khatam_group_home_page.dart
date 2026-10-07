@@ -39,7 +39,6 @@ class KhatamGroupHomePage extends StatelessWidget {
         BlocProvider(
           create: (_) => GetIt.I<MyGroupBloc>()..add(const LoadMyGroup()),
         ),
-        // Undangan pending (§3.20.19) — diambil terpisah dari grup aktif.
         BlocProvider(
           create: (_) =>
               GetIt.I<GroupInvitationsBloc>()..add(const LoadInvitations()),
@@ -75,14 +74,22 @@ class _KhatamGroupHomeView extends StatelessWidget {
   }
 
   /// Pindai QR → langsung konfirmasi grup tanpa lewat dialog kode, karena QR
-  /// sudah membawa undangannya sendiri.
+  /// sudah membawa undangannya sendiri. Bila kamera tak tersedia, pengguna bisa
+  /// beralih ke dialog kode manual (yang dibuka pemanggil, bukan layar QR).
   Future<void> _scanQr(BuildContext context) async {
-    final group = await ScanQrPage.show(context);
-    if (group == null || !context.mounted) return;
-    _reload(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Kamu bergabung ke "${group.name}".')),
-    );
+    final outcome = await ScanQrPage.show(context);
+    if (!context.mounted) return;
+    switch (outcome) {
+      case ScanQrJoined(:final group):
+        _reload(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Kamu bergabung ke "${group.name}".')),
+        );
+      case ScanQrManualRequested():
+        await _joinByCode(context);
+      case null:
+        break;
+    }
   }
 
   @override
@@ -112,6 +119,7 @@ class _KhatamGroupHomeView extends StatelessWidget {
             onInvitationAccepted: () => _reload(context),
           );
         }
+
         return _GroupHome(
           group: group,
           // Host tak boleh keluar (satu-satunya pemilik) — jangan sediakan
@@ -120,6 +128,11 @@ class _KhatamGroupHomeView extends StatelessWidget {
               ? null
               : () => context.read<MyGroupBloc>().add(const LeaveGroupEvent()),
           onGroupDeleted: () =>
+              context.read<MyGroupBloc>().add(const LoadMyGroup()),
+          // Grup hilang saat tahap memuat ulang (host menghapus / dikeluarkan)
+          // → muat ulang keadaan; blok akan mengosongkan bila server bilang
+          // grup sudah tak ada.
+          onGroupGone: () =>
               context.read<MyGroupBloc>().add(const LoadMyGroup()),
         );
       },
@@ -180,10 +193,16 @@ class _GroupHome extends StatelessWidget {
   /// kembali ke keadaan "belum punya grup".
   final VoidCallback onGroupDeleted;
 
+  /// Dipanggil saat tahap menemukan grup sudah tak ada (`404`/`403`
+  /// grup-hilang) — sama tujuannya: muat ulang agar tab kembali ke keadaan
+  /// "belum punya grup".
+  final VoidCallback onGroupGone;
+
   const _GroupHome({
     required this.group,
     required this.onLeaveGroup,
     required this.onGroupDeleted,
+    required this.onGroupGone,
   });
 
   @override
@@ -197,6 +216,7 @@ class _GroupHome extends StatelessWidget {
         group: group,
         onLeaveGroup: onLeaveGroup,
         onGroupDeleted: onGroupDeleted,
+        onGroupGone: onGroupGone,
       ),
     );
   }
@@ -242,7 +262,7 @@ class _NoGroupYet extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space6),
         GroupInvitationsBlock(onAccepted: (_) => onInvitationAccepted()),
 
-        const SizedBox(height: QurafySpacing.space8),
+        const SizedBox(height: QurafySpacing.space4),
 
         // Dua cara membaca — baris ringkas berikon, tanpa kartu.
         Text(

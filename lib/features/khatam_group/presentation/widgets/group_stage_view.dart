@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../domain/entities/group_gone.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../bloc/group_detail/group_detail_bloc.dart';
 import 'group_detail_view.dart';
@@ -16,6 +17,11 @@ import 'group_lobby_view.dart';
 ///
 /// Satu [GroupDetailBloc] dipakai bersama supaya perpindahan tahap instan dan
 /// tidak ada pemuatan ulang. Dipakai oleh tab "Bareng" dan rute detail.
+///
+/// Bila grup ternyata **sudah tak ada** (host menghapus / pemanggil dikeluarkan)
+/// — server membalas `404 GROUP_NOT_FOUND` saat memuat — tahap **tidak**
+/// dirender; [onGroupGone] dipanggil supaya penampung memuat ulang grup aktif
+/// dan kembali ke keadaan "belum punya grup".
 class KhatamGroupStage extends StatelessWidget {
   final String groupId;
 
@@ -31,6 +37,11 @@ class KhatamGroupStage extends StatelessWidget {
   /// agar penampung (mis. tab "Bareng") kembali ke keadaan kosong.
   final VoidCallback? onGroupDeleted;
 
+  /// Dipanggil sekali saat muat menemukan grup sudah tak ada (`404`/`403`
+  /// grup-hilang) — penampung memuat ulang agar kembali ke keadaan "belum
+  /// punya grup".
+  final VoidCallback? onGroupGone;
+
   /// Tombol opsional di kiri judul (mis. "kembali" pada rute tautan langsung).
   final Widget? headerLeading;
 
@@ -40,6 +51,7 @@ class KhatamGroupStage extends StatelessWidget {
     this.group,
     this.onLeaveGroup,
     this.onGroupDeleted,
+    this.onGroupGone,
     this.headerLeading,
   });
 
@@ -51,12 +63,35 @@ class KhatamGroupStage extends StatelessWidget {
             ..add(const LoadGroupDetail()),
       child: BlocBuilder<GroupDetailBloc, GroupDetailState>(
         builder: (context, state) {
+          // Grup sudah tak ada (host menghapus / pemanggil dikeluarkan): jangan
+          // render tahap apa pun. Beri tahu penampung di frame berikutnya —
+          // tak boleh memicu perubahan state saat build.
+          if (isGroupGoneCode(state.errorCode)) {
+            if (onGroupGone != null) {
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => onGroupGone!(),
+              );
+            }
+            return const SizedBox.shrink();
+          }
+
           // Pakai grup dari server bila sudah ada, kalau tidak jatuh ke grup
           // yang dipegang pemanggil selama pemuatan berlangsung.
           final current = state.group ?? group;
-          final isWaiting = current != null && !current.isStarted;
 
-          if (isWaiting) {
+          // Grup belum/tak terbaca (sedang memuat, atau gagal): serahkan ke
+          // [GroupDetailView], yang menangani kerangka memuat & layar galat.
+          if (current == null) {
+            return GroupDetailView(
+              groupId: groupId,
+              provideCubit: false,
+              onLeaveGroup: onLeaveGroup,
+              onGroupDeleted: onGroupDeleted,
+              headerLeading: headerLeading,
+            );
+          }
+
+          if (!current.isStarted) {
             return GroupLobbyView(
               groupId: groupId,
               onGroupDeleted: onGroupDeleted,

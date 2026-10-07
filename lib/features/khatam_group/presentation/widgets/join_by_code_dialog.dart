@@ -7,15 +7,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
+import '../../domain/entities/group_invite_code.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../bloc/my_group/my_group_bloc.dart';
 
 /// Panjang kode undangan (`docs/api-contract.md` §3.20.7): 6 karakter base32.
-const int _codeLength = 6;
-
-/// Alfabet kode undangan — base32 tanpa `I/O/0/1` agar mudah diketik
-/// (`docs/api-contract.md` §3.20.7). Dipakai untuk menyaring & memetakan tempelan.
-const String _codeAlphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const int _codeLength = kInviteCodeLength;
 
 /// Dialog "Gabung dengan kode" (`docs` §5).
 ///
@@ -414,13 +411,7 @@ class _OtpCodeFieldState extends State<_OtpCodeField> {
   }
 
   /// Buang karakter di luar alfabet kode & paksa huruf besar.
-  String _sanitize(String raw) {
-    final buffer = StringBuffer();
-    for (final ch in raw.toUpperCase().split('')) {
-      if (_codeAlphabet.contains(ch)) buffer.write(ch);
-    }
-    return buffer.toString();
-  }
+  String _sanitize(String raw) => sanitizeInviteCodeInput(raw);
 }
 
 /// Satu kotak karakter OTP.

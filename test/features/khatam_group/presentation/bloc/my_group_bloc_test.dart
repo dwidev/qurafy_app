@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/create_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_my_group_use_case.dart';
@@ -148,6 +149,56 @@ void main() {
 
       await bloc.close();
     });
+
+    test('refresh: grup hilang (GROUP_NOT_FOUND) → MyGroupEmpty', () async {
+      final repo = _SwitchableGetMyGroupRepo()..myGroup = sampleGroup();
+      final bloc = buildBloc(repo);
+
+      // Mula-mula grup termuat.
+      bloc.add(const LoadMyGroup());
+      await expectLater(bloc.stream, emitsThrough(isA<MyGroupLoaded>()));
+
+      // Host menghapus grup → refresh membalas 404.
+      repo.error = const ServerException(
+        message: 'Grup tidak ditemukan.',
+        code: 'GROUP_NOT_FOUND',
+        statusCode: 404,
+      );
+      bloc.add(const RefreshMyGroup());
+
+      // Grup lama TIDAK dipertahankan — kembali ke keadaan kosong.
+      await expectLater(bloc.stream, emitsThrough(isA<MyGroupEmpty>()));
+
+      await bloc.close();
+    });
+
+    test('refresh: gagal jaringan → grup lama dipertahankan', () async {
+      final repo = _SwitchableGetMyGroupRepo()..myGroup = sampleGroup();
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadMyGroup());
+      await expectLater(bloc.stream, emitsThrough(isA<MyGroupLoaded>()));
+
+      repo.error = const ServerException(
+        message: 'Jaringan tidak tersedia.',
+        code: 'NETWORK_ERROR',
+        statusCode: 503,
+      );
+      bloc.add(const RefreshMyGroup());
+
+      // Kegagalan non-grup-hilang tetap mempertahankan grup agar layar tak
+      // mendadak kosong.
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<MyGroupFailure>()
+              .having((s) => s.code, 'kode', 'NETWORK_ERROR')
+              .having((s) => s.group, 'grup dipertahankan', isNotNull),
+        ),
+      );
+
+      await bloc.close();
+    });
   });
 }
 
@@ -160,5 +211,18 @@ class _FailingGetMyGroupRepo extends FakeKhatamGroupRepository {
       code: 'NETWORK_ERROR',
       statusCode: 503,
     );
+  }
+}
+
+/// Repo yang `getMyGroup`-nya bisa dibuat gagal di tengah tes (untuk menguji
+/// refresh setelah grup termuat).
+class _SwitchableGetMyGroupRepo extends FakeKhatamGroupRepository {
+  Object? error;
+
+  @override
+  Future<KhatamGroup?> getMyGroup() async {
+    final e = error;
+    if (e != null) throw e;
+    return myGroup;
   }
 }

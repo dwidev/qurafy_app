@@ -165,10 +165,7 @@ class _GroupDetailBody extends StatelessWidget {
           // pemilihan ("giliran hari ini", "berikutnya", "terbuka") ada di
           // entity; view tinggal memanggil.
           final board = isEstafet
-              ? KhatamRelayBoard([
-                  ...state.relaySlots,
-                  ...state.openRelaySlots,
-                ])
+              ? KhatamRelayBoard([...state.relaySlots, ...state.openRelaySlots])
               : const KhatamRelayBoard.empty();
 
           // Giliran pribadiku — server mengirimnya langsung di `mySlot`
@@ -338,10 +335,11 @@ class _GroupDetailBody extends StatelessWidget {
                     _OpenSlotsRail(
                       slots: railSlots,
                       onTake: takeSlot,
-                      onEndReached: () => context
-                          .read<GroupDetailBloc>()
-                          .add(const LoadMoreOpenRelaySlots()),
-                      isLoadingMore: state.isLoadingMoreOpenSlots ||
+                      onEndReached: () => context.read<GroupDetailBloc>().add(
+                        const LoadMoreOpenRelaySlots(),
+                      ),
+                      isLoadingMore:
+                          state.isLoadingMoreOpenSlots ||
                           state.isLoadingOpenSlots,
                     ),
                     top: QurafySpacing.space3,
@@ -2285,8 +2283,7 @@ class _UpcomingSlotRow extends StatelessWidget {
   });
 
   /// Pemegang porsi bila consent-nya ada dan namanya cocok dengan anggota.
-  KhatamGroupMember? get _holder =>
-      KhatamRelayBoard.holderOf(slot, members);
+  KhatamGroupMember? get _holder => KhatamRelayBoard.holderOf(slot, members);
 
   static const List<String> _months = [
     'Jan',
