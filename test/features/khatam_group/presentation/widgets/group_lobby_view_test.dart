@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 import 'package:qurafy_app/features/khatam_group/domain/services/relay_slot_take_notifier.dart';
@@ -77,6 +78,7 @@ Future<GroupDetailBloc> _pumpLobby(
   bool isHost = true,
   bool settle = true,
   DateTime? startDate,
+  void Function(FakeKhatamGroupRepository repo)? configure,
 }) async {
   final repo = FakeKhatamGroupRepository()
     ..detail = GroupDetail(
@@ -90,6 +92,7 @@ Future<GroupDetailBloc> _pumpLobby(
       relaySlots: const [],
       openRelayCount: 0,
     );
+  configure?.call(repo);
   final bloc = _buildBloc(repo)..add(const LoadGroupDetail());
 
   // Kartu undangan host membaca ManageInviteBloc dari GetIt.
@@ -288,9 +291,9 @@ void main() {
     expect(repo.getDetailCalls, greaterThan(callsBefore));
   });
 
-  testWidgets('grup berjadwal (startDate di depan): tombol Start diganti kartu '
-      'jadwal, bukan bisa ditekan', (tester) async {
-    // Jadwal beberapa hari ke depan → grup terkunci (§3.20.5).
+  testWidgets('grup berjadwal: tampil kartu "Mulai otomatis" + tombol '
+      '"Mulai sekarang juga" (bukan tombol Start biasa)', (tester) async {
+    // Jadwal beberapa hari ke depan → grup terkunci jadwal (§3.20.5).
     final future = DateTime.now().add(const Duration(days: 5));
     await _pumpLobby(tester, const [_host, _ready], startDate: future);
 
@@ -302,8 +305,62 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mulai otomatis'), findsOneWidget);
-    // Tombol Start manual tak boleh ada saat terkunci.
+    // Tombol Start biasa tak muncul; diganti jalan keluar "Mulai sekarang juga".
     expect(find.text('Mulai grup sekarang'), findsNothing);
+    expect(find.text('Mulai sekarang juga'), findsOneWidget);
+  });
+
+  testWidgets('grup berjadwal: "Mulai sekarang juga" memicu start paksa', (
+    tester,
+  ) async {
+    final future = DateTime.now().add(const Duration(days: 5));
+    late FakeKhatamGroupRepository repo;
+    await _pumpLobby(
+      tester,
+      const [_host, _ready],
+      startDate: future,
+      configure: (r) => repo = r,
+    );
+
+    await tester.dragUntilVisible(
+      find.text('Mulai sekarang juga'),
+      find.byType(CustomScrollView),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mulai sekarang juga'));
+    await tester.pumpAndSettle();
+
+    // Start terkirim dengan `force:true` (menembus lock & pending).
+    expect(repo.lastStartForce, isTrue);
+  });
+
+  testWidgets('grup berjadwal: server masih menolak (409 LOCKED) → kartu '
+      'menampilkan catatan "Masih menunggu jadwal"', (tester) async {
+    final future = DateTime.now().add(const Duration(days: 5));
+    await _pumpLobby(
+      tester,
+      const [_host, _ready],
+      startDate: future,
+      configure: (repo) => repo.startForceError = const ServerException(
+        message: 'group is scheduled and locked',
+        code: 'GROUP_START_LOCKED',
+      ),
+    );
+
+    await tester.dragUntilVisible(
+      find.text('Mulai sekarang juga'),
+      find.byType(CustomScrollView),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mulai sekarang juga'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masih menunggu jadwal'), findsOneWidget);
+    expect(find.textContaining('locked'), findsOneWidget);
   });
 
   testWidgets('grup berjadwal: sisi anggota menampilkan tanggal mulai, bukan '

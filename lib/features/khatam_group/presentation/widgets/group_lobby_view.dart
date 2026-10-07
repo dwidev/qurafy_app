@@ -120,6 +120,9 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
           startError: state.errorCode == 'GROUP_MEMBERS_PENDING'
               ? state.error
               : null,
+          startLockedError: state.errorCode == 'GROUP_START_LOCKED'
+              ? state.error
+              : null,
           isStarting: state.isActionInProgress,
           onStarted: widget.onStarted,
           headerLeading: widget.headerLeading,
@@ -139,6 +142,10 @@ class _LobbyBody extends StatelessWidget {
   /// akurat.
   final String? startError;
 
+  /// Pesan galat saat start ditolak karena grup berjadwal masih terkunci
+  /// (§3.20.5, `409 GROUP_START_LOCKED`), atau `null`.
+  final String? startLockedError;
+
   /// Start sedang berjalan (mencegah ketukan ganda).
   final bool isStarting;
 
@@ -152,6 +159,7 @@ class _LobbyBody extends StatelessWidget {
     required this.group,
     required this.members,
     this.startError,
+    this.startLockedError,
     this.isStarting = false,
     this.onStarted,
     this.headerLeading,
@@ -282,11 +290,26 @@ class _LobbyBody extends StatelessWidget {
                 QurafySpacing.space5 + MediaQuery.paddingOf(context).bottom,
               ),
               sliver: SliverToBoxAdapter(
-                // Grup berjadwal (startDate di masa depan) terkunci: host tak
-                // boleh memulai manual (§3.20.5, `409 GROUP_START_LOCKED`).
-                // Ganti tombol Start dengan kartu jadwal yang tenang.
+                // Grup berjadwal (startDate di masa depan) mulai otomatis.
+                // Host tetap punya jalan keluar "Mulai sekarang juga" — start
+                // paksa; bila server masih menolak (`409 GROUP_START_LOCKED`)
+                // alasannya tampil di kartu.
                 child: group.startsInFuture
-                    ? _ScheduledStartCard(startDate: group.startDate!)
+                    ? _ScheduledStartCard(
+                        startDate: group.startDate!,
+                        isStarting: isStarting,
+                        errorMessage: startLockedError,
+                        onStart: () {
+                          // `force:true` juga menembus pending (§3.20.5): bila
+                          // ada anggota belum ACC, server menjawab
+                          // `GROUP_MEMBERS_PENDING` dan dialog konfirmasi
+                          // diangkat oleh listener.
+                          context.read<GroupDetailBloc>().add(
+                            const StartGroup(force: true),
+                          );
+                          onStarted?.call();
+                        },
+                      )
                     : _StartBlock(
                         pendingCount: ordered.where((m) => m.isPending).length,
                         // Syarat minimum: minimal 1 anggota **lain** yang sudah
@@ -1169,19 +1192,140 @@ class _ReadySummary extends StatelessWidget {
   }
 }
 
-/// Kartu jadwal untuk grup **terkunci** — menggantikan tombol Start manual.
+/// Kartu jadwal untuk grup **terkunci** — menggantikan tombol Start biasa.
 ///
 /// Grup yang dibuat dengan `startDate` di masa depan mulai **otomatis** saat
-/// tanggalnya tiba; host tidak boleh memulai lebih awal (§3.20.5,
-/// `409 GROUP_START_LOCKED`). Kartu ini menenangkan: satu ikon kalender, judul
-/// "Mulai otomatis", tanggal mulai tebal, dan satu baris keterangan. Bentuknya
-/// sengaja mirip [QfButton] besar agar tetap terasa seperti blok aksi, bukan
-/// pesan galat.
+/// tanggalnya tiba (§3.20.5). Namun host tetap diberi jalan keluar: satu tombol
+/// tenang **"Mulai sekarang juga"** yang memanggil start paksa. Bila server
+/// belum mengizinkan (masih menjawab `409 GROUP_START_LOCKED`), pesannya
+/// ditampilkan di kartu ini supaya host tahu grup memang terkunci jadwal.
+///
+/// Bentuknya menenangkan: satu ikon kalender, judul "Mulai otomatis", tanggal
+/// mulai tebal, satu baris keterangan, lalu tombol outline di bawahnya.
 class _ScheduledStartCard extends StatelessWidget {
   /// Hari grup dijadwalkan mulai (TZ host).
   final DateTime startDate;
 
-  const _ScheduledStartCard({required this.startDate});
+  /// Dipanggil saat host menekan "Mulai sekarang juga".
+  final VoidCallback onStart;
+
+  /// Start paksa sedang berjalan — tombol dinonaktifkan.
+  final bool isStarting;
+
+  /// Pesan galat dari server (mis. `409 GROUP_START_LOCKED`), atau `null`.
+  final String? errorMessage;
+
+  const _ScheduledStartCard({
+    required this.startDate,
+    required this.onStart,
+    this.isStarting = false,
+    this.errorMessage,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Column(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18.0, 16.0, 18.0, 16.0),
+          decoration: BoxDecoration(
+            color: colors.edgeSoft,
+            borderRadius: BorderRadius.circular(18.0),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40.0,
+                height: 40.0,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  LucideIcons.calendarClock,
+                  size: 19.0,
+                  color: colors.accent,
+                ),
+              ),
+              const SizedBox(width: QurafySpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mulai otomatis',
+                      style: typography.body.copyWith(
+                        color: colors.ink,
+                        fontSize: 14.0,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                    const SizedBox(height: 3.0),
+                    Text(
+                      _formatDate(startDate),
+                      style: typography.heading.copyWith(
+                        color: colors.ink,
+                        fontSize: 16.0,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 5.0),
+                    Text(
+                      'Grup berjalan sendiri pada tanggal ini — kamu tidak perlu '
+                      'menekan apa pun.',
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontSize: 12.0,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        // Jalan keluar: start paksa lebih awal. Bila server belum mengizinkan,
+        // [errorMessage] menjelaskan kenapa (grup terkunci jadwal).
+        SizedBox(
+          width: double.infinity,
+          child: QfButton(
+            onPressed: isStarting ? null : onStart,
+            variant: QfButtonVariant.secondary,
+            size: QfButtonSize.lg,
+            icon: LucideIcons.play,
+            label: isStarting ? 'Memulai…' : 'Mulai sekarang juga',
+          ),
+        ),
+        if (errorMessage != null) ...[
+          const SizedBox(height: QurafySpacing.space3),
+          _ScheduledLockedNotice(message: errorMessage!, startDate: startDate),
+        ],
+      ],
+    );
+  }
+}
+
+/// Catatan saat start paksa ditolak karena grup masih terkunci jadwal
+/// (`409 GROUP_START_LOCKED`) — kotak redup dengan ikon kalender, bukan nada
+/// alarm. Menjelaskan bahwa grup memang menunggu tanggalnya.
+class _ScheduledLockedNotice extends StatelessWidget {
+  final String message;
+  final DateTime startDate;
+
+  const _ScheduledLockedNotice({
+    required this.message,
+    required this.startDate,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1190,17 +1334,17 @@ class _ScheduledStartCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18.0, 16.0, 18.0, 16.0),
+      padding: const EdgeInsets.fromLTRB(12.0, 11.0, 14.0, 11.0),
       decoration: BoxDecoration(
         color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(18.0),
+        borderRadius: BorderRadius.circular(14.0),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 40.0,
-            height: 40.0,
+            width: 30.0,
+            height: 30.0,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: colors.surface,
@@ -1208,8 +1352,8 @@ class _ScheduledStartCard extends StatelessWidget {
             ),
             child: Icon(
               LucideIcons.calendarClock,
-              size: 19.0,
-              color: colors.accent,
+              size: 15.0,
+              color: colors.muted,
             ),
           ),
           const SizedBox(width: QurafySpacing.space3),
@@ -1218,32 +1362,22 @@ class _ScheduledStartCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Mulai otomatis',
+                  'Masih menunggu jadwal',
                   style: typography.body.copyWith(
                     color: colors.ink,
-                    fontSize: 14.0,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.1,
                   ),
                 ),
-                const SizedBox(height: 3.0),
+                const SizedBox(height: 2.0),
                 Text(
-                  _formatDate(startDate),
-                  style: typography.heading.copyWith(
-                    color: colors.ink,
-                    fontSize: 16.0,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-                const SizedBox(height: 5.0),
-                Text(
-                  'Grup berjalan sendiri pada tanggal ini — kamu tidak perlu '
-                  'menekan apa pun.',
+                  '$message Grup akan mulai sendiri pada '
+                  '${_formatDate(startDate)}.',
                   style: typography.caption.copyWith(
                     color: colors.muted,
-                    fontSize: 12.0,
-                    height: 1.45,
+                    fontSize: 11.5,
+                    height: 1.4,
                   ),
                 ),
               ],

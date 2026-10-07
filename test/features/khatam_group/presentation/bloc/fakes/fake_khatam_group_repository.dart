@@ -118,6 +118,11 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   /// `409 GROUP_MEMBERS_PENDING` (§3.20.5).
   Object? startError;
 
+  /// Bila diisi, `startGroup` melempar galat ini **apa pun** nilai `force` —
+  /// untuk menguji lock jadwal `409 GROUP_START_LOCKED` yang tak bisa ditembus
+  /// start paksa (§3.20.5).
+  Object? startForceError;
+
   /// Nilai `force` terakhir yang diterima `startGroup`.
   bool? lastStartForce;
 
@@ -180,6 +185,8 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   @override
   Future<KhatamGroup> startGroup(String groupId, {bool force = false}) async {
     lastStartForce = force;
+    // Lock jadwal menolak start paksa juga (§3.20.5).
+    if (startForceError != null) throw startForceError!;
     // Galat pending hanya saat tak dipaksa — start paksa lolos (server
     // menghapus pending lalu menjalankan grup, §3.20.5).
     if (startError != null && !force) throw startError!;
