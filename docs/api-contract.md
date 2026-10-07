@@ -1959,15 +1959,15 @@ Grup aktif yang diikuti pemanggil. Karena satu pengguna = satu grup aktif, ini s
 }
 ```
 
-| Field           | Wajib | Catatan                                                                                                                                                                                                                                                                            |
-| --------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`          | ya    | Tak boleh kosong/spasi → `422 GROUP_NAME_REQUIRED`.                                                                                                                                                                                                                                |
-| `mode`          | tidak | Bila kosong, server memakai `"estafet"`. Nilai selain `"estafet"` → `422 GROUP_MODE_UNSUPPORTED`.                                                                                                                                                                                  |
-| `startDate`     | tidak | Jadwal mulai. **Kosong = hari ini** (host bebas menekan Start kapan saja). Tanggal **ke depan** = grup **terkunci** sampai tanggal itu lalu **mulai otomatis** (§3.20.5). Harus ≥ hari ini → `422 GROUP_START_DATE_INVALID`, dan < `targetDate` → `422 GROUP_TARGET_DATE_INVALID`. |
-| `targetDate`    | ya    | Harus > hari ini → `422 GROUP_TARGET_DATE_INVALID`.                                                                                                                                                                                                                                |
-| `timezone`      | tidak | IANA. Bila kosong, server memakai `"UTC"`; klien dianjurkan mengirim zona perangkat.                                                                                                                                                                                               |
-| `inviteUserIds` | tidak | Pengguna yang diundang. Nasibnya ditentukan `autoJoin` (lihat di bawah). Pembuat otomatis jadi host & anggota pertama.                                                                                                                                                             |
-| `autoJoin`      | tidak | `true` = yang diundang **langsung jadi anggota aktif** (tanpa menekan Terima). `false` (bawaan) = masuk sebagai **undangan pending** (`membershipStatus:"pending"`) sampai mereka ACC (§3.20.19). Lihat aturan di bawah.                                                           |
+| Field           | Wajib | Catatan                                                                                                                                                                                                                                                                                                                                                      |
+| --------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`          | ya    | Tak boleh kosong/spasi → `422 GROUP_NAME_REQUIRED`.                                                                                                                                                                                                                                                                                                          |
+| `mode`          | tidak | Bila kosong, server memakai `"estafet"`. Nilai selain `"estafet"` → `422 GROUP_MODE_UNSUPPORTED`.                                                                                                                                                                                                                                                            |
+| `startDate`     | tidak | Jadwal mulai. **Kosong = hari ini** (host bebas menekan Start kapan saja). Tanggal **ke depan** = grup **terkunci** sampai tanggal itu lalu **mulai otomatis** (§3.20.5). Harus ≥ hari ini → `422 GROUP_START_DATE_INVALID`, dan < `targetDate` → `422 GROUP_TARGET_DATE_INVALID`.                                                                           |
+| `targetDate`    | ya    | Harus > hari ini → `422 GROUP_TARGET_DATE_INVALID`.                                                                                                                                                                                                                                                                                                          |
+| `timezone`      | tidak | **IANA name**, mis. `Asia/Jakarta`. Bila kosong, server memakai `Asia/Jakarta`. Nilai yang **bukan nama IANA** (mis. `"WIB"`, `"WIT"`, `"GMT+7"`, `"Jakarta"`) → `422 GROUP_TIMEZONE_INVALID`. Zona ini **disimpan permanen** sebagai zona grup (jangan kirim zona perangkat sementara — jadwal grup mengikutinya selamanya). Kirim zona **rumah** pengguna. |
+| `inviteUserIds` | tidak | Pengguna yang diundang. Nasibnya ditentukan `autoJoin` (lihat di bawah). Pembuat otomatis jadi host & anggota pertama.                                                                                                                                                                                                                                       |
+| `autoJoin`      | tidak | `true` = yang diundang **langsung jadi anggota aktif** (tanpa menekan Terima). `false` (bawaan) = masuk sebagai **undangan pending** (`membershipStatus:"pending"`) sampai mereka ACC (§3.20.19). Lihat aturan di bawah.                                                                                                                                     |
 
 **Aturan `autoJoin` (ringkas):**
 
@@ -1987,7 +1987,7 @@ Grup aktif yang diikuti pemanggil. Karena satu pengguna = satu grup aktif, ini s
 >
 > **Yang diundang pending belum jadi anggota** sampai mereka menerima undangan (§3.20.19). Mereka tampil di roster host dengan `membershipStatus:"pending"` dan tidak dihitung `memberCount`.
 
-**Error:** `422 GROUP_NAME_REQUIRED` · `422 GROUP_MODE_UNSUPPORTED` · `422 GROUP_START_DATE_INVALID` · `422 GROUP_TARGET_DATE_INVALID` · `422 GROUP_FULL` (saat `autoJoin:true` melebihi kapasitas) · `422 GROUP_HOST_LIMIT_EXCEEDED`.
+**Error:** `422 GROUP_NAME_REQUIRED` · `422 GROUP_MODE_UNSUPPORTED` · `422 GROUP_TIMEZONE_INVALID` · `422 GROUP_START_DATE_INVALID` · `422 GROUP_TARGET_DATE_INVALID` · `422 GROUP_FULL` (saat `autoJoin:true` melebihi kapasitas) · `422 GROUP_HOST_LIMIT_EXCEEDED`.
 
 ---
 
@@ -2638,6 +2638,7 @@ Error mengikuti envelop §0 (`{"code","message"}`). Kode-kode ini **dipetakan ke
 | `GROUP_START_DATE_INVALID`  | 422  | `startDate` lampau, atau tidak lebih awal dari `targetDate`.                                                                                  |
 | `GROUP_TARGET_DATE_INVALID` | 422  | Tanggal target invalid/lewat.                                                                                                                 |
 | `GROUP_MODE_UNSUPPORTED`    | 422  | Mode selain `estafet`.                                                                                                                        |
+| `GROUP_TIMEZONE_INVALID`    | 422  | `timezone` bukan nama IANA (mis. `"WIB"`, `"GMT+7"`). Kirim `Asia/Jakarta` dst.                                                               |
 | `GROUP_EMPTY`               | 422  | Start grup tanpa anggota minimum.                                                                                                             |
 | `GROUP_HOST_LIMIT_EXCEEDED` | 422  | Host melebihi kuota grup paketnya (Free: 1 grup).                                                                                             |
 | `GROUP_FULL`                | 409  | Melebihi kapasitas (Free 5 / Pro 50).                                                                                                         |
@@ -4401,66 +4402,67 @@ Respons error dapat memuat field `data` (opsional) untuk konteks mesin yang dibu
 }
 ```
 
-| HTTP Status | Code Example                                   | Description                                                                                   |
-| ----------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `400`       | `INVALID_REQUEST`                              | Validation failure / invalid JSON / bad date format                                           |
-| `400`       | `PAUSE_END_DATE_REQUIRED`                      | Mode jeda tanpa tanggal selesai                                                               |
-| `400`       | `PAUSE_REASON_INVALID`                         | Kode alasan jeda tidak dikenal, atau catatan tanpa kode                                       |
-| `400`       | `PAUSE_REASON_NOTE_TOO_LONG`                   | Catatan alasan jeda melampaui 280 karakter                                                    |
-| `400`       | `REMINDER_SEND_HOUR_INVALID`                   | Jam kirim pengingat di luar 0–23                                                              |
-| `400`       | `REMINDER_TIMEZONE_INVALID`                    | Zona waktu pengingat bukan nama IANA yang sah                                                 |
-| `400`       | `REMINDER_QUIET_HOURS_INVALID`                 | Jam tenang pengingat tidak sah                                                                |
-| `400`       | `REMINDER_KIND_INVALID`                        | Jenis pengingat tidak dikenal                                                                 |
-| `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`, `recap`, `kelompok`        |
-| `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                                           |
-| `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                                    |
-| `401`       | `SIGNATURE_INVALID`                            | Tanda tangan/OIDC webhook langganan tidak valid (ditolak sebelum menyentuh entitlement)       |
-| `400`       | `SUBSCRIPTION_GRANT_INVALID`                   | Body grant operator bukan JSON, `userId` kosong, atau `durationDays` <= 0                     |
-| `422`       | `PURCHASE_PRODUCT_UNKNOWN`                     | `productId` verifikasi pembelian tidak ada di katalog                                         |
-| `422`       | `PURCHASE_RECEIPT_INVALID`                     | Bukti pembelian ditolak toko                                                                  |
-| `503`       | `PURCHASE_PROVIDER_UNAVAILABLE`                | Kredensial provider IAP belum dikonfigurasi atau toko tidak dapat dihubungi                   |
-| `404`       | `SAVED_VERSE_NOT_FOUND`                        | Resource not found                                                                            |
-| `404`       | `KHATAM_ARCHIVE_NOT_FOUND`                     | Arsip tidak ada, bukan milik pengguna, belum completed, atau completion timestamp tidak valid |
-| `409`       | `KHATAM_PLAN_ALREADY_ACTIVE`                   | Active plan conflict                                                                          |
-| `409`       | `KHATAM_PLAN_NOT_ACTIVE`                       | Rencana sudah selesai atau dibatalkan                                                         |
-| `409`       | `PLAN_NOT_PAUSED`                              | Resume diminta pada rencana yang tidak dijeda                                                 |
-| `409`       | `REMINDER_PLAN_REQUIRED`                       | Pengingat dinyalakan sebelum ada rencana khatam                                               |
-| `422`       | `OUT_OF_BOUNDS_VERSE`                          | Semantic validation error                                                                     |
-| `422`       | `PAUSE_DURATION_EXCEEDED`                      | Panjang jeda melampaui batas paket                                                            |
-| `422`       | `PAUSE_COUNT_EXCEEDED`                         | Jumlah jeda per rencana melampaui batas paket                                                 |
-| `422`       | `PAUSE_TOTAL_SHIFT_EXCEEDED`                   | Total pergeseran target melampaui batas paket                                                 |
-| `422`       | `REMINDER_QUIET_HOURS_TOO_LONG`                | Jam tenang menyisakan kurang dari 240 menit bebas per hari                                    |
-| `422`       | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS`     | Jam kirim jatuh di jam tenang tanpa waktu layak dalam 120 menit                               |
-| `422`       | `REMINDER_TIER_REQUIRED`                       | Jenis pengingat ini memerlukan Qurafy Pro                                                     |
-| `422`       | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`       | Jam kirim custom (`sendHour` bukan default server) memerlukan Qurafy Pro                      |
-| `422`       | `ARCHIVE_EXPORT_PRO_REQUIRED`                  | Ekspor archive CSV memerlukan Qurafy Pro                                                      |
-| `422`       | `ARCHIVE_SHARE_PRO_REQUIRED`                   | Ringkasan khatam untuk dibagikan memerlukan Qurafy Pro                                        |
-| `422`       | `ANALYTICS_PRO_REQUIRED`                       | Historical analytics (weekly/monthly/yearly) memerlukan Qurafy Pro                            |
-| `422`       | `WEEKLY_RECAP_PRO_REQUIRED`                    | Weekly recap memerlukan Qurafy Pro                                                            |
-| `404`       | `GROUP_NOT_FOUND`                              | Group khatam tidak ditemukan                                                                  |
-| `403`       | `GROUP_NOT_MEMBER`                             | Pemanggil bukan anggota group                                                                 |
-| `403`       | `GROUP_HOST_ONLY`                              | Aksi host dijalankan oleh non-host                                                            |
-| `409`       | `GROUP_ALREADY_STARTED`                        | `POST /groups/:id/start` pada grup yang sudah berjalan                                        |
-| `409`       | `GROUP_START_LOCKED`                           | `POST /groups/:id/start` saat `startDate` masih di depan tanpa `startNow:true`                |
-| `409`       | `GROUP_MEMBERS_PENDING`                        | `POST /groups/:id/start` saat ada anggota belum ACC (ulangi dengan `force:true`)              |
-| `409`       | `GROUP_NOT_ARCHIVED`                           | `POST /groups/:id/restore` pada grup yang tidak berstatus arsip                               |
-| `422`       | `GROUP_NAME_REQUIRED`                          | Nama grup kosong                                                                              |
-| `422`       | `GROUP_START_DATE_INVALID`                     | `startDate` lampau atau tidak lebih awal dari `targetDate`                                    |
-| `422`       | `GROUP_TARGET_DATE_INVALID`                    | `targetDate` invalid / sudah lewat                                                            |
-| `422`       | `GROUP_MODE_UNSUPPORTED`                       | `mode` selain `estafet` (mode `bersama` belum didukung)                                       |
-| `422`       | `GROUP_EMPTY`                                  | `POST /groups/:id/start` tanpa anggota minimum                                                |
-| `422`       | `GROUP_HOST_LIMIT_EXCEEDED`                    | Host melebihi kuota grup paketnya (Free dibatasi 1 grup) — naik Pro untuk beberapa grup       |
-| `409`       | `GROUP_FULL`                                   | Group sudah penuh (kapasitas sesuai paket host: Free 5 / Pro 50)                              |
-| `404`       | `INVITE_CODE_NOT_FOUND`                        | Kode undangan group tidak dikenal                                                             |
-| `409`       | `INVITE_CLOSED`                                | Undangan ditutup host / window join (7 hari pertama) lewat                                    |
-| `409`       | `INVITE_WINDOW_EXPIRED`                        | Undangan lewat masa berlaku                                                                   |
-| `409`       | `INVITE_ALREADY_CLOSED`                        | Stop ulang undangan yang sudah ditutup                                                        |
-| `409`       | `RELAY_SLOT_ALREADY_TAKEN`                     | Porsi relay sudah dipegang anggota lain                                                       |
-| `409`       | `RELAY_SLOT_NOT_OPEN`                          | Porsi tidak terbuka untuk relay                                                               |
-| `403`       | `NOT_GROUP_PARTICIPANT`                        | Grup yang diminta bukan bagian dari riwayat pemanggil                                         |
-| `422`       | `PAUSE_QUOTA_EXCEEDED`                         | Gabung dengan `pause` melebihi kuota jeda paket                                               |
-| `422`       | `REMINDER_DAILY_LIMIT_EXCEEDED`                | Jumlah jenis pengingat melampaui batas paket                                                  |
-| `422`       | `REMINDER_DEVICE_LIMIT_EXCEEDED`               | Jumlah perangkat terdaftar melampaui batas                                                    |
-| `422`       | `NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim mutiara ayat jatuh di jam tenang tanpa waktu layak dalam 120 menit                  |
-| `429`       | `TOO_MANY_REQUESTS`                            | Rate limit exceeded                                                                           |
-| `500`       | `INTERNAL_SERVER_ERROR`                        | Internal server error                                                                         |
+| HTTP Status | Code Example                                   | Description                                                                                                                       |
+| ----------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `400`       | `INVALID_REQUEST`                              | Validation failure / invalid JSON / bad date format                                                                               |
+| `400`       | `PAUSE_END_DATE_REQUIRED`                      | Mode jeda tanpa tanggal selesai                                                                                                   |
+| `400`       | `PAUSE_REASON_INVALID`                         | Kode alasan jeda tidak dikenal, atau catatan tanpa kode                                                                           |
+| `400`       | `PAUSE_REASON_NOTE_TOO_LONG`                   | Catatan alasan jeda melampaui 280 karakter                                                                                        |
+| `400`       | `REMINDER_SEND_HOUR_INVALID`                   | Jam kirim pengingat di luar 0–23                                                                                                  |
+| `400`       | `REMINDER_TIMEZONE_INVALID`                    | Zona waktu pengingat bukan nama IANA yang sah                                                                                     |
+| `400`       | `REMINDER_QUIET_HOURS_INVALID`                 | Jam tenang pengingat tidak sah                                                                                                    |
+| `400`       | `REMINDER_KIND_INVALID`                        | Jenis pengingat tidak dikenal                                                                                                     |
+| `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`, `recap`, `kelompok`                                            |
+| `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                                                                               |
+| `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                                                                        |
+| `401`       | `SIGNATURE_INVALID`                            | Tanda tangan/OIDC webhook langganan tidak valid (ditolak sebelum menyentuh entitlement)                                           |
+| `400`       | `SUBSCRIPTION_GRANT_INVALID`                   | Body grant operator bukan JSON, `userId` kosong, atau `durationDays` <= 0                                                         |
+| `422`       | `PURCHASE_PRODUCT_UNKNOWN`                     | `productId` verifikasi pembelian tidak ada di katalog                                                                             |
+| `422`       | `PURCHASE_RECEIPT_INVALID`                     | Bukti pembelian ditolak toko                                                                                                      |
+| `503`       | `PURCHASE_PROVIDER_UNAVAILABLE`                | Kredensial provider IAP belum dikonfigurasi atau toko tidak dapat dihubungi                                                       |
+| `404`       | `SAVED_VERSE_NOT_FOUND`                        | Resource not found                                                                                                                |
+| `404`       | `KHATAM_ARCHIVE_NOT_FOUND`                     | Arsip tidak ada, bukan milik pengguna, belum completed, atau completion timestamp tidak valid                                     |
+| `409`       | `KHATAM_PLAN_ALREADY_ACTIVE`                   | Active plan conflict                                                                                                              |
+| `409`       | `KHATAM_PLAN_NOT_ACTIVE`                       | Rencana sudah selesai atau dibatalkan                                                                                             |
+| `409`       | `PLAN_NOT_PAUSED`                              | Resume diminta pada rencana yang tidak dijeda                                                                                     |
+| `409`       | `REMINDER_PLAN_REQUIRED`                       | Pengingat dinyalakan sebelum ada rencana khatam                                                                                   |
+| `422`       | `OUT_OF_BOUNDS_VERSE`                          | Semantic validation error                                                                                                         |
+| `422`       | `PAUSE_DURATION_EXCEEDED`                      | Panjang jeda melampaui batas paket                                                                                                |
+| `422`       | `PAUSE_COUNT_EXCEEDED`                         | Jumlah jeda per rencana melampaui batas paket                                                                                     |
+| `422`       | `PAUSE_TOTAL_SHIFT_EXCEEDED`                   | Total pergeseran target melampaui batas paket                                                                                     |
+| `422`       | `REMINDER_QUIET_HOURS_TOO_LONG`                | Jam tenang menyisakan kurang dari 240 menit bebas per hari                                                                        |
+| `422`       | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS`     | Jam kirim jatuh di jam tenang tanpa waktu layak dalam 120 menit                                                                   |
+| `422`       | `REMINDER_TIER_REQUIRED`                       | Jenis pengingat ini memerlukan Qurafy Pro                                                                                         |
+| `422`       | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`       | Jam kirim custom (`sendHour` bukan default server) memerlukan Qurafy Pro                                                          |
+| `422`       | `ARCHIVE_EXPORT_PRO_REQUIRED`                  | Ekspor archive CSV memerlukan Qurafy Pro                                                                                          |
+| `422`       | `ARCHIVE_SHARE_PRO_REQUIRED`                   | Ringkasan khatam untuk dibagikan memerlukan Qurafy Pro                                                                            |
+| `422`       | `ANALYTICS_PRO_REQUIRED`                       | Historical analytics (weekly/monthly/yearly) memerlukan Qurafy Pro                                                                |
+| `422`       | `WEEKLY_RECAP_PRO_REQUIRED`                    | Weekly recap memerlukan Qurafy Pro                                                                                                |
+| `404`       | `GROUP_NOT_FOUND`                              | Group khatam tidak ditemukan                                                                                                      |
+| `403`       | `GROUP_NOT_MEMBER`                             | Pemanggil bukan anggota group                                                                                                     |
+| `403`       | `GROUP_HOST_ONLY`                              | Aksi host dijalankan oleh non-host                                                                                                |
+| `409`       | `GROUP_ALREADY_STARTED`                        | `POST /groups/:id/start` pada grup yang sudah berjalan                                                                            |
+| `409`       | `GROUP_START_LOCKED`                           | `POST /groups/:id/start` saat `startDate` masih di depan tanpa `startNow:true`                                                    |
+| `409`       | `GROUP_MEMBERS_PENDING`                        | `POST /groups/:id/start` saat ada anggota belum ACC (ulangi dengan `force:true`)                                                  |
+| `409`       | `GROUP_NOT_ARCHIVED`                           | `POST /groups/:id/restore` pada grup yang tidak berstatus arsip                                                                   |
+| `422`       | `GROUP_NAME_REQUIRED`                          | Nama grup kosong                                                                                                                  |
+| `422`       | `GROUP_START_DATE_INVALID`                     | `startDate` lampau atau tidak lebih awal dari `targetDate`                                                                        |
+| `422`       | `GROUP_TARGET_DATE_INVALID`                    | `targetDate` invalid / sudah lewat                                                                                                |
+| `422`       | `GROUP_MODE_UNSUPPORTED`                       | `mode` selain `estafet` (mode `bersama` belum didukung)                                                                           |
+| `422`       | `GROUP_TIMEZONE_INVALID`                       | `timezone` pada `POST /groups` bukan nama IANA (mis. `"WIB"`, `"GMT+7"`) — kirim `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura` |
+| `422`       | `GROUP_EMPTY`                                  | `POST /groups/:id/start` tanpa anggota minimum                                                                                    |
+| `422`       | `GROUP_HOST_LIMIT_EXCEEDED`                    | Host melebihi kuota grup paketnya (Free dibatasi 1 grup) — naik Pro untuk beberapa grup                                           |
+| `409`       | `GROUP_FULL`                                   | Group sudah penuh (kapasitas sesuai paket host: Free 5 / Pro 50)                                                                  |
+| `404`       | `INVITE_CODE_NOT_FOUND`                        | Kode undangan group tidak dikenal                                                                                                 |
+| `409`       | `INVITE_CLOSED`                                | Undangan ditutup host / window join (7 hari pertama) lewat                                                                        |
+| `409`       | `INVITE_WINDOW_EXPIRED`                        | Undangan lewat masa berlaku                                                                                                       |
+| `409`       | `INVITE_ALREADY_CLOSED`                        | Stop ulang undangan yang sudah ditutup                                                                                            |
+| `409`       | `RELAY_SLOT_ALREADY_TAKEN`                     | Porsi relay sudah dipegang anggota lain                                                                                           |
+| `409`       | `RELAY_SLOT_NOT_OPEN`                          | Porsi tidak terbuka untuk relay                                                                                                   |
+| `403`       | `NOT_GROUP_PARTICIPANT`                        | Grup yang diminta bukan bagian dari riwayat pemanggil                                                                             |
+| `422`       | `PAUSE_QUOTA_EXCEEDED`                         | Gabung dengan `pause` melebihi kuota jeda paket                                                                                   |
+| `422`       | `REMINDER_DAILY_LIMIT_EXCEEDED`                | Jumlah jenis pengingat melampaui batas paket                                                                                      |
+| `422`       | `REMINDER_DEVICE_LIMIT_EXCEEDED`               | Jumlah perangkat terdaftar melampaui batas                                                                                        |
+| `422`       | `NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim mutiara ayat jatuh di jam tenang tanpa waktu layak dalam 120 menit                                                      |
+| `429`       | `TOO_MANY_REQUESTS`                            | Rate limit exceeded                                                                                                               |
+| `500`       | `INTERNAL_SERVER_ERROR`                        | Internal server error                                                                                                             |

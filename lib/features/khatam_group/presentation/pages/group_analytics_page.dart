@@ -209,7 +209,7 @@ class _AnalyticsBody extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space3),
         for (final detail in analytics.memberDetails) ...[
-          _MemberReadingCard(detail: detail, viewerIsHost: group.isHost),
+          _MemberReadingCard(detail: detail, viewerIsHost: group.viewerIsHost),
           if (detail != analytics.memberDetails.last)
             const SizedBox(height: QurafySpacing.space3),
         ],
@@ -230,7 +230,7 @@ class _AnalyticsBody extends StatelessWidget {
         _ContributionList(
           contributions: analytics.contributions,
           totalPortions: analytics.slots.total,
-          viewerIsHost: group.isHost,
+          viewerIsHost: group.viewerIsHost,
         ),
       ],
     );
@@ -1517,7 +1517,9 @@ class _ContributionRow extends StatelessWidget {
     final member = contribution.member;
     final visible = member.visibleProgress(viewerIsHost: viewerIsHost);
     final isMe = member.isMe;
-    final hidden = !viewerIsHost && !member.hasConsent;
+    // Diri sendiri & host selalu terlihat; hanya anggota lain tanpa consent yang
+    // disembunyikan.
+    final hidden = !isMe && !viewerIsHost && !member.hasConsent;
 
     return Padding(
       padding: const EdgeInsets.all(QurafySpacing.space4),

@@ -49,7 +49,8 @@ class GroupDetailState extends Equatable {
   final KhatamBersamaToday? bersamaToday;
   final KhatamBersamaAggregate? bersamaAggregate;
 
-  /// Sakelar "Tampilkan kemajuanku ke grup" (bawaan mati).
+  /// Sakelar "Tampilkan kemajuanku ke grup". Mengikuti `hasConsent` pemanggil
+  /// dari server; **bawaan `true`** (terlihat) selaras kontrak §3.20.0.
   final bool visibilityOn;
 
   /// Aksi yang sedang berjalan (start/take/rename/…).
@@ -81,7 +82,7 @@ class GroupDetailState extends Equatable {
     this.isLoadingMoreOpenSlots = false,
     this.bersamaToday,
     this.bersamaAggregate,
-    this.visibilityOn = false,
+    this.visibilityOn = true,
     this.isActionInProgress = false,
     this.message,
     this.error,

@@ -109,6 +109,17 @@ class KhatamGroup extends Equatable {
   /// Grup sudah tuntas — progres kolektif menyentuh 100%.
   bool get isComplete => collectiveProgressPercent >= 100;
 
+  /// Pemanggil benar-benar host grup ini.
+  ///
+  /// Memakai [isHost] sebagai sumber utama, tetapi juga menurunkannya dari
+  /// roster: anggota dengan `isMe && isHost` adalah pemanggil sendiri sebagai
+  /// host. Berguna bila response Detail (§3.20.3) tak menyertakan `isHost` di
+  /// level grup namun roster tetap memuatnya — tanpa ini, host akan tampak
+  /// sebagai anggota biasa (progres anggota lain ikut terblur). Roster selalu
+  /// ikut di Detail, jadi sinyal ini praktis tak pernah absen.
+  bool get viewerIsHost =>
+      isHost || members.any((m) => m.isMe && m.isHost);
+
   /// Grup berjadwal mulai di hari yang belum tiba — belum berjalan & terkunci.
   ///
   /// Dipakai lobby untuk menyembunyikan tombol Start manual dan menggantinya

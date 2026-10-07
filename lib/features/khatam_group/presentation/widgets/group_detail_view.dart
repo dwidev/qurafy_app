@@ -415,10 +415,12 @@ class _GroupDetailBody extends StatelessWidget {
                 for (var i = 0; i < orderedMembers.length; i++) ...[
                   // Host melihat progres seluruh anggota (tak ada yang ditutupi);
                   // anggota lain tetap tunduk pada consent masing-masing.
+                  // `viewerIsHost` menurunkan host dari roster juga, sehingga
+                  // tetap benar bila Detail tak menyertakan `isHost` di grup.
                   _row(
                     GroupMemberTile(
                       member: orderedMembers[i],
-                      viewerIsHost: group.isHost,
+                      viewerIsHost: group.viewerIsHost,
                     ),
                   ),
                   if (i < orderedMembers.length - 1)

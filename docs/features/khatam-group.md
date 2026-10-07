@@ -277,16 +277,16 @@ Semua endpoint di bawah **Protected** (`Authorization: Bearer <accessToken>`), p
 | Field           | Wajib | Catatan                                                                                  |
 | --------------- | ----- | ---------------------------------------------------------------------------------------- |
 | `name`          | ya    | Tak boleh kosong/kosong-spasi.                                                           |
-| `mode`          | ya    | Sementara hanya `"estafet"`. (`bersama` menyusul — §10.)                                 |
+| `mode`          | tidak | Kosong → server pakai `"estafet"`. Nilai lain → `422` (`bersama` menyusul — §10).        |
 | `targetDate`    | ya    | Harus > hari ini.                                                                        |
-| `timezone`      | ya    | IANA, default dari perangkat.                                                            |
+| `timezone`      | tidak | **Nama IANA** zona rumah (mis. `Asia/Jakarta`), dari `FlutterTimezone` — bukan `WIB`/`GMT+7`. Kosong → server pakai `Asia/Jakarta`. Disimpan permanen sebagai zona grup. |
 | `inviteUserIds` | tidak | Pengguna yang langsung diundang saat buat. Pembuat otomatis jadi host & anggota pertama. |
 
 **Response `201`:** `data` = objek `Group` lengkap, dengan `isHost: true`, `isStarted: false`, `previewMembers` = pembuat + yang diundang.
 
 > Setelah ini UI langsung masuk **ruang tunggu** (lobby): QR/kode undangan + daftar anggota, sampai host menekan Start. Lihat §3.5.
 
-**Error:** `422 GROUP_NAME_REQUIRED` · `422 GROUP_MODE_UNSUPPORTED` (mode selain `estafet`) · `422 GROUP_TARGET_DATE_INVALID`.
+**Error:** `422 GROUP_NAME_REQUIRED` · `422 GROUP_MODE_UNSUPPORTED` (mode selain `estafet`) · `422 GROUP_TIMEZONE_INVALID` (`timezone` bukan IANA) · `422 GROUP_TARGET_DATE_INVALID`.
 
 ---
 

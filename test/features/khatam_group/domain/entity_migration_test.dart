@@ -305,14 +305,48 @@ void main() {
       expect(member.visibleProgress(viewerIsHost: true), 80);
     });
 
-    test('host pun tak bisa menampilkan apa yang server tak kirim (null)', () {
+    test('host + server kirim null → 0, bukan blur', () {
       const member = KhatamGroupMember(
         id: 'm',
         name: 'M',
         isHost: false,
         hasConsent: false,
       );
-      expect(member.visibleProgress(viewerIsHost: true), isNull);
+      expect(member.visibleProgress(viewerIsHost: true), 0);
+    });
+
+    test('non-host dengan consent + server kirim null → 0', () {
+      const member = KhatamGroupMember(
+        id: 'm',
+        name: 'M',
+        isHost: false,
+        hasConsent: true,
+      );
+      expect(member.visibleProgress(), 0);
+    });
+
+    test('non-host tanpa consent → tetap null walau ada angka', () {
+      const member = KhatamGroupMember(
+        id: 'm',
+        name: 'M',
+        isHost: false,
+        hasConsent: false,
+        progressPercent: 80,
+      );
+      expect(member.visibleProgress(viewerIsHost: false), isNull);
+    });
+
+    // Consent menyembunyikan progres dari ORANG LAIN, bukan dari diri sendiri.
+    test('diri sendiri (isMe) tanpa consent → tetap angka', () {
+      const member = KhatamGroupMember(
+        id: 'm',
+        name: 'M',
+        isHost: false,
+        isMe: true,
+        hasConsent: false,
+        progressPercent: 80,
+      );
+      expect(member.visibleProgress(viewerIsHost: false), 80);
     });
   });
 

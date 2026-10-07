@@ -105,6 +105,16 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     await _fetch(emit);
   }
 
+  /// `hasConsent` pemanggil sendiri dari roster ([KhatamGroupMember.isMe]),
+  /// atau `null` bila roster tak memuatnya. Dipakai menyelaraskan sakelar
+  /// privasi dengan nilai server (§3.20.0, bawaan terlihat).
+  static bool? _consentOf(List<KhatamGroupMember> members) {
+    for (final m in members) {
+      if (m.isMe) return m.hasConsent;
+    }
+    return null;
+  }
+
   Future<void> _fetch(Emitter<GroupDetailState> emit) async {
     final result = await _getGroupDetail(groupId);
     switch (result) {
@@ -129,6 +139,11 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
             mySlot: detail.mySlot,
             clearMySlot: detail.mySlot == null,
             openRelayCount: detail.openRelayCount,
+            // Sakelar privasi mengikuti `hasConsent` pemanggil dari server
+            // (§3.20.0, bawaan terlihat). Pemanggil dikenali dari `isMe` di
+            // roster Detail. Bila roster tak memuat pemanggil, pertahankan
+            // nilai sekarang (jangan menebak).
+            visibilityOn: _consentOf(detail.members) ?? state.visibilityOn,
             // Bilah "Bagian terbuka" **tidak** memakai cuplikan §3.20.3 —
             // kontrak melarang mencampurnya (urutan berbeda). Kosongkan lalu
             // muat dari §3.20.4 page 1 di bawah.

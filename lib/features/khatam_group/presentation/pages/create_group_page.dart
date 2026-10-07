@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/network/timezone_interceptor.dart';
 import '../../../../core/utils/search_text.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/inputs/qf_stepper_field.dart';
@@ -293,13 +294,19 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
     // grup bebas dimulai kapan saja.
     final startDate = _isToday(_startDate) ? null : _wireDate(_startDate);
 
-    // Timezone perangkat dikirim agar status porsi & label tanggal konsisten
-    // (interceptor `X-Timezone` mengisi header; payload memuatnya juga).
+    // Zona **rumah** pengguna sebagai nama IANA (§3.20.2) — mis. `Asia/Jakarta`.
+    // Diambil dari `FlutterTimezone` yang sama dengan header `X-Timezone`, bukan
+    // `DateTime.timeZoneName` (itu singkatan/offset seperti `WIB`/`GMT+7` yang
+    // justru ditolak server dengan `422 GROUP_TIMEZONE_INVALID`). Server
+    // menyimpannya permanen sebagai zona grup, jadi jangan kirim zona sementara.
+    final timezone = await TimezoneInterceptor.resolveClientTimezone();
+    if (!mounted) return;
+
     context.read<MyGroupBloc>().add(
       CreateGroupEvent(
         name: name,
         targetDate: targetDate,
-        timezone: _deviceTimezone(),
+        timezone: timezone,
         inviteUserIds: _invitedIds.toList(),
         startDate: startDate,
         autoJoin: _autoJoin,
@@ -312,12 +319,6 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
       '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
-
-  /// Zona waktu perangkat saat ini (mis. `Asia/Jakarta`), atau `UTC`.
-  String _deviceTimezone() {
-    final offset = DateTime.now().timeZoneOffset;
-    return offset == Duration.zero ? 'UTC' : DateTime.now().timeZoneName;
-  }
 
   @override
   Widget build(BuildContext context) {

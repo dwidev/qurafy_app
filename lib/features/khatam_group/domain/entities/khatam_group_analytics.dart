@@ -286,9 +286,10 @@ class KhatamMemberDetail extends Equatable {
 
   /// `true` bila rincian anggota ini harus tampil "Tersembunyi".
   ///
-  /// Host ([viewerIsHost] `true`) melihat semuanya — tak ada yang ditutupi.
+  /// Host ([viewerIsHost] `true`) melihat semuanya, dan **diri sendiri** selalu
+  /// terlihat — consent hanya menyembunyikan progres dari orang lain.
   bool isHidden({bool viewerIsHost = false}) =>
-      !viewerIsHost && !member.hasConsent;
+      !member.isMe && !viewerIsHost && !member.hasConsent;
 
   /// Bacaan tuntas saja — dipakai ringkas dan tak pernah bocor bila tersembunyi.
   List<KhatamReadingDetail> get doneReadings =>

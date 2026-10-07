@@ -111,6 +111,62 @@ void main() {
       await bloc.close();
     });
 
+    test('load → visibilityOn mengikuti hasConsent pemanggil (true)', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          // Anggota "aku" dengan consent terlihat (bawaan §3.20.0).
+          members: const [
+            KhatamGroupMember(
+              id: 'm-1',
+              name: 'Kamu',
+              isHost: true,
+              isMe: true,
+              hasConsent: true,
+              progressPercent: 46,
+            ),
+          ],
+          relaySlots: const [],
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      expect(bloc.state.visibilityOn, isTrue);
+
+      await bloc.close();
+    });
+
+    test('load → visibilityOn mengikuti hasConsent pemanggil (false)', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          // Pemanggil menyembunyikan progresnya → sakelar harus mati.
+          members: const [
+            KhatamGroupMember(
+              id: 'm-1',
+              name: 'Kamu',
+              isHost: true,
+              isMe: true,
+              hasConsent: false,
+              progressPercent: null,
+            ),
+          ],
+          relaySlots: const [],
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      expect(bloc.state.visibilityOn, isFalse);
+
+      await bloc.close();
+    });
+
     test('take relay sukses → reload + pesan netral', () async {
       final repo = FakeKhatamGroupRepository();
       final bloc = buildBloc(repo);
@@ -258,13 +314,15 @@ void main() {
       final repo = _FailingConsentRepo();
       final bloc = buildBloc(repo);
 
-      bloc.add(const SetConsent(true));
+      // Bawaan consent `true` (§3.20.0). Mematikannya lalu gagal → harus
+      // kembali ke `true` (rollback dari perubahan nyata, bukan no-op).
+      bloc.add(const SetConsent(false));
 
       await expectLater(
         bloc.stream,
         emitsThrough(
           isA<GroupDetailState>()
-              .having((s) => s.visibilityOn, 'kembali ke off', false)
+              .having((s) => s.visibilityOn, 'kembali ke on', true)
               .having((s) => s.error, 'error', isNotNull),
         ),
       );

@@ -79,14 +79,20 @@ class _GroupPrivacyView extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.eye, size: 20.0, color: colors.muted),
+                    Icon(
+                      state.visibilityOn
+                          ? LucideIcons.eye
+                          : LucideIcons.eyeOff,
+                      size: 20.0,
+                      color: colors.muted,
+                    ),
                     const SizedBox(width: QurafySpacing.space3),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tampilkan kemajuanku ke grup',
+                            'Sembunyikan kemajuanku dari grup',
                             style: typography.body.copyWith(
                               color: colors.ink,
                               fontWeight: FontWeight.w600,
@@ -96,8 +102,8 @@ class _GroupPrivacyView extends StatelessWidget {
                           const SizedBox(height: 2.0),
                           Text(
                             state.visibilityOn
-                                ? 'Anggota lain bisa melihat progresmu.'
-                                : 'Progresmu tampil "Tersembunyi" bagi anggota lain.',
+                                ? 'Anggota lain tidak bisa melihat progresmu.'
+                                : 'Anggota lain bisa melihat progresmu.',
                             style: typography.caption.copyWith(
                               color: colors.muted,
                               fontSize: 12.0,
@@ -107,6 +113,8 @@ class _GroupPrivacyView extends StatelessWidget {
                         ],
                       ),
                     ),
+                    // Sakelar ON = sembunyikan (hasConsent:false). Bawaan OFF
+                    // (terlihat) selaras kontrak §3.20.0.
                     Switch.adaptive(
                       value: state.visibilityOn,
                       activeThumbColor: colors.accent,

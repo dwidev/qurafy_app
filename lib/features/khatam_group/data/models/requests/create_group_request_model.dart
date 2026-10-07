@@ -8,7 +8,11 @@ class CreateGroupRequestModel {
   final String name;
   final String mode;
   final String targetDate;
+
+  /// Nama **IANA** zona rumah pengguna (mis. `Asia/Jakarta`). Default
+  /// `Asia/Jakarta` meniru default server bila kosong (§3.20.2).
   final String timezone;
+
   final List<String> inviteUserIds;
 
   /// Jadwal mulai (`YYYY-MM-DD`) atau `null` bila host memilih "hari ini".
@@ -24,7 +28,7 @@ class CreateGroupRequestModel {
     required this.name,
     this.mode = 'estafet',
     required this.targetDate,
-    this.timezone = 'UTC',
+    this.timezone = 'Asia/Jakarta',
     this.inviteUserIds = const [],
     this.startDate,
     this.autoJoin = false,

@@ -11,7 +11,12 @@ import '../entities/khatam_relay_slot.dart';
 class CreateGroupParams {
   final String name;
   final String targetDate; // YYYY-MM-DD
+
+  /// Nama **IANA** zona rumah pengguna (mis. `Asia/Jakarta`), disimpan permanen
+  /// sebagai zona grup. Bukan singkatan/offset (`WIB`, `GMT+7`). Default
+  /// `Asia/Jakarta` meniru default server bila kosong.
   final String timezone;
+
   final List<String> inviteUserIds;
 
   /// Jadwal mulai (`YYYY-MM-DD`) atau `null` = hari ini. Tanggal ke depan
@@ -24,7 +29,7 @@ class CreateGroupParams {
   const CreateGroupParams({
     required this.name,
     required this.targetDate,
-    this.timezone = 'UTC',
+    this.timezone = 'Asia/Jakarta',
     this.inviteUserIds = const [],
     this.startDate,
     this.autoJoin = false,

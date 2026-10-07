@@ -69,17 +69,26 @@ class KhatamGroupMember extends Equatable {
   /// `true` bila anggota masih menunggu menerima undangan.
   bool get isPending => membershipStatus == GroupMemberStatus.pending;
 
-  /// Progres yang boleh ditampilkan UI, atau `null` bila harus "Tersembunyi".
+  /// Progres yang boleh ditampilkan UI, atau `null` **hanya** bila angka harus
+  /// disembunyikan dari penonton ini.
   ///
-  /// **Pengecualian host:** bila [viewerIsHost] `true`, angka ditampilkan apa
-  /// adanya tanpa digerbangi consent — host berhak melihat progres seluruh
-  /// anggotanya. Non-host tetap tunduk: tanpa consent → `null` ("Tersembunyi").
+  /// Aturan:
+  /// - **Diri sendiri** ([isMe] `true`): selalu dapat angka — kita tahu progres
+  ///   sendiri; consent hanya menyembunyikannya dari **orang lain**, bukan dari
+  ///   kita.
+  /// - **Host** ([viewerIsHost] `true`): selalu dapat angka. Bila server tak
+  ///   mengirimnya (`progressPercent` `null`), tampil `0` — bukan blur.
+  /// - **Lainnya dengan consent** ([hasConsent] `true`): angka tampil apa
+  ///   adanya; `null` juga jatuh ke `0`.
+  /// - **Lainnya tanpa consent**: `null` → UI menampilkannya sebagai
+  ///   "Tersembunyi" (blur). Angka aslinya tak pernah dibocorkan.
   ///
-  /// Catatan: ini hanya melepas gerbang *klien*. Angka tetap `null` bila backend
-  /// tidak mengirimkannya (kontrak §3.20.0 mengirim `null` untuk tanpa consent);
-  /// pengecualian host idealnya juga ditegakkan di sisi server.
-  int? visibleProgress({bool viewerIsHost = false}) =>
-      (viewerIsHost || hasConsent) ? progressPercent : null;
+  /// Jadi `null` di sini **hanya** menandai "sembunyikan dari penonton ini",
+  /// bukan "server tak punya angka".
+  int? visibleProgress({bool viewerIsHost = false}) {
+    if (!isMe && !viewerIsHost && !hasConsent) return null;
+    return progressPercent ?? 0;
+  }
 
   KhatamGroupMember copyWith({
     bool? isMe,

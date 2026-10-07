@@ -60,5 +60,26 @@ void main() {
 
       expect(json.containsKey('autoJoin'), isFalse);
     });
+
+    test('timezone selalu terkirim sebagai nama IANA', () {
+      final json = CreateGroupRequestModel(
+        name: 'Grup',
+        targetDate: '2026-10-06',
+        timezone: 'Asia/Makassar',
+      ).toJson();
+
+      expect(json['timezone'], 'Asia/Makassar');
+    });
+
+    // Kontrak §3.20.2: default server `Asia/Jakarta`. Klien meniru itu supaya
+    // payload tak pernah memakai `UTC` (zona valid tapi bukan zona rumah).
+    test('timezone bawaan → Asia/Jakarta, bukan UTC', () {
+      final json = CreateGroupRequestModel(
+        name: 'Grup',
+        targetDate: '2026-10-06',
+      ).toJson();
+
+      expect(json['timezone'], 'Asia/Jakarta');
+    });
   });
 }
