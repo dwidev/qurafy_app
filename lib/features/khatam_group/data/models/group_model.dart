@@ -8,29 +8,36 @@ class GroupModel extends KhatamGroup {
     required super.name,
     required super.mode,
     required super.targetDate,
+    super.startDate,
     required super.memberCount,
     required super.collectiveProgressPercent,
     super.isArchived,
     super.isHost,
     super.isStarted,
+    super.isStartLocked,
     super.members,
   });
 
   factory GroupModel.fromJson(Map<String, dynamic> json) {
     final membersRaw = json['members'] as List<dynamic>? ?? const [];
     final targetDateStr = json['targetDate'] as String?;
+    final startDateStr = json['startDate'] as String?;
 
     return GroupModel(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
       mode: KhatamGroupMode.fromWire(json['mode'] as String?),
       targetDate: DateTime.tryParse(targetDateStr ?? '') ?? DateTime.now(),
+      startDate: startDateStr == null || startDateStr.isEmpty
+          ? null
+          : DateTime.tryParse(startDateStr),
       memberCount: json['memberCount'] as int? ?? 0,
       collectiveProgressPercent:
           (json['collectiveProgressPercent'] as num?)?.toInt() ?? 0,
       isArchived: json['isArchived'] as bool? ?? false,
       isHost: json['isHost'] as bool? ?? false,
       isStarted: json['isStarted'] as bool? ?? true,
+      isStartLocked: json['isStartLocked'] as bool? ?? false,
       members: membersRaw
           .whereType<Map<String, dynamic>>()
           .map(GroupMemberModel.fromJson)
@@ -44,11 +51,13 @@ class GroupModel extends KhatamGroup {
       'name': name,
       'mode': mode.wireValue,
       'targetDate': _formatDate(targetDate),
+      if (startDate != null) 'startDate': _formatDate(startDate!),
       'memberCount': memberCount,
       'collectiveProgressPercent': collectiveProgressPercent,
       'isArchived': isArchived,
       'isHost': isHost,
       'isStarted': isStarted,
+      'isStartLocked': isStartLocked,
       'members': members
           .map(
             (m) => m is GroupMemberModel

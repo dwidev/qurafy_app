@@ -282,20 +282,27 @@ class _LobbyBody extends StatelessWidget {
                 QurafySpacing.space5 + MediaQuery.paddingOf(context).bottom,
               ),
               sliver: SliverToBoxAdapter(
-                child: _StartBlock(
-                  pendingCount: ordered.where((m) => m.isPending).length,
-                  // Syarat minimum: minimal 1 anggota **lain** yang sudah ACC.
-                  // Host sendiri tidak dihitung (§ aturan grup).
-                  otherReadyCount: ordered
-                      .where((m) => !m.isMe && !m.isPending)
-                      .length,
-                  errorMessage: startError,
-                  isStarting: isStarting,
-                  onStart: () {
-                    context.read<GroupDetailBloc>().add(const StartGroup());
-                    onStarted?.call();
-                  },
-                ),
+                // Grup berjadwal (startDate di masa depan) terkunci: host tak
+                // boleh memulai manual (§3.20.5, `409 GROUP_START_LOCKED`).
+                // Ganti tombol Start dengan kartu jadwal yang tenang.
+                child: group.startsInFuture
+                    ? _ScheduledStartCard(startDate: group.startDate!)
+                    : _StartBlock(
+                        pendingCount: ordered.where((m) => m.isPending).length,
+                        // Syarat minimum: minimal 1 anggota **lain** yang sudah
+                        // ACC. Host sendiri tidak dihitung (§ aturan grup).
+                        otherReadyCount: ordered
+                            .where((m) => !m.isMe && !m.isPending)
+                            .length,
+                        errorMessage: startError,
+                        isStarting: isStarting,
+                        onStart: () {
+                          context.read<GroupDetailBloc>().add(
+                            const StartGroup(),
+                          );
+                          onStarted?.call();
+                        },
+                      ),
               ),
             ),
           ],
@@ -1162,6 +1169,92 @@ class _ReadySummary extends StatelessWidget {
   }
 }
 
+/// Kartu jadwal untuk grup **terkunci** — menggantikan tombol Start manual.
+///
+/// Grup yang dibuat dengan `startDate` di masa depan mulai **otomatis** saat
+/// tanggalnya tiba; host tidak boleh memulai lebih awal (§3.20.5,
+/// `409 GROUP_START_LOCKED`). Kartu ini menenangkan: satu ikon kalender, judul
+/// "Mulai otomatis", tanggal mulai tebal, dan satu baris keterangan. Bentuknya
+/// sengaja mirip [QfButton] besar agar tetap terasa seperti blok aksi, bukan
+/// pesan galat.
+class _ScheduledStartCard extends StatelessWidget {
+  /// Hari grup dijadwalkan mulai (TZ host).
+  final DateTime startDate;
+
+  const _ScheduledStartCard({required this.startDate});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18.0, 16.0, 18.0, 16.0),
+      decoration: BoxDecoration(
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(18.0),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40.0,
+            height: 40.0,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.surface,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              LucideIcons.calendarClock,
+              size: 19.0,
+              color: colors.accent,
+            ),
+          ),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Mulai otomatis',
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontSize: 14.0,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+                const SizedBox(height: 3.0),
+                Text(
+                  _formatDate(startDate),
+                  style: typography.heading.copyWith(
+                    color: colors.ink,
+                    fontSize: 16.0,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                const SizedBox(height: 5.0),
+                Text(
+                  'Grup berjalan sendiri pada tanggal ini — kamu tidak perlu '
+                  'menekan apa pun.',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 12.0,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Blok Start host: satu tombol besar (gelap, bukan hijau) + catatan tenang.
 ///
 /// **Syarat minimum**: minimal satu anggota **lain** (selain host) sudah
@@ -1509,7 +1602,9 @@ class _MemberHeroState extends State<_MemberHero>
           ),
           SizedBox(height: compact ? 8.0 : QurafySpacing.space3),
           Text(
-            'Menunggu host memulai grup',
+            group.startsInFuture
+                ? 'Grup mulai ${_formatDate(group.startDate!)}'
+                : 'Menunggu host memulai grup',
             textAlign: TextAlign.center,
             style: typography.body.copyWith(
               color: colors.ink,
@@ -1519,7 +1614,9 @@ class _MemberHeroState extends State<_MemberHero>
           ),
           const SizedBox(height: 4.0),
           Text(
-            'Halaman grup terbuka sendiri begitu dimulai.',
+            group.startsInFuture
+                ? 'Berjalan otomatis pada tanggal itu.'
+                : 'Halaman grup terbuka sendiri begitu dimulai.',
             textAlign: TextAlign.center,
             style: typography.caption.copyWith(
               color: colors.muted,

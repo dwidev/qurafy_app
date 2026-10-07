@@ -35,15 +35,30 @@ class CreateGroupEvent extends MyGroupEvent {
   final String timezone;
   final List<String> inviteUserIds;
 
+  /// Jadwal mulai (`YYYY-MM-DD`) atau `null` = hari ini (§3.20.2).
+  final String? startDate;
+
+  /// `true` = yang diundang langsung jadi anggota aktif (§3.20.2).
+  final bool autoJoin;
+
   const CreateGroupEvent({
     required this.name,
     required this.targetDate,
     required this.timezone,
     this.inviteUserIds = const [],
+    this.startDate,
+    this.autoJoin = false,
   });
 
   @override
-  List<Object?> get props => [name, targetDate, timezone, inviteUserIds];
+  List<Object?> get props => [
+    name,
+    targetDate,
+    timezone,
+    inviteUserIds,
+    startDate,
+    autoJoin,
+  ];
 }
 
 /// Gabung grup lewat kode.

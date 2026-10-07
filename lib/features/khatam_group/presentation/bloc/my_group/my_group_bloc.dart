@@ -79,6 +79,8 @@ class MyGroupBloc extends Bloc<MyGroupEvent, MyGroupState> {
         targetDate: event.targetDate,
         timezone: event.timezone,
         inviteUserIds: event.inviteUserIds,
+        startDate: event.startDate,
+        autoJoin: event.autoJoin,
       ),
     );
     result.fold(

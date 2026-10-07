@@ -143,6 +143,26 @@ void main() {
       final model = GroupModel.fromJson({..._groupJson, 'mode': 'aneh'});
       expect(model.mode, KhatamGroupMode.estafet);
     });
+
+    test('memetakan startDate & isStartLocked (§3.20.0)', () {
+      final model = GroupModel.fromJson({
+        ..._groupJson,
+        'isStarted': false,
+        'startDate': '2026-09-12',
+        'isStartLocked': true,
+      });
+
+      expect(model.startDate, DateTime(2026, 9, 12));
+      expect(model.isStartLocked, isTrue);
+      expect(model.isStarted, isFalse);
+    });
+
+    test('startDate kosong/tak ada → null, isStartLocked bawaan false', () {
+      final model = GroupModel.fromJson(_groupJson);
+
+      expect(model.startDate, isNull);
+      expect(model.isStartLocked, isFalse);
+    });
   });
 
   group('GroupMemberModel.fromJson', () {

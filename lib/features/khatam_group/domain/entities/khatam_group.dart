@@ -45,6 +45,11 @@ class KhatamGroup extends Equatable {
   final KhatamGroupMode mode;
   final DateTime targetDate;
 
+  /// Hari grup dijadwalkan mulai (TZ host), atau `null` bila host tidak memilih
+  /// jadwal (bebas dimulai kapan saja). Bila [startDate] masih di depan, grup
+  /// belum berjalan & terkunci — mulai otomatis saat tanggalnya tiba (§3.20.2).
+  final DateTime? startDate;
+
   /// Jumlah anggota yang sudah tampak di UI (angka, bukan daftar).
   final int memberCount;
 
@@ -64,6 +69,11 @@ class KhatamGroup extends Equatable {
   /// daftar anggota yang sudah bergabung — sampai host menekan **Start**.
   final bool isStarted;
 
+  /// Grup berjadwal mulai otomatis pada [startDate] yang masih di depan; host
+  /// **tidak boleh** memulai manual (§3.20.5, `409 GROUP_START_LOCKED`).
+  /// Bawaan `false`.
+  final bool isStartLocked;
+
   /// Daftar anggota grup (`docs/api-contract.md` §3.20.0).
   ///
   /// Berisi **roster penuh** pada `GET /groups/me`, `GET /groups/{id}`, dan
@@ -77,11 +87,13 @@ class KhatamGroup extends Equatable {
     required this.name,
     required this.mode,
     required this.targetDate,
+    this.startDate,
     required this.memberCount,
     required this.collectiveProgressPercent,
     this.isArchived = false,
     this.isHost = false,
     this.isStarted = true,
+    this.isStartLocked = false,
     this.members = const [],
   });
 
@@ -97,6 +109,19 @@ class KhatamGroup extends Equatable {
   /// Grup sudah tuntas — progres kolektif menyentuh 100%.
   bool get isComplete => collectiveProgressPercent >= 100;
 
+  /// Grup berjadwal mulai di hari yang belum tiba — belum berjalan & terkunci.
+  ///
+  /// Dipakai lobby untuk menyembunyikan tombol Start manual dan menggantinya
+  /// dengan jadwal "mulai otomatis" (§3.20.2/§3.20.5).
+  bool get startsInFuture {
+    final start = startDate;
+    if (start == null || isStarted) return false;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(start.year, start.month, start.day);
+    return day.isAfter(today);
+  }
+
   /// Kabar hari tersisa untuk ditampilkan di Detail.
   ///
   /// Saat [daysRemaining] nol teksnya jadi netral — "0 hari lagi" terdengar
@@ -111,11 +136,13 @@ class KhatamGroup extends Equatable {
     String? name,
     KhatamGroupMode? mode,
     DateTime? targetDate,
+    DateTime? startDate,
     int? memberCount,
     int? collectiveProgressPercent,
     bool? isArchived,
     bool? isHost,
     bool? isStarted,
+    bool? isStartLocked,
     List<KhatamGroupMember>? members,
   }) {
     return KhatamGroup(
@@ -123,12 +150,14 @@ class KhatamGroup extends Equatable {
       name: name ?? this.name,
       mode: mode ?? this.mode,
       targetDate: targetDate ?? this.targetDate,
+      startDate: startDate ?? this.startDate,
       memberCount: memberCount ?? this.memberCount,
       collectiveProgressPercent:
           collectiveProgressPercent ?? this.collectiveProgressPercent,
       isArchived: isArchived ?? this.isArchived,
       isHost: isHost ?? this.isHost,
       isStarted: isStarted ?? this.isStarted,
+      isStartLocked: isStartLocked ?? this.isStartLocked,
       members: members ?? this.members,
     );
   }
@@ -139,11 +168,13 @@ class KhatamGroup extends Equatable {
     name,
     mode,
     targetDate,
+    startDate,
     memberCount,
     collectiveProgressPercent,
     isArchived,
     isHost,
     isStarted,
+    isStartLocked,
     members,
   ];
 }

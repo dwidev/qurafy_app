@@ -231,6 +231,46 @@ void main() {
     });
   });
 
+  group('KhatamGroup.startsInFuture', () {
+    KhatamGroup groupWith({DateTime? startDate, bool isStarted = false}) =>
+        KhatamGroup(
+          id: 'g',
+          name: 'Grup',
+          mode: KhatamGroupMode.estafet,
+          targetDate: DateTime.now().add(const Duration(days: 30)),
+          startDate: startDate,
+          memberCount: 1,
+          collectiveProgressPercent: 0,
+          isStarted: isStarted,
+        );
+
+    test('true bila startDate di hari depan & belum mulai', () {
+      final future = DateTime.now().add(const Duration(days: 3));
+      expect(groupWith(startDate: future).startsInFuture, isTrue);
+    });
+
+    test('false bila startDate hari ini (jam dinormalkan)', () {
+      final now = DateTime.now();
+      expect(
+        groupWith(startDate: DateTime(now.year, now.month, now.day, 23, 59))
+            .startsInFuture,
+        isFalse,
+      );
+    });
+
+    test('false bila tak ada startDate', () {
+      expect(groupWith().startsInFuture, isFalse);
+    });
+
+    test('false bila grup sudah mulai meski startDate di depan', () {
+      final future = DateTime.now().add(const Duration(days: 3));
+      expect(
+        groupWith(startDate: future, isStarted: true).startsInFuture,
+        isFalse,
+      );
+    });
+  });
+
   group('KhatamGroupMember.visibleProgress', () {
     test('tanpa consent → null (UI "Tersembunyi")', () {
       const member = KhatamGroupMember(

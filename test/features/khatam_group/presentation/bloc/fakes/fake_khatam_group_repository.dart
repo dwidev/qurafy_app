@@ -16,11 +16,13 @@ KhatamGroup sampleGroup({
   String name = 'Khatam Keluarga',
   bool isHost = true,
   bool isStarted = true,
+  DateTime? startDate,
 }) => KhatamGroup(
   id: id,
   name: name,
   mode: KhatamGroupMode.estafet,
   targetDate: DateTime(2026, 10, 6),
+  startDate: startDate,
   memberCount: 2,
   collectiveProgressPercent: 42,
   isHost: isHost,

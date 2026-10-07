@@ -118,8 +118,9 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
 
   KhatamGroupMode _mode = KhatamGroupMode.estafet;
 
-  /// Tanggal mulai bacaan. **Belum dikirim ke server** — kontrak `startDate`
-  /// sedang disiapkan di BE; nilainya hanya dipakai di ringkasan & UI untuk kini.
+  /// Tanggal mulai bacaan. Bila jatuh di hari yang belum tiba, dikirim sebagai
+  /// `startDate` dan mengunci grup sampai tanggal itu lalu mulai otomatis
+  /// (§3.20.2). Hari ini (bawaan) = grup bebas dimulai kapan saja.
   DateTime _startDate = DateTime.now();
 
   /// Tanggal selesai (dulu "tanggal target") — dikirim sebagai `targetDate`.
@@ -158,11 +159,9 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   /// Pengguna yang sudah dipilih untuk diundang, terurut sesuai penambahan.
   final List<GroupUser> _invited = [];
 
-  /// Anggota yang diundang langsung masuk tanpa perlu ACC.
-  ///
-  /// **Belum dikirim ke server** — kontrak `autoJoin` sedang disiapkan di BE;
-  /// nilainya baru dipakai di UI & ringkasan untuk kini. Default mati: perilaku
-  /// lama (butuh konfirmasi) tetap jadi standar sampai kontrak siap.
+  /// Anggota yang diundang langsung masuk tanpa perlu ACC — dikirim sebagai
+  /// `autoJoin` (§3.20.2). Default mati: undangan masuk sebagai `pending` sampai
+  /// mereka menerima.
   bool _autoJoin = false;
 
   /// Aksi buat grup sedang berjalan.
@@ -259,9 +258,10 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   /// menutup halaman membawa grup, atau menampilkan galat.
   ///
   /// **Keterbatasan:** `CreateGroupParams` (§3.20.2) belum menerima `mode` atau
-  /// `range` — hanya nama, tanggal target, timezone, dan daftar undangan. Pilihan
-  /// mode & rentang tetap ditampilkan di form (dan di ringkasan) agar alurnya
-  /// tak berubah, tetapi belum dikirim ke server sampai kontrak mendukungnya.
+  /// `range` — hanya nama, tanggal target, tanggal mulai, timezone, daftar
+  /// undangan, dan `autoJoin`. Pilihan mode & rentang tetap ditampilkan di form
+  /// (dan di ringkasan) agar alurnya tak berubah, tetapi belum dikirim ke server
+  /// sampai kontrak mendukungnya.
   Future<void> _confirm(String name) async {
     final range = _rangeLabel;
     final approved = await showModalBottomSheet<bool>(
@@ -285,23 +285,33 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
       _submitError = null;
     });
 
-    final targetDate =
-        '${_endDate.year.toString().padLeft(4, '0')}-'
-        '${_endDate.month.toString().padLeft(2, '0')}-'
-        '${_endDate.day.toString().padLeft(2, '0')}';
+    final targetDate = _wireDate(_endDate);
+
+    // `startDate` hanya dikirim bila jatuh di hari yang belum tiba — jadwal
+    // mulai mengunci grup sampai tanggal itu lalu mulai otomatis (§3.20.2).
+    // Kalau host memilih "hari ini" (bawaan), biarkan kosong: server menganggap
+    // grup bebas dimulai kapan saja.
+    final startDate = _isToday(_startDate) ? null : _wireDate(_startDate);
 
     // Timezone perangkat dikirim agar status porsi & label tanggal konsisten
     // (interceptor `X-Timezone` mengisi header; payload memuatnya juga).
-    // Catatan: `startDate` belum dikirim — kontrak di BE sedang disiapkan.
     context.read<MyGroupBloc>().add(
       CreateGroupEvent(
         name: name,
         targetDate: targetDate,
         timezone: _deviceTimezone(),
         inviteUserIds: _invitedIds.toList(),
+        startDate: startDate,
+        autoJoin: _autoJoin,
       ),
     );
   }
+
+  /// Memformat [date] sebagai `YYYY-MM-DD` untuk payload wire (§3.20.2).
+  String _wireDate(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
 
   /// Zona waktu perangkat saat ini (mis. `Asia/Jakarta`), atau `UTC`.
   String _deviceTimezone() {

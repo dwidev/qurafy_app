@@ -76,11 +76,16 @@ Future<GroupDetailBloc> _pumpLobby(
   List<KhatamGroupMember> members, {
   bool isHost = true,
   bool settle = true,
+  DateTime? startDate,
 }) async {
   final repo = FakeKhatamGroupRepository()
     ..detail = GroupDetail(
       // Belum dimulai → tahap ruang tunggu.
-      group: sampleGroup(isStarted: false, isHost: isHost),
+      group: sampleGroup(
+        isStarted: false,
+        isHost: isHost,
+        startDate: startDate,
+      ),
       members: members,
       relaySlots: const [],
       openRelayCount: 0,
@@ -102,9 +107,7 @@ Future<GroupDetailBloc> _pumpLobby(
       theme: QurafyTheme.light,
       home: BlocProvider<GroupDetailBloc>.value(
         value: bloc,
-        child: const Scaffold(
-          body: GroupLobbyView(groupId: 'grp-1'),
-        ),
+        child: const Scaffold(body: GroupLobbyView(groupId: 'grp-1')),
       ),
     ),
   );
@@ -176,10 +179,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('1 anggota belum konfirmasi'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('1 anggota belum konfirmasi'), findsOneWidget);
     // Tombol tetap aktif (belum dikunci).
     final button = tester.widget<ElevatedButton>(
       find.widgetWithText(ElevatedButton, 'Mulai grup sekarang'),
@@ -286,5 +286,38 @@ void main() {
     await tester.tap(find.byIcon(LucideIcons.refreshCw));
     await tester.pumpAndSettle();
     expect(repo.getDetailCalls, greaterThan(callsBefore));
+  });
+
+  testWidgets('grup berjadwal (startDate di depan): tombol Start diganti kartu '
+      'jadwal, bukan bisa ditekan', (tester) async {
+    // Jadwal beberapa hari ke depan → grup terkunci (§3.20.5).
+    final future = DateTime.now().add(const Duration(days: 5));
+    await _pumpLobby(tester, const [_host, _ready], startDate: future);
+
+    await tester.dragUntilVisible(
+      find.text('Mulai otomatis'),
+      find.byType(CustomScrollView),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mulai otomatis'), findsOneWidget);
+    // Tombol Start manual tak boleh ada saat terkunci.
+    expect(find.text('Mulai grup sekarang'), findsNothing);
+  });
+
+  testWidgets('grup berjadwal: sisi anggota menampilkan tanggal mulai, bukan '
+      '"menunggu host"', (tester) async {
+    final future = DateTime.now().add(const Duration(days: 5));
+    await _pumpLobby(
+      tester,
+      const [_host, _meReady],
+      isHost: false,
+      settle: false,
+      startDate: future,
+    );
+
+    expect(find.textContaining('Grup mulai'), findsOneWidget);
+    expect(find.text('Menunggu host memulai grup'), findsNothing);
   });
 }

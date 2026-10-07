@@ -14,11 +14,20 @@ class CreateGroupParams {
   final String timezone;
   final List<String> inviteUserIds;
 
+  /// Jadwal mulai (`YYYY-MM-DD`) atau `null` = hari ini. Tanggal ke depan
+  /// mengunci grup sampai tanggal itu lalu mulai otomatis (§3.20.2).
+  final String? startDate;
+
+  /// `true` = yang diundang langsung jadi anggota aktif (tanpa ACC).
+  final bool autoJoin;
+
   const CreateGroupParams({
     required this.name,
     required this.targetDate,
     this.timezone = 'UTC',
     this.inviteUserIds = const [],
+    this.startDate,
+    this.autoJoin = false,
   });
 }
 
