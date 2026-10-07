@@ -356,8 +356,11 @@ Semua endpoint di bawah **Protected** (`Authorization: Bearer <accessToken>`), p
 
 | Field            | Isi                                                                                                                                | Dipakai layar Detail untuk                                                     |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `relaySlots`     | **Potongan** giliran: porsi "hari ini / giliranku" + beberapa giliran terdekat (mis. sampai ~4 berikutnya). **Bukan** papan penuh. | Hero ("giliranku hari ini", "Giliran sisa") + daftar **"Giliran berikutnya"**. |
+| `relaySlots`     | **Potongan** giliran, urut kronologis: satu giliran pemanggil + giliran berikutnya milik siapa pun (total ~5). **Bukan** papan penuh. | Daftar **"Giliran berikutnya"** + angka "Giliran sisa".                        |
+| `mySlot`         | `RelaySlot` tunggal — giliran pemanggil paling awal pada/setelah hari ini, atau `null` **(selalu hadir)**.                          | Kartu utama **"Giliranku"** — baca langsung, tanpa menyaring `relaySlots`.     |
 | `openRelayCount` | Angka **total** porsi terbuka (mis. `7`).                                                                                          | Badge jumlah di label "Bagian terbuka".                                        |
+
+> **`mySlot` satu sumber dengan `relaySlots`.** Objeknya entri yang sama (bukan hitungan kedua), jadi aman dipakai sebagai kartu "Giliranku" tanpa duplikasi logika penyaringan di klien. Field tak pernah hilang dari JSON — `null` saat pemanggil tak punya giliran mendatang (termasuk saat lobby).
 
 > **Bagian terbuka tidak dikirim di Detail.** Detail **tidak** punya field `openRelaySlots` — hanya `openRelayCount` (angka badge). Daftar "Bagian terbuka" dirender **100%** dari endpoint berpaginasi §3.4 (`?status=open&page=1`, lanjut `page=2, 3, …`, `page` 1-based); halaman pertama dimuat bersamaan saat Detail dibuka. Jangan mencampur cuplikan Detail dengan halaman §3.4 — urutan berbeda → item bisa terlewat/dobel. Tombol "Ambil" ada di tiap kartu bilah.
 >
@@ -368,6 +371,7 @@ Semua endpoint di bawah **Protected** (`Authorization: Bearer <accessToken>`), p
 | Field            | Grup berjalan (`isStarted:true`) | Ruang tunggu (`isStarted:false`)            |
 | ---------------- | -------------------------------- | ------------------------------------------- |
 | `relaySlots`     | potongan giliran (lihat di atas) | `[]`                                        |
+| `mySlot`         | giliran pemanggil, atau `null`   | `null`                                      |
 | `openRelayCount` | total terbuka (`0` bila tak ada) | `0`                                         |
 | `members`        | daftar anggota                   | anggota yang sudah bergabung (roster lobby) |
 
@@ -828,7 +832,7 @@ Format envelope error mengikuti `api-contract.md` §0.
 | Daftar "Bareng" (`khatam_group_home_page`)               | `GET /groups/me`, `GET /groups/history` (seksi riwayat)                                                            |
 | Buat grup (`create_group_page`)                          | `POST /groups`, `GET /groups/user-search`                                                                          |
 | Ruang tunggu host (`GroupLobbyView`)                     | payload dari `GET /groups/{id}`, `POST /groups/{id}/start`                                                         |
-| Detail grup (`group_detail_view`)                        | `GET /groups/{id}` (potongan `relaySlots` + `openRelaySlots` + `openRelayCount`), `POST .../relay-slots/{id}/take` |
+| Detail grup (`group_detail_view`)                        | `GET /groups/{id}` (`relaySlots` + `mySlot` + `openRelayCount`), `GET /groups/{id}/relay-slots?status=open` (bilah terbuka), `POST .../relay-slots/{id}/take` |
 | Papan giliran penuh (`khatam_group_rotation_board_page`) | `GET /groups/{id}/relay-slots?page=&limit=` (berpaginasi), `POST .../take`                                         |
 | Kelola undangan (`khatam_group_manage_invite_page`)      | `GET /groups/{id}/invite`, `POST .../close`, `POST .../reopen`                                                     |
 | Privasi (`khatam_group_privacy_page`)                    | `PUT /groups/{id}/privacy`                                                                                         |

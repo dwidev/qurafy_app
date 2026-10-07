@@ -8,6 +8,102 @@ Business rule di balik tiap endpoint (kenapa suatu validasi ada, bagaimana cara 
 
 ---
 
+## Daftar Isi
+
+> Klik untuk melompat. Nomor di judul = urutan §, bukan halaman.
+
+- [0. Global Standards & Headers](#0-global-standards--headers)
+- [1. Authentication (`/api/v1/auth`)](#1-authentication-apiv1auth)
+  - [1.1 Google Sign-In with Firebase ID Token](#11-google-sign-in-with-firebase-id-token)
+  - [1.2 Refresh Access Token](#12-refresh-access-token)
+  - [1.3 Logout](#13-logout)
+- [2. Quran Proxy & Content (`/api/v1/quran`)](#2-quran-proxy--content-apiv1quran)
+  - [2.1 Quran Metadata (Master Data)](#21-quran-metadata-master-data)
+  - [2.2 Chapters (List All Surahs)](#22-chapters-list-all-surahs)
+  - [2.3 Verses by Chapter](#23-verses-by-chapter)
+  - [2.4 Verses by Juz](#24-verses-by-juz)
+  - [2.5 Verses by Schedule (Focus Mode / Reader)](#25-verses-by-schedule-focus-mode--reader)
+  - [2.6 List Recitations (Qari Murottal)](#26-list-recitations-qari-murottal)
+  - [2.7 Chapter Recitation Audio](#27-chapter-recitation-audio)
+  - [2.8 Ayah Recitation Audio](#28-ayah-recitation-audio)
+- [3. Khatam Tracker (`/api/v1/tracker/khatam`)](#3-khatam-tracker-apiv1trackerkhatam)
+  - [3.1 `ReadingPosition` Value Object](#31-readingposition-value-object)
+  - [3.2 Create Khatam Plan](#32-create-khatam-plan)
+  - [3.3 Get Active Khatam Plan (Home Dashboard)](#33-get-active-khatam-plan-home-dashboard)
+  - [3.4 Get Plan by ID](#34-get-plan-by-id)
+  - [3.5 Get Plan Overview (Detail Screen)](#35-get-plan-overview-detail-screen)
+  - [3.6 Regenerate / Update Plan Target Date](#36-regenerate--update-plan-target-date)
+  - [3.7 Cancel Plan](#37-cancel-plan)
+  - [3.8 Get Today's Schedule (Focus Screen)](#38-get-todays-schedule-focus-screen)
+  - [3.9 Get Schedules for Plan (Full Journey / Paginated)](#39-get-schedules-for-plan-full-journey--paginated)
+  - [3.10 Create Reading Session](#310-create-reading-session)
+  - [3.11 Get Reading Session History](#311-get-reading-session-history)
+  - [3.12 Complete Schedule (Mark Today Finished)](#312-complete-schedule-mark-today-finished)
+  - [3.13 Pause Plan (Mode Jeda)](#313-pause-plan-mode-jeda)
+  - [3.14 Resume Plan](#314-resume-plan)
+  - [3.15 List Completed Khatam Archives](#315-list-completed-khatam-archives)
+  - [3.16 Get Completed Khatam Archive](#316-get-completed-khatam-archive)
+  - [3.17 Export Khatam Archive](#317-export-khatam-archive)
+  - [3.18 Get Pro Khatam Share Summary](#318-get-pro-khatam-share-summary)
+- [3.20 Khatam Bareng / Group Khatam](#320-khatam-bareng--group-khatam-apiv1khatamgroups)
+  - [3.20.0 Model data (kamus field)](#3200-model-data-kamus-field)
+  - [3.20.1 `GET /groups/me` — Grup Milikku](#3201-get-groupsme--grup-milikku)
+  - [3.20.2 `POST /groups` — Buat Grup](#3202-post-groups--buat-grup)
+  - [3.20.3 `GET /groups/{groupId}` — Detail Grup](#3203-get-groupsgroupid--detail-grup)
+  - [3.20.4 `GET /groups/{groupId}/relay-slots` — Papan Giliran Penuh (berpaginasi)](#3204-get-groupsgroupidrelay-slots--papan-giliran-penuh-berpaginasi)
+  - [3.20.5 `POST /groups/{groupId}/start` — Mulai Grup](#3205-post-groupsgroupidstart--mulai-grup-host-dari-lobby)
+  - [3.20.6 `POST /groups/{groupId}/relay-slots/{slotId}/take` — Ambil Porsi](#3206-post-groupsgroupidrelay-slotsslotidtake--ambil-porsi)
+  - [3.20.7 Kelola undangan (host)](#3207-kelola-undangan-host)
+  - [3.20.8 `POST /groups/join` — Gabung via Kode/Tautan](#3208-post-groupsjoin--gabung-via-kodetautan)
+  - [3.20.9 `PATCH /groups/{groupId}` — Pengaturan grup (host)](#3209-patch-groupsgroupid--pengaturan-grup-host)
+  - [3.20.10 `PUT /groups/{groupId}/privacy` — Privasi (consent)](#32010-put-groupsgroupidprivacy--privasi-consent)
+  - [3.20.11 `DELETE /groups/{groupId}/membership` — Keluar grup](#32011-delete-groupsgroupidmembership--keluar-grup)
+  - [3.20.12 `POST /groups/{groupId}/restore` — Pulihkan grup arsip](#32012-post-groupsgroupidrestore--pulihkan-grup-arsip)
+  - [3.20.13 `GET /groups/user-search` — Cari pengguna](#32013-get-groupsuser-search--cari-pengguna-undang-manual)
+  - [3.20.14 `GET /groups/{groupId}/analytics` — Analitik grup](#32014-get-groupsgroupidanalytics--analitik-grup)
+  - [3.20.15 `GET /groups/history` — Riwayat grup (daftar)](#32015-get-groupshistory--riwayat-grup-daftar)
+  - [3.20.16 `GET /groups/history/{groupId}` — Detail riwayat grup](#32016-get-groupshistorygroupid--detail-riwayat-grup)
+  - [3.20.17 `DELETE /groups/{groupId}` — Hapus grup permanen](#32017-delete-groupsgroupid--hapus-grup-permanen-hard-delete)
+  - [3.20.18 Error register (Khatam Bareng)](#32018-error-register-khatam-bareng)
+  - [3.20.19 Undangan pending (diundang → Terima/Tolak)](#32019-undangan-pending-diundang--terimatolak)
+- [4. Reminders (`/api/v1/reminders`)](#4-reminders-apiv1reminders)
+  - [4.1 Get Reminders](#41-get-reminders)
+  - [4.2 Update Reminders](#42-update-reminders)
+  - [4.3 Disable Reminders (One Step)](#43-disable-reminders-one-step)
+  - [4.4 Register Device](#44-register-device)
+  - [4.5 Unregister Device](#45-unregister-device)
+  - [4.6 Record Reminder Opened](#46-record-reminder-opened)
+  - [4.7 Push Payload Reference](#47-push-payload-reference)
+- [5. Notifications (`/api/v1/notifications`)](#5-notifications-apiv1notifications)
+  - [5.1 Get Notifications](#51-get-notifications)
+  - [5.2 Update Notification](#52-update-notification)
+  - [5.3 Mark All Read](#53-mark-all-read)
+  - [5.4 Unread Count](#54-unread-count)
+  - [5.5 Get Notification Preferences](#55-get-notification-preferences)
+  - [5.6 Update Notification Preferences](#56-update-notification-preferences)
+  - [5.7 Push Payload Reference](#57-push-payload-reference)
+- [6. User Settings (`/api/v1/settings`)](#6-user-settings-apiv1settings)
+  - [6.1 Get User Settings](#61-get-user-settings)
+  - [6.2 Update User Settings](#62-update-user-settings)
+- [7. Saved Verses & Bookmarks (`/api/v1/saved-verses`)](#7-saved-verses--bookmarks-apiv1saved-verses)
+  - [7.1 List Saved Verses (Favorites & Bookmarks)](#71-list-saved-verses-favorites--bookmarks)
+  - [7.2 Toggle Favorite Verse (Quick Love)](#72-toggle-favorite-verse-quick-love)
+  - [7.3 Create / Upsert Bookmark & Catatan Tadabbur](#73-create--upsert-bookmark--catatan-tadabbur)
+  - [7.4 Update Catatan Tadabbur](#74-update-catatan-tadabbur)
+  - [7.5 Delete Saved Verse (Favorite / Bookmark)](#75-delete-saved-verse-favorite--bookmark)
+  - [7.6 Batch Verse Status Check](#76-batch-verse-status-check)
+- [8. Analytics (`/api/v1/analytics`)](#8-analytics-apiv1analytics)
+  - [8.1 Get Global Analytics](#81-get-global-analytics)
+  - [8.2 Get Yearly Analytics](#82-get-yearly-analytics)
+  - [8.3 Get Weekly Recap](#83-get-weekly-recap)
+- [9. Endpoint Summary](#9-endpoint-summary)
+  - [9.1 Subscription Endpoints (detail)](#91-subscription-endpoints-detail)
+- [10. Standard Error Format](#10-standard-error-format)
+
+> **Cari cepat:** pakai `Ctrl/Cmd+F` untuk nama endpoint (`/groups/join`) atau kode error (`GROUP_MEMBERS_PENDING`). Tabel ringkas semua endpoint ada di [§9](#9-endpoint-summary); semua kode error di [§10](#10-standard-error-format).
+
+---
+
 ## 0. Global Standards & Headers
 
 1. **Content Headers:**
@@ -1514,30 +1610,32 @@ Fitur **khatam berkelompok (estafet)** — satu kelompok, satu mushaf dibagi per
 
 **Daftar endpoint:**
 
-| Method   | Path                                          | Auth tambahan     | Sukses              |
-| -------- | --------------------------------------------- | ----------------- | ------------------- |
-| `GET`    | `/groups/me`                                  | Bearer            | `200`               |
-| `POST`   | `/groups`                                     | Bearer (host)     | `201`               |
-| `GET`    | `/groups/{groupId}`                           | anggota           | `200`               |
-| `GET`    | `/groups/{groupId}/relay-slots`               | anggota           | `200` (berpaginasi) |
-| `POST`   | `/groups/{groupId}/start`                     | host              | `200`               |
-| `POST`   | `/groups/{groupId}/relay-slots/{slotId}/take` | anggota           | `200`               |
-| `GET`    | `/groups/{groupId}/invite`                    | host              | `200`               |
-| `POST`   | `/groups/{groupId}/invite/close`              | host              | `200`               |
-| `POST`   | `/groups/{groupId}/invite/reopen`             | host              | `200`               |
-| `POST`   | `/groups/join`                                | Bearer            | `200`               |
-| `PATCH`  | `/groups/{groupId}`                           | host              | `200`               |
-| `PUT`    | `/groups/{groupId}/privacy`                   | anggota (diri)    | `200`               |
-| `DELETE` | `/groups/{groupId}/membership`                | anggota           | `204`               |
-| `DELETE` | `/groups/{groupId}?confirm=true`              | host              | `204`               |
-| `POST`   | `/groups/{groupId}/restore`                   | anggota           | `200`               |
-| `GET`    | `/groups/user-search?q=&excludeIds=`          | Bearer            | `200`               |
-| `GET`    | `/groups/invitations`                         | Bearer            | `200`               |
-| `POST`   | `/groups/{groupId}/invitations/accept`        | Bearer (diundang) | `200`               |
-| `POST`   | `/groups/{groupId}/invitations/reject`        | Bearer (diundang) | `204`               |
-| `GET`    | `/groups/{groupId}/analytics`                 | anggota           | `200`               |
-| `GET`    | `/groups/history`                             | Bearer            | `200`               |
-| `GET`    | `/groups/history/{groupId}`                   | peserta grup      | `200`               |
+| Method   | Path                                          | Auth tambahan     | Sukses              | Detail                                                                         |
+| -------- | --------------------------------------------- | ----------------- | ------------------- | ------------------------------------------------------------------------------ |
+| `GET`    | `/groups/me`                                  | Bearer            | `200`               | [§3.20.1](#3201-get-groupsme--grup-milikku)                                    |
+| `POST`   | `/groups`                                     | Bearer (host)     | `201`               | [§3.20.2](#3202-post-groups--buat-grup)                                        |
+| `GET`    | `/groups/{groupId}`                           | anggota           | `200`               | [§3.20.3](#3203-get-groupsgroupid--detail-grup)                                |
+| `GET`    | `/groups/{groupId}/relay-slots`               | anggota           | `200` (berpaginasi) | [§3.20.4](#3204-get-groupsgroupidrelay-slots--papan-giliran-penuh-berpaginasi) |
+| `POST`   | `/groups/{groupId}/start`                     | host              | `200`               | [§3.20.5](#3205-post-groupsgroupidstart--mulai-grup-host-dari-lobby)           |
+| `POST`   | `/groups/{groupId}/relay-slots/{slotId}/take` | anggota           | `200`               | [§3.20.6](#3206-post-groupsgroupidrelay-slotsslotidtake--ambil-porsi)          |
+| `GET`    | `/groups/{groupId}/invite`                    | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                          |
+| `POST`   | `/groups/{groupId}/invite/close`              | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                          |
+| `POST`   | `/groups/{groupId}/invite/reopen`             | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                          |
+| `POST`   | `/groups/join`                                | Bearer            | `200`               | [§3.20.8](#3208-post-groupsjoin--gabung-via-kodetautan)                        |
+| `PATCH`  | `/groups/{groupId}`                           | host              | `200`               | [§3.20.9](#3209-patch-groupsgroupid--pengaturan-grup-host)                     |
+| `PUT`    | `/groups/{groupId}/privacy`                   | anggota (diri)    | `200`               | [§3.20.10](#32010-put-groupsgroupidprivacy--privasi-consent)                   |
+| `DELETE` | `/groups/{groupId}/membership`                | anggota           | `204`               | [§3.20.11](#32011-delete-groupsgroupidmembership--keluar-grup)                 |
+| `DELETE` | `/groups/{groupId}?confirm=true`              | host              | `204`               | [§3.20.17](#32017-delete-groupsgroupid--hapus-grup-permanen-hard-delete)       |
+| `POST`   | `/groups/{groupId}/restore`                   | anggota           | `200`               | [§3.20.12](#32012-post-groupsgroupidrestore--pulihkan-grup-arsip)              |
+| `GET`    | `/groups/user-search?q=&excludeIds=`          | Bearer            | `200`               | [§3.20.13](#32013-get-groupsuser-search--cari-pengguna-undang-manual)          |
+| `GET`    | `/groups/invitations`                         | Bearer            | `200`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                      |
+| `POST`   | `/groups/{groupId}/invitations/accept`        | Bearer (diundang) | `200`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                      |
+| `POST`   | `/groups/{groupId}/invitations/reject`        | Bearer (diundang) | `204`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                      |
+| `GET`    | `/groups/{groupId}/analytics`                 | anggota           | `200`               | [§3.20.14](#32014-get-groupsgroupidanalytics--analitik-grup)                   |
+| `GET`    | `/groups/history`                             | Bearer            | `200`               | [§3.20.15](#32015-get-groupshistory--riwayat-grup-daftar)                      |
+| `GET`    | `/groups/history/{groupId}`                   | peserta grup      | `200`               | [§3.20.16](#32016-get-groupshistorygroupid--detail-riwayat-grup)               |
+
+> Kode error semua endpoint ini: [§3.20.18 Error register](#32018-error-register-khatam-bareng).
 
 ---
 
@@ -1552,12 +1650,14 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
   "id": "grp-estafet-1",
   "name": "Khatam Keluarga",
   "mode": "estafet",
+  "startDate": "2026-09-12",
   "targetDate": "2026-10-06",
   "memberCount": 5,
   "collectiveProgressPercent": 42,
   "isArchived": false,
   "isHost": true,
   "isStarted": true,
+  "isStartLocked": false,
   "members": [
     {
       "id": "m-1",
@@ -1595,13 +1695,21 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
 | `id`                        | string                | tidak              | ID grup.                                                                                                                                                                                                            |
 | `name`                      | string                | tidak              | Muncul di notifikasi & layar kunci.                                                                                                                                                                                 |
 | `mode`                      | string                | tidak              | Terkunci setelah dibuat. v1 hanya `"estafet"`.                                                                                                                                                                      |
+| `startDate`                 | string (`YYYY-MM-DD`) | tidak              | Hari grup dijadwalkan mulai (TZ host). Bila masih di depan → grup belum berjalan & terkunci.                                                                                                                        |
 | `targetDate`                | string (`YYYY-MM-DD`) | tidak              | Sisa hari dihitung klien.                                                                                                                                                                                           |
 | `memberCount`               | int                   | tidak              | Jumlah anggota **AKTIF** (angka, bukan panjang array). **Undangan `pending` tidak dihitung.**                                                                                                                       |
 | `collectiveProgressPercent` | int (0–100)           | tidak              | Progres **kolektif**, bukan angka pribadi.                                                                                                                                                                          |
 | `isArchived`                | bool                  | tidak              | `true` = arsip otomatis (90 hari tanpa kegiatan).                                                                                                                                                                   |
 | `isHost`                    | bool                  | tidak              | Pemanggil adalah host grup ini.                                                                                                                                                                                     |
 | `isStarted`                 | bool                  | tidak              | `false` = masih ruang tunggu (lobby); porsi/progres belum jalan.                                                                                                                                                    |
+| `isStartLocked`             | bool                  | tidak              | `true` = grup **dijadwalkan** (`startDate` di masa depan sejak dibuat) dan belum berjalan. Host **tidak boleh** memulai manual kecuali mengirim `startNow:true` (§3.20.5). Bawaan `false`.                          |
 | `members`                   | array `GroupMember`   | tidak (boleh `[]`) | Daftar anggota **+ undangan pending**. **Penuh** di `/groups/me`, `/groups/{id}`, `/groups/history/{id}`; **cuplikan (maks 5)** di kartu ringkas `GroupArchiveSummary` (§3.20.15). Pakai `memberCount` untuk total. |
+
+> **`startDate` vs `isStarted`:** `startDate` adalah **jadwal** mulai yang dipilih host saat membuat grup.
+>
+> - **Berjadwal** (`startDate` di masa depan sejak dibuat → `isStartLocked:true`, `isStarted:false`): grup menunggu dan **mulai otomatis** saat tanggalnya tiba (dicek malas lewat `/groups/me` atau `/groups/{id}`). Host boleh membatalkan jadwal lebih awal lewat `startNow:true` (§3.20.5).
+> - **Mulai hari ini** (`startDate` = hari ini atau tak dipilih → `isStartLocked:false`): grup **tidak pernah** mulai otomatis; host menekan Start kapan saja.
+> - Grup berjadwal **yang tanggalnya sudah tiba tapi masih ada anggota pending** tetap `isStartLocked:true` & tidak jalan — host harus memutuskan (tunggu ACC, atau `force:true`).
 
 > **`members` vs `memberCount`:** `members` boleh **lebih pendek** dari `memberCount` — pada kartu ringkas (`GroupArchiveSummary`) hanya 5 pertama untuk tumpukan avatar. Jangan simpulkan jumlah anggota dari `len(members)`; pakai `memberCount`. Untuk roster lengkap, ambil dari `/groups/me`, `/groups/{id}`, atau `/groups/history/{id}`.
 >
@@ -1843,27 +1951,43 @@ Grup aktif yang diikuti pemanggil. Karena satu pengguna = satu grup aktif, ini s
 {
   "name": "Khatam Keluarga",
   "mode": "estafet",
+  "startDate": "2026-09-20",
   "targetDate": "2026-10-06",
   "timezone": "Asia/Jakarta",
-  "inviteUserIds": ["u-aisyah", "u-fajar"]
+  "inviteUserIds": ["u-aisyah", "u-fajar"],
+  "autoJoin": false
 }
 ```
 
-| Field           | Wajib | Catatan                                                                                                                                                                                                                |
-| --------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`          | ya    | Tak boleh kosong/spasi → `422 GROUP_NAME_REQUIRED`.                                                                                                                                                                    |
-| `mode`          | tidak | Bila kosong, server memakai `"estafet"`. Nilai selain `"estafet"` → `422 GROUP_MODE_UNSUPPORTED`.                                                                                                                      |
-| `targetDate`    | ya    | Harus > hari ini → `422 GROUP_TARGET_DATE_INVALID`.                                                                                                                                                                    |
-| `timezone`      | tidak | IANA. Bila kosong, server memakai `"UTC"`; klien dianjurkan mengirim zona perangkat.                                                                                                                                   |
-| `inviteUserIds` | tidak | Pengguna yang diundang. Masuk sebagai **undangan pending** (`membershipStatus:"pending"`) — menunggu mereka menekan Terima (§3.20.19), **bukan** langsung anggota aktif. Pembuat otomatis jadi host & anggota pertama. |
+| Field           | Wajib | Catatan                                                                                                                                                                                                                                                                            |
+| --------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`          | ya    | Tak boleh kosong/spasi → `422 GROUP_NAME_REQUIRED`.                                                                                                                                                                                                                                |
+| `mode`          | tidak | Bila kosong, server memakai `"estafet"`. Nilai selain `"estafet"` → `422 GROUP_MODE_UNSUPPORTED`.                                                                                                                                                                                  |
+| `startDate`     | tidak | Jadwal mulai. **Kosong = hari ini** (host bebas menekan Start kapan saja). Tanggal **ke depan** = grup **terkunci** sampai tanggal itu lalu **mulai otomatis** (§3.20.5). Harus ≥ hari ini → `422 GROUP_START_DATE_INVALID`, dan < `targetDate` → `422 GROUP_TARGET_DATE_INVALID`. |
+| `targetDate`    | ya    | Harus > hari ini → `422 GROUP_TARGET_DATE_INVALID`.                                                                                                                                                                                                                                |
+| `timezone`      | tidak | IANA. Bila kosong, server memakai `"UTC"`; klien dianjurkan mengirim zona perangkat.                                                                                                                                                                                               |
+| `inviteUserIds` | tidak | Pengguna yang diundang. Nasibnya ditentukan `autoJoin` (lihat di bawah). Pembuat otomatis jadi host & anggota pertama.                                                                                                                                                             |
+| `autoJoin`      | tidak | `true` = yang diundang **langsung jadi anggota aktif** (tanpa menekan Terima). `false` (bawaan) = masuk sebagai **undangan pending** (`membershipStatus:"pending"`) sampai mereka ACC (§3.20.19). Lihat aturan di bawah.                                                           |
 
-**Response `201 Created`:** `data` = objek `Group` lengkap dengan `isHost:true`, `isStarted:false`, `members` = pembuat (aktif) + yang diundang (pending).
+**Aturan `autoJoin` (ringkas):**
 
-> Setelah ini UI masuk **ruang tunggu** (lobby): kode/QR undangan + roster anggota, sampai host menekan Start.
+| `autoJoin`       | Undangan                                     | Konsekuensi                                                                               |
+| ---------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `false` (bawaan) | Semua `inviteUserIds` → **pending**          | Tidak dihitung `memberCount`, belum dapat porsi, tak memakai slot kapasitas               |
+| `true`           | `inviteUserIds` → **aktif** (langsung masuk) | Dihitung `memberCount`, dapat porsi. Pemakai slot kapasitas → tunduk pada aturan di bawah |
+
+> **`autoJoin:true` — dua penjagaan:**
 >
-> **Yang diundang belum jadi anggota** sampai mereka menerima undangan (§3.20.19). Mereka tampil di roster host dengan `membershipStatus:"pending"` dan tidak dihitung `memberCount`.
+> 1. **Kandidat yang sudah aktif di grup lain dilewati total** (tak aktif, tak pending). Satu grup aktif per pengguna; memaksa masuk melanggar aturan. Status ini di luar kendali host, jadi **tidak** menggagalkan create — undangan lain tetap diproses. (`/users/search` juga sudah tak menawarkan mereka, §3.20.13.)
+> 2. **Melebihi kapasitas paket → SELURUH create ditolak `422 GROUP_FULL`.** Kapasitas = host + yang di-auto-join (Free 5 / Pro 50). Ini kesalahan host yang bisa dicegah, jadi tegas: tak ada undangan yang dipotong diam-diam. Grup **tidak** dibuat.
 
-**Error:** `422 GROUP_NAME_REQUIRED` · `422 GROUP_MODE_UNSUPPORTED` · `422 GROUP_TARGET_DATE_INVALID` · `422 GROUP_HOST_LIMIT_EXCEEDED`.
+**Response `201 Created`:** `data` = objek `Group` lengkap dengan `isHost:true`, `isStarted:false`, `members` = pembuat (aktif) + yang di-auto-join (aktif) + yang diundang (pending).
+
+> Setelah ini UI masuk **ruang tunggu** (lobby): kode/QR undangan + roster anggota, sampai host menekan Start (§3.20.3) — atau, bila berjadwal, sampai tanggalnya tiba (mulai otomatis, §3.20.5). Bila `startDate` di masa depan, tampilkan `isStartLocked:true`.
+>
+> **Yang diundang pending belum jadi anggota** sampai mereka menerima undangan (§3.20.19). Mereka tampil di roster host dengan `membershipStatus:"pending"` dan tidak dihitung `memberCount`.
+
+**Error:** `422 GROUP_NAME_REQUIRED` · `422 GROUP_MODE_UNSUPPORTED` · `422 GROUP_START_DATE_INVALID` · `422 GROUP_TARGET_DATE_INVALID` · `422 GROUP_FULL` (saat `autoJoin:true` melebihi kapasitas) · `422 GROUP_HOST_LIMIT_EXCEEDED`.
 
 ---
 
@@ -1924,15 +2048,47 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
         "isOpenForRelay": false
       }
     ],
-    "openRelayCount": 7
+    "openRelayCount": 7,
+    "mySlot": {
+      "id": "slot-3",
+      "dayNumber": 2,
+      "date": "2026-09-13",
+      "timeRange": "05:00 – 14:00",
+      "verseRange": "Al-Baqarah 41 – 60",
+      "start": {
+        "surah": 2,
+        "verse": 41,
+        "surahNameId": "Al-Baqarah",
+        "surahNameArabic": "البقرة",
+        "juz": 1,
+        "page": 5
+      },
+      "end": {
+        "surah": 2,
+        "verse": 60,
+        "surahNameId": "Al-Baqarah",
+        "surahNameArabic": "البقرة",
+        "juz": 1,
+        "page": 7
+      },
+      "verseCount": 20,
+      "status": "running",
+      "holderName": "Kamu",
+      "isMe": true,
+      "isHidden": false,
+      "isOpenForRelay": false
+    }
   }
 }
 ```
 
-| Field            | Isi                                                                                 | Dipakai layar Detail untuk                                     |
-| ---------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `relaySlots`     | **Potongan** giliran: "hari ini / giliranku" + beberapa giliran terdekat (mis. ~4). | Hero ("giliranku hari ini") + daftar **"Giliran berikutnya"**. |
-| `openRelayCount` | Angka **total** porsi terbuka.                                                      | Badge jumlah di label "Bagian terbuka".                        |
+| Field            | Isi                                                                                                                                                                                  | Dipakai layar Detail untuk                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `relaySlots`     | **Potongan** giliran, urut kronologis: satu giliran pemanggil (hero "giliranku") + giliran berikutnya **milik siapa pun** (total ~5). Porsi pemanggil lain tidak menghabiskan kuota. | Daftar **"Giliran berikutnya" (giliran grup)**.                                |
+| `mySlot`         | **Object `RelaySlot` tunggal** — giliran pemanggil paling awal pada/setelah hari ini. `null` bila pemanggil tak punya giliran mendatang (termasuk saat lobby).                       | **Kartu utama "Giliranku"** — baca langsung, tak perlu menyaring `relaySlots`. |
+| `openRelayCount` | Angka **total** porsi terbuka.                                                                                                                                                       | Badge jumlah di label "Bagian terbuka".                                        |
+
+> **`mySlot` selalu hadir.** Field ini tidak pernah hilang dari JSON — berisi objek saat pemanggil punya giliran, `"mySlot": null` bila tidak. Objeknya **entri yang sama** dengan yang muncul di `relaySlots` (satu sumber, bukan hitungan kedua), jadi aman dipakai sebagai hero tanpa duplikasi logika penyaringan di klien.
 
 > **Bagian terbuka tidak dikirim di Detail.** Detail **tidak** punya field `openRelaySlots` — hanya `openRelayCount` (angka badge). Daftar bagian terbuka dirender **100% dari §6.4** `GET /groups/{groupId}/relay-slots?status=open&page=1&limit=20`, lanjut `page=2, 3, …` (`page` **1-based**). Filter `open` dikerjakan di query (`open_for_relay AND assignee_id IS NULL`), jadi satu halaman berisi porsi terbuka saja dan `pagination.totalItems` akurat.
 
@@ -1990,13 +2146,34 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Auth:** Bearer + host. Memindahkan grup dari ruang tunggu ke berjalan: porsi/progres mulai dihitung.
 
-**Request (opsional):** `{ "force": false }`. Body opsional — tanpa body = start biasa.
+**Request (opsional):** body opsional — tanpa body = start biasa.
 
-| Kondisi saat start                               | Hasil                                                                                              |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Ada anggota `pending` (belum ACC), `force:false` | **`409 GROUP_MEMBERS_PENDING`** + `data.pendingMembers` (daftar yang belum ACC). Grup tidak start. |
-| Ada anggota `pending`, `force:true`              | Anggota `pending` **dihapus permanen**, lalu grup start (mereka tidak dapat porsi).                |
-| Tidak ada `pending`                              | Start normal; `force` diabaikan.                                                                   |
+| Field      | Default | Arti                                                                                                                                                                                               |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `force`    | `false` | Hapus permanen anggota `pending` (belum ACC), lalu mulai. Diisi setelah menerima `409 GROUP_MEMBERS_PENDING`.                                                                                      |
+| `startNow` | `false` | Buka kunci grup **berjadwal** (mulai lebih awal dari `startDate`) & mulai sekarang. Diisi setelah menerima `409 GROUP_START_LOCKED`. Bila grup **tidak** terkunci, diabaikan (setara start biasa). |
+
+```json
+{ "force": false, "startNow": false }
+```
+
+**Matriks keadaan:**
+
+| Keadaan grup                   | `{}`                        | `{"startNow":true}`         | `{"force":true}`         |
+| ------------------------------ | --------------------------- | --------------------------- | ------------------------ |
+| Berjadwal depan, tanpa pending | `409 GROUP_START_LOCKED`    | **mulai**                   | `409 GROUP_START_LOCKED` |
+| Berjadwal depan, ada pending   | `409 GROUP_START_LOCKED`    | `409 GROUP_MEMBERS_PENDING` | `409 GROUP_START_LOCKED` |
+| Tak terkunci, tanpa pending    | mulai                       | mulai (diabaikan)           | mulai                    |
+| Tak terkunci, ada pending      | `409 GROUP_MEMBERS_PENDING` | `409 GROUP_MEMBERS_PENDING` | mulai (drop)             |
+| Sudah berjalan                 | `409 GROUP_ALREADY_STARTED` | idem                        | idem                     |
+
+> **`force` dan `startNow` saling bebas** — kirim keduanya (`{"startNow":true,"force":true}`) untuk membatalkan jadwal **dan** menjatuhkan pending sekaligus.
+
+> **`startNow` menggeser `start_date` ke hari ini.** Porsi dihitung dari hari berjalan, dan **window join 7 hari ikut bergeser** (§3.20.7) — konsisten, karena grup memang mulai hari ini.
+
+> **Start otomatis — HANYA grup berjadwal.** Grup mulai sendiri saat tanggalnya tiba **hanya bila** dia **dijadwalkan** (`startDate` di masa depan saat dibuat). Grup "mulai hari ini" **tidak pernah** mulai otomatis — host selalu menekan Start. Pemicunya **malas**: terjadi saat ada permintaan baca yang menyentuh grup (`GET /groups/me` atau `GET /groups/{id}`).
+>
+> **Pending menahan auto-start.** Meski grup berjadwal & tanggalnya tiba, auto-start **berhenti** bila masih ada anggota `pending` — grup tetap `isStarted:false` (dan `isStartLocked:true`). Host harus memutuskan: menunggu mereka ACC, atau memulai manual dengan `force:true`. Auto-start tak pernah menjatuhkan siapa pun.
 
 **Error `409 GROUP_MEMBERS_PENDING`:**
 
@@ -2016,7 +2193,7 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Response `200 OK`:** `data` = `Group` dengan `isStarted:true`.
 
-**Error:** `403 GROUP_HOST_ONLY` · `409 GROUP_ALREADY_STARTED` · `409 GROUP_MEMBERS_PENDING` · `422 GROUP_EMPTY`.
+**Error:** `403 GROUP_HOST_ONLY` · `409 GROUP_ALREADY_STARTED` · `409 GROUP_START_LOCKED` · `409 GROUP_MEMBERS_PENDING` · `422 GROUP_EMPTY`.
 
 ---
 
@@ -2170,6 +2347,8 @@ Field opsional — kirim hanya yang berubah. **`mode` TIDAK boleh** ada di sini 
 ```
 
 > Hasil **tanpa** progres/consent (kandidat belum menjadi anggota). Setelah bergabung, anggota tampil **terlihat secara bawaan** dan dapat menyembunyikan progresnya sendiri lewat Setelan Privasi (§3.20.10).
+>
+> **Pengguna yang sedang aktif di grup lain tidak ditawarkan** — satu grup aktif per pengguna, jadi mereka memang tak bisa bergabung. Ini menegakkan hal yang sama dengan aturan `autoJoin` (§3.20.2): kandidat yang tak akan bisa masuk tidak ditampilkan.
 
 ---
 
@@ -2446,31 +2625,33 @@ Saat host membuat grup dengan `inviteUserIds` (§3.20.2), pengguna yang dipilih 
 
 Error mengikuti envelop §0 (`{"code","message"}`). Kode-kode ini **dipetakan ke layar** di klien.
 
-| Code                        | HTTP | Kapan                                                                                                                |
-| --------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------- |
-| `GROUP_NOT_FOUND`           | 404  | `groupId` tak ada.                                                                                                   |
-| `GROUP_NOT_MEMBER`          | 403  | Pemanggil bukan anggota.                                                                                             |
-| `GROUP_HOST_ONLY`           | 403  | Aksi host dijalankan non-host.                                                                                       |
-| `GROUP_ALREADY_STARTED`     | 409  | Start grup yang sudah jalan.                                                                                         |
-| `GROUP_MEMBERS_PENDING`     | 409  | Start saat masih ada anggota belum ACC (`data.pendingMembers`). Ulangi dengan `force:true` untuk menjatuhkan mereka. |
-| `GROUP_NOT_ARCHIVED`        | 409  | Restore grup yang tidak arsip.                                                                                       |
-| `GROUP_NAME_REQUIRED`       | 422  | Nama kosong.                                                                                                         |
-| `GROUP_TARGET_DATE_INVALID` | 422  | Tanggal target invalid/lewat.                                                                                        |
-| `GROUP_MODE_UNSUPPORTED`    | 422  | Mode selain `estafet`.                                                                                               |
-| `GROUP_EMPTY`               | 422  | Start grup tanpa anggota minimum.                                                                                    |
-| `GROUP_HOST_LIMIT_EXCEEDED` | 422  | Host melebihi kuota grup paketnya (Free: 1 grup).                                                                    |
-| `GROUP_FULL`                | 409  | Melebihi kapasitas (Free 5 / Pro 50).                                                                                |
-| `INVITE_CODE_NOT_FOUND`     | 404  | Kode undangan tak dikenal.                                                                                           |
-| `INVITE_CLOSED`             | 409  | Undangan ditutup host / window join lewat.                                                                           |
-| `INVITE_WINDOW_EXPIRED`     | 409  | Lewat masa berlaku.                                                                                                  |
-| `INVITE_ALREADY_CLOSED`     | 409  | Stop ulang undangan yang sudah tutup.                                                                                |
-| `INVITATION_NOT_FOUND`      | 404  | Tak ada undangan pending (belum diundang / sudah diterima / ditolak / kedaluwarsa).                                  |
-| `ALREADY_IN_ACTIVE_GROUP`   | 409  | Terima undangan saat sudah aktif di grup lain.                                                                       |
-| `RELAY_SLOT_ALREADY_TAKEN`  | 409  | Porsi sudah dipegang.                                                                                                |
-| `RELAY_SLOT_NOT_OPEN`       | 409  | Porsi tidak terbuka untuk relay.                                                                                     |
-| `NOT_GROUP_PARTICIPANT`     | 403  | Grup bukan bagian dari riwayat pemanggil.                                                                            |
-| `PAUSE_QUOTA_EXCEEDED`      | 422  | Gabung dengan `pause` melebihi kuota jeda.                                                                           |
-| `INVALID_REQUEST`           | 400  | Hapus grup (§3.20.17) tanpa `confirm=true`, `status` filter tak dikenal, `targetDate` bukan `YYYY-MM-DD`.            |
+| Code                        | HTTP | Kapan                                                                                                                                         |
+| --------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GROUP_NOT_FOUND`           | 404  | `groupId` tak ada.                                                                                                                            |
+| `GROUP_NOT_MEMBER`          | 403  | Pemanggil bukan anggota.                                                                                                                      |
+| `GROUP_HOST_ONLY`           | 403  | Aksi host dijalankan non-host.                                                                                                                |
+| `GROUP_ALREADY_STARTED`     | 409  | Start grup yang sudah jalan.                                                                                                                  |
+| `GROUP_START_LOCKED`        | 409  | Start manual saat `startDate` masih di depan, **tanpa** `startNow:true`. Kirim `{"startNow":true}` untuk membatalkan jadwal & mulai sekarang. |
+| `GROUP_MEMBERS_PENDING`     | 409  | Start saat masih ada anggota belum ACC (`data.pendingMembers`). Ulangi dengan `force:true` untuk menjatuhkan mereka.                          |
+| `GROUP_NOT_ARCHIVED`        | 409  | Restore grup yang tidak arsip.                                                                                                                |
+| `GROUP_NAME_REQUIRED`       | 422  | Nama kosong.                                                                                                                                  |
+| `GROUP_START_DATE_INVALID`  | 422  | `startDate` lampau, atau tidak lebih awal dari `targetDate`.                                                                                  |
+| `GROUP_TARGET_DATE_INVALID` | 422  | Tanggal target invalid/lewat.                                                                                                                 |
+| `GROUP_MODE_UNSUPPORTED`    | 422  | Mode selain `estafet`.                                                                                                                        |
+| `GROUP_EMPTY`               | 422  | Start grup tanpa anggota minimum.                                                                                                             |
+| `GROUP_HOST_LIMIT_EXCEEDED` | 422  | Host melebihi kuota grup paketnya (Free: 1 grup).                                                                                             |
+| `GROUP_FULL`                | 409  | Melebihi kapasitas (Free 5 / Pro 50).                                                                                                         |
+| `INVITE_CODE_NOT_FOUND`     | 404  | Kode undangan tak dikenal.                                                                                                                    |
+| `INVITE_CLOSED`             | 409  | Undangan ditutup host / window join lewat.                                                                                                    |
+| `INVITE_WINDOW_EXPIRED`     | 409  | Lewat masa berlaku.                                                                                                                           |
+| `INVITE_ALREADY_CLOSED`     | 409  | Stop ulang undangan yang sudah tutup.                                                                                                         |
+| `INVITATION_NOT_FOUND`      | 404  | Tak ada undangan pending (belum diundang / sudah diterima / ditolak / kedaluwarsa).                                                           |
+| `ALREADY_IN_ACTIVE_GROUP`   | 409  | Terima undangan saat sudah aktif di grup lain.                                                                                                |
+| `RELAY_SLOT_ALREADY_TAKEN`  | 409  | Porsi sudah dipegang.                                                                                                                         |
+| `RELAY_SLOT_NOT_OPEN`       | 409  | Porsi tidak terbuka untuk relay.                                                                                                              |
+| `NOT_GROUP_PARTICIPANT`     | 403  | Grup bukan bagian dari riwayat pemanggil.                                                                                                     |
+| `PAUSE_QUOTA_EXCEEDED`      | 422  | Gabung dengan `pause` melebihi kuota jeda.                                                                                                    |
+| `INVALID_REQUEST`           | 400  | Hapus grup (§3.20.17) tanpa `confirm=true`, `status` filter tak dikenal, `targetDate` bukan `YYYY-MM-DD`.                                     |
 
 Sentinel legacy `GROUP_MEMBER_LIMIT_EXCEEDED`, `GROUP_INVITATION_EXPIRED`, `GROUP_INVITATION_INVALID`, `GROUP_KHATAM_HOST_PRO_REQUIRED` **tidak dipakai** lagi — digantikan kode di atas (`GROUP_MEMBER_LIMIT_EXCEEDED` → `GROUP_FULL`).
 
@@ -4260,9 +4441,11 @@ Respons error dapat memuat field `data` (opsional) untuk konteks mesin yang dibu
 | `403`       | `GROUP_NOT_MEMBER`                             | Pemanggil bukan anggota group                                                                 |
 | `403`       | `GROUP_HOST_ONLY`                              | Aksi host dijalankan oleh non-host                                                            |
 | `409`       | `GROUP_ALREADY_STARTED`                        | `POST /groups/:id/start` pada grup yang sudah berjalan                                        |
+| `409`       | `GROUP_START_LOCKED`                           | `POST /groups/:id/start` saat `startDate` masih di depan tanpa `startNow:true`                |
 | `409`       | `GROUP_MEMBERS_PENDING`                        | `POST /groups/:id/start` saat ada anggota belum ACC (ulangi dengan `force:true`)              |
 | `409`       | `GROUP_NOT_ARCHIVED`                           | `POST /groups/:id/restore` pada grup yang tidak berstatus arsip                               |
 | `422`       | `GROUP_NAME_REQUIRED`                          | Nama grup kosong                                                                              |
+| `422`       | `GROUP_START_DATE_INVALID`                     | `startDate` lampau atau tidak lebih awal dari `targetDate`                                    |
 | `422`       | `GROUP_TARGET_DATE_INVALID`                    | `targetDate` invalid / sudah lewat                                                            |
 | `422`       | `GROUP_MODE_UNSUPPORTED`                       | `mode` selain `estafet` (mode `bersama` belum didukung)                                       |
 | `422`       | `GROUP_EMPTY`                                  | `POST /groups/:id/start` tanpa anggota minimum                                                |

@@ -64,7 +64,7 @@ class JoinGroupResult {
   });
 }
 
-/// Detail satu grup: `group` + `members` + potongan `relaySlots` +
+/// Detail satu grup: `group` + `members` + potongan `relaySlots` + `mySlot` +
 /// `openRelayCount` (`docs/api-contract.md` §3.20.3).
 ///
 /// **Bagian terbuka TIDAK dikirim di sini.** Detail hanya membawa angka total
@@ -73,7 +73,16 @@ class JoinGroupResult {
 class GroupDetail {
   final KhatamGroup group;
   final List<KhatamGroupMember> members;
+
+  /// Potongan giliran (urut kronologis): satu giliran pemanggil + giliran
+  /// berikutnya milik siapa pun (total ~5). Dasar daftar "Giliran berikutnya".
   final List<KhatamRelaySlot> relaySlots;
+
+  /// Giliran pemanggil paling awal pada/setelah hari ini, atau `null` bila tak
+  /// ada (termasuk saat lobby). **Selalu hadir** di JSON (§3.20.3) — dipakai
+  /// langsung sebagai kartu utama "Giliranku", tanpa menyaring [relaySlots].
+  final KhatamRelaySlot? mySlot;
+
   final int openRelayCount;
 
   const GroupDetail({
@@ -81,6 +90,7 @@ class GroupDetail {
     required this.members,
     required this.relaySlots,
     required this.openRelayCount,
+    this.mySlot,
   });
 }
 

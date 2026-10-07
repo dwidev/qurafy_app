@@ -61,6 +61,56 @@ void main() {
       await bloc.close();
     });
 
+    test('load → mengisi mySlot (§3.20.3)', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: [sampleSlot()],
+          mySlot: sampleSlot(id: 'my-slot'),
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<GroupDetailState>().having(
+            (s) => s.mySlot?.id,
+            'mySlot',
+            'my-slot',
+          ),
+        ),
+      );
+
+      await bloc.close();
+    });
+
+    test('load tanpa mySlot → mySlot null & dibersihkan', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          // mySlot absen → null.
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<GroupDetailState>().having((s) => s.mySlot, 'mySlot', isNull),
+        ),
+      );
+
+      await bloc.close();
+    });
+
     test('take relay sukses → reload + pesan netral', () async {
       final repo = FakeKhatamGroupRepository();
       final bloc = buildBloc(repo);

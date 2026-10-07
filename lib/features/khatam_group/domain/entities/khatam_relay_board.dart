@@ -80,22 +80,6 @@ class KhatamRelayBoard extends Equatable {
   List<KhatamRelaySlot> listedUpcoming({DateTime? now}) =>
       upcomingReads(now: now).where((s) => !s.isOpenForRelay).toList();
 
-  /// Porsi **milik pemanggil hari ini** — dasar zona "giliranmu".
-  ///
-  /// Porsi `running` (sudah kuambil) diprioritaskan karena paling relevan untuk
-  /// "lanjut baca"; porsi `done` tidak dianggap giliran aktif. Mengembalikan
-  /// `null` bila tak ada.
-  KhatamRelaySlot? myTodaySlot({DateTime? now}) {
-    final today = now ?? DateTime.now();
-    KhatamRelaySlot? scheduled;
-    for (final slot in slots) {
-      if (!slot.isMine || !slot.isToday(now: today) || slot.isDone) continue;
-      if (slot.isRunning) return slot;
-      scheduled ??= slot;
-    }
-    return scheduled;
-  }
-
   /// Porsi **hari ini yang bukan giliranku** — terbuka (bisa langsung diambil)
   /// atau dipegang anggota lain. Porsi terbuka diprioritaskan. Mengembalikan
   /// `null` bila tak ada.

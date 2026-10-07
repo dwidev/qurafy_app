@@ -171,9 +171,11 @@ class _GroupDetailBody extends StatelessWidget {
                 ])
               : const KhatamRelayBoard.empty();
 
-          // Giliran pribadiku hari ini — ditentukan `isMe` (§3.20.0), BUKAN
-          // `status`/kecocokan nama.
-          final myTurn = board.myTodaySlot();
+          // Giliran pribadiku — server mengirimnya langsung di `mySlot`
+          // (§3.20.3): giliran pemanggil paling awal pada/setelah hari ini,
+          // atau `null`. Tak perlu menyaring `relaySlots` sendiri (entri yang
+          // sama, satu sumber). Tetap `isEstafet` saja yang menampilkan kartu.
+          final myTurn = isEstafet ? state.mySlot : null;
 
           // Bilah "Bagian terbuka" dirender **100% dari §3.20.4** (halaman
           // `status=open` yang dimuat BLoC), BUKAN dari cuplikan Detail —
@@ -486,7 +488,12 @@ class _GroupDetailBody extends StatelessWidget {
                 // Bukan bagian "pengaturan": keluar itu keputusan keluar dari
                 // grup, jadi diberi jarak dan label sendiri supaya tak terasa
                 // seperti salah satu setelan.
-                if (onLeaveGroup != null) ...[
+                //
+                // **Host tak boleh keluar.** Host satu-satunya pemilik grup —
+                // jalan keluarnya adalah "Hapus permanen grup" di bawah, bukan
+                // keluar begitu saja (anggota lain akan kehilangan host). Jadi
+                // gerbang ini hanya untuk anggota biasa.
+                if (onLeaveGroup != null && !group.isHost) ...[
                   _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space6),
                   _row(
                     _SettingsRow(
@@ -2018,8 +2025,8 @@ const double _blockRadius = 20.0;
 /// dikenal, hanya rentang ayat yang tampil.
 ///
 /// Untuk bagian yang **melintasi dua surah** (`Al-Baqarah 281 – Ali Imran 20`),
-/// dua nama Arab ditampilkan berdampingan — surah awal lalu surah akhir,
-/// dipisah titik tengah, supaya pembaca tahu bagian itu menyentuh dua surah.
+/// dua nama Arab ditumpuk **dua baris** di kanan — surah awal di atas, surah
+/// akhir di bawah — supaya keduanya terbaca utuh tanpa tercekik ellipsis.
 class _VerseRangeRow extends StatelessWidget {
   final String range;
   final int? surah;
@@ -2065,16 +2072,24 @@ class _VerseRangeRow extends StatelessWidget {
     final isCrossSurah = endName != null && endName.isNotEmpty;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
+      // Baseline sejajar hanya saat satu nama (Text punya baseline). Lintas
+      // surah memakai Column yang tak punya baseline — pakai `end` agar dua
+      // nama menempel rapi ke dasar baris.
+      crossAxisAlignment: isCrossSurah
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
         // Teks Indonesia mengisi seluruh sisa ruang (Expanded tight): ia yang
         // melebar, bukan Arab — jadi teks Indonesia tidak tercekik dan Arab
         // tetap dapat lebar alaminya lalu mentok ke tepi kanan.
+        //
+        // Dua baris selalu: rentang lintas surah ("Al-Baqarah 281 – Ali Imran
+        // 20") utuh tanpa dipotong ellipsis satu baris.
         Expanded(
           child: Text(
             range,
-            maxLines: compact ? 2 : 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: typography.heading.copyWith(
               color: titleColor,
@@ -2087,35 +2102,37 @@ class _VerseRangeRow extends StatelessWidget {
         ),
         if (name != null && name.isNotEmpty) ...[
           SizedBox(width: compact ? 8.0 : 10.0),
-          // Arab: lebar alami, menempel di ujung kanan baris. Bila dua nama
-          // (lintas surah) terlalu panjang sampai melebihi kartu, ia menyusut
-          // dengan ellipsis — dibatasi lewat ConstrainedBox, bukan Expanded.
+          // Arab: lebar alami, menempel di ujung kanan baris. Lintas surah
+          // ditumpuk dua baris (awal di atas, akhir di bawah) agar kedua nama
+          // terbaca utuh — bukan dijejalkan satu baris lalu kena ellipsis.
           ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: MediaQuery.sizeOf(context).width * 0.42,
             ),
             child: isCrossSurah
-                ? Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: name, style: arabicStyle),
-                        // Pemisah memakai font Latin: font Arab (KFGQPC) tak
-                        // punya glyph titik tengah, jadi kalau ikut arabicStyle
-                        // ia muncul sebagai kotak.
-                        TextSpan(
-                          text: '  ·  ',
-                          style: typography.body.copyWith(
-                            color: arabicColor.withValues(alpha: 0.5),
-                            fontSize: arabicSize,
-                          ),
-                        ),
-                        TextSpan(text: endName, style: arabicStyle),
-                      ],
-                    ),
-                    textDirection: TextDirection.rtl,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        name,
+                        textDirection: TextDirection.rtl,
+                        style: arabicStyle,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                      ),
+                      Text(
+                        endName,
+                        textDirection: TextDirection.rtl,
+                        style: arabicStyle,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                      ),
+                    ],
                   )
                 : Text(
                     name,

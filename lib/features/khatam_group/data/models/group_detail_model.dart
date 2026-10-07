@@ -8,12 +8,14 @@ import 'relay_slot_model.dart';
 /// DTO detail grup (`docs/api-contract.md` §3.20.3).
 ///
 /// Detail **tidak** lagi mengirim `openRelaySlots` — hanya `openRelayCount`.
+/// Ia **selalu** menyertakan `mySlot` (objek `RelaySlot` atau `null`).
 class GroupDetailModel extends GroupDetail {
   const GroupDetailModel({
     required super.group,
     required super.members,
     required super.relaySlots,
     required super.openRelayCount,
+    super.mySlot,
   });
 
   factory GroupDetailModel.fromJson(Map<String, dynamic> json) {
@@ -25,6 +27,9 @@ class GroupDetailModel extends GroupDetail {
       members: _members(groupJson['members'] ?? json['members']),
       relaySlots: _slots(json['relaySlots']),
       openRelayCount: json['openRelayCount'] as int? ?? 0,
+      // `mySlot` selalu hadir (§3.20.3); `null` = pemanggil tanpa giliran
+      // mendatang. Jangan menormalkan ke objek karangan.
+      mySlot: _slot(json['mySlot']),
     );
   }
 
@@ -43,4 +48,8 @@ class GroupDetailModel extends GroupDetail {
         .map(RelaySlotModel.fromJson)
         .toList();
   }
+
+  static KhatamRelaySlot? _slot(Object? raw) => raw is Map<String, dynamic>
+      ? RelaySlotModel.fromJson(raw)
+      : null;
 }

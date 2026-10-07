@@ -114,8 +114,11 @@ class _KhatamGroupHomeView extends StatelessWidget {
         }
         return _GroupHome(
           group: group,
-          onLeaveGroup: () =>
-              context.read<MyGroupBloc>().add(const LeaveGroupEvent()),
+          // Host tak boleh keluar (satu-satunya pemilik) — jangan sediakan
+          // gerbang keluar; jalan keluarnya adalah hapus permanen grup.
+          onLeaveGroup: group.isHost
+              ? null
+              : () => context.read<MyGroupBloc>().add(const LeaveGroupEvent()),
           onGroupDeleted: () =>
               context.read<MyGroupBloc>().add(const LoadMyGroup()),
         );
@@ -168,7 +171,10 @@ class _HomeLoading extends StatelessWidget {
 /// status grup.
 class _GroupHome extends StatelessWidget {
   final KhatamGroup group;
-  final VoidCallback onLeaveGroup;
+
+  /// Gerbang keluar grup. `null` untuk host (tak boleh keluar) dan anggota
+  /// tanpa aksi — diteruskan apa adanya ke [KhatamGroupStage].
+  final VoidCallback? onLeaveGroup;
 
   /// Dipanggil setelah host menghapus grup — memuat ulang grup aktif agar tab
   /// kembali ke keadaan "belum punya grup".

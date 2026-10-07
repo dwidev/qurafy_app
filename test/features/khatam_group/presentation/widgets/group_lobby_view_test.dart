@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,6 +79,7 @@ Future<GroupDetailBloc> _pumpLobby(
   bool isHost = true,
   bool settle = true,
   DateTime? startDate,
+  TargetPlatform platform = TargetPlatform.android,
   VoidCallback? onGroupDeleted,
   void Function(FakeKhatamGroupRepository repo)? configure,
 }) async {
@@ -108,7 +110,7 @@ Future<GroupDetailBloc> _pumpLobby(
 
   await tester.pumpWidget(
     MaterialApp(
-      theme: QurafyTheme.light,
+      theme: QurafyTheme.light.copyWith(platform: platform),
       home: BlocProvider<GroupDetailBloc>.value(
         value: bloc,
         child: Scaffold(
@@ -473,5 +475,63 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.deleteGroupCalled, isFalse);
+  });
+
+  testWidgets('Batalkan grup (iOS): pakai Cupertino action sheet native', (
+    tester,
+  ) async {
+    late FakeKhatamGroupRepository repo;
+    await _pumpLobby(
+      tester,
+      const [_host, _ready],
+      platform: TargetPlatform.iOS,
+      configure: (r) => repo = r,
+    );
+
+    await tester.dragUntilVisible(
+      find.text('Batalkan grup'),
+      find.byType(CustomScrollView),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Batalkan grup'));
+    await tester.pumpAndSettle();
+
+    // Native iOS: sheet Cupertino, bukan AlertDialog Material.
+    expect(find.byType(CupertinoActionSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    // Aksi destruktif: tombol confirm ditandai merah (§ native).
+    final confirm = tester.widget<CupertinoActionSheetAction>(
+      find.widgetWithText(CupertinoActionSheetAction, 'Batalkan grup'),
+    );
+    expect(confirm.isDestructiveAction, isTrue);
+
+    // Konfirmasi → tetap menghapus.
+    await tester.tap(
+      find.widgetWithText(CupertinoActionSheetAction, 'Batalkan grup'),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.deleteGroupCalled, isTrue);
+  });
+
+  testWidgets('Batalkan grup (Android): pakai AlertDialog Material', (
+    tester,
+  ) async {
+    await _pumpLobby(tester, const [_host, _ready]);
+
+    await tester.dragUntilVisible(
+      find.text('Batalkan grup'),
+      find.byType(CustomScrollView),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Batalkan grup'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(CupertinoActionSheet), findsNothing);
   });
 }

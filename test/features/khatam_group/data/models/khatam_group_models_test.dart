@@ -357,6 +357,32 @@ void main() {
       });
       expect(detail.openRelayCount, 0);
     });
+
+    test('mySlot objek → dipetakan jadi RelaySlot', () {
+      final detail = GroupDetailModel.fromJson({
+        'group': _groupJson,
+        'relaySlots': const [],
+        'mySlot': _relaySlotJson,
+      });
+
+      expect(detail.mySlot, isNotNull);
+      expect(detail.mySlot!.id, 'slot-3');
+    });
+
+    test('mySlot null / absen → null, bukan objek karangan', () {
+      final withNull = GroupDetailModel.fromJson({
+        'group': _groupJson,
+        'relaySlots': const [],
+        'mySlot': null,
+      });
+      final absent = GroupDetailModel.fromJson({
+        'group': _groupJson,
+        'relaySlots': const [],
+      });
+
+      expect(withNull.mySlot, isNull);
+      expect(absent.mySlot, isNull);
+    });
   });
 
   group('GroupInviteModel.fromJson — §3.20.7', () {

@@ -156,6 +156,8 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
           group: sampleGroup(id: groupId),
           members: const [sampleMember],
           relaySlots: [sampleSlot()],
+          // Cocokkan kontrak §3.20.3: `mySlot` selalu hadir (di sini terisi).
+          mySlot: sampleSlot(),
           openRelayCount: 0,
         );
   }

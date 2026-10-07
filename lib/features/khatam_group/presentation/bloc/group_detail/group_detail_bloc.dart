@@ -32,9 +32,9 @@ import 'group_detail_state.dart';
 /// ringan. Detail cukup menampilkan grup, anggota, dan papan giliran.
 @injectable
 class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
-  /// Ukuran halaman bilah "Bagian terbuka" saat digeser sampai ujung — selaras
-  /// potongan awal Detail (mis. 5 terdekat).
-  static const int _openSlotsPageSize = 5;
+  /// Ukuran halaman bilah "Bagian terbuka" (§3.20.4). Kontrak §3.20.3 menyebut
+  /// pemuatan page 1 memakai `limit=20`; halaman lanjutan mengikuti angka sama.
+  static const int _openSlotsPageSize = 20;
 
   final String groupId;
   final GetGroupDetailUseCase _getGroupDetail;
@@ -123,6 +123,11 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
             group: detail.group,
             members: detail.members,
             relaySlots: detail.relaySlots,
+            // `mySlot` (§3.20.3) — giliran pemanggil, dipakai langsung sebagai
+            // kartu "Giliranku". Bisa `null` (pemanggil tanpa giliran mendatang)
+            // → bersihkan bila begitu, jangan simpan nilai lama.
+            mySlot: detail.mySlot,
+            clearMySlot: detail.mySlot == null,
             openRelayCount: detail.openRelayCount,
             // Bilah "Bagian terbuka" **tidak** memakai cuplikan §3.20.3 —
             // kontrak melarang mencampurnya (urutan berbeda). Kosongkan lalu

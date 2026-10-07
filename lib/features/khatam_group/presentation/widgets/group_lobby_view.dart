@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_member.dart';
@@ -116,17 +117,25 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
 
   /// Batalkan (hapus permanen) grup dari lobby host.
   ///
-  /// Konfirmasi pakai dialog ringan milik app — cukup tombol, **tanpa** ketik
-  /// kata kunci seperti dialog hapus di layar detail. Setuju → langsung
+  /// Konfirmasi pakai dialog **native per platform** ([QfNativeConfirmDialog]):
+  /// iOS memakai action sheet Cupertino, Android memakai `AlertDialog` Material —
+  /// aksi destruktif disorot merah. Cukup tombol, **tanpa** ketik kata kunci
+  /// seperti dialog hapus di layar detail. Setuju → langsung
   /// `DELETE /groups/{id}?confirm=true` (§3.20.17); listener menutup lobby saat
   /// state menandai [GroupDetailState.deleted].
   Future<void> _cancelGroup() async {
     final group = context.read<GroupDetailBloc>().state.group;
     if (group == null) return;
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await QfNativeConfirmDialog.show(
       context: context,
-      builder: (_) => _CancelGroupDialog(groupName: group.name),
+      title: 'Batalkan grup?',
+      message:
+          'Grup "${group.name}" akan dihapus permanen untuk semua anggota. '
+          'Tindakan ini tidak bisa dibatalkan.',
+      confirmLabel: 'Batalkan grup',
+      cancelLabel: 'Batal',
+      isDestructive: true,
     );
     if (confirmed != true || !mounted) return;
     context.read<GroupDetailBloc>().add(const DeleteGroup());
@@ -517,9 +526,13 @@ class _HeaderIconButton extends StatelessWidget {
 
 /// Tombol "Batalkan grup" di ujung lobby host.
 ///
-/// Tenang (ghost, teks redup) supaya tak bersaing dengan tombol Start, namun
-/// jelas destruktif lewat ikon tempat sampah. Disabling saat aksi berjalan.
+/// Tenang (ghost, tanpa latar) supaya tak bersaing dengan tombol Start, namun
+/// jelas destruktif: ikon tempat sampah **dan** teks berwarna merah. Disabling
+/// saat aksi berjalan.
 class _CancelGroupButton extends StatelessWidget {
+  /// Warna merah aksi destruktif — samakan dengan kartu hapus di Detail.
+  static const Color _destructive = Color(0xFFEF4444);
+
   final bool isBusy;
   final VoidCallback onTap;
 
@@ -527,81 +540,19 @@ class _CancelGroupButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
     return Center(
       child: TextButton.icon(
         onPressed: isBusy ? null : onTap,
-        icon: Icon(LucideIcons.trash2, size: 16.0, color: colors.muted),
+        icon: const Icon(LucideIcons.trash2, size: 16.0, color: _destructive),
         label: Text(
           'Batalkan grup',
           style: context.typography.body.copyWith(
-            color: colors.muted,
+            color: _destructive,
             fontSize: 13.5,
             fontWeight: FontWeight.w600,
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Dialog konfirmasi ringan untuk "Batalkan grup" di lobby.
-///
-/// Beda dari dialog hapus di layar detail: **tanpa** ketik kata kunci — cukup
-/// dua tombol. Nada tenang namun jelas bahwa aksi ini permanen.
-class _CancelGroupDialog extends StatelessWidget {
-  final String groupName;
-
-  const _CancelGroupDialog({required this.groupName});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return AlertDialog(
-      backgroundColor: colors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
-      title: Text(
-        'Batalkan grup?',
-        style: typography.heading.copyWith(
-          color: colors.ink,
-          fontSize: 17.0,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      content: Text(
-        'Grup "$groupName" akan dihapus permanen untuk semua anggota. '
-        'Tindakan ini tidak bisa dibatalkan.',
-        style: typography.body.copyWith(
-          color: colors.muted,
-          fontSize: 13.5,
-          height: 1.5,
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(
-            'Batal',
-            style: typography.body.copyWith(
-              color: colors.muted,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(
-            'Batalkan grup',
-            style: typography.body.copyWith(
-              color: const Color(0xFFDC2626),
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
