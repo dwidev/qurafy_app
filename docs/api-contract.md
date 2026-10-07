@@ -1990,9 +1990,33 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Auth:** Bearer + host. Memindahkan grup dari ruang tunggu ke berjalan: porsi/progres mulai dihitung.
 
+**Request (opsional):** `{ "force": false }`. Body opsional — tanpa body = start biasa.
+
+| Kondisi saat start                               | Hasil                                                                                              |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Ada anggota `pending` (belum ACC), `force:false` | **`409 GROUP_MEMBERS_PENDING`** + `data.pendingMembers` (daftar yang belum ACC). Grup tidak start. |
+| Ada anggota `pending`, `force:true`              | Anggota `pending` **dihapus permanen**, lalu grup start (mereka tidak dapat porsi).                |
+| Tidak ada `pending`                              | Start normal; `force` diabaikan.                                                                   |
+
+**Error `409 GROUP_MEMBERS_PENDING`:**
+
+```json
+{
+  "code": "GROUP_MEMBERS_PENDING",
+  "message": "some invited members have not accepted yet",
+  "data": {
+    "pendingMembers": [
+      { "userId": "b3c...", "name": "Budi", "image": "https://..." }
+    ]
+  }
+}
+```
+
+> Anggota `pending` tidak dihitung sebagai anggota aktif dan tidak pernah dapat porsi. Setelah di-drop (force), mereka boleh join lagi via kode selama window terbuka.
+
 **Response `200 OK`:** `data` = `Group` dengan `isStarted:true`.
 
-**Error:** `403 GROUP_HOST_ONLY` · `409 GROUP_ALREADY_STARTED` · `422 GROUP_EMPTY`.
+**Error:** `403 GROUP_HOST_ONLY` · `409 GROUP_ALREADY_STARTED` · `409 GROUP_MEMBERS_PENDING` · `422 GROUP_EMPTY`.
 
 ---
 
@@ -2422,30 +2446,31 @@ Saat host membuat grup dengan `inviteUserIds` (§3.20.2), pengguna yang dipilih 
 
 Error mengikuti envelop §0 (`{"code","message"}`). Kode-kode ini **dipetakan ke layar** di klien.
 
-| Code                        | HTTP | Kapan                                                                                                     |
-| --------------------------- | ---- | --------------------------------------------------------------------------------------------------------- |
-| `GROUP_NOT_FOUND`           | 404  | `groupId` tak ada.                                                                                        |
-| `GROUP_NOT_MEMBER`          | 403  | Pemanggil bukan anggota.                                                                                  |
-| `GROUP_HOST_ONLY`           | 403  | Aksi host dijalankan non-host.                                                                            |
-| `GROUP_ALREADY_STARTED`     | 409  | Start grup yang sudah jalan.                                                                              |
-| `GROUP_NOT_ARCHIVED`        | 409  | Restore grup yang tidak arsip.                                                                            |
-| `GROUP_NAME_REQUIRED`       | 422  | Nama kosong.                                                                                              |
-| `GROUP_TARGET_DATE_INVALID` | 422  | Tanggal target invalid/lewat.                                                                             |
-| `GROUP_MODE_UNSUPPORTED`    | 422  | Mode selain `estafet`.                                                                                    |
-| `GROUP_EMPTY`               | 422  | Start grup tanpa anggota minimum.                                                                         |
-| `GROUP_HOST_LIMIT_EXCEEDED` | 422  | Host melebihi kuota grup paketnya (Free: 1 grup).                                                         |
-| `GROUP_FULL`                | 409  | Melebihi kapasitas (Free 5 / Pro 50).                                                                     |
-| `INVITE_CODE_NOT_FOUND`     | 404  | Kode undangan tak dikenal.                                                                                |
-| `INVITE_CLOSED`             | 409  | Undangan ditutup host / window join lewat.                                                                |
-| `INVITE_WINDOW_EXPIRED`     | 409  | Lewat masa berlaku.                                                                                       |
-| `INVITE_ALREADY_CLOSED`     | 409  | Stop ulang undangan yang sudah tutup.                                                                     |
-| `INVITATION_NOT_FOUND`      | 404  | Tak ada undangan pending (belum diundang / sudah diterima / ditolak / kedaluwarsa).                       |
-| `ALREADY_IN_ACTIVE_GROUP`   | 409  | Terima undangan saat sudah aktif di grup lain.                                                            |
-| `RELAY_SLOT_ALREADY_TAKEN`  | 409  | Porsi sudah dipegang.                                                                                     |
-| `RELAY_SLOT_NOT_OPEN`       | 409  | Porsi tidak terbuka untuk relay.                                                                          |
-| `NOT_GROUP_PARTICIPANT`     | 403  | Grup bukan bagian dari riwayat pemanggil.                                                                 |
-| `PAUSE_QUOTA_EXCEEDED`      | 422  | Gabung dengan `pause` melebihi kuota jeda.                                                                |
-| `INVALID_REQUEST`           | 400  | Hapus grup (§3.20.17) tanpa `confirm=true`, `status` filter tak dikenal, `targetDate` bukan `YYYY-MM-DD`. |
+| Code                        | HTTP | Kapan                                                                                                                |
+| --------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------- |
+| `GROUP_NOT_FOUND`           | 404  | `groupId` tak ada.                                                                                                   |
+| `GROUP_NOT_MEMBER`          | 403  | Pemanggil bukan anggota.                                                                                             |
+| `GROUP_HOST_ONLY`           | 403  | Aksi host dijalankan non-host.                                                                                       |
+| `GROUP_ALREADY_STARTED`     | 409  | Start grup yang sudah jalan.                                                                                         |
+| `GROUP_MEMBERS_PENDING`     | 409  | Start saat masih ada anggota belum ACC (`data.pendingMembers`). Ulangi dengan `force:true` untuk menjatuhkan mereka. |
+| `GROUP_NOT_ARCHIVED`        | 409  | Restore grup yang tidak arsip.                                                                                       |
+| `GROUP_NAME_REQUIRED`       | 422  | Nama kosong.                                                                                                         |
+| `GROUP_TARGET_DATE_INVALID` | 422  | Tanggal target invalid/lewat.                                                                                        |
+| `GROUP_MODE_UNSUPPORTED`    | 422  | Mode selain `estafet`.                                                                                               |
+| `GROUP_EMPTY`               | 422  | Start grup tanpa anggota minimum.                                                                                    |
+| `GROUP_HOST_LIMIT_EXCEEDED` | 422  | Host melebihi kuota grup paketnya (Free: 1 grup).                                                                    |
+| `GROUP_FULL`                | 409  | Melebihi kapasitas (Free 5 / Pro 50).                                                                                |
+| `INVITE_CODE_NOT_FOUND`     | 404  | Kode undangan tak dikenal.                                                                                           |
+| `INVITE_CLOSED`             | 409  | Undangan ditutup host / window join lewat.                                                                           |
+| `INVITE_WINDOW_EXPIRED`     | 409  | Lewat masa berlaku.                                                                                                  |
+| `INVITE_ALREADY_CLOSED`     | 409  | Stop ulang undangan yang sudah tutup.                                                                                |
+| `INVITATION_NOT_FOUND`      | 404  | Tak ada undangan pending (belum diundang / sudah diterima / ditolak / kedaluwarsa).                                  |
+| `ALREADY_IN_ACTIVE_GROUP`   | 409  | Terima undangan saat sudah aktif di grup lain.                                                                       |
+| `RELAY_SLOT_ALREADY_TAKEN`  | 409  | Porsi sudah dipegang.                                                                                                |
+| `RELAY_SLOT_NOT_OPEN`       | 409  | Porsi tidak terbuka untuk relay.                                                                                     |
+| `NOT_GROUP_PARTICIPANT`     | 403  | Grup bukan bagian dari riwayat pemanggil.                                                                            |
+| `PAUSE_QUOTA_EXCEEDED`      | 422  | Gabung dengan `pause` melebihi kuota jeda.                                                                           |
+| `INVALID_REQUEST`           | 400  | Hapus grup (§3.20.17) tanpa `confirm=true`, `status` filter tak dikenal, `targetDate` bukan `YYYY-MM-DD`.            |
 
 Sentinel legacy `GROUP_MEMBER_LIMIT_EXCEEDED`, `GROUP_INVITATION_EXPIRED`, `GROUP_INVITATION_INVALID`, `GROUP_KHATAM_HOST_PRO_REQUIRED` **tidak dipakai** lagi — digantikan kode di atas (`GROUP_MEMBER_LIMIT_EXCEEDED` → `GROUP_FULL`).
 
@@ -4235,6 +4260,7 @@ Respons error dapat memuat field `data` (opsional) untuk konteks mesin yang dibu
 | `403`       | `GROUP_NOT_MEMBER`                             | Pemanggil bukan anggota group                                                                 |
 | `403`       | `GROUP_HOST_ONLY`                              | Aksi host dijalankan oleh non-host                                                            |
 | `409`       | `GROUP_ALREADY_STARTED`                        | `POST /groups/:id/start` pada grup yang sudah berjalan                                        |
+| `409`       | `GROUP_MEMBERS_PENDING`                        | `POST /groups/:id/start` saat ada anggota belum ACC (ulangi dengan `force:true`)              |
 | `409`       | `GROUP_NOT_ARCHIVED`                           | `POST /groups/:id/restore` pada grup yang tidak berstatus arsip                               |
 | `422`       | `GROUP_NAME_REQUIRED`                          | Nama grup kosong                                                                              |
 | `422`       | `GROUP_TARGET_DATE_INVALID`                    | `targetDate` invalid / sudah lewat                                                            |

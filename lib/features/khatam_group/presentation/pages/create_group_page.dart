@@ -163,6 +163,11 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
 
   void _invite(GroupUser user) {
     setState(() => _invited.add(user));
+    // Setelah menambah anggota, kosongkan pencarian supaya field & daftar hasil
+    // kembali bersih — siap mencari orang berikutnya dari nol, alih-alih
+    // menyisakan kueri lama dengan hasil yang tinggal sedikit.
+    _searchController.clear();
+    context.read<UserSearchBloc>().add(const ClearUserSearch());
   }
 
   void _uninvite(GroupUser user) {
@@ -518,6 +523,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             ),
             const SizedBox(height: QurafySpacing.space3),
             TextField(
+              key: const Key('createGroup.searchField'),
               controller: _searchController,
               onChanged: _onSearchChanged,
               textInputAction: TextInputAction.search,
@@ -539,10 +545,11 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
               ),
             ),
 
-            // Peserta terpilih — chip netral yang bisa dilepas satu per satu.
+            // Peserta terpilih — tumpukan avatar yang bisa diketuk untuk
+            // menyebar jadi chip (lihat nama + lepas satu per satu).
             if (_invited.isNotEmpty) ...[
               const SizedBox(height: QurafySpacing.space3),
-              _InvitedChips(members: _invited, onRemove: _uninvite),
+              _InvitedStack(members: _invited, onRemove: _uninvite),
             ],
 
             // Hasil pencarian — dari UserSearchBloc. Pengguna yang sudah dipilih
@@ -1414,53 +1421,277 @@ class _SurahPickerSheetState extends State<_SurahPickerSheet> {
   }
 }
 
-/// Chip anggota terpilih — bisa dilepas satu per satu lewat silang.
+/// Anggota terpilih — **avatar bertumpuk yang beranimasi menyebar ke daftar**.
 ///
-/// Netral (latar `edgeSoft`, teks `ink`) supaya konsisten dengan palet tenang.
-class _InvitedChips extends StatelessWidget {
+/// Saat diam, anggota tampil sebagai **tumpukan avatar** yang bertindih rapat
+/// dengan info "N diundang". Saat diketuk, tumpukan mengembang: tiap entri
+/// melebar dan menata diri menjadi **Wrap rapat** (avatar · nama · silang,
+/// tanpa jarak, turun baris bila perlu). Ketuk lagi untuk merapatkan.
+///
+/// Wrap tak bisa diposisikan beranimasi seperti Stack, jadi dua tata letak
+/// ditumpuk dan disilangkan ([AnimatedBuilder] + opacity): tumpukan memudar
+/// keluar sementara daftar memudar masuk & melebar — perpindahannya terasa
+/// mengalir, bukan meloncat.
+class _InvitedStack extends StatefulWidget {
   final List<GroupUser> members;
   final ValueChanged<GroupUser> onRemove;
 
-  const _InvitedChips({required this.members, required this.onRemove});
+  const _InvitedStack({required this.members, required this.onRemove});
+
+  /// Ukuran avatar dalam keadaan diam.
+  static const double avatarSize = 38.0;
+
+  /// Lebar satu entri saat terbuka penuh (avatar + nama + tombol silang).
+  /// Lebarnya cukup untuk nama lengkap; yang lebih panjang dipotong elipsis.
+  static const double itemWidth = 168.0;
+
+  @override
+  State<_InvitedStack> createState() => _InvitedStackState();
+}
+
+class _InvitedStackState extends State<_InvitedStack>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+  );
+
+  late final Animation<double> _spread = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    if (_controller.isCompleted ||
+        _controller.status == AnimationStatus.forward) {
+      _controller.reverse();
+    } else {
+      _controller.forward();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Wrap(
-      spacing: QurafySpacing.space2,
-      runSpacing: QurafySpacing.space2,
-      children: [
-        for (final member in members)
-          Container(
-            padding: const EdgeInsets.fromLTRB(6.0, 5.0, 8.0, 5.0),
-            decoration: BoxDecoration(
-              color: colors.edgeSoft,
-              borderRadius: BorderRadius.circular(100.0),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                GroupMemberAvatar(member: _asMember(member), size: 22.0),
-                const SizedBox(width: 7.0),
-                Text(
-                  member.name.split(' ').first,
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontSize: 13.0,
-                    fontWeight: FontWeight.w500,
+    return GestureDetector(
+      onTap: _toggle,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedBuilder(
+        animation: _spread,
+        builder: (context, _) {
+          final t = _spread.value;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Daftar (Wrap) — lapisan yang tampil saat terbuka. Selalu
+              // dibangun agar tingginya mengatur wadah; yang beranimasi adalah
+              // lebar tiap entri + opasitasnya.
+              Opacity(
+                opacity: t,
+                child: IgnorePointer(
+                  ignoring: t < 0.5,
+                  child: _buildWrap(colors, typography, t),
+                ),
+              ),
+              // Tumpukan — lapisan yang tampil saat tertutup, memudar keluar.
+              if (t < 1)
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    ignoring: t >= 0.5,
+                    child: Opacity(
+                      opacity: 1 - t,
+                      child: _buildStack(colors, typography, t),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 5.0),
-                GestureDetector(
-                  onTap: () => onRemove(member),
-                  behavior: HitTestBehavior.opaque,
-                  child: Icon(LucideIcons.x, size: 14.0, color: colors.muted),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Lapisan daftar: tiap entri melebar dari [size] ke [itemWidth] mengikuti
+  /// [t], lalu ditata rapat dengan `Wrap` (tanpa jarak).
+  Widget _buildWrap(
+    QurafyColors colors,
+    QurafyTypography typography,
+    double t,
+  ) {
+    const size = _InvitedStack.avatarSize;
+    final width = size + (_InvitedStack.itemWidth - size) * t;
+
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        spacing: 0,
+        runSpacing: QurafySpacing.space2,
+        children: [
+          for (final member in widget.members)
+            SizedBox(
+              width: width,
+              height: size,
+              child: _InvitedEntry(
+                member: member,
+                detail: t,
+                onRemove: () => widget.onRemove(member),
+                colors: colors,
+                typography: typography,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Lapisan tumpukan: avatar bertindih rapat + info "N diundang".
+  Widget _buildStack(
+    QurafyColors colors,
+    QurafyTypography typography,
+    double t,
+  ) {
+    const size = _InvitedStack.avatarSize;
+    // Jarak antar-titik avatar: cukup renggang agar tiap bulatan terbaca, tapi
+    // tetap bertumpuk rapi (sisa yang terlihat ≈ 22 dari 38 px).
+    const overlapped = 22.0;
+    final count = widget.members.length;
+    final width = count == 0 ? 0.0 : overlapped * (count - 1) + size;
+    final info = (1 - t / 0.35).clamp(0.0, 1.0);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: width,
+          height: size,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (var i = 0; i < count; i++)
+                Positioned(
+                  left: i * overlapped,
+                  top: 0,
+                  child: GroupMemberAvatar(
+                    member: _asMember(widget.members[i]),
+                    size: size,
+                    showRing: true,
+                    ringColor: colors.paper,
+                  ),
                 ),
-              ],
+            ],
+          ),
+        ),
+        if (info > 0) ...[
+          const SizedBox(width: QurafySpacing.space3),
+          Opacity(
+            opacity: info,
+            child: Text(
+              '$count diundang',
+              style: typography.body.copyWith(
+                color: colors.muted,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Satu entri daftar: avatar · nama · tombol silang, berdampingan.
+///
+/// Nama & silang memudar masuk mengikuti [detail] (0 → tersembunyi, 1 → penuh)
+/// sehingga saat wadah masih sempit ia tampak seperti avatar saja.
+class _InvitedEntry extends StatelessWidget {
+  final GroupUser member;
+  final double detail;
+  final VoidCallback onRemove;
+  final QurafyColors colors;
+  final QurafyTypography typography;
+
+  const _InvitedEntry({
+    required this.member,
+    required this.detail,
+    required this.onRemove,
+    required this.colors,
+    required this.typography,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final reveal = ((detail - 0.4) / 0.6).clamp(0.0, 1.0);
+    const size = _InvitedStack.avatarSize;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        GroupMemberAvatar(
+          member: _asMember(member),
+          size: size,
+          showRing: true,
+          ringColor: colors.paper,
+        ),
+        Flexible(
+          child: IgnorePointer(
+            ignoring: reveal < 0.5,
+            child: Opacity(
+              opacity: reveal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(width: 6.0),
+                  Flexible(
+                    child: Text(
+                      // Nama lengkap, bukan hanya nama depan.
+                      member.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.body.copyWith(
+                        color: colors.ink,
+                        fontSize: 13.0,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6.0),
+                  GestureDetector(
+                    onTap: onRemove,
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      width: 20.0,
+                      height: 20.0,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.edgeSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        LucideIcons.x,
+                        size: 13.0,
+                        color: colors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

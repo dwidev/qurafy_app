@@ -41,7 +41,7 @@ abstract class KhatamGroupRemoteDataSource {
     String status,
     String? date,
   });
-  Future<KhatamGroup> startGroup(String groupId);
+  Future<KhatamGroup> startGroup(String groupId, {bool force = false});
   Future<KhatamRelaySlot> takeRelaySlot(String groupId, String slotId);
   Future<GroupInvite> getGroupInvite(String groupId);
   Future<GroupInvite> closeGroupInvite(String groupId);
@@ -126,8 +126,12 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
   }
 
   @override
-  Future<KhatamGroup> startGroup(String groupId) async {
-    final response = await _client.post(ApiEndpoints.groupStart(groupId));
+  Future<KhatamGroup> startGroup(String groupId, {bool force = false}) async {
+    final response = await _client.post(
+      ApiEndpoints.groupStart(groupId),
+      // Body opsional; kirim `force` hanya saat diminta (§3.20.5).
+      data: force ? {'force': true} : null,
+    );
     final raw = response.data as Map<String, dynamic>;
     return GroupModel.fromJson(raw['data'] as Map<String, dynamic>);
   }

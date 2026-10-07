@@ -131,7 +131,11 @@ abstract class KhatamGroupRepository {
   });
 
   /// `POST /groups/{id}/start` — mulai grup (host).
-  Future<KhatamGroup> startGroup(String groupId);
+  ///
+  /// `force: true` memaksa start meski masih ada anggota `pending` (mereka
+  /// dihapus permanen oleh server, lihat §3.20.5). Tanpa `force`, server
+  /// menolak dengan `409 GROUP_MEMBERS_PENDING`.
+  Future<KhatamGroup> startGroup(String groupId, {bool force = false});
 
   /// `POST /groups/{id}/relay-slots/{slotId}/take` — ambil porsi.
   Future<KhatamRelaySlot> takeRelaySlot(String groupId, String slotId);

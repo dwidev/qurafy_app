@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_invitation.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_invite.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_user.dart';
@@ -73,6 +75,13 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   KhatamGroup? updatedGroup;
   KhatamGroup? restoredGroup;
 
+  /// Parameter terakhir `joinGroup` — untuk memastikan `personalPlanAction`.
+  JoinGroupParams? lastJoinParams;
+
+  /// Bila diisi, `joinGroup` menunggu completer ini — untuk menguji state
+  /// "sedang menghubungkan" tanpa hasil langsung.
+  Completer<JoinGroupResult>? joinCompleter;
+
   GroupDetail? detail;
   RelaySlotPage? relaySlotPage;
 
@@ -102,6 +111,13 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   Object? getDetailError;
   Object? relaySlotsError;
   Object? deleteGroupError;
+
+  /// Bila diisi, `startGroup` melempar galat ini — untuk menguji penolakan
+  /// `409 GROUP_MEMBERS_PENDING` (§3.20.5).
+  Object? startError;
+
+  /// Nilai `force` terakhir yang diterima `startGroup`.
+  bool? lastStartForce;
 
   bool deleteGroupCalled = false;
   String? lastDeleteGroupId;
@@ -160,8 +176,13 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   }
 
   @override
-  Future<KhatamGroup> startGroup(String groupId) async =>
-      startedGroup ?? sampleGroup(id: groupId, isStarted: true);
+  Future<KhatamGroup> startGroup(String groupId, {bool force = false}) async {
+    lastStartForce = force;
+    // Galat pending hanya saat tak dipaksa — start paksa lolos (server
+    // menghapus pending lalu menjalankan grup, §3.20.5).
+    if (startError != null && !force) throw startError!;
+    return startedGroup ?? sampleGroup(id: groupId, isStarted: true);
+  }
 
   @override
   Future<KhatamRelaySlot> takeRelaySlot(String groupId, String slotId) async {
@@ -198,9 +219,12 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
       );
 
   @override
-  Future<JoinGroupResult> joinGroup(JoinGroupParams params) async =>
-      joinResult ??
-      JoinGroupResult(group: sampleGroup(), portionsRecalculated: false);
+  Future<JoinGroupResult> joinGroup(JoinGroupParams params) async {
+    lastJoinParams = params;
+    if (joinCompleter != null) return joinCompleter!.future;
+    return joinResult ??
+        JoinGroupResult(group: sampleGroup(), portionsRecalculated: false);
+  }
 
   @override
   Future<KhatamGroup> updateGroup(UpdateGroupParams params) async =>

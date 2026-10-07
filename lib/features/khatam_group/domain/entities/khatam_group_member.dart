@@ -81,7 +81,10 @@ class KhatamGroupMember extends Equatable {
   int? visibleProgress({bool viewerIsHost = false}) =>
       (viewerIsHost || hasConsent) ? progressPercent : null;
 
-  KhatamGroupMember copyWith({bool? isMe}) {
+  KhatamGroupMember copyWith({
+    bool? isMe,
+    GroupMemberStatus? membershipStatus,
+  }) {
     return KhatamGroupMember(
       id: id,
       name: name,
@@ -89,7 +92,7 @@ class KhatamGroupMember extends Equatable {
       hasConsent: hasConsent,
       isMe: isMe ?? this.isMe,
       progressPercent: progressPercent,
-      membershipStatus: membershipStatus,
+      membershipStatus: membershipStatus ?? this.membershipStatus,
     );
   }
 

@@ -8,7 +8,9 @@ import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../../core/network/error/failures.dart';
+import '../../../domain/entities/khatam_group_member.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
+import '../../../domain/entities/pending_group_member.dart';
 import '../../../domain/repositories/khatam_group_repository.dart';
 import '../../../domain/services/relay_slot_take_notifier.dart';
 import '../../../domain/usecases/delete_group_use_case.dart';
@@ -249,13 +251,63 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     Emitter<GroupDetailState> emit,
   ) async {
     emit(state.copyWith(isActionInProgress: true, clearError: true));
-    final result = await _startGroup(groupId);
-    await result.fold((failure) async => _emitFailure(emit, failure), (
-      group,
-    ) async {
+    final result = await _startGroup(
+      StartGroupParams(groupId: groupId, force: event.force),
+    );
+    await result.fold((failure) async {
+      // Masih ada anggota pending → server mengirim daftar resminya. Pakai itu
+      // untuk merapikan roster lokal **tanpa** GET ulang: status ACC tak
+      // realtime, jadi roster layar bisa basi (mis. tampak 4 pending, padahal
+      // tinggal 2). Daftar dari error inilah yang benar.
+      final pending = _pendingMembersOf(failure);
+      if (pending != null) {
+        emit(
+          state.copyWith(
+            isActionInProgress: false,
+            members: _reconcilePending(state.members, pending),
+            error: failure.message,
+            errorCode: failure.code,
+          ),
+        );
+        return;
+      }
+      _emitFailure(emit, failure);
+    }, (group) async {
       emit(state.copyWith(group: group, isActionInProgress: false));
       await _fetch(emit);
     });
+  }
+
+  /// Daftar anggota pending dari error `409 GROUP_MEMBERS_PENDING`, atau `null`
+  /// bila galat ini bukan soal pending.
+  List<PendingGroupMember>? _pendingMembersOf(Failure failure) {
+    if (failure is! ServerFailure ||
+        failure.code != 'GROUP_MEMBERS_PENDING') {
+      return null;
+    }
+    final data = failure.data;
+    final raw = data is Map<String, dynamic> ? data['pendingMembers'] : null;
+    return PendingGroupMember.listFromWire(raw);
+  }
+
+  /// Merapikan roster lokal memakai daftar pending yang otoritatif dari server:
+  /// anggota yang **ada** di [pending] ditandai `pending`, sisanya `active`.
+  ///
+  /// Urutan masukan dipertahankan. Anggota yang ada di roster tapi tak muncul
+  /// di [pending] berarti sudah ACC → dijadikan `active`.
+  List<KhatamGroupMember> _reconcilePending(
+    List<KhatamGroupMember> members,
+    List<PendingGroupMember> pending,
+  ) {
+    final pendingIds = pending.map((p) => p.userId).toSet();
+    return [
+      for (final member in members)
+        member.copyWith(
+          membershipStatus: pendingIds.contains(member.id)
+              ? GroupMemberStatus.pending
+              : GroupMemberStatus.active,
+        ),
+    ];
   }
 
   Future<void> _onTakeRelaySlot(

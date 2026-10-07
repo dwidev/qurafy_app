@@ -23,7 +23,7 @@ import 'group_member_avatar.dart';
 /// bawahnya satu baris kehadiran (avatar bertumpuk) dan satu tombol Start.
 /// Untuk anggota, kartu undangan tidak ada — yang tersisa hanya kehadiran dan
 /// satu baris "menunggu host".
-class GroupLobbyView extends StatelessWidget {
+class GroupLobbyView extends StatefulWidget {
   /// Id grup — dipakai untuk membaca detail & kelola undangan.
   final String groupId;
 
@@ -41,8 +41,74 @@ class GroupLobbyView extends StatelessWidget {
   });
 
   @override
+  State<GroupLobbyView> createState() => _GroupLobbyViewState();
+}
+
+class _GroupLobbyViewState extends State<GroupLobbyView> {
+  /// Popup pending terakhir yang sudah ditampilkan — agar dialog tak muncul
+  /// berulang tiap rebuild. Diisi tanda tangan anggota pending saat dialog
+  /// dibuka; direset saat error pending hilang (mis. setelah start paksa).
+  String? _shownPendingSignature;
+
+  /// Apakah dialog sedang terbuka (mencegah dua dialog bertumpuk).
+  bool _dialogOpen = false;
+
+  /// Menampilkan popup "masih ada anggota pending" bila state membawa galat
+  /// `GROUP_MEMBERS_PENDING` yang belum ditangani.
+  void _maybeShowPendingDialog(GroupDetailState state) {
+    final members = state.members;
+    final pending = members.where((m) => m.isPending).toList();
+
+    if (state.errorCode != 'GROUP_MEMBERS_PENDING' || pending.isEmpty) {
+      _shownPendingSignature = null;
+      return;
+    }
+
+    final signature = pending.map((m) => m.id).join(',');
+    if (_dialogOpen || signature == _shownPendingSignature) return;
+
+    _shownPendingSignature = signature;
+    _dialogOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _showPendingDialog(pending);
+    });
+  }
+
+  Future<void> _showPendingDialog(List<KhatamGroupMember> pending) async {
+    final bloc = context.read<GroupDetailBloc>();
+    final startAnyway = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => _PendingMembersDialog(pending: pending),
+    );
+    _dialogOpen = false;
+    if (!mounted) return;
+    if (startAnyway == true) {
+      // Mulai paksa: server menghapus anggota pending permanen & grup berjalan
+      // tanpa mereka (§3.20.5). Error pending lama dibersihkan oleh bloc.
+      bloc.add(const StartGroup(force: true));
+    }
+  }
+
+  /// Memuat ulang data grup & anggota (ikon refresh di app bar).
+  ///
+  /// Menembak `LoadGroupDetail` untuk segarkan roster, sekaligus `LoadInvite`
+  /// pada blok undangan agar kode/tautan tetap sinkron. Keduanya fail-safe:
+  /// kegagalan jaringan hanya memunculkan galat di state, bukan crash.
+  void _refresh() {
+    if (!mounted) return;
+    context.read<GroupDetailBloc>().add(const LoadGroupDetail());
+    // Blok undangan di-provide di dalam body (dengan param1 = groupId). Muat
+    // ulang bila sudah terdaftar; kalau belum, body yang akan memuatnya.
+    if (GetIt.I.isRegistered<ManageInviteBloc>()) {
+      GetIt.I<ManageInviteBloc>(param1: widget.groupId).add(const LoadInvite());
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocBuilder<GroupDetailBloc, GroupDetailState>(
+    return BlocConsumer<GroupDetailBloc, GroupDetailState>(
+      listener: (context, state) => _maybeShowPendingDialog(state),
       builder: (context, state) {
         final group = state.group;
         if (state.isLoading || group == null) {
@@ -51,8 +117,13 @@ class GroupLobbyView extends StatelessWidget {
         return _LobbyBody(
           group: group,
           members: state.members,
-          onStarted: onStarted,
-          headerLeading: headerLeading,
+          startError: state.errorCode == 'GROUP_MEMBERS_PENDING'
+              ? state.error
+              : null,
+          isStarting: state.isActionInProgress,
+          onStarted: widget.onStarted,
+          headerLeading: widget.headerLeading,
+          onRefresh: _refresh,
         );
       },
     );
@@ -62,107 +133,172 @@ class GroupLobbyView extends StatelessWidget {
 class _LobbyBody extends StatelessWidget {
   final KhatamGroup group;
   final List<KhatamGroupMember> members;
+
+  /// Pesan galat saat start ditolak karena masih ada anggota pending (§3.20.5),
+  /// atau `null`. Roster sudah dirapikan [GroupDetailBloc] agar jumlah di sini
+  /// akurat.
+  final String? startError;
+
+  /// Start sedang berjalan (mencegah ketukan ganda).
+  final bool isStarting;
+
   final VoidCallback? onStarted;
   final Widget? headerLeading;
+
+  /// Memuat ulang data grup & anggota (ikon refresh di app bar).
+  final VoidCallback? onRefresh;
 
   const _LobbyBody({
     required this.group,
     required this.members,
+    this.startError,
+    this.isStarting = false,
     this.onStarted,
     this.headerLeading,
+    this.onRefresh,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final typography = context.typography;
     final isHost = group.isHost;
 
     // Host selalu di depan.
     final ordered = KhatamGroupMember.hostsFirst(members);
 
-    return Container(
-      color: colors.paper,
-      // Satu layar penuh: isi dibagi lewat Spacer, tanpa gulir.
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            QurafySpacing.space5,
-            QurafySpacing.space3,
-            QurafySpacing.space5,
-            QurafySpacing.space5 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Layar pendek: rapatkan kepala & sembunyikan catatan panjang,
-              // supaya semuanya tetap muat tanpa gulir.
-              final compact = constraints.maxHeight < 720.0;
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Header(group: group, leading: headerLeading),
-
-                  if (isHost) ...[
-                    const Spacer(),
-                    _PresenceBar(members: ordered),
-                    const SizedBox(height: QurafySpacing.space4),
-                    // Kode & tautan undangan berasal dari ManageInviteBloc —
-                    // satu-satunya sumber undangan yang nyata.
-                    BlocProvider(
-                      create: (_) =>
-                          GetIt.I<ManageInviteBloc>(param1: group.id)
-                            ..add(const LoadInvite()),
-                      child: BlocBuilder<ManageInviteBloc, ManageInviteState>(
-                        builder: (context, inviteState) {
-                          final invite = inviteState.invite;
-                          return GroupInviteHero(
-                            group: group,
-                            compact: compact,
-                            code: invite?.code,
-                            link: invite?.inviteLink,
-                            inviteClosed: inviteState.isClosed,
-                          );
-                        },
-                      ),
+    if (!isHost) {
+      // Anggota menunggu: satu layar penuh tanpa gulir.
+      return Container(
+        color: colors.paper,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              QurafySpacing.space5,
+              QurafySpacing.space3,
+              QurafySpacing.space5,
+              QurafySpacing.space5 + MediaQuery.paddingOf(context).bottom,
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxHeight < 720.0;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Header(
+                      group: group,
+                      leading: headerLeading,
+                      onRefresh: onRefresh,
                     ),
-                    if (!compact) ...[
-                      const SizedBox(height: QurafySpacing.space3),
-                      Text(
-                        'Bagikan QR, tautan, atau kode di atas. Anggota lain '
-                        'bisa menyusul kapan saja — grup tetap bisa dimulai '
-                        'lebih dulu.',
-                        style: typography.caption.copyWith(
-                          color: colors.faint,
-                          fontSize: 11.5,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
                     const Spacer(),
-                    _StartBlock(
-                      onStart: () {
-                        context.read<GroupDetailBloc>().add(const StartGroup());
-                        onStarted?.call();
-                      },
-                    ),
-                  ] else ...[
-                    const Spacer(),
-                    // Anggota menunggu: satu permukaan terangkat yang sejajar
-                    // dengan kartu undangan host — isinya orang-orangnya dan
-                    // baris tunggu, bukan tabel berjudul.
                     _MemberHero(
                       group: group,
-                      members: ordered,
+                      // Anggota biasa hanya melihat yang **sudah ACC** —
+                      // termasuk dirinya sendiri. Yang masih pending
+                      // disembunyikan agar tak ada yang merasa "ditagih".
+                      members: ordered
+                          .where((m) => !m.isPending)
+                          .toList(growable: false),
                       compact: compact,
                     ),
                     const Spacer(),
                   ],
-                ],
-              );
-            },
+                );
+              },
+            ),
           ),
+        ),
+      );
+    }
+
+    // Host: satu kolom yang bisa menggulir. Undangan (QR) jadi hal utama di
+    // atas, lalu **kesiapan anggota**, lalu tombol Start di ujung.
+    return Container(
+      color: colors.paper,
+      child: SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                QurafySpacing.space5,
+                QurafySpacing.space3,
+                QurafySpacing.space5,
+                0,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: _Header(
+                  group: group,
+                  leading: headerLeading,
+                  onRefresh: onRefresh,
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                QurafySpacing.space5,
+                QurafySpacing.space6,
+                QurafySpacing.space5,
+                0,
+              ),
+              sliver: SliverToBoxAdapter(
+                // Kode & tautan undangan berasal dari ManageInviteBloc —
+                // satu-satunya sumber undangan yang nyata.
+                child: BlocProvider(
+                  create: (_) =>
+                      GetIt.I<ManageInviteBloc>(param1: group.id)
+                        ..add(const LoadInvite()),
+                  child: BlocBuilder<ManageInviteBloc, ManageInviteState>(
+                    builder: (context, inviteState) {
+                      final invite = inviteState.invite;
+                      return GroupInviteHero(
+                        group: group,
+                        compact: true,
+                        code: invite?.code,
+                        link: invite?.inviteLink,
+                        inviteClosed: inviteState.isClosed,
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                QurafySpacing.space5,
+                QurafySpacing.space5,
+                QurafySpacing.space5,
+                0,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: _ReadinessCard(members: ordered),
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                QurafySpacing.space5,
+                QurafySpacing.space5,
+                QurafySpacing.space5,
+                QurafySpacing.space5 + MediaQuery.paddingOf(context).bottom,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: _StartBlock(
+                  pendingCount: ordered.where((m) => m.isPending).length,
+                  // Syarat minimum: minimal 1 anggota **lain** yang sudah ACC.
+                  // Host sendiri tidak dihitung (§ aturan grup).
+                  otherReadyCount: ordered
+                      .where((m) => !m.isMe && !m.isPending)
+                      .length,
+                  errorMessage: startError,
+                  isStarting: isStarting,
+                  onStart: () {
+                    context.read<GroupDetailBloc>().add(const StartGroup());
+                    onStarted?.call();
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -174,7 +310,10 @@ class _Header extends StatelessWidget {
   final KhatamGroup group;
   final Widget? leading;
 
-  const _Header({required this.group, this.leading});
+  /// Dipanggil saat ikon refresh ditekan — memuat ulang data grup & anggota.
+  final VoidCallback? onRefresh;
+
+  const _Header({required this.group, this.leading, this.onRefresh});
 
   @override
   Widget build(BuildContext context) {
@@ -239,7 +378,45 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
+        if (onRefresh != null) ...[
+          const SizedBox(width: 8.0),
+          _HeaderRefreshButton(onTap: onRefresh!),
+        ],
       ],
+    );
+  }
+}
+
+/// Tombol refresh ringkas di app bar lobby — memuat ulang data grup & anggota.
+class _HeaderRefreshButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _HeaderRefreshButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Semantics(
+      button: true,
+      label: 'Muat ulang',
+      child: Tooltip(
+        message: 'Muat ulang',
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(100.0),
+          child: Container(
+            width: 38.0,
+            height: 38.0,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.edgeSoft,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(LucideIcons.refreshCw, size: 17.0, color: colors.ink),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -317,6 +494,39 @@ class GroupInviteHero extends StatelessWidget {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Buka QR ukuran penuh sebagai halaman overlay transparan.
+  void _openFullscreenQr(BuildContext context) {
+    Navigator.of(context, rootNavigator: true).push(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierColor: Colors.black54,
+        barrierDismissible: true,
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 180),
+        pageBuilder: (_, _, _) => GroupInviteQrFullscreen(
+          data: _shortLink,
+          code: _code,
+          link: _shortLink,
+          onCopy: (value, message) => _copy(context, value, message),
+        ),
+        transitionsBuilder: (_, animation, _, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -345,13 +555,44 @@ class GroupInviteHero extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            'Undang anggota',
-            style: typography.heading.copyWith(
-              color: inviteClosed ? colors.faint : colors.ink,
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-            ),
+          // Judul + tombol perbesar di kanan (hanya saat undangan aktif).
+          Row(
+            children: [
+              // Spacer kiri selebar tombol agar judul tetap benar-benar tengah.
+              const SizedBox(width: 32.0),
+              Expanded(
+                child: Text(
+                  'Undang anggota',
+                  textAlign: TextAlign.center,
+                  style: typography.heading.copyWith(
+                    color: inviteClosed ? colors.faint : colors.ink,
+                    fontSize: 16.0,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (!inviteClosed)
+                GestureDetector(
+                  onTap: () => _openFullscreenQr(context),
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    width: 32.0,
+                    height: 32.0,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.edgeSoft,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      LucideIcons.maximize2,
+                      size: 15.0,
+                      color: colors.body,
+                    ),
+                  ),
+                )
+              else
+                const SizedBox(width: 32.0),
+            ],
           ),
           if (!compact) ...[
             const SizedBox(height: 5.0),
@@ -519,79 +760,343 @@ class GroupInviteHero extends StatelessWidget {
   }
 }
 
-/// Baris kehadiran: avatar bertumpuk + jumlah yang sudah bergabung.
+/// Halaman **QR ukuran penuh** — overlay transparan gelap dengan petak QR besar
+/// di tengah, plus kode & tautan di bawahnya.
 ///
-/// Tumpukan dibatasi [maxVisible] avatar; sisanya diringkas jadi badge **+N**
-/// yang **ikut menumpuk** dengan langkah `overlap` yang sama seperti avatar
-/// lain, sehingga menyatu di ujung barisan alih-alih berdiri terpisah.
-class _PresenceBar extends StatelessWidget {
-  final List<KhatamGroupMember> members;
+/// Dibuka dari ikon perbesar pada [GroupInviteHero]. Ditaruh di atas route
+/// transparan ([PageRouteBuilder] `opaque: false`), jadi latar aslinya tetap
+/// samar terlihat di baliknya. Ketuk area luar atau tombol tutup untuk kembali.
+class GroupInviteQrFullscreen extends StatelessWidget {
+  /// Isi QR (tautan singkat).
+  final String data;
 
-  /// Jumlah avatar yang tampil sebelum diringkas jadi badge **+N**.
-  static const int maxVisible = 5;
+  /// Kode undangan yang ditampilkan di bawah QR.
+  final String code;
 
-  const _PresenceBar({required this.members});
+  /// Tautan singkat yang ditampilkan & disalin.
+  final String link;
+
+  /// Salin ke clipboard + pesan. Diteruskan pemanggil agar logikanya satu.
+  final Future<void> Function(String value, String message) onCopy;
+
+  const GroupInviteQrFullscreen({
+    super.key,
+    required this.data,
+    required this.code,
+    required this.link,
+    required this.onCopy,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    const avatarSize = 34.0;
-    const overlap = 18.0;
+    // QR sebesar yang muat di sisi terpendek layar, menyisakan ruang kode.
+    final shortest = MediaQuery.sizeOf(context).shortestSide;
+    final qrSize = (shortest * 0.7).clamp(220.0, 340.0);
 
-    final visible = members.take(maxVisible).toList();
-    final hiddenCount = members.length - visible.length;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          // Tangkap ketukan di luar kartu untuk menutup.
+          Positioned.fill(
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).maybePop(),
+              behavior: HitTestBehavior.opaque,
+              child: const SizedBox.expand(),
+            ),
+          ),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Petak QR putih besar.
+                  Container(
+                    width: qrSize,
+                    height: qrSize,
+                    padding: const EdgeInsets.all(18.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24.0),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.25),
+                          blurRadius: 40,
+                          offset: const Offset(0, 16),
+                        ),
+                      ],
+                    ),
+                    child: QrImageView(
+                      data: data,
+                      version: QrVersions.auto,
+                      gapless: true,
+                      backgroundColor: Colors.white,
+                      eyeStyle: const QrEyeStyle(
+                        eyeShape: QrEyeShape.square,
+                        color: Color(0xFF0A0A0A),
+                      ),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: Color(0xFF0A0A0A),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: QurafySpacing.space5),
 
-    // Badge +N menempati langkah tumpukan berikutnya (langkah yang sama dengan
-    // avatar), jadi ia menimpa avatar terakhir seperti anggota lain.
-    final stackCount = visible.length + (hiddenCount > 0 ? 1 : 0);
-    final stackWidth = stackCount == 0
-        ? 0.0
-        : overlap * (stackCount - 1) + avatarSize;
+                  // Kode unik — tap untuk salin.
+                  GestureDetector(
+                    onTap: () => onCopy(code, 'Kode disalin.'),
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18.0,
+                        vertical: 10.0,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(100.0),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            code,
+                            style: typography.heading.copyWith(
+                              color: colors.ink,
+                              fontSize: 20.0,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 3.0,
+                            ),
+                          ),
+                          const SizedBox(width: 10.0),
+                          Icon(
+                            LucideIcons.copy,
+                            size: 15.0,
+                            color: colors.muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: QurafySpacing.space3),
 
-    return Row(
+                  // Tautan singkat — tap untuk salin.
+                  GestureDetector(
+                    onTap: () => onCopy(link, 'Tautan disalin.'),
+                    behavior: HitTestBehavior.opaque,
+                    child: Text(
+                      link,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.body.copyWith(
+                        color: colors.accent,
+                        fontSize: 14.0,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                        decorationColor: colors.accent.withValues(alpha: 0.4),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Tombol tutup di kanan atas.
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 12.0,
+            right: 16.0,
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).maybePop(),
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                width: 40.0,
+                height: 40.0,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  LucideIcons.x,
+                  size: 20.0,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kartu **kesiapan anggota** — tugas utama host sebelum menekan Start.
+///
+/// Menjawab satu pertanyaan: *siapa yang sudah konfirmasi (ACC) dan siapa yang
+/// belum?* Anggota ditampilkan sebagai **deret lingkaran** (avatar bulat dengan
+/// nama di bawah dan lencana status menempel di sudutnya) — centang hijau untuk
+/// **Siap**, jam redup untuk **Menunggu**. Ringkasan di kepala kartu memberi
+/// hitungan sekilas ("3 siap · 2 menunggu").
+///
+/// Urutannya menaruh yang **Siap** lebih dahulu, lalu yang **Menunggu** —
+/// konsisten dengan kesan tenang: menunggu bukan alarm.
+///
+/// Status diambil dari [KhatamGroupMember.membershipStatus] (`active` = siap,
+/// `pending` = menunggu) — sumber tunggal, tanpa field baru.
+class _ReadinessCard extends StatelessWidget {
+  final List<KhatamGroupMember> members;
+
+  const _ReadinessCard({required this.members});
+
+  /// Lebar satu entri lingkaran — cukup untuk nama panjang terpotong elipsis.
+  static const double _tileWidth = 72.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    // Siap di atas, menunggu di bawah. Urutan di dalam tiap kelompok menjaga
+    // urutan masukan (host sudah ada di depan lewat `hostsFirst`).
+    final ready = members.where((m) => !m.isPending).toList();
+    final pending = members.where((m) => m.isPending).toList();
+    final ordered = [...ready, ...pending];
+
+    // Tanpa kartu/section: cukup baris header lalu deret lingkaran, langsung
+    // di atas kertas. Lebih ringan dan tak menambah blok dekoratif.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          height: avatarSize,
-          width: stackWidth,
-          child: Stack(
-            children: [
-              for (var i = 0; i < visible.length; i++)
-                Positioned(
-                  left: i * overlap,
-                  child: GroupMemberAvatar(
-                    member: visible[i],
-                    size: avatarSize,
-                    showRing: true,
-                    ringColor: colors.paper,
-                  ),
+        Row(
+          children: [
+            Icon(LucideIcons.users, size: 15.0, color: colors.muted),
+            const SizedBox(width: 7.0),
+            Expanded(
+              child: Text(
+                'Kesiapan anggota',
+                style: typography.body.copyWith(
+                  color: colors.ink,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.1,
                 ),
-              if (hiddenCount > 0)
-                Positioned(
-                  left: visible.length * overlap,
-                  child: GroupMoreBadge(
-                    count: hiddenCount,
-                    size: avatarSize,
-                    ringColor: colors.paper,
-                  ),
+              ),
+            ),
+            _ReadySummary(
+              readyCount: ready.length,
+              pendingCount: pending.length,
+            ),
+          ],
+        ),
+        const SizedBox(height: QurafySpacing.space4),
+
+        // Deret lingkaran anggota — turun baris bila tak muat, tanpa list.
+        Wrap(
+          spacing: QurafySpacing.space2,
+          runSpacing: QurafySpacing.space4,
+          children: [
+            for (final member in ordered)
+              SizedBox(
+                width: _tileWidth,
+                child: _ReadinessCircle(
+                  member: member,
+                  isReady: !member.isPending,
+                  colors: colors,
+                  typography: typography,
                 ),
-            ],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Satu anggota dalam deret kesiapan: **avatar bulat** dengan lencana status di
+/// sudut kanan-bawah (centang hijau = siap, jam = menunggu), lalu **nama di
+/// bawahnya** dan penanda kecil (mahkota untuk host, "kamu" untuk diri sendiri).
+class _ReadinessCircle extends StatelessWidget {
+  final KhatamGroupMember member;
+  final bool isReady;
+  final QurafyColors colors;
+  final QurafyTypography typography;
+
+  const _ReadinessCircle({
+    required this.member,
+    required this.isReady,
+    required this.colors,
+    required this.typography,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const avatarSize = 54.0;
+    const badgeSize = 19.0;
+
+    // Warna aksen per status — dipakai konsisten untuk avatar, lencana, nama.
+    final accent = isReady ? colors.accent : colors.faint;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Polos di atas kertas: isi avatar (edgeSoft) sudah kontras sendiri.
+            GroupMemberAvatar(member: member, size: avatarSize),
+            // Lencana status menempel di sudut kanan-bawah avatar.
+            Positioned(
+              right: 0.0,
+              bottom: 0.0,
+              child: Container(
+                key: Key('readiness.badge.${member.id}'),
+                width: badgeSize,
+                height: badgeSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isReady ? colors.accent : colors.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.paper, width: 2.0),
+                ),
+                child: Icon(
+                  isReady ? LucideIcons.check : LucideIcons.clock,
+                  size: 10.5,
+                  color: isReady ? colors.onAccent : colors.faint,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 7.0),
+        Text(
+          member.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: typography.body.copyWith(
+            color: isReady ? colors.ink : colors.muted,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.1,
           ),
         ),
-        const SizedBox(width: QurafySpacing.space3),
-        Expanded(
-          child: Text(
-            members.length <= 1
-                ? 'Belum ada yang bergabung'
-                : '${members.length} sudah bergabung',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: typography.body.copyWith(
-              color: colors.ink,
-              fontSize: 14.0,
-              fontWeight: FontWeight.w600,
-            ),
+        const SizedBox(height: 1.0),
+        // Baris mikro: "kamu" untuk diri sendiri, mahkota untuk host. Bila
+        // keduanya, tampil berdampingan rapi.
+        Text(
+          [if (member.isHost) 'Host', if (member.isMe) 'kamu'].join(' · '),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: typography.caption.copyWith(
+            color: accent.withValues(alpha: 0.75),
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.1,
           ),
         ),
       ],
@@ -599,39 +1104,233 @@ class _PresenceBar extends StatelessWidget {
   }
 }
 
-/// Blok Start host: satu tombol besar (gelap, bukan hijau) + catatan tenang.
-class _StartBlock extends StatelessWidget {
-  final VoidCallback onStart;
+/// Ringkasan kesiapan bergaya chip: titik hijau + "N siap", dan bila ada,
+/// "· N menunggu" redup. Ringkas, tanpa ikon besar agar tak bersaing dengan
+/// deret avatar di bawahnya.
+class _ReadySummary extends StatelessWidget {
+  final int readyCount;
+  final int pendingCount;
 
-  const _StartBlock({required this.onStart});
+  const _ReadySummary({required this.readyCount, required this.pendingCount});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7.0,
+          height: 7.0,
+          decoration: BoxDecoration(
+            color: colors.accent,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6.0),
+        Text(
+          '$readyCount siap',
+          style: typography.caption.copyWith(
+            color: colors.accent,
+            fontSize: 12.0,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.1,
+          ),
+        ),
+        if (pendingCount > 0) ...[
+          Text(
+            '  ·  ',
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontSize: 12.0,
+            ),
+          ),
+          Text(
+            '$pendingCount menunggu',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 12.0,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.1,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Blok Start host: satu tombol besar (gelap, bukan hijau) + catatan tenang.
+///
+/// **Syarat minimum**: minimal satu anggota **lain** (selain host) sudah
+/// mengonfirmasi ACC. Selama [otherReadyCount] masih 0, tombol **dinonaktifkan**
+/// dan catatan menjelaskan kenapa.
+///
+/// Catatan menyesuaikan keadaan:
+/// - belum ada anggota lain yang ACC → ajakan mengundang/menunggu;
+/// - [pendingCount] > 0 → pengingat tenang sebelum host menekan tombol;
+/// - **[errorMessage]** terisi → server menolak start (§3.20.5).
+class _StartBlock extends StatelessWidget {
+  final VoidCallback onStart;
+  final int pendingCount;
+
+  /// Jumlah anggota selain host yang sudah ACC — penentu tombol aktif.
+  final int otherReadyCount;
+
+  /// Pesan galat start dari server (mis. start ditolak karena pending).
+  final String? errorMessage;
+
+  /// Start sedang berjalan — tombol dinonaktifkan & berdenyut "Memulai…".
+  final bool isStarting;
+
+  const _StartBlock({
+    required this.onStart,
+    this.pendingCount = 0,
+    this.otherReadyCount = 0,
+    this.errorMessage,
+    this.isStarting = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final canStart = otherReadyCount > 0;
+
     return Column(
       children: [
         SizedBox(
           width: double.infinity,
           child: QfButton(
-            onPressed: onStart,
+            onPressed: (isStarting || !canStart) ? null : onStart,
             variant: QfButtonVariant.dark,
             size: QfButtonSize.lg,
             icon: LucideIcons.play,
-            label: 'Mulai grup sekarang',
+            label: isStarting ? 'Memulai…' : 'Mulai grup sekarang',
           ),
         ),
         const SizedBox(height: QurafySpacing.space3),
-        Text(
-          'Giliran dibagi otomatis begitu grup dimulai.',
-          textAlign: TextAlign.center,
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 11.5,
-          ),
+        // Satu komponen catatan lembut untuk semua keadaan — konsisten.
+        _StartNotice(
+          message: errorMessage,
+          pendingCount: pendingCount,
+          canStart: canStart,
         ),
       ],
+    );
+  }
+}
+
+/// Catatan lembut di bawah tombol Start: kotak redup dengan ikon **jam dalam
+/// bulatan** di kiri, lalu judul tebal + keterangan redup.
+///
+/// Empat keadaan, satu wujud:
+/// - **[canStart] `false`** → belum ada anggota lain yang ACC; tombol terkunci,
+///   catatan menjelaskan syaratnya.
+/// - **[message]** terisi → server menolak start karena pending (§3.20.5);
+///   [message] jadi baris keterangan.
+/// - **[pendingCount] > 0** → pengingat tenang sebelum host menekan tombol.
+/// - semuanya normal → catatan netral ("Giliran dibagi otomatis…").
+///
+/// Nada tenang, bukan alarm: menunggu bukan kesalahan pengguna.
+class _StartNotice extends StatelessWidget {
+  /// Pesan galat dari server, atau `null`.
+  final String? message;
+
+  /// Jumlah anggota yang belum ACC.
+  final int pendingCount;
+
+  /// Apakah syarat minimum (1 anggota lain ACC) sudah terpenuhi.
+  final bool canStart;
+
+  const _StartNotice({
+    this.message,
+    this.pendingCount = 0,
+    this.canStart = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final hasPending = pendingCount > 0;
+    final hasError = message != null;
+    final locked = !canStart;
+    final emphasized = locked || hasPending || hasError;
+    final tone = emphasized ? colors.muted : colors.faint;
+
+    final String title;
+    final String body;
+    if (locked) {
+      title = 'Butuh 1 anggota lagi';
+      body =
+          'Minimal satu anggota selain kamu harus konfirmasi dulu sebelum '
+          'grup bisa dimulai.';
+    } else if (hasError) {
+      title = hasPending
+          ? '$pendingCount anggota belum konfirmasi'
+          : 'Masih ada anggota belum konfirmasi';
+      body =
+          '$message Lihat anggota bertanda jam di atas — mereka belum '
+          'menerima undangan.';
+    } else if (hasPending) {
+      title = '$pendingCount anggota belum konfirmasi';
+      body = 'Kamu bisa memulai nya sekarang, dengan itu mereka otomatis tidak ikut serta.';
+    } else {
+      title = 'Giliran dibagi otomatis';
+      body = 'Giliran dibagi otomatis begitu grup dimulai.';
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12.0, 11.0, 14.0, 11.0),
+      decoration: BoxDecoration(
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(14.0),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Ikon jam dalam bulatan — jangkar visual yang tenang.
+          Container(
+            width: 30.0,
+            height: 30.0,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.surface,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(LucideIcons.clock, size: 15.0, color: colors.muted),
+          ),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: typography.body.copyWith(
+                    color: emphasized ? colors.ink : colors.muted,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+                const SizedBox(height: 2.0),
+                Text(
+                  body,
+                  style: typography.caption.copyWith(
+                    color: tone,
+                    fontSize: 11.5,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1100,3 +1799,174 @@ String _formatDate(DateTime date) =>
 /// "4 Nov 2026 · 21 hari lagi", atau "Hari ini" bila tinggal nol.
 String _deadline(DateTime targetDate, int days) =>
     days == 0 ? 'Hari ini' : '${_formatDate(targetDate)} · $days hari lagi';
+
+/// Popup saat Start ditolak karena masih ada anggota pending (§3.20.5).
+///
+/// Menampilkan **siapa saja** yang belum ACC sebagai **deret lingkaran** —
+/// bahasa visual yang sama dengan kartu kesiapan di lobby (avatar + nama +
+/// lencana jam), bukan daftar baris. Lalu catatan tenang bahwa mereka **tidak
+/// akan ikut serta** bila host memulai sekarang, dan dua pilihan:
+/// - **Mulai sekarang** → `force:true`; server menghapus anggota pending
+///   permanen & grup berjalan tanpa mereka.
+/// - **Batal** → kembali ke lobby, host bisa menunggu lebih dulu.
+class _PendingMembersDialog extends StatelessWidget {
+  final List<KhatamGroupMember> pending;
+
+  const _PendingMembersDialog({required this.pending});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Dialog(
+      backgroundColor: colors.surface,
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: 24.0,
+        vertical: 24.0,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26.0)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22.0, 20.0, 14.0, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Belum konfirmasi',
+                      style: typography.heading.copyWith(
+                        color: colors.ink,
+                        fontSize: 17.0,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
+                  // Chip jumlah — ringkas dan tenang.
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10.0,
+                      vertical: 5.0,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.edgeSoft,
+                      borderRadius: BorderRadius.circular(100.0),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          LucideIcons.clock,
+                          size: 12.0,
+                          color: colors.muted,
+                        ),
+                        const SizedBox(width: 5.0),
+                        Text(
+                          '${pending.length}',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.0,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6.0),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pop(false),
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      width: 32.0,
+                      height: 32.0,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.edgeSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        LucideIcons.x,
+                        size: 16.0,
+                        color: colors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22.0),
+              child: Text(
+                'Mereka belum menerima undangan. Kalau kamu mulai sekarang, '
+                'mereka tidak ikut serta.',
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontSize: 13.0,
+                  height: 1.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space4),
+
+            // Deret lingkaran anggota pending — bisa menggulir bila banyak.
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 22.0),
+                child: Wrap(
+                  spacing: QurafySpacing.space2,
+                  runSpacing: QurafySpacing.space4,
+                  children: [
+                    for (final member in pending)
+                      SizedBox(
+                        width: 72.0,
+                        child: _ReadinessCircle(
+                          member: member,
+                          isReady: false,
+                          colors: colors,
+                          typography: typography,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space5),
+
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22.0, 0, 22.0, 20.0),
+              child: Row(
+                children: [
+                  // Batal di kiri (outline netral).
+                  Expanded(
+                    child: QfButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      variant: QfButtonVariant.secondary,
+                      size: QfButtonSize.lg,
+                      label: 'Batal',
+                    ),
+                  ),
+                  const SizedBox(width: QurafySpacing.space3),
+                  // Aksi utama di kanan — gelap, penekanan jelas.
+                  Expanded(
+                    child: QfButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      variant: QfButtonVariant.dark,
+                      size: QfButtonSize.lg,
+                      label: 'Mulai sekarang',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

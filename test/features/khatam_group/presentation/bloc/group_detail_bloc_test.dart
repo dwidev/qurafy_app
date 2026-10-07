@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 import 'package:qurafy_app/features/khatam_group/domain/services/relay_slot_take_notifier.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/delete_group_use_case.dart';
@@ -578,6 +580,83 @@ void main() {
 
       await bloc.close();
     });
+
+    test(
+      'start ditolak 409 pending → roster dirapikan dari pendingMembers '
+      '(tanpa GET ulang)',
+      () async {
+        // Layar menampilkan 4 anggota seolah masih pending (data basi).
+        final repo = _PendingStartRepo(const [
+          {'userId': 'm-2', 'name': 'Budi'},
+          {'userId': 'm-4', 'name': 'Sari'},
+        ]);
+        repo.detail = GroupDetail(
+          group: sampleGroup(),
+          members: [
+            _member('m-host', GroupMemberStatus.active),
+            _member('m-1', GroupMemberStatus.pending),
+            _member('m-2', GroupMemberStatus.pending),
+            _member('m-3', GroupMemberStatus.pending),
+            _member('m-4', GroupMemberStatus.pending),
+          ],
+          relaySlots: const [],
+          openRelayCount: 0,
+        );
+        final bloc = buildBloc(repo);
+
+        bloc.add(const LoadGroupDetail());
+        await _settle();
+
+        bloc.add(const StartGroup());
+        await _settle();
+
+        // Hanya m-2 & m-4 yang benar-benar pending; sisanya jadi aktif.
+        final byId = {for (final m in bloc.state.members) m.id: m};
+        expect(byId['m-1']!.membershipStatus, GroupMemberStatus.active);
+        expect(byId['m-2']!.membershipStatus, GroupMemberStatus.pending);
+        expect(byId['m-3']!.membershipStatus, GroupMemberStatus.active);
+        expect(byId['m-4']!.membershipStatus, GroupMemberStatus.pending);
+        expect(bloc.state.errorCode, 'GROUP_MEMBERS_PENDING');
+        expect(bloc.state.isActionInProgress, isFalse);
+        // Tanpa force — belum start paksa.
+        expect(repo.lastStartForce, isFalse);
+
+        await bloc.close();
+      },
+    );
+
+    test('start gagal (bukan pending) → roster tak disentuh', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: [
+            _member('m-host', GroupMemberStatus.active),
+            _member('m-1', GroupMemberStatus.pending),
+          ],
+          relaySlots: const [],
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      repo.startError = const ServerException(
+        message: 'boom',
+        code: 'GROUP_ALREADY_STARTED',
+        statusCode: 409,
+      );
+      bloc.add(const StartGroup());
+      await _settle();
+
+      // Roster tetap seperti semula — tak ada rekonsiliasi untuk galat lain.
+      final byId = {for (final m in bloc.state.members) m.id: m};
+      expect(byId['m-1']!.membershipStatus, GroupMemberStatus.pending);
+      expect(bloc.state.errorCode, 'GROUP_ALREADY_STARTED');
+      expect(bloc.state.isActionInProgress, isFalse);
+
+      await bloc.close();
+    });
   });
 }
 
@@ -592,6 +671,35 @@ class _FailingConsentRepo extends FakeKhatamGroupRepository {
     );
   }
 }
+
+/// Repo yang menolak start dengan `409 GROUP_MEMBERS_PENDING`, membawa daftar
+/// pending otoritatif di `data.pendingMembers` (§3.20.5).
+class _PendingStartRepo extends FakeKhatamGroupRepository {
+  _PendingStartRepo(this.pendingPayload);
+
+  final List<Map<String, dynamic>> pendingPayload;
+
+  @override
+  Future<KhatamGroup> startGroup(String groupId, {bool force = false}) async {
+    lastStartForce = force;
+    throw ServerException(
+      message: 'some invited members have not accepted yet',
+      code: 'GROUP_MEMBERS_PENDING',
+      statusCode: 409,
+      data: {'pendingMembers': pendingPayload},
+    );
+  }
+}
+
+/// Anggota roster dengan status awal [status].
+KhatamGroupMember _member(String id, GroupMemberStatus status) =>
+    KhatamGroupMember(
+      id: id,
+      name: id,
+      isHost: id == 'm-host',
+      hasConsent: true,
+      membershipStatus: status,
+    );
 
 /// Beri kesempatan seluruh microtask handler BLoC selesai (muat detail →
 /// page 1 → page berikutnya) sebelum memeriksa `bloc.state`.

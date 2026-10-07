@@ -19,8 +19,17 @@ class RefreshGroupDetail extends GroupDetailEvent {
 }
 
 /// Mulai grup dari ruang tunggu (host).
+///
+/// [force] `true` memaksa start meski masih ada anggota `pending` (§3.20.5) —
+/// pending dihapus permanen oleh server. Tanpa `force`, start yang masih
+/// pending ditolak `409 GROUP_MEMBERS_PENDING`.
 class StartGroup extends GroupDetailEvent {
-  const StartGroup();
+  final bool force;
+
+  const StartGroup({this.force = false});
+
+  @override
+  List<Object?> get props => [force];
 }
 
 /// Ambil porsi relay.
