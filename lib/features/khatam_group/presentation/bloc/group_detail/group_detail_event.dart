@@ -23,13 +23,19 @@ class RefreshGroupDetail extends GroupDetailEvent {
 /// [force] `true` memaksa start meski masih ada anggota `pending` (§3.20.5) —
 /// pending dihapus permanen oleh server. Tanpa `force`, start yang masih
 /// pending ditolak `409 GROUP_MEMBERS_PENDING`.
+///
+/// [startNow] `true` membuka kunci grup **berjadwal** & mulai lebih awal dari
+/// `startDate` — server menggeser `start_date` ke hari ini. Diperlukan setelah
+/// `409 GROUP_START_LOCKED`. Saling bebas dengan [force]: kirim keduanya untuk
+/// membatalkan jadwal **dan** menjatuhkan pending sekaligus.
 class StartGroup extends GroupDetailEvent {
   final bool force;
+  final bool startNow;
 
-  const StartGroup({this.force = false});
+  const StartGroup({this.force = false, this.startNow = false});
 
   @override
-  List<Object?> get props => [force];
+  List<Object?> get props => [force, startNow];
 }
 
 /// Ambil porsi relay.

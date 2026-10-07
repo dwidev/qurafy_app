@@ -30,6 +30,10 @@ class GroupLobbyView extends StatefulWidget {
   /// Dipanggil saat host menekan Start, setelah bloc menandai grup berjalan.
   final VoidCallback? onStarted;
 
+  /// Dipanggil saat host **membatalkan** grup (hapus permanen) dari lobby, agar
+  /// penampung bisa keluar dari ruang tunggu.
+  final VoidCallback? onGroupDeleted;
+
   /// Tombol opsional di kiri judul — mis. "kembali" pada rute tautan langsung.
   final Widget? headerLeading;
 
@@ -37,6 +41,7 @@ class GroupLobbyView extends StatefulWidget {
     super.key,
     required this.groupId,
     this.onStarted,
+    this.onGroupDeleted,
     this.headerLeading,
   });
 
@@ -77,6 +82,10 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
 
   Future<void> _showPendingDialog(List<KhatamGroupMember> pending) async {
     final bloc = context.read<GroupDetailBloc>();
+    // Grup berjadwal yang masih terkunci butuh `startNow:true` **dan**
+    // `force:true` untuk membatalkan jadwal sekaligus menjatuhkan pending
+    // (§3.20.5). Grup biasa cukup `force`.
+    final needsStartNow = bloc.state.group?.startsInFuture ?? false;
     final startAnyway = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => _PendingMembersDialog(pending: pending),
@@ -86,7 +95,7 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
     if (startAnyway == true) {
       // Mulai paksa: server menghapus anggota pending permanen & grup berjalan
       // tanpa mereka (§3.20.5). Error pending lama dibersihkan oleh bloc.
-      bloc.add(const StartGroup(force: true));
+      bloc.add(StartGroup(force: true, startNow: needsStartNow));
     }
   }
 
@@ -105,10 +114,35 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
     }
   }
 
+  /// Batalkan (hapus permanen) grup dari lobby host.
+  ///
+  /// Konfirmasi pakai dialog ringan milik app — cukup tombol, **tanpa** ketik
+  /// kata kunci seperti dialog hapus di layar detail. Setuju → langsung
+  /// `DELETE /groups/{id}?confirm=true` (§3.20.17); listener menutup lobby saat
+  /// state menandai [GroupDetailState.deleted].
+  Future<void> _cancelGroup() async {
+    final group = context.read<GroupDetailBloc>().state.group;
+    if (group == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _CancelGroupDialog(groupName: group.name),
+    );
+    if (confirmed != true || !mounted) return;
+    context.read<GroupDetailBloc>().add(const DeleteGroup());
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<GroupDetailBloc, GroupDetailState>(
-      listener: (context, state) => _maybeShowPendingDialog(state),
+      listener: (context, state) {
+        // Grup dibatalkan → keluar dari lobby lewat penampung.
+        if (state.deleted) {
+          if (widget.onGroupDeleted != null) widget.onGroupDeleted!();
+          return;
+        }
+        _maybeShowPendingDialog(state);
+      },
       builder: (context, state) {
         final group = state.group;
         if (state.isLoading || group == null) {
@@ -125,6 +159,7 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
               : null,
           isStarting: state.isActionInProgress,
           onStarted: widget.onStarted,
+          onCancelGroup: _cancelGroup,
           headerLeading: widget.headerLeading,
           onRefresh: _refresh,
         );
@@ -152,6 +187,9 @@ class _LobbyBody extends StatelessWidget {
   final VoidCallback? onStarted;
   final Widget? headerLeading;
 
+  /// Membatalkan (hapus permanen) grup — host saja.
+  final VoidCallback? onCancelGroup;
+
   /// Memuat ulang data grup & anggota (ikon refresh di app bar).
   final VoidCallback? onRefresh;
 
@@ -162,6 +200,7 @@ class _LobbyBody extends StatelessWidget {
     this.startLockedError,
     this.isStarting = false,
     this.onStarted,
+    this.onCancelGroup,
     this.headerLeading,
     this.onRefresh,
   });
@@ -291,21 +330,19 @@ class _LobbyBody extends StatelessWidget {
               ),
               sliver: SliverToBoxAdapter(
                 // Grup berjadwal (startDate di masa depan) mulai otomatis.
-                // Host tetap punya jalan keluar "Mulai sekarang juga" — start
-                // paksa; bila server masih menolak (`409 GROUP_START_LOCKED`)
-                // alasannya tampil di kartu.
+                // Host tetap punya jalan keluar "Mulai sekarang juga" —
+                // `startNow:true` membuka kunci jadwal & menggeser start_date ke
+                // hari ini (§3.20.5). Bila masih ada anggota pending, server
+                // menjawab `409 GROUP_MEMBERS_PENDING` dan dialog konfirmasi
+                // diangkat oleh listener (di sana barulah `force` dipakai).
                 child: group.startsInFuture
                     ? _ScheduledStartCard(
                         startDate: group.startDate!,
                         isStarting: isStarting,
                         errorMessage: startLockedError,
                         onStart: () {
-                          // `force:true` juga menembus pending (§3.20.5): bila
-                          // ada anggota belum ACC, server menjawab
-                          // `GROUP_MEMBERS_PENDING` dan dialog konfirmasi
-                          // diangkat oleh listener.
                           context.read<GroupDetailBloc>().add(
-                            const StartGroup(force: true),
+                            const StartGroup(startNow: true),
                           );
                           onStarted?.call();
                         },
@@ -328,6 +365,23 @@ class _LobbyBody extends StatelessWidget {
                       ),
               ),
             ),
+            // Batalkan grup — host saja. Jalan keluar terakhir di lobby:
+            // menghapus grup permanen tanpa lewat layar pengaturan.
+            if (group.isHost && onCancelGroup != null)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  QurafySpacing.space5,
+                  QurafySpacing.space2,
+                  QurafySpacing.space5,
+                  QurafySpacing.space6 + MediaQuery.paddingOf(context).bottom,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: _CancelGroupButton(
+                    isBusy: isStarting,
+                    onTap: onCancelGroup!,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -410,18 +464,28 @@ class _Header extends StatelessWidget {
         ),
         if (onRefresh != null) ...[
           const SizedBox(width: 8.0),
-          _HeaderRefreshButton(onTap: onRefresh!),
+          _HeaderIconButton(
+            icon: LucideIcons.refreshCw,
+            label: 'Muat ulang',
+            onTap: onRefresh!,
+          ),
         ],
       ],
     );
   }
 }
 
-/// Tombol refresh ringkas di app bar lobby — memuat ulang data grup & anggota.
-class _HeaderRefreshButton extends StatelessWidget {
+/// Tombol ikon ringkas di kepala lobby (mis. refresh) — bulat, tenang.
+class _HeaderIconButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
-  const _HeaderRefreshButton({required this.onTap});
+  const _HeaderIconButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -429,9 +493,9 @@ class _HeaderRefreshButton extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Muat ulang',
+      label: label,
       child: Tooltip(
-        message: 'Muat ulang',
+        message: label,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(100.0),
@@ -443,10 +507,101 @@ class _HeaderRefreshButton extends StatelessWidget {
               color: colors.edgeSoft,
               shape: BoxShape.circle,
             ),
-            child: Icon(LucideIcons.refreshCw, size: 17.0, color: colors.ink),
+            child: Icon(icon, size: 17.0, color: colors.ink),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Tombol "Batalkan grup" di ujung lobby host.
+///
+/// Tenang (ghost, teks redup) supaya tak bersaing dengan tombol Start, namun
+/// jelas destruktif lewat ikon tempat sampah. Disabling saat aksi berjalan.
+class _CancelGroupButton extends StatelessWidget {
+  final bool isBusy;
+  final VoidCallback onTap;
+
+  const _CancelGroupButton({required this.isBusy, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Center(
+      child: TextButton.icon(
+        onPressed: isBusy ? null : onTap,
+        icon: Icon(LucideIcons.trash2, size: 16.0, color: colors.muted),
+        label: Text(
+          'Batalkan grup',
+          style: context.typography.body.copyWith(
+            color: colors.muted,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dialog konfirmasi ringan untuk "Batalkan grup" di lobby.
+///
+/// Beda dari dialog hapus di layar detail: **tanpa** ketik kata kunci — cukup
+/// dua tombol. Nada tenang namun jelas bahwa aksi ini permanen.
+class _CancelGroupDialog extends StatelessWidget {
+  final String groupName;
+
+  const _CancelGroupDialog({required this.groupName});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return AlertDialog(
+      backgroundColor: colors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
+      title: Text(
+        'Batalkan grup?',
+        style: typography.heading.copyWith(
+          color: colors.ink,
+          fontSize: 17.0,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      content: Text(
+        'Grup "$groupName" akan dihapus permanen untuk semua anggota. '
+        'Tindakan ini tidak bisa dibatalkan.',
+        style: typography.body.copyWith(
+          color: colors.muted,
+          fontSize: 13.5,
+          height: 1.5,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(
+            'Batal',
+            style: typography.body.copyWith(
+              color: colors.muted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(
+            'Batalkan grup',
+            style: typography.body.copyWith(
+              color: const Color(0xFFDC2626),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

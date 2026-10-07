@@ -144,7 +144,16 @@ abstract class KhatamGroupRepository {
   /// `force: true` memaksa start meski masih ada anggota `pending` (mereka
   /// dihapus permanen oleh server, lihat §3.20.5). Tanpa `force`, server
   /// menolak dengan `409 GROUP_MEMBERS_PENDING`.
-  Future<KhatamGroup> startGroup(String groupId, {bool force = false});
+  ///
+  /// `startNow: true` membuka kunci grup **berjadwal** dan mulai lebih awal
+  /// dari `startDate` (server menggeser `start_date` ke hari ini). Diperlukan
+  /// setelah menerima `409 GROUP_START_LOCKED`; bila grup tak terkunci nilainya
+  /// diabaikan. `force` & `startNow` saling bebas (§3.20.5).
+  Future<KhatamGroup> startGroup(
+    String groupId, {
+    bool force = false,
+    bool startNow = false,
+  });
 
   /// `POST /groups/{id}/relay-slots/{slotId}/take` — ambil porsi.
   Future<KhatamRelaySlot> takeRelaySlot(String groupId, String slotId);

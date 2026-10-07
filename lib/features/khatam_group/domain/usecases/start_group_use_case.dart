@@ -13,10 +13,20 @@ class StartGroupParams extends Equatable {
   /// oleh server). Tanpa ini, server menolak dengan `409 GROUP_MEMBERS_PENDING`.
   final bool force;
 
-  const StartGroupParams({required this.groupId, this.force = false});
+  /// Buka kunci grup **berjadwal** & mulai sekarang, lebih awal dari
+  /// `startDate` (server menggeser `start_date` ke hari ini). Diperlukan setelah
+  /// `409 GROUP_START_LOCKED`; diabaikan bila grup tak terkunci. Saling bebas
+  /// dengan [force] (§3.20.5).
+  final bool startNow;
+
+  const StartGroupParams({
+    required this.groupId,
+    this.force = false,
+    this.startNow = false,
+  });
 
   @override
-  List<Object?> get props => [groupId, force];
+  List<Object?> get props => [groupId, force, startNow];
 }
 
 @injectable
@@ -27,5 +37,9 @@ class StartGroupUseCase extends UseCase<KhatamGroup, StartGroupParams> {
 
   @override
   Future<KhatamGroup> processCall(StartGroupParams params) =>
-      _repository.startGroup(params.groupId, force: params.force);
+      _repository.startGroup(
+        params.groupId,
+        force: params.force,
+        startNow: params.startNow,
+      );
 }

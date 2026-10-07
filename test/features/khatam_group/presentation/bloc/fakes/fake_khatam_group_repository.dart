@@ -126,6 +126,9 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   /// Nilai `force` terakhir yang diterima `startGroup`.
   bool? lastStartForce;
 
+  /// Nilai `startNow` terakhir yang diterima `startGroup`.
+  bool? lastStartNow;
+
   bool deleteGroupCalled = false;
   String? lastDeleteGroupId;
 
@@ -183,10 +186,16 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   }
 
   @override
-  Future<KhatamGroup> startGroup(String groupId, {bool force = false}) async {
+  Future<KhatamGroup> startGroup(
+    String groupId, {
+    bool force = false,
+    bool startNow = false,
+  }) async {
     lastStartForce = force;
-    // Lock jadwal menolak start paksa juga (§3.20.5).
-    if (startForceError != null) throw startForceError!;
+    lastStartNow = startNow;
+    // Lock jadwal menolak start paksa maupun biasa — hanya `startNow:true` yang
+    // membuka kunci (§3.20.5).
+    if (startForceError != null && !startNow) throw startForceError!;
     // Galat pending hanya saat tak dipaksa — start paksa lolos (server
     // menghapus pending lalu menjalankan grup, §3.20.5).
     if (startError != null && !force) throw startError!;

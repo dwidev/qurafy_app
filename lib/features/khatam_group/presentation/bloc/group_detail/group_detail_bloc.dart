@@ -252,7 +252,11 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   ) async {
     emit(state.copyWith(isActionInProgress: true, clearError: true));
     final result = await _startGroup(
-      StartGroupParams(groupId: groupId, force: event.force),
+      StartGroupParams(
+        groupId: groupId,
+        force: event.force,
+        startNow: event.startNow,
+      ),
     );
     await result.fold((failure) async {
       // Masih ada anggota pending → server mengirim daftar resminya. Pakai itu

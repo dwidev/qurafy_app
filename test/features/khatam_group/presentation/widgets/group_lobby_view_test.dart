@@ -78,6 +78,7 @@ Future<GroupDetailBloc> _pumpLobby(
   bool isHost = true,
   bool settle = true,
   DateTime? startDate,
+  VoidCallback? onGroupDeleted,
   void Function(FakeKhatamGroupRepository repo)? configure,
 }) async {
   final repo = FakeKhatamGroupRepository()
@@ -110,7 +111,12 @@ Future<GroupDetailBloc> _pumpLobby(
       theme: QurafyTheme.light,
       home: BlocProvider<GroupDetailBloc>.value(
         value: bloc,
-        child: const Scaffold(body: GroupLobbyView(groupId: 'grp-1')),
+        child: Scaffold(
+          body: GroupLobbyView(
+            groupId: 'grp-1',
+            onGroupDeleted: onGroupDeleted,
+          ),
+        ),
       ),
     ),
   );
@@ -310,7 +316,7 @@ void main() {
     expect(find.text('Mulai sekarang juga'), findsOneWidget);
   });
 
-  testWidgets('grup berjadwal: "Mulai sekarang juga" memicu start paksa', (
+  testWidgets('grup berjadwal: "Mulai sekarang juga" mengirim startNow', (
     tester,
   ) async {
     final future = DateTime.now().add(const Duration(days: 5));
@@ -332,21 +338,29 @@ void main() {
     await tester.tap(find.text('Mulai sekarang juga'));
     await tester.pumpAndSettle();
 
-    // Start terkirim dengan `force:true` (menembus lock & pending).
-    expect(repo.lastStartForce, isTrue);
+    // `startNow:true` membuka kunci jadwal (§3.20.5); `force` tidak dipakai.
+    expect(repo.lastStartNow, isTrue);
+    expect(repo.lastStartForce, isFalse);
   });
 
-  testWidgets('grup berjadwal: server masih menolak (409 LOCKED) → kartu '
-      'menampilkan catatan "Masih menunggu jadwal"', (tester) async {
+  testWidgets('grup berjadwal: startNow menembus lock — grup mulai', (
+    tester,
+  ) async {
     final future = DateTime.now().add(const Duration(days: 5));
+    late FakeKhatamGroupRepository repo;
     await _pumpLobby(
       tester,
       const [_host, _ready],
       startDate: future,
-      configure: (repo) => repo.startForceError = const ServerException(
-        message: 'group is scheduled and locked',
-        code: 'GROUP_START_LOCKED',
-      ),
+      configure: (r) {
+        repo = r;
+        // Server menolak start biasa dengan `409 GROUP_START_LOCKED`, tapi
+        // `startNow:true` membuka kunci (§3.20.5) → fake meloloskannya.
+        r.startForceError = const ServerException(
+          message: 'group is scheduled and locked',
+          code: 'GROUP_START_LOCKED',
+        );
+      },
     );
 
     await tester.dragUntilVisible(
@@ -359,8 +373,9 @@ void main() {
     await tester.tap(find.text('Mulai sekarang juga'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Masih menunggu jadwal'), findsOneWidget);
-    expect(find.textContaining('locked'), findsOneWidget);
+    // Lock terlewati: tak ada catatan "Masih menunggu jadwal".
+    expect(repo.lastStartNow, isTrue);
+    expect(find.text('Masih menunggu jadwal'), findsNothing);
   });
 
   testWidgets('grup berjadwal: sisi anggota menampilkan tanggal mulai, bukan '
@@ -376,5 +391,87 @@ void main() {
 
     expect(find.textContaining('Grup mulai'), findsOneWidget);
     expect(find.text('Menunggu host memulai grup'), findsNothing);
+  });
+
+  testWidgets('host melihat tombol Batalkan grup di lobby', (tester) async {
+    await _pumpLobby(tester, const [_host, _ready]);
+
+    // Ikon refresh ada di kepala lobby.
+    expect(find.byIcon(LucideIcons.refreshCw), findsOneWidget);
+
+    await tester.dragUntilVisible(
+      find.text('Batalkan grup'),
+      find.byType(CustomScrollView),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Batalkan grup'), findsOneWidget);
+  });
+
+  testWidgets('anggota biasa tidak melihat tombol Batalkan grup', (
+    tester,
+  ) async {
+    await _pumpLobby(
+      tester,
+      const [_host, _meReady],
+      isHost: false,
+      settle: false,
+    );
+
+    expect(find.text('Batalkan grup'), findsNothing);
+  });
+
+  testWidgets('Batalkan grup: dialog ringan lalu hit delete + onGroupDeleted', (
+    tester,
+  ) async {
+    late FakeKhatamGroupRepository repo;
+    var deletedCallbacks = 0;
+    await _pumpLobby(
+      tester,
+      const [_host, _ready],
+      configure: (r) => repo = r,
+      onGroupDeleted: () => deletedCallbacks++,
+    );
+
+    await tester.dragUntilVisible(
+      find.text('Batalkan grup'),
+      find.byType(CustomScrollView),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Batalkan grup'));
+    await tester.pumpAndSettle();
+
+    // Dialog konfirmasi ringan muncul (cukup tombol, tanpa ketik kata kunci).
+    expect(find.text('Batalkan grup?'), findsOneWidget);
+
+    // Konfirmasi lewat tombol di dialog (yang terakhir).
+    await tester.tap(find.text('Batalkan grup').last);
+    await tester.pumpAndSettle();
+
+    expect(repo.deleteGroupCalled, isTrue);
+    expect(repo.lastDeleteGroupId, 'grp-1');
+    expect(deletedCallbacks, 1);
+  });
+
+  testWidgets('Batalkan grup: batal di dialog → tak menghapus', (tester) async {
+    late FakeKhatamGroupRepository repo;
+    await _pumpLobby(tester, const [_host, _ready], configure: (r) => repo = r);
+
+    await tester.dragUntilVisible(
+      find.text('Batalkan grup'),
+      find.byType(CustomScrollView),
+      const Offset(0, -120),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Batalkan grup'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+
+    expect(repo.deleteGroupCalled, isFalse);
   });
 }

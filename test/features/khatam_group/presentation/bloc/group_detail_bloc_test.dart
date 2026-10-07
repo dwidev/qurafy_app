@@ -680,8 +680,13 @@ class _PendingStartRepo extends FakeKhatamGroupRepository {
   final List<Map<String, dynamic>> pendingPayload;
 
   @override
-  Future<KhatamGroup> startGroup(String groupId, {bool force = false}) async {
+  Future<KhatamGroup> startGroup(
+    String groupId, {
+    bool force = false,
+    bool startNow = false,
+  }) async {
     lastStartForce = force;
+    lastStartNow = startNow;
     throw ServerException(
       message: 'some invited members have not accepted yet',
       code: 'GROUP_MEMBERS_PENDING',

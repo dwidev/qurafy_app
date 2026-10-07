@@ -59,6 +59,7 @@ class KhatamGroupStage extends StatelessWidget {
           if (isWaiting) {
             return GroupLobbyView(
               groupId: groupId,
+              onGroupDeleted: onGroupDeleted,
               headerLeading: headerLeading,
             );
           }

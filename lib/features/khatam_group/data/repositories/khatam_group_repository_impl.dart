@@ -44,8 +44,11 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
   );
 
   @override
-  Future<KhatamGroup> startGroup(String groupId, {bool force = false}) =>
-      _remote.startGroup(groupId, force: force);
+  Future<KhatamGroup> startGroup(
+    String groupId, {
+    bool force = false,
+    bool startNow = false,
+  }) => _remote.startGroup(groupId, force: force, startNow: startNow);
 
   @override
   Future<KhatamRelaySlot> takeRelaySlot(String groupId, String slotId) =>
