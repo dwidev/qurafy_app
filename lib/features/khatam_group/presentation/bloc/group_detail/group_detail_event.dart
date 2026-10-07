@@ -33,6 +33,12 @@ class TakeRelaySlotEvent extends GroupDetailEvent {
   List<Object?> get props => [slotId];
 }
 
+/// Muat halaman berikutnya porsi terbuka saat bilah "Bagian terbuka" digeser
+/// sampai ujung — `GET /relay-slots?status=open` (§3.20.4).
+class LoadMoreOpenRelaySlots extends GroupDetailEvent {
+  const LoadMoreOpenRelaySlots();
+}
+
 /// Ubah nama grup (host).
 class RenameGroup extends GroupDetailEvent {
   final String name;

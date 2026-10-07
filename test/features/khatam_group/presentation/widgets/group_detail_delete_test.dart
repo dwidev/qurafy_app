@@ -3,8 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
+import 'package:qurafy_app/features/khatam_group/domain/services/relay_slot_take_notifier.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/delete_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_detail_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/restore_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/set_group_consent_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/start_group_use_case.dart';
@@ -18,12 +20,14 @@ import '../bloc/fakes/fake_khatam_group_repository.dart';
 GroupDetailBloc _buildBloc(FakeKhatamGroupRepository repo) => GroupDetailBloc(
   'grp-1',
   GetGroupDetailUseCase(repo),
+  GetGroupRelaySlotsUseCase(repo),
   StartGroupUseCase(repo),
   TakeRelaySlotUseCase(repo),
   UpdateGroupUseCase(repo),
   SetGroupConsentUseCase(repo),
   RestoreGroupUseCase(repo),
   DeleteGroupUseCase(repo),
+  RelaySlotTakeNotifier(),
 );
 
 Widget _wrap(GroupDetailBloc bloc, {required VoidCallback onGroupDeleted}) {
@@ -54,7 +58,6 @@ void main() {
         group: sampleGroup(isHost: true, isStarted: true),
         members: const [sampleMember],
         relaySlots: const [],
-        openRelaySlots: const [],
         openRelayCount: 0,
       );
     final bloc = _buildBloc(repo);
@@ -91,7 +94,6 @@ void main() {
         group: sampleGroup(isHost: true, isStarted: true),
         members: const [sampleMember],
         relaySlots: const [],
-        openRelaySlots: const [],
         openRelayCount: 0,
       )
       ..deleteGroupError = Exception('boom');

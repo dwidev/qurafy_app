@@ -1,14 +1,19 @@
 export 'group_detail_event.dart';
 export 'group_detail_state.dart';
 
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../../core/network/error/failures.dart';
+import '../../../domain/entities/khatam_relay_slot.dart';
 import '../../../domain/repositories/khatam_group_repository.dart';
+import '../../../domain/services/relay_slot_take_notifier.dart';
 import '../../../domain/usecases/delete_group_use_case.dart';
 import '../../../domain/usecases/get_group_detail_use_case.dart';
+import '../../../domain/usecases/get_group_relay_slots_use_case.dart';
 import '../../../domain/usecases/restore_group_use_case.dart';
 import '../../../domain/usecases/set_group_consent_use_case.dart';
 import '../../../domain/usecases/start_group_use_case.dart';
@@ -25,36 +30,62 @@ import 'group_detail_state.dart';
 /// ringan. Detail cukup menampilkan grup, anggota, dan papan giliran.
 @injectable
 class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
+  /// Ukuran halaman bilah "Bagian terbuka" saat digeser sampai ujung — selaras
+  /// potongan awal Detail (mis. 5 terdekat).
+  static const int _openSlotsPageSize = 5;
+
   final String groupId;
   final GetGroupDetailUseCase _getGroupDetail;
+  final GetGroupRelaySlotsUseCase _getRelaySlots;
   final StartGroupUseCase _startGroup;
   final TakeRelaySlotUseCase _takeRelaySlot;
   final UpdateGroupUseCase _updateGroup;
   final SetGroupConsentUseCase _setGroupConsent;
   final RestoreGroupUseCase _restoreGroup;
   final DeleteGroupUseCase _deleteGroup;
+  final RelaySlotTakeNotifier _takeNotifier;
+
+  /// Langganan kabar "porsi diambil di layar lain" (mis. Papan giliran) agar
+  /// porsi itu dibuang dari state **tanpa** memanggil ulang API.
+  StreamSubscription<RelaySlotTakenEvent>? _takeSubscription;
 
   GroupDetailBloc(
     @factoryParam String param1,
     this._getGroupDetail,
+    this._getRelaySlots,
     this._startGroup,
     this._takeRelaySlot,
     this._updateGroup,
     this._setGroupConsent,
     this._restoreGroup,
     this._deleteGroup,
+    this._takeNotifier,
   ) : groupId = param1,
       super(const GroupDetailState()) {
     on<LoadGroupDetail>(_onLoad);
     on<RefreshGroupDetail>(_onRefresh);
     on<StartGroup>(_onStart);
     on<TakeRelaySlotEvent>(_onTakeRelaySlot);
+    on<LoadMoreOpenRelaySlots>(_onLoadMoreOpenRelaySlots);
+    on<_RelaySlotTakenElsewhere>(_onRelaySlotTakenElsewhere);
     on<RenameGroup>(_onRename);
     on<ChangeTargetDate>(_onChangeTargetDate);
     on<SetConsent>(_onSetConsent);
     on<RestoreGroup>(_onRestore);
     on<DeleteGroup>(_onDelete);
     on<ClearGroupDetailMessage>(_onClearMessage);
+
+    // Dengarkan kabar "porsi diambil" dari layar lain (mis. Papan giliran).
+    // Hanya untuk grup ini — porsi dari grup lain tak menyentuh state di sini.
+    _takeSubscription = _takeNotifier.stream
+        .where((e) => e.groupId == groupId)
+        .listen((e) => add(_RelaySlotTakenElsewhere(e.slotId)));
+  }
+
+  @override
+  Future<void> close() async {
+    await _takeSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onLoad(
@@ -90,12 +121,127 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
             group: detail.group,
             members: detail.members,
             relaySlots: detail.relaySlots,
-            openRelaySlots: detail.openRelaySlots,
             openRelayCount: detail.openRelayCount,
+            // Bilah "Bagian terbuka" **tidak** memakai cuplikan §3.20.3 —
+            // kontrak melarang mencampurnya (urutan berbeda). Kosongkan lalu
+            // muat dari §3.20.4 page 1 di bawah.
+            openRelaySlots: const [],
+            openRelayPage: 0,
+            openRelayHasNextPage: true,
             clearError: true,
           ),
         );
+        // Muat halaman pertama daftar berpaginasi (§3.20.4) dari nol.
+        await _loadOpenSlotsPage(emit, page: 1, initial: true);
     }
+  }
+
+  /// Muat satu halaman porsi terbuka dari §3.20.4 `status=open`.
+  ///
+  /// [initial] menandai pemuatan halaman pertama (isi bilah masih kosong) →
+  /// memakai spinner penuh, bukan spinner ujung.
+  Future<void> _loadOpenSlotsPage(
+    Emitter<GroupDetailState> emit, {
+    required int page,
+    bool initial = false,
+  }) async {
+    emit(
+      state.copyWith(
+        isLoadingOpenSlots: initial,
+        isLoadingMoreOpenSlots: !initial,
+        clearError: true,
+      ),
+    );
+
+    final result = await _getRelaySlots(
+      GetGroupRelaySlotsParams(
+        groupId: groupId,
+        page: page,
+        limit: _openSlotsPageSize,
+        status: 'open',
+      ),
+    );
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          isLoadingOpenSlots: false,
+          isLoadingMoreOpenSlots: false,
+          // Saat halaman pertama gagal, bilah kosong → hentikan paginasi agar
+          // geser tak memicu permintaan berulang yang gagal.
+          openRelayHasNextPage: false,
+          error: failure.message,
+          errorCode: failure.code,
+        ),
+      ),
+      (result) => emit(
+        state.copyWith(
+          isLoadingOpenSlots: false,
+          isLoadingMoreOpenSlots: false,
+          // Sumber tunggal (§3.20.4). Halaman pertama menggantikan; halaman
+          // berikutnya **ditambahkan** — dedup by id karena jendela halaman
+          // bisa bergeser antar-permintaan (mis. ada porsi diambil di sela),
+          // sehingga satu porsi bisa muncul di dua halaman.
+          openRelaySlots: initial
+              ? result.slots
+              : _appendDeduped(state.openRelaySlots, result.slots),
+          openRelayPage: result.page,
+          openRelayHasNextPage: result.hasNextPage,
+        ),
+      ),
+    );
+  }
+
+  List<KhatamRelaySlot> _appendDeduped(
+    List<KhatamRelaySlot> existing,
+    List<KhatamRelaySlot> incoming,
+  ) {
+    final seen = existing.map((s) => s.id).toSet();
+    return [
+      ...existing,
+      ...incoming.where((s) => seen.add(s.id)),
+    ];
+  }
+
+  /// Geser bilah "Bagian terbuka" sampai ujung → muat halaman berikutnya
+  /// (§3.20.4). Halaman pertama sudah dimuat saat Detail dibuka.
+  Future<void> _onLoadMoreOpenRelaySlots(
+    LoadMoreOpenRelaySlots event,
+    Emitter<GroupDetailState> emit,
+  ) async {
+    if (state.isLoadingOpenSlots ||
+        state.isLoadingMoreOpenSlots ||
+        !state.openRelayHasNextPage) {
+      return;
+    }
+    await _loadOpenSlotsPage(emit, page: state.openRelayPage + 1);
+  }
+
+  /// Porsi [slotId] diambil di layar lain (mis. Papan giliran) → buang dari
+  /// state secara lokal, **tanpa** `GET /groups/{id}` lagi.
+  ///
+  /// Porsi yang diambil bukan lagi terbuka, jadi ia dibuang dari
+  /// [GroupDetailState.openRelaySlots]. Bila ia juga ada di potongan
+  /// [GroupDetailState.relaySlots] (mis. giliran pemanggil), porsi itu tetap
+  /// dipertahankan di sana — papan giliran penuh yang menangani sisanya.
+  void _onRelaySlotTakenElsewhere(
+    _RelaySlotTakenElsewhere event,
+    Emitter<GroupDetailState> emit,
+  ) {
+    final remains =
+        state.openRelaySlots.any((s) => s.id == event.slotId);
+    if (!remains) return;
+
+    final next = state.openRelaySlots
+        .where((s) => s.id != event.slotId)
+        .toList();
+    emit(
+      state.copyWith(
+        openRelaySlots: next,
+        // Angka total ikut turun agar badge tetap konsisten dengan isi bilah.
+        openRelayCount:
+            (state.openRelayCount - 1).clamp(0, state.openRelayCount),
+      ),
+    );
   }
 
   Future<void> _onStart(
@@ -123,6 +269,8 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
       (failure) async {
         if (_isAlreadyTaken(failure)) {
           // Porsi sudah dipegang orang lain — reload + pesan netral, bukan galat.
+          // Kabarkan juga agar layar lain (mis. Papan giliran) membuangnya.
+          _takeNotifier.announceTaken(groupId: groupId, slotId: event.slotId);
           await _fetch(emit);
           emit(state.copyWith(message: 'Giliran diambil. Sekarang milikmu.'));
         } else {
@@ -130,6 +278,8 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
         }
       },
       (_) async {
+        // Kabarkan agar layar lain yang menampilkan porsi ini ikut sinkron.
+        _takeNotifier.announceTaken(groupId: groupId, slotId: event.slotId);
         await _fetch(emit);
         emit(state.copyWith(message: 'Giliran diambil. Sekarang milikmu.'));
       },
@@ -231,4 +381,17 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
 
   bool _isAlreadyTaken(Failure failure) =>
       failure is ServerFailure && failure.code == 'RELAY_SLOT_ALREADY_TAKEN';
+}
+
+/// Event internal: porsi diambil di layar lain (bukan oleh Detail sendiri).
+///
+/// Tidak diekspos ke UI — dipicu dari [RelaySlotTakeNotifier] agar state Detail
+/// tetap sinkron tanpa memanggil ulang API.
+class _RelaySlotTakenElsewhere extends GroupDetailEvent {
+  final String slotId;
+
+  const _RelaySlotTakenElsewhere(this.slotId);
+
+  @override
+  List<Object?> get props => [slotId];
 }

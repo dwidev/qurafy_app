@@ -1924,37 +1924,6 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
         "isOpenForRelay": false
       }
     ],
-    "openRelaySlots": [
-      {
-        "id": "slot-6",
-        "dayNumber": 4,
-        "date": "2026-09-15",
-        "timeRange": "14:00 – 20:00",
-        "verseRange": "Ali Imran 1 – 30",
-        "start": {
-          "surah": 3,
-          "verse": 1,
-          "surahNameId": "Ali 'Imran",
-          "surahNameArabic": "آل عمران",
-          "juz": 3,
-          "page": 9
-        },
-        "end": {
-          "surah": 3,
-          "verse": 30,
-          "surahNameId": "Ali 'Imran",
-          "surahNameArabic": "آل عمران",
-          "juz": 3,
-          "page": 11
-        },
-        "verseCount": 30,
-        "status": "scheduled",
-        "holderName": null,
-        "isMe": false,
-        "isHidden": false,
-        "isOpenForRelay": true
-      }
-    ],
     "openRelayCount": 7
   }
 }
@@ -1963,19 +1932,19 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 | Field            | Isi                                                                                 | Dipakai layar Detail untuk                                     |
 | ---------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `relaySlots`     | **Potongan** giliran: "hari ini / giliranku" + beberapa giliran terdekat (mis. ~4). | Hero ("giliranku hari ini") + daftar **"Giliran berikutnya"**. |
-| `openRelaySlots` | **Sebagian** porsi terbuka (mis. **5 terdekat**).                                   | Bilah geser **"Bagian terbuka"** + tombol "Ambil".             |
 | `openRelayCount` | Angka **total** porsi terbuka.                                                      | Badge jumlah di label "Bagian terbuka".                        |
+
+> **Bagian terbuka tidak dikirim di Detail.** Detail **tidak** punya field `openRelaySlots` — hanya `openRelayCount` (angka badge). Daftar bagian terbuka dirender **100% dari §6.4** `GET /groups/{groupId}/relay-slots?status=open&page=1&limit=20`, lanjut `page=2, 3, …` (`page` **1-based**). Filter `open` dikerjakan di query (`open_for_relay AND assignee_id IS NULL`), jadi satu halaman berisi porsi terbuka saja dan `pagination.totalItems` akurat.
 
 **Aturan payload per keadaan grup:**
 
 | Field            | Berjalan (`isStarted:true`)      | Ruang tunggu (`isStarted:false`)            |
 | ---------------- | -------------------------------- | ------------------------------------------- |
 | `relaySlots`     | potongan giliran                 | `[]`                                        |
-| `openRelaySlots` | sebagian porsi terbuka           | `[]`                                        |
 | `openRelayCount` | total terbuka (`0` bila tak ada) | `0`                                         |
 | `group.members`  | daftar anggota (penuh)           | anggota yang sudah bergabung (roster lobby) |
 
-> Porsi terbuka bisa muncul di **kedua** daftar; klien menyaring porsi terbuka dari "Giliran berikutnya" agar tidak dobel. **Papan giliran penuh** diambil terpisah & berpaginasi (§3.20.4).
+> Porsi terbuka bisa muncul di "Giliran berikutnya"; klien menyaringnya agar tidak dobel. **Papan giliran penuh & bagian terbuka** diambil terpisah & berpaginasi (§3.20.4).
 
 **Error:** `404 GROUP_NOT_FOUND` · `403 GROUP_NOT_MEMBER`.
 
@@ -1985,12 +1954,12 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Query:**
 
-| Param    | Default | Catatan                                                                             |
-| -------- | ------- | ----------------------------------------------------------------------------------- |
-| `page`   | `1`     | Halaman (1-based).                                                                  |
-| `limit`  | `20`    | Jumlah per halaman; maksimum 50. Dijepit ke 50 bila lebih.                          |
-| `status` | `all`   | Filter opsional: `scheduled` \| `running` \| `done` \| `missed` \| `open` \| `all`. |
-| `date`   | —       | Opsional, `YYYY-MM-DD`, lompat ke satu hari tertentu.                               |
+| Param    | Default | Catatan                                                                                                                                                                                                                                                                                          |
+| -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `page`   | `1`     | Halaman (1-based).                                                                                                                                                                                                                                                                               |
+| `limit`  | `20`    | Jumlah per halaman; maksimum 50. Dijepit ke 50 bila lebih.                                                                                                                                                                                                                                       |
+| `status` | `all`   | Filter opsional: `scheduled` \| `running` \| `done` \| `missed` \| `open` \| `all`. `open` = porsi terbuka untuk relay (`openForRelay:true` & tanpa pemegang); difilter **di query** sehingga satu halaman berisi porsi terbuka saja dan `pagination.totalItems` hanya menghitung porsi terbuka. |
+| `date`   | —       | Opsional, `YYYY-MM-DD`, lompat ke satu hari tertentu.                                                                                                                                                                                                                                            |
 
 **Response `200 OK`** — envelope paginasi (§0): `data` = **array** `RelaySlot` (urut waktu), plus key sibling `pagination`:
 
@@ -2050,8 +2019,8 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
   "code": "200",
   "message": "success",
   "data": {
-    "code": "GRP-8FA2-31KD",
-    "inviteLink": "https://qurafy.app/join/GRP-8FA2-31KD",
+    "code": "A2B3C4",
+    "inviteLink": "https://qurafy.app/join/A2B3C4",
     "isClosed": false,
     "closedAt": null,
     "validUntil": "2026-09-20T14:00:00Z"
@@ -2059,13 +2028,13 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 }
 ```
 
-| Field        | Catatan                                                                                        |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| `code`       | Kode undangan, format `GRP-XXXX-XXXX`.                                                         |
-| `inviteLink` | Tautan yang di-QR-kan & dibagikan.                                                             |
-| `isClosed`   | `true` = host menekan "Stop undangan". **Grup tetap jalan**; hanya penerimaan anggota ditutup. |
-| `closedAt`   | Timestamp `RFC3339` saat ditutup, atau `null`.                                                 |
-| `validUntil` | Batas undangan (`RFC3339`).                                                                    |
+| Field        | Catatan                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| `code`       | Kode undangan, **6 karakter** base32 tanpa prefix (mis. `A2B3C4`). Alfabet tanpa `I/O/0/1` agar mudah diketik. |
+| `inviteLink` | Tautan yang di-QR-kan & dibagikan.                                                                             |
+| `isClosed`   | `true` = host menekan "Stop undangan". **Grup tetap jalan**; hanya penerimaan anggota ditutup.                 |
+| `closedAt`   | Timestamp `RFC3339` saat ditutup, atau `null`.                                                                 |
+| `validUntil` | Batas undangan (`RFC3339`).                                                                                    |
 
 **Stop undangan — `POST /groups/{groupId}/invite/close`:** `data` = objek undangan dengan `isClosed:true`, `closedAt` terisi. **Tidak** mengubah `isStarted`.
 
@@ -2080,7 +2049,7 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 **Request:**
 
 ```json
-{ "code": "GRP-8FA2-31KD", "personalPlanAction": "keep" }
+{ "code": "A2B3C4", "personalPlanAction": "keep" }
 ```
 
 | Field                | Catatan                                                                                                                                                                                                             |

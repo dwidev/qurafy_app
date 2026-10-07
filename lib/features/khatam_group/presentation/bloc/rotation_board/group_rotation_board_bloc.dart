@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../../core/network/error/failures.dart';
+import '../../../domain/services/relay_slot_take_notifier.dart';
 import '../../../domain/usecases/get_group_relay_slots_use_case.dart';
 import '../../../domain/usecases/take_relay_slot_use_case.dart';
 import 'group_rotation_board_event.dart';
@@ -19,11 +20,13 @@ class GroupRotationBoardBloc
   final String groupId;
   final GetGroupRelaySlotsUseCase _getRelaySlots;
   final TakeRelaySlotUseCase _takeRelaySlot;
+  final RelaySlotTakeNotifier _takeNotifier;
 
   GroupRotationBoardBloc(
     @factoryParam String param1,
     this._getRelaySlots,
     this._takeRelaySlot,
+    this._takeNotifier,
   ) : groupId = param1,
       super(const GroupRotationBoardState()) {
     on<LoadRelaySlots>(_onLoad);
@@ -123,7 +126,10 @@ class GroupRotationBoardBloc
       (failure) async {
         if (failure is ServerFailure &&
             failure.code == 'RELAY_SLOT_ALREADY_TAKEN') {
-          // Reload papan + pesan netral, bukan galat.
+          // Porsi sudah dipegang orang lain — reload papan + pesan netral.
+          // Porsi ini juga bukan lagi terbuka, jadi kabarkan agar layar lain
+          // membuangnya dari "Bagian terbuka".
+          _takeNotifier.announceTaken(groupId: groupId, slotId: event.slotId);
           add(LoadRelaySlots(status: state.status, date: state.date));
           emit(state.copyWith(message: 'Giliran diambil. Sekarang milikmu.'));
         } else {
@@ -131,6 +137,9 @@ class GroupRotationBoardBloc
         }
       },
       (_) async {
+        // Sukses diambil pemanggil → kabarkan agar Detail membuang porsinya
+        // tanpa memanggil ulang API.
+        _takeNotifier.announceTaken(groupId: groupId, slotId: event.slotId);
         add(LoadRelaySlots(status: state.status, date: state.date));
         emit(state.copyWith(message: 'Giliran diambil. Sekarang milikmu.'));
       },

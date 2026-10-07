@@ -18,11 +18,28 @@ class GroupDetailState extends Equatable {
   /// Potongan giliran papan (hero "giliranku" + "Giliran berikutnya").
   final List<KhatamRelaySlot> relaySlots;
 
-  /// Sebagian porsi terbuka ("Bagian terbuka" + tombol Ambil).
+  /// Daftar porsi terbuka untuk bilah "Bagian terbuka" — **100% dari §3.20.4**
+  /// (`GET /relay-slots?status=open`, `page` 1-based). Bertambah lewat paginasi
+  /// saat bilah digeser sampai ujung.
+  ///
+  /// **Bukan** cuplikan `Detail.openRelaySlots` (§3.20.3): kontrak melarang
+  /// mencampurnya (urutan berbeda → item bisa terlewat/dobel).
   final List<KhatamRelaySlot> openRelaySlots;
 
-  /// Total porsi terbuka — badge jumlah.
+  /// Total porsi terbuka — badge jumlah (dari `openRelayCount` §3.20.3).
   final int openRelayCount;
+
+  /// Halaman terakhir §3.20.4 yang sudah dimuat (0 = belum ada; page 1-based).
+  final int openRelayPage;
+
+  /// Masih ada halaman porsi terbuka berikutnya di server.
+  final bool openRelayHasNextPage;
+
+  /// Halaman **pertama** sedang dimuat (isi bilah belum ada → spinner penuh).
+  final bool isLoadingOpenSlots;
+
+  /// Sedang memuat halaman porsi terbuka berikutnya (spinner di ujung bilah).
+  final bool isLoadingMoreOpenSlots;
 
   final KhatamBersamaToday? bersamaToday;
   final KhatamBersamaAggregate? bersamaAggregate;
@@ -52,6 +69,10 @@ class GroupDetailState extends Equatable {
     this.relaySlots = const [],
     this.openRelaySlots = const [],
     this.openRelayCount = 0,
+    this.openRelayPage = 0,
+    this.openRelayHasNextPage = false,
+    this.isLoadingOpenSlots = false,
+    this.isLoadingMoreOpenSlots = false,
     this.bersamaToday,
     this.bersamaAggregate,
     this.visibilityOn = false,
@@ -71,6 +92,10 @@ class GroupDetailState extends Equatable {
     List<KhatamRelaySlot>? relaySlots,
     List<KhatamRelaySlot>? openRelaySlots,
     int? openRelayCount,
+    int? openRelayPage,
+    bool? openRelayHasNextPage,
+    bool? isLoadingOpenSlots,
+    bool? isLoadingMoreOpenSlots,
     KhatamBersamaToday? bersamaToday,
     KhatamBersamaAggregate? bersamaAggregate,
     bool? visibilityOn,
@@ -89,6 +114,11 @@ class GroupDetailState extends Equatable {
       relaySlots: relaySlots ?? this.relaySlots,
       openRelaySlots: openRelaySlots ?? this.openRelaySlots,
       openRelayCount: openRelayCount ?? this.openRelayCount,
+      openRelayPage: openRelayPage ?? this.openRelayPage,
+      openRelayHasNextPage: openRelayHasNextPage ?? this.openRelayHasNextPage,
+      isLoadingOpenSlots: isLoadingOpenSlots ?? this.isLoadingOpenSlots,
+      isLoadingMoreOpenSlots:
+          isLoadingMoreOpenSlots ?? this.isLoadingMoreOpenSlots,
       bersamaToday: bersamaToday ?? this.bersamaToday,
       bersamaAggregate: bersamaAggregate ?? this.bersamaAggregate,
       visibilityOn: visibilityOn ?? this.visibilityOn,
@@ -108,6 +138,10 @@ class GroupDetailState extends Equatable {
     relaySlots,
     openRelaySlots,
     openRelayCount,
+    openRelayPage,
+    openRelayHasNextPage,
+    isLoadingOpenSlots,
+    isLoadingMoreOpenSlots,
     bersamaToday,
     bersamaAggregate,
     visibilityOn,

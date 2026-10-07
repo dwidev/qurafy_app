@@ -194,10 +194,15 @@ void main() {
     });
   });
 
-  group('KhatamRelayBoard.upcomingAfter / listedUpcoming', () {
-    test('hanya porsi scheduled SETELAH hari ini', () {
+  group('KhatamRelayBoard.upcomingReads / listedUpcoming', () {
+    test('porsi belum selesai (scheduled/running) HARI INI & setelahnya', () {
       final board = KhatamRelayBoard([
-        _slot(id: 'today', date: now),
+        _slot(id: 'today-scheduled', date: now),
+        _slot(
+          id: 'today-running',
+          date: now,
+          status: RelayStatus.running,
+        ),
         _slot(
           id: 'tomorrow',
           date: now.add(const Duration(days: 1)),
@@ -212,28 +217,39 @@ void main() {
         ),
       ]);
 
-      final ids = board.upcomingAfter(now: now).map((s) => s.id).toList();
-      expect(ids, ['tomorrow', 'dayafter']);
+      final ids = board.upcomingReads(now: now).map((s) => s.id).toList();
+      expect(ids, ['today-scheduled', 'today-running', 'tomorrow', 'dayafter']);
     });
 
-    test('porsi mendatang yang terbuka disembunyikan dari deret', () {
-      final tomorrow = now.add(const Duration(days: 1));
+    test('porsi selesai (done) & terlewat (missed) tidak termasuk', () {
       final board = KhatamRelayBoard([
-        _slot(id: 'held', date: tomorrow, holder: 'Fajar'),
-        _slot(id: 'open', date: tomorrow, open: true),
+        _slot(id: 'done', date: now, status: RelayStatus.done),
+        _slot(id: 'missed', date: now, status: RelayStatus.missed),
+        _slot(id: 'scheduled', date: now),
       ]);
 
-      final ids = board.listedUpcoming(now: now).map((s) => s.id).toList();
-      expect(ids, ['held']);
+      final ids = board.upcomingReads(now: now).map((s) => s.id).toList();
+      expect(ids, ['scheduled']);
     });
 
-    test('porsi mendatang berstatus running bukan "scheduled" → tidak masuk', () {
-      final tomorrow = now.add(const Duration(days: 1));
+    test('milik anggota lain ikut masuk (bukan hanya giliranku)', () {
       final board = KhatamRelayBoard([
-        _slot(id: 'running', date: tomorrow, status: RelayStatus.running),
+        _slot(id: 'other', date: now, holder: 'Fajar'),
       ]);
 
-      expect(board.upcomingAfter(now: now), isEmpty);
+      final ids = board.upcomingReads(now: now).map((s) => s.id).toList();
+      expect(ids, ['other']);
+    });
+
+    test('porsi terbuka disembunyikan dari deret, tetap ada di angka', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'held', date: now, holder: 'Fajar'),
+        _slot(id: 'open', date: now, open: true),
+      ]);
+
+      final listed = board.listedUpcoming(now: now).map((s) => s.id).toList();
+      expect(listed, ['held']);
+      expect(board.upcomingReads(now: now).length, 2);
     });
   });
 
@@ -333,19 +349,23 @@ void main() {
       );
     });
 
-    test('isUpcomingAfter hanya untuk scheduled setelah hari itu', () {
-      final tomorrow = now.add(const Duration(days: 1));
+    test('isScheduled/isRunning/isDone/isMissed sesuai status', () {
       expect(
-        _slot(id: 's', date: tomorrow, status: RelayStatus.scheduled)
-            .isUpcomingAfter(now),
+        _slot(id: 's', date: now, status: RelayStatus.scheduled).isScheduled,
         isTrue,
       );
       expect(
-        _slot(id: 's', date: tomorrow, status: RelayStatus.running)
-            .isUpcomingAfter(now),
-        isFalse,
+        _slot(id: 's', date: now, status: RelayStatus.running).isRunning,
+        isTrue,
       );
-      expect(_slot(id: 's', date: now).isUpcomingAfter(now), isFalse);
+      expect(
+        _slot(id: 's', date: now, status: RelayStatus.done).isDone,
+        isTrue,
+      );
+      expect(
+        _slot(id: 's', date: now, status: RelayStatus.missed).isMissed,
+        isTrue,
+      );
     });
   });
 }

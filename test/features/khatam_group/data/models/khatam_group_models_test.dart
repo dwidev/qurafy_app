@@ -294,30 +294,21 @@ void main() {
     });
   });
 
-  group('GroupDetailModel.fromJson — §3.20.3 (openRelaySlots)', () {
+  group('GroupDetailModel.fromJson — §3.20.3', () {
     test('roster dari group.members bersarang + relaySlots top-level', () {
       final detail = GroupDetailModel.fromJson({
         // Roster kini bersarang di `group.members`, bukan top-level.
         'group': _groupJson,
         'relaySlots': [_relaySlotJson],
-        'openRelaySlots': [
-          {
-            ..._relaySlotJson,
-            'id': 'slot-6',
-            'holderName': null,
-            'isOpenForRelay': true,
-          },
-        ],
-        'openRelayCount': 1,
+        // Detail tak lagi mengirim daftar bagian terbuka (hanya angka total).
+        'openRelayCount': 7,
       });
 
       expect(detail.group.id, 'grp-estafet-1');
       expect(detail.members.length, 2);
       expect(detail.members.first.id, 'm-1');
       expect(detail.relaySlots.length, 1);
-      expect(detail.openRelaySlots.length, 1);
-      expect(detail.openRelaySlots.first.isOpenForRelay, isTrue);
-      expect(detail.openRelayCount, 1);
+      expect(detail.openRelayCount, 7);
     });
 
     test('fallback ke members top-level bila group.members absen', () {
@@ -339,12 +330,11 @@ void main() {
       expect(detail.members.first.id, 'm-1');
     });
 
-    test('openRelaySlots absen → daftar kosong, bukan crash', () {
+    test('openRelayCount absen → 0, bukan crash', () {
       final detail = GroupDetailModel.fromJson({
         'group': _groupJson,
         'relaySlots': const [],
       });
-      expect(detail.openRelaySlots, isEmpty);
       expect(detail.openRelayCount, 0);
     });
   });

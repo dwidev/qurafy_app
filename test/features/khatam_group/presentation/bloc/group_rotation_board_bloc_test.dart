@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
+import 'package:qurafy_app/features/khatam_group/domain/services/relay_slot_take_notifier.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/take_relay_slot_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/rotation_board/group_rotation_board_bloc.dart';
@@ -10,10 +11,12 @@ import 'fakes/fake_khatam_group_repository.dart';
 GroupRotationBoardBloc buildBloc(
   FakeKhatamGroupRepository repo, {
   String groupId = 'grp-1',
+  RelaySlotTakeNotifier? notifier,
 }) => GroupRotationBoardBloc(
   groupId,
   GetGroupRelaySlotsUseCase(repo),
   TakeRelaySlotUseCase(repo),
+  notifier ?? RelaySlotTakeNotifier(),
 );
 
 void main() {
@@ -126,6 +129,82 @@ void main() {
         ),
       );
 
+      await bloc.close();
+    });
+
+    test('take slot sukses → mengabarkan porsi diambil ke notifier', () async {
+      final repo = FakeKhatamGroupRepository();
+      final notifier = RelaySlotTakeNotifier();
+      final bloc = buildBloc(repo, notifier: notifier);
+
+      final announced = <RelaySlotTakenEvent>[];
+      final sub = notifier.stream.listen(announced.add);
+
+      bloc.add(const LoadRelaySlots());
+      await expectLater(
+        bloc.stream,
+        emitsThrough(isA<GroupRotationBoardState>()),
+      );
+
+      bloc.add(const TakeRelaySlotFromBoard('slot-9'));
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<GroupRotationBoardState>().having(
+            (s) => s.message,
+            'pesan',
+            'Giliran diambil. Sekarang milikmu.',
+          ),
+        ),
+      );
+      // Beri kesempatan siaran sampai ke pendengar.
+      await Future<void>.delayed(Duration.zero);
+
+      expect(announced, hasLength(1));
+      expect(announced.single.groupId, 'grp-1');
+      expect(announced.single.slotId, 'slot-9');
+
+      await sub.cancel();
+      await bloc.close();
+    });
+
+    test('take ALREADY_TAKEN → tetap mengabarkan porsi tidak lagi terbuka',
+        () async {
+      final repo = FakeKhatamGroupRepository()
+        ..takeSlotError = const ServerException(
+          message: 'Sudah diambil.',
+          code: 'RELAY_SLOT_ALREADY_TAKEN',
+          statusCode: 409,
+        );
+      final notifier = RelaySlotTakeNotifier();
+      final bloc = buildBloc(repo, notifier: notifier);
+
+      final announced = <RelaySlotTakenEvent>[];
+      final sub = notifier.stream.listen(announced.add);
+
+      bloc.add(const LoadRelaySlots());
+      await expectLater(
+        bloc.stream,
+        emitsThrough(isA<GroupRotationBoardState>()),
+      );
+
+      bloc.add(const TakeRelaySlotFromBoard('slot-9'));
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<GroupRotationBoardState>().having(
+            (s) => s.message,
+            'pesan',
+            'Giliran diambil. Sekarang milikmu.',
+          ),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(announced, hasLength(1));
+      expect(announced.single.slotId, 'slot-9');
+
+      await sub.cancel();
       await bloc.close();
     });
 

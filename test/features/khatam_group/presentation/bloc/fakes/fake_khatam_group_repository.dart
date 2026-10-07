@@ -75,6 +75,11 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
 
   GroupDetail? detail;
   RelaySlotPage? relaySlotPage;
+
+  /// Respons per-halaman (§3.20.4): `page → RelaySlotPage`. Menang atas
+  /// [relaySlotPage] bila halaman yang diminta ada di peta — untuk menguji
+  /// paginasi multi-halaman dengan isi berbeda tiap halaman.
+  Map<int, RelaySlotPage> relaySlotPages = {};
   GroupInvite? invite;
   GroupInvite? closedInvite;
   GroupInvite? reopenedInvite;
@@ -103,7 +108,9 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
 
   int takeSlotCalls = 0;
   int getRelaySlotsCalls = 0;
+  int getDetailCalls = 0;
   int? lastRelaySlotsPage;
+  String? lastRelaySlotsStatus;
   Set<String>? lastSearchExcludeIds;
   String? lastSearchQuery;
 
@@ -116,13 +123,13 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
 
   @override
   Future<GroupDetail> getGroupDetail(String groupId) async {
+    getDetailCalls++;
     if (getDetailError != null) throw getDetailError!;
     return detail ??
         GroupDetail(
           group: sampleGroup(id: groupId),
           members: const [sampleMember],
           relaySlots: [sampleSlot()],
-          openRelaySlots: const [],
           openRelayCount: 0,
         );
   }
@@ -137,7 +144,10 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   }) async {
     getRelaySlotsCalls++;
     lastRelaySlotsPage = page;
+    lastRelaySlotsStatus = status;
     if (relaySlotsError != null) throw relaySlotsError!;
+    final perPage = relaySlotPages[page];
+    if (perPage != null) return perPage;
     return relaySlotPage ??
         RelaySlotPage(
           slots: [sampleSlot(id: 'slot-p$page')],

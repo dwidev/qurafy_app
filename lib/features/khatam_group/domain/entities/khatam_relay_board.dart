@@ -52,17 +52,33 @@ class KhatamRelayBoard extends Equatable {
   List<KhatamRelaySlot> get openSlots =>
       slots.where((s) => s.isOpenForRelay).toList();
 
-  /// Porsi terjadwal pada hari setelah [now] (urut kemunculan) — dasar deret
-  /// "giliran berikutnya" sekaligus angka "giliran sisa".
-  List<KhatamRelaySlot> upcomingAfter({DateTime? now}) {
+  /// Porsi **belum selesai yang akan dibaca** pada/ setelah hari ini — dasar
+  /// deret "Giliran berikutnya".
+  ///
+  /// Mencakup porsi `scheduled` **dan** `running` (sedang/sudah diambil tapi
+  /// belum tuntas) dari **hari ini ke depan**, milik siapa pun — termasuk
+  /// giliran anggota lain, karena deret ini menunjukkan apa yang akan dibaca
+  /// berikutnya, bukan hanya giliran pemanggil. Urut apa adanya (papan sudah
+  /// urut hari → jam).
+  ///
+  /// Porsi `done` (selesai) dan `missed` (lewat tenggat) tidak termasuk — bukan
+  /// yang "akan dibaca". Porsi terbuka tetap disaring di [listedUpcoming] agar
+  /// tak dobel dengan bilah "Bagian terbuka".
+  List<KhatamRelaySlot> upcomingReads({DateTime? now}) {
     final today = dateOnly(now ?? DateTime.now());
-    return slots.where((s) => s.isUpcomingAfter(today)).toList();
+    return slots
+        .where(
+          (s) =>
+              (s.isScheduled || s.isRunning) &&
+              !dateOnly(s.date).isBefore(today),
+        )
+        .toList();
   }
 
-  /// Porsi "giliran berikutnya" yang ditampilkan sebagai deret — menyembunyikan
-  /// porsi terbuka (sudah tampil di bilah "Bagian terbuka", agar tak dobel).
+  /// Deret "Giliran berikutnya" yang ditampilkan — porsi terbuka disembunyikan
+  /// (sudah tampil di bilah "Bagian terbuka", agar tak dobel).
   List<KhatamRelaySlot> listedUpcoming({DateTime? now}) =>
-      upcomingAfter(now: now).where((s) => !s.isOpenForRelay).toList();
+      upcomingReads(now: now).where((s) => !s.isOpenForRelay).toList();
 
   /// Porsi **milik pemanggil hari ini** — dasar zona "giliranmu".
   ///

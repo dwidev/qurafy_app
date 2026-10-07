@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
+import 'package:qurafy_app/features/khatam_group/domain/services/relay_slot_take_notifier.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/delete_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_detail_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/restore_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/set_group_consent_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/start_group_use_case.dart';
@@ -15,15 +17,18 @@ import 'fakes/fake_khatam_group_repository.dart';
 GroupDetailBloc buildBloc(
   FakeKhatamGroupRepository repo, {
   String groupId = 'grp-1',
+  RelaySlotTakeNotifier? notifier,
 }) => GroupDetailBloc(
   groupId,
   GetGroupDetailUseCase(repo),
+  GetGroupRelaySlotsUseCase(repo),
   StartGroupUseCase(repo),
   TakeRelaySlotUseCase(repo),
   UpdateGroupUseCase(repo),
   SetGroupConsentUseCase(repo),
   RestoreGroupUseCase(repo),
   DeleteGroupUseCase(repo),
+  notifier ?? RelaySlotTakeNotifier(),
 );
 
 void main() {
@@ -34,7 +39,6 @@ void main() {
           group: sampleGroup(),
           members: const [sampleMember],
           relaySlots: [sampleSlot()],
-          openRelaySlots: [sampleSlot(id: 'open-1', open: true)],
           openRelayCount: 1,
         );
       final bloc = buildBloc(repo);
@@ -290,6 +294,291 @@ void main() {
       await bloc.close();
     });
   });
+
+  group('GroupDetailBloc — paginasi bagian terbuka (§3.20.4)', () {
+    test('load Detail → langsung muat page 1 status=open dari §3.20.4',
+        () async {
+      final repo = FakeKhatamGroupRepository()
+        // Cuplikan §3.20.3 (teaser) — TIDAK dipakai bilah berpaginasi.
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          openRelayCount: 12,
+        )
+        // Sumber tunggal bilah: halaman 1 §3.20.4.
+        ..relaySlotPages = {
+          1: RelaySlotPage(
+            slots: [
+              sampleSlot(id: 'open-1', open: true),
+              sampleSlot(id: 'open-2', open: true),
+            ],
+            page: 1,
+            limit: 5,
+            totalItems: 12,
+            totalPages: 3,
+            hasNextPage: true,
+          ),
+        };
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      expect(
+        bloc.state.openRelaySlots.map((e) => e.id).toList(),
+        ['open-1', 'open-2'],
+        reason: 'bilah dari §3.20.4 page 1, bukan teaser §3.20.3',
+      );
+      expect(bloc.state.openRelayPage, 1);
+      expect(bloc.state.openRelayHasNextPage, isTrue);
+      expect(bloc.state.openRelayCount, 12, reason: 'badge total §3.20.3');
+      expect(bloc.state.isLoadingOpenSlots, isFalse);
+
+      expect(repo.lastRelaySlotsStatus, 'open');
+      expect(repo.lastRelaySlotsPage, 1);
+
+      await bloc.close();
+    });
+
+    test('LoadMoreOpenRelaySlots → minta page 2, tambah tanpa duplikat',
+        () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          openRelayCount: 12,
+        )
+        ..relaySlotPages = {
+          1: RelaySlotPage(
+            slots: [
+              sampleSlot(id: 'open-1', open: true),
+              sampleSlot(id: 'open-2', open: true),
+            ],
+            page: 1,
+            limit: 5,
+            totalItems: 12,
+            totalPages: 3,
+            hasNextPage: true,
+          ),
+          2: RelaySlotPage(
+            slots: [
+              sampleSlot(id: 'open-2', open: true), // sengaja dobel
+              sampleSlot(id: 'open-3', open: true),
+            ],
+            page: 2,
+            limit: 5,
+            totalItems: 12,
+            totalPages: 3,
+            hasNextPage: true,
+          ),
+        };
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      // Tunggu page 1 beres (muat detail + page 1 §3.20.4).
+      await _settle();
+      expect(bloc.state.openRelayPage, 1);
+      expect(
+        bloc.state.openRelaySlots.map((e) => e.id).toList(),
+        ['open-1', 'open-2'],
+      );
+
+      bloc.add(const LoadMoreOpenRelaySlots());
+      await _settle();
+
+      expect(
+        bloc.state.openRelaySlots.map((e) => e.id).toList(),
+        ['open-1', 'open-2', 'open-3'],
+        reason: 'halaman 2 ditambahkan tanpa duplikat',
+      );
+      expect(bloc.state.openRelayPage, 2);
+      expect(bloc.state.openRelayHasNextPage, isTrue);
+      expect(bloc.state.isLoadingMoreOpenSlots, isFalse);
+      expect(repo.lastRelaySlotsPage, 2);
+
+      await bloc.close();
+    });
+
+    test('halaman terakhir → hasNextPage false, LoadMore diabaikan', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          openRelayCount: 1,
+        )
+        ..relaySlotPages = {
+          1: RelaySlotPage(
+            slots: [sampleSlot(id: 'open-1', open: true)],
+            page: 1,
+            limit: 5,
+            totalItems: 1,
+            totalPages: 1,
+            hasNextPage: false,
+          ),
+        };
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+      expect(bloc.state.openRelayHasNextPage, isFalse);
+      final callsAfterLoad = repo.getRelaySlotsCalls;
+
+      bloc.add(const LoadMoreOpenRelaySlots());
+      await _settle();
+
+      expect(repo.getRelaySlotsCalls, callsAfterLoad);
+
+      await bloc.close();
+    });
+
+    test('halaman pertama gagal → bilah kosong, paginasi dihentikan', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          openRelayCount: 9,
+        )
+        ..relaySlotsError = const ServerException(
+          message: 'Gagal memuat.',
+          code: 'INTERNAL',
+          statusCode: 500,
+        );
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      expect(bloc.state.openRelaySlots, isEmpty);
+      expect(bloc.state.isLoadingOpenSlots, isFalse);
+      expect(bloc.state.openRelayHasNextPage, isFalse);
+
+      await bloc.close();
+    });
+  });
+
+  group('GroupDetailBloc — sinkron porsi diambil di layar lain', () {
+    test('kabar take dari grup ini → porsi dibuang lokal tanpa hit API',
+        () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          openRelayCount: 2,
+        )
+        // Bilah berpaginasi bersumber §3.20.4.
+        ..relaySlotPages = {
+          1: RelaySlotPage(
+            slots: [
+              sampleSlot(id: 'open-1', open: true),
+              sampleSlot(id: 'open-2', open: true),
+            ],
+            page: 1,
+            limit: 5,
+            totalItems: 2,
+            totalPages: 1,
+            hasNextPage: false,
+          ),
+        };
+      final notifier = RelaySlotTakeNotifier();
+      final bloc = buildBloc(repo, notifier: notifier);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+      final detailCalls = repo.getDetailCalls;
+
+      // Layar lain (mis. Papan giliran) mengabarkan porsi diambil.
+      notifier.announceTaken(groupId: 'grp-1', slotId: 'open-1');
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<GroupDetailState>()
+              .having(
+                (s) => s.openRelaySlots.map((e) => e.id).toList(),
+                'porsi terbuang',
+                ['open-2'],
+              )
+              .having((s) => s.openRelayCount, 'total turun', 1),
+        ),
+      );
+      // Tak ada panggilan detail baru — sinkron murni dari state lokal.
+      expect(repo.getDetailCalls, detailCalls);
+
+      await bloc.close();
+    });
+
+    test('kabar take grup LAIN → diabaikan', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          openRelayCount: 1,
+        )
+        ..relaySlotPages = {
+          1: RelaySlotPage(
+            slots: [sampleSlot(id: 'open-1', open: true)],
+            page: 1,
+            limit: 5,
+            totalItems: 1,
+            totalPages: 1,
+            hasNextPage: false,
+          ),
+        };
+      final notifier = RelaySlotTakeNotifier();
+      final bloc = buildBloc(repo, notifier: notifier);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+      final before = bloc.state.openRelaySlots.length;
+
+      notifier.announceTaken(groupId: 'grp-lain', slotId: 'open-1');
+      await _settle();
+
+      expect(bloc.state.openRelaySlots.length, before);
+
+      await bloc.close();
+    });
+
+    test('kabar take porsi yang tidak ada di daftar → state tak berubah',
+        () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          openRelayCount: 1,
+        )
+        ..relaySlotPages = {
+          1: RelaySlotPage(
+            slots: [sampleSlot(id: 'open-1', open: true)],
+            page: 1,
+            limit: 5,
+            totalItems: 1,
+            totalPages: 1,
+            hasNextPage: false,
+          ),
+        };
+      final notifier = RelaySlotTakeNotifier();
+      final bloc = buildBloc(repo, notifier: notifier);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+      final before = bloc.state.openRelaySlots.length;
+
+      notifier.announceTaken(groupId: 'grp-1', slotId: 'tak-ada');
+      await _settle();
+
+      expect(bloc.state.openRelaySlots.length, before);
+
+      await bloc.close();
+    });
+  });
 }
 
 /// Repo yang menolak set consent untuk menguji rollback sakelar.
@@ -301,5 +590,13 @@ class _FailingConsentRepo extends FakeKhatamGroupRepository {
       code: 'PRIVACY_UPDATE_FAILED',
       statusCode: 500,
     );
+  }
+}
+
+/// Beri kesempatan seluruh microtask handler BLoC selesai (muat detail →
+/// page 1 → page berikutnya) sebelum memeriksa `bloc.state`.
+Future<void> _settle() async {
+  for (var i = 0; i < 6; i++) {
+    await Future<void>.delayed(Duration.zero);
   }
 }

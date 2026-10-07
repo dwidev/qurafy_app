@@ -140,11 +140,6 @@ class KhatamRelaySlot extends Equatable {
     return isSameCalendarDay(date, tomorrow);
   }
 
-  /// Porsi terjadwal pada hari **setelah** [day]. Dasar deret "giliran
-  /// berikutnya" dan angka "giliran sisa".
-  bool isUpcomingAfter(DateTime day) =>
-      isScheduled && dateOnly(date).isAfter(dateOnly(day));
-
   /// Bahasa baca singkat untuk tombol aksi porsi milik pemanggil.
   ///
   /// `scheduled` = giliran hari ini yang belum diambil → "Mulai baca";

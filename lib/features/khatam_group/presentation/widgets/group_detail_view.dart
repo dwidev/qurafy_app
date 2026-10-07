@@ -159,11 +159,11 @@ class _GroupDetailBody extends StatelessWidget {
           // Roster dengan host di depan (aturan urutan ada di entity).
           final orderedMembers = KhatamGroupMember.hostsFirst(state.members);
 
-          // Papan giliran menyatukan [relaySlots] + [openRelaySlots]: kontrak
-          // membolehkan porsi terbuka muncul di salah satu/kedua daftar, jadi
-          // pencarian tak bergantung pilihan backend. Semua aturan pemilihan
-          // ("giliran hari ini", "berikutnya", "terbuka") ada di entity; view
-          // tinggal memanggil.
+          // Papan giliran menyatukan [relaySlots] + halaman "Bagian terbuka"
+          // (§3.20.4): porsi terbuka bisa muncul di salah satu/kedua daftar,
+          // jadi pencarian tak bergantung pilihan backend. Semua aturan
+          // pemilihan ("giliran hari ini", "berikutnya", "terbuka") ada di
+          // entity; view tinggal memanggil.
           final board = isEstafet
               ? KhatamRelayBoard([
                   ...state.relaySlots,
@@ -175,7 +175,11 @@ class _GroupDetailBody extends StatelessWidget {
           // `status`/kecocokan nama.
           final myTurn = board.myTodaySlot();
 
-          final openSlots = board.openSlots;
+          // Bilah "Bagian terbuka" dirender **100% dari §3.20.4** (halaman
+          // `status=open` yang dimuat BLoC), BUKAN dari cuplikan Detail —
+          // kontrak §3.20.3 tak lagi mengirim daftarnya (urutan berbeda → item
+          // bisa terlewat/dobel bila dicampur). Angka badge dari `openRelayCount`.
+          final railSlots = state.openRelaySlots;
           // Porsi HARI INI yang bukan giliranku — terbuka atau dipegang orang
           // lain. Tanpa ini, zona "giliran hari ini" kosong padahal ada porsi.
           final todaySlot = isEstafet ? board.todaySlotForOthers() : null;
@@ -195,10 +199,11 @@ class _GroupDetailBody extends StatelessWidget {
             );
           }
 
-          // Porsi berikutnya (bukan terbuka — sudah tampil di bilah sendiri)
-          // untuk deret "Giliran berikutnya" + angka "Giliran sisa".
+          // Porsi belum selesai yang akan dibaca (hari ini ke depan, milik
+          // siapa pun) — dasar deret "Giliran berikutnya" + angka "Giliran
+          // sisa". Porsi terbuka tetap ikut di angka, tak ikut di deret.
           final upcomingSlots = isEstafet
-              ? board.upcomingAfter()
+              ? board.upcomingReads()
               : const <KhatamRelaySlot>[];
           final upcomingCount = upcomingSlots.length;
           final listedUpcoming = isEstafet
@@ -242,7 +247,7 @@ class _GroupDetailBody extends StatelessWidget {
                         : 'dari total target',
                     facts: isEstafet
                         ? [
-                            '${openSlots.length} bagian terbuka',
+                            '${state.openRelayCount} bagian terbuka',
                             '$upcomingCount giliran sisa',
                             daysFact,
                           ]
@@ -306,7 +311,7 @@ class _GroupDetailBody extends StatelessWidget {
                 // berjalan — tetap beri kartu tenang, jangan biarkan zona ini
                 // kosong. Cabang Bersama penting: tanpa ini, grup Bersama yang
                 // belum punya tujuan hari ini akan meninggalkan lubang di sini.
-                else if (isEstafet && openSlots.isEmpty)
+                else if (isEstafet && state.openRelayCount == 0)
                   _row(const _NoTurnTodayCard(), top: QurafySpacing.space8)
                 else if (!isEstafet)
                   _row(const _NoTurnTodayCard(), top: QurafySpacing.space8),
@@ -316,24 +321,36 @@ class _GroupDetailBody extends StatelessWidget {
                 // apa pun keadaan giliranku — bagian terbuka adalah pintu masuk
                 // utama untuk ikut ambil bagian. Sembuh dari percabangan di atas
                 // supaya tak tergerus oleh state "giliranku sedang berjalan".
-                if (isEstafet && openSlots.isNotEmpty) ...[
+                if (isEstafet &&
+                    (railSlots.isNotEmpty || state.isLoadingOpenSlots)) ...[
                   _row(
                     _SectionLabel(
                       title: 'Bagian terbuka',
-                      trailing: '${openSlots.length}',
+                      // Jumlah = TOTAL dari server (`openRelayCount`), bukan
+                      // panjang bilah yang hanya memuat sebagian (§3.20.3).
+                      trailing: '${state.openRelayCount}',
                     ),
                     top: QurafySpacing.space8,
                   ),
                   _railRow(
-                    _OpenSlotsRail(slots: openSlots, onTake: takeSlot),
+                    _OpenSlotsRail(
+                      slots: railSlots,
+                      onTake: takeSlot,
+                      onEndReached: () => context
+                          .read<GroupDetailBloc>()
+                          .add(const LoadMoreOpenRelaySlots()),
+                      isLoadingMore: state.isLoadingMoreOpenSlots ||
+                          state.isLoadingOpenSlots,
+                    ),
                     top: QurafySpacing.space3,
                   ),
                 ],
 
                 // ── Zona 4: giliran berikutnya (Estafet) ────────────────────
-                // Daftar memakai [listedUpcoming] (porsi terbuka disembunyikan,
-                // sudah tampil di bilahnya sendiri); angka "Giliran sisa" di hero
-                // tetap menghitung semua porsi terjadwal lewat [upcomingCount].
+                // Deret "apa yang akan dibaca berikutnya" — porsi belum selesai
+                // (scheduled/running) dari hari ini ke depan, milik siapa pun
+                // (termasuk giliran anggota lain), urut waktu. Porsi terbuka
+                // disembunyikan (sudah tampil di bilahnya sendiri).
                 if (isEstafet) ...[
                   _row(
                     _SectionLabel(
@@ -374,7 +391,7 @@ class _GroupDetailBody extends StatelessWidget {
                   }(),
                   // Pintu masuk ke timeline lengkap — hanya bila ada porsi lebih
                   // dari yang dipratinjau, atau ada yang masih terbuka.
-                  if (state.relaySlots.length > 4 || openSlots.isNotEmpty)
+                  if (state.relaySlots.length > 4 || state.openRelayCount > 0)
                     _row(
                       _SeeAllRow(
                         onTap: () => context.push(
@@ -1301,28 +1318,102 @@ class _TodaySlotBlock extends StatelessWidget {
 /// Sengaja bukan satu kartu besar: daftar bagian yang bisa diambil lebih enak
 /// dilirik sebagai deret kartu kecil yang bisa digeser, lalu diketuk salah
 /// satunya untuk mengambil. Tinggi tetap supaya semua kartu sejajar.
-class _OpenSlotsRail extends StatelessWidget {
+///
+/// Saat digeser sampai ujung kanan, [onEndReached] dipanggil untuk memuat
+/// halaman porsi terbuka berikutnya (`GET /relay-slots?status=open`, §3.20.4);
+/// [isLoadingMore] menampilkan kartu spinner di ujung.
+class _OpenSlotsRail extends StatefulWidget {
   final List<KhatamRelaySlot> slots;
   final void Function(KhatamRelaySlot slot) onTake;
+  final VoidCallback onEndReached;
+  final bool isLoadingMore;
 
-  const _OpenSlotsRail({required this.slots, required this.onTake});
+  const _OpenSlotsRail({
+    required this.slots,
+    required this.onTake,
+    required this.onEndReached,
+    this.isLoadingMore = false,
+  });
+
+  @override
+  State<_OpenSlotsRail> createState() => _OpenSlotsRailState();
+}
+
+class _OpenSlotsRailState extends State<_OpenSlotsRail> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onScroll);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_controller.hasClients) return;
+    final position = _controller.position;
+    // Ambang: picu saat tersisa kurang dari satu kartu menuju ujung kanan.
+    if (position.pixels >= position.maxScrollExtent - 80) {
+      widget.onEndReached();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final showSpinner = widget.isLoadingMore;
+    final itemCount = widget.slots.length + (showSpinner ? 1 : 0);
+
     return SizedBox(
       // Tinggi tetap: label + rentang ayat + baris meta/tombol, dengan sedikit
       // ruang sengaja. Semua kartu jadi sejajar tinggi.
       height: 134.0,
       child: ListView.separated(
+        controller: _controller,
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         // Gutter dipasang di dalam bilah supaya kartu sejajar dengan konten
         // lain, tapi tetap bisa mengintip ke tepi saat digeser.
         padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space5),
-        itemCount: slots.length,
+        itemCount: itemCount,
         separatorBuilder: (_, _) => const SizedBox(width: QurafySpacing.space3),
-        itemBuilder: (context, i) =>
-            _OpenSlotCard(slot: slots[i], onTake: () => onTake(slots[i])),
+        itemBuilder: (context, i) {
+          if (i >= widget.slots.length) {
+            return const _OpenSlotsLoadingCard();
+          }
+          final slot = widget.slots[i];
+          return _OpenSlotCard(slot: slot, onTake: () => widget.onTake(slot));
+        },
+      ),
+    );
+  }
+}
+
+/// Kartu penanda di ujung bilah "Bagian terbuka" saat halaman berikutnya sedang
+/// dimuat — menjaga tinggi bilah tetap sama dengan kartu biasa.
+class _OpenSlotsLoadingCard extends StatelessWidget {
+  const _OpenSlotsLoadingCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return SizedBox(
+      width: 96.0,
+      child: Center(
+        child: SizedBox(
+          width: 22.0,
+          height: 22.0,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.4,
+            color: colors.accent,
+          ),
+        ),
       ),
     );
   }
@@ -2203,7 +2294,6 @@ class _UpcomingSlotRow extends StatelessWidget {
     final dateLabel =
         'Hari ${slot.dayNumber} · ${slot.date.day} '
         '${_months[slot.date.month - 1]}';
-    final isMissed = slot.isMissed;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10.0),
@@ -2266,28 +2356,13 @@ class _UpcomingSlotRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: QurafySpacing.space3),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                startTime,
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13.0,
-                ),
-              ),
-              if (isMissed) ...[
-                const SizedBox(height: 3.0),
-                Text(
-                  'Terlewat',
-                  style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontSize: 11.0,
-                  ),
-                ),
-              ],
-            ],
+          Text(
+            startTime,
+            style: typography.body.copyWith(
+              color: colors.muted,
+              fontWeight: FontWeight.w600,
+              fontSize: 13.0,
+            ),
           ),
         ],
       ),

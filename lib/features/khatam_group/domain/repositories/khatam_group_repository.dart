@@ -56,19 +56,21 @@ class JoinGroupResult {
 }
 
 /// Detail satu grup: `group` + `members` + potongan `relaySlots` +
-/// `openRelaySlots` + `openRelayCount` (`docs/api-contract.md` §3.20.3).
+/// `openRelayCount` (`docs/api-contract.md` §3.20.3).
+///
+/// **Bagian terbuka TIDAK dikirim di sini.** Detail hanya membawa angka total
+/// [openRelayCount] untuk badge; daftar bagian terbuka dirender 100% dari
+/// §3.20.4 (`relay-slots?status=open`, berpaginasi).
 class GroupDetail {
   final KhatamGroup group;
   final List<KhatamGroupMember> members;
   final List<KhatamRelaySlot> relaySlots;
-  final List<KhatamRelaySlot> openRelaySlots;
   final int openRelayCount;
 
   const GroupDetail({
     required this.group,
     required this.members,
     required this.relaySlots,
-    required this.openRelaySlots,
     required this.openRelayCount,
   });
 }

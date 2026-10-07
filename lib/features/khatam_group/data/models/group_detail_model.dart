@@ -6,16 +6,15 @@ import 'group_model.dart';
 import 'relay_slot_model.dart';
 
 /// DTO detail grup (`docs/api-contract.md` §3.20.3).
+///
+/// Detail **tidak** lagi mengirim `openRelaySlots` — hanya `openRelayCount`.
 class GroupDetailModel extends GroupDetail {
   const GroupDetailModel({
     required super.group,
     required super.members,
     required super.relaySlots,
-    required super.openRelaySlots,
     required super.openRelayCount,
   });
-
-  
 
   factory GroupDetailModel.fromJson(Map<String, dynamic> json) {
     final groupJson = json['group'] as Map<String, dynamic>;
@@ -25,7 +24,6 @@ class GroupDetailModel extends GroupDetail {
       // `data.members` top-level dipertahankan agar fixture lama tetap jalan.
       members: _members(groupJson['members'] ?? json['members']),
       relaySlots: _slots(json['relaySlots']),
-      openRelaySlots: _slots(json['openRelaySlots']),
       openRelayCount: json['openRelayCount'] as int? ?? 0,
     );
   }

@@ -347,61 +347,31 @@ Semua endpoint di bawah **Protected** (`Authorization: Bearer <accessToken>`), p
         "isOpenForRelay": false
       }
     ],
-    "openRelaySlots": [
-      {
-        "id": "slot-6",
-        "dayNumber": 4,
-        "date": "2026-09-15",
-        "timeRange": "14:00 – 20:00",
-        "verseRange": "Ali Imran 1 – 30",
-        "start": {
-          "surah": 3,
-          "verse": 1,
-          "surahNameId": "Ali 'Imran",
-          "surahNameArabic": "آل عمران",
-          "juz": 3,
-          "page": 9
-        },
-        "end": {
-          "surah": 3,
-          "verse": 30,
-          "surahNameId": "Ali 'Imran",
-          "surahNameArabic": "آل عمران",
-          "juz": 3,
-          "page": 11
-        },
-        "verseCount": 30,
-        "status": "scheduled",
-        "holderName": null,
-        "isHidden": false,
-        "isOpenForRelay": true
-      }
-    ],
     "openRelayCount": 7
   }
 }
 ```
 
-**Tiga sumber porsi (mode Estafet):**
+**Dua sumber porsi (mode Estafet):**
 
 | Field            | Isi                                                                                                                                | Dipakai layar Detail untuk                                                     |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `relaySlots`     | **Potongan** giliran: porsi "hari ini / giliranku" + beberapa giliran terdekat (mis. sampai ~4 berikutnya). **Bukan** papan penuh. | Hero ("giliranku hari ini", "Giliran sisa") + daftar **"Giliran berikutnya"**. |
-| `openRelaySlots` | **Sebagian** porsi terbuka (mis. **5 terdekat**).                                                                                  | Bilah geser **"Bagian terbuka"** + tombol "Ambil".                             |
-| `openRelayCount` | Angka **total** porsi terbuka (mis. `7`), walau `openRelaySlots` cuma berisi 5.                                                    | Badge jumlah di label "Bagian terbuka".                                        |
+| `openRelayCount` | Angka **total** porsi terbuka (mis. `7`).                                                                                          | Badge jumlah di label "Bagian terbuka".                                        |
 
-> **Papan giliran penuh** (semua hari/porsi) **tidak** dikirim di detail — diambil layar **Papan Giliran** lewat endpoint berpaginasi §3.4. Ini menjaga response detail tetap ringan.
+> **Bagian terbuka tidak dikirim di Detail.** Detail **tidak** punya field `openRelaySlots` — hanya `openRelayCount` (angka badge). Daftar "Bagian terbuka" dirender **100%** dari endpoint berpaginasi §3.4 (`?status=open&page=1`, lanjut `page=2, 3, …`, `page` 1-based); halaman pertama dimuat bersamaan saat Detail dibuka. Jangan mencampur cuplikan Detail dengan halaman §3.4 — urutan berbeda → item bisa terlewat/dobel. Tombol "Ambil" ada di tiap kartu bilah.
+>
+> **Papan giliran penuh** (semua hari/porsi) juga dari endpoint berpaginasi §3.4 (layar **Papan Giliran**). Ini menjaga response detail tetap ringan.
 
 **Aturan payload (mode Estafet):**
 
 | Field            | Grup berjalan (`isStarted:true`) | Ruang tunggu (`isStarted:false`)            |
 | ---------------- | -------------------------------- | ------------------------------------------- |
 | `relaySlots`     | potongan giliran (lihat di atas) | `[]`                                        |
-| `openRelaySlots` | sebagian porsi terbuka           | `[]`                                        |
 | `openRelayCount` | total terbuka (`0` bila tak ada) | `0`                                         |
 | `members`        | daftar anggota                   | anggota yang sudah bergabung (roster lobby) |
 
-> **Catatan klien:** porsi terbuka bisa muncul di **kedua** daftar (`relaySlots` potongan bila kebetulan termasuk, dan `openRelaySlots`). Klien **menyaring** porsi terbuka dari daftar "Giliran berikutnya" agar tidak dobel — perilaku ini sudah ada di kode. Backend cukup kirim kedua field sesuai isinya.
+> **Catatan klien:** bila porsi terbuka kebetulan ikut di potongan `relaySlots`, klien menyaringnya dari daftar "Giliran berikutnya" agar tidak dobel.
 
 **Error:** `404 GROUP_NOT_FOUND` · `403 GROUP_NOT_MEMBER`.
 
