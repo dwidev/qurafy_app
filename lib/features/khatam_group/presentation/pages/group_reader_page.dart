@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../khatam/domain/entities/reading_position.dart';
 import '../../../khatam/presentation/pages/reading_session_controller.dart';
+import '../../../khatam/presentation/widgets/save_session_dialog.dart';
 import '../../domain/usecases/get_group_relay_slot_verses_use_case.dart';
 import '../bloc/group_reading_session/group_reading_session_bloc.dart';
 import '../bloc/group_reading_session/group_reading_session_state.dart';
@@ -17,8 +19,8 @@ import '../reader/group_relay_slot_verse_source.dart';
 ///
 /// Mirrors [KhatamReaderPage] but targets [GroupReadingSessionBloc] and loads
 /// verses from a relay-slot range via [GroupRelaySlotVerseSource]. Group sessions
-/// save silently (no back prompt) and have no completion flow — finishing the
-/// target simply saves and pops.
+/// show a save confirmation dialog on back and have no completion flow —
+/// finishing the target simply saves and pops.
 class GroupReaderPage extends StatefulWidget {
   final String title;
   final String groupId;
@@ -72,6 +74,36 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
     super.dispose();
   }
 
+  Future<void> _onBack(BuildContext context) async {
+    if (!_session.isEligibleToSave) {
+      if (context.mounted) context.pop();
+      return;
+    }
+
+    final currentSurahName = _session.currentPosition.surahName ?? '';
+
+    final confirmed = await SaveSessionDialog.show(
+      context,
+      session: _session,
+      currentSurahName: currentSurahName,
+    );
+
+    if (confirmed && context.mounted) {
+      final now = DateTime.now();
+      await _savePolicy.save(
+        SaveContext(
+          start: _session.startPosition,
+          end: _session.currentPosition,
+          startedAt: now.subtract(Duration(seconds: _session.secondsElapsed)),
+          endedAt: now,
+          durationSeconds: _session.secondsElapsed,
+        ),
+      );
+      _session.saveSilently(force: true);
+      if (context.mounted) context.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider.value(
@@ -102,6 +134,7 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
           savePolicy: _savePolicy,
           completionPolicy: null,
           focusLockBloc: _focusLockBloc,
+          onBack: () => _onBack(context),
         ),
       ),
     );

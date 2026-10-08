@@ -423,15 +423,20 @@ class _QfReaderShellState extends State<QfReaderShell>
   }
 
   Future<void> _onBack() async {
+    // Bila host menyediakan callback [onBack], host yang bertanggung jawab
+    // penuh atas flow keluar — termasuk dialog konfirmasi, save, dan pop.
+    // Shell tidak boleh menyimpan lebih dulu karena host mungkin membatalkan.
+    if (widget.onBack != null) {
+      widget.onBack!();
+      return;
+    }
+
+    // Default: save silently lalu pop.
     widget.session?.saveSilently();
     await _saveViaPolicy();
     if (!mounted) return;
 
-    if (widget.onBack != null) {
-      widget.onBack!();
-    } else {
-      context.pop();
-    }
+    context.pop();
   }
 
   // -------------------------------------------------------------------------
