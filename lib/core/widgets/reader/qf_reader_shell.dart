@@ -60,6 +60,15 @@ class QfReaderShell extends StatefulWidget {
   /// Position to resume / scroll to once verses are loaded.
   final ReadingPosition startPosition;
 
+  /// `true` bila sesi ini **melanjutkan** bacaan yang sudah ada (mis. porsi grup
+  /// dengan `resumeFrom`, §3.20.0). Mengubah judul & tombol "ready to read"
+  /// sheet dari "Siap Membaca?" menjadi "Lanjutkan Sesi Membaca?".
+  ///
+  /// Ditentukan host dari fakta sesi (ada titik resume), bukan ditebak dari
+  /// posisi ayat — supaya porsi yang kebetulan mulai di ayat pertama tidak
+  /// salah dilabeli, dan resume yang jatuh di ayat pertama tetap benar.
+  final bool isResuming;
+
   /// Optional boundary (e.g. the schedule's end position). Currently only
   /// informational; reserved for future boundary enforcement.
   final ReadingPosition? endPosition;
@@ -67,8 +76,7 @@ class QfReaderShell extends StatefulWidget {
   /// Whether focus-lock should engage once the session starts. When `false`
   /// (or when [focusLockBloc] is `null`) the shield is never touched.
   final bool initialFocusMode;
-
-  /// `null` => free reader (no timer, no save, no finish button, no ready
+/// `null` => free reader (no timer, no save, no finish button, no ready
   /// sheet). Non-null => full khatam-style session.
   final ReadingSessionController? session;
 
@@ -101,6 +109,7 @@ class QfReaderShell extends StatefulWidget {
     required this.verseSource,
     required this.title,
     this.startPosition = const ReadingPosition(page: 1, surah: 1, verse: 1),
+    this.isResuming = false,
     this.endPosition,
     this.initialFocusMode = false,
     this.session,
@@ -362,7 +371,10 @@ class _QfReaderShellState extends State<QfReaderShell>
       final verses = state.verses;
       final last = verses.last;
       final targetIndex = _findInitialVerseIndex(verses, widget.startPosition);
-      final isResume = targetIndex > 0;
+      // Host yang tahu pasti apakah ini sesi lanjutan (mis. porsi grup dengan
+      // `resumeFrom`). Bila host tidak menyatakannya, jatuh ke deteksi lama
+      // (posisi awal di ayat > pertama) agar sesi personal tetap sama.
+      final isResume = widget.isResuming || targetIndex > 0;
       final validIndex = targetIndex >= 0 ? targetIndex : 0;
       final remainingCount = verses.length - validIndex;
 

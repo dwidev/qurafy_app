@@ -29,6 +29,11 @@ class GroupReaderPage extends StatefulWidget {
   final ReadingPosition? endPosition;
   final bool initialFocusMode;
 
+  /// `true` bila porsi ini milik pemanggil **dan** sudah punya sesi baca
+  /// sebelumnya (`RelaySlot.resumeFrom` ada, §3.20.0). Membuat reader membuka
+  /// di posisi lanjutan dan memberi label "Lanjutkan Sesi Membaca?".
+  final bool hasResume;
+
   const GroupReaderPage({
     super.key,
     required this.title,
@@ -37,6 +42,7 @@ class GroupReaderPage extends StatefulWidget {
     this.startPosition = const ReadingPosition(page: 1, surah: 1, verse: 1),
     this.endPosition,
     this.initialFocusMode = false,
+    this.hasResume = false,
   });
 
   @override
@@ -128,6 +134,7 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
           ),
           title: widget.title,
           startPosition: widget.startPosition,
+          isResuming: widget.hasResume,
           endPosition: widget.endPosition,
           initialFocusMode: widget.initialFocusMode,
           session: _session,

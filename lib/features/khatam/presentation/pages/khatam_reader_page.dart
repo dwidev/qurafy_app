@@ -183,6 +183,9 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
           ),
           title: widget.title,
           startPosition: widget.startPosition,
+          // Sesi personal dianggap lanjutan bila sudah ada sesi sebelumnya —
+          // `startPosition` sudah diarahkan ke `resumePosition` oleh router.
+          isResuming: widget.initialSessionCount > 0,
           endPosition: widget.endPosition,
           initialFocusMode: widget.initialFocusMode,
           session: _session,

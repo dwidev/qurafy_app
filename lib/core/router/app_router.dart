@@ -634,8 +634,8 @@ class AppRouter {
             // Posisi awal grup memakai `resumeFrom` bila ada; kalau tidak,
             // jatuh ke awal porsi (`startPosition`). Shell akan auto-scroll ke
             // ayat ini lewat `_findInitialVerseIndex`.
-            final groupStartPosition =
-                (resumeSurah != null && resumeVerse != null)
+            final hasResume = resumeSurah != null && resumeVerse != null;
+            final groupStartPosition = hasResume
                 ? ReadingPosition(
                     page: resumePage ?? startPage,
                     surah: resumeSurah,
@@ -650,6 +650,7 @@ class AppRouter {
               initialFocusMode: isFocus,
               startPosition: groupStartPosition,
               endPosition: endPosition,
+              hasResume: hasResume,
             );
           }
 
