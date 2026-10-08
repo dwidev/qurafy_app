@@ -702,11 +702,12 @@ class _ProgressChart extends StatelessWidget {
   }
 }
 
-/// Bagian "Aktivitas mingguan" — batang bertumpuk pribadi (bawah) + grup (atas).
+/// Bagian "Aktivitas mingguan" — batang bertumpuk: pribadi (hijau soft) +
+/// grup (hijau pekat).
 ///
 /// Memakai [ReadingBarChart] dengan [ReadingBarChart.groupMinutes] paralel
-/// sehingga satu batang menampilkan kontribusi pribadi & grup sekaligus. Bila
-/// belum ada aktivitas tercatat, tampilkan teks netral, bukan chart kosong.
+/// sehingga satu batang menampilkan pribadi & grup sekaligus. Bila belum ada
+/// aktivitas tercatat, tampilkan teks netral, bukan chart kosong.
 class _WeeklyActivitySection extends StatelessWidget {
   final KhatamGroupAnalytics analytics;
 

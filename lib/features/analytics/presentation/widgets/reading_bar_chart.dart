@@ -29,8 +29,8 @@ class ReadingBarChart extends StatefulWidget {
 
   /// Menit baca **grup** per titik, paralel dengan [points]. Bila disertakan
   /// dan salah satu nilainya > 0, batang bersangkutan ditampilkan sebagai dua
-  /// segmen bertumpuk: bawah = pribadi (`colors.accent`), atas = grup
-  /// (`colors.accent` α 0.35). Tinggi total dihitung dari pribadi + grup.
+  /// segmen bertumpuk: **pribadi** hijau soft (`colors.accent` α 0.45) dan
+  /// **grup** hijau pekat (`colors.accent`).
   final List<int>? groupMinutes;
 
   const ReadingBarChart({
@@ -49,12 +49,13 @@ class _ReadingBarChartState extends State<ReadingBarChart>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final CurvedAnimation _curved;
+  bool _isFirstRun = true;
 
-  // Interpolasi tinggi bar: nilai tampil = from + (to - from) * value.
-  // Saat backdate, dari = nilai tampil sekarang, bukan nol — tidak ada flicker.
+  /// Tinggi (fraksi 0..1) tiap batang pada keadaan sebelumnya & tujuan baru.
+  /// Saat data berganti (pindah periode), batang beranimasi dari [_from] ke
+  /// [_to] sehingga tingginya bergeser mulus tanpa collapse/kedip.
   List<double> _from = const [];
   List<double> _to = const [];
-  bool _isFirstRun = true;
 
   @override
   void initState() {
@@ -64,8 +65,8 @@ class _ReadingBarChartState extends State<ReadingBarChart>
       duration: const Duration(milliseconds: 900),
     );
     _curved = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
-    _to = _factorsOf(widget);
-    _from = List<double>.filled(_to.length, 0.04);
+    _to = _targetHeights();
+    _from = List<double>.filled(_to.length, 0.0);
     _controller.forward().whenComplete(() {
       if (mounted) _isFirstRun = false;
     });
@@ -79,23 +80,36 @@ class _ReadingBarChartState extends State<ReadingBarChart>
         oldWidget.groupMinutes == widget.groupMinutes) {
       return;
     }
-    final next = _factorsOf(widget);
-    if (next == _to) return;
-
-    // Ambil nilai tampil sekarang sebagai titik awal transisi.
-    final t = _curved.value;
-    _from = [
-      for (var i = 0; i < _to.length; i++) _from[i] + (_to[i] - _from[i]) * t,
-    ];
-    // Samakan panjang bila jumlah titik berubah (jarang; selalu 7 hari).
-    if (_from.length != next.length) {
-      _from = List<double>.generate(
-        next.length,
-        (i) => i < _from.length ? _from[i] : 0.04,
-      );
-    }
-    _to = next;
+    // Data berganti (mis. pindah minggu/bulan). Mulai dari tinggi yang sedang
+    // tampil (interpolasi t saat ini), lalu animasikan ke tinggi data baru.
+    final current = List<double>.generate(_to.length, (i) {
+      final t = _curved.value;
+      return _from.length > i ? _from[i] + (_to[i] - _from[i]) * t : _to[i] * t;
+    });
+    _from = current;
+    _to = _targetHeights();
     _controller.forward(from: 0.0);
+  }
+
+  /// Tinggi target (fraksi 0..1) tiap batang dari data saat ini. Skala sama
+  /// dengan yang dipakai build (lihat [_effectiveMax]).
+  List<double> _targetHeights() {
+    final max = _effectiveMax;
+    return List<double>.generate(widget.points.length, (i) {
+      final total = widget.points[i].minutesRead + _groupAt(i);
+      if (total <= 0) return 0.04;
+      return (total / max).clamp(0.04, 1.0);
+    });
+  }
+
+  /// Skala tertinggi batang untuk normalisasi tinggi.
+  double get _effectiveMax {
+    if (widget.maxMinutes != null) return widget.maxMinutes!.toDouble();
+    final highest = widget.points.isEmpty
+        ? 0
+        : [for (var i = 0; i < widget.points.length; i++) _totalAt(i)]
+              .reduce(math.max);
+    return highest > 0 ? highest + 5 : 30;
   }
 
   /// Menit grup ke-i (0 bila [groupMinutes] null/lebih pendek dari points).
@@ -105,27 +119,8 @@ class _ReadingBarChartState extends State<ReadingBarChart>
     return g[i];
   }
 
-  /// Total menit titik ke-i (pribadi + grup) — dipakai untuk tinggi batang.
+  /// Total menit titik ke-i (pribadi + grup) — dipakai untuk tinggi garis.
   int _totalAt(int i) => widget.points[i].minutesRead + _groupAt(i);
-
-  /// Total menit satu titik dari [w] — versi statis untuk dipakai di
-  /// [_factorsOf] yang menerima `ReadingBarChart` (bukan `widget`).
-  static int _totalOf(ReadingBarChart w, int i) {
-    final g = w.groupMinutes;
-    return w.points[i].minutesRead + (g != null && i < g.length ? g[i] : 0);
-  }
-
-  List<double> _factorsOf(ReadingBarChart w) {
-    final highest = w.points.isEmpty
-        ? 0
-        : [for (var i = 0; i < w.points.length; i++) _totalOf(w, i)]
-              .reduce(math.max);
-    final max = w.maxMinutes ?? (highest > 0 ? highest + 5 : 30);
-    return [
-      for (var i = 0; i < w.points.length; i++)
-        _totalOf(w, i) <= 0 ? 0.04 : (_totalOf(w, i) / max).clamp(0.04, 1.0),
-    ];
-  }
 
   @override
   void dispose() {
@@ -138,12 +133,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
     final colors = context.colors;
     final typography = context.typography;
 
-    final highestMinutes = widget.points.isEmpty
-        ? 0
-        : [for (var i = 0; i < widget.points.length; i++) _totalAt(i)]
-              .reduce(math.max);
-    final effectiveMax =
-        widget.maxMinutes ?? (highestMinutes > 0 ? highestMinutes + 5 : 30);
+    final effectiveMax = _effectiveMax;
     final hasGroup = widget.groupMinutes != null;
     final targetMinutes = widget.targetMinutes;
     final targetHeightFactor = targetMinutes != null && targetMinutes > 0
@@ -258,15 +248,24 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: List.generate(widget.points.length, (i) {
                               final point = widget.points[i];
-                              final from = i < _from.length ? _from[i] : 0.04;
-                              final to = i < _to.length ? _to[i] : 0.04;
+                              final total = _totalAt(i);
+                              final isCompleted = total > 0;
+
+                              // Tinggi batang: interpolasi dari tinggi lama
+                              // (_from) ke tinggi baru (_to) mengikuti progress
+                              // animasi — mulus tanpa collapse/kedip saat
+                              // pindah periode.
+                              final from = i < _from.length ? _from[i] : 0.0;
+                              final to = i < _to.length
+                                  ? _to[i]
+                                  : (isCompleted
+                                        ? (total / effectiveMax).clamp(
+                                            0.04,
+                                            1.0,
+                                          )
+                                        : 0.04);
                               final heightFactor = (from + (to - from) * t)
                                   .clamp(0.04, 1.0);
-                              final personal = point.minutesRead;
-                              final group = _groupAt(i);
-                              final total = personal + group;
-                              final isCompleted = total > 0;
-                              final meetsTarget = point.isTargetMet;
 
                               return Expanded(
                                 child: Padding(
@@ -280,11 +279,9 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                                           ? heightFactor
                                           : 0.04,
                                       child: _BarSegments(
-                                        personal: personal,
-                                        group: group,
+                                        personal: point.minutesRead,
+                                        group: _groupAt(i),
                                         isCompleted: isCompleted,
-                                        isToday: point.isToday,
-                                        meetsTarget: meetsTarget,
                                         hasGroup: hasGroup,
                                       ),
                                     ),
@@ -328,12 +325,12 @@ class _ReadingBarChartState extends State<ReadingBarChart>
             const SizedBox(height: 10),
             Row(
               children: [
-                _ChartLegendDot(color: colors.accent, label: 'Pribadi'),
-                const SizedBox(width: 12),
                 _ChartLegendDot(
-                  color: colors.accent.withValues(alpha: 0.35),
-                  label: 'Grup',
+                  color: colors.accent.withValues(alpha: 0.45),
+                  label: 'Pribadi',
                 ),
+                const SizedBox(width: 12),
+                _ChartLegendDot(color: colors.accent, label: 'Grup'),
               ],
             ),
           ],
@@ -365,22 +362,20 @@ class _ReadingBarChartState extends State<ReadingBarChart>
   }
 }
 
-/// Segmen batang tunggal atau bertumpuk. Bila [hasGroup] true dan [group] > 0,
-/// batang dibagi menjadi dua segmen vertikal: bawah (pribadi) + atas (grup).
+/// Batang tunggal atau dua batang **overlay**. Saat [hasGroup] true dan
+/// [group] > 0, kedua batang tumbuh dari dasar di posisi sama; batang bernilai
+/// lebih besar di belakang, yang lebih kecil menimpanya di depan agar tetap
+/// terlihat secara visual. Warna: pribadi hijau soft, grup hijau pekat.
 class _BarSegments extends StatelessWidget {
   final int personal;
   final int group;
   final bool isCompleted;
-  final bool isToday;
-  final bool meetsTarget;
   final bool hasGroup;
 
   const _BarSegments({
     required this.personal,
     required this.group,
     required this.isCompleted,
-    required this.isToday,
-    required this.meetsTarget,
     required this.hasGroup,
   });
 
@@ -388,22 +383,25 @@ class _BarSegments extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
+    // Sudut membulat hanya di puncak batang (atas), karena dasar menyambung
+    // ke sumbu chart.
+    const topRadius = BorderRadius.vertical(top: Radius.circular(4));
+
     if (!isCompleted) {
       return Container(
         width: double.infinity,
         decoration: BoxDecoration(
           color: colors.edgeSoft,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: topRadius,
         ),
       );
     }
 
-    final baseColor = colors.accent;
-    final personalColor = isToday
-        ? baseColor
-        : meetsTarget
-        ? baseColor.withValues(alpha: 0.55)
-        : baseColor.withValues(alpha: 0.22);
+    // Personal: hijau soft/pudar (satu warna konsisten untuk semua hari,
+    // tak dibedakan hari-ini vs capai-target agar tidak tampak beda series).
+    // Grup: hijau lebih gelap/pekat supaya kontras dengan personal.
+    final personalColor = colors.accent.withValues(alpha: 0.45);
+    final groupColor = colors.accent;
 
     final showGroup = hasGroup && group > 0;
 
@@ -412,35 +410,41 @@ class _BarSegments extends StatelessWidget {
         width: double.infinity,
         decoration: BoxDecoration(
           color: personalColor,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: topRadius,
         ),
       );
     }
 
-    final personalFlex = personal > 0 ? personal : 0;
-    final groupFlex = group > 0 ? group : 0;
+    // Dua segmen bertumpuk (stack): nilai lebih besar di ATAS, lebih kecil di
+    // bawah. Kotak ini tingginya sudah diskalakan ke TOTAL menit (parent), jadi
+    // tiap segmen dipecah proporsional terhadap total.
+    final isPersonalBigger = personal >= group;
+    final bigMinutes = isPersonalBigger ? personal : group;
+    final smallMinutes = isPersonalBigger ? group : personal;
+    final bigColor = isPersonalBigger ? personalColor : groupColor;
+    final smallColor = isPersonalBigger ? groupColor : personalColor;
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: colors.accent.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      clipBehavior: Clip.antiAlias,
+    final total = personal + group;
+    final bigFraction = total > 0 ? bigMinutes / total : 1.0;
+    final smallFraction = total > 0 ? smallMinutes / total : 0.0;
+
+    return ClipRRect(
+      borderRadius: topRadius,
       child: Column(
         children: [
-          if (groupFlex > 0)
+          // Segmen atas (nilai lebih besar) — mendapat sudut membulat.
+          Expanded(
+            flex: (bigFraction * 1000).round().clamp(1, 1000),
+            child: Container(width: double.infinity, color: bigColor),
+          ),
+          // Segmen bawah (nilai lebih kecil) — datar, menyambung ke dasar.
+          if (smallFraction > 0)
             Expanded(
-              flex: groupFlex,
-              child: Container(
-                width: double.infinity,
-                color: colors.accent.withValues(alpha: 0.35),
+              flex: (smallFraction * 1000).round().clamp(1, 1000),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 3.0),
+                child: Container(width: double.infinity, color: smallColor),
               ),
-            ),
-          if (personalFlex > 0)
-            Expanded(
-              flex: personalFlex,
-              child: Container(width: double.infinity, color: personalColor),
             ),
         ],
       ),
