@@ -170,8 +170,8 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
 
     String? lastPositionText;
     if (lastActivePosition != null) {
-      final surah = lastActivePosition.surahName;
-      lastPositionText = '$surah ayat ${lastActivePosition.verse ?? 1}';
+      final surah = lastActivePosition.surahNameId;
+      lastPositionText = '$surah ayat ${lastActivePosition.verse}';
     }
 
     final progressText = completedDays > 0

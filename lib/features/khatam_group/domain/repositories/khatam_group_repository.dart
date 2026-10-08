@@ -8,7 +8,7 @@ import '../entities/khatam_group_archive_summary.dart';
 import '../entities/khatam_group_member.dart';
 import '../entities/khatam_group_reading_session.dart';
 import '../entities/khatam_relay_slot.dart';
-import '../entities/verse_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 /// Parameter pembuatan grup (`docs/api-contract.md` §3.20.2).
 class CreateGroupParams {
@@ -43,8 +43,8 @@ class CreateGroupParams {
 class CreateGroupReadingSessionParams {
   final String groupId;
   final String slotId;
-  final VersePosition start;
-  final VersePosition? end;
+  final Position start;
+  final Position? end;
   final DateTime startedAt;
   final DateTime endedAt;
   final int durationSeconds;

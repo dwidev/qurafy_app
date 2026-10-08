@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 class KhatamArchiveDay extends Equatable {
   const KhatamArchiveDay({
@@ -16,8 +16,8 @@ class KhatamArchiveDay extends Equatable {
   final String scheduleId;
   final int dayNumber;
   final DateTime scheduledDate;
-  final ReadingPosition startPosition;
-  final ReadingPosition? endPosition;
+  final Position startPosition;
+  final Position? endPosition;
   final String? status;
   final List<KhatamArchiveSession> sessions;
 
@@ -46,8 +46,8 @@ class KhatamArchiveSession extends Equatable {
 
   final String sessionId;
   final int sessionNumber;
-  final ReadingPosition startPosition;
-  final ReadingPosition? endPosition;
+  final Position startPosition;
+  final Position? endPosition;
   final DateTime startedAt;
   final DateTime? endedAt;
   final int? durationSeconds;

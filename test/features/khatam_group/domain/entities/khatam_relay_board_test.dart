@@ -279,6 +279,7 @@ void main() {
               verse: 41,
               surahNameId: 'Al-Baqarah',
               surahNameArabic: 'البقرة',
+              juz: 1,
               page: 7,
             ),
           );
@@ -295,6 +296,8 @@ void main() {
           verse: 41,
           surahNameId: 'Al-Baqarah',
           surahNameArabic: 'البقرة',
+          juz: 1,
+          page: 5,
         ),
       );
 

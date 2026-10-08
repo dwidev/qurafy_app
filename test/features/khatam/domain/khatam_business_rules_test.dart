@@ -38,13 +38,27 @@ void main() {
         name: 'Test Plan',
         startDate: '2026-09-06',
         targetDate: '2026-10-06',
-        startPosition: ReadingPosition(page: 1),
+        startPosition: ReadingPosition(
+          page: 1,
+          surah: 1,
+          verse: 1,
+          juz: 1,
+          surahNameId: 'Al-Fatihah',
+          surahNameArabic: 'الفاتحة',
+        ),
       ),
     );
     registerFallbackValue(
       const CompleteScheduleParams(
         scheduleId: 's1',
-        endPosition: ReadingPosition(page: 20),
+        endPosition: ReadingPosition(
+          page: 20,
+          surah: 2,
+          verse: 141,
+          juz: 1,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
+        ),
         endedAt: '2026-09-06T12:00:00Z',
         durationSeconds: 900,
         requestId: 'req-1',
@@ -75,7 +89,14 @@ void main() {
       id: 'plan-1',
       userId: 'user-1',
       name: 'Khatam Ramadhan',
-      startPosition: const ReadingPosition(page: 1, surahName: 'Al-Fatihah'),
+      startPosition: const ReadingPosition(
+        page: 1,
+        surah: 1,
+        verse: 1,
+        juz: 1,
+        surahNameId: 'Al-Fatihah',
+        surahNameArabic: 'الفاتحة',
+      ),
       startDate: DateTime(2026, 9, 6),
       targetDate: DateTime(2026, 10, 6),
       status: 'active',
@@ -119,7 +140,14 @@ void main() {
           name: 'Plan Baru',
           startDate: '2026-09-06',
           targetDate: '2026-10-06',
-          startPosition: ReadingPosition(page: 1),
+          startPosition: ReadingPosition(
+            page: 1,
+            surah: 1,
+            verse: 1,
+            juz: 1,
+            surahNameId: 'Al-Fatihah',
+            surahNameArabic: 'الفاتحة',
+          ),
         ),
       );
 
@@ -135,7 +163,14 @@ void main() {
       final result = await completeScheduleUseCase(
         const CompleteScheduleWithReflectionParams(
           scheduleId: 's1',
-          endPosition: ReadingPosition(page: 700),
+          endPosition: ReadingPosition(
+            page: 700,
+            surah: 2,
+            verse: 286,
+            juz: 30,
+            surahNameId: 'Al-Baqarah',
+            surahNameArabic: 'البقرة',
+          ),
           durationSeconds: 600,
           requestId: 'req-1',
         ),
@@ -170,7 +205,14 @@ void main() {
       final result = await completeScheduleUseCase(
         const CompleteScheduleWithReflectionParams(
           scheduleId: 's1',
-          endPosition: ReadingPosition(page: 20),
+          endPosition: ReadingPosition(
+            page: 20,
+            surah: 2,
+            verse: 141,
+            juz: 1,
+            surahNameId: 'Al-Baqarah',
+            surahNameArabic: 'البقرة',
+          ),
           durationSeconds: 600,
           requestId: 'req-1',
         ),
@@ -190,7 +232,14 @@ void main() {
         id: 'plan-1',
         userId: 'user-1',
         name: 'Khatam Ramadhan',
-        startPosition: const ReadingPosition(page: 1),
+        startPosition: const ReadingPosition(
+          page: 1,
+          surah: 1,
+          verse: 1,
+          juz: 1,
+          surahNameId: 'Al-Fatihah',
+          surahNameArabic: 'الفاتحة',
+        ),
         startDate: DateTime(2026, 9, 6),
         targetDate: DateTime(2026, 10, 20),
         status: 'active',

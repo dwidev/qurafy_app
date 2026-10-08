@@ -23,8 +23,10 @@ class KhatamGroupReadingSessionModel extends KhatamGroupReadingSession {
       start:
           VersePositionModel.tryFromJson(json['start']) ??
           const VersePositionModel(
+            page: 0,
             surah: 0,
             verse: 0,
+            juz: 0,
             surahNameId: '',
             surahNameArabic: '',
           ),

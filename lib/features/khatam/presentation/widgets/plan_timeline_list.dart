@@ -188,14 +188,14 @@ class PlanTimelineList extends StatelessWidget {
     required dynamic typography,
     required bool isDark,
   }) {
-    final startPage = schedule.startPosition.page ?? 1;
-    final endPage = schedule.endPosition.page ?? 1;
+    final startPage = schedule.startPosition.page;
+    final endPage = schedule.endPosition.page;
     final pageCount = (endPage - startPage + 1).clamp(1, 604);
     final startJuz = schedule.startPosition.juz;
     final endJuz = schedule.endPosition.juz;
-    final juzText = (startJuz != null && endJuz != null && startJuz != endJuz)
+    final juzText = (startJuz > 0 && endJuz > 0 && startJuz != endJuz)
         ? "Juz $startJuz–$endJuz"
-        : (startJuz != null ? "Juz $startJuz" : null);
+        : (startJuz > 0 ? "Juz $startJuz" : null);
 
     final isUpcoming = !isCompleted && !isMissed && !isToday && !isPaused;
 

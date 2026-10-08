@@ -39,7 +39,14 @@ void main() {
   final archive = KhatamArchive(
     planId: 'plan-1',
     title: 'Khatam Ramadhan',
-    startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
+    startPosition: const ReadingPosition(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
     startSource: 'manual',
     startDate: DateTime(2026, 9, 6),
     completedAt: DateTime.utc(2026, 10, 6),
@@ -52,7 +59,14 @@ void main() {
   final secondArchive = KhatamArchive(
     planId: 'plan-2',
     title: 'Khatam Kedua',
-    startPosition: const ReadingPosition(page: 1),
+    startPosition: const ReadingPosition(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
     startSource: 'manual',
     startDate: DateTime(2026, 8, 1),
     completedAt: DateTime.utc(2026, 8, 30),

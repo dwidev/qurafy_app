@@ -26,18 +26,35 @@ class CreatePlanRequestModel {
         surah: params.startPosition.surah,
         verse: params.startPosition.verse,
         juz: params.startPosition.juz,
-        surahName: params.startPosition.surahName,
+        surahNameId: params.startPosition.surahNameId,
+        surahNameArabic: params.startPosition.surahNameArabic,
       ),
       startSource: params.startSource,
     );
   }
 
+  /// Mengikuti kontrak `docs/api-contract.md` §3.2: klien boleh mengirim
+  /// subset field startPosition (`{page}` | `{juz}` | `{surah, verse}`).
+  /// Field bernilai `0`/kosong dilewatkan agar server menurunkan mode mulai
+  /// yang tepat.
   Map<String, dynamic> toJson() {
+    final startJson = <String, dynamic>{};
+    if (startPosition.page != 0) startJson['page'] = startPosition.page;
+    if (startPosition.surah != 0) startJson['surah'] = startPosition.surah;
+    if (startPosition.verse != 0) startJson['verse'] = startPosition.verse;
+    if (startPosition.juz != 0) startJson['juz'] = startPosition.juz;
+    if (startPosition.surahNameId.isNotEmpty) {
+      startJson['surahNameId'] = startPosition.surahNameId;
+    }
+    if (startPosition.surahNameArabic.isNotEmpty) {
+      startJson['surahNameArabic'] = startPosition.surahNameArabic;
+    }
+
     return {
       'name': name,
       'startDate': startDate,
       'targetDate': targetDate,
-      'startPosition': startPosition.toJson(),
+      'startPosition': startJson,
       'startSource': startSource,
     };
   }

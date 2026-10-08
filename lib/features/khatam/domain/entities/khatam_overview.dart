@@ -1,10 +1,10 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../quran/domain/entities/position.dart';
 import 'khatam_plan.dart';
 import 'khatam_schedule.dart';
 import 'khatam_schedules_summary.dart';
 import 'complete_schedule_result.dart';
-import 'reading_position.dart';
 import 'reading_session.dart';
 
 class KhatamConsistencyDay extends Equatable {
@@ -144,7 +144,7 @@ extension KhatamOverviewMutationX on KhatamOverview {
   }
 
   KhatamOverview applyScheduleCompleted(CompleteScheduleResult result) {
-    ReadingPosition? completedEndPos;
+    Position? completedEndPos;
 
     final updatedSchedules = schedules.map((s) {
       if (s.id == result.scheduleId) {

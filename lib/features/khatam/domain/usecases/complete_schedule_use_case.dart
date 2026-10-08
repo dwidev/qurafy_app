@@ -49,7 +49,7 @@ class CompleteScheduleUseCase
   Future<CompleteScheduleResult> processCall(
     CompleteScheduleWithReflectionParams params,
   ) async {
-    final page = params.endPosition.page ?? 0;
+    final page = params.endPosition.page;
     if (page < 1 || page > 604) {
       throw const ServerException(
         message: 'Halaman batas akhir tidak valid (1-604).',

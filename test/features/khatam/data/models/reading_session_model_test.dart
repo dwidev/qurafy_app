@@ -12,14 +12,16 @@ void main() {
         'surah': 1,
         'verse': 1,
         'juz': 1,
-        'surahName': 'Al-Fatihah',
+        'surahNameId': 'Al-Fatihah',
+        'surahNameArabic': 'الفاتحة',
       },
       'endPosition': {
         'page': 2,
         'surah': 2,
         'verse': 10,
         'juz': 1,
-        'surahName': 'Al-Baqarah',
+        'surahNameId': 'Al-Baqarah',
+        'surahNameArabic': 'البقرة',
       },
       'startedAt': '2026-09-06T08:30:00.000Z',
       'endedAt': '2026-09-06T08:40:00.000Z',
@@ -47,7 +49,8 @@ void main() {
           'surah': 2,
           'verse': 25,
           'juz': 1,
-          'surahName': 'Al-Baqarah',
+          'surahNameId': 'Al-Baqarah',
+          'surahNameArabic': 'البقرة',
         },
       };
 

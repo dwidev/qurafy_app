@@ -12,7 +12,8 @@ void main() {
       'surah': 1,
       'verse': 1,
       'juz': 1,
-      'surahName': 'Al-Fatihah',
+      'surahNameId': 'Al-Fatihah',
+      'surahNameArabic': 'الفاتحة',
     },
     'startSource': 'manual',
     'startDate': '2026-09-06',
@@ -34,7 +35,8 @@ void main() {
       expect(archive.startDate.day, 6);
       expect(archive.startDate.isUtc, isFalse);
       expect(archive.adjustmentCount, isNull);
-      expect(archive.startPosition.surahName, 'Al-Fatihah');
+      expect(archive.startPosition.surahNameId, 'Al-Fatihah');
+      expect(archive.startPosition.surahNameArabic, 'الفاتحة');
     },
   );
 

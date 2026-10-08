@@ -1,12 +1,12 @@
-import '../../../domain/entities/verse_position.dart';
+import '../../../../quran/domain/entities/position.dart';
 import '../../../domain/repositories/khatam_group_repository.dart';
 import '../verse_position_model.dart';
 
 /// DTO request catat sesi bacaan grup (`docs/api-contract.md` §3.20.20).
 class CreateGroupReadingSessionRequestModel {
   final String slotId;
-  final VersePosition start;
-  final VersePosition? end;
+  final Position start;
+  final Position? end;
   final DateTime startedAt;
   final DateTime endedAt;
   final int durationSeconds;
@@ -38,12 +38,12 @@ class CreateGroupReadingSessionRequestModel {
 
   Map<String, dynamic> toJson() {
     final startModel = VersePositionModel(
+      page: start.page,
       surah: start.surah,
       verse: start.verse,
+      juz: start.juz,
       surahNameId: start.surahNameId,
       surahNameArabic: start.surahNameArabic,
-      juz: start.juz,
-      page: start.page,
     );
     final endPosition = end;
     return {
@@ -51,12 +51,12 @@ class CreateGroupReadingSessionRequestModel {
       'start': startModel.toJson(),
       if (endPosition != null)
         'end': VersePositionModel(
+          page: endPosition.page,
           surah: endPosition.surah,
           verse: endPosition.verse,
+          juz: endPosition.juz,
           surahNameId: endPosition.surahNameId,
           surahNameArabic: endPosition.surahNameArabic,
-          juz: endPosition.juz,
-          page: endPosition.page,
         ).toJson(),
       'startedAt': startedAt.toUtc().toIso8601String(),
       'endedAt': endedAt.toUtc().toIso8601String(),

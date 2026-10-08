@@ -89,10 +89,14 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
         ? _formatDuration(saveContext.durationSeconds)
         : '< 1 mnt';
 
-    final startSurah = saveContext.start.surahName ?? 'Al-Qur\'an';
-    final startV = saveContext.start.verse ?? 1;
-    final endSurah = saveContext.end.surahName ?? startSurah;
-    final endV = saveContext.end.verse ?? 1;
+    final startSurah = saveContext.start.surahNameId.isNotEmpty
+        ? saveContext.start.surahNameId
+        : 'Al-Qur\'an';
+    final startV = saveContext.start.verse;
+    final endSurah = saveContext.end.surahNameId.isNotEmpty
+        ? saveContext.end.surahNameId
+        : startSurah;
+    final endV = saveContext.end.verse;
     final surahRangeText = startSurah == endSurah
         ? '$startSurah : $startV - $endV'
         : '$startSurah:$startV - $endSurah:$endV';

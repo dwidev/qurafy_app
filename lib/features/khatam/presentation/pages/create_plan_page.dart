@@ -280,17 +280,34 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     ReadingPosition startPos;
     switch (_startMode) {
       case StartMode.juz:
-        startPos = ReadingPosition(juz: _selectedJuz);
+        startPos = ReadingPosition(
+          juz: _selectedJuz,
+          page: 0,
+          surah: 0,
+          verse: 0,
+          surahNameId: '',
+          surahNameArabic: '',
+        );
         break;
       case StartMode.surahAyat:
         startPos = ReadingPosition(
           surah: _selectedSurah,
           verse: _selectedVerse,
-          surahName: _currentSurah.name,
+          page: 0,
+          juz: 0,
+          surahNameId: _currentSurah.name,
+          surahNameArabic: _currentSurah.arabicName,
         );
         break;
       case StartMode.halaman:
-        startPos = ReadingPosition(page: _selectedPage);
+        startPos = ReadingPosition(
+          page: _selectedPage,
+          surah: 0,
+          verse: 0,
+          juz: 0,
+          surahNameId: '',
+          surahNameArabic: '',
+        );
         break;
     }
 

@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'calendar_day.dart';
-import 'verse_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 /// Status satu porsi relay di papan giliran.
 ///
@@ -57,10 +57,10 @@ class KhatamRelaySlot extends Equatable {
 
   /// Posisi awal porsi terstruktur. `null` bila data terstruktur tak tersedia —
   /// kartu jatuh ke [verseRange].
-  final VersePosition? start;
+  final Position? start;
 
   /// Posisi akhir porsi terstruktur. `null` mengikuti aturan [start].
-  final VersePosition? end;
+  final Position? end;
 
   /// Jumlah ayat porsi, bila diketahui.
   final int? verseCount;
@@ -101,7 +101,7 @@ class KhatamRelaySlot extends Equatable {
   /// ⚠️ **Jangan** pakai ini untuk menentukan "giliranmu" — pakai [isMe].
   /// `resumeFrom:null` tidak berarti porsi bukan milikmu; bisa saja kamu belum
   /// mulai membaca.
-  final VersePosition? resumeFrom;
+  final Position? resumeFrom;
 
   const KhatamRelaySlot({
     required this.id,
@@ -182,7 +182,7 @@ class KhatamRelaySlot extends Equatable {
     bool? isMe,
     bool? isHidden,
     bool? isOpenForRelay,
-    VersePosition? resumeFrom,
+    Position? resumeFrom,
   }) {
     return KhatamRelaySlot(
       id: id,

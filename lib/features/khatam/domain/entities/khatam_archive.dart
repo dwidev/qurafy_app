@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 class KhatamStartingSurah extends Equatable {
   const KhatamStartingSurah({required this.number, required this.name});
@@ -29,7 +29,7 @@ class KhatamArchive extends Equatable {
 
   final String planId;
   final String title;
-  final ReadingPosition startPosition;
+  final Position startPosition;
   final String startSource;
   final DateTime startDate;
   final DateTime completedAt;

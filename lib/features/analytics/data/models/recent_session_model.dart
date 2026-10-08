@@ -1,4 +1,4 @@
-import '../../../khatam/data/models/reading_position_model.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/recent_session_item.dart';
 
 class RecentSessionModel extends RecentSessionItem {
@@ -33,12 +33,12 @@ class RecentSessionModel extends RecentSessionItem {
       durationSeconds: json['durationSeconds'] as int? ?? 0,
       durationMinutes: json['durationMinutes'] as int? ?? 0,
       startPosition: json['startPosition'] != null
-          ? ReadingPositionModel.fromJson(
+          ? Position.fromJson(
               json['startPosition'] as Map<String, dynamic>,
             )
           : null,
       endPosition: json['endPosition'] != null
-          ? ReadingPositionModel.fromJson(
+          ? Position.fromJson(
               json['endPosition'] as Map<String, dynamic>,
             )
           : null,
@@ -59,12 +59,8 @@ class RecentSessionModel extends RecentSessionItem {
       'endedAt': endedAt?.toIso8601String(),
       'durationSeconds': durationSeconds,
       'durationMinutes': durationMinutes,
-      'startPosition': startPosition != null
-          ? (startPosition as ReadingPositionModel).toJson()
-          : null,
-      'endPosition': endPosition != null
-          ? (endPosition as ReadingPositionModel).toJson()
-          : null,
+      'startPosition': startPosition?.toJson(),
+      'endPosition': endPosition?.toJson(),
       'pagesRead': pagesRead,
       'versesRead': versesRead,
       'isCompleted': isCompleted,

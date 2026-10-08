@@ -1,12 +1,12 @@
-import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
 /// Immutable snapshot of a reading session at the moment it is saved.
 ///
 /// Passed to [ReaderSavePolicy.save] and [ReaderCompletionPolicy.complete] so
 /// the shell does not need to know which repository or BLoC consumes it.
 class SaveContext {
-  final ReadingPosition start;
-  final ReadingPosition end;
+  final Position start;
+  final Position end;
   final DateTime startedAt;
   final DateTime endedAt;
   final int durationSeconds;

@@ -74,11 +74,11 @@ class ResumeShiftDialog extends StatelessWidget {
     final position = resumedFrom;
     if (position == null) return null;
 
-    final surahName = position.surahName;
-    if (surahName == null || surahName.isEmpty) return null;
+    final surahName = position.surahNameId;
+    if (surahName.isEmpty) return null;
 
     final verse = position.verse;
-    return verse == null ? surahName : '$surahName $verse';
+    return verse == 0 ? surahName : '$surahName $verse';
   }
 
   @override

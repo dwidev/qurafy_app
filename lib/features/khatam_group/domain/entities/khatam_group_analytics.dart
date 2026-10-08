@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'group_weekly_activity_bar.dart';
 import 'khatam_group_member.dart';
 import 'khatam_relay_slot.dart';
-import 'verse_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 /// Sebaran status porsi pada papan giliran (mode Estafet).
 ///
@@ -216,10 +216,10 @@ class KhatamReadingDetail extends Equatable {
   final String verseRange;
 
   /// Posisi awal bacaan terstruktur; `null` bila tak tersedia (data lama).
-  final VersePosition? start;
+  final Position? start;
 
   /// Posisi akhir bacaan terstruktur; `null` mengikuti aturan [start].
-  final VersePosition? end;
+  final Position? end;
 
   /// Jumlah ayat pada porsi ini, bila diketahui.
   final int? verseCount;

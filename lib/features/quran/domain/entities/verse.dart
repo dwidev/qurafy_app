@@ -162,10 +162,12 @@ class Verse extends Equatable {
 
   ReadingPosition toReadingPosition() {
     final surah = surahNumber;
-    String? surahName;
+    String? surahNameId;
+    String? surahNameArabic;
     for (final s in quranSurahs) {
       if (s.number == surah) {
-        surahName = s.name;
+        surahNameId = s.name;
+        surahNameArabic = s.arabicName;
         break;
       }
     }
@@ -175,7 +177,8 @@ class Verse extends Equatable {
       surah: surah,
       verse: verseNumber,
       juz: juzNumber,
-      surahName: surahName,
+      surahNameId: surahNameId ?? '',
+      surahNameArabic: surahNameArabic ?? '',
     );
   }
 

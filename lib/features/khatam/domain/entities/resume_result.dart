@@ -1,8 +1,8 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../quran/domain/entities/position.dart';
 import 'khatam_plan.dart';
 import 'khatam_schedule.dart';
-import 'reading_position.dart';
 
 /// Hasil `POST /plans/:id/resume` (`docs/api-contract.md` §3.14).
 ///
@@ -14,7 +14,7 @@ class ResumeResult extends Equatable {
   final DateTime oldTargetDate;
   final DateTime newTargetDate;
   final int shiftDays;
-  final ReadingPosition? resumedFrom;
+  final Position? resumedFrom;
 
   /// Jadwal baru dari tanggal resume sampai target baru.
   final List<KhatamSchedule> schedules;

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/khatam_schedule.dart';
-import '../../domain/entities/reading_position.dart';
 import '../../domain/entities/reading_session.dart';
 import '../../domain/entities/schedule_reflection.dart';
 import 'schedule_reflection_model.dart';
@@ -34,8 +34,8 @@ class KhatamScheduleModel extends KhatamSchedule {
     String? planId,
     int? dayNumber,
     DateTime? scheduledDate,
-    ReadingPosition? startPosition,
-    ReadingPosition? endPosition,
+    Position? startPosition,
+    Position? endPosition,
     String? status,
     int? verseCount,
     String? estimatedReading,
@@ -61,7 +61,8 @@ class KhatamScheduleModel extends KhatamSchedule {
                       surah: startPosition.surah,
                       verse: startPosition.verse,
                       juz: startPosition.juz,
-                      surahName: startPosition.surahName,
+                      surahNameId: startPosition.surahNameId,
+                      surahNameArabic: startPosition.surahNameArabic,
                     )
                   : this.startPosition)
               as ReadingPositionModel,
@@ -74,7 +75,8 @@ class KhatamScheduleModel extends KhatamSchedule {
                       surah: endPosition.surah,
                       verse: endPosition.verse,
                       juz: endPosition.juz,
-                      surahName: endPosition.surahName,
+                      surahNameId: endPosition.surahNameId,
+                      surahNameArabic: endPosition.surahNameArabic,
                     )
                   : this.endPosition)
               as ReadingPositionModel,
@@ -98,13 +100,13 @@ class KhatamScheduleModel extends KhatamSchedule {
         ? ReadingPositionModel.fromJson(
             json['startPosition'] as Map<String, dynamic>,
           )
-        : const ReadingPositionModel(page: 1);
+        : const ReadingPositionModel.onlyPage(1);
 
     final endPos = json['endPosition'] is Map<String, dynamic>
         ? ReadingPositionModel.fromJson(
             json['endPosition'] as Map<String, dynamic>,
           )
-        : const ReadingPositionModel(page: 1);
+        : const ReadingPositionModel.onlyPage(1);
 
     final dateStr =
         json['scheduledDate'] as String? ?? DateTime.now().toIso8601String();

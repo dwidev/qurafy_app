@@ -98,15 +98,15 @@ void main() {
       expect(VersePositionModel.tryFromJson(_versePositionJson), isNotNull);
     });
 
-    test('juz & page boleh null', () {
+    test('juz & page absen/null → fallback ke 0', () {
       final model = VersePositionModel.fromJson({
         'surah': 1,
         'verse': 1,
         'surahNameId': 'Al-Fatihah',
         'surahNameArabic': 'الفاتحة',
       });
-      expect(model.juz, isNull);
-      expect(model.page, isNull);
+      expect(model.juz, 0);
+      expect(model.page, 0);
     });
   });
 

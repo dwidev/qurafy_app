@@ -6,15 +6,22 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_sl
 import 'package:qurafy_app/features/khatam_group/domain/entities/verse_position.dart';
 
 /// Fixture posisi surah/ayat ringkas — cukup untuk menguji pemetaan tanpa I/O.
-VersePosition _pos(int surah, int verse, String name, {int? juz, int? page}) =>
-    VersePosition(
-      surah: surah,
-      verse: verse,
-      surahNameId: name,
-      surahNameArabic: 'ع',
-      juz: juz,
-      page: page,
-    );
+/// [juz] dan [page] kini wajib non-nullable di [Position]; bila tak diisi
+/// digunakan nilai default yang masuk akal.
+VersePosition _pos(
+  int surah,
+  int verse,
+  String name, {
+  int? juz,
+  int? page,
+}) => VersePosition(
+  surah: surah,
+  verse: verse,
+  surahNameId: name,
+  surahNameArabic: 'ع',
+  juz: juz ?? 1,
+  page: page ?? 1,
+);
 
 void main() {
   group('VersePosition', () {

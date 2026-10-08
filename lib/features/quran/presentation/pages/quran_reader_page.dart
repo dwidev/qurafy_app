@@ -4,7 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/reader/reader_verse_source.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
-import '../../../khatam/domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
 import '../../presentation/reader/verse_sources/surah_verse_source.dart';
@@ -92,10 +92,13 @@ class _QuranReaderHostState extends State<_QuranReaderHost> {
         recitationId: widget.recitationId,
       ),
       title: widget.surahName,
-      startPosition: ReadingPosition(
+      startPosition: Position(
         page: 1,
         surah: widget.chapterNumber,
         verse: widget.initialVerse,
+        juz: 0,
+        surahNameId: widget.surahName,
+        surahNameArabic: '',
       ),
       enableAudio: true,
       onPlayAllPressed: _togglePlayAll,

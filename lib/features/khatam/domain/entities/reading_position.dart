@@ -1,20 +1,6 @@
-import 'package:equatable/equatable.dart';
+import '../../../quran/domain/entities/position.dart';
 
-class ReadingPosition extends Equatable {
-  final int? page;
-  final int? surah;
-  final int? verse;
-  final int? juz;
-  final String? surahName;
-
-  const ReadingPosition({
-    this.page,
-    this.surah,
-    this.verse,
-    this.juz,
-    this.surahName,
-  });
-
-  @override
-  List<Object?> get props => [page, surah, verse, juz, surahName];
-}
+/// Deprecated alias — gunakan [Position].
+/// Disediakan sementara untuk kompatibilitas kode lama yang belum migrasi.
+/// Akan dihapus setelah seluruh pemakaian pindah ke [Position].
+typedef ReadingPosition = Position;

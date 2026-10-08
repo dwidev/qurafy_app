@@ -2,19 +2,46 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/reading_session_controller.dart';
 
+const _alFatihahStart = ReadingPosition(
+  page: 1,
+  surah: 1,
+  verse: 1,
+  juz: 1,
+  surahNameId: 'Al-Fatihah',
+  surahNameArabic: 'الفاتحة',
+);
+
+const _alFatihahV2 = ReadingPosition(
+  page: 1,
+  surah: 1,
+  verse: 2,
+  juz: 1,
+  surahNameId: 'Al-Fatihah',
+  surahNameArabic: 'الفاتحة',
+);
+
+const _alFatihahV5 = ReadingPosition(
+  page: 1,
+  surah: 1,
+  verse: 5,
+  juz: 1,
+  surahNameId: 'Al-Fatihah',
+  surahNameArabic: 'الفاتحة',
+);
+
 void main() {
   group('ReadingSessionController Validations', () {
     test('isEligibleToSave is false when position stays on the same verse', () {
       final controller = ReadingSessionController(
         onSave: _noopSave,
         scheduleId: 'sch-1',
-        startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
+        startPosition: _alFatihahStart,
         initialSessionCount: 5,
       );
 
       // Same verse, progress fraction > 0.05
       controller.updatePosition(
-        const ReadingPosition(page: 1, surah: 1, verse: 1),
+        _alFatihahStart,
         0.5,
       );
 
@@ -28,12 +55,12 @@ void main() {
         final controller = ReadingSessionController(
           onSave: _noopSave,
           scheduleId: 'sch-1',
-          startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
+          startPosition: _alFatihahStart,
           initialSessionCount: 5,
         );
 
         controller.updatePosition(
-          const ReadingPosition(page: 1, surah: 1, verse: 2),
+          _alFatihahV2,
           0.1,
         );
 
@@ -50,13 +77,13 @@ void main() {
           return Future<void>.value();
         },
         scheduleId: 'sch-1',
-        startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
+        startPosition: _alFatihahStart,
         initialSessionCount: 29,
       );
 
       expect(controller.isSessionLimitReached, isFalse);
       controller.updatePosition(
-        const ReadingPosition(page: 1, surah: 1, verse: 5),
+        _alFatihahV5,
         0.1,
       );
       expect(controller.isEligibleToSave, isTrue);
@@ -76,13 +103,13 @@ void main() {
           return Future<void>.value();
         },
         scheduleId: 'sch-1',
-        startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
+        startPosition: _alFatihahStart,
         initialSessionCount: 30,
       );
 
       expect(controller.isSessionLimitReached, isTrue);
       controller.updatePosition(
-        const ReadingPosition(page: 1, surah: 1, verse: 5),
+        _alFatihahV5,
         0.1,
       );
       expect(controller.isEligibleToSave, isFalse);

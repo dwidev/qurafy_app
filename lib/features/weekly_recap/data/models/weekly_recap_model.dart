@@ -1,35 +1,30 @@
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/weekly_recap.dart';
 
-class WeeklyRecapPositionModel extends WeeklyRecapPosition {
+/// DTO untuk [Position] di weekly recap (`docs/api-contract.md` §3.1 dan §8.3).
+///
+/// Field wire bersifat wajib (enam field). Parser tetap toleran terhadap
+/// nilai `null` agar klien tidak crash pada respons server lama yang masih
+/// parsial — nilai `null` dikembalikan ke default (`0`/`''`).
+class WeeklyRecapPositionModel extends Position {
   const WeeklyRecapPositionModel({
-    super.page,
-    super.surah,
-    super.verse,
-    super.juz,
-    super.surahName,
-    super.surahNameAr,
+    required super.page,
+    required super.surah,
+    required super.verse,
+    required super.juz,
+    required super.surahNameId,
+    required super.surahNameArabic,
   });
 
   factory WeeklyRecapPositionModel.fromJson(Map<String, dynamic> json) {
     return WeeklyRecapPositionModel(
-      page: json['page'] as int?,
-      surah: json['surah'] as int?,
-      verse: json['verse'] as int?,
-      juz: json['juz'] as int?,
-      surahName: json['surahName'] as String?,
-      surahNameAr: json['surahNameAr'] as String?,
+      page: json['page'] as int? ?? 0,
+      surah: json['surah'] as int? ?? 0,
+      verse: json['verse'] as int? ?? 0,
+      juz: json['juz'] as int? ?? 0,
+      surahNameId: json['surahNameId'] as String? ?? '',
+      surahNameArabic: json['surahNameArabic'] as String? ?? '',
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'page': page,
-      'surah': surah,
-      'verse': verse,
-      'juz': juz,
-      'surahName': surahName,
-      'surahNameAr': surahNameAr,
-    };
   }
 }
 
@@ -96,8 +91,8 @@ class WeeklyDaySessionModel extends WeeklyDaySession {
       'startedAt': startedAt,
       'endedAt': endedAt,
       'durationSeconds': durationSeconds,
-      'startPosition': (startPosition as WeeklyRecapPositionModel?)?.toJson(),
-      'endPosition': (endPosition as WeeklyRecapPositionModel?)?.toJson(),
+      'startPosition': startPosition?.toJson(),
+      'endPosition': endPosition?.toJson(),
     };
   }
 }
@@ -162,8 +157,8 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
       'planName': planName,
       'surahNameId': surahNameId,
       'surahNameArabic': surahNameArabic,
-      'startPosition': (startPosition as WeeklyRecapPositionModel?)?.toJson(),
-      'endPosition': (endPosition as WeeklyRecapPositionModel?)?.toJson(),
+      'startPosition': startPosition?.toJson(),
+      'endPosition': endPosition?.toJson(),
       'reflection': (reflection as WeeklyDayReflectionModel?)?.toJson(),
       'sessions': sessions
           .map((e) => (e as WeeklyDaySessionModel).toJson())

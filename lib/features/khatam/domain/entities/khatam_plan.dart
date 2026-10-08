@@ -3,13 +3,13 @@
 import 'package:equatable/equatable.dart';
 
 import 'plan_pause.dart';
-import 'reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 class KhatamPlan extends Equatable {
   final String id;
   final String userId;
   final String name;
-  final ReadingPosition startPosition;
+  final Position startPosition;
   final String startSource;
   final DateTime? _startDate;
   final DateTime? _targetDate;
@@ -41,7 +41,14 @@ class KhatamPlan extends Equatable {
     this.userId = '',
     String? name,
     String? title,
-    this.startPosition = const ReadingPosition(page: 1),
+    this.startPosition = const Position(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
     this.startSource = 'manual',
     DateTime? startDate,
     DateTime? targetDate,
@@ -68,7 +75,7 @@ class KhatamPlan extends Equatable {
     String? id,
     String? userId,
     String? name,
-    ReadingPosition? startPosition,
+    Position? startPosition,
     String? startSource,
     DateTime? startDate,
     DateTime? targetDate,

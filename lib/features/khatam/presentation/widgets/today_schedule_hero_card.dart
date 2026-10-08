@@ -277,7 +277,7 @@ class TodayScheduleHeroCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '${schedule!.sessionCount} Sesi Tercatat • ${schedule!.totalSessionMinutes} mnt${schedule!.lastReadPosition != null ? " (Terakhir: ${schedule!.lastReadPosition!.surahName ?? 'Ayat'}: ${schedule!.lastReadPosition!.verse ?? 1})" : ""}',
+                        '${schedule!.sessionCount} Sesi Tercatat • ${schedule!.totalSessionMinutes} mnt${schedule!.lastReadPosition != null ? " (Terakhir: ${schedule!.lastReadPosition!.surahNameId.isNotEmpty ? schedule!.lastReadPosition!.surahNameId : 'Ayat'}: ${schedule!.lastReadPosition!.verse})" : ""}',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
                           fontSize: 11.0,

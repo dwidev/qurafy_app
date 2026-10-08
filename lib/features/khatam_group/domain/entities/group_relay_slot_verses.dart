@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../features/quran/domain/entities/verse.dart';
-import 'verse_position.dart';
+import '../../../../features/quran/domain/entities/position.dart';
 
 /// Versi grup dari [ScheduleVerses] — hasil dari endpoint
 /// `GET /api/v1/quran/groups/:groupId/relay-slots/:slotId/verses` (§2.9).
@@ -13,8 +13,8 @@ import 'verse_position.dart';
 class GroupRelaySlotVerses extends Equatable {
   final String groupId;
   final String slotId;
-  final VersePosition startPosition;
-  final VersePosition endPosition;
+  final Position startPosition;
+  final Position endPosition;
   final int totalVerses;
   final List<Verse> verses;
   final NextVerseSlot? nextVerse;

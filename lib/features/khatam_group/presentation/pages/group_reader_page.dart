@@ -6,7 +6,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
-import '../../../khatam/domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../../../khatam/presentation/pages/reading_session_controller.dart';
 import '../../../khatam/presentation/widgets/save_session_dialog.dart';
 import '../../domain/usecases/get_group_relay_slot_verses_use_case.dart';
@@ -25,8 +25,8 @@ class GroupReaderPage extends StatefulWidget {
   final String title;
   final String groupId;
   final String slotId;
-  final ReadingPosition startPosition;
-  final ReadingPosition? endPosition;
+  final Position startPosition;
+  final Position? endPosition;
   final bool initialFocusMode;
 
   /// `true` bila porsi ini milik pemanggil **dan** sudah punya sesi baca
@@ -39,7 +39,14 @@ class GroupReaderPage extends StatefulWidget {
     required this.title,
     required this.groupId,
     required this.slotId,
-    this.startPosition = const ReadingPosition(page: 1, surah: 1, verse: 1),
+    this.startPosition = const Position(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
     this.endPosition,
     this.initialFocusMode = false,
     this.hasResume = false,
@@ -86,7 +93,7 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
       return;
     }
 
-    final currentSurahName = _session.currentPosition.surahName ?? '';
+    final currentSurahName = _session.currentPosition.surahNameId;
 
     final confirmed = await SaveSessionDialog.show(
       context,

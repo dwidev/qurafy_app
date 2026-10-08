@@ -53,21 +53,21 @@ class RelaySlotModel extends KhatamRelaySlot {
       'verseRange': verseRange,
       if (startModel != null)
         'start': VersePositionModel(
+          page: startModel.page,
           surah: startModel.surah,
           verse: startModel.verse,
+          juz: startModel.juz,
           surahNameId: startModel.surahNameId,
           surahNameArabic: startModel.surahNameArabic,
-          juz: startModel.juz,
-          page: startModel.page,
         ).toJson(),
       if (endModel != null)
         'end': VersePositionModel(
+          page: endModel.page,
           surah: endModel.surah,
           verse: endModel.verse,
+          juz: endModel.juz,
           surahNameId: endModel.surahNameId,
           surahNameArabic: endModel.surahNameArabic,
-          juz: endModel.juz,
-          page: endModel.page,
         ).toJson(),
       'verseCount': verseCount,
       'status': status.wireValue,
@@ -77,12 +77,12 @@ class RelaySlotModel extends KhatamRelaySlot {
       'isOpenForRelay': isOpenForRelay,
       if (resumeModel != null)
         'resumeFrom': VersePositionModel(
+          page: resumeModel.page,
           surah: resumeModel.surah,
           verse: resumeModel.verse,
+          juz: resumeModel.juz,
           surahNameId: resumeModel.surahNameId,
           surahNameArabic: resumeModel.surahNameArabic,
-          juz: resumeModel.juz,
-          page: resumeModel.page,
         ).toJson(),
     };
   }

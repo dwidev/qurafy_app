@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import 'verse_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 /// Satu sesi bacaan grup (hasil catat bacaan bersama).
 ///
@@ -10,8 +10,8 @@ class KhatamGroupReadingSession extends Equatable {
   final String id;
   final String groupId;
   final String slotId;
-  final VersePosition start;
-  final VersePosition? end;
+  final Position start;
+  final Position? end;
   final DateTime startedAt;
   final DateTime? endedAt;
   final int durationSeconds;

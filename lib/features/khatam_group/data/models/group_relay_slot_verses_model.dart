@@ -1,6 +1,6 @@
 import '../../../quran/data/models/verse_model.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/group_relay_slot_verses.dart';
-import '../../domain/entities/verse_position.dart';
 
 class GroupRelaySlotVersesModel extends GroupRelaySlotVerses {
   const GroupRelaySlotVersesModel({
@@ -20,9 +20,23 @@ class GroupRelaySlotVersesModel extends GroupRelaySlotVerses {
 
     final startPosition = _parsePosition(
       json['startPosition'] as Map<String, dynamic>?,
+    ) ?? const Position(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
     );
     final endPosition = _parsePosition(
       json['endPosition'] as Map<String, dynamic>?,
+    ) ?? const Position(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
     );
 
     final rawVerses = json['verses'] as List<dynamic>? ?? [];
@@ -49,25 +63,18 @@ class GroupRelaySlotVersesModel extends GroupRelaySlotVerses {
     );
   }
 
-  static VersePosition _parsePosition(Map<String, dynamic>? json) {
-    if (json == null) {
-      return const VersePosition(
-        surah: 1,
-        verse: 1,
-        surahNameId: 'Al-Fatihah',
-        surahNameArabic: 'الفاتحة',
-      );
-    }
+  static Position? _parsePosition(Map<String, dynamic>? json) {
+    if (json == null) return null;
 
-    return VersePosition(
-      surah: json['surah'] as int? ?? 1,
-      verse: json['verse'] as int? ?? 1,
-      surahNameId: json['surahName'] as String? ??
-          json['surahNameId'] as String? ??
+    return Position(
+      page: json['page'] as int? ?? 0,
+      surah: json['surah'] as int? ?? 0,
+      verse: json['verse'] as int? ?? 0,
+      juz: json['juz'] as int? ?? 0,
+      surahNameId: json['surahNameId'] as String? ??
+          json['surahName'] as String? ??
           '',
       surahNameArabic: json['surahNameArabic'] as String? ?? '',
-      juz: json['juz'] as int?,
-      page: json['page'] as int?,
     );
   }
 

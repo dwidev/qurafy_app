@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../quran/domain/entities/position.dart';
+
 enum WeeklyDayStatus { completed, paused, missed, today, upcoming }
 
 WeeklyDayStatus weeklyDayStatusFromJson(String? value) {
@@ -13,30 +15,14 @@ WeeklyDayStatus weeklyDayStatusFromJson(String? value) {
 }
 
 /// Position of a reading boundary for weekly recap.
-/// BE note (UI-only for now): expose `surahName` (Indonesia) + `surahNameAr`
-/// per position so banner/detail can render both without extra lookup.
-/// Shape proposal for BE: `startPosition`/`endPosition` same as `ReadingPosition`
-/// plus `surahNameAr`.
-class WeeklyRecapPosition extends Equatable {
-  final int? page;
-  final int? surah;
-  final int? verse;
-  final int? juz;
-  final String? surahName;
-  final String? surahNameAr;
-
-  const WeeklyRecapPosition({
-    this.page,
-    this.surah,
-    this.verse,
-    this.juz,
-    this.surahName,
-    this.surahNameAr,
-  });
-
-  @override
-  List<Object?> get props => [page, surah, verse, juz, surahName, surahNameAr];
-}
+///
+/// Memakai model `Position` seragam (`docs/api-contract.md` §3.1 dan §8.3):
+/// keenam field (`page`, `surah`, `verse`, `juz`, `surahNameId`,
+/// `surahNameArabic`) wajib hadir di wire. Objek `startPosition`/
+/// `endPosition` secara keseluruhan boleh `null` bila tidak ada sesi
+/// (lihat catatan §8.3), tetapi saat ada, field-field di dalamnya tidak
+/// nullable.
+typedef WeeklyRecapPosition = Position;
 
 /// Reflection note attached to a day's schedule.
 /// BE note: weekly recap returns per-day `reflection` when available:
@@ -89,18 +75,15 @@ class WeeklyDayReflection extends Equatable {
 }
 
 String _verseRangeLabel(WeeklyRecapPosition? start, WeeklyRecapPosition? end) {
-  final startName = start?.surahName;
-  final endName = end?.surahName;
-  final startVerse = start?.verse;
-  final endVerse = end?.verse;
-  if (startName == null || endName == null) return '';
-  if (startName == endName && startVerse != null && endVerse != null) {
+  if (start == null || end == null) return '';
+  final startName = start.surahNameId;
+  final endName = end.surahNameId;
+  final startVerse = start.verse;
+  final endVerse = end.verse;
+  if (startName == endName) {
     return '$startName $startVerse → $endVerse';
   }
-  if (startVerse != null && endVerse != null) {
-    return '$startName $startVerse → $endName $endVerse';
-  }
-  return '$startName → $endName';
+  return '$startName $startVerse → $endName $endVerse';
 }
 
 /// One reading session inside a day of the weekly recap.
@@ -222,11 +205,13 @@ class WeeklyDayBreakdown extends Equatable {
   }
 
   String get formattedArabicRange {
-    final startAr = startPosition?.surahNameAr;
-    final endAr = endPosition?.surahNameAr;
-    if (startAr != null && endAr != null) {
-      if (startAr == endAr) return startAr;
-      return '$startAr → $endAr';
+    final start = startPosition;
+    final end = endPosition;
+    if (start != null && end != null) {
+      if (start.surahNameArabic == end.surahNameArabic) {
+        return start.surahNameArabic;
+      }
+      return '${start.surahNameArabic} → ${end.surahNameArabic}';
     }
     if (surahNameArabic != null && surahNameArabic!.trim().isNotEmpty) {
       return surahNameArabic!;
@@ -320,16 +305,16 @@ class WeeklyRecap extends Equatable {
   }
 
   String get weekSurahRangeLabel {
-    final start = weekStartPosition?.surahName;
-    final end = weekEndPosition?.surahName;
+    final start = weekStartPosition?.surahNameId;
+    final end = weekEndPosition?.surahNameId;
     if (start == null || end == null) return '';
     if (start == end) return start;
     return '$start → $end';
   }
 
   String get weekSurahRangeLabelAr {
-    final start = weekStartPosition?.surahNameAr;
-    final end = weekEndPosition?.surahNameAr;
+    final start = weekStartPosition?.surahNameArabic;
+    final end = weekEndPosition?.surahNameArabic;
     if (start == null || end == null) return '';
     if (start == end) return start;
     return '$start → $end';

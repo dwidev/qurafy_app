@@ -240,7 +240,7 @@ class _HomePageViewState extends State<_HomePageView>
                                 schedule?.totalSessionMinutes ?? 0,
                             lastReadDescription:
                                 schedule?.lastReadPosition != null
-                                ? 'Hal ${schedule!.lastReadPosition!.page ?? 1} (${schedule.lastReadPosition!.surahName ?? 'Ayat'}: ${schedule.lastReadPosition!.verse ?? 1})'
+                                ? 'Hal ${schedule!.lastReadPosition!.page} (${schedule.lastReadPosition!.surahNameId.isNotEmpty ? schedule.lastReadPosition!.surahNameId : 'Ayat'}: ${schedule.lastReadPosition!.verse})'
                                 : null,
                             onViewSessions:
                                 schedule != null && schedule.hasSessions

@@ -292,11 +292,21 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
   SaveContext _buildSaveContext() {
     final now = DateTime.now();
     return SaveContext(
-      start: ReadingPosition(surah: _p.startSurah, verse: _p.startVerse),
+      start: ReadingPosition(
+        surah: _p.startSurah,
+        verse: _p.startVerse,
+        page: 0,
+        juz: 0,
+        surahNameId: '',
+        surahNameArabic: '',
+      ),
       end: ReadingPosition(
         page: _p.endPage,
         surah: _p.endSurah,
         verse: _p.endVerse,
+        juz: 0,
+        surahNameId: '',
+        surahNameArabic: '',
       ),
       startedAt: now.subtract(Duration(seconds: _secondsElapsed)),
       endedAt: now,

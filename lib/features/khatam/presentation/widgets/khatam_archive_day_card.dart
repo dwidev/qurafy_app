@@ -106,8 +106,8 @@ class KhatamArchiveDayCard extends StatelessWidget {
   }
 
   String _positionRange(ReadingPosition start, ReadingPosition? end) {
-    final startPage = start.page == null ? '—' : 'Hal. ${start.page}';
-    final endPage = end?.page == null ? '—' : 'Hal. ${end!.page}';
+    final startPage = start.page > 0 ? 'Hal. ${start.page}' : '—';
+    final endPage = (end?.page ?? 0) > 0 ? 'Hal. ${end!.page}' : '—';
     return '$startPage – $endPage';
   }
 }
@@ -213,14 +213,19 @@ class _ArchiveSessionRow extends StatelessWidget {
 
   String _formatPosition(ReadingPosition position) {
     final segments = <String>[];
-    if (position.page != null) segments.add('Hal. ${position.page}');
-    final surah = position.surahName;
+    if (position.page > 0) segments.add('Hal. ${position.page}');
+    final surahId = position.surahNameId;
+    final surahAr = position.surahNameArabic;
     final verse = position.verse;
-    if (surah != null && verse != null) {
-      segments.add('$surah:$verse');
-    } else if (surah != null) {
-      segments.add(surah);
-    } else if (verse != null) {
+    if (surahId.isNotEmpty && verse > 0) {
+      segments.add('$surahId:$verse');
+    } else if (surahAr.isNotEmpty && verse > 0) {
+      segments.add('$surahAr:$verse');
+    } else if (surahId.isNotEmpty) {
+      segments.add(surahId);
+    } else if (surahAr.isNotEmpty) {
+      segments.add(surahAr);
+    } else if (verse > 0) {
       segments.add('Ayat $verse');
     }
     return segments.isEmpty ? 'Posisi tidak tercatat' : segments.join(' · ');

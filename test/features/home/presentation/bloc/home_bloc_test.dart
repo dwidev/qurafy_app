@@ -92,7 +92,14 @@ void main() {
     id: 'plan-1',
     userId: 'user-1',
     name: 'Khatam Ramadhan',
-    startPosition: const ReadingPosition(page: 1),
+    startPosition: const ReadingPosition(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
     startDate: DateTime(2026, 9, 6),
     targetDate: DateTime(2026, 10, 6),
     status: 'active',
@@ -103,8 +110,22 @@ void main() {
     planId: 'plan-1',
     dayNumber: 1,
     scheduledDate: DateTime(2026, 9, 6),
-    startPosition: const ReadingPosition(page: 1),
-    endPosition: const ReadingPosition(page: 20),
+    startPosition: const ReadingPosition(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
+    endPosition: const ReadingPosition(
+      page: 20,
+      surah: 2,
+      verse: 141,
+      juz: 1,
+      surahNameId: 'Al-Baqarah',
+      surahNameArabic: 'البقرة',
+    ),
     status: 'today',
   );
 
@@ -115,7 +136,14 @@ void main() {
     sessionSummary: () => const SessionSummary(
       sessionCount: 1,
       totalDurationSeconds: 0,
-      lastReadPosition: ReadingPosition(page: 20),
+      lastReadPosition: ReadingPosition(
+        page: 20,
+        surah: 2,
+        verse: 141,
+        juz: 1,
+        surahNameId: 'Al-Baqarah',
+        surahNameArabic: 'البقرة',
+      ),
     ),
   );
 

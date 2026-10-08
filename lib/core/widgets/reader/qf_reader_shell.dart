@@ -6,7 +6,7 @@ import 'package:scroll_to_index/scroll_to_index.dart';
 
 import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_event.dart';
-import '../../../features/khatam/domain/entities/reading_position.dart';
+import '../../../features/quran/domain/entities/position.dart';
 import '../../../features/khatam/presentation/pages/khatam_reader_header_delegate.dart';
 import '../../../features/khatam/presentation/pages/khatam_reader_scroll_tracker.dart';
 import '../../../features/khatam/presentation/pages/reading_session_controller.dart';
@@ -58,7 +58,7 @@ class QfReaderShell extends StatefulWidget {
   final String title;
 
   /// Position to resume / scroll to once verses are loaded.
-  final ReadingPosition startPosition;
+  final Position startPosition;
 
   /// `true` bila sesi ini **melanjutkan** bacaan yang sudah ada (mis. porsi grup
   /// dengan `resumeFrom`, §3.20.0). Mengubah judul & tombol "ready to read"
@@ -71,7 +71,7 @@ class QfReaderShell extends StatefulWidget {
 
   /// Optional boundary (e.g. the schedule's end position). Currently only
   /// informational; reserved for future boundary enforcement.
-  final ReadingPosition? endPosition;
+  final Position? endPosition;
 
   /// Whether focus-lock should engage once the session starts. When `false`
   /// (or when [focusLockBloc] is `null`) the shield is never touched.
@@ -108,7 +108,14 @@ class QfReaderShell extends StatefulWidget {
     super.key,
     required this.verseSource,
     required this.title,
-    this.startPosition = const ReadingPosition(page: 1, surah: 1, verse: 1),
+    this.startPosition = const Position(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
     this.isResuming = false,
     this.endPosition,
     this.initialFocusMode = false,
@@ -326,12 +333,12 @@ class _QfReaderShellState extends State<QfReaderShell>
   /// 5. index 0
   int _findInitialVerseIndex(
     List<Verse> verses,
-    ReadingPosition startPosition,
+    Position startPosition,
   ) {
     if (verses.isEmpty) return 0;
 
-    final targetSurah = startPosition.surah ?? 1;
-    final targetVerse = startPosition.verse ?? 1;
+    final targetSurah = startPosition.surah;
+    final targetVerse = startPosition.verse;
 
     if (targetSurah > 0 && targetVerse > 0) {
       final exactIndex = verses.indexWhere(
@@ -389,7 +396,7 @@ class _QfReaderShellState extends State<QfReaderShell>
           totalVerses: verses.length,
           isKhatamMode: true,
           isResume: isResume,
-          startVerse: widget.startPosition.verse ?? 1,
+          startVerse: widget.startPosition.verse,
           endVerse: last.verseNumber,
           remainingVerses: remainingCount,
           onStart: () => _onReadyToStart(verses, validIndex),
@@ -458,7 +465,7 @@ class _QfReaderShellState extends State<QfReaderShell>
   void _onFavoriteVerse(BuildContext context, Verse verse) {
     final surahNum = verse.surahNumber > 0
         ? verse.surahNumber
-        : (widget.startPosition.surah ?? 1);
+        : widget.startPosition.surah;
     context.read<SavedVersesBloc>().add(
       ToggleFavoriteVerseEvent(
         surahNumber: surahNum,
@@ -474,7 +481,7 @@ class _QfReaderShellState extends State<QfReaderShell>
   ) {
     final surahNum = verse.surahNumber > 0
         ? verse.surahNumber
-        : (widget.startPosition.surah ?? 1);
+        : widget.startPosition.surah;
     final isBookmarked = savedState.currentSurahBookmarks.contains(
       verse.verseNumber,
     );
@@ -531,7 +538,7 @@ class _QfReaderShellState extends State<QfReaderShell>
         ),
         BlocProvider<SavedVersesBloc>(
           create: (_) => getIt<SavedVersesBloc>()
-            ..add(LoadSurahSavedStatusEvent(widget.startPosition.surah ?? 1)),
+            ..add(LoadSurahSavedStatusEvent(widget.startPosition.surah)),
         ),
         BlocProvider<QuranAudioCubit>.value(value: getIt<QuranAudioCubit>()),
       ],

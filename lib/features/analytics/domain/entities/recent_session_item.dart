@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../khatam/domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 class RecentSessionItem extends Equatable {
   final String id;
@@ -12,8 +12,8 @@ class RecentSessionItem extends Equatable {
   final DateTime? endedAt;
   final int durationSeconds;
   final int durationMinutes;
-  final ReadingPosition? startPosition;
-  final ReadingPosition? endPosition;
+  final Position? startPosition;
+  final Position? endPosition;
   final int pagesRead;
   final int versesRead;
   final bool isCompleted;

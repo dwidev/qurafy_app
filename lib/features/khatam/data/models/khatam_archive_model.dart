@@ -1,5 +1,5 @@
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/khatam_archive.dart';
-import '../../domain/entities/reading_position.dart';
 import 'reading_position_model.dart';
 
 class KhatamStartingSurahModel extends KhatamStartingSurah {
@@ -50,5 +50,5 @@ class KhatamArchiveModel extends KhatamArchive {
     );
   }
 
-  ReadingPosition get archiveStartPosition => startPosition;
+  Position get archiveStartPosition => startPosition;
 }

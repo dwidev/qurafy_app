@@ -536,17 +536,20 @@ String _formatDuration(int hours, int minutes) {
 
 String _formatPosition(ReadingPosition position) {
   final segments = <String>[];
-  if (position.page != null) segments.add('Halaman ${position.page}');
-  final surahName = position.surahName;
+  if (position.page > 0) segments.add('Halaman ${position.page}');
+  final surahNameId = position.surahNameId;
+  final surahNameArabic = position.surahNameArabic;
   final surahNumber = position.surah;
   final verse = position.verse;
-  if (surahName != null && verse != null) {
-    segments.add('$surahName:$verse');
-  } else if (surahNumber != null && verse != null) {
+  if (surahNameId.isNotEmpty && verse > 0) {
+    segments.add('$surahNameId:$verse');
+  } else if (surahNumber > 0 && verse > 0) {
     segments.add('Surah $surahNumber:$verse');
-  } else if (surahName != null) {
-    segments.add(surahName);
+  } else if (surahNameId.isNotEmpty) {
+    segments.add(surahNameId);
+  } else if (surahNameArabic.isNotEmpty) {
+    segments.add(surahNameArabic);
   }
-  if (position.juz != null) segments.add('Juz ${position.juz}');
+  if (position.juz > 0) segments.add('Juz ${position.juz}');
   return segments.join(' · ');
 }

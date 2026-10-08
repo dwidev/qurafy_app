@@ -6,10 +6,10 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
+import '../../../../features/quran/domain/entities/position.dart';
 import '../../../../features/quran/presentation/reader/verse_sources/schedule_verse_source.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../domain/entities/complete_schedule_result.dart';
-import '../../domain/entities/reading_position.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
 import '../reader/khatam_reader_policies.dart';
@@ -26,8 +26,8 @@ class KhatamReaderPage extends StatefulWidget {
 
   /// ID jadwal individual. `null` untuk sesi grup (deprecated path).
   final String? scheduleId;
-  final ReadingPosition startPosition;
-  final ReadingPosition? endPosition;
+  final Position startPosition;
+  final Position? endPosition;
   final int initialSessionCount;
   final bool initialFocusMode;
 
@@ -51,7 +51,14 @@ class KhatamReaderPage extends StatefulWidget {
     required this.title,
     this.scheduleId,
     this.initialSessionCount = 0,
-    this.startPosition = const ReadingPosition(page: 1, surah: 1, verse: 1),
+    this.startPosition = const Position(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
     this.endPosition,
     this.initialFocusMode = false,
     this.planTitle,
@@ -106,7 +113,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
       return;
     }
 
-    final currentSurahName = _session.currentPosition.surahName ?? '';
+    final currentSurahName = _session.currentPosition.surahNameId;
 
     final confirmed = await SaveSessionDialog.show(
       context,

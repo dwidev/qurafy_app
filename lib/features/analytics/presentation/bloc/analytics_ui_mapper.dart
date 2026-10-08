@@ -132,8 +132,8 @@ class AnalyticsUiMapper {
 
       String pagesOrVerses;
       if (session.startPosition != null && session.endPosition != null) {
-        final startP = session.startPosition!.page ?? 0;
-        final endP = session.endPosition!.page ?? 0;
+        final startP = session.startPosition!.page;
+        final endP = session.endPosition!.page;
         pagesOrVerses = startP == endP ? 'Hal $startP' : 'Hal $startP - $endP';
       } else if (session.pagesRead > 0) {
         pagesOrVerses = '${session.pagesRead} Halaman';

@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/data/quran_data.dart';
-import 'reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 import 'reading_session.dart';
 import 'complete_schedule_result.dart';
 import 'schedule_reflection.dart';
@@ -12,8 +12,8 @@ class KhatamSchedule extends Equatable {
   final String planId;
   final int dayNumber;
   final DateTime scheduledDate;
-  final ReadingPosition startPosition;
-  final ReadingPosition endPosition;
+  final Position startPosition;
+  final Position endPosition;
 
   /// `completed` | `missed` | `today` | `upcoming` | `paused`, atau null.
   /// `paused` adalah status turunan dari rentang jeda rencana — server tidak
@@ -55,8 +55,8 @@ class KhatamSchedule extends Equatable {
     String? planId,
     int? dayNumber,
     DateTime? scheduledDate,
-    ReadingPosition? startPosition,
-    ReadingPosition? endPosition,
+    Position? startPosition,
+    Position? endPosition,
     String? status,
     int? verseCount,
     String? estimatedReading,
@@ -106,24 +106,25 @@ class KhatamSchedule extends Equatable {
       : (sessions.fold<int>(0, (sum, s) => sum + s.durationSeconds) / 60)
             .ceil();
 
-  ReadingPosition? get lastReadPosition =>
+  Position? get lastReadPosition =>
       sessionSummary?.lastReadPosition ??
       (sessions.isNotEmpty ? sessions.last.endPosition : null);
 
-  ReadingPosition get resumePosition {
+  Position get resumePosition {
     if (hasSessions &&
         lastReadPosition != null &&
-        lastReadPosition!.verse != null) {
-      final lastVerse = lastReadPosition!.verse!;
-      final endVerse = endPosition.verse ?? lastVerse;
+        lastReadPosition!.verse > 0) {
+      final lastVerse = lastReadPosition!.verse;
+      final endVerse = endPosition.verse > 0 ? endPosition.verse : lastVerse;
       final nextVerse = lastVerse < endVerse ? lastVerse + 1 : lastVerse;
 
-      return ReadingPosition(
-        page: lastReadPosition!.page ?? startPosition.page,
-        surah: lastReadPosition!.surah ?? startPosition.surah,
+      return Position(
+        page: lastReadPosition!.page,
+        surah: lastReadPosition!.surah,
         verse: nextVerse,
-        juz: lastReadPosition!.juz ?? startPosition.juz,
-        surahName: lastReadPosition!.surahName ?? startPosition.surahName,
+        juz: lastReadPosition!.juz,
+        surahNameId: lastReadPosition!.surahNameId,
+        surahNameArabic: lastReadPosition!.surahNameArabic,
       );
     }
     return startPosition;
@@ -135,25 +136,24 @@ class KhatamSchedule extends Equatable {
     }
     final resume = resumePosition;
     final resumeSurahName =
-        resume.surahName ??
-        (resume.surah != null && resume.surah! >= 1 && resume.surah! <= 114
-            ? quranSurahs[resume.surah! - 1].name
+        resume.surahNameId.isNotEmpty
+        ? resume.surahNameId
+        : (resume.surah >= 1 && resume.surah <= 114
+            ? quranSurahs[resume.surah - 1].name
             : 'Al-Fatihah');
 
     final endSurahName =
-        endPosition.surahName ??
-        (endPosition.surah != null &&
-                endPosition.surah! >= 1 &&
-                endPosition.surah! <= 114
-            ? quranSurahs[endPosition.surah! - 1].name
+        endPosition.surahNameId.isNotEmpty
+        ? endPosition.surahNameId
+        : (endPosition.surah >= 1 && endPosition.surah <= 114
+            ? quranSurahs[endPosition.surah - 1].name
             : resumeSurahName);
 
-    final resumeVerse = resume.verse ?? 1;
-    final endVerse = endPosition.verse ?? 1;
+    final resumeVerse = resume.verse > 0 ? resume.verse : 1;
+    final endVerse = endPosition.verse > 0 ? endPosition.verse : 1;
 
-    final isSameSurah = (resume.surah != null && endPosition.surah != null)
-        ? resume.surah == endPosition.surah
-        : resumeSurahName == endSurahName;
+    final isSameSurah =
+        resume.surah == endPosition.surah || resumeSurahName == endSurahName;
 
     if (isSameSurah) {
       return '$resumeSurahName $resumeVerse → $endVerse';
@@ -162,20 +162,19 @@ class KhatamSchedule extends Equatable {
     }
   }
 
-  int get targetPagesCount =>
-      ((endPosition.page ?? 1) - (startPosition.page ?? 1)) + 1;
+  int get targetPagesCount => (endPosition.page - startPosition.page) + 1;
 
   String get formattedArabicSurahName {
     final startSurahNum = startPosition.surah;
     final endSurahNum = endPosition.surah;
 
     final startArabic =
-        (startSurahNum != null && startSurahNum >= 1 && startSurahNum <= 114)
+        (startSurahNum >= 1 && startSurahNum <= 114)
         ? quranSurahs[startSurahNum - 1].arabicName
         : null;
 
     final endArabic =
-        (endSurahNum != null && endSurahNum >= 1 && endSurahNum <= 114)
+        (endSurahNum >= 1 && endSurahNum <= 114)
         ? quranSurahs[endSurahNum - 1].arabicName
         : null;
 
@@ -188,28 +187,25 @@ class KhatamSchedule extends Equatable {
 
   String get formattedVerseRange {
     final startSurahName =
-        startPosition.surahName ??
-        (startPosition.surah != null &&
-                startPosition.surah! >= 1 &&
-                startPosition.surah! <= 114
-            ? quranSurahs[startPosition.surah! - 1].name
+        startPosition.surahNameId.isNotEmpty
+        ? startPosition.surahNameId
+        : (startPosition.surah >= 1 && startPosition.surah <= 114
+            ? quranSurahs[startPosition.surah - 1].name
             : 'Al-Fatihah');
 
     final endSurahName =
-        endPosition.surahName ??
-        (endPosition.surah != null &&
-                endPosition.surah! >= 1 &&
-                endPosition.surah! <= 114
-            ? quranSurahs[endPosition.surah! - 1].name
+        endPosition.surahNameId.isNotEmpty
+        ? endPosition.surahNameId
+        : (endPosition.surah >= 1 && endPosition.surah <= 114
+            ? quranSurahs[endPosition.surah - 1].name
             : startSurahName);
 
-    final startVerse = startPosition.verse ?? 1;
-    final endVerse = endPosition.verse ?? 1;
+    final startVerse = startPosition.verse > 0 ? startPosition.verse : 1;
+    final endVerse = endPosition.verse > 0 ? endPosition.verse : 1;
 
     final isSameSurah =
-        (startPosition.surah != null && endPosition.surah != null)
-        ? startPosition.surah == endPosition.surah
-        : startSurahName == endSurahName;
+        startPosition.surah == endPosition.surah ||
+        startSurahName == endSurahName;
 
     if (isSameSurah) {
       return '$startSurahName $startVerse → $endVerse';

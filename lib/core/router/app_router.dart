@@ -101,11 +101,25 @@ class AppRouter {
     final resumeTitle = schedule.formattedResumeVerseRange;
 
     if (isPhysical) {
-      final startSurah = resumePos.surah ?? schedule.startPosition.surah ?? 1;
-      final startVerse = resumePos.verse ?? schedule.startPosition.verse ?? 1;
-      final endSurah = schedule.endPosition.surah ?? startSurah;
-      final endVerse = schedule.endPosition.verse ?? startVerse;
-      final endPage = schedule.endPosition.page ?? 1;
+      final startSurah = resumePos.surah != 0
+          ? resumePos.surah
+          : (schedule.startPosition.surah != 0
+              ? schedule.startPosition.surah
+              : 1);
+      final startVerse = resumePos.verse != 0
+          ? resumePos.verse
+          : (schedule.startPosition.verse != 0
+              ? schedule.startPosition.verse
+              : 1);
+      final endSurah = schedule.endPosition.surah != 0
+          ? schedule.endPosition.surah
+          : startSurah;
+      final endVerse = schedule.endPosition.verse != 0
+          ? schedule.endPosition.verse
+          : startVerse;
+      final endPage = schedule.endPosition.page != 0
+          ? schedule.endPosition.page
+          : 1;
       final dayNumber = schedule.dayNumber;
       final tDays = totalDays ?? 30;
       final pTitle = planTitle ?? 'Target Khatam';
@@ -124,12 +138,30 @@ class AppRouter {
         '$physicalTimerPath?focus=$isFocusMode$scheduleQuery',
       );
     } else {
-      final startSurah = resumePos.surah ?? schedule.startPosition.surah ?? 1;
-      final startVerse = resumePos.verse ?? schedule.startPosition.verse ?? 1;
-      final startPage = resumePos.page ?? schedule.startPosition.page ?? 1;
-      final endSurah = schedule.endPosition.surah ?? startSurah;
-      final endVerse = schedule.endPosition.verse ?? startVerse;
-      final endPage = schedule.endPosition.page ?? startPage;
+      final startSurah = resumePos.surah != 0
+          ? resumePos.surah
+          : (schedule.startPosition.surah != 0
+              ? schedule.startPosition.surah
+              : 1);
+      final startVerse = resumePos.verse != 0
+          ? resumePos.verse
+          : (schedule.startPosition.verse != 0
+              ? schedule.startPosition.verse
+              : 1);
+      final startPage = resumePos.page != 0
+          ? resumePos.page
+          : (schedule.startPosition.page != 0
+              ? schedule.startPosition.page
+              : 1);
+      final endSurah = schedule.endPosition.surah != 0
+          ? schedule.endPosition.surah
+          : startSurah;
+      final endVerse = schedule.endPosition.verse != 0
+          ? schedule.endPosition.verse
+          : startVerse;
+      final endPage = schedule.endPosition.page != 0
+          ? schedule.endPosition.page
+          : startPage;
       final scheduleQuery =
           '&scheduleId=${schedule.id}'
           '&startSurah=$startSurah'
@@ -614,7 +646,9 @@ class AppRouter {
             page: startPage,
             surah: startSurah,
             verse: startVerse,
-            juz: startJuz,
+            juz: startJuz ?? 0,
+            surahNameId: '',
+            surahNameArabic: '',
           );
           final endPosition =
               (endPage != null || endSurah != null || endVerse != null)
@@ -622,6 +656,9 @@ class AppRouter {
                   page: endPage ?? startPage,
                   surah: endSurah ?? startSurah,
                   verse: endVerse ?? startVerse,
+                  juz: startJuz ?? 0,
+                  surahNameId: '',
+                  surahNameArabic: '',
                 )
               : null;
 
@@ -640,7 +677,9 @@ class AppRouter {
                     page: resumePage ?? startPage,
                     surah: resumeSurah,
                     verse: resumeVerse,
-                    juz: resumeJuz ?? startJuz,
+                    juz: resumeJuz ?? startJuz ?? 0,
+                    surahNameId: '',
+                    surahNameArabic: '',
                   )
                 : startPosition;
             return GroupReaderPage(

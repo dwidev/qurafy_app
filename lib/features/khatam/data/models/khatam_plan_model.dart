@@ -1,6 +1,6 @@
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/plan_pause.dart';
-import '../../domain/entities/reading_position.dart';
 import 'plan_pause_model.dart';
 import 'reading_position_model.dart';
 
@@ -27,7 +27,7 @@ class KhatamPlanModel extends KhatamPlan {
     String? id,
     String? userId,
     String? name,
-    ReadingPosition? startPosition,
+    Position? startPosition,
     String? startSource,
     DateTime? startDate,
     DateTime? targetDate,
@@ -57,7 +57,8 @@ class KhatamPlanModel extends KhatamPlan {
                       surah: startPosition.surah,
                       verse: startPosition.verse,
                       juz: startPosition.juz,
-                      surahName: startPosition.surahName,
+                      surahNameId: startPosition.surahNameId,
+                      surahNameArabic: startPosition.surahNameArabic,
                     )
                   : this.startPosition)
               as ReadingPositionModel,
@@ -130,7 +131,8 @@ class KhatamPlanModel extends KhatamPlan {
             surah: startPosition.surah,
             verse: startPosition.verse,
             juz: startPosition.juz,
-            surahName: startPosition.surahName,
+            surahNameId: startPosition.surahNameId,
+            surahNameArabic: startPosition.surahNameArabic,
           );
 
     return {

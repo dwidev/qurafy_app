@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 /// Owns the lifecycle of a single reading session: the elapsed-time timer,
-/// the current/start [ReadingPosition], the progress fraction, and persisting
+/// the current/start [Position], the progress fraction, and persisting
 /// the session via the [onSave] callback supplied by the host page.
 ///
 /// The controller is **endpoint-agnostic**: it does not know whether the
@@ -22,7 +22,7 @@ class ReadingSessionController extends ChangeNotifier {
 
   ReadingSessionController({
     this.onSave,
-    required ReadingPosition startPosition,
+    required Position startPosition,
     this.scheduleId,
     int initialSessionCount = 0,
   }) : _startPosition = startPosition,
@@ -34,8 +34,8 @@ class ReadingSessionController extends ChangeNotifier {
   /// (`GroupReadingSessionBloc`) flows. May be `null` when the host wires
   /// persistence entirely through a [ReaderSavePolicy] instead.
   final Future<void> Function({
-    required ReadingPosition startPosition,
-    required ReadingPosition endPosition,
+    required Position startPosition,
+    required Position endPosition,
     required DateTime startedAt,
     required DateTime endedAt,
     required int durationSeconds,
@@ -47,8 +47,8 @@ class ReadingSessionController extends ChangeNotifier {
   /// `groupId`/`slotId` passed via [onSave] instead.
   final String? scheduleId;
 
-  ReadingPosition _startPosition;
-  ReadingPosition _currentPosition;
+  Position _startPosition;
+  Position _currentPosition;
   int _sessionCount;
   double _progressFraction = 0.0;
   bool _isStarted = false;
@@ -56,8 +56,8 @@ class ReadingSessionController extends ChangeNotifier {
   Timer? _timer;
   bool _disposed = false;
 
-  ReadingPosition get startPosition => _startPosition;
-  ReadingPosition get currentPosition => _currentPosition;
+  Position get startPosition => _startPosition;
+  Position get currentPosition => _currentPosition;
   double get progressFraction => _progressFraction;
   bool get isStarted => _isStarted;
   int get secondsElapsed => _secondsElapsed;
@@ -76,7 +76,7 @@ class ReadingSessionController extends ChangeNotifier {
 
   /// Marks the session as started from [initialPosition] /
   /// [initialProgress] and kicks off the elapsed-time timer.
-  void start(ReadingPosition initialPosition, double initialProgress) {
+  void start(Position initialPosition, double initialProgress) {
     _isStarted = true;
     _startPosition = initialPosition;
     _currentPosition = initialPosition;
@@ -96,7 +96,7 @@ class ReadingSessionController extends ChangeNotifier {
 
   /// Applies a new active position/progress (typically from
   /// [VerseScrollTracker.evaluate] or an auto-scroll completion).
-  void updatePosition(ReadingPosition position, double progress) {
+  void updatePosition(Position position, double progress) {
     _currentPosition = position;
     _progressFraction = progress;
     notifyListeners();

@@ -74,6 +74,9 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
                 page: params.endPage,
                 surah: params.endSurah,
                 verse: params.endVerse,
+                juz: 0,
+                surahNameId: '',
+                surahNameArabic: '',
               ),
               durationSeconds: saveContext.durationSeconds > 0
                   ? saveContext.durationSeconds
