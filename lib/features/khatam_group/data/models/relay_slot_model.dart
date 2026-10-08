@@ -19,6 +19,7 @@ class RelaySlotModel extends KhatamRelaySlot {
     super.isMe,
     super.isHidden,
     super.isOpenForRelay,
+    super.resumeFrom,
   });
 
   factory RelaySlotModel.fromJson(Map<String, dynamic> json) {
@@ -36,12 +37,14 @@ class RelaySlotModel extends KhatamRelaySlot {
       isMe: json['isMe'] as bool? ?? false,
       isHidden: json['isHidden'] as bool? ?? false,
       isOpenForRelay: json['isOpenForRelay'] as bool? ?? false,
+      resumeFrom: VersePositionModel.tryFromJson(json['resumeFrom']),
     );
   }
 
   Map<String, dynamic> toJson() {
     final startModel = start;
     final endModel = end;
+    final resumeModel = resumeFrom;
     return {
       'id': id,
       'dayNumber': dayNumber,
@@ -72,6 +75,15 @@ class RelaySlotModel extends KhatamRelaySlot {
       'isMe': isMe,
       'isHidden': isHidden,
       'isOpenForRelay': isOpenForRelay,
+      if (resumeModel != null)
+        'resumeFrom': VersePositionModel(
+          surah: resumeModel.surah,
+          verse: resumeModel.verse,
+          surahNameId: resumeModel.surahNameId,
+          surahNameArabic: resumeModel.surahNameArabic,
+          juz: resumeModel.juz,
+          page: resumeModel.page,
+        ).toJson(),
     };
   }
 }

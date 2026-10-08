@@ -90,6 +90,19 @@ class KhatamRelaySlot extends Equatable {
   /// pemegang**, bukan porsi terlewat.
   final bool isOpenForRelay;
 
+  /// **Ayat berikutnya yang belum dibaca** — ujung sesi terjauh + 1
+  /// (`docs/api-contract.md` §3.20.0).
+  ///
+  /// Hanya terisi bila [isMe] `true` dan porsi masih `scheduled`/`running`;
+  /// `null` untuk porsi orang lain, porsi yang belum pernah dibaca, dan porsi
+  /// `done`/`missed`. Dipakai reader grup untuk membuka & auto-scroll ke posisi
+  /// lanjutan sesi pemanggil.
+  ///
+  /// ⚠️ **Jangan** pakai ini untuk menentukan "giliranmu" — pakai [isMe].
+  /// `resumeFrom:null` tidak berarti porsi bukan milikmu; bisa saja kamu belum
+  /// mulai membaca.
+  final VersePosition? resumeFrom;
+
   const KhatamRelaySlot({
     required this.id,
     required this.dayNumber,
@@ -104,6 +117,7 @@ class KhatamRelaySlot extends Equatable {
     this.isMe = false,
     this.isHidden = false,
     this.isOpenForRelay = false,
+    this.resumeFrom,
   });
 
   /// Teks pemegang porsi sesuai aturan tampilan.
@@ -125,6 +139,9 @@ class KhatamRelaySlot extends Equatable {
   bool get isRunning => status == RelayStatus.running;
   bool get isDone => status == RelayStatus.done;
   bool get isMissed => status == RelayStatus.missed;
+
+  /// `true` bila porsi ini punya titik lanjut sesi ([resumeFrom] terisi).
+  bool get hasResume => resumeFrom != null;
 
   /// Porsi hari ini, menurut [now] (abaikan jam).
   bool isToday({DateTime? now}) {
@@ -165,6 +182,7 @@ class KhatamRelaySlot extends Equatable {
     bool? isMe,
     bool? isHidden,
     bool? isOpenForRelay,
+    VersePosition? resumeFrom,
   }) {
     return KhatamRelaySlot(
       id: id,
@@ -180,6 +198,7 @@ class KhatamRelaySlot extends Equatable {
       isMe: isMe ?? this.isMe,
       isHidden: isHidden ?? this.isHidden,
       isOpenForRelay: isOpenForRelay ?? this.isOpenForRelay,
+      resumeFrom: resumeFrom ?? this.resumeFrom,
     );
   }
 
@@ -198,5 +217,6 @@ class KhatamRelaySlot extends Equatable {
     isMe,
     isHidden,
     isOpenForRelay,
+    resumeFrom,
   ];
 }

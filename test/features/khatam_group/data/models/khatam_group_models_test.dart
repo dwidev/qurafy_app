@@ -287,6 +287,45 @@ void main() {
       expect(slot.isOpenForRelay, isTrue);
       expect(slot.holderLabel, 'Belum dipegang');
     });
+
+    test('resumeFrom diisi → posisi lanjutan sesi (§3.20.0)', () {
+      final slot = RelaySlotModel.fromJson({
+        ..._relaySlotJson,
+        'isMe': true,
+        'resumeFrom': {
+          'surah': 2,
+          'verse': 41,
+          'surahNameId': 'Al-Baqarah',
+          'surahNameArabic': 'البقرة',
+          'juz': 1,
+          'page': 7,
+        },
+      });
+
+      expect(slot.hasResume, isTrue);
+      expect(slot.resumeFrom?.surah, 2);
+      expect(slot.resumeFrom?.verse, 41);
+      expect(slot.resumeFrom?.page, 7);
+    });
+
+    test('resumeFrom null → belum ada sesi / porsi orang lain', () {
+      final slot = RelaySlotModel.fromJson(_relaySlotJson);
+
+      expect(slot.hasResume, isFalse);
+      expect(slot.resumeFrom, isNull);
+    });
+
+    test('toJson menyertakan resumeFrom hanya bila ada', () {
+      final withResume = RelaySlotModel.fromJson({
+        ..._relaySlotJson,
+        'isMe': true,
+        'resumeFrom': _versePositionJson,
+      });
+      expect(withResume.toJson()['resumeFrom'], isNotNull);
+
+      final withoutResume = RelaySlotModel.fromJson(_relaySlotJson);
+      expect(withoutResume.toJson().containsKey('resumeFrom'), isFalse);
+    });
   });
 
   group('RelaySlotPageModel.fromJson — envelope paginasi §3.20.4', () {

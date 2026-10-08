@@ -110,6 +110,11 @@ class _GroupDetailBody extends StatelessWidget {
     final group = context.read<GroupDetailBloc>().state.group;
     if (group == null) return;
 
+    // Bila porsi ini milik pemanggil dan sudah punya sesi baca, `resumeFrom`
+    // berisi ayat lanjutan (ujung sesi terjauh + 1, §3.20.0). Reader lalu
+    // membuka & auto-scroll ke posisi itu alih-alih awal porsi.
+    final resume = slot.resumeFrom;
+
     AppRouter.openGroupFocusModeSheet(
       context: context,
       groupId: group.id,
@@ -117,9 +122,14 @@ class _GroupDetailBody extends StatelessWidget {
       title: slot.verseRange,
       startSurah: slot.start?.surah ?? 1,
       startVerse: slot.start?.verse ?? 1,
+      startPage: slot.start?.page,
       endSurah: slot.end?.surah ?? 1,
       endVerse: slot.end?.verse ?? 1,
       endPage: slot.end?.page,
+      resumeSurah: resume?.surah,
+      resumeVerse: resume?.verse,
+      resumePage: resume?.page,
+      resumeJuz: resume?.juz,
     );
   }
 

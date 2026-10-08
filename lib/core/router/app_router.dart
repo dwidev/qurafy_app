@@ -154,6 +154,13 @@ class AppRouter {
   /// `isGroup=true` beserta `groupId`/`slotId` agar halaman tahu bahwa penyimpanan
   /// sesi harus ditujukan ke endpoint grup, bukan endpoint jadwal individual.
   ///
+  /// `resumeSurah`/`resumeVerse`/`resumePage`/`resumeJuz` mengirim **posisi
+  /// lanjutan sesi** pemanggil (`RelaySlot.resumeFrom`, §3.20.0). Bila ada,
+  /// posisi awal pembaca memakai resume alih-alih awal porsi, sehingga shell
+  /// auto-scroll ke ayat berikutnya yang belum dibaca. Rentang ayat tetap
+  /// dimuat dari server lewat `groupId`+`slotId`, jadi resume tidak mengubah
+  /// cakupan porsi.
+  ///
   /// Pemanggil cukup `context.push(AppRouter.groupReaderUrl(...))`.
   static String groupReaderUrl({
     required String groupId,
@@ -164,17 +171,32 @@ class AppRouter {
     required int endSurah,
     required int endVerse,
     bool focusMode = false,
+    int? resumeSurah,
+    int? resumeVerse,
+    int? resumePage,
+    int? resumeJuz,
+    int? startPage,
   }) {
+    final effectiveStartSurah = resumeSurah ?? startSurah;
+    final effectiveStartVerse = resumeVerse ?? startVerse;
+    final resumeQuery = resumeSurah != null && resumeVerse != null
+        ? '&resumeSurah=$resumeSurah'
+              '&resumeVerse=$resumeVerse'
+              '&resumePage=${resumePage ?? startPage ?? 1}'
+              '${resumeJuz != null ? '&resumeJuz=$resumeJuz' : ''}'
+        : '';
     return '$khatamReaderPath'
         '?isGroup=true'
         '&groupId=$groupId'
         '&slotId=$slotId'
         '&title=${Uri.encodeComponent(title)}'
-        '&startSurah=$startSurah'
-        '&startVerse=$startVerse'
+        '&startSurah=$effectiveStartSurah'
+        '&startVerse=$effectiveStartVerse'
+        '&startPage=${resumePage ?? startPage ?? 1}'
         '&endSurah=$endSurah'
         '&endVerse=$endVerse'
-        '&focus=$focusMode';
+        '&focus=$focusMode'
+        '$resumeQuery';
   }
 
   /// Membuka [FocusModeSheet] untuk porsi baca grup (Khatam Bareng).
@@ -193,7 +215,13 @@ class AppRouter {
     required int endSurah,
     required int endVerse,
     int? endPage,
+    int? startPage,
+    int? resumeSurah,
+    int? resumeVerse,
+    int? resumePage,
+    int? resumeJuz,
   }) {
+    final hasResume = resumeSurah != null && resumeVerse != null;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -202,7 +230,7 @@ class AppRouter {
         dayNumber: null,
         targetTitle: title,
         estimatedReading: null,
-        isResume: false,
+        isResume: hasResume,
         onStart: (isPhysical, isFocusMode) {
           if (isPhysical) {
             _navigateToGroupPhysicalTimer(
@@ -227,6 +255,11 @@ class AppRouter {
                 startVerse: startVerse,
                 endSurah: endSurah,
                 endVerse: endVerse,
+                startPage: startPage,
+                resumeSurah: resumeSurah,
+                resumeVerse: resumeVerse,
+                resumePage: resumePage,
+                resumeJuz: resumeJuz,
                 focusMode: isFocusMode,
               ),
             );
@@ -257,6 +290,9 @@ class AppRouter {
     );
     final completionPolicy = const GroupPhysicalReaderCompletionPolicy();
 
+    // Mode fisik sengaja **tidak** memakai posisi resume: `PhysicalTimerParams`
+    // mensyaratkan `start <= end` dan timer mengukur durasi bacaan dari awal
+    // porsi. Yang mengikuti posisi lanjutan adalah mode app (reader page).
     context.push(
       '$physicalTimerPath?focus=$isFocusMode'
       '&scheduleId=$slotId'
@@ -544,6 +580,23 @@ class AppRouter {
             state.uri.queryParameters['startJuz'] ?? '',
           );
 
+          // Posisi lanjutan sesi grup (`RelaySlot.resumeFrom`, §3.20.0). Bila
+          // ada, pembaca grup membuka & auto-scroll di sini, bukan di awal
+          // porsi. Rentang ayat tetap dimuat dari server, jadi resume tidak
+          // mempersempit porsi.
+          final resumeSurah = int.tryParse(
+            state.uri.queryParameters['resumeSurah'] ?? '',
+          );
+          final resumeVerse = int.tryParse(
+            state.uri.queryParameters['resumeVerse'] ?? '',
+          );
+          final resumePage = int.tryParse(
+            state.uri.queryParameters['resumePage'] ?? '',
+          );
+          final resumeJuz = int.tryParse(
+            state.uri.queryParameters['resumeJuz'] ?? '',
+          );
+
           final endSurah = int.tryParse(
             state.uri.queryParameters['endSurah'] ?? '',
           );
@@ -578,12 +631,24 @@ class AppRouter {
             if (groupId == null || slotId == null) {
               throw MissingPluginException('Missing group/slot ids');
             }
+            // Posisi awal grup memakai `resumeFrom` bila ada; kalau tidak,
+            // jatuh ke awal porsi (`startPosition`). Shell akan auto-scroll ke
+            // ayat ini lewat `_findInitialVerseIndex`.
+            final groupStartPosition =
+                (resumeSurah != null && resumeVerse != null)
+                ? ReadingPosition(
+                    page: resumePage ?? startPage,
+                    surah: resumeSurah,
+                    verse: resumeVerse,
+                    juz: resumeJuz ?? startJuz,
+                  )
+                : startPosition;
             return GroupReaderPage(
               title: title,
               groupId: groupId,
               slotId: slotId,
               initialFocusMode: isFocus,
-              startPosition: startPosition,
+              startPosition: groupStartPosition,
               endPosition: endPosition,
             );
           }

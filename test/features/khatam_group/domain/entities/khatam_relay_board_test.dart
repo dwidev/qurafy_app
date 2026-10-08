@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_board.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/verse_position.dart';
 
 /// Slot pada [date] dengan berbagai keadaan pemegang.
 KhatamRelaySlot _slot({
@@ -268,6 +269,39 @@ void main() {
         _slot(id: 's', date: now, status: RelayStatus.missed).isMissed,
         isTrue,
       );
+    });
+
+    test('hasResume mengikuti resumeFrom (§3.20.0)', () {
+      final slot = _slot(id: 's', date: now, status: RelayStatus.running)
+          .copyWith(
+            resumeFrom: const VersePosition(
+              surah: 2,
+              verse: 41,
+              surahNameId: 'Al-Baqarah',
+              surahNameArabic: 'البقرة',
+              page: 7,
+            ),
+          );
+
+      expect(slot.hasResume, isTrue);
+      expect(slot.resumeFrom?.verse, 41);
+      expect(_slot(id: 's', date: now).hasResume, isFalse);
+    });
+
+    test('copyWith mempertahankan resumeFrom bila tidak diubah', () {
+      final base = _slot(id: 's', date: now).copyWith(
+        resumeFrom: const VersePosition(
+          surah: 2,
+          verse: 41,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
+        ),
+      );
+
+      final updated = base.copyWith(status: RelayStatus.done);
+
+      expect(updated.status, RelayStatus.done);
+      expect(updated.resumeFrom?.verse, 41);
     });
   });
 }
