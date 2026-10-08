@@ -9,6 +9,7 @@ import '../../domain/entities/surah.dart';
 import '../../domain/entities/verse.dart';
 import '../../domain/entities/verse_page.dart';
 import '../../domain/repositories/quran_repository.dart';
+import '../../../khatam_group/domain/entities/group_relay_slot_verses.dart';
 import '../datasources/quran_remote_data_source.dart';
 
 @LazySingleton(as: QuranRepository)
@@ -108,6 +109,19 @@ class QuranRepositoryImpl implements QuranRepository {
   }) {
     return _remoteDataSource.getScheduleVerses(
       scheduleId,
+      recitationId: recitationId,
+    );
+  }
+
+  @override
+  Future<GroupRelaySlotVerses> getRelaySlotVerses(
+    String groupId,
+    String slotId, {
+    int? recitationId,
+  }) {
+    return _remoteDataSource.getRelaySlotVerses(
+      groupId,
+      slotId,
       recitationId: recitationId,
     );
   }

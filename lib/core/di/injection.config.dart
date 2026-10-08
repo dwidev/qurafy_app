@@ -151,10 +151,10 @@ import '../../features/khatam_group/domain/usecases/get_group_detail_use_case.da
     as _i310;
 import '../../features/khatam_group/domain/usecases/get_group_reading_sessions_use_case.dart'
     as _i449;
+import '../../features/khatam_group/domain/usecases/get_group_relay_slot_verses_use_case.dart'
+    as _i782;
 import '../../features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart'
     as _i561;
-import '../../features/khatam_group/domain/usecases/get_group_slot_reader_range_use_case.dart'
-    as _i292;
 import '../../features/khatam_group/domain/usecases/get_my_group_use_case.dart'
     as _i315;
 import '../../features/khatam_group/domain/usecases/group_history_use_cases.dart'
@@ -810,8 +810,8 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i498.QuranRepository>(
       () => _i82.QuranRepositoryImpl(gh<_i704.QuranRemoteDataSource>()),
     );
-    gh.factory<_i292.GetGroupSlotReaderRangeUseCase>(
-      () => _i292.GetGroupSlotReaderRangeUseCase(gh<_i498.QuranRepository>()),
+    gh.factory<_i782.GetGroupRelaySlotVersesUseCase>(
+      () => _i782.GetGroupRelaySlotVersesUseCase(gh<_i498.QuranRepository>()),
     );
     gh.factory<_i346.GetEntitlementsUseCase>(
       () => _i346.GetEntitlementsUseCase(gh<_i185.SubscriptionRepository>()),
@@ -944,6 +944,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i608.YearlyAnalyticsBloc>(
       () => _i608.YearlyAnalyticsBloc(gh<_i373.GetYearlyAnalyticsUseCase>()),
     );
+    gh.factory<_i136.ReaderBloc>(
+      () => _i136.ReaderBloc(
+        gh<_i387.GetChapterVersesUseCase>(),
+        gh<_i484.GetJuzVersesUseCase>(),
+        gh<_i1018.GetScheduleVersesUseCase>(),
+        gh<_i782.GetGroupRelaySlotVersesUseCase>(),
+      ),
+    );
     gh.factory<_i588.MyGroupBloc>(
       () => _i588.MyGroupBloc(
         gh<_i315.GetMyGroupUseCase>(),
@@ -1031,14 +1039,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i70.AnalyticsBloc>(
       () => _i70.AnalyticsBloc(gh<_i237.GetAnalyticsUseCase>()),
-    );
-    gh.factory<_i136.ReaderBloc>(
-      () => _i136.ReaderBloc(
-        gh<_i387.GetChapterVersesUseCase>(),
-        gh<_i484.GetJuzVersesUseCase>(),
-        gh<_i1018.GetScheduleVersesUseCase>(),
-        gh<_i292.GetGroupSlotReaderRangeUseCase>(),
-      ),
     );
     gh.factory<_i419.GroupInvitationsBloc>(
       () => _i419.GroupInvitationsBloc(

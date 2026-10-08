@@ -5,6 +5,7 @@ import '../entities/schedule_verses.dart';
 import '../entities/surah.dart';
 import '../entities/verse.dart';
 import '../entities/verse_page.dart';
+import '../../../khatam_group/domain/entities/group_relay_slot_verses.dart';
 
 abstract class QuranRepository {
   Future<QuranMetadata> getMetadata();
@@ -24,6 +25,11 @@ abstract class QuranRepository {
   Future<List<Verse>> getJuzVerses(int juzNumber, {int? recitationId});
   Future<ScheduleVerses> getScheduleVerses(
     String scheduleId, {
+    int? recitationId,
+  });
+  Future<GroupRelaySlotVerses> getRelaySlotVerses(
+    String groupId,
+    String slotId, {
     int? recitationId,
   });
   Future<List<Juz>> getJuzList();

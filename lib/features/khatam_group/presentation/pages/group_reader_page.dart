@@ -6,19 +6,17 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../khatam/domain/entities/reading_position.dart';
-import '../../../khatam/presentation/extensions/reading_position_to_verse_position.dart';
 import '../../../khatam/presentation/pages/reading_session_controller.dart';
-import '../../domain/entities/verse_position.dart';
-import '../../domain/usecases/get_group_slot_reader_range_use_case.dart';
+import '../../domain/usecases/get_group_relay_slot_verses_use_case.dart';
 import '../bloc/group_reading_session/group_reading_session_bloc.dart';
 import '../bloc/group_reading_session/group_reading_session_state.dart';
 import '../reader/group_reader_save_policy.dart';
-import '../reader/group_slot_verse_source.dart';
+import '../reader/group_relay_slot_verse_source.dart';
 
 /// Host page for a Khatam Bareng (group/relay) reading session.
 ///
 /// Mirrors [KhatamReaderPage] but targets [GroupReadingSessionBloc] and loads
-/// verses from a relay-slot range via [GroupSlotVerseSource]. Group sessions
+/// verses from a relay-slot range via [GroupRelaySlotVerseSource]. Group sessions
 /// save silently (no back prompt) and have no completion flow — finishing the
 /// target simply saves and pops.
 class GroupReaderPage extends StatefulWidget {
@@ -89,10 +87,10 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
           }
         },
         child: QfReaderShell(
-          verseSource: GroupSlotVerseSource(
-            params: GetGroupSlotReaderRangeParams(
-              start: _toVersePosition(widget.startPosition),
-              end: _toVersePosition(widget.endPosition ?? widget.startPosition),
+          verseSource: GroupRelaySlotVerseSource(
+            params: GetGroupRelaySlotVersesParams(
+              groupId: widget.groupId,
+              slotId: widget.slotId,
             ),
             title: widget.title,
           ),
@@ -108,7 +106,4 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
       ),
     );
   }
-
-  VersePosition _toVersePosition(ReadingPosition position) =>
-      toVersePosition(position);
 }

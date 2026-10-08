@@ -9,7 +9,7 @@ import 'package:qurafy_app/features/quran/domain/entities/verse_page.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_chapter_verses_use_case.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_juz_verses_use_case.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_schedule_verses_use_case.dart';
-import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_slot_reader_range_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_relay_slot_verses_use_case.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_bloc.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_event.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_state.dart';
@@ -22,14 +22,14 @@ class MockGetJuzVersesUseCase extends Mock implements GetJuzVersesUseCase {}
 class MockGetScheduleVersesUseCase extends Mock
     implements GetScheduleVersesUseCase {}
 
-class MockGetGroupSlotReaderRangeUseCase extends Mock
-    implements GetGroupSlotReaderRangeUseCase {}
+class MockGetGroupRelaySlotVersesUseCase extends Mock
+    implements GetGroupRelaySlotVersesUseCase {}
 
 void main() {
   late MockGetChapterVersesUseCase mockGetChapterVerses;
   late MockGetJuzVersesUseCase mockGetJuzVerses;
   late MockGetScheduleVersesUseCase mockGetScheduleVerses;
-  late MockGetGroupSlotReaderRangeUseCase mockGetGroupSlotReaderRange;
+  late MockGetGroupRelaySlotVersesUseCase mockGetGroupRelaySlotVerses;
   late ReaderBloc readerBloc;
 
   setUpAll(() {
@@ -38,18 +38,21 @@ void main() {
     );
     registerFallbackValue(const GetJuzVersesParams(juzNumber: 1));
     registerFallbackValue(const GetScheduleVersesParams(scheduleId: 'sch-1'));
+    registerFallbackValue(
+      const GetGroupRelaySlotVersesParams(groupId: 'g-1', slotId: 's-1'),
+    );
   });
 
   setUp(() {
     mockGetChapterVerses = MockGetChapterVersesUseCase();
     mockGetJuzVerses = MockGetJuzVersesUseCase();
     mockGetScheduleVerses = MockGetScheduleVersesUseCase();
-    mockGetGroupSlotReaderRange = MockGetGroupSlotReaderRangeUseCase();
+    mockGetGroupRelaySlotVerses = MockGetGroupRelaySlotVersesUseCase();
     readerBloc = ReaderBloc(
       mockGetChapterVerses,
       mockGetJuzVerses,
       mockGetScheduleVerses,
-      mockGetGroupSlotReaderRange,
+      mockGetGroupRelaySlotVerses,
     );
   });
 

@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../../../khatam_group/domain/usecases/get_group_slot_reader_range_use_case.dart';
+import '../../../../khatam_group/domain/entities/group_relay_slot_verses.dart';
+import '../../../../khatam_group/domain/usecases/get_group_relay_slot_verses_use_case.dart';
+import '../../../domain/entities/schedule_verses.dart';
 import '../../../domain/usecases/get_chapter_verses_use_case.dart';
 import '../../../domain/usecases/get_juz_verses_use_case.dart';
 import '../../../domain/usecases/get_schedule_verses_use_case.dart';
@@ -13,7 +15,7 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
   final GetChapterVersesUseCase _getChapterVerses;
   final GetJuzVersesUseCase _getJuzVerses;
   final GetScheduleVersesUseCase _getScheduleVerses;
-  final GetGroupSlotReaderRangeUseCase _getGroupSlotReaderRange;
+  final GetGroupRelaySlotVersesUseCase _getGroupRelaySlotVerses;
   int? _chapterNumber;
   int? _recitationId;
   int _nextPage = 1;
@@ -23,13 +25,13 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     this._getChapterVerses,
     this._getJuzVerses,
     this._getScheduleVerses,
-    this._getGroupSlotReaderRange,
+    this._getGroupRelaySlotVerses,
   ) : super(const ReaderInitial()) {
     on<LoadSurahReaderEvent>(_onLoadSurahReader);
     on<LoadJuzReaderEvent>(_onLoadJuzReader);
     on<LoadMoreSurahReaderEvent>(_onLoadMoreSurahReader);
     on<LoadScheduleReaderEvent>(_onLoadScheduleReader);
-    on<LoadGroupSlotReaderRangeEvent>(_onLoadGroupSlotReaderRange);
+    on<LoadGroupRelaySlotVersesEvent>(_onLoadGroupRelaySlotVerses);
     on<ToggleReaderFocusModeEvent>(_onToggleFocusMode);
   }
 
@@ -168,31 +170,52 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     );
   }
 
-  Future<void> _onLoadGroupSlotReaderRange(
-    LoadGroupSlotReaderRangeEvent event,
+  Future<void> _onLoadGroupRelaySlotVerses(
+    LoadGroupRelaySlotVersesEvent event,
     Emitter<ReaderState> emit,
   ) async {
     final requestId = ++_requestId;
     _chapterNumber = null;
     _recitationId = event.params.recitationId;
     emit(const ReaderLoading());
-    final result = await _getGroupSlotReaderRange(event.params);
+    final result = await _getGroupRelaySlotVerses(event.params);
     result.fold(
       (failure) {
         if (requestId == _requestId) emit(ReaderError(failure.message));
       },
-      (verses) {
+      (slotVerses) {
         if (requestId == _requestId) {
           emit(
             ReaderLoaded(
-              verses: verses,
+              verses: slotVerses.verses,
               title: event.title,
+              isKhatamMode: true,
+              isFocusMode: true,
+              nextVerse: _toNextVerse(slotVerses.nextVerse),
               hasNextPage: false,
               isLoadingMore: false,
             ),
           );
         }
       },
+    );
+  }
+
+  /// Konversi [NextVerseSlot] (entity grup) ke [NextVerse] yang dipakai
+  /// [ReaderLoaded]. Bentuknya identik — pemisahan hanya untuk menjaga
+  /// batas domain antara jadwal personal dan porsi grup.
+  NextVerse? _toNextVerse(NextVerseSlot? v) {
+    if (v == null) return null;
+    return NextVerse(
+      page: v.page,
+      surah: v.surah,
+      verse: v.verse,
+      juz: v.juz,
+      surahName: v.surahName,
+      surahNameArabic: v.surahNameArabic,
+      textUthmani: v.textUthmani,
+      translation: v.translation,
+      bismillahPre: v.bismillahPre,
     );
   }
 

@@ -26,6 +26,7 @@ Business rule di balik tiap endpoint (kenapa suatu validasi ada, bagaimana cara 
   - [2.6 List Recitations (Qari Murottal)](#26-list-recitations-qari-murottal)
   - [2.7 Chapter Recitation Audio](#27-chapter-recitation-audio)
   - [2.8 Ayah Recitation Audio](#28-ayah-recitation-audio)
+  - [2.9 Verses by Relay Slot (Khatam Bareng / Reader Grup)](#29-verses-by-relay-slot-khatam-bareng--reader-grup)
 - [3. Khatam Tracker (`/api/v1/tracker/khatam`)](#3-khatam-tracker-apiv1trackerkhatam)
   - [3.1 `ReadingPosition` Value Object](#31-readingposition-value-object)
   - [3.2 Create Khatam Plan](#32-create-khatam-plan)
@@ -215,6 +216,7 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
 | `GET /api/v1/quran/chapters/:chapter/verses` | Ayat per surah                                              |
 | `GET /api/v1/quran/juz/:juz/verses`          | Ayat per juz                                                |
 | `GET /api/v1/quran/schedules/:id/verses`     | List ayat sesuai rentang schedule (Focus/Reader mode)       |
+| `GET /api/v1/quran/groups/:groupId/relay-slots/:slotId/verses` | List ayat sesuai rentang porsi grup (Khatam Bareng) |
 
 ### 2.1 Quran Metadata (Master Data)
 
@@ -452,6 +454,7 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
   - `per_page` (optional int, default `20`, max `50`)
   - `audio` (optional int, default: 7 - recitation ID)
 - **Description:** Mengembalikan ayat-ayat yang masuk ke dalam rentang `startPosition` s/d `endPosition` dari sebuah `PlanSchedule`. Digunakan oleh screen Focus / Reader saat user membaca tilawah harian. Setiap ayat membawa `surahName` dan `surahNameArabic` miliknya sendiri, karena satu rentang dapat melintasi lebih dari dua surah — `startPosition`/`endPosition` hanya menunjukkan ujung rentang, bukan seluruh surah yang tercakup.
+- **Catatan:** jalur grup memakai endpoint terpisah §2.9 dengan bentuk `data` yang sama; `scheduleId` hanya dikirim di jalur ini.
 
 **Response `200 OK`:**
 
@@ -601,6 +604,58 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
   ]
 }
 ```
+
+---
+
+### 2.9 Verses by Relay Slot (Khatam Bareng / Reader Grup)
+
+- **Endpoint:** `GET /api/v1/quran/groups/:groupId/relay-slots/:slotId/verses`
+- **Auth:** API Security Headers + Bearer Token
+- **Query Params:**
+  - `audio` (optional int, default: 7 - recitation ID)
+- **Description:** Versi grup dari §2.5. Mengembalikan ayat-ayat yang masuk ke dalam rentang `startPosition` s/d `endPosition` sebuah porsi estafet (`group_relay_slots`). Bentuk `data` **identik** dengan §2.5 — hanya identitasnya yang berbeda: `groupId` + `slotId` menggantikan `scheduleId`. Klien dapat memakai satu parser untuk kedua jalur.
+- **Otorisasi:** porsi hanya terbaca bila pemanggil **anggota aktif** grup itu. Bukan anggota — atau porsi milik grup lain — dijawab `404 RELAY_SLOT_NOT_FOUND`, jadi keberadaan grup tidak bocor lewat status code.
+
+**Response `200 OK`:**
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": {
+    "groupId": "grp-1a2b3c4d-...",
+    "slotId": "slot-3e4f5a6b-...",
+    "startPosition": {
+      "page": 604,
+      "surah": 112,
+      "verse": 1,
+      "juz": 30,
+      "surahName": "Al-Ikhlas"
+    },
+    "endPosition": {
+      "page": 604,
+      "surah": 114,
+      "verse": 6,
+      "juz": 30,
+      "surahName": "An-Nas"
+    },
+    "totalVerses": 15,
+    "verses": [ ... ],
+    "nextVerse": { ... }
+  }
+}
+```
+
+> `scheduleId` **tidak muncul** pada jalur grup (dan `groupId`/`slotId` tidak muncul pada jalur personal) — masing-masing dikirim hanya saat relevan. `verses` dan `nextVerse` berbentuk sama persis dengan §2.5.
+
+**Error:**
+
+| HTTP | Code | Kapan |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | `groupId` atau `slotId` kosong |
+| 401 | `UNAUTHORIZED` | Tak ada Bearer token |
+| 404 | `RELAY_SLOT_NOT_FOUND` | Pemanggil bukan anggota aktif, atau porsi tidak ada / bukan milik grup itu |
+| 409 | `RELAY_SLOT_RANGE_UNAVAILABLE` | Porsi ada & boleh dibaca, tapi rentang ayatnya belum terisi (mis. grup belum mulai) |
 
 ---
 
@@ -944,8 +999,8 @@ _(Catatan: `notification` hanya terisi ketika ini adalah **plan pertama** penggu
 
 **Error:**
 
-| HTTP  | Code              | Kapan                                                                                |
-| ----- | ----------------- | ------------------------------------------------------------------------------------ |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `400` | `INVALID_REQUEST` | Body bukan JSON valid, `targetDate` tidak sah, atau `operation` hilang/tidak dikenal |
 
 ### 3.7 Cancel Plan
@@ -1265,12 +1320,12 @@ _(Catatan: Field `reflection` bersifat opsional)_
 
 **Aturan validasi:**
 
-| Aturan                       | Gratis           | Pro                     |
-| ---------------------------- | ---------------- | ----------------------- |
-| `endDate` wajib diisi        | ya               | ya                      |
-| Panjang satu jeda (inklusif) | maksimal 5 hari  | tanpa batas (unmetered) |
-| Jumlah jeda per rencana      | maksimal 2 kali  | tanpa batas (unmetered) |
-| Total pergeseran target      | maksimal 10 hari | tanpa batas (unmetered) |
+| Aturan | Gratis | Pro |
+| --- | --- | --- |
+| `endDate` wajib diisi | ya | ya |
+| Panjang satu jeda (inklusif) | maksimal 5 hari | tanpa batas (unmetered) |
+| Jumlah jeda per rencana | maksimal 2 kali | tanpa batas (unmetered) |
+| Total pergeseran target | maksimal 10 hari | tanpa batas (unmetered) |
 
 - Angka batas ini **tidak di-hardcode klien**. Klien membacanya dari `GET /api/v1/me/entitlements` → `limits` (§9.1.1) dan memakainya sebagai batas UX di sheet jeda. Sumber kebenaran di server tetap `pkg/entitlement/limits.go`.
 - Mengirim `pause` saat rencana sedang dijeda berarti **memperpanjang** jeda. Perpanjangan dihitung sebagai jeda baru, sehingga batas di atas tetap berlaku, dan rentangnya bersambung dengan jeda sebelumnya.
@@ -1312,17 +1367,17 @@ _(Catatan: Field `reflection` bersifat opsional)_
 
 **Error:**
 
-| HTTP  | Code                         | Kapan                                                                  |
-| ----- | ---------------------------- | ---------------------------------------------------------------------- |
-| `400` | `PAUSE_END_DATE_REQUIRED`    | `endDate` kosong atau formatnya bukan `YYYY-MM-DD`                     |
-| `400` | `INVALID_REQUEST`            | `endDate` sebelum hari ini                                             |
-| `400` | `PAUSE_REASON_INVALID`       | `reasonCode` tidak dikenal, atau `reasonNote` diisi tanpa `reasonCode` |
-| `400` | `PAUSE_REASON_NOTE_TOO_LONG` | `reasonNote` melampaui 280 karakter                                    |
-| `404` | `KHATAM_PLAN_NOT_FOUND`      | Rencana tidak ada atau bukan milik pengguna                            |
-| `409` | `KHATAM_PLAN_NOT_ACTIVE`     | Rencana sudah `completed`/`cancelled`                                  |
-| `422` | `PAUSE_DURATION_EXCEEDED`    | Panjang jeda melampaui batas paket                                     |
-| `422` | `PAUSE_COUNT_EXCEEDED`       | Jumlah jeda per rencana melampaui batas paket                          |
-| `422` | `PAUSE_TOTAL_SHIFT_EXCEEDED` | Total pergeseran target melampaui batas paket                          |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
+| `400` | `PAUSE_END_DATE_REQUIRED` | `endDate` kosong atau formatnya bukan `YYYY-MM-DD` |
+| `400` | `INVALID_REQUEST` | `endDate` sebelum hari ini |
+| `400` | `PAUSE_REASON_INVALID` | `reasonCode` tidak dikenal, atau `reasonNote` diisi tanpa `reasonCode` |
+| `400` | `PAUSE_REASON_NOTE_TOO_LONG` | `reasonNote` melampaui 280 karakter |
+| `404` | `KHATAM_PLAN_NOT_FOUND` | Rencana tidak ada atau bukan milik pengguna |
+| `409` | `KHATAM_PLAN_NOT_ACTIVE` | Rencana sudah `completed`/`cancelled` |
+| `422` | `PAUSE_DURATION_EXCEEDED` | Panjang jeda melampaui batas paket |
+| `422` | `PAUSE_COUNT_EXCEEDED` | Jumlah jeda per rencana melampaui batas paket |
+| `422` | `PAUSE_TOTAL_SHIFT_EXCEEDED` | Total pergeseran target melampaui batas paket |
 
 ### 3.14 Resume Plan
 
@@ -1384,11 +1439,11 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
 
 **Error:**
 
-| HTTP  | Code                     | Kapan                                       |
-| ----- | ------------------------ | ------------------------------------------- |
-| `404` | `KHATAM_PLAN_NOT_FOUND`  | Rencana tidak ada atau bukan milik pengguna |
-| `409` | `PLAN_NOT_PAUSED`        | Rencana tidak sedang dijeda                 |
-| `409` | `KHATAM_PLAN_NOT_ACTIVE` | Rencana sudah `completed`/`cancelled`       |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
+| `404` | `KHATAM_PLAN_NOT_FOUND` | Rencana tidak ada atau bukan milik pengguna |
+| `409` | `PLAN_NOT_PAUSED` | Rencana tidak sedang dijeda |
+| `409` | `KHATAM_PLAN_NOT_ACTIVE` | Rencana sudah `completed`/`cancelled` |
 
 ### 3.15 List Completed Khatam Archives
 
@@ -1479,39 +1534,15 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
           "scheduleId": "s1234567-1234-5678-90ab-cdef12345678",
           "dayNumber": 1,
           "scheduledDate": "2026-09-06",
-          "startPosition": {
-            "page": 1,
-            "surah": 1,
-            "verse": 1,
-            "juz": 1,
-            "surahName": "Al-Fatihah"
-          },
-          "endPosition": {
-            "page": 21,
-            "surah": 2,
-            "verse": 141,
-            "juz": 1,
-            "surahName": "Al-Baqarah"
-          },
+          "startPosition": { "page": 1, "surah": 1, "verse": 1, "juz": 1, "surahName": "Al-Fatihah" },
+          "endPosition": { "page": 21, "surah": 2, "verse": 141, "juz": 1, "surahName": "Al-Baqarah" },
           "status": "completed",
           "sessions": [
             {
               "sessionId": "ses-1234567-1234-5678-90ab-cdef12345678",
               "sessionNumber": 1,
-              "startPosition": {
-                "page": 1,
-                "surah": 1,
-                "verse": 1,
-                "juz": 1,
-                "surahName": "Al-Fatihah"
-              },
-              "endPosition": {
-                "page": 4,
-                "surah": 2,
-                "verse": 25,
-                "juz": 1,
-                "surahName": "Al-Baqarah"
-              },
+              "startPosition": { "page": 1, "surah": 1, "verse": 1, "juz": 1, "surahName": "Al-Fatihah" },
+              "endPosition": { "page": 4, "surah": 2, "verse": 25, "juz": 1, "surahName": "Al-Baqarah" },
               "startedAt": "2026-09-06T08:30:00Z",
               "endedAt": "2026-09-06T08:40:00Z",
               "durationSeconds": 600
@@ -1522,20 +1553,8 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
           "scheduleId": "s2234567-1234-5678-90ab-cdef12345678",
           "dayNumber": 2,
           "scheduledDate": "2026-09-07",
-          "startPosition": {
-            "page": 22,
-            "surah": 2,
-            "verse": 142,
-            "juz": 2,
-            "surahName": "Al-Baqarah"
-          },
-          "endPosition": {
-            "page": 42,
-            "surah": 3,
-            "verse": 91,
-            "juz": 3,
-            "surahName": "Ali 'Imran"
-          },
+          "startPosition": { "page": 22, "surah": 2, "verse": 142, "juz": 2, "surahName": "Al-Baqarah" },
+          "endPosition": { "page": 42, "surah": 3, "verse": 91, "juz": 3, "surahName": "Ali 'Imran" },
           "status": null,
           "sessions": []
         }
@@ -1560,9 +1579,9 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
 - `adjustmentCount`, status/posisi akhir nullable, waktu selesai sesi, dan durasi kosong bila nilainya tidak diketahui. Catatan/refleksi pribadi tidak pernah diekspor. Field CSV di-escape sesuai standar; nilai teks yang diawali karakter formula spreadsheet dinetralisasi.
 - **Error:**
 
-  | HTTP  | Code                          | Kapan                                                                                                                                      |
-  | ----- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-  | `401` | `UNAUTHORIZED`                | Header keamanan atau access token tidak sah                                                                                                |
+  | HTTP | Code | Kapan |
+  | --- | --- | --- |
+  | `401` | `UNAUTHORIZED` | Header keamanan atau access token tidak sah |
   | `422` | `ARCHIVE_EXPORT_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia. List (`GET /plans?status=completed`) dan detail (`GET /plans/:id/archive`) tetap Free. |
 
 ### 3.18 Get Pro Khatam Share Summary
@@ -1612,30 +1631,30 @@ Fitur **khatam berkelompok (estafet)** — satu kelompok, satu mushaf dibagi per
 
 **Daftar endpoint:**
 
-| Method   | Path                                          | Auth tambahan     | Sukses              | Detail                                                                         |
-| -------- | --------------------------------------------- | ----------------- | ------------------- | ------------------------------------------------------------------------------ |
-| `GET`    | `/groups/me`                                  | Bearer            | `200`               | [§3.20.1](#3201-get-groupsme--grup-milikku)                                    |
-| `POST`   | `/groups`                                     | Bearer (host)     | `201`               | [§3.20.2](#3202-post-groups--buat-grup)                                        |
-| `GET`    | `/groups/{groupId}`                           | anggota           | `200`               | [§3.20.3](#3203-get-groupsgroupid--detail-grup)                                |
-| `GET`    | `/groups/{groupId}/relay-slots`               | anggota           | `200` (berpaginasi) | [§3.20.4](#3204-get-groupsgroupidrelay-slots--papan-giliran-penuh-berpaginasi) |
-| `POST`   | `/groups/{groupId}/start`                     | host              | `200`               | [§3.20.5](#3205-post-groupsgroupidstart--mulai-grup-host-dari-lobby)           |
-| `POST`   | `/groups/{groupId}/relay-slots/{slotId}/take` | anggota           | `200`               | [§3.20.6](#3206-post-groupsgroupidrelay-slotsslotidtake--ambil-porsi)          |
-| `GET`    | `/groups/{groupId}/invite`                    | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                          |
-| `POST`   | `/groups/{groupId}/invite/close`              | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                          |
-| `POST`   | `/groups/{groupId}/invite/reopen`             | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                          |
-| `POST`   | `/groups/join`                                | Bearer            | `200`               | [§3.20.8](#3208-post-groupsjoin--gabung-via-kodetautan)                        |
-| `PATCH`  | `/groups/{groupId}`                           | host              | `200`               | [§3.20.9](#3209-patch-groupsgroupid--pengaturan-grup-host)                     |
-| `PUT`    | `/groups/{groupId}/privacy`                   | anggota (diri)    | `200`               | [§3.20.10](#32010-put-groupsgroupidprivacy--privasi-consent)                   |
-| `DELETE` | `/groups/{groupId}/membership`                | anggota           | `204`               | [§3.20.11](#32011-delete-groupsgroupidmembership--keluar-grup)                 |
-| `DELETE` | `/groups/{groupId}?confirm=true`              | host              | `204`               | [§3.20.17](#32017-delete-groupsgroupid--hapus-grup-permanen-hard-delete)       |
-| `POST`   | `/groups/{groupId}/restore`                   | anggota           | `200`               | [§3.20.12](#32012-post-groupsgroupidrestore--pulihkan-grup-arsip)              |
-| `GET`    | `/groups/user-search?q=&excludeIds=`          | Bearer            | `200`               | [§3.20.13](#32013-get-groupsuser-search--cari-pengguna-undang-manual)          |
-| `GET`    | `/groups/invitations`                         | Bearer            | `200`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                      |
-| `POST`   | `/groups/{groupId}/invitations/accept`        | Bearer (diundang) | `200`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                      |
-| `POST`   | `/groups/{groupId}/invitations/reject`        | Bearer (diundang) | `204`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                      |
-| `GET`    | `/groups/{groupId}/analytics`                 | anggota           | `200`               | [§3.20.14](#32014-get-groupsgroupidanalytics--analitik-grup)                   |
-| `GET`    | `/groups/history`                             | Bearer            | `200`               | [§3.20.15](#32015-get-groupshistory--riwayat-grup-daftar)                      |
-| `GET`    | `/groups/history/{groupId}`                   | peserta grup      | `200`               | [§3.20.16](#32016-get-groupshistorygroupid--detail-riwayat-grup)               |
+| Method   | Path                                            | Auth tambahan   | Sukses | Detail |
+| -------- | ----------------------------------------------- | --------------- | ------ | ------ |
+| `GET`    | `/groups/me`                                    | Bearer          | `200`  | [§3.20.1](#3201-get-groupsme--grup-milikku) |
+| `POST`   | `/groups`                                       | Bearer (host)   | `201`  | [§3.20.2](#3202-post-groups--buat-grup) |
+| `GET`    | `/groups/{groupId}`                             | anggota         | `200`  | [§3.20.3](#3203-get-groupsgroupid--detail-grup) |
+| `GET`    | `/groups/{groupId}/relay-slots`                 | anggota         | `200` (berpaginasi) | [§3.20.4](#3204-get-groupsgroupidrelay-slots--papan-giliran-penuh-berpaginasi) |
+| `POST`   | `/groups/{groupId}/start`                       | host            | `200`  | [§3.20.5](#3205-post-groupsgroupidstart--mulai-grup-host-dari-lobby) |
+| `POST`   | `/groups/{groupId}/relay-slots/{slotId}/take`   | anggota         | `200`  | [§3.20.6](#3206-post-groupsgroupidrelay-slotsslotidtake--ambil-porsi) |
+| `GET`    | `/groups/{groupId}/invite`                      | host            | `200`  | [§3.20.7](#3207-kelola-undangan-host) |
+| `POST`   | `/groups/{groupId}/invite/close`                | host            | `200`  | [§3.20.7](#3207-kelola-undangan-host) |
+| `POST`   | `/groups/{groupId}/invite/reopen`               | host            | `200`  | [§3.20.7](#3207-kelola-undangan-host) |
+| `POST`   | `/groups/join`                                  | Bearer          | `200`  | [§3.20.8](#3208-post-groupsjoin--gabung-via-kodetautan) |
+| `PATCH`  | `/groups/{groupId}`                             | host            | `200`  | [§3.20.9](#3209-patch-groupsgroupid--pengaturan-grup-host) |
+| `PUT`    | `/groups/{groupId}/privacy`                     | anggota (diri)  | `200`  | [§3.20.10](#32010-put-groupsgroupidprivacy--privasi-consent) |
+| `DELETE` | `/groups/{groupId}/membership`                  | anggota         | `204`  | [§3.20.11](#32011-delete-groupsgroupidmembership--keluar-grup) |
+| `DELETE` | `/groups/{groupId}?confirm=true`                | host            | `204`  | [§3.20.17](#32017-delete-groupsgroupid--hapus-grup-permanen-hard-delete) |
+| `POST`   | `/groups/{groupId}/restore`                     | anggota         | `200`  | [§3.20.12](#32012-post-groupsgroupidrestore--pulihkan-grup-arsip) |
+| `GET`    | `/groups/user-search?q=&excludeIds=`            | Bearer          | `200`  | [§3.20.13](#32013-get-groupsuser-search--cari-pengguna-undang-manual) |
+| `GET`    | `/groups/invitations`                           | Bearer          | `200`  | [§3.20.19](#32019-undangan-pending-diundang--terimatolak) |
+| `POST`   | `/groups/{groupId}/invitations/accept`          | Bearer (diundang) | `200` | [§3.20.19](#32019-undangan-pending-diundang--terimatolak) |
+| `POST`   | `/groups/{groupId}/invitations/reject`          | Bearer (diundang) | `204` | [§3.20.19](#32019-undangan-pending-diundang--terimatolak) |
+| `GET`    | `/groups/{groupId}/analytics`                   | anggota         | `200`  | [§3.20.14](#32014-get-groupsgroupidanalytics--analitik-grup) |
+| `GET`    | `/groups/history`                               | Bearer          | `200`  | [§3.20.15](#32015-get-groupshistory--riwayat-grup-daftar) |
+| `GET`    | `/groups/history/{groupId}`                     | peserta grup    | `200`  | [§3.20.16](#32016-get-groupshistorygroupid--detail-riwayat-grup) |
 
 > Kode error semua endpoint ini: [§3.20.18 Error register](#32018-error-register-khatam-bareng).
 
@@ -1661,51 +1680,27 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
   "isStarted": true,
   "isStartLocked": false,
   "members": [
-    {
-      "id": "m-1",
-      "name": "Kamu",
-      "isHost": true,
-      "isMe": true,
-      "membershipStatus": "active",
-      "hasConsent": true,
-      "progressPercent": 46
-    },
-    {
-      "id": "m-3",
-      "name": "Fajar",
-      "isHost": false,
-      "isMe": false,
-      "membershipStatus": "active",
-      "hasConsent": true,
-      "progressPercent": 30
-    },
-    {
-      "id": "m-7",
-      "name": "Salma",
-      "isHost": false,
-      "isMe": false,
-      "membershipStatus": "pending",
-      "hasConsent": true,
-      "progressPercent": null
-    }
+    { "id": "m-1", "name": "Kamu", "isHost": true, "isMe": true, "membershipStatus": "active", "hasConsent": true, "progressPercent": 46 },
+    { "id": "m-3", "name": "Fajar", "isHost": false, "isMe": false, "membershipStatus": "active", "hasConsent": true, "progressPercent": 30 },
+    { "id": "m-7", "name": "Salma", "isHost": false, "isMe": false, "membershipStatus": "pending", "hasConsent": true, "progressPercent": null }
   ]
 }
 ```
 
-| Field                       | Tipe                  | Nullable           | Catatan                                                                                                                                                                                                             |
-| --------------------------- | --------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                        | string                | tidak              | ID grup.                                                                                                                                                                                                            |
-| `name`                      | string                | tidak              | Muncul di notifikasi & layar kunci.                                                                                                                                                                                 |
-| `mode`                      | string                | tidak              | Terkunci setelah dibuat. v1 hanya `"estafet"`.                                                                                                                                                                      |
-| `startDate`                 | string (`YYYY-MM-DD`) | tidak              | Hari grup dijadwalkan mulai (TZ host). Bila masih di depan → grup belum berjalan & terkunci.                                                                                                                        |
-| `targetDate`                | string (`YYYY-MM-DD`) | tidak              | Sisa hari dihitung klien.                                                                                                                                                                                           |
-| `memberCount`               | int                   | tidak              | Jumlah anggota **AKTIF** (angka, bukan panjang array). **Undangan `pending` tidak dihitung.**                                                                                                                       |
-| `collectiveProgressPercent` | int (0–100)           | tidak              | Progres **kolektif**, bukan angka pribadi.                                                                                                                                                                          |
-| `isArchived`                | bool                  | tidak              | `true` = arsip otomatis (90 hari tanpa kegiatan).                                                                                                                                                                   |
-| `isHost`                    | bool                  | tidak              | Pemanggil adalah host grup ini.                                                                                                                                                                                     |
-| `isStarted`                 | bool                  | tidak              | `false` = masih ruang tunggu (lobby); porsi/progres belum jalan.                                                                                                                                                    |
-| `isStartLocked`             | bool                  | tidak              | `true` = grup **dijadwalkan** (`startDate` di masa depan sejak dibuat) dan belum berjalan. Host **tidak boleh** memulai manual kecuali mengirim `startNow:true` (§3.20.5). Bawaan `false`.                          |
-| `members`                   | array `GroupMember`   | tidak (boleh `[]`) | Daftar anggota **+ undangan pending**. **Penuh** di `/groups/me`, `/groups/{id}`, `/groups/history/{id}`; **cuplikan (maks 5)** di kartu ringkas `GroupArchiveSummary` (§3.20.15). Pakai `memberCount` untuk total. |
+| Field                       | Tipe                   | Nullable           | Catatan                                                                                 |
+| --------------------------- | ---------------------- | ------------------ | --------------------------------------------------------------------------------------- |
+| `id`                        | string                 | tidak              | ID grup.                                                                                |
+| `name`                      | string                 | tidak              | Muncul di notifikasi & layar kunci.                                                     |
+| `mode`                      | string                 | tidak              | Terkunci setelah dibuat. v1 hanya `"estafet"`.                                          |
+| `startDate`                 | string (`YYYY-MM-DD`)  | tidak              | Hari grup dijadwalkan mulai (TZ host). Bila masih di depan → grup belum berjalan & terkunci. |
+| `targetDate`                | string (`YYYY-MM-DD`)  | tidak              | Sisa hari dihitung klien.                                                               |
+| `memberCount`               | int                    | tidak              | Jumlah anggota **AKTIF** (angka, bukan panjang array). **Undangan `pending` tidak dihitung.** |
+| `collectiveProgressPercent` | int (0–100)            | tidak              | Progres **kolektif**, bukan angka pribadi.                                              |
+| `isArchived`                | bool                   | tidak              | `true` = arsip otomatis (90 hari tanpa kegiatan).                                       |
+| `isHost`                    | bool                   | tidak              | Pemanggil adalah host grup ini.                                                         |
+| `isStarted`                 | bool                   | tidak              | `false` = masih ruang tunggu (lobby); porsi/progres belum jalan.                        |
+| `isStartLocked`             | bool                   | tidak              | `true` = grup **dijadwalkan** (`startDate` di masa depan sejak dibuat) dan belum berjalan. Host **tidak boleh** memulai manual kecuali mengirim `startNow:true` (§3.20.5). Bawaan `false`. |
+| `members`                   | array `GroupMember`    | tidak (boleh `[]`) | Daftar anggota **+ undangan pending**. **Penuh** di `/groups/me`, `/groups/{id}`, `/groups/history/{id}`; **cuplikan (maks 5)** di kartu ringkas `GroupArchiveSummary` (§3.20.15). Pakai `memberCount` untuk total. |
 
 > **`startDate` vs `isStarted`:** `startDate` adalah **jadwal** mulai yang dipilih host saat membuat grup.
 >
@@ -1720,26 +1715,18 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
 #### `GroupMember`
 
 ```json
-{
-  "id": "m-1",
-  "name": "Kamu",
-  "isHost": true,
-  "isMe": true,
-  "membershipStatus": "active",
-  "hasConsent": true,
-  "progressPercent": 46
-}
+{ "id": "m-1", "name": "Kamu", "isHost": true, "isMe": true, "membershipStatus": "active", "hasConsent": true, "progressPercent": 46 }
 ```
 
-| Field              | Tipe        | Nullable | Catatan                                                                                                                                                                           |
-| ------------------ | ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`               | string      | tidak    | ID pengguna.                                                                                                                                                                      |
-| `name`             | string      | tidak    | Nama tampil.                                                                                                                                                                      |
-| `isHost`           | bool        | tidak    | Host grup.                                                                                                                                                                        |
-| `isMe`             | bool        | tidak    | Anggota ini pemanggil — dipakai klien untuk "giliranmu".                                                                                                                          |
-| `membershipStatus` | string      | tidak    | `"active"` (anggota penuh) atau `"pending"` (diundang, belum Terima). Tampil di roster host; `pending` tanpa progres.                                                             |
-| `hasConsent`       | bool        | tidak    | Visibilitas progres ke anggota lain. **Bawaan `true` (terlihat)**; anggota dapat menyembunyikan lewat Setelan Privasi setelah bergabung. Dilaporkan apa adanya, termasuk ke host. |
-| `progressPercent`  | int (0–100) | **ya**   | **Bermakna bila `hasConsent:true` ATAU pemanggil host.** Bila `false` **dan bukan host**, server kirim `null` — **jangan `0`**.                                                   |
+| Field              | Tipe       | Nullable | Catatan                                                                                       |
+| ------------------ | ---------- | -------- | --------------------------------------------------------------------------------------------- |
+| `id`              | string     | tidak    | ID pengguna.                                                                                  |
+| `name`            | string     | tidak    | Nama tampil.                                                                                  |
+| `isHost`          | bool       | tidak    | Host grup.                                                                                    |
+| `isMe`            | bool       | tidak    | Anggota ini pemanggil — dipakai klien untuk "giliranmu".                                       |
+| `membershipStatus` | string    | tidak    | `"active"` (anggota penuh) atau `"pending"` (diundang, belum Terima). Tampil di roster host; `pending` tanpa progres. |
+| `hasConsent`      | bool       | tidak    | Visibilitas progres ke anggota lain. **Bawaan `true` (terlihat)**; anggota dapat menyembunyikan lewat Setelan Privasi setelah bergabung. Dilaporkan apa adanya, termasuk ke host. |
+| `progressPercent` | int (0–100) | **ya**   | **Bermakna bila `hasConsent:true` ATAU pemanggil host.** Bila `false` **dan bukan host**, server kirim `null` — **jangan `0`**. |
 
 > Aturan klien **non-host**: `visibleProgress = hasConsent ? progressPercent : null`; UI menampilkan **"Tersembunyi"** saat `null`.
 >
@@ -1754,22 +1741,8 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
   "date": "2026-09-13",
   "timeRange": "05:00 – 14:00",
   "verseRange": "Al-Baqarah 41 – 60",
-  "start": {
-    "surah": 2,
-    "verse": 41,
-    "surahNameId": "Al-Baqarah",
-    "surahNameArabic": "البقرة",
-    "juz": 1,
-    "page": 5
-  },
-  "end": {
-    "surah": 2,
-    "verse": 60,
-    "surahNameId": "Al-Baqarah",
-    "surahNameArabic": "البقرة",
-    "juz": 1,
-    "page": 7
-  },
+  "start": { "surah": 2, "verse": 41, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 5 },
+  "end": { "surah": 2, "verse": 60, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 7 },
   "verseCount": 20,
   "status": "running",
   "holderName": "Kamu",
@@ -1779,49 +1752,49 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
 }
 ```
 
-| Field            | Tipe                                                   | Nullable | Catatan                                                                                                                                                                    |
-| ---------------- | ------------------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`             | string                                                 | tidak    |                                                                                                                                                                            |
-| `dayNumber`      | int                                                    | tidak    | Nomor hari porsi.                                                                                                                                                          |
-| `date`           | string (`YYYY-MM-DD`)                                  | tidak    | Tanggal giliran porsi. **Ini yang mengikat**: porsi harus selesai sebelum `23:59:59` pada tanggal ini (TZ host).                                                           |
-| `timeRange`      | string                                                 | tidak    | **Perkiraan** rentang jam giliran, mis. `"05:00 – 14:00"`. **Bukan** jadwal mengikat — pemegang bebas membaca kapan saja sepanjang `date`. Lihat catatan di bawah.         |
-| `verseRange`     | string                                                 | tidak    | Label siap tampil, mis. `"Al-Baqarah 21 – 141"`.                                                                                                                           |
-| `start`          | object `VersePosition`                                 | **ya**   | `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`.                                                                                                   |
-| `end`            | object `VersePosition`                                 | ya       | `null` mengikuti aturan `start`.                                                                                                                                           |
-| `verseCount`     | int                                                    | ya       | Jumlah ayat porsi.                                                                                                                                                         |
-| `status`         | `"scheduled"` \| `"running"` \| `"done"` \| `"missed"` | tidak    | `scheduled` **termasuk porsi hari ini yang gilirannya berjalan**; `running` = sudah diambil/dibaca. Lihat **semantik status** di bawah. `missed` netral (bukan penilaian). |
-| `holderName`     | string                                                 | **ya**   | Nama pemegang bila consent ada ATAU pemanggil host ATAU porsi milik pemanggil (`isMe:true`). `null` + `isHidden:false` = "Belum dipegang".                                 |
-| `isMe`           | bool                                                   | tidak    | **`true` bila porsi ini milik pemanggil.** **Klien WAJIB memakai `isMe` untuk "giliranmu"** — jangan menyimpulkan dari `status`. Bawaan `false`.                           |
-| `isHidden`       | bool                                                   | tidak    | Pemegang ada tapi tanpa consent (dan bukan host) → UI "Tersembunyi". **Selalu `false` bila `isMe:true` atau host.** Bawaan `false`.                                        |
-| `isOpenForRelay` | bool                                                   | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". Bawaan `false`.                                                                                               |
+| Field            | Tipe                                                    | Nullable | Catatan                                                                                                     |
+| ---------------- | ------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| `id`             | string                                                  | tidak    |                                                                                                             |
+| `dayNumber`      | int                                                     | tidak    | Nomor hari porsi.                                                                                           |
+| `date`           | string (`YYYY-MM-DD`)                                   | tidak    | Tanggal giliran porsi. **Ini yang mengikat**: porsi harus selesai sebelum `23:59:59` pada tanggal ini (TZ host). |
+| `timeRange`      | string                                                  | tidak    | **Perkiraan** rentang jam giliran, mis. `"05:00 – 14:00"`. **Bukan** jadwal mengikat — pemegang bebas membaca kapan saja sepanjang `date`. Lihat catatan di bawah. |
+| `verseRange`     | string                                                  | tidak    | Label siap tampil, mis. `"Al-Baqarah 21 – 141"`.                                                            |
+| `start`          | object `VersePosition`                                  | **ya**   | `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`.                                    |
+| `end`            | object `VersePosition`                                  | ya       | `null` mengikuti aturan `start`.                                                                            |
+| `verseCount`     | int                                                     | ya       | Jumlah ayat porsi.                                                                                          |
+| `status`         | `"scheduled"` \| `"running"` \| `"done"` \| `"missed"`  | tidak    | `scheduled` **termasuk porsi hari ini yang gilirannya berjalan**; `running` = sudah diambil/dibaca. Lihat **semantik status** di bawah. `missed` netral (bukan penilaian). |
+| `holderName`     | string                                                  | **ya**   | Nama pemegang bila consent ada ATAU pemanggil host ATAU porsi milik pemanggil (`isMe:true`). `null` + `isHidden:false` = "Belum dipegang". |
+| `isMe`           | bool                                                    | tidak    | **`true` bila porsi ini milik pemanggil.** **Klien WAJIB memakai `isMe` untuk "giliranmu"** — jangan menyimpulkan dari `status`. Bawaan `false`. |
+| `isHidden`       | bool                                                    | tidak    | Pemegang ada tapi tanpa consent (dan bukan host) → UI "Tersembunyi". **Selalu `false` bila `isMe:true` atau host.** Bawaan `false`. |
+| `isOpenForRelay` | bool                                                    | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". Bawaan `false`.                                |
 
 > ### ⚠️ Semantik `status` — jangan pakai untuk "giliranmu"
 >
-> | Status      | Arti                                                                                | Kapan                                      |
-> | ----------- | ----------------------------------------------------------------------------------- | ------------------------------------------ |
+> | Status | Arti | Kapan |
+> | --- | --- | --- |
 > | `scheduled` | Porsi menunggu dibaca. **Termasuk porsi HARI INI yang gilirannya sedang berjalan.** | Selama belum diambil & belum lewat tenggat |
-> | `running`   | **Sudah diambil/dibaca** oleh pemegangnya                                           | Setelah aksi "Ambil"/"Mulai baca"          |
-> | `done`      | Selesai                                                                             | Setelah pemegang menandai selesai          |
-> | `missed`    | Lewat tenggat                                                                       | Setelah `date < hari ini`                  |
+> | `running` | **Sudah diambil/dibaca** oleh pemegangnya | Setelah aksi "Ambil"/"Mulai baca" |
+> | `done` | Selesai | Setelah pemegang menandai selesai |
+> | `missed` | Lewat tenggat | Setelah `date < hari ini` |
 >
 > **Kesalahan umum:** menganggap `running` = "giliranku sekarang" lalu menyembunyikan `scheduled`. Akibatnya **porsi hari ini tidak muncul** padahal itu justru bagian pemanggil yang harus dibaca. **Gunakan `isMe`**, bukan `status`, untuk menentukan "giliranmu". Porsi `scheduled` hari ini **wajib ditampilkan** dengan tombol "Mulai baca".
 
 Papan **selalu urut waktu** (hari → jam).
 
-> **`timeRange` adalah PERKIRAAN, bukan jadwal mengikat.** Server membagi jendela 05:00–23:00 secara rata ke porsi hari itu hanya untuk memberi _urutan tampilan_ di papan giliran. Pemegang porsi **boleh membaca kapan saja** sepanjang `date`-nya.
+> **`timeRange` adalah PERKIRAAN, bukan jadwal mengikat.** Server membagi jendela 05:00–23:00 secara rata ke porsi hari itu hanya untuk memberi *urutan tampilan* di papan giliran. Pemegang porsi **boleh membaca kapan saja** sepanjang `date`-nya.
 >
 > **Yang mengikat adalah `date`** (deadline): porsi harus selesai sebelum **`23:59:59` pada `date`** (TZ host). Lewat itu → `status:"missed"` + `isOpenForRelay:true` (siapa pun boleh ambil alih).
 >
 > **Wajib untuk klien:** jangan pernah memblokir atau memaksa pemegang membaca hanya di dalam `timeRange`. Beri label pada `timeRange` sebagai **perkiraan** (mis. "Perkiraan giliran" / "± 3 jam"), dan tampilkan tenggat sebagai **"Selesai sebelum 24:00 · <tanggal>"**. Menyembunyikan tombol baca di luar `timeRange` adalah bug.
 
-**Arti `isOpenForRelay`:** `true` = porsi **belum ada pemegang** dan boleh diambil siapa pun (server yang menetapkan; pemicunya _belum ada pemegang_, bukan porsi terlewat). Setelah diambil → `status:"running"`, `holderName`=pengambil, `isOpenForRelay:false`.
+**Arti `isOpenForRelay`:** `true` = porsi **belum ada pemegang** dan boleh diambil siapa pun (server yang menetapkan; pemicunya *belum ada pemegang*, bukan porsi terlewat). Setelah diambil → `status:"running"`, `holderName`=pengambil, `isOpenForRelay:false`.
 
-| Keadaan                              | `holderName` | `isHidden` | `isOpenForRelay` | UI                                              |
-| ------------------------------------ | ------------ | ---------- | ---------------- | ----------------------------------------------- |
-| **Terbuka** (bisa diambil)           | `null`       | `false`    | **`true`**       | Zona **"Bagian terbuka"** + tombol **"Ambil"**. |
-| **Belum dipegang** (tak bisa ambil)  | `null`       | `false`    | `false`          | Label **"Belum dipegang"**, tanpa tombol.       |
-| Pemegang tersembunyi (non-host)      | `null`       | `true`     | `false`          | Label **"Tersembunyi"**.                        |
-| Ada pemegang (consent **atau** host) | nama         | `false`    | `false`          | Nama pemegang.                                  |
+| Keadaan                             | `holderName` | `isHidden` | `isOpenForRelay` | UI                                                              |
+| ----------------------------------- | ------------ | ---------- | ---------------- | --------------------------------------------------------------- |
+| **Terbuka** (bisa diambil)          | `null`       | `false`    | **`true`**       | Zona **"Bagian terbuka"** + tombol **"Ambil"**.                 |
+| **Belum dipegang** (tak bisa ambil) | `null`       | `false`    | `false`          | Label **"Belum dipegang"**, tanpa tombol.                       |
+| Pemegang tersembunyi (non-host)     | `null`       | `true`     | `false`          | Label **"Tersembunyi"**.                                        |
+| Ada pemegang (consent **atau** host) | nama        | `false`    | `false`          | Nama pemegang.                                                  |
 
 > **Untuk host,** baris "Pemegang tersembunyi" tidak pernah muncul: `isHidden` selalu `false` dan `holderName` selalu terisi, walau pemegang belum consent.
 
@@ -1830,14 +1803,7 @@ Papan **selalu urut waktu** (hari → jam).
 Dipakai `RelaySlot.start`/`.end` **dan** `MemberReading.start`/`.end` — supaya kartu bisa menampilkan nama surah Latin + Arab, halaman, juz, jumlah ayat **tanpa parsing** `verseRange`.
 
 ```json
-{
-  "surah": 2,
-  "verse": 41,
-  "surahNameId": "Al-Baqarah",
-  "surahNameArabic": "البقرة",
-  "juz": 1,
-  "page": 5
-}
+{ "surah": 2, "verse": 41, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 5 }
 ```
 
 | Field             | Tipe   | Nullable | Catatan                                                                |
@@ -1857,17 +1823,17 @@ Dipakai `RelaySlot.start`/`.end` **dan** `MemberReading.start`/`.end` — supaya
 
 Sumber tunggal layar **Analitik grup** (§3.20.14).
 
-| Field                   | Tipe                       | Nullable           | Catatan                                                                    |
-| ----------------------- | -------------------------- | ------------------ | -------------------------------------------------------------------------- |
-| `progress`              | array `ProgressPoint`      | tidak (boleh `[]`) | Seri progres **kolektif** harian, urut menaik (mis. 14–30 titik terakhir). |
-| `slots`                 | `SlotBreakdown`            | tidak              | Sebaran status porsi saat ini.                                             |
-| `contributions`         | array `MemberContribution` | tidak (boleh `[]`) | Kontribusi tiap anggota — **tanpa urutan berarti** (bukan peringkat).      |
-| `memberDetails`         | array `MemberDetail`       | tidak (boleh `[]`) | Rincian "siapa membaca apa" per anggota. Urut roster, **bukan** peringkat. |
-| `currentStreak`         | int                        | tidak              | Rentetan hari ini berturut-turut ada ≥1 porsi tuntas.                      |
-| `longestStreak`         | int                        | tidak              | Rentetan terpanjang sepanjang riwayat grup.                                |
-| `averagePortionsPerDay` | number (1 desimal)         | tidak              | Rata-rata porsi tuntas per hari. `0` bila belum ada hari berjalan.         |
-| `rangeStart`            | string (`YYYY-MM-DD`)      | tidak              | Awal rentang `progress` (label hero).                                      |
-| `rangeEnd`              | string (`YYYY-MM-DD`)      | tidak              | Akhir rentang `progress`.                                                  |
+| Field                   | Tipe                       | Nullable           | Catatan                                                                      |
+| ----------------------- | -------------------------- | ------------------ | ---------------------------------------------------------------------------- |
+| `progress`              | array `ProgressPoint`      | tidak (boleh `[]`) | Seri progres **kolektif** harian, urut menaik (mis. 14–30 titik terakhir).    |
+| `slots`                 | `SlotBreakdown`            | tidak              | Sebaran status porsi saat ini.                                               |
+| `contributions`         | array `MemberContribution` | tidak (boleh `[]`) | Kontribusi tiap anggota — **tanpa urutan berarti** (bukan peringkat).         |
+| `memberDetails`         | array `MemberDetail`       | tidak (boleh `[]`) | Rincian "siapa membaca apa" per anggota. Urut roster, **bukan** peringkat.    |
+| `currentStreak`         | int                        | tidak              | Rentetan hari ini berturut-turut ada ≥1 porsi tuntas.                        |
+| `longestStreak`         | int                        | tidak              | Rentetan terpanjang sepanjang riwayat grup.                                  |
+| `averagePortionsPerDay` | number (1 desimal)         | tidak              | Rata-rata porsi tuntas per hari. `0` bila belum ada hari berjalan.            |
+| `rangeStart`            | string (`YYYY-MM-DD`)      | tidak              | Awal rentang `progress` (label hero).                                        |
+| `rangeEnd`              | string (`YYYY-MM-DD`)      | tidak              | Akhir rentang `progress`.                                                    |
 
 - `SlotBreakdown`: `{ done, running, scheduled, missed, open }` — semua int; total = jumlah kelimanya.
 - `ProgressPoint`: `{ date, percent }`.
@@ -1881,13 +1847,13 @@ Sumber tunggal layar **Analitik grup** (§3.20.14).
 
 #### `GroupArchiveSummary` (riwayat)
 
-| Field           | Tipe    | Nullable | Catatan                                                                                                                                                       |
-| --------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Field           | Tipe    | Nullable | Catatan                                                                               |
+| --------------- | ------- | -------- | ------------------------------------------------------------------------------------- |
 | `group`         | `Group` | tidak    | Bentuk sama seperti di atas. Di kartu ringkas ini, `group.members` hanya **cuplikan (maks 5)** untuk tumpukan avatar — pakai `group.memberCount` untuk total. |
-| `status`        | string  | tidak    | `"active"` \| `"completed"` \| `"left"` \| `"archived"`.                                                                                                      |
-| `portionsDone`  | int     | tidak    | Porsi tuntas saat grup berakhir.                                                                                                                              |
-| `portionsTotal` | int     | tidak    | Total porsi grup. Klien menandai "tuntas penuh" bila `portionsDone >= portionsTotal`.                                                                         |
-| `memberCount`   | int     | tidak    | Jumlah anggota yang pernah ikut.                                                                                                                              |
+| `status`        | string  | tidak    | `"active"` \| `"completed"` \| `"left"` \| `"archived"`.                              |
+| `portionsDone`  | int     | tidak    | Porsi tuntas saat grup berakhir.                                                       |
+| `portionsTotal` | int     | tidak    | Total porsi grup. Klien menandai "tuntas penuh" bila `portionsDone >= portionsTotal`. |
+| `memberCount`   | int     | tidak    | Jumlah anggota yang pernah ikut.                                                       |
 
 Label UI status riwayat: `active` → "Aktif" · `completed` → "Tuntas" · `left` → "Keluar" · `archived` → "Diarsipkan". Status **bukan penilaian** — tak ada urutan "rajin/malas" yang dikirim (`BR-GROUP-3`).
 
@@ -1915,22 +1881,8 @@ Grup aktif yang diikuti pemanggil. Karena satu pengguna = satu grup aktif, ini s
       "isHost": true,
       "isStarted": true,
       "members": [
-        {
-          "id": "m-1",
-          "name": "Kamu",
-          "isHost": true,
-          "isMe": true,
-          "hasConsent": true,
-          "progressPercent": 46
-        },
-        {
-          "id": "m-3",
-          "name": "Fajar",
-          "isHost": false,
-          "isMe": false,
-          "hasConsent": true,
-          "progressPercent": 30
-        }
+        { "id": "m-1", "name": "Kamu", "isHost": true, "isMe": true, "hasConsent": true, "progressPercent": 46 },
+        { "id": "m-3", "name": "Fajar", "isHost": false, "isMe": false, "hasConsent": true, "progressPercent": 30 }
       ]
     }
   }
@@ -1961,22 +1913,22 @@ Grup aktif yang diikuti pemanggil. Karena satu pengguna = satu grup aktif, ini s
 }
 ```
 
-| Field           | Wajib | Catatan                                                                                                                                                                                                                                                                                                                                                      |
-| --------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`          | ya    | Tak boleh kosong/spasi → `422 GROUP_NAME_REQUIRED`.                                                                                                                                                                                                                                                                                                          |
-| `mode`          | tidak | Bila kosong, server memakai `"estafet"`. Nilai selain `"estafet"` → `422 GROUP_MODE_UNSUPPORTED`.                                                                                                                                                                                                                                                            |
-| `startDate`     | tidak | Jadwal mulai. **Kosong = hari ini** (host bebas menekan Start kapan saja). Tanggal **ke depan** = grup **terkunci** sampai tanggal itu lalu **mulai otomatis** (§3.20.5). Harus ≥ hari ini → `422 GROUP_START_DATE_INVALID`, dan < `targetDate` → `422 GROUP_TARGET_DATE_INVALID`.                                                                           |
-| `targetDate`    | ya    | Harus > hari ini → `422 GROUP_TARGET_DATE_INVALID`.                                                                                                                                                                                                                                                                                                          |
+| Field           | Wajib | Catatan                                                                                          |
+| --------------- | ----- | ------------------------------------------------------------------------------------------------ |
+| `name`          | ya    | Tak boleh kosong/spasi → `422 GROUP_NAME_REQUIRED`.                                              |
+| `mode`          | tidak | Bila kosong, server memakai `"estafet"`. Nilai selain `"estafet"` → `422 GROUP_MODE_UNSUPPORTED`. |
+| `startDate`     | tidak | Jadwal mulai. **Kosong = hari ini** (host bebas menekan Start kapan saja). Tanggal **ke depan** = grup **terkunci** sampai tanggal itu lalu **mulai otomatis** (§3.20.5). Harus ≥ hari ini → `422 GROUP_START_DATE_INVALID`, dan < `targetDate` → `422 GROUP_TARGET_DATE_INVALID`. |
+| `targetDate`    | ya    | Harus > hari ini → `422 GROUP_TARGET_DATE_INVALID`.                                              |
 | `timezone`      | tidak | **IANA name**, mis. `Asia/Jakarta`. Bila kosong, server memakai `Asia/Jakarta`. Nilai yang **bukan nama IANA** (mis. `"WIB"`, `"WIT"`, `"GMT+7"`, `"Jakarta"`) → `422 GROUP_TIMEZONE_INVALID`. Zona ini **disimpan permanen** sebagai zona grup (jangan kirim zona perangkat sementara — jadwal grup mengikutinya selamanya). Kirim zona **rumah** pengguna. |
-| `inviteUserIds` | tidak | Pengguna yang diundang. Nasibnya ditentukan `autoJoin` (lihat di bawah). Pembuat otomatis jadi host & anggota pertama.                                                                                                                                                                                                                                       |
-| `autoJoin`      | tidak | `true` = yang diundang **langsung jadi anggota aktif** (tanpa menekan Terima). `false` (bawaan) = masuk sebagai **undangan pending** (`membershipStatus:"pending"`) sampai mereka ACC (§3.20.19). Lihat aturan di bawah.                                                                                                                                     |
+| `inviteUserIds` | tidak | Pengguna yang diundang. Nasibnya ditentukan `autoJoin` (lihat di bawah). Pembuat otomatis jadi host & anggota pertama. |
+| `autoJoin`      | tidak | `true` = yang diundang **langsung jadi anggota aktif** (tanpa menekan Terima). `false` (bawaan) = masuk sebagai **undangan pending** (`membershipStatus:"pending"`) sampai mereka ACC (§3.20.19). Lihat aturan di bawah. |
 
 **Aturan `autoJoin` (ringkas):**
 
-| `autoJoin`       | Undangan                                     | Konsekuensi                                                                               |
-| ---------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `false` (bawaan) | Semua `inviteUserIds` → **pending**          | Tidak dihitung `memberCount`, belum dapat porsi, tak memakai slot kapasitas               |
-| `true`           | `inviteUserIds` → **aktif** (langsung masuk) | Dihitung `memberCount`, dapat porsi. Pemakai slot kapasitas → tunduk pada aturan di bawah |
+| `autoJoin` | Undangan | Konsekuensi |
+| --- | --- | --- |
+| `false` (bawaan) | Semua `inviteUserIds` → **pending** | Tidak dihitung `memberCount`, belum dapat porsi, tak memakai slot kapasitas |
+| `true` | `inviteUserIds` → **aktif** (langsung masuk) | Dihitung `memberCount`, dapat porsi. Pemakai slot kapasitas → tunduk pada aturan di bawah |
 
 > **`autoJoin:true` — dua penjagaan:**
 >
@@ -2003,92 +1955,37 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
   "message": "success",
   "data": {
     "group": {
-      "id": "grp-estafet-1",
-      "mode": "estafet",
-      "isStarted": true,
-      "memberCount": 5,
-      "...": "...",
+      "id": "grp-estafet-1", "mode": "estafet", "isStarted": true, "memberCount": 5, "...": "...",
       "members": [
-        {
-          "id": "m-1",
-          "name": "Kamu",
-          "isHost": true,
-          "isMe": true,
-          "hasConsent": true,
-          "progressPercent": 46
-        }
+        { "id": "m-1", "name": "Kamu", "isHost": true, "isMe": true, "hasConsent": true, "progressPercent": 46 }
       ]
     },
     "relaySlots": [
       {
-        "id": "slot-3",
-        "dayNumber": 2,
-        "date": "2026-09-13",
-        "timeRange": "05:00 – 14:00",
+        "id": "slot-3", "dayNumber": 2, "date": "2026-09-13", "timeRange": "05:00 – 14:00",
         "verseRange": "Al-Baqarah 41 – 60",
-        "start": {
-          "surah": 2,
-          "verse": 41,
-          "surahNameId": "Al-Baqarah",
-          "surahNameArabic": "البقرة",
-          "juz": 1,
-          "page": 5
-        },
-        "end": {
-          "surah": 2,
-          "verse": 60,
-          "surahNameId": "Al-Baqarah",
-          "surahNameArabic": "البقرة",
-          "juz": 1,
-          "page": 7
-        },
-        "verseCount": 20,
-        "status": "running",
-        "holderName": "Kamu",
-        "isMe": true,
-        "isHidden": false,
-        "isOpenForRelay": false
+        "start": { "surah": 2, "verse": 41, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 5 },
+        "end": { "surah": 2, "verse": 60, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 7 },
+        "verseCount": 20, "status": "running", "holderName": "Kamu", "isMe": true, "isHidden": false, "isOpenForRelay": false
       }
     ],
     "openRelayCount": 7,
     "mySlot": {
-      "id": "slot-3",
-      "dayNumber": 2,
-      "date": "2026-09-13",
-      "timeRange": "05:00 – 14:00",
+      "id": "slot-3", "dayNumber": 2, "date": "2026-09-13", "timeRange": "05:00 – 14:00",
       "verseRange": "Al-Baqarah 41 – 60",
-      "start": {
-        "surah": 2,
-        "verse": 41,
-        "surahNameId": "Al-Baqarah",
-        "surahNameArabic": "البقرة",
-        "juz": 1,
-        "page": 5
-      },
-      "end": {
-        "surah": 2,
-        "verse": 60,
-        "surahNameId": "Al-Baqarah",
-        "surahNameArabic": "البقرة",
-        "juz": 1,
-        "page": 7
-      },
-      "verseCount": 20,
-      "status": "running",
-      "holderName": "Kamu",
-      "isMe": true,
-      "isHidden": false,
-      "isOpenForRelay": false
+      "start": { "surah": 2, "verse": 41, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 5 },
+      "end": { "surah": 2, "verse": 60, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 7 },
+      "verseCount": 20, "status": "running", "holderName": "Kamu", "isMe": true, "isHidden": false, "isOpenForRelay": false
     }
   }
 }
 ```
 
-| Field            | Isi                                                                                                                                                                                  | Dipakai layar Detail untuk                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `relaySlots`     | **Potongan** giliran, urut kronologis: satu giliran pemanggil (hero "giliranku") + giliran berikutnya **milik siapa pun** (total ~5). Porsi pemanggil lain tidak menghabiskan kuota. | Daftar **"Giliran berikutnya" (giliran grup)**.                                |
-| `mySlot`         | **Object `RelaySlot` tunggal** — giliran pemanggil paling awal pada/setelah hari ini. `null` bila pemanggil tak punya giliran mendatang (termasuk saat lobby).                       | **Kartu utama "Giliranku"** — baca langsung, tak perlu menyaring `relaySlots`. |
-| `openRelayCount` | Angka **total** porsi terbuka.                                                                                                                                                       | Badge jumlah di label "Bagian terbuka".                                        |
+| Field            | Isi                                                                                     | Dipakai layar Detail untuk                                                       |
+| ---------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `relaySlots`     | **Potongan** giliran, urut kronologis: satu giliran pemanggil (hero "giliranku") + giliran berikutnya **milik siapa pun** (total ~5). Porsi pemanggil lain tidak menghabiskan kuota. | Daftar **"Giliran berikutnya" (giliran grup)**. |
+| `mySlot`         | **Object `RelaySlot` tunggal** — giliran pemanggil paling awal pada/setelah hari ini. `null` bila pemanggil tak punya giliran mendatang (termasuk saat lobby). | **Kartu utama "Giliranku"** — baca langsung, tak perlu menyaring `relaySlots`. |
+| `openRelayCount` | Angka **total** porsi terbuka.                                                           | Badge jumlah di label "Bagian terbuka".                                           |
 
 > **`mySlot` selalu hadir.** Field ini tidak pernah hilang dari JSON — berisi objek saat pemanggil punya giliran, `"mySlot": null` bila tidak. Objeknya **entri yang sama** dengan yang muncul di `relaySlots` (satu sumber, bukan hitungan kedua), jadi aman dipakai sebagai hero tanpa duplikasi logika penyaringan di klien.
 
@@ -2096,11 +1993,11 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Aturan payload per keadaan grup:**
 
-| Field            | Berjalan (`isStarted:true`)      | Ruang tunggu (`isStarted:false`)            |
-| ---------------- | -------------------------------- | ------------------------------------------- |
-| `relaySlots`     | potongan giliran                 | `[]`                                        |
-| `openRelayCount` | total terbuka (`0` bila tak ada) | `0`                                         |
-| `group.members`  | daftar anggota (penuh)           | anggota yang sudah bergabung (roster lobby) |
+| Field            | Berjalan (`isStarted:true`)          | Ruang tunggu (`isStarted:false`)           |
+| ---------------- | ------------------------------------ | ------------------------------------------ |
+| `relaySlots`     | potongan giliran                     | `[]`                                       |
+| `openRelayCount` | total terbuka (`0` bila tak ada)     | `0`                                        |
+| `group.members`  | daftar anggota (penuh)               | anggota yang sudah bergabung (roster lobby) |
 
 > Porsi terbuka bisa muncul di "Giliran berikutnya"; klien menyaringnya agar tidak dobel. **Papan giliran penuh & bagian terbuka** diambil terpisah & berpaginasi (§3.20.4).
 
@@ -2112,12 +2009,12 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Query:**
 
-| Param    | Default | Catatan                                                                                                                                                                                                                                                                                          |
-| -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `page`   | `1`     | Halaman (1-based).                                                                                                                                                                                                                                                                               |
-| `limit`  | `20`    | Jumlah per halaman; maksimum 50. Dijepit ke 50 bila lebih.                                                                                                                                                                                                                                       |
+| Param    | Default | Catatan                                                                                               |
+| -------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `page`   | `1`     | Halaman (1-based).                                                                                    |
+| `limit`  | `20`    | Jumlah per halaman; maksimum 50. Dijepit ke 50 bila lebih.                                             |
 | `status` | `all`   | Filter opsional: `scheduled` \| `running` \| `done` \| `missed` \| `open` \| `all`. `open` = porsi terbuka untuk relay (`openForRelay:true` & tanpa pemegang); difilter **di query** sehingga satu halaman berisi porsi terbuka saja dan `pagination.totalItems` hanya menghitung porsi terbuka. |
-| `date`   | —       | Opsional, `YYYY-MM-DD`, lompat ke satu hari tertentu.                                                                                                                                                                                                                                            |
+| `date`   | —       | Opsional, `YYYY-MM-DD`, lompat ke satu hari tertentu.                                                  |
 
 **Response `200 OK`** — envelope paginasi (§0): `data` = **array** `RelaySlot` (urut waktu), plus key sibling `pagination`:
 
@@ -2125,16 +2022,8 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 {
   "code": "200",
   "message": "success",
-  "data": [
-    { "id": "slot-1", "dayNumber": 1, "date": "2026-09-12", "...": "..." }
-  ],
-  "pagination": {
-    "page": 1,
-    "limit": 20,
-    "totalItems": 63,
-    "totalPages": 4,
-    "hasNextPage": true
-  }
+  "data": [ { "id": "slot-1", "dayNumber": 1, "date": "2026-09-12", "...": "..." } ],
+  "pagination": { "page": 1, "limit": 20, "totalItems": 63, "totalPages": 4, "hasNextPage": true }
 }
 ```
 
@@ -2150,9 +2039,9 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Request (opsional):** body opsional — tanpa body = start biasa.
 
-| Field      | Default | Arti                                                                                                                                                                                               |
-| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `force`    | `false` | Hapus permanen anggota `pending` (belum ACC), lalu mulai. Diisi setelah menerima `409 GROUP_MEMBERS_PENDING`.                                                                                      |
+| Field | Default | Arti |
+| --- | --- | --- |
+| `force` | `false` | Hapus permanen anggota `pending` (belum ACC), lalu mulai. Diisi setelah menerima `409 GROUP_MEMBERS_PENDING`. |
 | `startNow` | `false` | Buka kunci grup **berjadwal** (mulai lebih awal dari `startDate`) & mulai sekarang. Diisi setelah menerima `409 GROUP_START_LOCKED`. Bila grup **tidak** terkunci, diabaikan (setara start biasa). |
 
 ```json
@@ -2161,13 +2050,13 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Matriks keadaan:**
 
-| Keadaan grup                   | `{}`                        | `{"startNow":true}`         | `{"force":true}`         |
-| ------------------------------ | --------------------------- | --------------------------- | ------------------------ |
-| Berjadwal depan, tanpa pending | `409 GROUP_START_LOCKED`    | **mulai**                   | `409 GROUP_START_LOCKED` |
-| Berjadwal depan, ada pending   | `409 GROUP_START_LOCKED`    | `409 GROUP_MEMBERS_PENDING` | `409 GROUP_START_LOCKED` |
-| Tak terkunci, tanpa pending    | mulai                       | mulai (diabaikan)           | mulai                    |
-| Tak terkunci, ada pending      | `409 GROUP_MEMBERS_PENDING` | `409 GROUP_MEMBERS_PENDING` | mulai (drop)             |
-| Sudah berjalan                 | `409 GROUP_ALREADY_STARTED` | idem                        | idem                     |
+| Keadaan grup | `{}` | `{"startNow":true}` | `{"force":true}` |
+| --- | --- | --- | --- |
+| Berjadwal depan, tanpa pending | `409 GROUP_START_LOCKED` | **mulai** | `409 GROUP_START_LOCKED` |
+| Berjadwal depan, ada pending | `409 GROUP_START_LOCKED` | `409 GROUP_MEMBERS_PENDING` | `409 GROUP_START_LOCKED` |
+| Tak terkunci, tanpa pending | mulai | mulai (diabaikan) | mulai |
+| Tak terkunci, ada pending | `409 GROUP_MEMBERS_PENDING` | `409 GROUP_MEMBERS_PENDING` | mulai (drop) |
+| Sudah berjalan | `409 GROUP_ALREADY_STARTED` | idem | idem |
 
 > **`force` dan `startNow` saling bebas** — kirim keduanya (`{"startNow":true,"force":true}`) untuk membatalkan jadwal **dan** menjatuhkan pending sekaligus.
 
@@ -2183,11 +2072,7 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 {
   "code": "GROUP_MEMBERS_PENDING",
   "message": "some invited members have not accepted yet",
-  "data": {
-    "pendingMembers": [
-      { "userId": "b3c...", "name": "Budi", "image": "https://..." }
-    ]
-  }
+  "data": { "pendingMembers": [ { "userId": "b3c...", "name": "Budi", "image": "https://..." } ] }
 }
 ```
 
@@ -2231,13 +2116,13 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 }
 ```
 
-| Field        | Catatan                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| Field        | Catatan                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
 | `code`       | Kode undangan, **6 karakter** base32 tanpa prefix (mis. `A2B3C4`). Alfabet tanpa `I/O/0/1` agar mudah diketik. |
-| `inviteLink` | Tautan yang di-QR-kan & dibagikan.                                                                             |
-| `isClosed`   | `true` = host menekan "Stop undangan". **Grup tetap jalan**; hanya penerimaan anggota ditutup.                 |
-| `closedAt`   | Timestamp `RFC3339` saat ditutup, atau `null`.                                                                 |
-| `validUntil` | Batas undangan (`RFC3339`).                                                                                    |
+| `inviteLink` | Tautan yang di-QR-kan & dibagikan.                                                                    |
+| `isClosed`   | `true` = host menekan "Stop undangan". **Grup tetap jalan**; hanya penerimaan anggota ditutup.        |
+| `closedAt`   | Timestamp `RFC3339` saat ditutup, atau `null`.                                                       |
+| `validUntil` | Batas undangan (`RFC3339`).                                                                           |
 
 **Stop undangan — `POST /groups/{groupId}/invite/close`:** `data` = objek undangan dengan `isClosed:true`, `closedAt` terisi. **Tidak** mengubah `isStarted`.
 
@@ -2255,9 +2140,9 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 { "code": "A2B3C4", "personalPlanAction": "keep" }
 ```
 
-| Field                | Catatan                                                                                                                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `code`               | Kode dari deep link / tempel manual.                                                                                                                                                                                |
+| Field                | Catatan                                                                                                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `code`               | Kode dari deep link / tempel manual.                                                                                                                                                                       |
 | `personalPlanAction` | `keep` (bawaan) \| `pause`. `pause` menjeda rencana pribadi aktif pemanggil dan **memakai kuota jeda paketnya** (`BR-PAUSE`, `BR-GROUP-13`); bila kuota habis → `422 PAUSE_QUOTA_EXCEEDED`. Lihat catatan di bawah. |
 
 > **Perilaku `pause` (dipilih anggota, bukan kelompok):**
@@ -2341,11 +2226,7 @@ Field opsional — kirim hanya yang berubah. **`mode` TIDAK boleh** ada di sini 
 **Response `200 OK`:** `data` = array `{ "id": "...", "name": "..." }`. Kueri kosong → `data: []` (klien menampilkan ajakan mengetik).
 
 ```json
-{
-  "code": "200",
-  "message": "success",
-  "data": [{ "id": "u-aisyah", "name": "Aisyah" }]
-}
+{ "code": "200", "message": "success", "data": [ { "id": "u-aisyah", "name": "Aisyah" } ] }
 ```
 
 > Hasil **tanpa** progres/consent (kandidat belum menjadi anggota). Setelah bergabung, anggota tampil **terlihat secara bawaan** dan dapat menyembunyikan progresnya sendiri lewat Setelan Privasi (§3.20.10).
@@ -2369,74 +2250,26 @@ Field opsional — kirim hanya yang berubah. **`mode` TIDAK boleh** ada di sini 
       { "date": "2026-09-05", "percent": 6 },
       { "date": "2026-10-06", "percent": 42 }
     ],
-    "slots": {
-      "done": 18,
-      "running": 2,
-      "scheduled": 9,
-      "missed": 3,
-      "open": 2
-    },
+    "slots": { "done": 18, "running": 2, "scheduled": 9, "missed": 3, "open": 2 },
     "contributions": [
-      {
-        "member": {
-          "id": "m-1",
-          "name": "Kamu",
-          "hasConsent": true,
-          "...": "..."
-        },
-        "portionsDone": 5,
-        "portionsTaken": 6
-      }
+      { "member": { "id": "m-1", "name": "Kamu", "hasConsent": true, "...": "..." }, "portionsDone": 5, "portionsTaken": 6 }
     ],
     "memberDetails": [
       {
-        "member": {
-          "id": "m-1",
-          "name": "Kamu",
-          "hasConsent": true,
-          "...": "..."
-        },
-        "portionsDone": 5,
-        "portionsTaken": 6,
-        "versesRead": 100,
+        "member": { "id": "m-1", "name": "Kamu", "hasConsent": true, "...": "..." },
+        "portionsDone": 5, "portionsTaken": 6, "versesRead": 100,
         "readings": [
           {
-            "id": "slot-3",
-            "verseRange": "Al-Baqarah 41 – 60",
-            "start": {
-              "surah": 2,
-              "verse": 41,
-              "surahNameId": "Al-Baqarah",
-              "surahNameArabic": "البقرة",
-              "juz": 1,
-              "page": 5
-            },
-            "end": {
-              "surah": 2,
-              "verse": 60,
-              "surahNameId": "Al-Baqarah",
-              "surahNameArabic": "البقرة",
-              "juz": 1,
-              "page": 7
-            },
-            "verseCount": 20,
-            "status": "running",
-            "date": "2026-10-06",
-            "timeRange": "05:00 – 14:00"
+            "id": "slot-3", "verseRange": "Al-Baqarah 41 – 60",
+            "start": { "surah": 2, "verse": 41, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 5 },
+            "end": { "surah": 2, "verse": 60, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 7 },
+            "verseCount": 20, "status": "running", "date": "2026-10-06", "timeRange": "05:00 – 14:00"
           }
         ]
       },
       {
-        "member": {
-          "id": "m-4",
-          "name": "Nadia",
-          "hasConsent": false,
-          "...": "..."
-        },
-        "portionsDone": 0,
-        "portionsTaken": 0,
-        "versesRead": 0,
-        "readings": []
+        "member": { "id": "m-4", "name": "Nadia", "hasConsent": false, "...": "..." },
+        "portionsDone": 0, "portionsTaken": 0, "versesRead": 0, "readings": []
       }
     ],
     "currentStreak": 6,
@@ -2470,18 +2303,10 @@ Dipimpin tab **"Bareng"**: grup yang pernah/sedang diikuti pemanggil **selain** 
   "data": [
     {
       "group": {
-        "id": "grp-ramadhan-2025",
-        "name": "Khatam Ramadhan 2025",
-        "mode": "estafet",
-        "targetDate": "2025-04-10",
-        "memberCount": 6,
-        "collectiveProgressPercent": 100,
-        "isArchived": true,
-        "isHost": true,
-        "isStarted": true,
-        "members": [
-          { "id": "m-1", "name": "Kamu", "hasConsent": true, "...": "..." }
-        ]
+        "id": "grp-ramadhan-2025", "name": "Khatam Ramadhan 2025", "mode": "estafet",
+        "targetDate": "2025-04-10", "memberCount": 6, "collectiveProgressPercent": 100,
+        "isArchived": true, "isHost": true, "isStarted": true,
+        "members": [ { "id": "m-1", "name": "Kamu", "hasConsent": true, "...": "..." } ]
       },
       "status": "completed",
       "portionsDone": 30,
@@ -2516,22 +2341,10 @@ Layar **Detail riwayat**: nama, label status, progres akhir, aksi "Lihat analiti
       "memberCount": 6,
       "...": "...",
       "members": [
-        {
-          "id": "m-1",
-          "name": "Kamu",
-          "isHost": true,
-          "isMe": true,
-          "hasConsent": true,
-          "progressPercent": 100
-        }
+        { "id": "m-1", "name": "Kamu", "isHost": true, "isMe": true, "hasConsent": true, "progressPercent": 100 }
       ]
     },
-    "summary": {
-      "status": "completed",
-      "portionsDone": 30,
-      "portionsTotal": 30,
-      "memberCount": 6
-    }
+    "summary": { "status": "completed", "portionsDone": 30, "portionsTotal": 30, "memberCount": 6 }
   }
 }
 ```
@@ -2594,16 +2407,16 @@ Saat host membuat grup dengan `inviteUserIds` (§3.20.2), pengguna yang dipilih 
 }
 ```
 
-| Field        | Tipe                  | Catatan                           |
-| ------------ | --------------------- | --------------------------------- |
-| `groupId`    | string                | ID grup pengundang.               |
-| `groupName`  | string                | Nama grup.                        |
-| `mode`       | string                | Terkunci; v1 `"estafet"`.         |
-| `targetDate` | string (`YYYY-MM-DD`) | Target grup.                      |
-| `hostId`     | string                | ID host.                          |
-| `hostName`   | string                | Nama tampil host.                 |
-| `invitedAt`  | string (RFC3339)      | Kapan undangan dikirim (UTC).     |
-| `expiresAt`  | string (RFC3339)      | Kapan undangan kedaluwarsa (UTC). |
+| Field       | Tipe                  | Catatan                                |
+| ----------- | --------------------- | -------------------------------------- |
+| `groupId`   | string                | ID grup pengundang.                    |
+| `groupName` | string                | Nama grup.                             |
+| `mode`      | string                | Terkunci; v1 `"estafet"`.              |
+| `targetDate`| string (`YYYY-MM-DD`) | Target grup.                           |
+| `hostId`    | string                | ID host.                               |
+| `hostName`  | string                | Nama tampil host.                      |
+| `invitedAt` | string (RFC3339)      | Kapan undangan dikirim (UTC).          |
+| `expiresAt` | string (RFC3339)      | Kapan undangan kedaluwarsa (UTC).      |
 
 #### `POST /groups/{groupId}/invitations/accept` — Terima undangan
 
@@ -2665,30 +2478,14 @@ penulis status `done`, dan yang membuat `collectiveProgressPercent` bergerak.
       "groupId": "uuid-grup",
       "slotId": "uuid-porsi",
       "userId": "uuid-user",
-      "start": {
-        "surah": 2,
-        "verse": 1,
-        "surahNameId": "Al-Baqarah",
-        "surahNameArabic": "البقرة",
-        "juz": 1,
-        "page": 2
-      },
-      "end": {
-        "surah": 2,
-        "verse": 20,
-        "surahNameId": "Al-Baqarah",
-        "surahNameArabic": "البقرة",
-        "juz": 1,
-        "page": 3
-      },
+      "start": { "surah": 2, "verse": 1, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 2 },
+      "end":   { "surah": 2, "verse": 20, "surahNameId": "Al-Baqarah", "surahNameArabic": "البقرة", "juz": 1, "page": 3 },
       "startedAt": "2026-09-12T08:00:00Z",
       "endedAt": "2026-09-12T08:10:00Z",
       "durationSeconds": 600,
       "createdAt": "2026-09-12T08:10:01Z"
     },
-    "slot": {
-      "...": "RelaySlot terkini (§3.20.4) — status menjadi done bila tertutup penuh"
-    },
+    "slot": { "...": "RelaySlot terkini (§3.20.4) — status menjadi done bila tertutup penuh" },
     "collectiveProgressPercent": 42
   }
 }
@@ -2713,18 +2510,7 @@ pada hari yang sama; **streak pribadi tidak tersentuh** (`BR-GROUP-12`).
   "message": "success",
   "data": {
     "sessions": [
-      {
-        "id": "uuid-sesi",
-        "groupId": "uuid-grup",
-        "slotId": "uuid-porsi",
-        "userId": "uuid-user",
-        "start": { "...": "" },
-        "end": { "...": "" },
-        "startedAt": "2026-09-12T08:00:00Z",
-        "endedAt": "2026-09-12T08:10:00Z",
-        "durationSeconds": 600,
-        "createdAt": "2026-09-12T08:10:01Z"
-      }
+      { "id": "uuid-sesi", "groupId": "uuid-grup", "slotId": "uuid-porsi", "userId": "uuid-user", "start": { "...": "" }, "end": { "...": "" }, "startedAt": "2026-09-12T08:00:00Z", "endedAt": "2026-09-12T08:10:00Z", "durationSeconds": 600, "createdAt": "2026-09-12T08:10:01Z" }
     ]
   }
 }
@@ -2737,39 +2523,39 @@ dari anggota lain; host melihat semua; setiap anggota selalu melihat sesinya sen
 
 Error mengikuti envelop §0 (`{"code","message"}`). Kode-kode ini **dipetakan ke layar** di klien.
 
-| Code                          | HTTP | Kapan                                                                                                                                         |
-| ----------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GROUP_NOT_FOUND`             | 404  | `groupId` tak ada.                                                                                                                            |
-| `GROUP_NOT_MEMBER`            | 403  | Pemanggil bukan anggota.                                                                                                                      |
-| `GROUP_HOST_ONLY`             | 403  | Aksi host dijalankan non-host.                                                                                                                |
-| `GROUP_ALREADY_STARTED`       | 409  | Start grup yang sudah jalan.                                                                                                                  |
-| `GROUP_START_LOCKED`          | 409  | Start manual saat `startDate` masih di depan, **tanpa** `startNow:true`. Kirim `{"startNow":true}` untuk membatalkan jadwal & mulai sekarang. |
-| `GROUP_MEMBERS_PENDING`       | 409  | Start saat masih ada anggota belum ACC (`data.pendingMembers`). Ulangi dengan `force:true` untuk menjatuhkan mereka.                          |
-| `GROUP_NOT_ARCHIVED`          | 409  | Restore grup yang tidak arsip.                                                                                                                |
-| `GROUP_NAME_REQUIRED`         | 422  | Nama kosong.                                                                                                                                  |
-| `GROUP_START_DATE_INVALID`    | 422  | `startDate` lampau, atau tidak lebih awal dari `targetDate`.                                                                                  |
-| `GROUP_TARGET_DATE_INVALID`   | 422  | Tanggal target invalid/lewat.                                                                                                                 |
-| `GROUP_MODE_UNSUPPORTED`      | 422  | Mode selain `estafet`.                                                                                                                        |
-| `GROUP_TIMEZONE_INVALID`      | 422  | `timezone` bukan nama IANA (mis. `"WIB"`, `"GMT+7"`). Kirim `Asia/Jakarta` dst.                                                               |
-| `GROUP_EMPTY`                 | 422  | Start grup tanpa anggota minimum.                                                                                                             |
-| `GROUP_HOST_LIMIT_EXCEEDED`   | 422  | Host melebihi kuota grup paketnya (Free: 1 grup).                                                                                             |
-| `GROUP_FULL`                  | 409  | Melebihi kapasitas (Free 5 / Pro 50).                                                                                                         |
-| `INVITE_CODE_NOT_FOUND`       | 404  | Kode undangan tak dikenal.                                                                                                                    |
-| `INVITE_CLOSED`               | 409  | Undangan ditutup host / window join lewat.                                                                                                    |
-| `INVITE_WINDOW_EXPIRED`       | 409  | Lewat masa berlaku.                                                                                                                           |
-| `INVITE_ALREADY_CLOSED`       | 409  | Stop ulang undangan yang sudah tutup.                                                                                                         |
-| `INVITATION_NOT_FOUND`        | 404  | Tak ada undangan pending (belum diundang / sudah diterima / ditolak / kedaluwarsa).                                                           |
-| `ALREADY_IN_ACTIVE_GROUP`     | 409  | Terima undangan saat sudah aktif di grup lain.                                                                                                |
-| `RELAY_SLOT_ALREADY_TAKEN`    | 409  | Porsi sudah dipegang.                                                                                                                         |
-| `RELAY_SLOT_NOT_OPEN`         | 409  | Porsi tidak terbuka untuk relay.                                                                                                              |
-| `RELAY_SLOT_NOT_FOUND`        | 404  | Porsi (`slotId`) tak ada di grup ini.                                                                                                         |
-| `NOT_YOUR_SLOT`               | 403  | Catat sesi pada porsi milik anggota lain (§3.20.20).                                                                                          |
-| `RELAY_SLOT_ALREADY_DONE`     | 409  | Catat sesi pada porsi yang sudah tuntas.                                                                                                      |
-| `GROUP_NOT_STARTED`           | 409  | Catat sesi saat grup masih di ruang tunggu.                                                                                                   |
-| `GROUP_MAX_SESSIONS_EXCEEDED` | 422  | Sesi per porsi melebihi batas (30).                                                                                                           |
-| `NOT_GROUP_PARTICIPANT`       | 403  | Grup bukan bagian dari riwayat pemanggil.                                                                                                     |
-| `PAUSE_QUOTA_EXCEEDED`        | 422  | Gabung dengan `pause` melebihi kuota jeda.                                                                                                    |
-| `INVALID_REQUEST`             | 400  | Hapus grup (§3.20.17) tanpa `confirm=true`, `status` filter tak dikenal, `targetDate` bukan `YYYY-MM-DD`.                                     |
+| Code                        | HTTP | Kapan                                                  |
+| --------------------------- | ---- | ------------------------------------------------------ |
+| `GROUP_NOT_FOUND`           | 404  | `groupId` tak ada.                                     |
+| `GROUP_NOT_MEMBER`          | 403  | Pemanggil bukan anggota.                               |
+| `GROUP_HOST_ONLY`           | 403  | Aksi host dijalankan non-host.                         |
+| `GROUP_ALREADY_STARTED`     | 409  | Start grup yang sudah jalan.                           |
+| `GROUP_START_LOCKED`        | 409  | Start manual saat `startDate` masih di depan, **tanpa** `startNow:true`. Kirim `{"startNow":true}` untuk membatalkan jadwal & mulai sekarang. |
+| `GROUP_MEMBERS_PENDING`     | 409  | Start saat masih ada anggota belum ACC (`data.pendingMembers`). Ulangi dengan `force:true` untuk menjatuhkan mereka. |
+| `GROUP_NOT_ARCHIVED`        | 409  | Restore grup yang tidak arsip.                         |
+| `GROUP_NAME_REQUIRED`       | 422  | Nama kosong.                                           |
+| `GROUP_START_DATE_INVALID`  | 422  | `startDate` lampau, atau tidak lebih awal dari `targetDate`. |
+| `GROUP_TARGET_DATE_INVALID` | 422  | Tanggal target invalid/lewat.                          |
+| `GROUP_MODE_UNSUPPORTED`    | 422  | Mode selain `estafet`.                                 |
+| `GROUP_TIMEZONE_INVALID`    | 422  | `timezone` bukan nama IANA (mis. `"WIB"`, `"GMT+7"`). Kirim `Asia/Jakarta` dst. |
+| `GROUP_EMPTY`               | 422  | Start grup tanpa anggota minimum.                      |
+| `GROUP_HOST_LIMIT_EXCEEDED` | 422  | Host melebihi kuota grup paketnya (Free: 1 grup).      |
+| `GROUP_FULL`                | 409  | Melebihi kapasitas (Free 5 / Pro 50).                  |
+| `INVITE_CODE_NOT_FOUND`     | 404  | Kode undangan tak dikenal.                             |
+| `INVITE_CLOSED`             | 409  | Undangan ditutup host / window join lewat.             |
+| `INVITE_WINDOW_EXPIRED`     | 409  | Lewat masa berlaku.                                    |
+| `INVITE_ALREADY_CLOSED`     | 409  | Stop ulang undangan yang sudah tutup.                  |
+| `INVITATION_NOT_FOUND`      | 404  | Tak ada undangan pending (belum diundang / sudah diterima / ditolak / kedaluwarsa). |
+| `ALREADY_IN_ACTIVE_GROUP`   | 409  | Terima undangan saat sudah aktif di grup lain.         |
+| `RELAY_SLOT_ALREADY_TAKEN`  | 409  | Porsi sudah dipegang.                                  |
+| `RELAY_SLOT_NOT_OPEN`       | 409  | Porsi tidak terbuka untuk relay.                       |
+| `RELAY_SLOT_NOT_FOUND`      | 404  | Porsi (`slotId`) tak ada di grup ini.                  |
+| `NOT_YOUR_SLOT`             | 403  | Catat sesi pada porsi milik anggota lain (§3.20.20).   |
+| `RELAY_SLOT_ALREADY_DONE`   | 409  | Catat sesi pada porsi yang sudah tuntas.               |
+| `GROUP_NOT_STARTED`         | 409  | Catat sesi saat grup masih di ruang tunggu.            |
+| `GROUP_MAX_SESSIONS_EXCEEDED` | 422 | Sesi per porsi melebihi batas (30).                    |
+| `NOT_GROUP_PARTICIPANT`     | 403  | Grup bukan bagian dari riwayat pemanggil.              |
+| `PAUSE_QUOTA_EXCEEDED`      | 422  | Gabung dengan `pause` melebihi kuota jeda.             |
+| `INVALID_REQUEST`           | 400  | Hapus grup (§3.20.17) tanpa `confirm=true`, `status` filter tak dikenal, `targetDate` bukan `YYYY-MM-DD`. |
 
 Sentinel legacy `GROUP_MEMBER_LIMIT_EXCEEDED`, `GROUP_INVITATION_EXPIRED`, `GROUP_INVITATION_INVALID`, `GROUP_KHATAM_HOST_PRO_REQUIRED` **tidak dipakai** lagi — digantikan kode di atas (`GROUP_MEMBER_LIMIT_EXCEEDED` → `GROUP_FULL`).
 
@@ -2787,6 +2573,7 @@ Dua catatan yang berlaku untuk seluruh area ini:
 - **Jam kirim.** `sendHour` adalah satu jam untuk seluruh pengingat pengguna, bukan satu jam per jenis. Free memakai jam default konfigurasi server; mengubahnya ke jam lain (custom) memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`). Server dapat menggesernya bila jatuh di dalam jam tenang; `effectiveSendTime` pada response adalah jam yang benar-benar akan dipakai.
 
   Response memisahkan **jam yang berlaku** dari **jam yang tersimpan**:
+
   - `sendHour` + `sendHourIsCustom` — jam yang benar-benar berlaku. `sendHourIsCustom` bernilai `true` hanya bila jam yang berlaku berbeda dari default server.
   - `storedSendHour` + `storedSendHourIsCustom` — jam yang tersimpan pada baris pengguna, apa pun tier-nya.
 
@@ -2855,8 +2642,8 @@ _(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membua
 
 **Error:**
 
-| HTTP  | Code           | Kapan                                       |
-| ----- | -------------- | ------------------------------------------- |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `401` | `UNAUTHORIZED` | Header keamanan atau access token tidak sah |
 
 ### 4.2 Update Reminders
@@ -2884,30 +2671,30 @@ _(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membua
 
 **Aturan validasi:**
 
-| Field                                    | Aturan                                                                                                                                                                                                                                                        |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sendHour`                               | Bilangan bulat 0–23. Mengubahnya ke jam selain default server memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`); nilai yang sama dengan default diperlakukan idempoten. Ditolak bila jatuh di dalam jam tenang tanpa waktu layak dalam 120 menit. |
-| `timezone`                               | Nama IANA yang dapat diresolusi `time.LoadLocation`.                                                                                                                                                                                                          |
-| `quietHours.startMinutes` / `endMinutes` | 0–1439. Nilai sama saat jam tenang aktif ditolak. Harus menyisakan minimal 240 menit bebas per hari.                                                                                                                                                          |
-| `quietHours.enabled`                     | `false` berarti tidak ada jam tenang; `startMinutes` dan `endMinutes` diabaikan.                                                                                                                                                                              |
-| `kinds.<kind>`                           | Hanya `daily`, `weekend`, `behind`. `behind` dan `weekend` ditolak di paket Gratis.                                                                                                                                                                           |
+| Field | Aturan |
+| --- | --- |
+| `sendHour` | Bilangan bulat 0–23. Mengubahnya ke jam selain default server memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`); nilai yang sama dengan default diperlakukan idempoten. Ditolak bila jatuh di dalam jam tenang tanpa waktu layak dalam 120 menit. |
+| `timezone` | Nama IANA yang dapat diresolusi `time.LoadLocation`. |
+| `quietHours.startMinutes` / `endMinutes` | 0–1439. Nilai sama saat jam tenang aktif ditolak. Harus menyisakan minimal 240 menit bebas per hari. |
+| `quietHours.enabled` | `false` berarti tidak ada jam tenang; `startMinutes` dan `endMinutes` diabaikan. |
+| `kinds.<kind>` | Hanya `daily`, `weekend`, `behind`. `behind` dan `weekend` ditolak di paket Gratis. |
 
 **Response `200 OK`:** bentuk `data` sama persis seperti §4.1 (termasuk `sendHourIsCustom`, `storedSendHour`, dan `storedSendHourIsCustom`), sehingga aplikasi dapat langsung menampilkan `effectiveSendTime` hasil pergeseran tanpa permintaan ulang. Server memvalidasi tier saat menghitung jadwal pengiriman, bukan hanya saat preferensi diubah: pengingat jenis Pro yang masih aktif pada pengguna downgrade tidak dikirim, dan jam kirim yang berlaku untuk pengguna downgrade adalah default server — bukan jam custom Pro yang tersimpan.
 
 **Error:**
 
-| HTTP  | Code                                       | Kapan                                                            |
-| ----- | ------------------------------------------ | ---------------------------------------------------------------- |
-| `400` | `REMINDER_SEND_HOUR_INVALID`               | `sendHour` di luar 0–23                                          |
-| `400` | `REMINDER_TIMEZONE_INVALID`                | `timezone` bukan nama IANA yang sah                              |
-| `400` | `REMINDER_QUIET_HOURS_INVALID`             | Jam tenang tidak sah, atau awal sama dengan akhir saat aktif     |
-| `400` | `REMINDER_KIND_INVALID`                    | `kinds` memuat jenis yang tidak dikenal                          |
-| `409` | `REMINDER_PLAN_REQUIRED`                   | Pengingat dinyalakan sebelum pengguna pernah membuat rencana     |
-| `422` | `REMINDER_QUIET_HOURS_TOO_LONG`            | Jam tenang menyisakan kurang dari 240 menit bebas per hari       |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
+| `400` | `REMINDER_SEND_HOUR_INVALID` | `sendHour` di luar 0–23 |
+| `400` | `REMINDER_TIMEZONE_INVALID` | `timezone` bukan nama IANA yang sah |
+| `400` | `REMINDER_QUIET_HOURS_INVALID` | Jam tenang tidak sah, atau awal sama dengan akhir saat aktif |
+| `400` | `REMINDER_KIND_INVALID` | `kinds` memuat jenis yang tidak dikenal |
+| `409` | `REMINDER_PLAN_REQUIRED` | Pengingat dinyalakan sebelum pengguna pernah membuat rencana |
+| `422` | `REMINDER_QUIET_HOURS_TOO_LONG` | Jam tenang menyisakan kurang dari 240 menit bebas per hari |
 | `422` | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS` | `sendHour` di dalam jam tenang tanpa waktu layak dalam 120 menit |
-| `422` | `REMINDER_TIER_REQUIRED`                   | Jenis Pro (`weekend`/`behind`) dinyalakan di paket Gratis        |
-| `422` | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`   | `sendHour` custom dinyalakan di paket Gratis                     |
-| `422` | `REMINDER_DAILY_LIMIT_EXCEEDED`            | Jumlah jenis yang dinyalakan melampaui batas paket               |
+| `422` | `REMINDER_TIER_REQUIRED` | Jenis Pro (`weekend`/`behind`) dinyalakan di paket Gratis |
+| `422` | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED` | `sendHour` custom dinyalakan di paket Gratis |
+| `422` | `REMINDER_DAILY_LIMIT_EXCEEDED` | Jumlah jenis yang dinyalakan melampaui batas paket |
 
 ### 4.3 Disable Reminders (One Step)
 
@@ -2936,8 +2723,8 @@ _(Catatan: `kind` opsional. Bila kosong atau body tidak dikirim, seluruh jenis p
 
 **Error:**
 
-| HTTP  | Code                    | Kapan                             |
-| ----- | ----------------------- | --------------------------------- |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `400` | `REMINDER_KIND_INVALID` | `kind` diisi tetapi tidak dikenal |
 
 ### 4.4 Register Device
@@ -2969,10 +2756,10 @@ _(Catatan: `deviceId` opsional dan hanya untuk membedakan beberapa pemasangan pa
 
 **Error:**
 
-| HTTP  | Code                             | Kapan                                                         |
-| ----- | -------------------------------- | ------------------------------------------------------------- |
-| `400` | `INVALID_REQUEST`                | `token` kosong, atau `platform` di luar himpunan yang dikenal |
-| `422` | `REMINDER_DEVICE_LIMIT_EXCEEDED` | Jumlah perangkat aktif pengguna melampaui batas               |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
+| `400` | `INVALID_REQUEST` | `token` kosong, atau `platform` di luar himpunan yang dikenal |
+| `422` | `REMINDER_DEVICE_LIMIT_EXCEEDED` | Jumlah perangkat aktif pengguna melampaui batas |
 
 ### 4.5 Unregister Device
 
@@ -2998,8 +2785,8 @@ _(Catatan: `deviceId` opsional dan hanya untuk membedakan beberapa pemasangan pa
 
 **Error:**
 
-| HTTP  | Code              | Kapan                                |
-| ----- | ----------------- | ------------------------------------ |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `400` | `INVALID_REQUEST` | `token` kosong atau body tidak valid |
 
 _(Catatan: `DELETE` di sini membawa body. Klien HTTP yang tidak mengizinkannya harus diaktifkan secara eksplisit — token sengaja tidak dipindahkan ke query string karena query string ikut tercatat di log akses server.)_
@@ -3027,8 +2814,8 @@ _(Catatan: endpoint ini **tidak pernah** mengembalikan `404`, juga tidak pernah 
 
 **Error:**
 
-| HTTP  | Code              | Kapan                                                                        |
-| ----- | ----------------- | ---------------------------------------------------------------------------- |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `400` | `INVALID_REQUEST` | `openedAt` bukan format RFC3339, atau `source` di luar `push_tap`/`app_open` |
 
 ### 4.7 Push Payload Reference
@@ -3070,12 +2857,12 @@ Dua catatan yang berlaku untuk seluruh area ini:
 
 **Query Parameters:**
 
-| Nama         | Tipe    | Wajib | Keterangan                                                                                                |
-| ------------ | ------- | ----- | --------------------------------------------------------------------------------------------------------- |
-| `page`       | integer | tidak | Berdefault `1`.                                                                                           |
-| `limit`      | integer | tidak | Berdefault `10`, maksimum `50`.                                                                           |
-| `category`   | string  | tidak | `reminder`, `pencapaian`, `hikmah`, `recap`, atau `kelompok`. Bila kosong, seluruh kategori dikembalikan. |
-| `unreadOnly` | boolean | tidak | Bila `true`, hanya yang belum dibaca.                                                                     |
+| Nama | Tipe | Wajib | Keterangan |
+| --- | --- | --- | --- |
+| `page` | integer | tidak | Berdefault `1`. |
+| `limit` | integer | tidak | Berdefault `10`, maksimum `50`. |
+| `category` | string | tidak | `reminder`, `pencapaian`, `hikmah`, `recap`, atau `kelompok`. Bila kosong, seluruh kategori dikembalikan. |
+| `unreadOnly` | boolean | tidak | Bila `true`, hanya yang belum dibaca. |
 
 **Response `200 OK`:**
 
@@ -3143,10 +2930,10 @@ _(Catatan: `payload` memuat peta `data` yang sama dengan yang dibawa push (§5.7
 
 **Error:**
 
-| HTTP  | Code                            | Kapan                                                                                           |
-| ----- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `400` | `NOTIFICATION_CATEGORY_INVALID` | `category` di luar nilai yang dikenal (`reminder`, `pencapaian`, `hikmah`, `recap`, `kelompok`) |
-| `401` | `UNAUTHORIZED`                  | Header keamanan atau access token tidak sah                                                     |
+| `401` | `UNAUTHORIZED` | Header keamanan atau access token tidak sah |
 
 ### 5.2 Update Notification
 
@@ -3167,8 +2954,8 @@ _(Catatan: `204` diberikan tanpa syarat, termasuk untuk id yang tidak dikenal, i
 
 **Error:**
 
-| HTTP  | Code              | Kapan                                                 |
-| ----- | ----------------- | ----------------------------------------------------- |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `400` | `INVALID_REQUEST` | Body bukan JSON yang sah, atau `isRead` bukan boolean |
 
 ### 5.3 Mark All Read
@@ -3201,8 +2988,8 @@ _(Catatan: `updatedCount` adalah jumlah baris yang benar-benar berubah, sehingga
 
 **Error:**
 
-| HTTP  | Code                            | Kapan                                                                                           |
-| ----- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `400` | `NOTIFICATION_CATEGORY_INVALID` | `category` di luar nilai yang dikenal (`reminder`, `pencapaian`, `hikmah`, `recap`, `kelompok`) |
 
 ### 5.4 Unread Count
@@ -3959,8 +3746,8 @@ _(Catatan: `months` selalu berisi tepat 12 entri (`1`–`12`). Saat `isAvailable
 
 **Error:**
 
-| HTTP  | Code                     | Kapan                                              |
-| ----- | ------------------------ | -------------------------------------------------- |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `422` | `ANALYTICS_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia |
 
 ### 8.3 Get Weekly Recap
@@ -4019,43 +3806,15 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
         },
         "sessions": [
           {
-            "startPosition": {
-              "page": 106,
-              "surah": 5,
-              "verse": 1,
-              "juz": 6,
-              "surahName": "Al-Ma'idah",
-              "surahNameAr": "المائدة"
-            },
-            "endPosition": {
-              "page": 109,
-              "surah": 5,
-              "verse": 20,
-              "juz": 6,
-              "surahName": "Al-Ma'idah",
-              "surahNameAr": "المائدة"
-            },
+            "startPosition": { "page": 106, "surah": 5, "verse": 1, "juz": 6, "surahName": "Al-Ma'idah", "surahNameAr": "المائدة" },
+            "endPosition": { "page": 109, "surah": 5, "verse": 20, "juz": 6, "surahName": "Al-Ma'idah", "surahNameAr": "المائدة" },
             "durationSeconds": 600,
             "startedAt": "2026-09-28T05:10:00+07:00",
             "endedAt": "2026-09-28T05:20:00+07:00"
           },
           {
-            "startPosition": {
-              "page": 109,
-              "surah": 5,
-              "verse": 20,
-              "juz": 6,
-              "surahName": "Al-Ma'idah",
-              "surahNameAr": "المائدة"
-            },
-            "endPosition": {
-              "page": 112,
-              "surah": 5,
-              "verse": 40,
-              "juz": 6,
-              "surahName": "Al-Ma'idah",
-              "surahNameAr": "المائدة"
-            },
+            "startPosition": { "page": 109, "surah": 5, "verse": 20, "juz": 6, "surahName": "Al-Ma'idah", "surahNameAr": "المائدة" },
+            "endPosition": { "page": 112, "surah": 5, "verse": 40, "juz": 6, "surahName": "Al-Ma'idah", "surahNameAr": "المائدة" },
             "durationSeconds": 900,
             "startedAt": "2026-09-28T20:05:00+07:00",
             "endedAt": "2026-09-28T20:20:00+07:00"
@@ -4093,8 +3852,8 @@ _`reflection` adalah refleksi hari itu, muncul hanya kalau hari itu punya jadwal
 
 **Error:**
 
-| HTTP  | Code                        | Kapan                                              |
-| ----- | --------------------------- | -------------------------------------------------- |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `422` | `WEEKLY_RECAP_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia |
 
 ---
@@ -4235,19 +3994,11 @@ Ringkasan rutenya ada di daftar §9 di atas; bentuk lengkapnya di sini.
   "expiresAt": "2027-01-01T00:00:00Z",
   "cancelAtPeriodEnd": false,
   "features": [
-    "analytics_history",
-    "archive_export",
-    "archive_share",
-    "reminder_weekend",
-    "reminder_behind",
-    "reminder_custom_send_hour",
-    "unlimited_pause",
-    "group_khatam_host",
-    "weekly_recap",
-    "background_audio",
-    "share_card_styles",
-    "pro_badge",
-    "priority_feature_review"
+    "analytics_history", "archive_export", "archive_share",
+    "reminder_weekend", "reminder_behind", "reminder_custom_send_hour",
+    "unlimited_pause", "group_khatam_host",
+    "weekly_recap", "background_audio", "share_card_styles",
+    "pro_badge", "priority_feature_review"
   ],
   "limits": {
     "maxDaysPerPause": 0,
@@ -4264,14 +4015,14 @@ _(Catatan: `tier` bernilai `free` atau `pro`; `status` salah satu dari `none`, `
 
 Server adalah sumber kebenaran angka batas jeda (`pkg/entitlement/limits.go`); klien **tidak** menyimpan salinannya. Nilai **0 berarti tanpa batas** (unmetered). Contoh ini adalah Pro: jeda tanpa batas, pengingat maksimal 3/hari.
 
-| Field                | Arti                                              | Free | Pro               |
-| -------------------- | ------------------------------------------------- | ---- | ----------------- |
-| `maxDaysPerPause`    | Panjang satu jeda, inklusif                       | `5`  | `0` (tanpa batas) |
-| `maxPausesPerPlan`   | Jumlah jeda (dan perpanjangan) per rencana        | `2`  | `0` (tanpa batas) |
-| `maxTotalShiftDays`  | Total pergeseran tanggal target dari seluruh jeda | `10` | `0` (tanpa batas) |
-| `maxRemindersPerDay` | Batas pengingat per hari lokal                    | `1`  | `3`               |
+| Field | Arti | Free | Pro |
+| --- | --- | --- | --- |
+| `maxDaysPerPause` | Panjang satu jeda, inklusif | `5` | `0` (tanpa batas) |
+| `maxPausesPerPlan` | Jumlah jeda (dan perpanjangan) per rencana | `2` | `0` (tanpa batas) |
+| `maxTotalShiftDays` | Total pergeseran tanggal target dari seluruh jeda | `10` | `0` (tanpa batas) |
+| `maxRemindersPerDay` | Batas pengingat per hari lokal | `1` | `3` |
 
-_(Catatan: `limits` disertakan pada **kedua** tier — pengguna Free pun menerima `5/2/10/1`. Nilai ini dipakai sheet jeda sebagai batas UX (disable tombol, batasi date picker) dan untuk menyusun pesan penolakan `422 PAUSE_\*_EXCEEDED` (§3.13), sehingga angka di copy tidak pernah menyimpang dari yang ditegakkan server.)_
+_(Catatan: `limits` disertakan pada **kedua** tier — pengguna Free pun menerima `5/2/10/1`. Nilai ini dipakai sheet jeda sebagai batas UX (disable tombol, batasi date picker) dan untuk menyusun pesan penolakan `422 PAUSE_*_EXCEEDED` (§3.13), sehingga angka di copy tidak pernah menyimpang dari yang ditegakkan server.)_
 
 #### 9.1.2 `POST /api/v1/subscriptions/webhook/:provider`
 
@@ -4336,11 +4087,11 @@ _(Catatan: baris event dan baris langganan commit dalam **satu transaksi DB**. `
 
 **Error:**
 
-| HTTP  | Code                | Kapan                                                                         |
-| ----- | ------------------- | ----------------------------------------------------------------------------- |
-| `400` | `INVALID_REQUEST`   | Body tidak dapat dinormalisasi, `eventId`/`eventType` kosong                  |
-| `401` | `SIGNATURE_INVALID` | Tanda tangan/OIDC hilang atau tidak cocok                                     |
-| `400` | `INVALID_REQUEST`   | Provider belum dikonfigurasi (pesan: "this purchase provider is not enabled") |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
+| `400` | `INVALID_REQUEST` | Body tidak dapat dinormalisasi, `eventId`/`eventType` kosong |
+| `401` | `SIGNATURE_INVALID` | Tanda tangan/OIDC hilang atau tidak cocok |
+| `400` | `INVALID_REQUEST` | Provider belum dikonfigurasi (pesan: "this purchase provider is not enabled") |
 
 #### 9.1.3 `GET /api/v1/subscriptions/plans`
 
@@ -4359,22 +4110,10 @@ _(Catatan: baris event dan baris langganan commit dalam **satu transaksi DB**. `
       "billingPeriod": "",
       "features": [],
       "featureItems": [
-        {
-          "title": "Baca mushaf & audio qari",
-          "subtitle": "Seluruh qari & terjemahan"
-        },
-        {
-          "title": "Khatam tracker",
-          "subtitle": "Satu rencana aktif & progres harian"
-        },
-        {
-          "title": "Smart Recovery",
-          "subtitle": "Pulihkan jadwal tanpa batas"
-        },
-        {
-          "title": "Pengingat harian",
-          "subtitle": "Satu pengingat setiap hari"
-        }
+        { "title": "Baca mushaf & audio qari", "subtitle": "Seluruh qari & terjemahan" },
+        { "title": "Khatam tracker", "subtitle": "Satu rencana aktif & progres harian" },
+        { "title": "Smart Recovery", "subtitle": "Pulihkan jadwal tanpa batas" },
+        { "title": "Pengingat harian", "subtitle": "Satu pengingat setiap hari" }
       ],
       "sortOrder": 0,
       "highlighted": false
@@ -4384,36 +4123,15 @@ _(Catatan: baris event dan baris langganan commit dalam **satu transaksi DB**. `
       "tier": "pro",
       "displayName": "Qurafy Pro Bulanan",
       "billingPeriod": "monthly",
-      "productIds": {
-        "play_store": "qurafy_pro_monthly",
-        "app_store": "qurafy.pro.monthly"
-      },
+      "productIds": { "play_store": "qurafy_pro_monthly", "app_store": "qurafy.pro.monthly" },
       "features": ["analytics_history", "archive_export", "..."],
       "featureItems": [
-        {
-          "title": "Seluruh akses paket Free",
-          "subtitle": "Termasuk 30 Juz & audio qari"
-        },
-        {
-          "title": "Jeda tanpa batas",
-          "subtitle": "Durasi, jumlah, dan pergeseran bebas"
-        },
-        {
-          "title": "Analitik tilawah mendalam",
-          "subtitle": "Grafik mingguan, bulanan & tahunan"
-        },
-        {
-          "title": "Pengingat cerdas tilawah",
-          "subtitle": "Otomatis saat weekend & tertinggal"
-        },
-        {
-          "title": "Kustom jam notifikasi",
-          "subtitle": "Fleksibel sesuai waktu luangmu"
-        },
-        {
-          "title": "Ekspor riwayat ke CSV",
-          "subtitle": "Simpan & bagikan pencapaian"
-        }
+        { "title": "Seluruh akses paket Free", "subtitle": "Termasuk 30 Juz & audio qari" },
+        { "title": "Jeda tanpa batas", "subtitle": "Durasi, jumlah, dan pergeseran bebas" },
+        { "title": "Analitik tilawah mendalam", "subtitle": "Grafik mingguan, bulanan & tahunan" },
+        { "title": "Pengingat cerdas tilawah", "subtitle": "Otomatis saat weekend & tertinggal" },
+        { "title": "Kustom jam notifikasi", "subtitle": "Fleksibel sesuai waktu luangmu" },
+        { "title": "Ekspor riwayat ke CSV", "subtitle": "Simpan & bagikan pencapaian" }
       ],
       "sortOrder": 1,
       "highlighted": false
@@ -4423,36 +4141,15 @@ _(Catatan: baris event dan baris langganan commit dalam **satu transaksi DB**. `
       "tier": "pro",
       "displayName": "Qurafy Pro Tahunan",
       "billingPeriod": "yearly",
-      "productIds": {
-        "play_store": "qurafy_pro_yearly",
-        "app_store": "qurafy.pro.yearly"
-      },
+      "productIds": { "play_store": "qurafy_pro_yearly", "app_store": "qurafy.pro.yearly" },
       "features": ["analytics_history", "archive_export", "..."],
       "featureItems": [
-        {
-          "title": "Seluruh akses paket Free",
-          "subtitle": "Termasuk 30 Juz & audio qari"
-        },
-        {
-          "title": "Jeda tanpa batas",
-          "subtitle": "Durasi, jumlah, dan pergeseran bebas"
-        },
-        {
-          "title": "Analitik tilawah mendalam",
-          "subtitle": "Grafik mingguan, bulanan & tahunan"
-        },
-        {
-          "title": "Pengingat cerdas tilawah",
-          "subtitle": "Otomatis saat weekend & tertinggal"
-        },
-        {
-          "title": "Kustom jam notifikasi",
-          "subtitle": "Fleksibel sesuai waktu luangmu"
-        },
-        {
-          "title": "Ekspor riwayat ke CSV",
-          "subtitle": "Simpan & bagikan pencapaian"
-        }
+        { "title": "Seluruh akses paket Free", "subtitle": "Termasuk 30 Juz & audio qari" },
+        { "title": "Jeda tanpa batas", "subtitle": "Durasi, jumlah, dan pergeseran bebas" },
+        { "title": "Analitik tilawah mendalam", "subtitle": "Grafik mingguan, bulanan & tahunan" },
+        { "title": "Pengingat cerdas tilawah", "subtitle": "Otomatis saat weekend & tertinggal" },
+        { "title": "Kustom jam notifikasi", "subtitle": "Fleksibel sesuai waktu luangmu" },
+        { "title": "Ekspor riwayat ke CSV", "subtitle": "Simpan & bagikan pencapaian" }
       ],
       "sortOrder": 2,
       "highlighted": true
@@ -4461,12 +4158,12 @@ _(Catatan: baris event dan baris langganan commit dalam **satu transaksi DB**. `
 }
 ```
 
-_(Catatan: `billingPeriod` bernilai ``(Free),`monthly`, atau `yearly`. `productIds`hanya ada untuk paket berbayar.`features`adalah **feature key** untuk gating;`featureItems` adalah **teks siap tampil** (`title`tebal +`subtitle`pendukung, boleh kosong) supaya klien merender daftar fitur apa adanya tanpa menyimpan salinan copy-nya sendiri. Paket Pro bulanan dan tahunan berbagi`features`dan`featureItems`yang sama — yang membedakan hanya harga dan periode.`featureItems`Free berisi apa yang sudah dimiliki pembaca.`features` paket Pro selalu sama dengan daftar di §9.1.1.)_
+_(Catatan: `billingPeriod` bernilai `` (Free), `monthly`, atau `yearly`. `productIds` hanya ada untuk paket berbayar. `features` adalah **feature key** untuk gating; `featureItems` adalah **teks siap tampil** (`title` tebal + `subtitle` pendukung, boleh kosong) supaya klien merender daftar fitur apa adanya tanpa menyimpan salinan copy-nya sendiri. Paket Pro bulanan dan tahunan berbagi `features` dan `featureItems` yang sama — yang membedakan hanya harga dan periode. `featureItems` Free berisi apa yang sudah dimiliki pembaca. `features` paket Pro selalu sama dengan daftar di §9.1.1.)_
 
 **Error:**
 
-| HTTP  | Code           | Kapan                           |
-| ----- | -------------- | ------------------------------- |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `401` | `UNAUTHORIZED` | Bearer Token hilang/tidak valid |
 
 #### 9.1.4 `POST /api/v1/subscriptions/verify`
@@ -4492,13 +4189,13 @@ _(Catatan: untuk `app_store`, kirim `transactionId` (bukan `purchaseToken`) yang
 
 **Error:**
 
-| HTTP  | Code                            | Kapan                                                                      |
-| ----- | ------------------------------- | -------------------------------------------------------------------------- |
-| `400` | `INVALID_REQUEST`               | Body bukan JSON, `provider`/`productId` kosong                             |
-| `401` | `UNAUTHORIZED`                  | Bearer Token hilang/tidak valid                                            |
-| `422` | `PURCHASE_PRODUCT_UNKNOWN`      | `productId` tidak ada di katalog, atau produk hasil verifikasi tidak cocok |
-| `422` | `PURCHASE_RECEIPT_INVALID`      | Toko menolak bukti pembelian                                               |
-| `503` | `PURCHASE_PROVIDER_UNAVAILABLE` | Kredensial provider belum dikonfigurasi atau toko tidak dapat dihubungi    |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
+| `400` | `INVALID_REQUEST` | Body bukan JSON, `provider`/`productId` kosong |
+| `401` | `UNAUTHORIZED` | Bearer Token hilang/tidak valid |
+| `422` | `PURCHASE_PRODUCT_UNKNOWN` | `productId` tidak ada di katalog, atau produk hasil verifikasi tidak cocok |
+| `422` | `PURCHASE_RECEIPT_INVALID` | Toko menolak bukti pembelian |
+| `503` | `PURCHASE_PROVIDER_UNAVAILABLE` | Kredensial provider belum dikonfigurasi atau toko tidak dapat dihubungi |
 
 #### 9.1.5 `POST /api/v1/admin/subscriptions/grant`
 
@@ -4533,8 +4230,8 @@ _(Catatan: `provider` bernilai `manual` untuk grant operator; `expiresAt` bernil
 
 **Error:**
 
-| HTTP  | Code                         | Kapan                                                      |
-| ----- | ---------------------------- | ---------------------------------------------------------- |
+| HTTP | Code | Kapan |
+| --- | --- | --- |
 | `400` | `SUBSCRIPTION_GRANT_INVALID` | Body bukan JSON, `userId` kosong, atau `durationDays` <= 0 |
 
 ---
@@ -4560,67 +4257,67 @@ Respons error dapat memuat field `data` (opsional) untuk konteks mesin yang dibu
 }
 ```
 
-| HTTP Status | Code Example                                   | Description                                                                                                                       |
-| ----------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `400`       | `INVALID_REQUEST`                              | Validation failure / invalid JSON / bad date format                                                                               |
-| `400`       | `PAUSE_END_DATE_REQUIRED`                      | Mode jeda tanpa tanggal selesai                                                                                                   |
-| `400`       | `PAUSE_REASON_INVALID`                         | Kode alasan jeda tidak dikenal, atau catatan tanpa kode                                                                           |
-| `400`       | `PAUSE_REASON_NOTE_TOO_LONG`                   | Catatan alasan jeda melampaui 280 karakter                                                                                        |
-| `400`       | `REMINDER_SEND_HOUR_INVALID`                   | Jam kirim pengingat di luar 0–23                                                                                                  |
-| `400`       | `REMINDER_TIMEZONE_INVALID`                    | Zona waktu pengingat bukan nama IANA yang sah                                                                                     |
-| `400`       | `REMINDER_QUIET_HOURS_INVALID`                 | Jam tenang pengingat tidak sah                                                                                                    |
-| `400`       | `REMINDER_KIND_INVALID`                        | Jenis pengingat tidak dikenal                                                                                                     |
-| `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`, `recap`, `kelompok`                                            |
-| `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                                                                               |
-| `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                                                                        |
-| `401`       | `SIGNATURE_INVALID`                            | Tanda tangan/OIDC webhook langganan tidak valid (ditolak sebelum menyentuh entitlement)                                           |
-| `400`       | `SUBSCRIPTION_GRANT_INVALID`                   | Body grant operator bukan JSON, `userId` kosong, atau `durationDays` <= 0                                                         |
-| `422`       | `PURCHASE_PRODUCT_UNKNOWN`                     | `productId` verifikasi pembelian tidak ada di katalog                                                                             |
-| `422`       | `PURCHASE_RECEIPT_INVALID`                     | Bukti pembelian ditolak toko                                                                                                      |
-| `503`       | `PURCHASE_PROVIDER_UNAVAILABLE`                | Kredensial provider IAP belum dikonfigurasi atau toko tidak dapat dihubungi                                                       |
-| `404`       | `SAVED_VERSE_NOT_FOUND`                        | Resource not found                                                                                                                |
-| `404`       | `KHATAM_ARCHIVE_NOT_FOUND`                     | Arsip tidak ada, bukan milik pengguna, belum completed, atau completion timestamp tidak valid                                     |
-| `409`       | `KHATAM_PLAN_ALREADY_ACTIVE`                   | Active plan conflict                                                                                                              |
-| `409`       | `KHATAM_PLAN_NOT_ACTIVE`                       | Rencana sudah selesai atau dibatalkan                                                                                             |
-| `409`       | `PLAN_NOT_PAUSED`                              | Resume diminta pada rencana yang tidak dijeda                                                                                     |
-| `409`       | `REMINDER_PLAN_REQUIRED`                       | Pengingat dinyalakan sebelum ada rencana khatam                                                                                   |
-| `422`       | `OUT_OF_BOUNDS_VERSE`                          | Semantic validation error                                                                                                         |
-| `422`       | `PAUSE_DURATION_EXCEEDED`                      | Panjang jeda melampaui batas paket                                                                                                |
-| `422`       | `PAUSE_COUNT_EXCEEDED`                         | Jumlah jeda per rencana melampaui batas paket                                                                                     |
-| `422`       | `PAUSE_TOTAL_SHIFT_EXCEEDED`                   | Total pergeseran target melampaui batas paket                                                                                     |
-| `422`       | `REMINDER_QUIET_HOURS_TOO_LONG`                | Jam tenang menyisakan kurang dari 240 menit bebas per hari                                                                        |
-| `422`       | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS`     | Jam kirim jatuh di jam tenang tanpa waktu layak dalam 120 menit                                                                   |
-| `422`       | `REMINDER_TIER_REQUIRED`                       | Jenis pengingat ini memerlukan Qurafy Pro                                                                                         |
-| `422`       | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`       | Jam kirim custom (`sendHour` bukan default server) memerlukan Qurafy Pro                                                          |
-| `422`       | `ARCHIVE_EXPORT_PRO_REQUIRED`                  | Ekspor archive CSV memerlukan Qurafy Pro                                                                                          |
-| `422`       | `ARCHIVE_SHARE_PRO_REQUIRED`                   | Ringkasan khatam untuk dibagikan memerlukan Qurafy Pro                                                                            |
-| `422`       | `ANALYTICS_PRO_REQUIRED`                       | Historical analytics (weekly/monthly/yearly) memerlukan Qurafy Pro                                                                |
-| `422`       | `WEEKLY_RECAP_PRO_REQUIRED`                    | Weekly recap memerlukan Qurafy Pro                                                                                                |
-| `404`       | `GROUP_NOT_FOUND`                              | Group khatam tidak ditemukan                                                                                                      |
-| `403`       | `GROUP_NOT_MEMBER`                             | Pemanggil bukan anggota group                                                                                                     |
-| `403`       | `GROUP_HOST_ONLY`                              | Aksi host dijalankan oleh non-host                                                                                                |
-| `409`       | `GROUP_ALREADY_STARTED`                        | `POST /groups/:id/start` pada grup yang sudah berjalan                                                                            |
-| `409`       | `GROUP_START_LOCKED`                           | `POST /groups/:id/start` saat `startDate` masih di depan tanpa `startNow:true`                                                    |
-| `409`       | `GROUP_MEMBERS_PENDING`                        | `POST /groups/:id/start` saat ada anggota belum ACC (ulangi dengan `force:true`)                                                  |
-| `409`       | `GROUP_NOT_ARCHIVED`                           | `POST /groups/:id/restore` pada grup yang tidak berstatus arsip                                                                   |
-| `422`       | `GROUP_NAME_REQUIRED`                          | Nama grup kosong                                                                                                                  |
-| `422`       | `GROUP_START_DATE_INVALID`                     | `startDate` lampau atau tidak lebih awal dari `targetDate`                                                                        |
-| `422`       | `GROUP_TARGET_DATE_INVALID`                    | `targetDate` invalid / sudah lewat                                                                                                |
-| `422`       | `GROUP_MODE_UNSUPPORTED`                       | `mode` selain `estafet` (mode `bersama` belum didukung)                                                                           |
-| `422`       | `GROUP_TIMEZONE_INVALID`                       | `timezone` pada `POST /groups` bukan nama IANA (mis. `"WIB"`, `"GMT+7"`) — kirim `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura` |
-| `422`       | `GROUP_EMPTY`                                  | `POST /groups/:id/start` tanpa anggota minimum                                                                                    |
-| `422`       | `GROUP_HOST_LIMIT_EXCEEDED`                    | Host melebihi kuota grup paketnya (Free dibatasi 1 grup) — naik Pro untuk beberapa grup                                           |
-| `409`       | `GROUP_FULL`                                   | Group sudah penuh (kapasitas sesuai paket host: Free 5 / Pro 50)                                                                  |
-| `404`       | `INVITE_CODE_NOT_FOUND`                        | Kode undangan group tidak dikenal                                                                                                 |
-| `409`       | `INVITE_CLOSED`                                | Undangan ditutup host / window join (7 hari pertama) lewat                                                                        |
-| `409`       | `INVITE_WINDOW_EXPIRED`                        | Undangan lewat masa berlaku                                                                                                       |
-| `409`       | `INVITE_ALREADY_CLOSED`                        | Stop ulang undangan yang sudah ditutup                                                                                            |
-| `409`       | `RELAY_SLOT_ALREADY_TAKEN`                     | Porsi relay sudah dipegang anggota lain                                                                                           |
-| `409`       | `RELAY_SLOT_NOT_OPEN`                          | Porsi tidak terbuka untuk relay                                                                                                   |
-| `403`       | `NOT_GROUP_PARTICIPANT`                        | Grup yang diminta bukan bagian dari riwayat pemanggil                                                                             |
-| `422`       | `PAUSE_QUOTA_EXCEEDED`                         | Gabung dengan `pause` melebihi kuota jeda paket                                                                                   |
-| `422`       | `REMINDER_DAILY_LIMIT_EXCEEDED`                | Jumlah jenis pengingat melampaui batas paket                                                                                      |
-| `422`       | `REMINDER_DEVICE_LIMIT_EXCEEDED`               | Jumlah perangkat terdaftar melampaui batas                                                                                        |
-| `422`       | `NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim mutiara ayat jatuh di jam tenang tanpa waktu layak dalam 120 menit                                                      |
-| `429`       | `TOO_MANY_REQUESTS`                            | Rate limit exceeded                                                                                                               |
-| `500`       | `INTERNAL_SERVER_ERROR`                        | Internal server error                                                                                                             |
+| HTTP Status | Code Example                 | Description                                                |
+| ----------- | ---------------------------- | ---------------------------------------------------------- |
+| `400`       | `INVALID_REQUEST`            | Validation failure / invalid JSON / bad date format        |
+| `400`       | `PAUSE_END_DATE_REQUIRED`    | Mode jeda tanpa tanggal selesai                            |
+| `400`       | `PAUSE_REASON_INVALID`       | Kode alasan jeda tidak dikenal, atau catatan tanpa kode    |
+| `400`       | `PAUSE_REASON_NOTE_TOO_LONG` | Catatan alasan jeda melampaui 280 karakter                 |
+| `400`       | `REMINDER_SEND_HOUR_INVALID` | Jam kirim pengingat di luar 0–23                           |
+| `400`       | `REMINDER_TIMEZONE_INVALID`  | Zona waktu pengingat bukan nama IANA yang sah              |
+| `400`       | `REMINDER_QUIET_HOURS_INVALID` | Jam tenang pengingat tidak sah                           |
+| `400`       | `REMINDER_KIND_INVALID`      | Jenis pengingat tidak dikenal                              |
+| `400`       | `NOTIFICATION_CATEGORY_INVALID` | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`, `recap`, `kelompok` |
+| `400`       | `NOTIFICATION_SEND_HOUR_INVALID` | Jam kirim mutiara ayat di luar 0–23                     |
+| `401`       | `UNAUTHORIZED`               | Missing/invalid API security headers atau JWT access token |
+| `401`       | `SIGNATURE_INVALID`          | Tanda tangan/OIDC webhook langganan tidak valid (ditolak sebelum menyentuh entitlement) |
+| `400`       | `SUBSCRIPTION_GRANT_INVALID` | Body grant operator bukan JSON, `userId` kosong, atau `durationDays` <= 0 |
+| `422`       | `PURCHASE_PRODUCT_UNKNOWN`   | `productId` verifikasi pembelian tidak ada di katalog |
+| `422`       | `PURCHASE_RECEIPT_INVALID`   | Bukti pembelian ditolak toko |
+| `503`       | `PURCHASE_PROVIDER_UNAVAILABLE` | Kredensial provider IAP belum dikonfigurasi atau toko tidak dapat dihubungi |
+| `404`       | `SAVED_VERSE_NOT_FOUND`      | Resource not found                                         |
+| `404`       | `KHATAM_ARCHIVE_NOT_FOUND`   | Arsip tidak ada, bukan milik pengguna, belum completed, atau completion timestamp tidak valid |
+| `409`       | `KHATAM_PLAN_ALREADY_ACTIVE` | Active plan conflict                                       |
+| `409`       | `KHATAM_PLAN_NOT_ACTIVE`     | Rencana sudah selesai atau dibatalkan                      |
+| `409`       | `PLAN_NOT_PAUSED`            | Resume diminta pada rencana yang tidak dijeda              |
+| `409`       | `REMINDER_PLAN_REQUIRED`     | Pengingat dinyalakan sebelum ada rencana khatam            |
+| `422`       | `OUT_OF_BOUNDS_VERSE`        | Semantic validation error                                  |
+| `422`       | `PAUSE_DURATION_EXCEEDED`    | Panjang jeda melampaui batas paket                         |
+| `422`       | `PAUSE_COUNT_EXCEEDED`       | Jumlah jeda per rencana melampaui batas paket              |
+| `422`       | `PAUSE_TOTAL_SHIFT_EXCEEDED` | Total pergeseran target melampaui batas paket              |
+| `422`       | `REMINDER_QUIET_HOURS_TOO_LONG` | Jam tenang menyisakan kurang dari 240 menit bebas per hari |
+| `422`       | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim jatuh di jam tenang tanpa waktu layak dalam 120 menit |
+| `422`       | `REMINDER_TIER_REQUIRED`     | Jenis pengingat ini memerlukan Qurafy Pro                  |
+| `422`       | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED` | Jam kirim custom (`sendHour` bukan default server) memerlukan Qurafy Pro |
+| `422`       | `ARCHIVE_EXPORT_PRO_REQUIRED` | Ekspor archive CSV memerlukan Qurafy Pro                   |
+| `422`       | `ARCHIVE_SHARE_PRO_REQUIRED` | Ringkasan khatam untuk dibagikan memerlukan Qurafy Pro      |
+| `422`       | `ANALYTICS_PRO_REQUIRED`    | Historical analytics (weekly/monthly/yearly) memerlukan Qurafy Pro |
+| `422`       | `WEEKLY_RECAP_PRO_REQUIRED` | Weekly recap memerlukan Qurafy Pro                         |
+| `404`       | `GROUP_NOT_FOUND`           | Group khatam tidak ditemukan                               |
+| `403`       | `GROUP_NOT_MEMBER`          | Pemanggil bukan anggota group                              |
+| `403`       | `GROUP_HOST_ONLY`           | Aksi host dijalankan oleh non-host                         |
+| `409`       | `GROUP_ALREADY_STARTED`     | `POST /groups/:id/start` pada grup yang sudah berjalan     |
+| `409`       | `GROUP_START_LOCKED`        | `POST /groups/:id/start` saat `startDate` masih di depan tanpa `startNow:true` |
+| `409`       | `GROUP_MEMBERS_PENDING`     | `POST /groups/:id/start` saat ada anggota belum ACC (ulangi dengan `force:true`) |
+| `409`       | `GROUP_NOT_ARCHIVED`        | `POST /groups/:id/restore` pada grup yang tidak berstatus arsip |
+| `422`       | `GROUP_NAME_REQUIRED`       | Nama grup kosong                                           |
+| `422`       | `GROUP_START_DATE_INVALID`  | `startDate` lampau atau tidak lebih awal dari `targetDate` |
+| `422`       | `GROUP_TARGET_DATE_INVALID` | `targetDate` invalid / sudah lewat                         |
+| `422`       | `GROUP_MODE_UNSUPPORTED`    | `mode` selain `estafet` (mode `bersama` belum didukung)    |
+| `422`       | `GROUP_TIMEZONE_INVALID`    | `timezone` pada `POST /groups` bukan nama IANA (mis. `"WIB"`, `"GMT+7"`) — kirim `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura` |
+| `422`       | `GROUP_EMPTY`               | `POST /groups/:id/start` tanpa anggota minimum             |
+| `422`       | `GROUP_HOST_LIMIT_EXCEEDED` | Host melebihi kuota grup paketnya (Free dibatasi 1 grup) — naik Pro untuk beberapa grup |
+| `409`       | `GROUP_FULL`                | Group sudah penuh (kapasitas sesuai paket host: Free 5 / Pro 50) |
+| `404`       | `INVITE_CODE_NOT_FOUND`     | Kode undangan group tidak dikenal                          |
+| `409`       | `INVITE_CLOSED`             | Undangan ditutup host / window join (7 hari pertama) lewat |
+| `409`       | `INVITE_WINDOW_EXPIRED`     | Undangan lewat masa berlaku                                |
+| `409`       | `INVITE_ALREADY_CLOSED`     | Stop ulang undangan yang sudah ditutup                     |
+| `409`       | `RELAY_SLOT_ALREADY_TAKEN`  | Porsi relay sudah dipegang anggota lain                    |
+| `409`       | `RELAY_SLOT_NOT_OPEN`       | Porsi tidak terbuka untuk relay                            |
+| `403`       | `NOT_GROUP_PARTICIPANT`     | Grup yang diminta bukan bagian dari riwayat pemanggil      |
+| `422`       | `PAUSE_QUOTA_EXCEEDED`      | Gabung dengan `pause` melebihi kuota jeda paket            |
+| `422`       | `REMINDER_DAILY_LIMIT_EXCEEDED` | Jumlah jenis pengingat melampaui batas paket            |
+| `422`       | `REMINDER_DEVICE_LIMIT_EXCEEDED` | Jumlah perangkat terdaftar melampaui batas            |
+| `422`       | `NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim mutiara ayat jatuh di jam tenang tanpa waktu layak dalam 120 menit |
+| `429`       | `TOO_MANY_REQUESTS`          | Rate limit exceeded                                        |
+| `500`       | `INTERNAL_SERVER_ERROR`      | Internal server error                                      |
