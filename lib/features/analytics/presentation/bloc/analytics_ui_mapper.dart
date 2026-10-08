@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../domain/entities/analytics_data.dart';
+import '../../domain/entities/recent_session_item.dart';
 import '../../domain/entities/yearly_analytics.dart';
 import '../widgets/all_time_khatam_journey_card.dart';
 import '../widgets/analytics_hero_card.dart';
@@ -147,8 +148,26 @@ class AnalyticsUiMapper {
         durationMinutes: session.durationMinutes,
         pagesOrVerses: pagesOrVerses,
         isCompleted: session.isCompleted,
+        scope: session.scope,
+        positionRange: _formatPositionRange(session),
       );
     }).toList();
+  }
+
+  /// Rentang posisi ringkas, mis. "Al-Ma'idah 5:82 → Al-An'am 6:35". Null bila
+  /// salah satu posisi tidak tersedia.
+  static String? _formatPositionRange(RecentSessionItem session) {
+    final start = session.startPosition;
+    final end = session.endPosition;
+    if (start == null && end == null) return null;
+
+    final startText = start != null
+        ? '${start.surahNameId} ${start.surah}:${start.verse}'
+        : '—';
+    final endText = end != null
+        ? '${end.surahNameId} ${end.surah}:${end.verse}'
+        : '—';
+    return '$startText → $endText';
   }
 
   // --- MONTHLY MAPPERS ---

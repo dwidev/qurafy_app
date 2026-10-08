@@ -1,3 +1,4 @@
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/analytics_comparison.dart';
 import '../../domain/entities/analytics_data.dart';
 import '../../domain/entities/analytics_speed_insight.dart';
@@ -124,33 +125,157 @@ class AnalyticsDummyData {
     final recentSessions = [
       RecentSessionItem(
         id: 'dummy-1',
+        scope: RecentSessionScope.personal,
         title: 'Al-Baqarah 142 - 176',
         dayNumber: 12,
         startedAt: now.subtract(const Duration(hours: 3)),
+        endedAt: now.subtract(const Duration(hours: 3)).add(
+          const Duration(minutes: 22),
+        ),
         durationSeconds: 1320,
         durationMinutes: 22,
+        startPosition: const Position(
+          page: 21,
+          surah: 2,
+          verse: 142,
+          juz: 1,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
+        ),
+        endPosition: const Position(
+          page: 26,
+          surah: 2,
+          verse: 176,
+          juz: 2,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
+        ),
         pagesRead: 5,
         versesRead: 35,
         isCompleted: true,
       ),
+      // Sesi Khatam Bareng — memakai scope group, planId/scheduleId null,
+      // dayNumber 0 (lihat contract §8.1).
+      RecentSessionItem(
+        id: 'dummy-grup-1',
+        scope: RecentSessionScope.group,
+        title: 'Khatam Bareng',
+        dayNumber: 0,
+        startedAt: now.subtract(const Duration(days: 1, hours: 4)),
+        endedAt: now
+            .subtract(const Duration(days: 1, hours: 4))
+            .add(const Duration(minutes: 30)),
+        durationSeconds: 1800,
+        durationMinutes: 30,
+        startPosition: const Position(
+          page: 210,
+          surah: 9,
+          verse: 1,
+          juz: 10,
+          surahNameId: 'At-Taubah',
+          surahNameArabic: 'التوبة',
+        ),
+        endPosition: const Position(
+          page: 215,
+          surah: 9,
+          verse: 46,
+          juz: 10,
+          surahNameId: 'At-Taubah',
+          surahNameArabic: 'التوبة',
+        ),
+        pagesRead: 6,
+        versesRead: 46,
+        isCompleted: true,
+      ),
       RecentSessionItem(
         id: 'dummy-2',
+        scope: RecentSessionScope.personal,
         title: 'Ali \'Imran 1 - 35',
         dayNumber: 11,
         startedAt: now.subtract(const Duration(days: 1, hours: 2)),
+        endedAt: now
+            .subtract(const Duration(days: 1, hours: 2))
+            .add(const Duration(minutes: 25)),
         durationSeconds: 1500,
         durationMinutes: 25,
+        startPosition: const Position(
+          page: 50,
+          surah: 3,
+          verse: 1,
+          juz: 3,
+          surahNameId: 'Ali \'Imran',
+          surahNameArabic: 'آل عمران',
+        ),
+        endPosition: const Position(
+          page: 55,
+          surah: 3,
+          verse: 35,
+          juz: 3,
+          surahNameId: 'Ali \'Imran',
+          surahNameArabic: 'آل عمران',
+        ),
         pagesRead: 6,
         versesRead: 35,
         isCompleted: true,
       ),
       RecentSessionItem(
+        id: 'dummy-grup-2',
+        scope: RecentSessionScope.group,
+        title: 'Khatam Bareng',
+        dayNumber: 0,
+        startedAt: now.subtract(const Duration(days: 2, hours: 6)),
+        endedAt: now
+            .subtract(const Duration(days: 2, hours: 6))
+            .add(const Duration(minutes: 18)),
+        durationSeconds: 1080,
+        durationMinutes: 18,
+        startPosition: const Position(
+          page: 300,
+          surah: 18,
+          verse: 1,
+          juz: 15,
+          surahNameId: 'Al-Kahf',
+          surahNameArabic: 'الكهف',
+        ),
+        endPosition: const Position(
+          page: 304,
+          surah: 18,
+          verse: 20,
+          juz: 15,
+          surahNameId: 'Al-Kahf',
+          surahNameArabic: 'الكهف',
+        ),
+        pagesRead: 4,
+        versesRead: 20,
+        isCompleted: true,
+      ),
+      RecentSessionItem(
         id: 'dummy-3',
+        scope: RecentSessionScope.personal,
         title: 'An-Nisa\' 1 - 23',
         dayNumber: 10,
         startedAt: now.subtract(const Duration(days: 2, hours: 5)),
+        endedAt: now
+            .subtract(const Duration(days: 2, hours: 5))
+            .add(const Duration(minutes: 20)),
         durationSeconds: 1200,
         durationMinutes: 20,
+        startPosition: const Position(
+          page: 77,
+          surah: 4,
+          verse: 1,
+          juz: 5,
+          surahNameId: 'An-Nisa\'',
+          surahNameArabic: 'النساء',
+        ),
+        endPosition: const Position(
+          page: 81,
+          surah: 4,
+          verse: 23,
+          juz: 5,
+          surahNameId: 'An-Nisa\'',
+          surahNameArabic: 'النساء',
+        ),
         pagesRead: 5,
         versesRead: 23,
         isCompleted: true,

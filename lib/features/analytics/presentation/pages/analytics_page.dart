@@ -385,14 +385,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         ),
         if (historyItems.isNotEmpty) ...[
           const SizedBox(height: QurafySpacing.space4),
-          _buildSectionTitle('RIWAYAT SESI', colors, typography),
-          const SizedBox(height: QurafySpacing.space2),
-          ...historyItems.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 8.0),
-              child: ReadingHistoryTile(item: item),
-            ),
-          ),
+          ..._buildHistorySection(historyItems, colors, typography),
         ],
       ],
     );
@@ -408,6 +401,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     final calendarWeeks = AnalyticsUiMapper.mapConsistencyCalendar(data);
     final monthlyWeeks = AnalyticsUiMapper.mapMonthlyBreakdown(data);
     final monthlyComparisons = AnalyticsUiMapper.mapMonthlyComparison(data);
+    final historyItems = AnalyticsUiMapper.mapRecentSessions(data);
 
     final monthlyOverview = data.monthlyOverview;
     final daysInMonth = monthlyOverview.calendar.length;
@@ -498,6 +492,10 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           primeTimeWindow: data.speedInsight.primeTimeWindow,
           timeDistribution: data.speedInsight.timeDistribution,
         ),
+        if (historyItems.isNotEmpty) ...[
+          const SizedBox(height: QurafySpacing.space4),
+          ..._buildHistorySection(historyItems, colors, typography),
+        ],
       ],
     );
   }
@@ -699,5 +697,48 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         letterSpacing: 0.8,
       ),
     );
+  }
+
+  /// Section "Riwayat Sesi": header dengan ringkasan jumlah pribadi/grup, lalu
+  /// daftar kartu. Dipakai tab Mingguan & Bulanan.
+  List<Widget> _buildHistorySection(
+    List<ReadingHistoryItem> items,
+    dynamic colors,
+    dynamic typography,
+  ) {
+    final groupCount = items.where((i) => i.isGroup).length;
+    final personalCount = items.length - groupCount;
+
+    return [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _buildSectionTitle('RIWAYAT SESI', colors, typography),
+          if (groupCount > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: colors.edgeSoft,
+                borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+              ),
+              child: Text(
+                '$personalCount Pribadi · $groupCount Grup',
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: QurafySpacing.space2),
+      ...items.map(
+        (item) => Padding(
+          padding: const EdgeInsets.only(bottom: 8.0),
+          child: ReadingHistoryTile(item: item),
+        ),
+      ),
+    ];
   }
 }

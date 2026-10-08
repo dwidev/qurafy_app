@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/constants/feature_keys.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
@@ -13,6 +14,7 @@ import 'package:qurafy_app/features/analytics/domain/entities/analytics_data.dar
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_speed_insight.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_summary.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/monthly_overview.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/recent_session_item.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/weekly_overview.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/yearly_analytics.dart';
 import 'package:qurafy_app/features/analytics/domain/usecases/get_analytics_use_case.dart';
@@ -24,8 +26,10 @@ import 'package:qurafy_app/features/analytics/presentation/widgets/all_time_khat
 import 'package:qurafy_app/features/analytics/presentation/widgets/analytics_hero_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/analytics_paywall_overlay.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/qurafy_consistency_calendar.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/reading_history_tile.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/streak_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/yearly_month_grid.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/get_entitlements_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
@@ -43,7 +47,9 @@ void main() {
   late MockGetYearlyAnalyticsUseCase getYearlyAnalytics;
   late MockGetEntitlementsUseCase getEntitlements;
 
-  setUpAll(() {
+  setUpAll(() async {
+    // Mapper riwayat memformat tanggal dengan locale id_ID.
+    await initializeDateFormatting('id_ID');
     registerFallbackValue(const GetAnalyticsParams());
     registerFallbackValue(const YearlyAnalyticsParams(year: 2026));
     registerFallbackValue(NoParams());
@@ -148,6 +154,44 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(QurafyConsistencyCalendar), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'riwayat sesi tampil di Mingguan & Bulanan, dengan pembeda pribadi/grup',
+    (tester) async {
+      final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: BlocProvider<EntitlementCubit>.value(
+            value: entitlementCubit,
+            child: const AnalyticsPage(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Tab Mingguan: section riwayat + dua kartu (personal & grup).
+      expect(find.text('RIWAYAT SESI'), findsOneWidget);
+      expect(find.byType(ReadingHistoryTile), findsNWidgets(2));
+      expect(find.text('Target Khatam Ramadhan #1'), findsOneWidget);
+      // Judul kartu grup + badge scope-nya ("Khatam Bareng" muncul 2x).
+      expect(find.text('Khatam Bareng'), findsNWidgets(2));
+      // Badge pembeda scope: kartu personal berlabel "Pribadi".
+      expect(find.text('Pribadi'), findsWidgets);
+      // Ringkasan jumlah pada header section.
+      expect(find.text('1 Pribadi · 1 Grup'), findsOneWidget);
+
+      // Pindah ke Bulanan → section riwayat tetap ada.
+      await tester.tap(find.text('Bulanan'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('RIWAYAT SESI'));
+      await tester.pumpAndSettle();
+      expect(find.text('RIWAYAT SESI'), findsOneWidget);
+      expect(find.byType(ReadingHistoryTile), findsNWidgets(2));
     },
   );
 
@@ -293,7 +337,50 @@ final _analyticsData = AnalyticsData(
       ),
     ],
   ),
-  recentSessions: const [],
+  recentSessions: [
+    RecentSessionItem(
+      id: 's-personal',
+      scope: RecentSessionScope.personal,
+      title: 'Target Khatam Ramadhan #1',
+      dayNumber: 12,
+      startedAt: DateTime(2026, 9, 2, 6, 15),
+      endedAt: DateTime(2026, 9, 2, 7, 0),
+      durationSeconds: 2700,
+      durationMinutes: 45,
+      startPosition: const Position(
+        page: 120,
+        surah: 5,
+        verse: 82,
+        juz: 7,
+        surahNameId: "Al-Ma'idah",
+        surahNameArabic: 'المائدة',
+      ),
+      endPosition: const Position(
+        page: 130,
+        surah: 6,
+        verse: 35,
+        juz: 7,
+        surahNameId: "Al-An'am",
+        surahNameArabic: 'الأنعام',
+      ),
+      pagesRead: 10,
+      versesRead: 55,
+      isCompleted: true,
+    ),
+    RecentSessionItem(
+      id: 's-group',
+      scope: RecentSessionScope.group,
+      title: 'Khatam Bareng',
+      dayNumber: 0,
+      startedAt: DateTime(2026, 9, 1, 20, 5),
+      endedAt: DateTime(2026, 9, 1, 20, 35),
+      durationSeconds: 1800,
+      durationMinutes: 30,
+      pagesRead: 6,
+      versesRead: 46,
+      isCompleted: true,
+    ),
+  ],
   completedPlans: const [],
 );
 

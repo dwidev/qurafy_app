@@ -4,6 +4,7 @@ import '../../domain/entities/recent_session_item.dart';
 class RecentSessionModel extends RecentSessionItem {
   const RecentSessionModel({
     required super.id,
+    super.scope,
     super.planId,
     super.scheduleId,
     required super.title,
@@ -22,6 +23,7 @@ class RecentSessionModel extends RecentSessionItem {
   factory RecentSessionModel.fromJson(Map<String, dynamic> json) {
     return RecentSessionModel(
       id: json['id'] as String,
+      scope: RecentSessionScope.fromWire(json['scope']),
       planId: json['planId'] as String?,
       scheduleId: json['scheduleId'] as String?,
       title: json['title'] as String? ?? 'Sesi Tilawah',
@@ -51,6 +53,7 @@ class RecentSessionModel extends RecentSessionItem {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'scope': scope.wire,
       'planId': planId,
       'scheduleId': scheduleId,
       'title': title,

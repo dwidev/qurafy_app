@@ -2,8 +2,34 @@ import 'package:equatable/equatable.dart';
 
 import '../../../quran/domain/entities/position.dart';
 
+/// Cakupan sebuah sesi membaca pada riwayat.
+///
+/// Backend (contract §8.1) mengirim `scope` per item `recentSessions`:
+/// `"personal"` untuk tilawah pribadi, `"group"` untuk sesi Khatam Bareng.
+enum RecentSessionScope {
+  personal('personal'),
+  group('group');
+
+  const RecentSessionScope(this.wire);
+
+  /// Nilai mentah dari API.
+  final String wire;
+
+  /// Parsing toleran: nilai tak dikenal dianggap [personal] (perilaku klien
+  /// lama yang belum mengenal `scope`).
+  static RecentSessionScope fromWire(Object? value) {
+    return RecentSessionScope.values.firstWhere(
+      (scope) => scope.wire == value,
+      orElse: () => RecentSessionScope.personal,
+    );
+  }
+}
+
 class RecentSessionItem extends Equatable {
   final String id;
+
+  /// `"personal"` (pribadi) atau `"group"` (Khatam Bareng).
+  final RecentSessionScope scope;
   final String? planId;
   final String? scheduleId;
   final String title;
@@ -20,6 +46,7 @@ class RecentSessionItem extends Equatable {
 
   const RecentSessionItem({
     required this.id,
+    this.scope = RecentSessionScope.personal,
     this.planId,
     this.scheduleId,
     required this.title,
@@ -35,9 +62,12 @@ class RecentSessionItem extends Equatable {
     required this.isCompleted,
   });
 
+  bool get isGroup => scope == RecentSessionScope.group;
+
   @override
   List<Object?> get props => [
     id,
+    scope,
     planId,
     scheduleId,
     title,
@@ -45,7 +75,7 @@ class RecentSessionItem extends Equatable {
     startedAt,
     endedAt,
     durationSeconds,
-    durationSeconds,
+    durationMinutes,
     startPosition,
     endPosition,
     pagesRead,

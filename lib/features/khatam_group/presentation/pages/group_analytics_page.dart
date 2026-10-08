@@ -1230,6 +1230,13 @@ class _MemberReadingCardState extends State<_MemberReadingCard> {
         color: colors.surface,
         borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
         border: Border.all(color: colors.edgeSoft, width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -1365,15 +1372,20 @@ class _ReadingRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Titik status.
+          // Ikon status kecil — konsisten dengan kartu riwayat sesi.
           Padding(
-            padding: const EdgeInsets.only(top: 5.0),
+            padding: const EdgeInsets.only(top: 2.0),
             child: Container(
-              width: 8.0,
-              height: 8.0,
+              width: 22.0,
+              height: 22.0,
               decoration: BoxDecoration(
-                color: status.color,
-                shape: BoxShape.circle,
+                color: status.color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+              ),
+              child: Icon(
+                _statusIcon(reading.status),
+                size: 13.0,
+                color: status.color == colors.edge ? colors.muted : status.color,
               ),
             ),
           ),
@@ -1500,6 +1512,22 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
+/// Ikon kecil per status bacaan, sejalan dengan [_StatusPill].
+IconData _statusIcon(KhatamReadingStatus status) {
+  switch (status) {
+    case KhatamReadingStatus.done:
+      return LucideIcons.checkCheck;
+    case KhatamReadingStatus.running:
+      return LucideIcons.loader;
+    case KhatamReadingStatus.scheduled:
+      return LucideIcons.calendarClock;
+    case KhatamReadingStatus.missed:
+      return LucideIcons.minus;
+    case KhatamReadingStatus.open:
+      return LucideIcons.circle;
+  }
+}
+
 /// Daftar Ringkasan kontribusi — setara, tanpa peringkat.
 class _ContributionList extends StatelessWidget {
   final List<KhatamMemberContribution> contributions;
@@ -1533,6 +1561,13 @@ class _ContributionList extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
         border: Border.all(color: colors.edgeSoft, width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Column(
         children: [
