@@ -10,6 +10,7 @@ import '../../../features/khatam/domain/entities/reading_position.dart';
 import '../../../features/khatam/presentation/pages/khatam_reader_header_delegate.dart';
 import '../../../features/khatam/presentation/pages/khatam_reader_scroll_tracker.dart';
 import '../../../features/khatam/presentation/pages/reading_session_controller.dart';
+import '../../../features/quran/presentation/pages/quran_reader_header_delegate.dart';
 import '../../../features/quran/domain/entities/schedule_verses.dart';
 import '../../../features/quran/domain/entities/verse.dart';
 import '../../../features/quran/domain/utils/surah_bismillah_helper.dart';
@@ -628,6 +629,7 @@ class _QfReaderShellState extends State<QfReaderShell>
             activeWordPosition: null,
             isPlaying: false,
             onPlayVerse: null,
+            onPlayAllPressed: widget.onPlayAllPressed,
             physics: null,
           );
         }
@@ -686,6 +688,7 @@ class _QfReaderShellState extends State<QfReaderShell>
               physics: hasActiveAudio
                   ? const NeverScrollableScrollPhysics()
                   : const AlwaysScrollableScrollPhysics(),
+              onPlayAllPressed: widget.onPlayAllPressed,
               audioBar: hasActiveAudio
                   ? Positioned(
                       left: 0,
@@ -734,6 +737,7 @@ class _QfReaderShellState extends State<QfReaderShell>
     required bool isPlaying,
     required ValueChanged<Verse>? onPlayVerse,
     required ScrollPhysics? physics,
+    VoidCallback? onPlayAllPressed,
     Widget? audioBar,
   }) {
     final footerSpacing = hasActiveAudio ? 90.0 : 48.0;
@@ -759,23 +763,30 @@ class _QfReaderShellState extends State<QfReaderShell>
             slivers: [
               SliverPersistentHeader(
                 pinned: true,
-                delegate: KhatamReaderHeaderDelegate(
-                  surahName: title,
-                  isFocusMode: _isFocusMode,
-                  statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
-                  timerText: session?.formattedTimer ?? '',
-                  currentVerseNumber: currentVerse,
-                  totalVersesCount: totalCount,
-                  progressFraction: progressFraction,
-                  onBackPressed: _onBack,
-                  onSettingsPressed: () {
-                    context.push(AppRouter.readerPreferencesPath);
-                  },
-                  onPlayAllPressed: widget.enableAudio
-                      ? widget.onPlayAllPressed
-                      : null,
-                  isPlayingAll: isPlaying,
-                ),
+                delegate: (session != null)
+                    ? KhatamReaderHeaderDelegate(
+                        surahName: title,
+                        isFocusMode: _isFocusMode,
+                        statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
+                        timerText: session.formattedTimer,
+                        currentVerseNumber: currentVerse,
+                        totalVersesCount: totalCount,
+                        progressFraction: progressFraction,
+                        onBackPressed: _onBack,
+                        onSettingsPressed: () {
+                          context.push(AppRouter.readerPreferencesPath);
+                        },
+                        onPlayAllPressed: onPlayAllPressed,
+                        isPlayingAll: isPlaying,
+                      )
+                    : QuranReaderHeaderDelegate(
+                        surahName: title,
+                        statusBarHeight:
+                            _isFocusMode ? 8 : statusBarHeight,
+                        onBackPressed: _onBack,
+                        onPlayAllPressed: onPlayAllPressed,
+                        isPlayingAll: isPlaying,
+                      ),
               ),
               BlocBuilder<SettingsBloc, SettingsState>(
                 builder: (context, settingsState) {
