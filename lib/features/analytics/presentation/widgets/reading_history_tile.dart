@@ -267,8 +267,9 @@ class _StatusLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Netral — hanya tegas untuk status selesai, tanpa membanjiri kartu hijau.
-    final color = isCompleted ? colors.ink : colors.faint;
+    // Hanya status "Selesai" yang memakai hijau aksen — sisanya netral, jadi
+    // hijau tetap bermakna (penanda tuntas), bukan hiasan.
+    final color = isCompleted ? colors.accent : colors.faint;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
