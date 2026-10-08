@@ -46,16 +46,10 @@ class ReadingHistoryTile extends StatelessWidget {
 
   const ReadingHistoryTile({super.key, required this.item, this.onTap});
 
-  /// Warna aksen per scope. Personal memakai hijau tema; grup memakai indigo
-  /// agar langsung terbedakan (ikon + warna + label = tiga pembeda).
-  Color _accentColor(QurafyColors colors) =>
-      item.isGroup ? const Color(0xFF4F46E5) : colors.accent;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final accent = _accentColor(colors);
 
     return InkWell(
       onTap: onTap,
@@ -80,23 +74,22 @@ class ReadingHistoryTile extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Ikon lingkaran beraksen: ceklis (selesai) / buku, dengan
-                // varian ikon berbeda untuk grup.
+                // Ikon netral: mushaf terbuka (pribadi) atau orang berdua
+                // (Khatam Bareng). Warna ikon dibiarkan tenang agar tak banyak
+                // aksen hijau di kartu.
                 Container(
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
+                    color: colors.edgeSoft,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     item.isGroup
                         ? LucideIcons.users
-                        : (item.isCompleted
-                              ? LucideIcons.checkCheck
-                              : LucideIcons.bookOpen),
+                        : LucideIcons.bookOpenText,
                     size: 18,
-                    color: accent,
+                    color: colors.muted,
                   ),
                 ),
                 const SizedBox(width: QurafySpacing.space3),
@@ -121,7 +114,6 @@ class ReadingHistoryTile extends StatelessWidget {
                           ),
                           _ScopeBadge(
                             isGroup: item.isGroup,
-                            accent: accent,
                             colors: colors,
                             typography: typography,
                           ),
@@ -158,7 +150,6 @@ class ReadingHistoryTile extends StatelessWidget {
               children: [
                 _DurationChip(
                   minutes: item.durationMinutes,
-                  accent: accent,
                   colors: colors,
                   typography: typography,
                 ),
@@ -177,16 +168,15 @@ class ReadingHistoryTile extends StatelessWidget {
   }
 }
 
-/// Badge kecil penanda cakupan: "Pribadi" atau "Khatam Bareng".
+/// Badge kecil penanda cakupan: "Pribadi" atau "Khatam Bareng". Netral — warna
+/// pembeda cukup dari ikon quran vs orang berdua.
 class _ScopeBadge extends StatelessWidget {
   final bool isGroup;
-  final Color accent;
   final QurafyColors colors;
   final dynamic typography;
 
   const _ScopeBadge({
     required this.isGroup,
-    required this.accent,
     required this.colors,
     required this.typography,
   });
@@ -197,22 +187,22 @@ class _ScopeBadge extends StatelessWidget {
       margin: const EdgeInsets.only(left: QurafySpacing.space2),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.12),
+        color: colors.edgeSoft,
         borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isGroup ? LucideIcons.users : LucideIcons.user,
+            isGroup ? LucideIcons.users : LucideIcons.bookOpenText,
             size: 11,
-            color: accent,
+            color: colors.muted,
           ),
           const SizedBox(width: 4),
           Text(
             isGroup ? 'Khatam Bareng' : 'Pribadi',
             style: typography.caption.copyWith(
-              color: accent,
+              color: colors.muted,
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
             ),
@@ -226,13 +216,11 @@ class _ScopeBadge extends StatelessWidget {
 /// Chip durasi dengan ikon jam.
 class _DurationChip extends StatelessWidget {
   final int minutes;
-  final Color accent;
   final QurafyColors colors;
   final dynamic typography;
 
   const _DurationChip({
     required this.minutes,
-    required this.accent,
     required this.colors,
     required this.typography,
   });
@@ -279,12 +267,13 @@ class _StatusLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isCompleted ? colors.accent : colors.faint;
+    // Netral — hanya tegas untuk status selesai, tanpa membanjiri kartu hijau.
+    final color = isCompleted ? colors.ink : colors.faint;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
-          isCompleted ? LucideIcons.circleCheck : LucideIcons.circleDashed,
+          isCompleted ? LucideIcons.check : LucideIcons.clock,
           size: 13,
           color: color,
         ),
