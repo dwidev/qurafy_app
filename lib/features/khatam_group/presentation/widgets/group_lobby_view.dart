@@ -559,13 +559,10 @@ class _CancelGroupButton extends StatelessWidget {
 
 /// Kartu undangan — satu permukaan terangkat yang memimpin layar.
 ///
-/// Tata letak **clean & modern**: header kiri-rata (overline + judul), QR
-/// sebagai fokus dengan bingkai sudut (corner tick) gaya pemindai, lalu satu
-/// **kode dalam pill salin**, dan baris **tautan undangan** yang tenang.
-/// Ketiganya jalur berbagi: QR, kode, tautan.
-///
-/// Isi QR = kode mentah dari server; tautan ditampilkan/di-copy apa adanya dari
-/// `inviteLink` server — mobile tak menyusun tautan.
+/// QR duduk di atas petak putih dengan bayangan lembut, kode unik langsung di
+/// bawahnya sebagai teks besar (bukan chip berkotak), lalu satu tombol salin
+/// yang tenang. Ditambah baris **tautan undangan** yang bisa disalin, supaya
+/// host punya tiga cara berbagi: QR, tautan, atau kode.
 ///
 /// Dipakai dua tempat: ruang tunggu host dan layar "Kelola undangan". Karena
 /// itu kelasnya publik — isinya harus tetap mandiri, tanpa bergantung pada
@@ -581,12 +578,11 @@ class GroupInviteHero extends StatelessWidget {
   /// undangan setelah host menekan "Stop undangan".
   final bool inviteClosed;
 
-  /// Kode undangan dari server (6 karakter base32, mis. `A2B3C4`). `null`
-  /// selama belum termuat — placeholder ditampilkan alih-alih kode karangan.
+  /// Kode undangan dari server (`GRP-XXXX-XXXX`). `null` selama belum termuat —
+  /// placeholder ditampilkan alih-alih kode karangan.
   final String? code;
 
-  /// Tautan undangan **dari server** (`inviteLink`), dipakai apa adanya untuk
-  /// ditampilkan & disalin. `null` selama belum termuat.
+  /// Tautan undangan dari server. `null` selama belum termuat.
   final String? link;
 
   const GroupInviteHero({
@@ -602,19 +598,30 @@ class GroupInviteHero extends StatelessWidget {
   ///
   /// Kode nyata berasal dari server (`ManageInviteBloc`); placeholder dipakai
   /// hanya selama pemuatan agar kartu tidak menampilkan kode karangan.
-  String get _code => code ?? '••••••';
+  String get _code => code ?? 'GRP-••••-••••';
 
-  /// Isi QR: **kode undangan mentah** dari server. Mobile tidak menyusun
-  /// tautan — pembentukan link adalah tanggung jawab server.
-  String get _qrData => code ?? '';
+  /// Tautan singkat yang ditampilkan dan dikodekan ke QR. Sengaja pendek agar
+  /// rapi dan mudah dibaca ulang; tetap menyalin tautan penuh saat ditekan.
+  String get _shortLink {
+    if (link != null && link!.isNotEmpty) return link!;
+    final raw = code;
+    if (raw != null && raw.length > 4) {
+      return 'qurafy.app/g/${raw.substring(4)}';
+    }
+    return 'qurafy.app/g/••••••';
+  }
 
-  /// Tautan undangan **dari server**, apa adanya (untuk ditampilkan & disalin).
-  /// Mobile tidak pernah merakit tautan sendiri.
-  String get _link => link ?? '';
+  /// Tautan penuh (versi panjang) yang disalin ke clipboard.
+  String get _link {
+    if (link != null && link!.isNotEmpty) return link!;
+    final raw = code;
+    if (raw != null && raw.isNotEmpty) return 'https://qurafy.app/join/$raw';
+    return 'https://qurafy.app/join/';
+  }
 
   /// Ukuran petak QR. Menyusut satu langkah di layar pendek agar tetap muat
   /// tanpa gulir, tapi tidak pernah lebih kecil dari yang masih terbaca.
-  double get qrSize => compact ? 150.0 : 188.0;
+  double get qrSize => compact ? 156.0 : 196.0;
 
   Future<void> _copy(BuildContext context, String value, String message) async {
     await Clipboard.setData(ClipboardData(text: value));
@@ -633,8 +640,9 @@ class GroupInviteHero extends StatelessWidget {
         transitionDuration: const Duration(milliseconds: 220),
         reverseTransitionDuration: const Duration(milliseconds: 180),
         pageBuilder: (_, _, _) => GroupInviteQrFullscreen(
+          data: _shortLink,
           code: _code,
-          link: _link,
+          link: _shortLink,
           onCopy: (value, message) => _copy(context, value, message),
         ),
         transitionsBuilder: (_, animation, _, child) {
@@ -658,398 +666,231 @@ class GroupInviteHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final typography = context.typography;
 
     return Container(
       width: double.infinity,
       padding: compact
-          ? const EdgeInsets.fromLTRB(18.0, 16.0, 18.0, 16.0)
-          : const EdgeInsets.fromLTRB(22.0, 22.0, 22.0, 20.0),
+          ? const EdgeInsets.fromLTRB(18.0, 14.0, 18.0, 14.0)
+          : const EdgeInsets.fromLTRB(20.0, 22.0, 20.0, 18.0),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(28.0),
+        borderRadius: BorderRadius.circular(24.0),
         border: Border.all(
           color: inviteClosed ? colors.edgeSoft : colors.edge,
           width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
-          ),
-          BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 28,
-            offset: const Offset(0, 14),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _InviteHeader(
-            closed: inviteClosed,
-            onExpand: inviteClosed ? null : () => _openFullscreenQr(context),
+          // Judul + tombol perbesar di kanan (hanya saat undangan aktif).
+          Row(
+            children: [
+              // Spacer kiri selebar tombol agar judul tetap benar-benar tengah.
+              const SizedBox(width: 32.0),
+              Expanded(
+                child: Text(
+                  'Undang anggota',
+                  textAlign: TextAlign.center,
+                  style: typography.heading.copyWith(
+                    color: inviteClosed ? colors.faint : colors.ink,
+                    fontSize: 16.0,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (!inviteClosed)
+                GestureDetector(
+                  onTap: () => _openFullscreenQr(context),
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    width: 32.0,
+                    height: 32.0,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.edgeSoft,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      LucideIcons.maximize2,
+                      size: 15.0,
+                      color: colors.body,
+                    ),
+                  ),
+                )
+              else
+                const SizedBox(width: 32.0),
+            ],
           ),
-          SizedBox(height: compact ? 14.0 : QurafySpacing.space5),
+          if (!compact) ...[
+            const SizedBox(height: 5.0),
+            Text(
+              inviteClosed
+                  ? 'Undangan ditutup — anggota baru tak bisa bergabung lagi.'
+                  : 'Minta mereka memindai QR ini.',
+              textAlign: TextAlign.center,
+              style: typography.caption.copyWith(
+                color: inviteClosed ? colors.faint : colors.muted,
+                fontSize: 12.5,
+              ),
+            ),
+          ],
+          SizedBox(height: compact ? 10.0 : QurafySpacing.space4),
 
           // Konten yang bisa "nonaktif": QR, kode, dan tautan diredupkan
           // bersama saat undangan ditutup.
           Opacity(
-            opacity: inviteClosed ? 0.45 : 1.0,
+            opacity: inviteClosed ? 0.4 : 1.0,
             child: IgnorePointer(
               ignoring: inviteClosed,
               child: Column(
                 children: [
-                  _InviteQrPanel(
-                    data: _qrData,
-                    size: qrSize,
-                    closed: inviteClosed,
+                  // QR mengapung: petak putih, sudut membulat, bayangan lembut.
+                  // Ukuran tetap (tangga: 176 penuh, 150 saat layar pendek)
+                  // supaya selalu bisa dipindai.
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: qrSize,
+                        height: qrSize,
+                        padding: const EdgeInsets.all(12.0),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18.0),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: QrImageView(
+                          data: _shortLink,
+                          version: QrVersions.auto,
+                          gapless: true,
+                          backgroundColor: Colors.white,
+                          eyeStyle: const QrEyeStyle(
+                            eyeShape: QrEyeShape.square,
+                            color: Color(0xFF0A0A0A),
+                          ),
+                          dataModuleStyle: const QrDataModuleStyle(
+                            dataModuleShape: QrDataModuleShape.square,
+                            color: Color(0xFF0A0A0A),
+                          ),
+                        ),
+                      ),
+                      if (inviteClosed)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14.0,
+                            vertical: 8.0,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.ink,
+                            borderRadius: BorderRadius.circular(100.0),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                LucideIcons.ban,
+                                size: 14.0,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 6.0),
+                              Text(
+                                'Undangan ditutup',
+                                style: typography.caption.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 12.0,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
-                  SizedBox(height: compact ? 16.0 : QurafySpacing.space6),
 
-                  // Kode dalam pill salin — gestur utama.
-                  _CopyPill(
-                    value: _code,
-                    onCopy: () => _copy(context, _code, 'Kode disalin.'),
+                  SizedBox(height: compact ? 10.0 : QurafySpacing.space4),
+
+                  // Kode unik — teks besar di tengah, ikon salin di kanan.
+                  GestureDetector(
+                    onTap: () => _copy(context, _code, 'Kode disalin.'),
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _code,
+                              maxLines: 1,
+                              style: typography.heading.copyWith(
+                                color: colors.ink,
+                                fontSize: 22.0,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 3.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8.0),
+                        Icon(LucideIcons.copy, size: 15.0, color: colors.muted),
+                      ],
+                    ),
                   ),
-                  SizedBox(height: compact ? 12.0 : QurafySpacing.space4),
 
-                  // Baris tautan undangan (dari server) — seluruh baris menyalin.
-                  _InviteLinkRow(
-                    link: _link,
-                    onCopy: () => _copy(context, _link, 'Tautan disalin.'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+                  SizedBox(height: compact ? 8.0 : 12.0),
 
-/// Header kartu: overline "UNDANGAN" + judul, dengan tombol perbesar di kanan
-/// (tersembunyi saat undangan ditutup).
-class _InviteHeader extends StatelessWidget {
-  final bool closed;
-  final VoidCallback? onExpand;
-
-  const _InviteHeader({required this.closed, required this.onExpand});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'UNDANGAN',
-                style: typography.caption.copyWith(
-                  color: closed ? colors.faint : colors.accent,
-                  fontSize: 11.0,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
-                ),
-              ),
-              const SizedBox(height: 4.0),
-              Text(
-                closed ? 'Undangan ditutup' : 'Undang anggota',
-                style: typography.heading.copyWith(
-                  color: closed ? colors.faint : colors.ink,
-                  fontSize: 18.0,
-                  fontWeight: FontWeight.w700,
-                  height: 1.15,
-                ),
-              ),
-              if (!closed) ...[
-                const SizedBox(height: 3.0),
-                Text(
-                  'Minta mereka memindai QR ini.',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.5,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (onExpand != null) ...[
-          const SizedBox(width: 12.0),
-          GestureDetector(
-            onTap: onExpand,
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              width: 36.0,
-              height: 36.0,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.edgeSoft,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                LucideIcons.maximize2,
-                size: 16.0,
-                color: colors.body,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Panel QR: petak putih dengan bingkai sudut (corner tick) gaya pemindai modern
-/// dan bayangan lembut. Menampilkan label "ditutup" menimpa QR saat nonaktif.
-class _InviteQrPanel extends StatelessWidget {
-  final String data;
-  final double size;
-  final bool closed;
-
-  const _InviteQrPanel({
-    required this.data,
-    required this.size,
-    required this.closed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    // Petak QR putih selalu (QR harus kontras tinggi untuk bisa dipindai).
-    final qrTile = Container(
-      width: size,
-      height: size,
-      padding: const EdgeInsets.all(14.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.07),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: QrImageView(
-        data: data,
-        version: QrVersions.auto,
-        gapless: true,
-        backgroundColor: Colors.white,
-        eyeStyle: const QrEyeStyle(
-          eyeShape: QrEyeShape.square,
-          color: Color(0xFF0A0A0A),
-        ),
-        dataModuleStyle: const QrDataModuleStyle(
-          dataModuleShape: QrDataModuleShape.square,
-          color: Color(0xFF0A0A0A),
-        ),
-      ),
-    );
-
-    return SizedBox(
-      // Beri ruang untuk bingkai sudut di luar petak putih.
-      width: size + 24.0,
-      height: size + 24.0,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Corner ticks di keempat sudut — sinyal "ini area pindai".
-          Positioned.fill(child: CustomPaint(painter: _CornerTicksPainter(colors.accent))),
-          qrTile,
-          if (closed)
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 9.0,
-              ),
-              decoration: BoxDecoration(
-                color: colors.ink,
-                borderRadius: BorderRadius.circular(100.0),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.25),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(LucideIcons.ban, size: 14.0, color: colors.surface),
-                  const SizedBox(width: 6.0),
-                  Text(
-                    'Undangan ditutup',
-                    style: typography.caption.copyWith(
-                      color: colors.surface,
-                      fontSize: 12.0,
-                      fontWeight: FontWeight.w600,
+                  // Tautan singkat — hijau, seluruh baris menyalin tautan asli.
+                  GestureDetector(
+                    onTap: () => _copy(context, _link, 'Tautan disalin.'),
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          LucideIcons.link,
+                          size: 14.0,
+                          color: colors.accent,
+                        ),
+                        const SizedBox(width: 6.0),
+                        Flexible(
+                          child: Text(
+                            _shortLink,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: typography.body.copyWith(
+                              color: colors.accent,
+                              fontSize: 14.0,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                              decorationColor: colors.accent.withValues(
+                                alpha: 0.4,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
+          ),
         ],
-      ),
-    );
-  }
-}
-
-/// Bingkai sudut (empat siku) mengelilingi area QR — motif "area pemindaian".
-class _CornerTicksPainter extends CustomPainter {
-  final Color color;
-
-  const _CornerTicksPainter(this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-
-    const len = 18.0;
-    const inset = 1.0;
-    final w = size.width;
-    final h = size.height;
-
-    // Kiri-atas.
-    canvas.drawLine(Offset(inset, inset + len), Offset(inset, inset), paint);
-    canvas.drawLine(Offset(inset, inset), Offset(inset + len, inset), paint);
-    // Kanan-atas.
-    canvas.drawLine(Offset(w - inset - len, inset), Offset(w - inset, inset), paint);
-    canvas.drawLine(Offset(w - inset, inset), Offset(w - inset, inset + len), paint);
-    // Kiri-bawah.
-    canvas.drawLine(Offset(inset, h - inset - len), Offset(inset, h - inset), paint);
-    canvas.drawLine(Offset(inset, h - inset), Offset(inset + len, h - inset), paint);
-    // Kanan-bawah.
-    canvas.drawLine(Offset(w - inset - len, h - inset), Offset(w - inset, h - inset), paint);
-    canvas.drawLine(Offset(w - inset, h - inset - len), Offset(w - inset, h - inset), paint);
-  }
-
-  @override
-  bool shouldRepaint(_CornerTicksPainter oldDelegate) =>
-      oldDelegate.color != color;
-}
-
-/// Pill kode undangan — monospace-ish lebar, tombol salin menyatu di kanan.
-class _CopyPill extends StatelessWidget {
-  final String value;
-  final VoidCallback onCopy;
-
-  const _CopyPill({required this.value, required this.onCopy});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return GestureDetector(
-      onTap: onCopy,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20.0, 12.0, 14.0, 12.0),
-        decoration: BoxDecoration(
-          color: colors.edgeSoft,
-          borderRadius: BorderRadius.circular(16.0),
-          border: Border.all(color: colors.edge, width: 1.0),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  style: typography.heading.copyWith(
-                    color: colors.ink,
-                    fontSize: 22.0,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 4.0,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12.0),
-            Container(
-              width: 30.0,
-              height: 30.0,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colors.accentSoft,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                LucideIcons.copy,
-                size: 14.0,
-                color: colors.accent,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Baris tautan undangan dari server — ikon + teks terpotong, seluruh baris
-/// menyalin tautan.
-class _InviteLinkRow extends StatelessWidget {
-  final String link;
-  final VoidCallback onCopy;
-
-  const _InviteLinkRow({required this.link, required this.onCopy});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return GestureDetector(
-      onTap: onCopy,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 11.0),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14.0),
-          border: Border.all(color: colors.edgeSoft, width: 1.0),
-        ),
-        child: Row(
-          children: [
-            Icon(LucideIcons.link, size: 15.0, color: colors.accent),
-            const SizedBox(width: 8.0),
-            Expanded(
-              child: Text(
-                link,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: typography.body.copyWith(
-                  color: colors.body,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8.0),
-            Icon(LucideIcons.copy, size: 14.0, color: colors.muted),
-          ],
-        ),
       ),
     );
   }
@@ -1062,11 +903,13 @@ class _InviteLinkRow extends StatelessWidget {
 /// transparan ([PageRouteBuilder] `opaque: false`), jadi latar aslinya tetap
 /// samar terlihat di baliknya. Ketuk area luar atau tombol tutup untuk kembali.
 class GroupInviteQrFullscreen extends StatelessWidget {
-  /// Kode undangan — sekaligus **isi QR** (kode mentah) dan teks di bawahnya.
+  /// Isi QR (tautan singkat).
+  final String data;
+
+  /// Kode undangan yang ditampilkan di bawah QR.
   final String code;
 
-  /// Tautan undangan dari server (`inviteLink`), ditampilkan & disalin apa
-  /// adanya. Mobile tidak menyusun tautan.
+  /// Tautan singkat yang ditampilkan & disalin.
   final String link;
 
   /// Salin ke clipboard + pesan. Diteruskan pemanggil agar logikanya satu.
@@ -1074,6 +917,7 @@ class GroupInviteQrFullscreen extends StatelessWidget {
 
   const GroupInviteQrFullscreen({
     super.key,
+    required this.data,
     required this.code,
     required this.link,
     required this.onCopy,
@@ -1123,7 +967,7 @@ class GroupInviteQrFullscreen extends StatelessWidget {
                       ],
                     ),
                     child: QrImageView(
-                      data: code,
+                      data: data,
                       version: QrVersions.auto,
                       gapless: true,
                       backgroundColor: Colors.white,
