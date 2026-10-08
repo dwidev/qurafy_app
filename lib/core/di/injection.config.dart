@@ -139,6 +139,8 @@ import '../../features/khatam_group/domain/repositories/khatam_group_repository.
     as _i989;
 import '../../features/khatam_group/domain/services/relay_slot_take_notifier.dart'
     as _i273;
+import '../../features/khatam_group/domain/usecases/create_group_reading_session_use_case.dart'
+    as _i300;
 import '../../features/khatam_group/domain/usecases/create_group_use_case.dart'
     as _i292;
 import '../../features/khatam_group/domain/usecases/delete_group_use_case.dart'
@@ -147,8 +149,12 @@ import '../../features/khatam_group/domain/usecases/get_group_analytics_use_case
     as _i678;
 import '../../features/khatam_group/domain/usecases/get_group_detail_use_case.dart'
     as _i310;
+import '../../features/khatam_group/domain/usecases/get_group_reading_sessions_use_case.dart'
+    as _i449;
 import '../../features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart'
     as _i561;
+import '../../features/khatam_group/domain/usecases/get_group_slot_reader_range_use_case.dart'
+    as _i292;
 import '../../features/khatam_group/domain/usecases/get_my_group_use_case.dart'
     as _i315;
 import '../../features/khatam_group/domain/usecases/group_history_use_cases.dart'
@@ -173,10 +179,14 @@ import '../../features/khatam_group/domain/usecases/take_relay_slot_use_case.dar
     as _i936;
 import '../../features/khatam_group/domain/usecases/update_group_use_case.dart'
     as _i860;
+import '../../features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart'
+    as _i33;
 import '../../features/khatam_group/presentation/bloc/analytics/group_analytics_bloc.dart'
     as _i245;
 import '../../features/khatam_group/presentation/bloc/group_detail/group_detail_bloc.dart'
     as _i221;
+import '../../features/khatam_group/presentation/bloc/group_reading_session/group_reading_session_bloc.dart'
+    as _i216;
 import '../../features/khatam_group/presentation/bloc/history/group_history_bloc.dart'
     as _i708;
 import '../../features/khatam_group/presentation/bloc/invitations/group_invitations_bloc.dart'
@@ -800,6 +810,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i498.QuranRepository>(
       () => _i82.QuranRepositoryImpl(gh<_i704.QuranRemoteDataSource>()),
     );
+    gh.factory<_i292.GetGroupSlotReaderRangeUseCase>(
+      () => _i292.GetGroupSlotReaderRangeUseCase(gh<_i498.QuranRepository>()),
+    );
     gh.factory<_i346.GetEntitlementsUseCase>(
       () => _i346.GetEntitlementsUseCase(gh<_i185.SubscriptionRepository>()),
     );
@@ -844,11 +857,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i1018.GetScheduleVersesUseCase>(
       () => _i1018.GetScheduleVersesUseCase(gh<_i498.QuranRepository>()),
     );
-    gh.factory<_i136.ReaderBloc>(
-      () => _i136.ReaderBloc(
-        gh<_i387.GetChapterVersesUseCase>(),
-        gh<_i484.GetJuzVersesUseCase>(),
-        gh<_i1018.GetScheduleVersesUseCase>(),
+    gh.factory<_i300.CreateGroupReadingSessionUseCase>(
+      () => _i300.CreateGroupReadingSessionUseCase(
+        gh<_i989.KhatamGroupRepository>(),
       ),
     );
     gh.factory<_i292.CreateGroupUseCase>(
@@ -862,6 +873,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i310.GetGroupDetailUseCase>(
       () => _i310.GetGroupDetailUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i449.GetGroupReadingSessionsUseCase>(
+      () => _i449.GetGroupReadingSessionsUseCase(
+        gh<_i989.KhatamGroupRepository>(),
+      ),
     );
     gh.factory<_i561.GetGroupRelaySlotsUseCase>(
       () => _i561.GetGroupRelaySlotsUseCase(gh<_i989.KhatamGroupRepository>()),
@@ -920,6 +936,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i860.UpdateGroupUseCase>(
       () => _i860.UpdateGroupUseCase(gh<_i989.KhatamGroupRepository>()),
     );
+    gh.factory<_i33.WatchGroupSessionCreatedUseCase>(
+      () => _i33.WatchGroupSessionCreatedUseCase(
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
     gh.factory<_i608.YearlyAnalyticsBloc>(
       () => _i608.YearlyAnalyticsBloc(gh<_i373.GetYearlyAnalyticsUseCase>()),
     );
@@ -945,12 +966,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
       ),
     );
-    gh.factoryParam<_i245.GroupAnalyticsBloc, String, dynamic>(
-      (param1, _) => _i245.GroupAnalyticsBloc(
-        param1,
-        gh<_i678.GetGroupAnalyticsUseCase>(),
-      ),
-    );
     gh.factory<_i202.HomeBloc>(
       () => _i202.HomeBloc(
         gh<_i142.GetActiveKhatamPlanUseCase>(),
@@ -958,6 +973,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i329.WatchPlanCancelledUseCase>(),
         gh<_i644.WatchPlanUpdatedUseCase>(),
         gh<_i550.WatchSessionCreatedUseCase>(),
+      ),
+    );
+    gh.factory<_i216.GroupReadingSessionBloc>(
+      () => _i216.GroupReadingSessionBloc(
+        gh<_i300.CreateGroupReadingSessionUseCase>(),
       ),
     );
     gh.factory<_i828.KhatamPlanBloc>(
@@ -995,18 +1015,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i182.ReopenGroupInviteUseCase>(),
       ),
     );
-    gh.factoryParam<_i221.GroupDetailBloc, String, dynamic>(
-      (param1, _) => _i221.GroupDetailBloc(
+    gh.factoryParam<_i245.GroupAnalyticsBloc, String, dynamic>(
+      (param1, _) => _i245.GroupAnalyticsBloc(
         param1,
-        gh<_i310.GetGroupDetailUseCase>(),
-        gh<_i561.GetGroupRelaySlotsUseCase>(),
-        gh<_i538.StartGroupUseCase>(),
-        gh<_i936.TakeRelaySlotUseCase>(),
-        gh<_i860.UpdateGroupUseCase>(),
-        gh<_i873.SetGroupConsentUseCase>(),
-        gh<_i501.RestoreGroupUseCase>(),
-        gh<_i246.DeleteGroupUseCase>(),
-        gh<_i273.RelaySlotTakeNotifier>(),
+        gh<_i678.GetGroupAnalyticsUseCase>(),
+        gh<_i33.WatchGroupSessionCreatedUseCase>(),
       ),
     );
     gh.factory<_i78.TodayScheduleBloc>(
@@ -1018,6 +1031,14 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i70.AnalyticsBloc>(
       () => _i70.AnalyticsBloc(gh<_i237.GetAnalyticsUseCase>()),
+    );
+    gh.factory<_i136.ReaderBloc>(
+      () => _i136.ReaderBloc(
+        gh<_i387.GetChapterVersesUseCase>(),
+        gh<_i484.GetJuzVersesUseCase>(),
+        gh<_i1018.GetScheduleVersesUseCase>(),
+        gh<_i292.GetGroupSlotReaderRangeUseCase>(),
+      ),
     );
     gh.factory<_i419.GroupInvitationsBloc>(
       () => _i419.GroupInvitationsBloc(
@@ -1041,6 +1062,21 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i561.GetGroupRelaySlotsUseCase>(),
         gh<_i936.TakeRelaySlotUseCase>(),
         gh<_i273.RelaySlotTakeNotifier>(),
+      ),
+    );
+    gh.factoryParam<_i221.GroupDetailBloc, String, dynamic>(
+      (param1, _) => _i221.GroupDetailBloc(
+        param1,
+        gh<_i310.GetGroupDetailUseCase>(),
+        gh<_i561.GetGroupRelaySlotsUseCase>(),
+        gh<_i538.StartGroupUseCase>(),
+        gh<_i936.TakeRelaySlotUseCase>(),
+        gh<_i860.UpdateGroupUseCase>(),
+        gh<_i873.SetGroupConsentUseCase>(),
+        gh<_i501.RestoreGroupUseCase>(),
+        gh<_i246.DeleteGroupUseCase>(),
+        gh<_i273.RelaySlotTakeNotifier>(),
+        gh<_i33.WatchGroupSessionCreatedUseCase>(),
       ),
     );
     gh.factory<_i442.SplashBloc>(

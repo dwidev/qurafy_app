@@ -27,11 +27,18 @@ class ReadingBarChart extends StatefulWidget {
   final int? maxMinutes;
   final int? targetMinutes;
 
+  /// Menit baca **grup** per titik, paralel dengan [points]. Bila disertakan
+  /// dan salah satu nilainya > 0, batang bersangkutan ditampilkan sebagai dua
+  /// segmen bertumpuk: bawah = pribadi (`colors.accent`), atas = grup
+  /// (`colors.accent` α 0.35). Tinggi total dihitung dari pribadi + grup.
+  final List<int>? groupMinutes;
+
   const ReadingBarChart({
     super.key,
     required this.points,
     this.maxMinutes,
     this.targetMinutes,
+    this.groupMinutes,
   });
 
   @override
@@ -68,7 +75,8 @@ class _ReadingBarChartState extends State<ReadingBarChart>
   void didUpdateWidget(covariant ReadingBarChart oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.points == widget.points &&
-        oldWidget.maxMinutes == widget.maxMinutes) {
+        oldWidget.maxMinutes == widget.maxMinutes &&
+        oldWidget.groupMinutes == widget.groupMinutes) {
       return;
     }
     final next = _factorsOf(widget);
@@ -90,14 +98,32 @@ class _ReadingBarChartState extends State<ReadingBarChart>
     _controller.forward(from: 0.0);
   }
 
+  /// Menit grup ke-i (0 bila [groupMinutes] null/lebih pendek dari points).
+  int _groupAt(int i) {
+    final g = widget.groupMinutes;
+    if (g == null || i >= g.length) return 0;
+    return g[i];
+  }
+
+  /// Total menit titik ke-i (pribadi + grup) — dipakai untuk tinggi batang.
+  int _totalAt(int i) => widget.points[i].minutesRead + _groupAt(i);
+
+  /// Total menit satu titik dari [w] — versi statis untuk dipakai di
+  /// [_factorsOf] yang menerima `ReadingBarChart` (bukan `widget`).
+  static int _totalOf(ReadingBarChart w, int i) {
+    final g = w.groupMinutes;
+    return w.points[i].minutesRead + (g != null && i < g.length ? g[i] : 0);
+  }
+
   List<double> _factorsOf(ReadingBarChart w) {
     final highest = w.points.isEmpty
         ? 0
-        : w.points.map((p) => p.minutesRead).reduce(math.max);
+        : [for (var i = 0; i < w.points.length; i++) _totalOf(w, i)]
+              .reduce(math.max);
     final max = w.maxMinutes ?? (highest > 0 ? highest + 5 : 30);
     return [
-      for (final p in w.points)
-        p.minutesRead <= 0 ? 0.04 : (p.minutesRead / max).clamp(0.04, 1.0),
+      for (var i = 0; i < w.points.length; i++)
+        _totalOf(w, i) <= 0 ? 0.04 : (_totalOf(w, i) / max).clamp(0.04, 1.0),
     ];
   }
 
@@ -114,9 +140,11 @@ class _ReadingBarChartState extends State<ReadingBarChart>
 
     final highestMinutes = widget.points.isEmpty
         ? 0
-        : widget.points.map((p) => p.minutesRead).reduce(math.max);
+        : [for (var i = 0; i < widget.points.length; i++) _totalAt(i)]
+              .reduce(math.max);
     final effectiveMax =
         widget.maxMinutes ?? (highestMinutes > 0 ? highestMinutes + 5 : 30);
+    final hasGroup = widget.groupMinutes != null;
     final targetMinutes = widget.targetMinutes;
     final targetHeightFactor = targetMinutes != null && targetMinutes > 0
         ? (targetMinutes / effectiveMax).clamp(0.05, 1.0)
@@ -171,7 +199,9 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: widget.points.map((point) {
+                      children: List.generate(widget.points.length, (i) {
+                        final point = widget.points[i];
+                        final totalMin = _totalAt(i);
                         return Expanded(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -180,12 +210,12 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                             child: Opacity(
                               opacity: _isFirstRun ? t : 1.0,
                               child: Center(
-                                child: point.minutesRead > 0
+                                child: totalMin > 0
                                     ? Text(
-                                        '${point.minutesRead}m',
+                                        '${totalMin}m',
                                         style: typography.caption.copyWith(
                                           color: point.isToday
-                                              ? colors.chart
+                                              ? colors.accent
                                               : colors.muted,
                                           fontSize: 10.0,
                                           fontWeight: point.isToday
@@ -204,7 +234,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                             ),
                           ),
                         );
-                      }).toList(),
+                      }),
                     ),
                     const SizedBox(height: 4),
 
@@ -232,7 +262,10 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                               final to = i < _to.length ? _to[i] : 0.04;
                               final heightFactor = (from + (to - from) * t)
                                   .clamp(0.04, 1.0);
-                              final isCompleted = point.minutesRead > 0;
+                              final personal = point.minutesRead;
+                              final group = _groupAt(i);
+                              final total = personal + group;
+                              final isCompleted = total > 0;
                               final meetsTarget = point.isTargetMet;
 
                               return Expanded(
@@ -246,24 +279,13 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                                       heightFactor: isCompleted
                                           ? heightFactor
                                           : 0.04,
-                                      child: Container(
-                                        width: double.infinity,
-                                        decoration: BoxDecoration(
-                                          color: point.isToday
-                                              ? colors.chart
-                                              : isCompleted && meetsTarget
-                                              ? colors.chart.withValues(
-                                                  alpha: 0.55,
-                                                )
-                                              : isCompleted
-                                              ? colors.chart.withValues(
-                                                  alpha: 0.22,
-                                                )
-                                              : colors.edgeSoft,
-                                          borderRadius: BorderRadius.circular(
-                                            4,
-                                          ),
-                                        ),
+                                      child: _BarSegments(
+                                        personal: personal,
+                                        group: group,
+                                        isCompleted: isCompleted,
+                                        isToday: point.isToday,
+                                        meetsTarget: meetsTarget,
+                                        hasGroup: hasGroup,
                                       ),
                                     ),
                                   ),
@@ -284,7 +306,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                               point.dayLabel,
                               style: typography.caption.copyWith(
                                 color: point.isToday
-                                    ? colors.chart
+                                    ? colors.accent
                                     : colors.muted,
                                 fontWeight: point.isToday
                                     ? FontWeight.bold
@@ -301,6 +323,20 @@ class _ReadingBarChartState extends State<ReadingBarChart>
               },
             ),
           ),
+
+          if (hasGroup) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _ChartLegendDot(color: colors.accent, label: 'Pribadi'),
+                const SizedBox(width: 12),
+                _ChartLegendDot(
+                  color: colors.accent.withValues(alpha: 0.35),
+                  label: 'Grup',
+                ),
+              ],
+            ),
+          ],
 
           if (targetMinutes != null && targetMinutes > 0) ...[
             const SizedBox(height: 10),
@@ -325,6 +361,123 @@ class _ReadingBarChartState extends State<ReadingBarChart>
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Segmen batang tunggal atau bertumpuk. Bila [hasGroup] true dan [group] > 0,
+/// batang dibagi menjadi dua segmen vertikal: bawah (pribadi) + atas (grup).
+class _BarSegments extends StatelessWidget {
+  final int personal;
+  final int group;
+  final bool isCompleted;
+  final bool isToday;
+  final bool meetsTarget;
+  final bool hasGroup;
+
+  const _BarSegments({
+    required this.personal,
+    required this.group,
+    required this.isCompleted,
+    required this.isToday,
+    required this.meetsTarget,
+    required this.hasGroup,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    if (!isCompleted) {
+      return Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: colors.edgeSoft,
+          borderRadius: BorderRadius.circular(4),
+        ),
+      );
+    }
+
+    final baseColor = colors.accent;
+    final personalColor = isToday
+        ? baseColor
+        : meetsTarget
+        ? baseColor.withValues(alpha: 0.55)
+        : baseColor.withValues(alpha: 0.22);
+
+    final showGroup = hasGroup && group > 0;
+
+    if (!showGroup) {
+      return Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: personalColor,
+          borderRadius: BorderRadius.circular(4),
+        ),
+      );
+    }
+
+    final personalFlex = personal > 0 ? personal : 0;
+    final groupFlex = group > 0 ? group : 0;
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: colors.accent.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          if (groupFlex > 0)
+            Expanded(
+              flex: groupFlex,
+              child: Container(
+                width: double.infinity,
+                color: colors.accent.withValues(alpha: 0.35),
+              ),
+            ),
+          if (personalFlex > 0)
+            Expanded(
+              flex: personalFlex,
+              child: Container(width: double.infinity, color: personalColor),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Titik legenda kecil: lingkaran warna + label.
+class _ChartLegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _ChartLegendDot({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+    final colors = context.colors;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8.0,
+          height: 8.0,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6.0),
+        Text(
+          label,
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }

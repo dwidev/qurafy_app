@@ -1,11 +1,14 @@
 import '../entities/group_invitation.dart';
 import '../entities/group_invite.dart';
+import '../entities/group_session_created_result.dart';
 import '../entities/group_user.dart';
 import '../entities/khatam_group.dart';
 import '../entities/khatam_group_analytics.dart';
 import '../entities/khatam_group_archive_summary.dart';
 import '../entities/khatam_group_member.dart';
+import '../entities/khatam_group_reading_session.dart';
 import '../entities/khatam_relay_slot.dart';
+import '../entities/verse_position.dart';
 
 /// Parameter pembuatan grup (`docs/api-contract.md` §3.20.2).
 class CreateGroupParams {
@@ -33,6 +36,29 @@ class CreateGroupParams {
     this.inviteUserIds = const [],
     this.startDate,
     this.autoJoin = false,
+  });
+}
+
+/// Parameter pencatatan sesi bacaan grup (`docs/api-contract.md` §3.20.20).
+class CreateGroupReadingSessionParams {
+  final String groupId;
+  final String slotId;
+  final VersePosition start;
+  final VersePosition? end;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final int durationSeconds;
+  final String? requestId;
+
+  const CreateGroupReadingSessionParams({
+    required this.groupId,
+    required this.slotId,
+    required this.start,
+    this.end,
+    required this.startedAt,
+    required this.endedAt,
+    required this.durationSeconds,
+    this.requestId,
   });
 }
 
@@ -227,4 +253,21 @@ abstract class KhatamGroupRepository {
 
   /// `GET /groups/history/{id}` — detail riwayat grup.
   Future<GroupHistoryDetail> getGroupHistoryDetail(String groupId);
+
+  /// `POST /groups/{id}/sessions` — catat satu sesi bacaan grup.
+  ///
+  /// Mengembalikan [GroupSessionCreatedResult]: sesi, porsi terkini, dan
+  /// progres kolektif. Hasil juga disiarkan via [onGroupSessionCreated].
+  Future<GroupSessionCreatedResult> createGroupReadingSession(
+    CreateGroupReadingSessionParams params,
+  );
+
+  /// `GET /groups/{id}/sessions` — daftar sesi bacaan grup.
+  Future<List<KhatamGroupReadingSession>> getGroupReadingSessions(
+    String groupId,
+  );
+
+  /// Siaran "sesi baru dibuat" lintas layar. Pendengar boleh memperbarui UI
+  /// tanpa memanggil ulang API.
+  Stream<GroupSessionCreatedResult> get onGroupSessionCreated;
 }

@@ -40,6 +40,8 @@ class WeeklyBarModel extends WeeklyBarItem {
     required super.pagesRead,
     required super.isTargetMet,
     required super.isToday,
+    super.groupDurationMinutes,
+    super.groupPagesRead,
   });
 
   factory WeeklyBarModel.fromJson(Map<String, dynamic> json) {
@@ -49,6 +51,8 @@ class WeeklyBarModel extends WeeklyBarItem {
       date: DateTime.tryParse(dateStr) ?? DateTime.now(),
       durationMinutes: json['durationMinutes'] as int? ?? 0,
       pagesRead: json['pagesRead'] as int? ?? 0,
+      groupDurationMinutes: json['groupDurationMinutes'] as int? ?? 0,
+      groupPagesRead: json['groupPagesRead'] as int? ?? 0,
       isTargetMet: json['isTargetMet'] as bool? ?? false,
       isToday: json['isToday'] as bool? ?? false,
     );
@@ -60,6 +64,8 @@ class WeeklyBarModel extends WeeklyBarItem {
       'date': date.toIso8601String().split('T').first,
       'durationMinutes': durationMinutes,
       'pagesRead': pagesRead,
+      'groupDurationMinutes': groupDurationMinutes,
+      'groupPagesRead': groupPagesRead,
       'isTargetMet': isTargetMet,
       'isToday': isToday,
     };

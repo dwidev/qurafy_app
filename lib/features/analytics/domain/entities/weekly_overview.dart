@@ -30,6 +30,8 @@ class WeeklyBarItem extends Equatable {
   final DateTime date;
   final int durationMinutes;
   final int pagesRead;
+  final int groupDurationMinutes;
+  final int groupPagesRead;
   final bool isTargetMet;
   final bool isToday;
 
@@ -38,6 +40,8 @@ class WeeklyBarItem extends Equatable {
     required this.date,
     required this.durationMinutes,
     required this.pagesRead,
+    this.groupDurationMinutes = 0,
+    this.groupPagesRead = 0,
     required this.isTargetMet,
     required this.isToday,
   });
@@ -48,6 +52,8 @@ class WeeklyBarItem extends Equatable {
     date,
     durationMinutes,
     pagesRead,
+    groupDurationMinutes,
+    groupPagesRead,
     isTargetMet,
     isToday,
   ];

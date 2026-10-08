@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/reading_position.dart';
-import '../../domain/repositories/khatam_repository.dart';
-import '../bloc/today_schedule/today_schedule_bloc.dart';
-import '../bloc/today_schedule/today_schedule_event.dart';
 
 /// Owns the lifecycle of a single reading session: the elapsed-time timer,
-/// the current/start [ReadingPosition], the progress fraction, and
-/// persisting the session via [TodayScheduleBloc].
+/// the current/start [ReadingPosition], the progress fraction, and persisting
+/// the session via the [onSave] callback supplied by the host page.
+///
+/// The controller is **endpoint-agnostic**: it does not know whether the
+/// session is being saved to the individual khatam plan endpoint or to the
+/// Khatam Bareng (group) endpoint. The host page ([KhatamReaderPage]) supplies
+/// an [onSave] callback that dispatches the appropriate BLoC event for the
+/// current context (individual vs. group).
 ///
 /// Extends [ChangeNotifier] so a widget can simply do
 /// `session.addListener(() => setState(() {}))` to stay in sync, or be
@@ -18,15 +21,30 @@ class ReadingSessionController extends ChangeNotifier {
   static const int maxSessionsPerSchedule = 30;
 
   ReadingSessionController({
-    required this.todayScheduleBloc,
-    required this.scheduleId,
+    this.onSave,
     required ReadingPosition startPosition,
+    this.scheduleId,
     int initialSessionCount = 0,
   }) : _startPosition = startPosition,
        _sessionCount = initialSessionCount,
        _currentPosition = startPosition;
 
-  final TodayScheduleBloc todayScheduleBloc;
+  /// Persist the session. Implemented by the host page so the same controller
+  /// works for both individual (`TodayScheduleBloc`) and group
+  /// (`GroupReadingSessionBloc`) flows. May be `null` when the host wires
+  /// persistence entirely through a [ReaderSavePolicy] instead.
+  final Future<void> Function({
+    required ReadingPosition startPosition,
+    required ReadingPosition endPosition,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required int durationSeconds,
+  })?
+  onSave;
+
+  /// Optional schedule/session identifier — used for idempotency context and
+  /// labels only. May be `null` for group sessions, which key the save off
+  /// `groupId`/`slotId` passed via [onSave] instead.
   final String? scheduleId;
 
   ReadingPosition _startPosition;
@@ -84,28 +102,21 @@ class ReadingSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Persists the session to the schedule, unless [force] is false and the
+  /// Persists the session via [onSave], unless [force] is false and the
   /// session is too short / has no progress to be worth saving.
   void saveSilently({bool force = false}) {
-    final id = scheduleId;
-    if (id == null || id.isEmpty) return;
     if (isSessionLimitReached) return;
     if (!force && !hasProgress) return;
 
     final now = DateTime.now();
     final startedAt = now.subtract(Duration(seconds: _secondsElapsed));
 
-    todayScheduleBloc.add(
-      SaveReadingSessionEvent(
-        CreateReadingSessionParams(
-          scheduleId: id,
-          startPosition: _startPosition,
-          endPosition: _currentPosition,
-          startedAt: startedAt,
-          endedAt: now,
-          durationSeconds: _secondsElapsed,
-        ),
-      ),
+    onSave?.call(
+      startPosition: _startPosition,
+      endPosition: _currentPosition,
+      startedAt: startedAt,
+      endedAt: now,
+      durationSeconds: _secondsElapsed,
     );
     _sessionCount++;
     notifyListeners();

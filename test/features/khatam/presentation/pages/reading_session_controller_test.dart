@@ -1,49 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
-import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/reading_session_controller.dart';
 
-class MockTodayScheduleBloc extends Mock implements TodayScheduleBloc {}
-
 void main() {
-  setUpAll(() {
-    registerFallbackValue(
-      CreateReadingSessionParams(
-        scheduleId: 'sch-1',
-        startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
-        endPosition: const ReadingPosition(page: 1, surah: 1, verse: 5),
-        startedAt: DateTime.now(),
-        endedAt: DateTime.now(),
-        durationSeconds: 100,
-      ),
-    );
-    registerFallbackValue(
-      SaveReadingSessionEvent(
-        CreateReadingSessionParams(
-          scheduleId: 'sch-1',
-          startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
-          endPosition: const ReadingPosition(page: 1, surah: 1, verse: 5),
-          startedAt: DateTime.now(),
-          endedAt: DateTime.now(),
-          durationSeconds: 100,
-        ),
-      ),
-    );
-  });
-
   group('ReadingSessionController Validations', () {
-    late MockTodayScheduleBloc mockBloc;
-
-    setUp(() {
-      mockBloc = MockTodayScheduleBloc();
-    });
-
     test('isEligibleToSave is false when position stays on the same verse', () {
       final controller = ReadingSessionController(
-        todayScheduleBloc: mockBloc,
+        onSave: _noopSave,
         scheduleId: 'sch-1',
         startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
         initialSessionCount: 5,
@@ -63,7 +26,7 @@ void main() {
       'isEligibleToSave is true when position advances to a different verse',
       () {
         final controller = ReadingSessionController(
-          todayScheduleBloc: mockBloc,
+          onSave: _noopSave,
           scheduleId: 'sch-1',
           startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
           initialSessionCount: 5,
@@ -80,8 +43,12 @@ void main() {
     );
 
     test('allows save when sessionCount < 30 and verse changed', () {
+      final calls = <_SaveCall>[];
       final controller = ReadingSessionController(
-        todayScheduleBloc: mockBloc,
+        onSave: ({required startPosition, required endPosition, required startedAt, required endedAt, required durationSeconds}) {
+          calls.add(_SaveCall(startPosition, endPosition, startedAt, endedAt, durationSeconds));
+          return Future<void>.value();
+        },
         scheduleId: 'sch-1',
         startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
         initialSessionCount: 29,
@@ -96,14 +63,18 @@ void main() {
 
       controller.saveSilently(force: true);
 
-      verify(() => mockBloc.add(any<SaveReadingSessionEvent>())).called(1);
+      expect(calls, hasLength(1));
       expect(controller.sessionCount, 30);
       expect(controller.isSessionLimitReached, isTrue);
     });
 
     test('blocks save when sessionCount reaches 30', () {
+      final calls = <_SaveCall>[];
       final controller = ReadingSessionController(
-        todayScheduleBloc: mockBloc,
+        onSave: ({required startPosition, required endPosition, required startedAt, required endedAt, required durationSeconds}) {
+          calls.add(_SaveCall(startPosition, endPosition, startedAt, endedAt, durationSeconds));
+          return Future<void>.value();
+        },
         scheduleId: 'sch-1',
         startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
         initialSessionCount: 30,
@@ -118,8 +89,26 @@ void main() {
 
       controller.saveSilently(force: true);
 
-      verifyNever(() => mockBloc.add(any<SaveReadingSessionEvent>()));
+      expect(calls, isEmpty);
       expect(controller.sessionCount, 30);
     });
   });
 }
+
+class _SaveCall {
+  final ReadingPosition startPosition;
+  final ReadingPosition endPosition;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final int durationSeconds;
+
+  _SaveCall(this.startPosition, this.endPosition, this.startedAt, this.endedAt, this.durationSeconds);
+}
+
+Future<void> _noopSave({
+  required ReadingPosition startPosition,
+  required ReadingPosition endPosition,
+  required DateTime startedAt,
+  required DateTime endedAt,
+  required int durationSeconds,
+}) async {}

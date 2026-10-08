@@ -106,9 +106,20 @@ class _GroupDetailBody extends StatelessWidget {
     this.headerLeading,
   });
 
-  void _openReader(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Membuka bacaan (belum tersambung).')),
+  void _openReader(BuildContext context, KhatamRelaySlot slot) {
+    final group = context.read<GroupDetailBloc>().state.group;
+    if (group == null) return;
+
+    context.push(
+      AppRouter.groupReaderUrl(
+        groupId: group.id,
+        slotId: slot.id,
+        title: slot.verseRange,
+        startSurah: slot.start?.surah ?? 1,
+        startVerse: slot.start?.verse ?? 1,
+        endSurah: slot.end?.surah ?? 1,
+        endVerse: slot.end?.verse ?? 1,
+      ),
     );
   }
 
@@ -280,7 +291,7 @@ class _GroupDetailBody extends StatelessWidget {
                   _row(
                     _MyTurnBlock(
                       slot: myTurn,
-                      onRead: () => _openReader(context),
+                      onRead: () => _openReader(context, myTurn),
                     ),
                     top: QurafySpacing.space8,
                   )
@@ -302,7 +313,20 @@ class _GroupDetailBody extends StatelessWidget {
                     _TodayTogetherBlock(
                       today: state.bersamaToday!,
                       aggregate: state.bersamaAggregate,
-                      onRead: () => _openReader(context),
+                      // TODO(group-reader): mode Bersama tidak memiliki slotId
+                      // (porsi harian yang sama dibaca semua anggota). Agen
+                      // yang membangun GroupReadingSessionBloc perlu
+                      // mendefinisikan kunci sesi untuk mode ini — sementara
+                      // tombol tetap tampil tapi belum membuka pembaca.
+                      onRead: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Membaca sesi Bareng belum tersambung.',
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     top: QurafySpacing.space8,
                   )

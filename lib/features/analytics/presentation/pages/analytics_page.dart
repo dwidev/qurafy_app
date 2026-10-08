@@ -336,6 +336,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   ) {
     final hero = AnalyticsUiMapper.mapWeeklyHero(data);
     final weeklyPoints = AnalyticsUiMapper.mapWeeklyChart(data);
+    final weeklyGroupMinutes = AnalyticsUiMapper.mapWeeklyGroupMinutes(data);
     final comparisons = AnalyticsUiMapper.mapWeeklyComparison(data);
     final historyItems = AnalyticsUiMapper.mapRecentSessions(data);
 
@@ -372,6 +373,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         ReadingBarChart(
           points: weeklyPoints,
           targetMinutes: data.weeklyOverview.dailyTargetMinutes,
+          groupMinutes: weeklyGroupMinutes,
         ),
         const SizedBox(height: QurafySpacing.space3),
         WeeklyComparisonCard(comparisons: comparisons),

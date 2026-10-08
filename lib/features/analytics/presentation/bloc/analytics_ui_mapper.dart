@@ -76,6 +76,15 @@ class AnalyticsUiMapper {
         .toList();
   }
 
+  /// Menit baca **grup** per hari, paralel dengan [mapWeeklyChart]. Default 0
+  /// bila backend belum mengirim segmen grup — aman untuk [ReadingBarChart]
+  /// yang mengabaikan nilai 0.
+  static List<int> mapWeeklyGroupMinutes(AnalyticsData data) {
+    return data.weeklyOverview.bars
+        .map((bar) => bar.groupDurationMinutes)
+        .toList();
+  }
+
   static List<WeeklyMetricComparison> mapWeeklyComparison(AnalyticsData data) {
     final thisWeek = data.comparison.thisWeek;
     final lastWeek = data.comparison.lastWeek;

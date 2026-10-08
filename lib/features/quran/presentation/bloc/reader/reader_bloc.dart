@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../khatam_group/domain/usecases/get_group_slot_reader_range_use_case.dart';
 import '../../../domain/usecases/get_chapter_verses_use_case.dart';
 import '../../../domain/usecases/get_juz_verses_use_case.dart';
 import '../../../domain/usecases/get_schedule_verses_use_case.dart';
@@ -12,6 +13,7 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
   final GetChapterVersesUseCase _getChapterVerses;
   final GetJuzVersesUseCase _getJuzVerses;
   final GetScheduleVersesUseCase _getScheduleVerses;
+  final GetGroupSlotReaderRangeUseCase _getGroupSlotReaderRange;
   int? _chapterNumber;
   int? _recitationId;
   int _nextPage = 1;
@@ -21,11 +23,13 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
     this._getChapterVerses,
     this._getJuzVerses,
     this._getScheduleVerses,
+    this._getGroupSlotReaderRange,
   ) : super(const ReaderInitial()) {
     on<LoadSurahReaderEvent>(_onLoadSurahReader);
     on<LoadJuzReaderEvent>(_onLoadJuzReader);
     on<LoadMoreSurahReaderEvent>(_onLoadMoreSurahReader);
     on<LoadScheduleReaderEvent>(_onLoadScheduleReader);
+    on<LoadGroupSlotReaderRangeEvent>(_onLoadGroupSlotReaderRange);
     on<ToggleReaderFocusModeEvent>(_onToggleFocusMode);
   }
 
@@ -157,6 +161,34 @@ class ReaderBloc extends Bloc<ReaderEvent, ReaderState> {
               isKhatamMode: true,
               isFocusMode: true,
               nextVerse: scheduleVerses.nextVerse,
+            ),
+          );
+        }
+      },
+    );
+  }
+
+  Future<void> _onLoadGroupSlotReaderRange(
+    LoadGroupSlotReaderRangeEvent event,
+    Emitter<ReaderState> emit,
+  ) async {
+    final requestId = ++_requestId;
+    _chapterNumber = null;
+    _recitationId = event.params.recitationId;
+    emit(const ReaderLoading());
+    final result = await _getGroupSlotReaderRange(event.params);
+    result.fold(
+      (failure) {
+        if (requestId == _requestId) emit(ReaderError(failure.message));
+      },
+      (verses) {
+        if (requestId == _requestId) {
+          emit(
+            ReaderLoaded(
+              verses: verses,
+              title: event.title,
+              hasNextPage: false,
+              isLoadingMore: false,
             ),
           );
         }

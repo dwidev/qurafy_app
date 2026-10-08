@@ -10,6 +10,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 
+import '../../../../features/analytics/presentation/widgets/reading_bar_chart.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/khatam_group_member.dart';
@@ -180,6 +181,16 @@ class _AnalyticsBody extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space3),
         _ProgressChart(analytics: analytics),
+
+        const SizedBox(height: QurafySpacing.space5),
+
+        // ── Aktivitas mingguan: pribadi vs grup ─────────────────────────
+        const _SectionTitle(
+          title: 'Aktivitas mingguan',
+          hint: 'Pribadi vs grup',
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        _WeeklyActivitySection(analytics: analytics),
 
         const SizedBox(height: QurafySpacing.space5),
 
@@ -688,6 +699,56 @@ class _ProgressChart extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Bagian "Aktivitas mingguan" — batang bertumpuk pribadi (bawah) + grup (atas).
+///
+/// Memakai [ReadingBarChart] dengan [ReadingBarChart.groupMinutes] paralel
+/// sehingga satu batang menampilkan kontribusi pribadi & grup sekaligus. Bila
+/// belum ada aktivitas tercatat, tampilkan teks netral, bukan chart kosong.
+class _WeeklyActivitySection extends StatelessWidget {
+  final KhatamGroupAnalytics analytics;
+
+  const _WeeklyActivitySection({required this.analytics});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final bars = analytics.weeklyActivity;
+
+    if (bars.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(QurafySpacing.space4),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+          border: Border.all(color: colors.edgeSoft, width: 1.0),
+        ),
+        child: Text(
+          'Belum ada aktivitas mingguan.',
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 12.5,
+          ),
+        ),
+      );
+    }
+
+    final points = bars
+        .map(
+          (bar) => DailyReadingPoint(
+            dayLabel: bar.day,
+            minutesRead: bar.personalDurationMinutes,
+            isToday: bar.isToday,
+            isTargetMet: false,
+          ),
+        )
+        .toList();
+    final groupMinutes = bars.map((bar) => bar.groupDurationMinutes).toList();
+
+    return ReadingBarChart(points: points, groupMinutes: groupMinutes);
   }
 }
 

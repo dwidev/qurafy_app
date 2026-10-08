@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_invitation.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_invite.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/group_session_created_result.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_user.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_analytics.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_archive_summary.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_reading_session.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 
@@ -139,6 +141,13 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   String? lastRelaySlotsStatus;
   Set<String>? lastSearchExcludeIds;
   String? lastSearchQuery;
+
+  /// Parameter terakhir `createGroupReadingSession` (§3.20.20).
+  CreateGroupReadingSessionParams? lastCreateSessionParams;
+  GroupSessionCreatedResult? createSessionResult;
+  List<KhatamGroupReadingSession> sessions = const [];
+  final StreamController<GroupSessionCreatedResult> _sessionCreatedController =
+      StreamController<GroupSessionCreatedResult>.broadcast();
 
   @override
   Future<KhatamGroup?> getMyGroup() async => myGroup;
@@ -316,6 +325,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
         averagePortionsPerDay: 0,
         rangeStart: DateTime(2026, 9, 1),
         rangeEnd: DateTime(2026, 9, 14),
+        weeklyActivity: const [],
       );
 
   @override
@@ -335,4 +345,40 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
           memberCount: 2,
         ),
       );
+
+  @override
+  Future<GroupSessionCreatedResult> createGroupReadingSession(
+    CreateGroupReadingSessionParams params,
+  ) async {
+    lastCreateSessionParams = params;
+    final result =
+        createSessionResult ??
+        GroupSessionCreatedResult(
+          session: KhatamGroupReadingSession(
+            id: 'sess-1',
+            groupId: params.groupId,
+            slotId: params.slotId,
+            start: params.start,
+            end: params.end,
+            startedAt: params.startedAt,
+            endedAt: params.endedAt,
+            durationSeconds: params.durationSeconds,
+          ),
+          slot: sampleSlot(id: params.slotId),
+          collectiveProgressPercent: 42,
+        );
+    if (!_sessionCreatedController.isClosed) {
+      _sessionCreatedController.add(result);
+    }
+    return result;
+  }
+
+  @override
+  Future<List<KhatamGroupReadingSession>> getGroupReadingSessions(
+    String groupId,
+  ) async => sessions;
+
+  @override
+  Stream<GroupSessionCreatedResult> get onGroupSessionCreated =>
+      _sessionCreatedController.stream;
 }

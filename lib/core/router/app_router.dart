@@ -15,6 +15,7 @@ import '../../features/khatam/presentation/pages/khatam_archive_page.dart';
 import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
+import '../../features/khatam_group/presentation/pages/group_reader_page.dart';
 import '../../features/khatam_group/presentation/pages/group_analytics_page.dart';
 import '../../features/khatam_group/presentation/pages/group_history_detail_page.dart';
 import '../../features/khatam_group/presentation/pages/group_history_page.dart';
@@ -139,6 +140,34 @@ class AppRouter {
         '$khatamReaderPath?focus=$isFocusMode$scheduleQuery',
       );
     }
+  }
+
+  /// URL pembaca Khatam Bareng (grup) — memakai rute [khatamReaderPath]
+  /// yang sama dengan pembaca individual, tetapi mengirimkan bendera
+  /// `isGroup=true` beserta `groupId`/`slotId` agar halaman tahu bahwa penyimpanan
+  /// sesi harus ditujukan ke endpoint grup, bukan endpoint jadwal individual.
+  ///
+  /// Pemanggil cukup `context.push(AppRouter.groupReaderUrl(...))`.
+  static String groupReaderUrl({
+    required String groupId,
+    required String slotId,
+    required String title,
+    required int startSurah,
+    required int startVerse,
+    required int endSurah,
+    required int endVerse,
+    bool focusMode = false,
+  }) {
+    return '$khatamReaderPath'
+        '?isGroup=true'
+        '&groupId=$groupId'
+        '&slotId=$slotId'
+        '&title=${Uri.encodeComponent(title)}'
+        '&startSurah=$startSurah'
+        '&startVerse=$startVerse'
+        '&endSurah=$endSurah'
+        '&endVerse=$endVerse'
+        '&focus=$focusMode';
   }
 
   /// Membuka layar khatam selesai.
@@ -332,9 +361,8 @@ class AppRouter {
       ),
       GoRoute(
         path: '$khatamGroupDetailPath/:groupId/$khatamGroupAnalyticsSegment',
-        builder: (context, state) => GroupAnalyticsPage(
-          groupId: state.pathParameters['groupId'] ?? '',
-        ),
+        builder: (context, state) =>
+            GroupAnalyticsPage(groupId: state.pathParameters['groupId'] ?? ''),
       ),
       GoRoute(
         path: '$khatamGroupDetailPath/:groupId/invite',
@@ -379,6 +407,9 @@ class AppRouter {
           final title = state.uri.queryParameters['title'] ?? '';
           final scheduleId = state.uri.queryParameters['scheduleId'];
           final isFocus = state.uri.queryParameters['focus'] == 'true';
+          final isGroup = state.uri.queryParameters['isGroup'] == 'true';
+          final groupId = state.uri.queryParameters['groupId'];
+          final slotId = state.uri.queryParameters['slotId'];
           final startSurah =
               int.tryParse(state.uri.queryParameters['startSurah'] ?? '') ?? 1;
           final startVerse =
@@ -402,31 +433,51 @@ class AppRouter {
               int.tryParse(state.uri.queryParameters['sessionCount'] ?? '') ??
               0;
 
-          final schedule = scheduleId;
-          if (schedule == null) {
+          final startPosition = ReadingPosition(
+            page: startPage,
+            surah: startSurah,
+            verse: startVerse,
+            juz: startJuz,
+          );
+          final endPosition =
+              (endPage != null || endSurah != null || endVerse != null)
+              ? ReadingPosition(
+                  page: endPage ?? startPage,
+                  surah: endSurah ?? startSurah,
+                  verse: endVerse ?? startVerse,
+                )
+              : null;
+
+          // Group sessions resolve to the dedicated [GroupReaderPage], which
+          // targets GroupReadingSessionBloc and loads verses from a slot range.
+          if (isGroup) {
+            if (groupId == null || slotId == null) {
+              throw MissingPluginException('Missing group/slot ids');
+            }
+            return GroupReaderPage(
+              title: title,
+              groupId: groupId,
+              slotId: slotId,
+              initialFocusMode: isFocus,
+              startPosition: startPosition,
+              endPosition: endPosition,
+            );
+          }
+
+          // Sesi individual tetap wajib scheduleId.
+          if (scheduleId == null) {
             throw MissingPluginException("Missing Schedule id");
           }
 
           return KhatamReaderPage(
             title: title,
-            scheduleId: schedule,
+            scheduleId: scheduleId,
             initialSessionCount: sessionCount,
             initialFocusMode: isFocus,
             planTitle: state.uri.queryParameters['planTitle'],
-            startPosition: ReadingPosition(
-              page: startPage,
-              surah: startSurah,
-              verse: startVerse,
-              juz: startJuz,
-            ),
-            endPosition:
-                (endPage != null || endSurah != null || endVerse != null)
-                ? ReadingPosition(
-                    page: endPage ?? startPage,
-                    surah: endSurah ?? startSurah,
-                    verse: endVerse ?? startVerse,
-                  )
-                : null,
+            isGroupSession: false,
+            startPosition: startPosition,
+            endPosition: endPosition,
           );
         },
       ),

@@ -8,6 +8,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../../core/network/error/failures.dart';
+import '../../../domain/entities/group_session_created_result.dart';
 import '../../../domain/entities/khatam_group_member.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
 import '../../../domain/entities/pending_group_member.dart';
@@ -21,6 +22,7 @@ import '../../../domain/usecases/set_group_consent_use_case.dart';
 import '../../../domain/usecases/start_group_use_case.dart';
 import '../../../domain/usecases/take_relay_slot_use_case.dart';
 import '../../../domain/usecases/update_group_use_case.dart';
+import '../../../domain/usecases/watch_group_session_created_use_case.dart';
 import 'group_detail_event.dart';
 import 'group_detail_state.dart';
 
@@ -46,10 +48,14 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   final RestoreGroupUseCase _restoreGroup;
   final DeleteGroupUseCase _deleteGroup;
   final RelaySlotTakeNotifier _takeNotifier;
+  final WatchGroupSessionCreatedUseCase _watchGroupSessionCreated;
 
   /// Langganan kabar "porsi diambil di layar lain" (mis. Papan giliran) agar
   /// porsi itu dibuang dari state **tanpa** memanggil ulang API.
   StreamSubscription<RelaySlotTakenEvent>? _takeSubscription;
+
+  /// Langganan kabar "sesi baca giliran baru" dari server.
+  StreamSubscription<GroupSessionCreatedResult>? _sessionCreatedSubscription;
 
   GroupDetailBloc(
     @factoryParam String param1,
@@ -62,6 +68,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     this._restoreGroup,
     this._deleteGroup,
     this._takeNotifier,
+    this._watchGroupSessionCreated,
   ) : groupId = param1,
       super(const GroupDetailState()) {
     on<LoadGroupDetail>(_onLoad);
@@ -70,6 +77,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     on<TakeRelaySlotEvent>(_onTakeRelaySlot);
     on<LoadMoreOpenRelaySlots>(_onLoadMoreOpenRelaySlots);
     on<_RelaySlotTakenElsewhere>(_onRelaySlotTakenElsewhere);
+    on<_GroupSessionCreated>(_onGroupSessionCreated);
     on<RenameGroup>(_onRename);
     on<ChangeTargetDate>(_onChangeTargetDate);
     on<SetConsent>(_onSetConsent);
@@ -82,11 +90,18 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     _takeSubscription = _takeNotifier.stream
         .where((e) => e.groupId == groupId)
         .listen((e) => add(_RelaySlotTakenElsewhere(e.slotId)));
+
+    // Dengarkan kabar "sesi baca giliran baru" dari server.
+    // Hanya untuk grup ini — sesi dari grup lain tidak menyentuh state di sini.
+    _sessionCreatedSubscription = _watchGroupSessionCreated()
+        .where((r) => r.session.groupId == groupId)
+        .listen((r) => add(_GroupSessionCreated(r)));
   }
 
   @override
   Future<void> close() async {
     await _takeSubscription?.cancel();
+    await _sessionCreatedSubscription?.cancel();
     return super.close();
   }
 
@@ -218,10 +233,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     List<KhatamRelaySlot> incoming,
   ) {
     final seen = existing.map((s) => s.id).toSet();
-    return [
-      ...existing,
-      ...incoming.where((s) => seen.add(s.id)),
-    ];
+    return [...existing, ...incoming.where((s) => seen.add(s.id))];
   }
 
   /// Geser bilah "Bagian terbuka" sampai ujung → muat halaman berikutnya
@@ -249,8 +261,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     _RelaySlotTakenElsewhere event,
     Emitter<GroupDetailState> emit,
   ) {
-    final remains =
-        state.openRelaySlots.any((s) => s.id == event.slotId);
+    final remains = state.openRelaySlots.any((s) => s.id == event.slotId);
     if (!remains) return;
 
     final next = state.openRelaySlots
@@ -260,8 +271,10 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
       state.copyWith(
         openRelaySlots: next,
         // Angka total ikut turun agar badge tetap konsisten dengan isi bilah.
-        openRelayCount:
-            (state.openRelayCount - 1).clamp(0, state.openRelayCount),
+        openRelayCount: (state.openRelayCount - 1).clamp(
+          0,
+          state.openRelayCount,
+        ),
       ),
     );
   }
@@ -278,35 +291,37 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
         startNow: event.startNow,
       ),
     );
-    await result.fold((failure) async {
-      // Masih ada anggota pending → server mengirim daftar resminya. Pakai itu
-      // untuk merapikan roster lokal **tanpa** GET ulang: status ACC tak
-      // realtime, jadi roster layar bisa basi (mis. tampak 4 pending, padahal
-      // tinggal 2). Daftar dari error inilah yang benar.
-      final pending = _pendingMembersOf(failure);
-      if (pending != null) {
-        emit(
-          state.copyWith(
-            isActionInProgress: false,
-            members: _reconcilePending(state.members, pending),
-            error: failure.message,
-            errorCode: failure.code,
-          ),
-        );
-        return;
-      }
-      _emitFailure(emit, failure);
-    }, (group) async {
-      emit(state.copyWith(group: group, isActionInProgress: false));
-      await _fetch(emit);
-    });
+    await result.fold(
+      (failure) async {
+        // Masih ada anggota pending → server mengirim daftar resminya. Pakai itu
+        // untuk merapikan roster lokal **tanpa** GET ulang: status ACC tak
+        // realtime, jadi roster layar bisa basi (mis. tampak 4 pending, padahal
+        // tinggal 2). Daftar dari error inilah yang benar.
+        final pending = _pendingMembersOf(failure);
+        if (pending != null) {
+          emit(
+            state.copyWith(
+              isActionInProgress: false,
+              members: _reconcilePending(state.members, pending),
+              error: failure.message,
+              errorCode: failure.code,
+            ),
+          );
+          return;
+        }
+        _emitFailure(emit, failure);
+      },
+      (group) async {
+        emit(state.copyWith(group: group, isActionInProgress: false));
+        await _fetch(emit);
+      },
+    );
   }
 
   /// Daftar anggota pending dari error `409 GROUP_MEMBERS_PENDING`, atau `null`
   /// bila galat ini bukan soal pending.
   List<PendingGroupMember>? _pendingMembersOf(Failure failure) {
-    if (failure is! ServerFailure ||
-        failure.code != 'GROUP_MEMBERS_PENDING') {
+    if (failure is! ServerFailure || failure.code != 'GROUP_MEMBERS_PENDING') {
       return null;
     }
     final data = failure.data;
@@ -457,6 +472,53 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
 
   bool _isAlreadyTaken(Failure failure) =>
       failure is ServerFailure && failure.code == 'RELAY_SLOT_ALREADY_TAKEN';
+
+  /// Sesi baca giliran baru tercatat di server → perbarui slot terkait dan
+  /// progres kolektif secara lokal tanpa GET ulang.
+  void _onGroupSessionCreated(
+    _GroupSessionCreated event,
+    Emitter<GroupDetailState> emit,
+  ) {
+    final result = event.result;
+    final slot = result.slot;
+
+    final nextMySlot = state.mySlot?.id == slot.id ? slot : null;
+    final nextRelaySlots = _replaceSlotById(state.relaySlots, slot);
+    final nextOpenRelaySlots = _replaceSlotById(state.openRelaySlots, slot);
+    final nextGroup = state.group?.copyWith(
+      collectiveProgressPercent: result.collectiveProgressPercent,
+    );
+
+    emit(
+      state.copyWith(
+        group: nextGroup,
+        mySlot: nextMySlot,
+        relaySlots: nextRelaySlots,
+        openRelaySlots: nextOpenRelaySlots,
+      ),
+    );
+  }
+
+  /// Ganti slot dengan `id` sama di [slots] dengan [replacement].
+  ///
+  /// Tidak mengubah urutan; bila tak ada yang cocok, daftar asli dikembalikan
+  /// agar Equatable tidak memicu rebuild kosong.
+  List<KhatamRelaySlot> _replaceSlotById(
+    List<KhatamRelaySlot> slots,
+    KhatamRelaySlot replacement,
+  ) {
+    var changed = false;
+    final result = <KhatamRelaySlot>[];
+    for (final s in slots) {
+      if (s.id == replacement.id) {
+        result.add(replacement);
+        changed = true;
+      } else {
+        result.add(s);
+      }
+    }
+    return changed ? result : slots;
+  }
 }
 
 /// Event internal: porsi diambil di layar lain (bukan oleh Detail sendiri).
@@ -470,4 +532,18 @@ class _RelaySlotTakenElsewhere extends GroupDetailEvent {
 
   @override
   List<Object?> get props => [slotId];
+}
+
+/// Event internal: sesi baca giliran baru saja tercatat di server.
+///
+/// Tidak diekspos ke UI — dipicu dari [WatchGroupSessionCreatedUseCase] agar
+/// slot, papan giliran, dan progres kolektif di state Detail tetap sinkron
+/// tanpa memanggil ulang `GET /groups/{id}`.
+class _GroupSessionCreated extends GroupDetailEvent {
+  final GroupSessionCreatedResult result;
+
+  const _GroupSessionCreated(this.result);
+
+  @override
+  List<Object?> get props => [result];
 }

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'group_weekly_activity_bar.dart';
 import 'khatam_group_member.dart';
 import 'khatam_relay_slot.dart';
 import 'verse_position.dart';
@@ -101,6 +102,9 @@ class KhatamGroupAnalytics extends Equatable {
   final DateTime rangeStart;
   final DateTime rangeEnd;
 
+  /// Batang aktivitas mingguan: durasi & halaman pribadi vs grup.
+  final List<GroupWeeklyActivityBar> weeklyActivity;
+
   const KhatamGroupAnalytics({
     required this.progress,
     required this.slots,
@@ -111,6 +115,7 @@ class KhatamGroupAnalytics extends Equatable {
     required this.averagePortionsPerDay,
     required this.rangeStart,
     required this.rangeEnd,
+    this.weeklyActivity = const [],
   });
 
   /// Progres kolektif terkini (titik terakhir), atau 0 bila seri kosong.
@@ -161,6 +166,7 @@ class KhatamGroupAnalytics extends Equatable {
     averagePortionsPerDay,
     rangeStart,
     rangeEnd,
+    weeklyActivity,
   ];
 }
 

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../domain/entities/group_session_created_result.dart';
 import '../../../domain/entities/khatam_group_analytics.dart';
 import '../../../domain/usecases/get_group_analytics_use_case.dart';
+import '../../../domain/usecases/watch_group_session_created_use_case.dart';
 
 /// Event layar Analitik grup.
 abstract class GroupAnalyticsEvent extends Equatable {
@@ -60,12 +64,29 @@ class GroupAnalyticsBloc
     extends Bloc<GroupAnalyticsEvent, GroupAnalyticsState> {
   final String groupId;
   final GetGroupAnalyticsUseCase _getAnalytics;
+  final WatchGroupSessionCreatedUseCase _watchGroupSessionCreated;
 
-  GroupAnalyticsBloc(@factoryParam String param1, this._getAnalytics)
-    : groupId = param1,
+  StreamSubscription<GroupSessionCreatedResult>? _sessionCreatedSubscription;
+
+  GroupAnalyticsBloc(
+    @factoryParam String param1,
+    this._getAnalytics,
+    this._watchGroupSessionCreated,
+  ) : groupId = param1,
       super(const GroupAnalyticsState()) {
     on<LoadGroupAnalytics>(_onLoad);
     on<RefreshGroupAnalytics>(_onRefresh);
+
+    // Refresh analitik setiap kali sesi baca giliran baru tercatat di grup ini.
+    _sessionCreatedSubscription = _watchGroupSessionCreated()
+        .where((r) => r.session.groupId == groupId)
+        .listen((_) => add(const LoadGroupAnalytics()));
+  }
+
+  @override
+  Future<void> close() async {
+    await _sessionCreatedSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onLoad(

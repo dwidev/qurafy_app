@@ -1,5 +1,6 @@
 import '../../domain/entities/khatam_group_analytics.dart';
 import 'group_member_contribution_model.dart';
+import 'group_weekly_activity_bar_model.dart';
 import 'member_detail_model.dart';
 import 'progress_point_model.dart';
 import 'slot_breakdown_model.dart';
@@ -16,6 +17,7 @@ class GroupAnalyticsModel extends KhatamGroupAnalytics {
     required super.averagePortionsPerDay,
     required super.rangeStart,
     required super.rangeEnd,
+    required super.weeklyActivity,
   });
 
   factory GroupAnalyticsModel.fromJson(Map<String, dynamic> json) {
@@ -24,6 +26,8 @@ class GroupAnalyticsModel extends KhatamGroupAnalytics {
         json['contributions'] as List<dynamic>? ?? const [];
     final rawMemberDetails =
         json['memberDetails'] as List<dynamic>? ?? const [];
+    final rawWeeklyActivity =
+        json['weeklyActivity'] as List<dynamic>? ?? const [];
 
     return GroupAnalyticsModel(
       progress: rawProgress
@@ -51,6 +55,10 @@ class GroupAnalyticsModel extends KhatamGroupAnalytics {
       rangeEnd:
           DateTime.tryParse(json['rangeEnd'] as String? ?? '') ??
           DateTime.now(),
+      weeklyActivity: rawWeeklyActivity
+          .whereType<Map<String, dynamic>>()
+          .map(GroupWeeklyActivityBarModel.fromJson)
+          .toList(),
     );
   }
 }

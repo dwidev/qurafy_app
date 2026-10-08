@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../khatam_group/domain/usecases/get_group_slot_reader_range_use_case.dart';
+
 abstract class ReaderEvent extends Equatable {
   const ReaderEvent();
 
@@ -49,6 +51,19 @@ class LoadScheduleReaderEvent extends ReaderEvent {
 
   @override
   List<Object?> get props => [scheduleId, title, recitationId];
+}
+
+class LoadGroupSlotReaderRangeEvent extends ReaderEvent {
+  final GetGroupSlotReaderRangeParams params;
+  final String title;
+
+  const LoadGroupSlotReaderRangeEvent({
+    required this.params,
+    required this.title,
+  });
+
+  @override
+  List<Object?> get props => [params, title];
 }
 
 class ToggleReaderFocusModeEvent extends ReaderEvent {

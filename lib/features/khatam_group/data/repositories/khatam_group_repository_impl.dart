@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/group_invitation.dart';
 import '../../domain/entities/group_invite.dart';
+import '../../domain/entities/group_session_created_result.dart';
 import '../../domain/entities/group_user.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/khatam_group_archive_summary.dart';
+import '../../domain/entities/khatam_group_reading_session.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
 import '../../domain/repositories/khatam_group_repository.dart';
 import '../datasources/khatam_group_remote_data_source.dart';
@@ -14,8 +18,14 @@ import '../datasources/khatam_group_remote_data_source.dart';
 @LazySingleton(as: KhatamGroupRepository)
 class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
   final KhatamGroupRemoteDataSource _remote;
+  final StreamController<GroupSessionCreatedResult> _sessionCreatedController =
+      StreamController<GroupSessionCreatedResult>.broadcast();
 
   KhatamGroupRepositoryImpl(this._remote);
+
+  @override
+  Stream<GroupSessionCreatedResult> get onGroupSessionCreated =>
+      _sessionCreatedController.stream;
 
   @override
   Future<KhatamGroup?> getMyGroup() => _remote.getMyGroup();
@@ -117,4 +127,20 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
   @override
   Future<GroupHistoryDetail> getGroupHistoryDetail(String groupId) =>
       _remote.getGroupHistoryDetail(groupId);
+
+  @override
+  Future<GroupSessionCreatedResult> createGroupReadingSession(
+    CreateGroupReadingSessionParams params,
+  ) async {
+    final result = await _remote.createGroupReadingSession(params);
+    if (!_sessionCreatedController.isClosed) {
+      _sessionCreatedController.add(result);
+    }
+    return result;
+  }
+
+  @override
+  Future<List<KhatamGroupReadingSession>> getGroupReadingSessions(
+    String groupId,
+  ) => _remote.getGroupReadingSessions(groupId);
 }

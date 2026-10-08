@@ -15,6 +15,12 @@ abstract class QuranRepository {
     required int page,
     int? recitationId,
   });
+  Future<List<Verse>> getChapterVerseRange(
+    int chapterNumber, {
+    required int startVerse,
+    required int endVerse,
+    int? recitationId,
+  });
   Future<List<Verse>> getJuzVerses(int juzNumber, {int? recitationId});
   Future<ScheduleVerses> getScheduleVerses(
     String scheduleId, {

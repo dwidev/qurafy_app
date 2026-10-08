@@ -5,10 +5,12 @@ import '../../../../core/network/dio_client.dart';
 import '../../../../core/network/error/exceptions.dart';
 import '../../domain/entities/group_invitation.dart';
 import '../../domain/entities/group_invite.dart';
+import '../../domain/entities/group_session_created_result.dart';
 import '../../domain/entities/group_user.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/khatam_group_archive_summary.dart';
+import '../../domain/entities/khatam_group_reading_session.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
 import '../../domain/repositories/khatam_group_repository.dart';
 import '../models/group_analytics_model.dart';
@@ -18,10 +20,13 @@ import '../models/group_history_detail_model.dart';
 import '../models/group_invitation_model.dart';
 import '../models/group_invite_model.dart';
 import '../models/group_model.dart';
+import '../models/group_session_created_result_model.dart';
 import '../models/group_user_model.dart';
+import '../models/khatam_group_reading_session_model.dart';
 import '../models/relay_slot_model.dart';
 import '../models/relay_slot_page_model.dart';
 import '../models/requests/create_group_request_model.dart';
+import '../models/requests/create_group_reading_session_request_model.dart';
 import '../models/requests/group_consent_request_model.dart';
 import '../models/requests/join_group_request_model.dart';
 import '../models/requests/update_group_request_model.dart';
@@ -66,6 +71,12 @@ abstract class KhatamGroupRemoteDataSource {
   Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId);
   Future<List<KhatamGroupArchiveSummary>> getGroupHistory();
   Future<GroupHistoryDetail> getGroupHistoryDetail(String groupId);
+  Future<GroupSessionCreatedResult> createGroupReadingSession(
+    CreateGroupReadingSessionParams params,
+  );
+  Future<List<KhatamGroupReadingSession>> getGroupReadingSessions(
+    String groupId,
+  );
 }
 
 @LazySingleton(as: KhatamGroupRemoteDataSource)
@@ -308,5 +319,35 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
     return GroupHistoryDetailModel.fromJson(
       raw['data'] as Map<String, dynamic>,
     );
+  }
+
+  @override
+  Future<GroupSessionCreatedResult> createGroupReadingSession(
+    CreateGroupReadingSessionParams params,
+  ) async {
+    final body = CreateGroupReadingSessionRequestModel.fromDomain(params)
+        .toJson();
+    final response = await _client.post(
+      ApiEndpoints.groupSessions(params.groupId),
+      data: body,
+    );
+    final raw = response.data as Map<String, dynamic>;
+    return GroupSessionCreatedResultModel.fromJson(
+      raw['data'] as Map<String, dynamic>,
+    );
+  }
+
+  @override
+  Future<List<KhatamGroupReadingSession>> getGroupReadingSessions(
+    String groupId,
+  ) async {
+    final response = await _client.get(ApiEndpoints.groupSessions(groupId));
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as Map<String, dynamic>? ?? const {};
+    final list = data['sessions'] as List<dynamic>? ?? const [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(KhatamGroupReadingSessionModel.fromJson)
+        .toList();
   }
 }
