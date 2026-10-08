@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/router/app_navigator.dart';
 
 /// `groupReaderUrl` merakit query untuk pembaca grup. Yang dijaga di sini:
 /// posisi lanjutan sesi (`RelaySlot.resumeFrom`, §3.20.0) dikirim sebagai
 /// `resumeSurah/resumeVerse/...` **dan** dipakai sebagai posisi awal efektif,
 /// tanpa mengubah rentang porsi (start/end asli tetap terkirim untuk porsi).
 void main() {
-  group('AppRouter.groupReaderUrl', () {
+  group('AppNavigator.groupReaderUrl', () {
     test('tanpa resume: posisi awal = awal porsi, tanpa query resume', () {
-      final url = AppRouter.groupReaderUrl(
+      final url = AppNavigator.groupReaderUrl(
         groupId: 'grp-1',
         slotId: 'slot-3',
         title: 'Al-Baqarah 41 – 60',
@@ -30,7 +30,7 @@ void main() {
     });
 
     test('dengan resume: posisi awal memakai resume + query resume ada', () {
-      final url = AppRouter.groupReaderUrl(
+      final url = AppNavigator.groupReaderUrl(
         groupId: 'grp-1',
         slotId: 'slot-3',
         title: 'Al-Baqarah 41 – 60',
@@ -59,7 +59,7 @@ void main() {
     });
 
     test('resume tanpa page: jatuh ke startPage', () {
-      final url = AppRouter.groupReaderUrl(
+      final url = AppNavigator.groupReaderUrl(
         groupId: 'grp-1',
         slotId: 'slot-3',
         title: 'Al-Fatihah 1 – 7',

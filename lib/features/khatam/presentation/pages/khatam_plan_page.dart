@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_consistency_heatmap.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -123,7 +124,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
       planTitle = state.plan.title;
       totalDays = state.plan.targetDays;
     }
-    AppRouter.openFocusModeSheet(
+    AppNavigator.openFocusModeSheet(
       context: context,
       schedule: targetSchedule,
       planTitle: planTitle,
@@ -168,7 +169,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   }
 
   void _navigateToCreatePlan({String? initialName}) {
-    AppRouter.openCreatePlan(context: context, initialName: initialName);
+    AppNavigator.openCreatePlan(context: context, initialName: initialName);
   }
 
   /// Jeda yang masih berjalan belum punya `shiftDays`, jadi hanya jeda yang

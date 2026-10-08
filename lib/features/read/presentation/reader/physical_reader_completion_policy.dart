@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/save_context.dart';
-import '../../../../core/router/app_router.dart';
+import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../khatam/domain/entities/complete_schedule_result.dart';
@@ -40,6 +40,11 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
   final TodayScheduleBloc bloc;
   final PhysicalTimerParams params;
 
+  /// Emoji of the feeling the user selected in [FeelAfterReadOverlay]. Set by
+  /// [complete] via [onFeelingSelected]; read back in [onSessionFinished] so the
+  /// shell never has to know about the overlay result.
+  String? _selectedFeelingEmoji;
+
   @override
   bool get hasCompletionFlow => true;
 
@@ -62,6 +67,7 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
       targetText: targetText,
       surahRangeText: surahRangeText,
       onComplete: (result) {
+        _selectedFeelingEmoji = result.feeling.emoji;
         onFeelingSelected?.call(result.feeling.emoji);
         onSubmittingStarted?.call();
         QfLoadingDialog.show(context);
@@ -74,9 +80,9 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
                 page: params.endPage,
                 surah: params.endSurah,
                 verse: params.endVerse,
-                juz: 0,
-                surahNameId: '',
-                surahNameArabic: '',
+                juz: params.juz,
+                surahNameId: params.endSurahNameId,
+                surahNameArabic: params.endSurahNameArabic,
               ),
               durationSeconds: saveContext.durationSeconds > 0
                   ? saveContext.durationSeconds
@@ -107,7 +113,7 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
       return;
     }
 
-    AppRouter.openKhatamCompletion(
+    AppNavigator.openKhatamCompletion(
       context: context,
       daysDone: result.progress.exactDaysDone,
       totalDays: result.progress.totalDays,
@@ -115,6 +121,20 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
       streakDays: result.progress.streak,
       planTitle: planTitle,
       replace: true,
+    );
+  }
+
+  /// Shell hook: the shell calls this on [TodayScheduleCompleteSuccess]. Uses
+  /// the emoji captured in [complete] and the plan title from [params], so the
+  /// shell never needs to cast to this concrete policy type.
+  @override
+  void onSessionFinished(BuildContext context, dynamic result) {
+    if (result is! CompleteScheduleResult) return;
+    finishSession(
+      context,
+      result,
+      selectedFeelingEmoji: _selectedFeelingEmoji,
+      planTitle: params.planTitle,
     );
   }
 

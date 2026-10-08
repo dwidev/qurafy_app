@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/date_formatters.dart';
 
@@ -115,7 +116,7 @@ class _GroupDetailBody extends StatelessWidget {
     // membuka & auto-scroll ke posisi itu alih-alih awal porsi.
     final resume = slot.resumeFrom;
 
-    AppRouter.openGroupFocusModeSheet(
+    AppNavigator.openGroupFocusModeSheet(
       context: context,
       groupId: group.id,
       slotId: slot.id,

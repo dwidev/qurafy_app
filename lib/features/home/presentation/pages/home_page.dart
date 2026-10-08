@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../khatam/presentation/widgets/reading_session_history_sheet.dart';
@@ -291,7 +292,7 @@ class _HomePageViewState extends State<_HomePageView>
                   else
                     HomeEmptyState(
                       onCreatePlanPressed: () {
-                        AppRouter.openCreatePlan(context: context);
+                        AppNavigator.openCreatePlan(context: context);
                       },
                     ),
                 ],

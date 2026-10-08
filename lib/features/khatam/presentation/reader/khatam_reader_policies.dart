@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/reader_save_policy.dart';
 import '../../../../core/reader/save_context.dart';
-import '../../../../core/router/app_router.dart';
+import '../../../../core/router/app_navigator.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../domain/entities/complete_schedule_result.dart';
 import '../../domain/repositories/khatam_repository.dart';
@@ -155,7 +155,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
       return;
     }
 
-    AppRouter.openKhatamCompletion(
+    AppNavigator.openKhatamCompletion(
       context: context,
       daysDone: result.progress.exactDaysDone,
       totalDays: result.progress.totalDays,
@@ -165,6 +165,12 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
       replace: true,
     );
   }
+
+  /// App reader ([QfReaderShell]) does not call this hook; the host page
+  /// ([KhatamReaderPage]) drives [finishSession] from its own BlocListener.
+  /// Kept as a no-op to satisfy the interface.
+  @override
+  void onSessionFinished(BuildContext context, dynamic result) {}
 
   String _formatDuration(int seconds) {
     final minutes = (seconds ~/ 60).toString().padLeft(2, '0');

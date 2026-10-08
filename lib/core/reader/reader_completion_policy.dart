@@ -20,4 +20,12 @@ abstract class ReaderCompletionPolicy {
     SaveContext saveContext,
     dynamic saveResult,
   );
+
+  /// Called by the shell once the server confirms the session is finished
+  /// (e.g. [TodayScheduleCompleteSuccess]) with the emission [result].
+  ///
+  /// Default is a no-op: policies that need to navigate to a post-session
+  /// screen (like the khatam completion page) override this so the shell can
+  /// stay free of feature-specific result types.
+  void onSessionFinished(BuildContext context, dynamic result) {}
 }
