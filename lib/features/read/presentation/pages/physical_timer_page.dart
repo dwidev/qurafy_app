@@ -9,21 +9,20 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/data/quran_data.dart';
-import '../../../../core/router/app_router.dart';
+import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/services/live_activity_service.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
-import '../../../khatam/domain/entities/complete_schedule_result.dart';
 import '../../../khatam/domain/entities/reading_position.dart';
-import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
-import '../../data/datasources/focus_session_local_data_source.dart';
-import '../../domain/entities/focus_session.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_state.dart';
-import '../../../khatam/presentation/widgets/feel_after_read_overlay.dart';
+import '../../data/datasources/focus_session_local_data_source.dart';
+import '../../domain/entities/focus_session.dart';
+import '../reader/physical_reader_completion_policy.dart';
+import '../reader/physical_reader_save_policy.dart';
 
 class PhysicalTimerPage extends StatelessWidget {
   final PhysicalTimerParams params;
@@ -66,6 +65,8 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
   late final FocusSessionLocalDataSource _sessionStorage;
   late final LiveActivityService _liveActivityService;
   late final FocusLockBloc _focusLockBloc;
+  late final PhysicalReaderSavePolicy _savePolicy;
+  late final PhysicalReaderCompletionPolicy _completionPolicy;
   int _startedAtMillis = 0;
   int _accumulatedSeconds = 0;
 
@@ -84,6 +85,15 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     _p = widget.params;
     _isFocusMode = _p.isFocus;
     _secondsElapsed = 0;
+
+    final todayScheduleBloc = context.read<TodayScheduleBloc>();
+    _savePolicy = PhysicalReaderSavePolicy(todayScheduleBloc, _p.scheduleId);
+    _completionPolicy = PhysicalReaderCompletionPolicy(
+      bloc: todayScheduleBloc,
+      params: _p,
+      onFeelingSelected: (emoji) => _selectedFeelingEmoji = emoji,
+      onSubmittingStarted: () => setState(() => _isSubmitting = true),
+    );
 
     final sSurahNum = _p.startSurah;
     final eSurahNum = _p.endSurah;
@@ -112,6 +122,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       _persistSession();
+      _saveViaPolicy();
     } else if (state == AppLifecycleState.resumed) {
       _syncElapsed();
       // Shield bertahan melewati force-quit dan reboot, jadi statusnya
@@ -232,26 +243,23 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     _releaseFocusLock();
   }
 
-  /// Menutup sesi: hasil yang menuntaskan plan dibawa ke layar khatam selesai,
-  /// sesi biasa kembali ke halaman sebelumnya seperti dulu.
-  ///
-  /// Sama seperti jalur sesi digital: layar sesi yang sudah tuntas ditukar,
-  /// bukan ditumpuk, supaya tidak ada tombol kembali menuju sesi yang selesai.
-  void _finishSession(BuildContext context, CompleteScheduleResult result) {
-    if (!result.isPlanCompleted) {
-      context.pop(_selectedFeelingEmoji);
-      return;
-    }
-
-    AppRouter.openKhatamCompletion(
-      context: context,
-      daysDone: result.progress.exactDaysDone,
-      totalDays: result.progress.totalDays,
-      percentCompleted: result.progress.percentCompleted,
-      streakDays: result.progress.streak,
-      planTitle: _p.planTitle,
-      replace: true,
+  SaveContext _buildSaveContext() {
+    final now = DateTime.now();
+    return SaveContext(
+      start: ReadingPosition(surah: _p.startSurah, verse: _p.startVerse),
+      end: ReadingPosition(
+        page: _p.endPage,
+        surah: _p.endSurah,
+        verse: _p.endVerse,
+      ),
+      startedAt: now.subtract(Duration(seconds: _secondsElapsed)),
+      endedAt: now,
+      durationSeconds: _secondsElapsed,
     );
+  }
+
+  Future<void> _saveViaPolicy() async {
+    await _savePolicy.save(_buildSaveContext());
   }
 
   void _showRecoveryDialog(FocusSession stored) {
@@ -429,42 +437,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
       _isPlaying = false;
     });
 
-    final durationText = _secondsElapsed > 0
-        ? _formatDuration(_secondsElapsed)
-        : '< 1 mnt';
-    final targetText = 'Mushaf Fisik • Hal ${_p.endPage}';
-    final surahRangeText = _p.targetTitle;
-
-    await FeelAfterReadOverlay.show(
-      context,
-      durationText: durationText,
-      targetText: targetText,
-      surahRangeText: surahRangeText,
-      onComplete: (result) {
-        _selectedFeelingEmoji = result.feeling.emoji;
-        setState(() {
-          _isSubmitting = true;
-        });
-        QfLoadingDialog.show(context);
-
-        context.read<TodayScheduleBloc>().add(
-          CompleteTodayScheduleEvent(
-            CompleteScheduleWithReflectionParams(
-              scheduleId: _p.scheduleId,
-              endPosition: ReadingPosition(
-                page: _p.endPage,
-                surah: _p.endSurah,
-                verse: _p.endVerse,
-              ),
-              durationSeconds: _secondsElapsed > 0 ? _secondsElapsed : 60,
-              feelingEmoji: result.feeling.emoji,
-              feelingLabel: result.feeling.label,
-              plainReflectionText: result.reflectionText,
-            ),
-          ),
-        );
-      },
-    );
+    await _completionPolicy.complete(context, _buildSaveContext(), null);
   }
 
   @override
@@ -491,7 +464,12 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
               QfLoadingDialog.hide(context);
               _clearSession();
               if (mounted) {
-                _finishSession(context, state.result);
+                _completionPolicy.finishSession(
+                  context,
+                  state.result,
+                  selectedFeelingEmoji: _selectedFeelingEmoji,
+                  planTitle: _p.planTitle,
+                );
               }
             }
           } else if (state is TodayScheduleError) {

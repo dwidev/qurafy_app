@@ -6,15 +6,19 @@ import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_state.
 class SurahVerseSource implements ReaderVerseSource {
   final int chapterNumber;
   final String surahName;
+  final int? recitationId;
 
-  SurahVerseSource(this.chapterNumber, this.surahName);
+  SurahVerseSource(this.chapterNumber, this.surahName, {this.recitationId});
 
   @override
   String get title => surahName;
 
   @override
-  ReaderEvent buildLoadEvent() =>
-      LoadSurahReaderEvent(chapterNumber: chapterNumber, surahName: surahName);
+  ReaderEvent buildLoadEvent() => LoadSurahReaderEvent(
+    chapterNumber: chapterNumber,
+    surahName: surahName,
+    recitationId: recitationId,
+  );
 
   @override
   ReaderEvent? buildLoadMoreEvent(ReaderLoaded current) =>

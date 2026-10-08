@@ -18,6 +18,14 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   final VoidCallback onBackPressed;
   final VoidCallback? onSettingsPressed;
 
+  /// Optional play/pause-all toggle for audio-enabled readers (e.g. the plain
+  /// surah reader). When `null` the button is hidden; the khatam/group hosts
+  /// leave this `null`.
+  final VoidCallback? onPlayAllPressed;
+
+  /// Whether audio is currently playing — drives the play/pause icon.
+  final bool isPlayingAll;
+
   const KhatamReaderHeaderDelegate({
     required this.surahName,
     required this.isFocusMode,
@@ -28,6 +36,8 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.progressFraction,
     required this.onBackPressed,
     this.onSettingsPressed,
+    this.onPlayAllPressed,
+    this.isPlayingAll = false,
   });
 
   @override
@@ -44,7 +54,9 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
         oldDelegate.timerText != timerText ||
         oldDelegate.currentVerseNumber != currentVerseNumber ||
         oldDelegate.totalVersesCount != totalVersesCount ||
-        oldDelegate.progressFraction != progressFraction;
+        oldDelegate.progressFraction != progressFraction ||
+        oldDelegate.onPlayAllPressed != onPlayAllPressed ||
+        oldDelegate.isPlayingAll != isPlayingAll;
   }
 
   double _lerp(double a, double b, double t) => a + (b - a) * t;
@@ -90,6 +102,22 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
               onPressed: onSettingsPressed ?? () {},
             ),
           ),
+
+          // Optional Play / Pause-All Button (audio-enabled readers only)
+          if (onPlayAllPressed != null)
+            Positioned(
+              top: statusBarHeight + 4,
+              right: 44,
+              child: IconButton(
+                icon: Icon(
+                  isPlayingAll ? LucideIcons.pause : LucideIcons.play,
+                  color: isPlayingAll ? colors.accent : colors.ink,
+                  size: 20,
+                ),
+                tooltip: isPlayingAll ? 'Jeda Audio' : 'Putar Surah',
+                onPressed: onPlayAllPressed,
+              ),
+            ),
 
           // Center header label: "MODE KHATAM · TARGET BACAAN" (Expanded only)
           Positioned(

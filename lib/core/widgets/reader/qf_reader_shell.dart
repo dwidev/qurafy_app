@@ -10,9 +10,11 @@ import '../../../features/khatam/domain/entities/reading_position.dart';
 import '../../../features/khatam/presentation/pages/khatam_reader_header_delegate.dart';
 import '../../../features/khatam/presentation/pages/khatam_reader_scroll_tracker.dart';
 import '../../../features/khatam/presentation/pages/reading_session_controller.dart';
+import '../../../features/quran/domain/entities/schedule_verses.dart';
 import '../../../features/quran/domain/entities/verse.dart';
 import '../../../features/quran/domain/utils/surah_bismillah_helper.dart';
 import '../../../features/quran/presentation/bloc/audio/quran_audio_cubit.dart';
+import '../../../features/quran/presentation/bloc/audio/quran_audio_state.dart';
 import '../../../features/quran/presentation/bloc/reader/reader_bloc.dart';
 import '../../../features/quran/presentation/bloc/reader/reader_state.dart';
 import '../../../features/read/presentation/widgets/finish_target_button.dart';
@@ -33,6 +35,7 @@ import '../../reader/reader_verse_source.dart';
 import '../../reader/save_context.dart';
 import '../../router/app_router.dart';
 import '../qf_verse_card.dart';
+import 'qf_audio_player_bar.dart';
 import 'qf_surah_bismillah_header.dart';
 import 'qf_verse_list_view.dart';
 
@@ -81,6 +84,17 @@ class QfReaderShell extends StatefulWidget {
   /// Custom back handler. When `null`, the shell calls `context.pop()`.
   final VoidCallback? onBack;
 
+  /// Whether to enable audio features: the floating [QfAudioPlayerBar],
+  /// per-verse play buttons, scroll-physics lock while playing, and auto-scroll
+  /// to the active verse. Defaults to `false` so khatam/group hosts are
+  /// unaffected.
+  final bool enableAudio;
+
+  /// Optional play/pause-all toggle rendered in the header. When `null` (and
+  /// [enableAudio] is `false`) the button is hidden. The host is responsible
+  /// for wiring the callback to [QuranAudioCubit].
+  final VoidCallback? onPlayAllPressed;
+
   const QfReaderShell({
     super.key,
     required this.verseSource,
@@ -93,6 +107,8 @@ class QfReaderShell extends StatefulWidget {
     this.completionPolicy,
     this.focusLockBloc,
     this.onBack,
+    this.enableAudio = false,
+    this.onPlayAllPressed,
   });
 
   @override
@@ -243,6 +259,17 @@ class _QfReaderShellState extends State<QfReaderShell>
     if (targetIndex <= 0) return;
     _hasAutoScrolled = true;
     _scrollToInitialVerse(verses, targetIndex);
+  }
+
+  void _scrollToVerseKey(String verseKey) {
+    final key = _verseKeys[verseKey];
+    if (key?.currentContext != null) {
+      Scrollable.ensureVisible(
+        key!.currentContext!,
+        duration: Duration.zero,
+        alignment: 0.15,
+      );
+    }
   }
 
   void _scrollToInitialVerse(List<Verse> verses, int targetIndex) {
@@ -580,7 +607,140 @@ class _QfReaderShellState extends State<QfReaderShell>
         final isLoadingMore = state is ReaderLoaded && state.isLoadingMore;
         final errorMessage = (state is ReaderError) ? state.message : null;
 
-        return NotificationListener<ScrollNotification>(
+        if (!widget.enableAudio) {
+          return _buildScrollContent(
+            blocContext,
+            context,
+            state: state,
+            title: title,
+            verses: verses,
+            nextVerse: nextVerse,
+            totalCount: totalCount,
+            currentVerse: currentVerse,
+            progressFraction: progressFraction,
+            isLoading: isLoading,
+            isLoadingMore: isLoadingMore,
+            errorMessage: errorMessage,
+            statusBarHeight: statusBarHeight,
+            session: session,
+            hasActiveAudio: false,
+            activeVerseKey: null,
+            activeWordPosition: null,
+            isPlaying: false,
+            onPlayVerse: null,
+            physics: null,
+          );
+        }
+
+        // Audio-enabled path: react to active-verse changes and lock scroll
+        // physics while audio is playing.
+        return BlocConsumer<QuranAudioCubit, QuranAudioState>(
+          listenWhen: (previous, current) =>
+              previous.activeVerse?.verseKey != current.activeVerse?.verseKey,
+          listener: (context, audioState) {
+            final activeVerse = audioState.activeVerse;
+            if (activeVerse != null) {
+              _scrollToVerseKey(activeVerse.verseKey);
+            }
+          },
+          builder: (context, audioState) {
+            final activeVerseKey = audioState.activeVerse?.verseKey;
+            final activeWordPos = audioState.activeWordPosition;
+            final isPlaying = audioState.isPlaying;
+            final hasActiveAudio = audioState.hasActiveAudio;
+            final audioCubit = context.read<QuranAudioCubit>();
+
+            return _buildScrollContent(
+              blocContext,
+              context,
+              state: state,
+              title: title,
+              verses: verses,
+              nextVerse: nextVerse,
+              totalCount: totalCount,
+              currentVerse: currentVerse,
+              progressFraction: progressFraction,
+              isLoading: isLoading,
+              isLoadingMore: isLoadingMore,
+              errorMessage: errorMessage,
+              statusBarHeight: statusBarHeight,
+              session: session,
+              hasActiveAudio: hasActiveAudio,
+              activeVerseKey: activeVerseKey,
+              activeWordPosition: activeWordPos,
+              isPlaying: isPlaying,
+              onPlayVerse: verses.isEmpty
+                  ? null
+                  : (v) {
+                      if (activeVerseKey == v.verseKey &&
+                          audioState.isPlaying) {
+                        audioCubit.pause();
+                      } else {
+                        final targetIndex = verses.indexOf(v);
+                        audioCubit.playVerses(
+                          verses,
+                          initialIndex: targetIndex >= 0 ? targetIndex : 0,
+                        );
+                      }
+                    },
+              physics: hasActiveAudio
+                  ? const NeverScrollableScrollPhysics()
+                  : const AlwaysScrollableScrollPhysics(),
+              audioBar: hasActiveAudio
+                  ? Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: MediaQuery.of(context).padding.bottom,
+                      child: QfAudioPlayerBar(
+                        title:
+                            'QS. $title : Ayat ${audioState.activeVerse!.verseNumber}',
+                        subtitle: 'Murottal Al-Qur\'an',
+                        isPlaying: audioState.isPlaying,
+                        isBuffering: audioState.isBuffering,
+                        position: audioState.position,
+                        duration: audioState.duration,
+                        onPlayPause: () => audioCubit.togglePlayPause(),
+                        onPrevious: () => audioCubit.previous(),
+                        onNext: () => audioCubit.next(),
+                        onClose: () => audioCubit.stop(),
+                      ),
+                    )
+                  : null,
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildScrollContent(
+    BuildContext blocContext,
+    BuildContext context, {
+    required ReaderState state,
+    required String title,
+    required List<Verse> verses,
+    required NextVerse? nextVerse,
+    required int totalCount,
+    required int currentVerse,
+    required double progressFraction,
+    required bool isLoading,
+    required bool isLoadingMore,
+    required String? errorMessage,
+    required double statusBarHeight,
+    required ReadingSessionController? session,
+    required bool hasActiveAudio,
+    required String? activeVerseKey,
+    required int? activeWordPosition,
+    required bool isPlaying,
+    required ValueChanged<Verse>? onPlayVerse,
+    required ScrollPhysics? physics,
+    Widget? audioBar,
+  }) {
+    final footerSpacing = hasActiveAudio ? 90.0 : 48.0;
+
+    return Stack(
+      children: [
+        NotificationListener<ScrollNotification>(
           onNotification: (scrollInfo) {
             _onScrollNotification(verses);
             if (scrollInfo is ScrollUpdateNotification &&
@@ -595,6 +755,7 @@ class _QfReaderShellState extends State<QfReaderShell>
           },
           child: CustomScrollView(
             controller: _scrollController,
+            physics: physics,
             slivers: [
               SliverPersistentHeader(
                 pinned: true,
@@ -610,6 +771,10 @@ class _QfReaderShellState extends State<QfReaderShell>
                   onSettingsPressed: () {
                     context.push(AppRouter.readerPreferencesPath);
                   },
+                  onPlayAllPressed: widget.enableAudio
+                      ? widget.onPlayAllPressed
+                      : null,
+                  isPlayingAll: isPlaying,
                 ),
               ),
               BlocBuilder<SettingsBloc, SettingsState>(
@@ -637,6 +802,10 @@ class _QfReaderShellState extends State<QfReaderShell>
                         autoScrollController: _scrollController,
                         showSurahBismillahHeader: true,
                         isLoadingMore: isLoadingMore,
+                        activeVerseKey: activeVerseKey,
+                        activeWordPosition: activeWordPosition,
+                        isAudioPlaying: isPlaying,
+                        onPlayVerse: onPlayVerse,
                         favoriteVerseNumbers: savedState.currentSurahFavorites,
                         bookmarkedVerseNumbers:
                             savedState.currentSurahBookmarks,
@@ -680,7 +849,7 @@ class _QfReaderShellState extends State<QfReaderShell>
                                   _onFinishTargetPressed(blocContext, verses),
                             ),
                           ],
-                          const SizedBox(height: 48),
+                          SizedBox(height: footerSpacing),
                         ],
                       );
                     },
@@ -689,8 +858,9 @@ class _QfReaderShellState extends State<QfReaderShell>
               ),
             ],
           ),
-        );
-      },
+        ),
+        ...audioBar != null ? [audioBar] : [],
+      ],
     );
   }
 }
