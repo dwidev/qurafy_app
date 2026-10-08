@@ -110,16 +110,16 @@ class _GroupDetailBody extends StatelessWidget {
     final group = context.read<GroupDetailBloc>().state.group;
     if (group == null) return;
 
-    context.push(
-      AppRouter.groupReaderUrl(
-        groupId: group.id,
-        slotId: slot.id,
-        title: slot.verseRange,
-        startSurah: slot.start?.surah ?? 1,
-        startVerse: slot.start?.verse ?? 1,
-        endSurah: slot.end?.surah ?? 1,
-        endVerse: slot.end?.verse ?? 1,
-      ),
+    AppRouter.openGroupFocusModeSheet(
+      context: context,
+      groupId: group.id,
+      slotId: slot.id,
+      title: slot.verseRange,
+      startSurah: slot.start?.surah ?? 1,
+      startVerse: slot.start?.verse ?? 1,
+      endSurah: slot.end?.surah ?? 1,
+      endVerse: slot.end?.verse ?? 1,
+      endPage: slot.end?.page,
     );
   }
 

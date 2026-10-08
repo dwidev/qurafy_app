@@ -9,6 +9,8 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/data/quran_data.dart';
+import '../../../../core/reader/reader_completion_policy.dart';
+import '../../../../core/reader/reader_save_policy.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/services/live_activity_service.dart';
@@ -27,22 +29,55 @@ import '../reader/physical_reader_save_policy.dart';
 class PhysicalTimerPage extends StatelessWidget {
   final PhysicalTimerParams params;
 
-  const PhysicalTimerPage({super.key, required this.params});
+  /// Sesi jadwal personal default: bila null, page membuat
+  /// [PhysicalReaderSavePolicy] + [PhysicalReaderCompletionPolicy] sendiri
+  /// dengan [TodayScheduleBloc]. Untuk grup, kirim policy yang menyimpan ke
+  /// endpoint grup.
+  final ReaderSavePolicy? savePolicy;
+  final ReaderCompletionPolicy? completionPolicy;
+
+  /// Widget wrapper untuk listen state bloc yang relevan. Default: listen
+  /// [TodayScheduleBloc]. Untuk grup, kirim [BlocListener] untuk
+  /// [GroupReadingSessionBloc].
+  final Widget Function(BuildContext context, Widget child)?
+  stateListenerBuilder;
+
+  const PhysicalTimerPage({
+    super.key,
+    required this.params,
+    this.savePolicy,
+    this.completionPolicy,
+    this.stateListenerBuilder,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) =>
           getIt<TodayScheduleBloc>()..add(const LoadTodayScheduleEvent()),
-      child: _PhysicalTimerView(params: params),
+      child: _PhysicalTimerView(
+        params: params,
+        savePolicy: savePolicy,
+        completionPolicy: completionPolicy,
+        stateListenerBuilder: stateListenerBuilder,
+      ),
     );
   }
 }
 
 class _PhysicalTimerView extends StatefulWidget {
   final PhysicalTimerParams params;
+  final ReaderSavePolicy? savePolicy;
+  final ReaderCompletionPolicy? completionPolicy;
+  final Widget Function(BuildContext context, Widget child)?
+  stateListenerBuilder;
 
-  const _PhysicalTimerView({required this.params});
+  const _PhysicalTimerView({
+    required this.params,
+    required this.savePolicy,
+    required this.completionPolicy,
+    required this.stateListenerBuilder,
+  });
 
   @override
   State<_PhysicalTimerView> createState() => _PhysicalTimerViewState();
@@ -65,8 +100,8 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
   late final FocusSessionLocalDataSource _sessionStorage;
   late final LiveActivityService _liveActivityService;
   late final FocusLockBloc _focusLockBloc;
-  late final PhysicalReaderSavePolicy _savePolicy;
-  late final PhysicalReaderCompletionPolicy _completionPolicy;
+  late final ReaderSavePolicy _savePolicy;
+  late final ReaderCompletionPolicy _completionPolicy;
   int _startedAtMillis = 0;
   int _accumulatedSeconds = 0;
 
@@ -86,14 +121,25 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     _isFocusMode = _p.isFocus;
     _secondsElapsed = 0;
 
-    final todayScheduleBloc = context.read<TodayScheduleBloc>();
-    _savePolicy = PhysicalReaderSavePolicy(todayScheduleBloc, _p.scheduleId);
-    _completionPolicy = PhysicalReaderCompletionPolicy(
-      bloc: todayScheduleBloc,
-      params: _p,
-      onFeelingSelected: (emoji) => _selectedFeelingEmoji = emoji,
-      onSubmittingStarted: () => setState(() => _isSubmitting = true),
-    );
+    // Kalau host menyediakan policy sendiri (mis. grup), pakai itu. Kalau
+    // null, buat default personal plan dengan TodayScheduleBloc dari context.
+    if (widget.savePolicy != null) {
+      _savePolicy = widget.savePolicy!;
+    } else {
+      final todayScheduleBloc = context.read<TodayScheduleBloc>();
+      _savePolicy = PhysicalReaderSavePolicy(
+        todayScheduleBloc,
+        _p.scheduleId,
+      );
+    }
+
+    _completionPolicy = widget.completionPolicy ??
+        PhysicalReaderCompletionPolicy(
+          bloc: context.read<TodayScheduleBloc>(),
+          params: _p,
+          onFeelingSelected: (emoji) => _selectedFeelingEmoji = emoji,
+          onSubmittingStarted: () => setState(() => _isSubmitting = true),
+        );
 
     final sSurahNum = _p.startSurah;
     final eSurahNum = _p.endSurah;
@@ -423,7 +469,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
   }
 
   Future<void> _completeReading() async {
-    if (_p.scheduleId.isEmpty) {
+    if (widget.savePolicy == null && _p.scheduleId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Jadwal membaca hari ini tidak ditemukan.'),
@@ -446,42 +492,7 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
     final typography = context.typography;
     final statusBarHeight = MediaQuery.paddingOf(context).top;
 
-    return PopScope(
-      canPop: !_isFocusMode,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        await _handleExit();
-      },
-      child: BlocListener<TodayScheduleBloc, TodayScheduleState>(
-        listener: (context, state) {
-          if (state is TodayScheduleLoading) {
-            if (_isSubmitting) {
-              QfLoadingDialog.show(context);
-            }
-          } else if (state is TodayScheduleCompleteSuccess) {
-            if (_isSubmitting) {
-              _isSubmitting = false;
-              QfLoadingDialog.hide(context);
-              _clearSession();
-              if (mounted) {
-                _completionPolicy.finishSession(
-                  context,
-                  state.result,
-                  selectedFeelingEmoji: _selectedFeelingEmoji,
-                  planTitle: _p.planTitle,
-                );
-              }
-            }
-          } else if (state is TodayScheduleError) {
-            if (_isSubmitting) {
-              _isSubmitting = false;
-              QfLoadingDialog.hide(context);
-            }
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.message)));
-          }
-        },
-        child: Scaffold(
+    Widget child = Scaffold(
           backgroundColor: colors.paper,
           body: SafeArea(
             top: false,
@@ -725,8 +736,52 @@ class _PhysicalTimerViewState extends State<_PhysicalTimerView>
               ],
             ),
           ),
-        ),
-      ),
+        );
+
+    if (widget.stateListenerBuilder != null) {
+      child = widget.stateListenerBuilder!(context, child);
+    } else {
+      child = BlocListener<TodayScheduleBloc, TodayScheduleState>(
+        listener: (context, state) {
+          if (state is TodayScheduleLoading) {
+            if (_isSubmitting) {
+              QfLoadingDialog.show(context);
+            }
+          } else if (state is TodayScheduleCompleteSuccess) {
+            if (_isSubmitting) {
+              _isSubmitting = false;
+              QfLoadingDialog.hide(context);
+              _clearSession();
+              if (mounted) {
+                (_completionPolicy as PhysicalReaderCompletionPolicy)
+                    .finishSession(
+                  context,
+                  state.result,
+                  selectedFeelingEmoji: _selectedFeelingEmoji,
+                  planTitle: _p.planTitle,
+                );
+              }
+            }
+          } else if (state is TodayScheduleError) {
+            if (_isSubmitting) {
+              _isSubmitting = false;
+              QfLoadingDialog.hide(context);
+            }
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(state.message)));
+          }
+        },
+        child: child,
+      );
+    }
+
+    return PopScope(
+      canPop: !_isFocusMode,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        await _handleExit();
+      },
+      child: child,
     );
   }
 }

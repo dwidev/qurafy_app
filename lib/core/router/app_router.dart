@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qurafy_app/core/reader/reader_completion_policy.dart';
+import 'package:qurafy_app/core/reader/reader_save_policy.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
@@ -15,7 +17,11 @@ import '../../features/khatam/presentation/pages/khatam_archive_page.dart';
 import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
+import '../../features/khatam_group/presentation/bloc/group_reading_session/group_reading_session_bloc.dart';
+import '../../features/khatam_group/presentation/bloc/group_reading_session/group_reading_session_state.dart';
 import '../../features/khatam_group/presentation/pages/group_reader_page.dart';
+import '../../features/khatam_group/presentation/reader/group_physical_reader_completion_policy.dart';
+import '../../features/khatam_group/presentation/reader/group_reader_save_policy.dart';
 import '../../features/khatam_group/presentation/pages/group_analytics_page.dart';
 import '../../features/khatam_group/presentation/pages/group_history_detail_page.dart';
 import '../../features/khatam_group/presentation/pages/group_history_page.dart';
@@ -40,6 +46,7 @@ import '../../features/subscription/presentation/pages/subscription_plans_page.d
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../di/injection.dart';
 import '../monitoring/alice_service.dart';
+import '../widgets/qf_loading_dialog.dart';
 import 'params/physical_route_params.dart';
 
 class AppRouter {
@@ -168,6 +175,123 @@ class AppRouter {
         '&endSurah=$endSurah'
         '&endVerse=$endVerse'
         '&focus=$focusMode';
+  }
+
+  /// Membuka [FocusModeSheet] untuk porsi baca grup (Khatam Bareng).
+  ///
+  /// Mirip dengan [openFocusModeSheet] untuk jadwal personal, tetapi tidak
+  /// menampilkan label "HARI KE-" (tidak relevan untuk grup) dan mengarahkan
+  /// user ke [GroupReaderPage] (mode app) atau [PhysicalTimerPage] dengan
+  /// [GroupReaderSavePolicy] (mode fisik).
+  static void openGroupFocusModeSheet({
+    required BuildContext context,
+    required String groupId,
+    required String slotId,
+    required String title,
+    required int startSurah,
+    required int startVerse,
+    required int endSurah,
+    required int endVerse,
+    int? endPage,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => FocusModeSheet(
+        dayNumber: null,
+        targetTitle: title,
+        estimatedReading: null,
+        isResume: false,
+        onStart: (isPhysical, isFocusMode) {
+          if (isPhysical) {
+            _navigateToGroupPhysicalTimer(
+              context: context,
+              groupId: groupId,
+              slotId: slotId,
+              title: title,
+              startSurah: startSurah,
+              startVerse: startVerse,
+              endSurah: endSurah,
+              endVerse: endVerse,
+              endPage: endPage,
+              isFocusMode: isFocusMode,
+            );
+          } else {
+            context.push(
+              groupReaderUrl(
+                groupId: groupId,
+                slotId: slotId,
+                title: title,
+                startSurah: startSurah,
+                startVerse: startVerse,
+                endSurah: endSurah,
+                endVerse: endVerse,
+                focusMode: isFocusMode,
+              ),
+            );
+          }
+        },
+      ),
+    );
+  }
+
+  /// Navigasi ke [PhysicalTimerPage] dengan konfigurasi penyimpanan grup.
+  static void _navigateToGroupPhysicalTimer({
+    required BuildContext context,
+    required String groupId,
+    required String slotId,
+    required String title,
+    required int startSurah,
+    required int startVerse,
+    required int endSurah,
+    required int endVerse,
+    int? endPage,
+    required bool isFocusMode,
+  }) {
+    final groupReadingSessionBloc = getIt<GroupReadingSessionBloc>();
+    final savePolicy = GroupReaderSavePolicy(
+      groupReadingSessionBloc,
+      groupId,
+      slotId,
+    );
+    final completionPolicy = const GroupPhysicalReaderCompletionPolicy();
+
+    context.push(
+      '$physicalTimerPath?focus=$isFocusMode'
+      '&scheduleId=$slotId'
+      '&startSurah=$startSurah'
+      '&startVerse=$startVerse'
+      '&endSurah=$endSurah'
+      '&endVerse=$endVerse'
+      '&endPage=${endPage ?? 1}'
+      '&dayNumber=1'
+      '&totalDays=1'
+      '&planTitle=${Uri.encodeComponent(title)}'
+      '&targetTitle=${Uri.encodeComponent(title)}',
+      extra: _GroupPhysicalTimerConfig(
+        savePolicy: savePolicy,
+        completionPolicy: completionPolicy,
+        stateListenerBuilder: (innerContext, child) =>
+            BlocProvider<GroupReadingSessionBloc>.value(
+              value: groupReadingSessionBloc,
+              child: BlocListener<GroupReadingSessionBloc,
+                  GroupReadingSessionState>(
+                listener: (context, state) {
+                  if (state is GroupReadingSessionSaved) {
+                    QfLoadingDialog.hide(context);
+                    if (context.mounted) context.pop();
+                  } else if (state is GroupReadingSessionError) {
+                    QfLoadingDialog.hide(context);
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(state.message)));
+                  }
+                },
+                child: child,
+              ),
+            ),
+      ),
+    );
   }
 
   /// Membuka layar khatam selesai.
@@ -496,6 +620,18 @@ class AppRouter {
             state.uri.queryParameters,
           )!;
 
+          // Bila `extra` berisi konfigurasi grup, pakai policy & listener
+          // grup; selain itu, jalankan mode personal default.
+          final groupConfig = state.extra;
+          if (groupConfig is _GroupPhysicalTimerConfig) {
+            return PhysicalTimerPage(
+              params: params,
+              savePolicy: groupConfig.savePolicy,
+              completionPolicy: groupConfig.completionPolicy,
+              stateListenerBuilder: groupConfig.stateListenerBuilder,
+            );
+          }
+
           return PhysicalTimerPage(params: params);
         },
       ),
@@ -577,4 +713,21 @@ class AppRouter {
       ),
     ],
   );
+}
+
+/// Configuration untuk membuka [PhysicalTimerPage] dalam mode grup (Khatam
+/// Bareng). Dikirim lewat GoRouter `extra` karena policy dan listener-nya
+/// membutuhkan instance [GroupReadingSessionBloc] yang tidak bisa direpresentasi
+/// dalam query string.
+class _GroupPhysicalTimerConfig {
+  final ReaderSavePolicy savePolicy;
+  final ReaderCompletionPolicy completionPolicy;
+  final Widget Function(BuildContext context, Widget child)
+  stateListenerBuilder;
+
+  const _GroupPhysicalTimerConfig({
+    required this.savePolicy,
+    required this.completionPolicy,
+    required this.stateListenerBuilder,
+  });
 }

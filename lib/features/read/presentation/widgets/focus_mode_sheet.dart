@@ -116,29 +116,33 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.accentSoft,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              'HARI KE-${widget.dayNumber ?? 1}',
-                              style: typography.caption.copyWith(
-                                color: colors.accent,
-                                fontSize: 9.0,
-                                fontWeight: FontWeight.bold,
+                          if (widget.dayNumber != null) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.accentSoft,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'HARI KE-${widget.dayNumber}',
+                                style: typography.caption.copyWith(
+                                  color: colors.accent,
+                                  fontSize: 9.0,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
+                            const SizedBox(width: 8),
+                          ],
                           Text(
                             widget.isResume
                                 ? 'LANJUTKAN TARGET'
-                                : 'TARGET HARI INI',
+                                : (widget.dayNumber != null
+                                    ? 'TARGET HARI INI'
+                                    : 'TARGET BACAAN'),
                             style: typography.caption.copyWith(
                               color: colors.muted,
                               fontSize: 10.0,
@@ -162,8 +166,10 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                 ),
                 Row(
                   children: [
-                    Icon(LucideIcons.clock, color: colors.muted, size: 14),
-                    const SizedBox(width: 4),
+                    if (widget.estimatedReading != null) ...[
+                      Icon(LucideIcons.clock, color: colors.muted, size: 14),
+                      const SizedBox(width: 4),
+                    ],
                     Text(
                       widget.estimatedReading != null
                           ? '~${widget.estimatedReading}'
