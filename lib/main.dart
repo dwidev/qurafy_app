@@ -124,6 +124,7 @@ class MyApp extends StatelessWidget {
 
           return OverlaySupport.global(
             child: MaterialApp.router(
+              debugShowCheckedModeBanner: false,
               title: 'Qurafy',
               theme: QurafyTheme.light,
               darkTheme: QurafyTheme.dark,
