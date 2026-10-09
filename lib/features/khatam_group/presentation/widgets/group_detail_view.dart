@@ -1177,7 +1177,7 @@ class _MyTurnBlock extends StatelessWidget {
     // padahal porsi masih terjadwal, atau sebaliknya.
     final String label;
     if (isDone) {
-      label = 'Selesai hari ini';
+      label = 'Selesai hari ini · Alhamdulillah';
     } else if (isRunning) {
       label = 'Giliranmu berjalan';
     } else if (isMissed) {
@@ -1638,7 +1638,7 @@ class _TodayTogetherBlock extends StatelessWidget {
           ],
           const SizedBox(height: 16.0),
           _ReadButton(
-            label: isDone ? 'Baca lagi hari ini' : 'Lanjut baca',
+            label: 'Lanjut baca',
             isDone: isDone,
             onRead: onRead,
             onDark: true,
@@ -1863,9 +1863,13 @@ class _Overline extends StatelessWidget {
       children: [
         if (showDone)
           Icon(
-            LucideIcons.check,
-            size: 13.0,
-            color: onDark ? Colors.white : colors.accent,
+            // Bulat terisi centang — bahasa "selesai" yang sama dengan kartu
+            // jadwal di beranda (checkCircle2), bukan centang telanjang.
+            LucideIcons.checkCircle2,
+            size: 14.0,
+            // Hijau aksen apa pun latarnya — penanda "selesai" satu bahasa warna
+            // di seluruh kartu, terang maupun gelap.
+            color: colors.accent,
           )
         else if (pulse)
           _PulseDot(color: dotColor)
@@ -2261,6 +2265,11 @@ class _ReadButton extends StatelessWidget {
     final typography = context.typography;
     final colors = context.colors;
 
+    // Sudah dibaca: tombol tak ditawarkan lagi. Tak ada badge pengganti di sini
+    // — penanda "selesai" hidup di overline atas kartu ("Selesai hari ini ·
+    // Alhamdulillah"), jadi ruang bawah cukup dibiarkan tenang.
+    if (isDone) return const SizedBox.shrink();
+
     final bg = onDark ? Colors.white : colors.ink;
     final fg = onDark ? const Color(0xFF111315) : colors.paper;
 
@@ -2280,11 +2289,7 @@ class _ReadButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              isDone ? LucideIcons.rotateCcw : LucideIcons.bookOpen,
-              size: 17.0,
-              color: fg,
-            ),
+            Icon(LucideIcons.bookOpen, size: 17.0, color: fg),
             const SizedBox(width: 9.0),
             Text(
               label,
