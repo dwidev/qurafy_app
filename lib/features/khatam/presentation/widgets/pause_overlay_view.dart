@@ -25,12 +25,19 @@ const List<String> _monthNames = [
   'Des',
 ];
 
+/// Lebar maksimum kolom konten supaya baris label–nilai tetap enak dibaca di
+/// layar lebar; di layar sempit batas ini tidak berpengaruh.
+const double _contentMaxWidth = 440.0;
+
 /// Halaman penuh saat rencana dijeda.
 ///
 /// Menggantikan isi Plan Detail, bukan menumpukinya: selama jeda tidak ada
 /// target harian yang perlu dikejar, jadi yang ditampilkan adalah keadaan
 /// perjalanan — sampai kapan, apa yang dibekukan, dan apa yang tidak hilang.
-/// Membaca tetap boleh, karena itu jalan ke bacaan hari ini tetap disediakan.
+///
+/// Tata visualnya memakai bahasa kartu yang sama dengan halaman Khatam Group:
+/// permukaan putih, border tipis, sudut 12, dan satu bilah kemajuan hijau —
+/// bukan hero gelap maupun blok warna besar.
 class PauseOverlayView extends StatelessWidget {
   final KhatamPlan plan;
   final KhatamOverview? overview;
@@ -96,43 +103,281 @@ class PauseOverlayView extends StatelessWidget {
 
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
-        QurafySpacing.space6,
-        QurafySpacing.space6,
-        QurafySpacing.space6,
-        QurafySpacing.space6,
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space5,
+        vertical: QurafySpacing.space5,
       ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHeader(context, isOverdue: isOverdue),
+
+              const SizedBox(height: QurafySpacing.space5),
+
+              _buildStatusCard(
+                context,
+                isOverdue: isOverdue,
+                pausedUntil: pausedUntil,
+              ),
+
+              const SizedBox(height: QurafySpacing.space3),
+
+              _buildNotesCard(context, isTodayCompleted: isTodayCompleted),
+
+              if (plan.pauses.length > 1) ...[
+                const SizedBox(height: QurafySpacing.space3),
+                _buildHistory(context),
+              ],
+
+              const SizedBox(height: QurafySpacing.space6),
+
+              SizedBox(
+                width: double.infinity,
+                child: QfButton(
+                  onPressed: onResume,
+                  // Gelap, bukan hijau: aksi utama di fitur Khatam memakai
+                  // gradasi planSurface, sama seperti "Mulai grup".
+                  variant: QfButtonVariant.dark,
+                  size: QfButtonSize.lg,
+                  label: isOverdue ? 'Lanjut' : 'Lanjut sekarang',
+                ),
+              ),
+              const SizedBox(height: QurafySpacing.space2),
+              _buildQuietActions(context, isTodayCompleted: isTodayCompleted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Kepala halaman: judul + satu kalimat pengantar. Satu skala saja, seperti
+  /// judul halaman lain di aplikasi.
+  Widget _buildHeader(BuildContext context, {required bool isOverdue}) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isOverdue ? 'Masa jeda sudah selesai' : 'Perjalananmu dijeda',
+          style: typography.heading.copyWith(
+            color: colors.ink,
+            fontSize: 20.0,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space2),
+        Text(
+          isOverdue
+              ? 'Lanjut kapan saja — jadwalmu sudah menunggu.'
+              : 'Tidak ada target yang perlu dikejar. Semua bacaanmu tetap '
+                    'tersimpan.',
+          style: typography.body.copyWith(
+            color: colors.muted,
+            fontSize: 13.0,
+            height: 1.5,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Kartu keadaan utama — bahasa `GroupHistoryCard`: permukaan putih, border
+  /// tipis, sudut 12, bayangan halus. Isinya: badge keadaan, tanggal, kemajuan,
+  /// lalu fakta rentang & target.
+  Widget _buildStatusCard(
+    BuildContext context, {
+    required bool isOverdue,
+    required DateTime? pausedUntil,
+  }) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final runningPause = _runningPause;
+
+    final rangeLabel = (runningPause != null && pausedUntil != null)
+        ? '${runningPause.startDate.day} ${_monthNames[runningPause.startDate.month - 1]}'
+              ' – ${_formatDate(pausedUntil)}'
+              '${_pauseLength > 0 ? ' · $_pauseLength hari' : ''}'
+        : null;
+
+    final title = pausedUntil != null
+        ? (isOverdue
+              ? 'Jeda selesai ${_formatDate(pausedUntil)}'
+              : 'Kembali ${_formatDate(pausedUntil)}')
+        : 'Jeda berjalan';
+
+    return _Card(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(context, isOverdue: isOverdue, pausedUntil: pausedUntil),
-
-          if (overview != null) ...[
-            const SizedBox(height: QurafySpacing.space6),
-            _buildProgress(context, overview!),
-          ],
-
-          const SizedBox(height: QurafySpacing.space6),
-          _buildSummary(context, pausedUntil: pausedUntil),
-
-          const SizedBox(height: QurafySpacing.space6),
-          _buildNotes(context, isTodayCompleted: isTodayCompleted),
-
-          if (plan.pauses.length > 1) ...[
-            const SizedBox(height: QurafySpacing.space6),
-            _buildHistory(context),
-          ],
-
-          const SizedBox(height: QurafySpacing.space8),
-
-          QfButton(
-            onPressed: onResume,
-            variant: QfButtonVariant.primary,
-            size: QfButtonSize.lg,
-            label: isOverdue ? 'Lanjut' : 'Lanjut sekarang',
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16.0,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+              const SizedBox(width: QurafySpacing.space3),
+              _StatusBadge(isOverdue: isOverdue),
+            ],
           ),
           const SizedBox(height: QurafySpacing.space1),
-          _buildQuietActions(context, isTodayCompleted: isTodayCompleted),
+          Text(
+            rangeLabel ?? 'Tidak ada target yang perlu dikejar.',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 12.5,
+            ),
+          ),
+
+          if (overview != null) ...[
+            const SizedBox(height: QurafySpacing.space4),
+            _ProgressLine(overview: overview!),
+          ],
+
+          const SizedBox(height: QurafySpacing.space4),
+          Container(height: 1.0, color: colors.edgeSoft),
+          const SizedBox(height: QurafySpacing.space4),
+
+          _FactRow(
+            label: 'Target khatam',
+            trailing: _buildTargetTrailing(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Tanggal target lama → target setelah jeda: lama dicoret, baru ditegaskan.
+  Widget _buildTargetTrailing(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            _formatDate(plan.targetDate),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontSize: 13.0,
+              decoration: TextDecoration.lineThrough,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space2),
+          child: Icon(LucideIcons.arrowRight, size: 13, color: colors.muted),
+        ),
+        Flexible(
+          child: Text(
+            _formatDate(_projectedTargetDate),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.body.copyWith(
+              color: colors.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 13.5,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Kartu catatan keadaan — bahasa kartu yang sama, daftar berikon di dalam.
+  Widget _buildNotesCard(
+    BuildContext context, {
+    required bool isTodayCompleted,
+  }) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final schedule = todaySchedule;
+
+    final notes = <Widget>[
+      if (schedule != null)
+        _NoteRow(
+          icon: isTodayCompleted ? LucideIcons.check : LucideIcons.bookOpen,
+          iconColor: isTodayCompleted ? colors.accent : null,
+          text: isTodayCompleted
+              ? 'Bacaan hari ini sudah selesai — hari ke-${schedule.dayNumber} '
+                    'tercatat'
+              : 'Bacaan hari ini masih terbuka: ${schedule.formattedVerseRange}',
+        ),
+      const _NoteRow(
+        icon: LucideIcons.hourglass,
+        text: 'Rentetan harianmu dibekukan',
+      ),
+      const _NoteRow(
+        icon: LucideIcons.bookOpen,
+        text: 'Membaca tetap boleh, tidak ada yang hilang',
+      ),
+      const _NoteRow(
+        icon: LucideIcons.bellOff,
+        text: 'Tanpa notifikasi selama jeda — kami kabari saat jeda berakhir',
+      ),
+    ];
+
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Selama jeda',
+            style: typography.body.copyWith(
+              color: colors.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 15.0,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          for (var i = 0; i < notes.length; i++) ...[
+            if (i > 0) const SizedBox(height: QurafySpacing.space3),
+            notes[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Riwayat jeda sebagai satu baris ringkas.
+  Widget _buildHistory(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final last = plan.pauses.last;
+
+    return _Card(
+      child: Row(
+        children: [
+          Icon(LucideIcons.history, size: 16.0, color: colors.faint),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Text(
+              'Sudah dijeda ${plan.pauses.length} kali · terakhir '
+              '${_shortRange(last)}',
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 12.5,
+                height: 1.4,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -148,18 +393,20 @@ class PauseOverlayView extends StatelessWidget {
     final typography = context.typography;
     final style = typography.caption.copyWith(
       color: colors.muted,
-      fontSize: 12.5,
+      fontSize: 13.0,
       fontWeight: FontWeight.w600,
     );
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    // `Wrap` supaya dua tautan ini turun baris di layar sempit, bukan meluber.
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         TextButton(
           onPressed: onExtend,
           style: TextButton.styleFrom(
             foregroundColor: colors.muted,
-            minimumSize: const Size(0, 40),
+            minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(
               horizontal: QurafySpacing.space3,
             ),
@@ -169,221 +416,162 @@ class PauseOverlayView extends StatelessWidget {
         // Jadwal hari ini yang sudah selesai tidak ditawarkan lagi: hari itu
         // sudah tuntas, dan menyisakan tombolnya membuat layar seolah belum
         // mencatat bacaan yang baru saja diselesaikan.
-        if (onReadToday != null && !isTodayCompleted) ...[
-          Container(width: 1, height: 12, color: colors.edge),
+        if (onReadToday != null && !isTodayCompleted)
           TextButton(
             onPressed: onReadToday,
             style: TextButton.styleFrom(
               foregroundColor: colors.muted,
-              minimumSize: const Size(0, 40),
+              minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(
                 horizontal: QurafySpacing.space3,
               ),
             ),
             child: Text('Tetap baca hari ini', style: style),
           ),
+      ],
+    );
+  }
+}
+
+/// Kartu putih dasar — bahasa `GroupHistoryCard`: border tipis, sudut 12,
+/// bayangan sangat halus. Dipakai seragam untuk semua blok di layar ini.
+class _Card extends StatelessWidget {
+  final Widget child;
+
+  const _Card({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(QurafySpacing.space4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
         ],
-      ],
+      ),
+      child: child,
     );
   }
+}
 
-  Widget _buildHeader(
-    BuildContext context, {
-    required bool isOverdue,
-    required DateTime? pausedUntil,
-  }) {
+/// Badge keadaan jeda — pill, hijau lembut saat aktif, netral saat menunggu.
+class _StatusBadge extends StatelessWidget {
+  final bool isOverdue;
+
+  const _StatusBadge({required this.isOverdue});
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Column(
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: colors.accent.withValues(alpha: 0.10),
-            shape: BoxShape.circle,
+    final bg = isOverdue ? colors.accentSoft : colors.edgeSoft;
+    final fg = isOverdue ? colors.accent : colors.muted;
+    final icon = isOverdue ? LucideIcons.circlePlay : LucideIcons.circlePause;
+    final label = isOverdue ? 'Siap dilanjut' : 'Dijeda';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 4.0),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12.0, color: fg),
+          const SizedBox(width: 4.0),
+          Text(
+            label,
+            style: typography.caption.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w700,
+              fontSize: 10.5,
+            ),
           ),
-          child: Icon(
-            isOverdue ? LucideIcons.circlePlay : LucideIcons.circlePause,
-            color: colors.accent,
-            size: 28,
-          ),
-        ),
-        const SizedBox(height: QurafySpacing.space4),
-        Text(
-          isOverdue ? 'Masa jeda sudah selesai' : 'Perjalananmu dijeda',
-          textAlign: TextAlign.center,
-          style: typography.heading.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colors.ink,
-            fontSize: 20.0,
-          ),
-        ),
-        const SizedBox(height: QurafySpacing.space2),
-        Text(
-          isOverdue
-              ? 'Lanjut kapan saja — jadwalmu sudah menunggu.'
-              : pausedUntil != null
-              ? 'Sampai ${_formatDate(pausedUntil)}. Tidak ada yang hilang, '
-                    'semua bacaanmu tetap tersimpan.'
-              : 'Tidak ada yang hilang, semua bacaanmu tetap tersimpan.',
-          textAlign: TextAlign.center,
-          style: typography.body.copyWith(
-            color: colors.muted,
-            fontSize: 13.5,
-            height: 1.45,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
 
-  Widget _buildProgress(BuildContext context, KhatamOverview overview) {
+/// Bilah kemajuan — pola sama dengan `GroupHistoryCard._ProgressLine`: label
+/// porsi kiri, persen kanan, bar hijau tipis di bawahnya.
+class _ProgressLine extends StatelessWidget {
+  final KhatamOverview overview;
+
+  const _ProgressLine({required this.overview});
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final percent = (overview.progressPercentage / 100).clamp(0.0, 1.0);
+    final clamped = (overview.progressPercentage / 100).clamp(0.0, 1.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Hari ${overview.currentDay} dari ${overview.totalDays}',
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontSize: 12.0,
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                'Hari ${overview.currentDay} dari ${overview.totalDays}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 12.0,
+                ),
               ),
             ),
+            const SizedBox(width: QurafySpacing.space2),
             Text(
               '${overview.progressPercentage.round()}%',
               style: typography.caption.copyWith(
-                color: colors.accent,
-                fontSize: 12.0,
+                color: colors.ink,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ],
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: 6.0),
         ClipRRect(
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-          child: LinearProgressIndicator(
-            value: percent,
-            minHeight: 6.0,
-            backgroundColor: colors.edgeSoft,
-            valueColor: AlwaysStoppedAnimation<Color>(colors.chart),
-          ),
-        ),
-        const SizedBox(height: QurafySpacing.space2),
-        Text(
-          'Progress dibekukan di sini sampai kamu lanjut lagi.',
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 11.5,
+          borderRadius: BorderRadius.circular(100.0),
+          child: Stack(
+            children: [
+              Container(height: 5.0, color: colors.edgeSoft),
+              FractionallySizedBox(
+                widthFactor: clamped,
+                child: Container(height: 5.0, color: colors.accent),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
+}
 
-  /// Satu-satunya card di layar ini: angka yang perlu dibaca sekali pandang.
-  Widget _buildSummary(BuildContext context, {required DateTime? pausedUntil}) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final runningPause = _runningPause;
-    // Alasan dibaca dari data server, bukan dari state layar: jeda yang dibuat
-    // di sesi lain tetap menampilkan alasannya.
-    final reasonLabel = runningPause?.reasonDisplay;
+/// Baris label–nilai di dalam kartu: label muted kiri, isi tegas kanan.
+class _FactRow extends StatelessWidget {
+  final String label;
+  final Widget trailing;
 
-    final rangeLabel = (runningPause != null && pausedUntil != null)
-        ? '${runningPause.startDate.day} ${_monthNames[runningPause.startDate.month - 1]}'
-              ' – ${_formatDate(pausedUntil)}'
-              '${_pauseLength > 0 ? ' · $_pauseLength hari' : ''}'
-        : null;
+  const _FactRow({required this.label, required this.trailing});
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space2,
-        vertical: QurafySpacing.space2,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        // border: Border.all(color: colors.edge, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          if (rangeLabel != null) ...[
-            _buildSummaryRow(context, label: 'Rentang jeda', value: rangeLabel),
-            _buildDivider(context),
-          ],
-          if (reasonLabel != null) ...[
-            _buildSummaryRow(context, label: 'Alasan', value: reasonLabel),
-            _buildDivider(context),
-          ],
-          _buildSummaryRow(
-            context,
-            label: 'Target khatam',
-            value: null,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _formatDate(plan.targetDate),
-                  style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontSize: 12.5,
-                    decoration: TextDecoration.lineThrough,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: QurafySpacing.space2,
-                  ),
-                  child: Icon(
-                    LucideIcons.arrowRight,
-                    size: 13,
-                    color: colors.muted,
-                  ),
-                ),
-                Text(
-                  _formatDate(_projectedTargetDate),
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDivider(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space3),
-    child: Divider(height: 1, color: context.colors.edgeSoft),
-  );
-
-  Widget _buildSummaryRow(
-    BuildContext context, {
-    required String label,
-    required String? value,
-    Widget? child,
-  }) {
+  @override
+  Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
@@ -392,187 +580,48 @@ class PauseOverlayView extends StatelessWidget {
       children: [
         Text(
           label,
-          style: typography.caption.copyWith(
-            color: colors.muted,
-            fontSize: 12.5,
-          ),
+          style: typography.body.copyWith(color: colors.muted, fontSize: 13.5),
         ),
         const SizedBox(width: QurafySpacing.space3),
         Expanded(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child:
-                child ??
-                Text(
-                  value ?? '',
-                  textAlign: TextAlign.right,
-                  style: typography.caption.copyWith(
-                    color: colors.ink,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-          ),
+          child: Align(alignment: Alignment.centerRight, child: trailing),
         ),
       ],
     );
   }
+}
 
-  /// Catatan keadaan, dikumpulkan dalam satu card bergradasi seperti kartu
-  /// bacaan di Home: elemen berikon mendapat satu bidang gelap yang tenang,
-  /// bukan deretan baris yang berserakan di atas kertas.
-  Widget _buildNotes(BuildContext context, {required bool isTodayCompleted}) {
+/// Baris catatan berikon: ikon tipis + teks, di dalam kartu.
+class _NoteRow extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final Color? iconColor;
+
+  const _NoteRow({required this.icon, required this.text, this.iconColor});
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.colors;
-    final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
-    final schedule = todaySchedule;
-
-    return Container(
-      padding: const EdgeInsets.all(18.0),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? const [Color(0xFF26292E), Color(0xFF141517)]
-              : const [Color(0xFF2A2D33), Color(0xFF111315)],
-        ),
-        border: Border.all(
-          color: isDark
-              ? colors.edge.withValues(alpha: 0.7)
-              : Colors.white.withValues(alpha: 0.12),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'SELAMA JEDA',
-            style: typography.caption.copyWith(
-              color: Colors.white.withValues(alpha: 0.55),
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.0,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space4),
-          if (schedule != null) ...[
-            _buildNoteRow(
-              context,
-              icon: isTodayCompleted ? LucideIcons.check : LucideIcons.bookOpen,
-              iconColor: isTodayCompleted ? colors.accent : colors.faint,
-              text: isTodayCompleted
-                  ? 'Bacaan hari ini sudah selesai — hari ke-${schedule.dayNumber} '
-                        'tercatat'
-                  : 'Bacaan hari ini masih terbuka: ${schedule.formattedVerseRange}',
-            ),
-            const SizedBox(height: QurafySpacing.space3),
-          ],
-          _buildNoteRow(
-            context,
-            icon: LucideIcons.hourglass,
-            text: 'Rentetan harianmu dibekukan',
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          _buildNoteRow(
-            context,
-            icon: LucideIcons.bookOpen,
-            text: 'Membaca tetap boleh, tidak ada yang hilang',
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          _buildNoteRow(
-            context,
-            icon: LucideIcons.bellOff,
-            text:
-                'Tanpa notifikasi selama jeda — kami kabari saat jeda berakhir',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNoteRow(
-    BuildContext context, {
-    required IconData icon,
-    required String text,
-    Color? iconColor,
-  }) {
     final typography = context.typography;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          icon,
-          size: 15,
-          color: iconColor ?? Colors.white.withValues(alpha: 0.6),
+        Padding(
+          padding: const EdgeInsets.only(top: 1.0),
+          child: Icon(icon, size: 16.0, color: iconColor ?? colors.muted),
         ),
         const SizedBox(width: QurafySpacing.space3),
         Expanded(
           child: Text(
             text,
             style: typography.body.copyWith(
-              color: Colors.white.withValues(alpha: 0.92),
-              fontSize: 13.0,
-              height: 1.4,
+              color: colors.body,
+              fontSize: 13.5,
+              height: 1.45,
             ),
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildHistory(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'RIWAYAT JEDA',
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.0,
-          ),
-        ),
-        const SizedBox(height: QurafySpacing.space3),
-        for (final pause in plan.pauses) ...[
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Jeda ${pause.sequence}',
-                  style: typography.caption.copyWith(
-                    color: colors.body,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Text(
-                _shortRange(pause),
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 12.0,
-                ),
-              ),
-            ],
-          ),
-          if (pause != plan.pauses.last)
-            const SizedBox(height: QurafySpacing.space2),
-        ],
       ],
     );
   }

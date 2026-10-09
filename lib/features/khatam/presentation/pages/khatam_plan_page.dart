@@ -11,6 +11,7 @@ import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_consistency_heatmap.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
@@ -267,15 +268,36 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
   void _showEditPlanSheet(KhatamPlan plan, KhatamOverview? overview) {
     final khatamBloc = context.read<KhatamPlanBloc>();
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) => BlocProvider.value(
-          value: khatamBloc,
-          child: EditPlanSheet(plan: plan, overview: overview),
-        ),
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BlocProvider.value(
+        value: khatamBloc,
+        child: EditPlanSheet(plan: plan, overview: overview),
       ),
     );
+  }
+
+  /// Batalkan rencana khatam — aksi merusak, jadi selalu lewat konfirmasi.
+  ///
+  /// Dulu tombolnya tinggal di layar "Ubah target selesai"; sekarang di menu
+  /// app bar supaya aksi merusak tidak berdekatan dengan aksi menyimpan.
+  Future<void> _handleCancelPlan(KhatamPlan plan) async {
+    final confirm = await QfNativeConfirmDialog.show(
+      context: context,
+      title: 'Batalkan Target Khatam?',
+      message:
+          'Apakah Anda yakin ingin membatalkan rencana khatam ini? '
+          'Riwayat bacaan yang sudah tercatat akan tetap tersimpan.',
+      confirmLabel: 'Ya, Batalkan',
+      cancelLabel: 'Kembali',
+      isDestructive: true,
+    );
+
+    if (confirm == true && mounted) {
+      context.read<KhatamPlanBloc>().add(CancelKhatamPlanEvent(plan.id));
+    }
   }
 
   @override
@@ -453,6 +475,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                           isTodayScheduleCompleted:
                               schedule?.isCompleted ?? false,
                         ),
+                        _PlanAction.cancelTarget => _handleCancelPlan(plan),
                       },
                       tooltip: 'Aksi rencana',
                       // Menu diposisikan rapat di bawah tombol, dengan lebar
@@ -507,6 +530,20 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                           child: const _PlanMenuItem(
                             icon: LucideIcons.circlePause,
                             label: 'Jeda rencana',
+                          ),
+                        ),
+                        // Aksi merusak dipisah ke dasar menu — satu-satunya
+                        // item berwarna merah, jauh dari aksi menyunting biasa.
+                        PopupMenuItem<_PlanAction>(
+                          value: _PlanAction.cancelTarget,
+                          height: 44.0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: QurafySpacing.space4,
+                          ),
+                          child: const _PlanMenuItem(
+                            icon: LucideIcons.trash2,
+                            label: 'Batalkan target khatam',
+                            isDestructive: true,
                           ),
                         ),
                       ],
@@ -713,23 +750,37 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 }
 
 /// Aksi rencana yang dikumpulkan di menu overflow app bar.
-enum _PlanAction { editTarget, pause }
+enum _PlanAction { editTarget, pause, cancelTarget }
 
-/// Satu baris menu aksi rencana: ikon tenang + label.
+/// Satu baris menu aksi rencana: ikon + label.
+///
+/// [isDestructive] menyalakan warna merah untuk aksi merusak (mis. batalkan
+/// target), memakai token `danger` agar konsisten di light & dark.
 class _PlanMenuItem extends StatelessWidget {
   final IconData icon;
   final String label;
+  final bool isDestructive;
 
-  const _PlanMenuItem({required this.icon, required this.label});
+  const _PlanMenuItem({
+    required this.icon,
+    required this.label,
+    this.isDestructive = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
+    final foreground = isDestructive ? colors.danger : colors.ink;
+
     return Row(
       children: [
-        Icon(icon, size: 18.0, color: colors.body),
+        Icon(
+          icon,
+          size: 18.0,
+          color: isDestructive ? colors.danger : colors.body,
+        ),
         const SizedBox(width: QurafySpacing.space3),
         Expanded(
           child: Text(
@@ -737,7 +788,7 @@ class _PlanMenuItem extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: typography.body.copyWith(
-              color: colors.ink,
+              color: foreground,
               fontSize: 14.0,
               fontWeight: FontWeight.w500,
             ),
