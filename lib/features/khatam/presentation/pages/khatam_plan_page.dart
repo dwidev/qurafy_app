@@ -259,56 +259,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     }
   }
 
-  /// Dua aksi perjalanan yang dulu ada di app bar. Ditulis sebagai teks kecil
-  /// yang tenang — bukan tombol — karena keduanya jarang dipakai dan tidak
-  /// sedang menuntut perhatian.
-  Widget _buildPlanActions(
-    BuildContext context, {
-    required KhatamPlan plan,
-    required KhatamOverview? overview,
-    required KhatamSchedule? schedule,
-  }) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final actionStyle = typography.caption.copyWith(
-      color: colors.muted,
-      fontSize: 12.5,
-      fontWeight: FontWeight.w600,
-    );
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        TextButton(
-          onPressed: () => _showEditPlanSheet(plan, overview),
-          style: TextButton.styleFrom(
-            foregroundColor: colors.muted,
-            minimumSize: const Size(0, 36),
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space3,
-            ),
-          ),
-          child: Text('Ubah target selesai', style: actionStyle),
-        ),
-        Container(width: 1, height: 12, color: colors.edge),
-        TextButton(
-          onPressed: () => _showPauseSheet(
-            plan,
-            isTodayScheduleCompleted: schedule?.isCompleted ?? false,
-          ),
-          style: TextButton.styleFrom(
-            foregroundColor: colors.muted,
-            minimumSize: const Size(0, 36),
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space3,
-            ),
-          ),
-          child: Text('Jeda rencana', style: actionStyle),
-        ),
-      ],
-    );
-  }
-
   /// Kunci tanggal yang dipakai `consistency[].date` (`YYYY-MM-DD`).
   String _dateKey(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'
@@ -486,35 +436,52 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                       size: QurafySpacing.space4,
                     ),
                   ),
-                  if (hasActivePlan && plan.isActive && !plan.isPaused) ...[
-                    if (!isLocked)
-                      IconButton(
-                        onPressed: () => _showEditPlanSheet(plan, overview),
-                        tooltip: 'Ubah target selesai',
-                        icon: Icon(
-                          LucideIcons.edit2,
-                          color: colors.body,
-                          size: QurafySpacing.space4,
+                  // Aksi rencana (ubah target & jeda) jarang dipakai, jadi
+                  // dikumpulkan ke satu menu alih-alih memenuhi app bar dengan
+                  // ikon tanpa label. Ditampilkan hanya saat ada rencana aktif
+                  // yang belum dijeda — sama seperti syarat sebelumnya.
+                  if (hasActivePlan && plan.isActive && !plan.isPaused)
+                    PopupMenuButton<_PlanAction>(
+                      onSelected: (action) => switch (action) {
+                        _PlanAction.editTarget => _showEditPlanSheet(
+                          plan,
+                          overview,
                         ),
-                      ),
-                    Container(
-                      margin: EdgeInsets.only(right: QurafySpacing.space3),
-                      child: IconButton(
-                        onPressed: () => _showPauseSheet(
+                        _PlanAction.pause => _showPauseSheet(
                           plan,
                           isExtension: plan.isPaused,
                           isTodayScheduleCompleted:
                               schedule?.isCompleted ?? false,
                         ),
-                        tooltip: 'Jeda rencana',
-                        icon: Icon(
-                          LucideIcons.circlePause,
-                          color: colors.body,
-                          size: QurafySpacing.space4,
-                        ),
+                      },
+                      tooltip: 'Aksi rencana',
+                      color: colors.surface,
+                      icon: Icon(
+                        LucideIcons.moreVertical,
+                        color: colors.body,
+                        size: QurafySpacing.space4,
                       ),
+                      itemBuilder: (context) => [
+                        // Ubah target disembunyikan saat jadwal terlewat:
+                        // menggeser target sebelum penyesuaian hanya
+                        // mengacak jadwal. Sama seperti ikon edit sebelumnya.
+                        if (!isLocked)
+                          PopupMenuItem<_PlanAction>(
+                            value: _PlanAction.editTarget,
+                            child: _PlanMenuItem(
+                              icon: LucideIcons.edit2,
+                              label: 'Ubah target selesai',
+                            ),
+                          ),
+                        PopupMenuItem<_PlanAction>(
+                          value: _PlanAction.pause,
+                          child: _PlanMenuItem(
+                            icon: LucideIcons.circlePause,
+                            label: 'Jeda rencana',
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
                 ],
               ),
               body: hasActivePlan
@@ -681,21 +648,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       const ScheduleTimelineSkeleton(),
                                     ],
 
-                                    // 8. Aksi rencana: keputusan tentang
-                                    // perjalanan, ditaruh di ujung halaman
-                                    // supaya tidak bersaing dengan target hari
-                                    // ini.
-                                    if (plan.isActive) ...[
-                                      const SizedBox(
-                                        height: QurafySpacing.space3,
-                                      ),
-                                      _buildPlanActions(
-                                        context,
-                                        plan: plan,
-                                        overview: overview,
-                                        schedule: schedule,
-                                      ),
-                                    ],
+                                    // 8. Aksi rencana (ubah target & jeda) kini
+                                    // dikumpulkan di menu overflow app bar —
+                                    // tidak lagi diduplikasi di ujung halaman.
                                     const SizedBox(
                                       height: QurafySpacing.space4,
                                     ),
@@ -724,6 +679,38 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Aksi rencana yang dikumpulkan di menu overflow app bar.
+enum _PlanAction { editTarget, pause }
+
+/// Satu baris menu aksi rencana: ikon tenang + label.
+class _PlanMenuItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _PlanMenuItem({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Row(
+      children: [
+        Icon(icon, size: 18.0, color: colors.body),
+        const SizedBox(width: QurafySpacing.space3),
+        Text(
+          label,
+          style: typography.body.copyWith(
+            color: colors.ink,
+            fontSize: 14.0,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 }
