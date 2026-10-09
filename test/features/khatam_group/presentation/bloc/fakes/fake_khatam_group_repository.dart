@@ -42,17 +42,20 @@ const KhatamGroupMember sampleMember = KhatamGroupMember(
 );
 
 /// Slot relay contoh.
-KhatamRelaySlot sampleSlot({String id = 'slot-1', bool open = false}) =>
-    KhatamRelaySlot(
-      id: id,
-      dayNumber: 1,
-      date: DateTime(2026, 9, 13),
-      timeRange: '05:00 – 14:00',
-      verseRange: 'Al-Baqarah 41 – 60',
-      status: RelayStatus.running,
-      holderName: open ? null : 'Kamu',
-      isOpenForRelay: open,
-    );
+KhatamRelaySlot sampleSlot({
+  String id = 'slot-1',
+  bool open = false,
+  DateTime? date,
+}) => KhatamRelaySlot(
+  id: id,
+  dayNumber: 1,
+  date: date ?? DateTime(2026, 9, 13),
+  timeRange: '05:00 – 14:00',
+  verseRange: 'Al-Baqarah 41 – 60',
+  status: RelayStatus.running,
+  holderName: open ? null : 'Kamu',
+  isOpenForRelay: open,
+);
 
 /// Undangan pending contoh (§3.20.19).
 GroupInvitation sampleInvitation({
@@ -112,6 +115,10 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   String? lastRejectedGroupId;
 
   Object? takeSlotError;
+
+  /// Porsi yang dikembalikan `takeRelaySlot` (§3.20.6). Bila `null`, dipakai
+  /// `sampleSlot(id: slotId, open: false)`.
+  KhatamRelaySlot? takeSlotResult;
   Object? getDetailError;
   Object? relaySlotsError;
   Object? deleteGroupError;
@@ -217,7 +224,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   Future<KhatamRelaySlot> takeRelaySlot(String groupId, String slotId) async {
     takeSlotCalls++;
     if (takeSlotError != null) throw takeSlotError!;
-    return sampleSlot(id: slotId, open: false);
+    return takeSlotResult ?? sampleSlot(id: slotId, open: false);
   }
 
   @override

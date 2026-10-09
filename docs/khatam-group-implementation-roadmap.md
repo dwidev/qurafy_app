@@ -55,7 +55,7 @@ Setiap endpoint §3.20 dipetakan ke **satu** use case, dipakai oleh **satu atau 
 | 18  | `GET /groups/history/{id}`                    | `GetGroupHistoryDetailUseCase` | Detail riwayat (`group_history_detail_page`)        | `GroupHistoryDetailModel` (`group`+`members`+`summary`)                               |
 
 > **Catatan #5 (start):** `422 GROUP_EMPTY` adalah `ServerFailure` dengan `code` terpetakan; UI menampilkan pesan dari server, bukan pesan generik.
-> **Catatan #6 (take):** harus menangani `409 RELAY_SLOT_ALREADY_TAKEN` — reload Detail/papan + snackbar netral "Giliran diambil. Sekarang milikmu." (`khatam-group-ui.md` §7).
+> **Catatan #6 (take):** sukses → update state lokal dari respons `take` tanpa reload; `409 RELAY_SLOT_ALREADY_TAKEN` → reload Detail/papan + snackbar netral "Giliran diambil. Sekarang milikmu." (`khatam-group-ui.md` §7).
 > **Catatan #10 (join):** `data.portionsRecalculated:true` → snackbar netral "Pembagian porsi diperbarui." **tanpa push**. `422 PAUSE_QUOTA_EXCEEDED` → tampilkan pesan server apa adanya + tawarkan pilihan "Tetap jalan".
 
 ---

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../../core/network/error/failures.dart';
+import '../../../domain/entities/khatam_relay_slot.dart';
 import '../../../domain/services/relay_slot_take_notifier.dart';
 import '../../../domain/usecases/get_group_relay_slots_use_case.dart';
 import '../../../domain/usecases/take_relay_slot_use_case.dart';
@@ -126,9 +127,9 @@ class GroupRotationBoardBloc
       (failure) async {
         if (failure is ServerFailure &&
             failure.code == 'RELAY_SLOT_ALREADY_TAKEN') {
-          // Porsi sudah dipegang orang lain — reload papan + pesan netral.
-          // Porsi ini juga bukan lagi terbuka, jadi kabarkan agar layar lain
-          // membuangnya dari "Bagian terbuka".
+          // Porsi sudah dipegang orang lain — pemegang barunya tak diketahui,
+          // jadi state lokal pasti basi: papan dimuat ulang. Porsi ini juga
+          // bukan lagi terbuka → kabarkan agar layar lain membuangnya.
           _takeNotifier.announceTaken(groupId: groupId, slotId: event.slotId);
           add(LoadRelaySlots(status: state.status, date: state.date));
           emit(state.copyWith(message: 'Giliran diambil. Sekarang milikmu.'));
@@ -136,14 +137,61 @@ class GroupRotationBoardBloc
           emit(state.copyWith(error: failure.message, errorCode: failure.code));
         }
       },
-      (_) async {
-        // Sukses diambil pemanggil → kabarkan agar Detail membuang porsinya
-        // tanpa memanggil ulang API.
-        _takeNotifier.announceTaken(groupId: groupId, slotId: event.slotId);
-        add(LoadRelaySlots(status: state.status, date: state.date));
-        emit(state.copyWith(message: 'Giliran diambil. Sekarang milikmu.'));
+      (taken) {
+        // Sukses diambil pemanggil → papan diperbarui dari respons `take`
+        // (§3.20.6) **tanpa memuat ulang daftar**. Kabarkan juga — lengkap
+        // dengan porsinya — agar Detail bisa langsung menaruhnya di
+        // "Giliranku" (bila gilirannya hari ini) tanpa `GET` ulang.
+        _takeNotifier.announceTaken(
+          groupId: groupId,
+          slotId: event.slotId,
+          slot: taken,
+        );
+        emit(
+          state.copyWith(
+            slots: _applyTakenLocally(state.slots, taken),
+            message: 'Giliran diambil. Sekarang milikmu.',
+          ),
+        );
       },
     );
+  }
+
+  /// Papan dengan porsi [taken] hasil `take` (§3.20.6) diterapkan secara lokal.
+  ///
+  /// Masih cocok filter yang aktif → barisnya diganti versi terbaru (mis.
+  /// `holderName` = pemanggil). Tidak lagi cocok (mis. filter `open` — porsi
+  /// yang diambil bukan lagi terbuka) → dibuang dari daftar.
+  List<KhatamRelaySlot> _applyTakenLocally(
+    List<KhatamRelaySlot> slots,
+    KhatamRelaySlot taken,
+  ) {
+    if (!_matchesFilter(taken)) {
+      return slots.where((s) => s.id != taken.id).toList();
+    }
+    var changed = false;
+    final next = <KhatamRelaySlot>[];
+    for (final slot in slots) {
+      if (slot.id == taken.id) {
+        next.add(taken);
+        changed = true;
+      } else {
+        next.add(slot);
+      }
+    }
+    return changed ? next : slots;
+  }
+
+  /// Apakah [slot] masih cocok dengan filter papan yang aktif (§3.20.4).
+  bool _matchesFilter(KhatamRelaySlot slot) {
+    switch (state.status) {
+      case 'open':
+        return slot.isOpenForRelay;
+      case 'all':
+        return true;
+      default:
+        return slot.status.wireValue == state.status;
+    }
   }
 
   void _onClearMessage(

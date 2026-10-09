@@ -2406,7 +2406,7 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Response `200 OK`:** `data` = `RelaySlot` setelah diambil (`status:"running"`, `holderName`=pemanggil, `isOpenForRelay:false`). Karena porsi baru diambil dan belum ada sesi baca, `resumeFrom` **selalu `null`** di respons ini — muncul di `GET` berikutnya setelah pemanggil mencatat sesi (§3.20.20).
 
-> Klien memuat ulang Detail/papan setelah sukses + snackbar netral _"Giliran diambil. Sekarang milikmu."_
+> Klien memperbarui state lokal dari respons `take` (ganti baris porsi di papan, pindahkan ke "Giliranku" bila gilirannya jatuh hari ini/lewat tenggat) **tanpa memuat ulang** daftar, lalu menampilkan snackbar netral _"Giliran diambil. Sekarang milikmu."_ Pada `409 RELAY_SLOT_ALREADY_TAKEN`, pemegang barunya tak diketahui, sehingga satu-satunya cara akurat adalah memuat ulang.
 
 **Error:** `409 RELAY_SLOT_ALREADY_TAKEN` · `409 RELAY_SLOT_NOT_OPEN` · `403 GROUP_NOT_MEMBER` · `404 GROUP_NOT_FOUND`.
 

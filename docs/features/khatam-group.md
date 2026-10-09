@@ -114,7 +114,7 @@ Jangan tertukar dua hal berikut:
 
 **Pemicu:** porsi menjadi terbuka karena **belum ada pemegang** — bukan karena porsi terlewat. (Porsi `missed` tetap netral, tak otomatis jadi terbuka.)
 
-**Setelah diambil:** porsi **langsung jadi milik pengambil** — `status: "running"`, `holderName` = pengambil, `isOpenForRelay: false`. Papan dimuat ulang. Lihat §3.6.
+**Setelah diambil:** porsi **langsung jadi milik pengambil** — `status: "running"`, `holderName` = pengambil, `isOpenForRelay: false`. State papan & Detail diperbarui dari respons `take` **tanpa memuat ulang**; bila gilirannya jatuh hari ini/lewat tenggat, porsi langsung masuk "Giliranku". Lihat §3.6.
 
 **Di UI:** di layar Detail, porsi terbuka dikirim terpisah sebagai `openRelaySlots` (§3.3) dan tampil di bilah **"Bagian terbuka"** — selalu terlihat selama ada porsi terbuka (apa pun keadaan giliran pengguna). Papan giliran penuh (semua hari) diambil dari endpoint berpaginasi §3.4.
 
@@ -441,7 +441,7 @@ Dipakai layar **Papan Giliran** (`khatam_group_rotation_board_page`). Ini sumber
 
 **Response `200`:** `data` = `RelaySlot` setelah diambil (`status: "running"`, `holderName` = pemanggil, `isOpenForRelay: false`).
 
-> Klien memuat ulang data Detail (atau papan) setelah sukses dan menampilkan snackbar netral _"Giliran diambil. Sekarang milikmu."_
+> Klien memperbarui state lokal dari respons `take` (ganti baris porsi di papan, pindahkan ke "Giliranku" bila gilirannya jatuh hari ini/lewat tenggat) **tanpa memuat ulang** daftar, lalu menampilkan snackbar netral _"Giliran diambil. Sekarang milikmu."_ Pada `409 RELAY_SLOT_ALREADY_TAKEN`, pemegang barunya tak diketahui, sehingga satu-satunya cara akurat adalah memuat ulang.
 
 **Error:** `409 RELAY_SLOT_ALREADY_TAKEN` · `409 RELAY_SLOT_NOT_OPEN` · `403 GROUP_NOT_MEMBER`.
 

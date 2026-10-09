@@ -8,6 +8,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../../core/network/error/failures.dart';
+import '../../../domain/entities/calendar_day.dart';
 import '../../../domain/entities/group_session_created_result.dart';
 import '../../../domain/entities/khatam_group_member.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
@@ -89,7 +90,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     // Hanya untuk grup ini — porsi dari grup lain tak menyentuh state di sini.
     _takeSubscription = _takeNotifier.stream
         .where((e) => e.groupId == groupId)
-        .listen((e) => add(_RelaySlotTakenElsewhere(e.slotId)));
+        .listen((e) => add(_RelaySlotTakenElsewhere(e.slotId, e.slot)));
 
     // Dengarkan kabar "sesi baca giliran baru" dari server.
     // Hanya untuk grup ini — sesi dari grup lain tidak menyentuh state di sini.
@@ -257,33 +258,89 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     await _loadOpenSlotsPage(emit, page: state.openRelayPage + 1);
   }
 
-  /// Porsi [slotId] diambil di layar lain (mis. Papan giliran) → buang dari
-  /// state secara lokal, **tanpa** `GET /groups/{id}` lagi.
-  ///
-  /// Porsi yang diambil bukan lagi terbuka, jadi ia dibuang dari
-  /// [GroupDetailState.openRelaySlots]. Bila ia juga ada di potongan
-  /// [GroupDetailState.relaySlots] (mis. giliran pemanggil), porsi itu tetap
-  /// dipertahankan di sana — papan giliran penuh yang menangani sisanya.
+  /// Porsi [event.slotId] diambil di layar lain (mis. Papan giliran) →
+  /// state diperbarui lokal, **tanpa** `GET /groups/{id}` lagi.
   void _onRelaySlotTakenElsewhere(
     _RelaySlotTakenElsewhere event,
     Emitter<GroupDetailState> emit,
   ) {
-    final remains = state.openRelaySlots.any((s) => s.id == event.slotId);
-    if (!remains) return;
+    final next = _withTakenLocally(
+      state,
+      slotId: event.slotId,
+      slot: event.slot,
+    );
+    if (next == state) return;
+    emit(next);
+  }
 
-    final next = state.openRelaySlots
-        .where((s) => s.id != event.slotId)
-        .toList();
-    emit(
-      state.copyWith(
-        openRelaySlots: next,
-        // Angka total ikut turun agar badge tetap konsisten dengan isi bilah.
+  /// State dengan porsi hasil `take` (§3.20.6) diterapkan secara lokal.
+  ///
+  /// Porsi yang diambil bukan lagi terbuka → dibuang dari
+  /// [GroupDetailState.openRelaySlots] (badge total ikut turun). Bila [slot]
+  /// tersedia (respons `take`), ia ditaruh di tempat yang benar menurut
+  /// aturan `mySlots` §3.20.3:
+  /// - gilirannya **hari ini atau sebelumnya** → [GroupDetailState.mySlots],
+  ///   supaya langsung tampil di tumpukan "Giliranku" **dan bisa dibaca**;
+  /// - gilirannya **mendatang** → [GroupDetailState.relaySlots] (porsi
+  ///   pemanggil yang akan datang memang tinggal di potongan itu).
+  GroupDetailState _withTakenLocally(
+    GroupDetailState state, {
+    required String slotId,
+    KhatamRelaySlot? slot,
+  }) {
+    final wasOpen = state.openRelaySlots.any((s) => s.id == slotId);
+    if (slot == null) {
+      // Tanpa payload hanya bisa membuang dari bilah terbuka; bila memang tak
+      // ada di sana, tak ada yang berubah.
+      if (!wasOpen) return state;
+      return state.copyWith(
+        openRelaySlots: state.openRelaySlots
+            .where((s) => s.id != slotId)
+            .toList(),
         openRelayCount: (state.openRelayCount - 1).clamp(
           0,
           state.openRelayCount,
         ),
-      ),
+      );
+    }
+
+    final isDue = !dateOnly(slot.date).isAfter(dateOnly(DateTime.now()));
+    // Detail ikut berlangganan notifier-nya sendiri, jadi take dari layar ini
+    // memantul balik sebagai event. Bila porsi sudah terserap (dan tak ada lagi
+    // di bilah terbuka), jangan terapkan dua kali — badge bisa turun ganda.
+    final absorbed = (isDue ? state.mySlots : state.relaySlots).any(
+      (s) => s.id == slotId && s == slot,
     );
+    if (!wasOpen && absorbed) return state;
+
+    // Porsi hasil `take` pasti terbuka sebelum diambil (§3.20.6), jadi angka
+    // total turun walau barisnya belum termuat di bilah; tanpa payload, angka
+    // hanya bisa diturunkan bila barisnya memang ada di sana.
+    return state.copyWith(
+      openRelaySlots: wasOpen
+          ? state.openRelaySlots.where((s) => s.id != slotId).toList()
+          : state.openRelaySlots,
+      openRelayCount: (state.openRelayCount - 1).clamp(0, state.openRelayCount),
+      mySlots: isDue ? _upsertSlotById(state.mySlots, slot) : state.mySlots,
+      // Porsi mendatang tinggal di potongan `relaySlots` — pertahankan urutan
+      // server, jangan urut ulang (hanya ganti di tempat atau tambah di ujung).
+      relaySlots: isDue
+          ? state.relaySlots.where((s) => s.id != slotId).toList()
+          : _replaceOrAppendSlot(state.relaySlots, slot),
+    );
+  }
+
+  /// [slots] dengan porsi ber-id sama diganti atau ditambahkan di ujung —
+  /// urutan lama dipertahankan.
+  List<KhatamRelaySlot> _replaceOrAppendSlot(
+    List<KhatamRelaySlot> slots,
+    KhatamRelaySlot slot,
+  ) {
+    final index = slots.indexWhere((s) => s.id == slot.id);
+    if (index < 0) return [...slots, slot];
+    final next = List<KhatamRelaySlot>.from(slots);
+    next[index] = slot;
+    return next;
   }
 
   Future<void> _onStart(
@@ -366,7 +423,8 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     await result.fold(
       (failure) async {
         if (_isAlreadyTaken(failure)) {
-          // Porsi sudah dipegang orang lain — reload + pesan netral, bukan galat.
+          // Porsi sudah dipegang orang lain — pemegang barunya tak diketahui,
+          // jadi state lokal pasti basi: reload + pesan netral, bukan galat.
           // Kabarkan juga agar layar lain (mis. Papan giliran) membuangnya.
           _takeNotifier.announceTaken(groupId: groupId, slotId: event.slotId);
           await _fetch(emit);
@@ -375,11 +433,22 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
           _emitFailure(emit, failure);
         }
       },
-      (_) async {
-        // Kabarkan agar layar lain yang menampilkan porsi ini ikut sinkron.
-        _takeNotifier.announceTaken(groupId: groupId, slotId: event.slotId);
-        await _fetch(emit);
-        emit(state.copyWith(message: 'Giliran diambil. Sekarang milikmu.'));
+      (taken) {
+        // Sukses → state lokal diperbarui dari respons `take` (§3.20.6),
+        // **tanpa** GET Detail/list lagi. Porsi yang gilirannya jatuh hari ini
+        // langsung masuk "Giliranku" sehingga bisa dibaca seketika.
+        _takeNotifier.announceTaken(
+          groupId: groupId,
+          slotId: event.slotId,
+          slot: taken,
+        );
+        emit(
+          _withTakenLocally(
+            state,
+            slotId: event.slotId,
+            slot: taken,
+          ).copyWith(message: 'Giliran diambil. Sekarang milikmu.'),
+        );
       },
     );
   }
@@ -573,10 +642,14 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
 class _RelaySlotTakenElsewhere extends GroupDetailEvent {
   final String slotId;
 
-  const _RelaySlotTakenElsewhere(this.slotId);
+  /// Porsi hasil `take` (§3.20.6), bila pengabartinya memilikinya — dipakai
+  /// untuk menaruh porsi di `mySlots`/`relaySlots` yang benar tanpa `GET` ulang.
+  final KhatamRelaySlot? slot;
+
+  const _RelaySlotTakenElsewhere(this.slotId, this.slot);
 
   @override
-  List<Object?> get props => [slotId];
+  List<Object?> get props => [slotId, slot];
 }
 
 /// Event internal: sesi baca giliran baru saja tercatat di server.

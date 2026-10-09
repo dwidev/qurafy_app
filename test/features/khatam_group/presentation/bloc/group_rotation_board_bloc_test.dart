@@ -106,15 +106,76 @@ void main() {
       await bloc.close();
     });
 
-    test('take slot sukses → reload + pesan', () async {
-      final repo = FakeKhatamGroupRepository();
+    test(
+      'take slot sukses → papan diperbarui dari respons take, tanpa GET ulang',
+      () async {
+        final repo = FakeKhatamGroupRepository()
+          ..relaySlotPage = RelaySlotPage(
+            slots: [sampleSlot(id: 'slot-1', open: true)],
+            page: 1,
+            limit: 20,
+            totalItems: 1,
+            totalPages: 1,
+            hasNextPage: false,
+          );
+        final bloc = buildBloc(repo);
+
+        bloc.add(const LoadRelaySlots());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(isA<GroupRotationBoardState>()),
+        );
+        final callsAfterLoad = repo.getRelaySlotsCalls;
+
+        bloc.add(const TakeRelaySlotFromBoard('slot-1'));
+
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<GroupRotationBoardState>()
+                .having(
+                  (s) => s.message,
+                  'pesan',
+                  'Giliran diambil. Sekarang milikmu.',
+                )
+                // Respons `take` (§3.20.6) menggantikan baris lama di tempat:
+                // porsi tak lagi terbuka, status jadi `running`.
+                .having(
+                  (s) => s.slots.single.isOpenForRelay,
+                  'tak lagi terbuka',
+                  false,
+                )
+                .having((s) => s.slots.single.isRunning, 'jadi berjalan', true),
+          ),
+        );
+        expect(
+          repo.getRelaySlotsCalls,
+          callsAfterLoad,
+          reason: 'tanpa GET ulang',
+        );
+
+        await bloc.close();
+      },
+    );
+
+    test('take pada filter open → baris dibuang, tanpa GET ulang', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..relaySlotPage = RelaySlotPage(
+          slots: [sampleSlot(id: 'slot-1', open: true)],
+          page: 1,
+          limit: 20,
+          totalItems: 1,
+          totalPages: 1,
+          hasNextPage: false,
+        );
       final bloc = buildBloc(repo);
 
-      bloc.add(const LoadRelaySlots());
+      bloc.add(const LoadRelaySlots(status: 'open'));
       await expectLater(
         bloc.stream,
         emitsThrough(isA<GroupRotationBoardState>()),
       );
+      final callsAfterLoad = repo.getRelaySlotsCalls;
 
       bloc.add(const TakeRelaySlotFromBoard('slot-1'));
 
@@ -122,11 +183,16 @@ void main() {
         bloc.stream,
         emitsThrough(
           isA<GroupRotationBoardState>().having(
-            (s) => s.message,
-            'pesan',
-            'Giliran diambil. Sekarang milikmu.',
+            (s) => s.slots,
+            'porsi yang tak lagi terbuka dibuang',
+            isEmpty,
           ),
         ),
+      );
+      expect(
+        repo.getRelaySlotsCalls,
+        callsAfterLoad,
+        reason: 'tanpa GET ulang',
       );
 
       await bloc.close();
@@ -163,50 +229,56 @@ void main() {
       expect(announced, hasLength(1));
       expect(announced.single.groupId, 'grp-1');
       expect(announced.single.slotId, 'slot-9');
+      // Kabar membawa porsi hasil take agar Detail bisa menaruhnya di
+      // "Giliranku" tanpa `GET` ulang.
+      expect(announced.single.slot?.id, 'slot-9');
+      expect(announced.single.slot?.isOpenForRelay, isFalse);
 
       await sub.cancel();
       await bloc.close();
     });
 
-    test('take ALREADY_TAKEN → tetap mengabarkan porsi tidak lagi terbuka',
-        () async {
-      final repo = FakeKhatamGroupRepository()
-        ..takeSlotError = const ServerException(
-          message: 'Sudah diambil.',
-          code: 'RELAY_SLOT_ALREADY_TAKEN',
-          statusCode: 409,
+    test(
+      'take ALREADY_TAKEN → tetap mengabarkan porsi tidak lagi terbuka',
+      () async {
+        final repo = FakeKhatamGroupRepository()
+          ..takeSlotError = const ServerException(
+            message: 'Sudah diambil.',
+            code: 'RELAY_SLOT_ALREADY_TAKEN',
+            statusCode: 409,
+          );
+        final notifier = RelaySlotTakeNotifier();
+        final bloc = buildBloc(repo, notifier: notifier);
+
+        final announced = <RelaySlotTakenEvent>[];
+        final sub = notifier.stream.listen(announced.add);
+
+        bloc.add(const LoadRelaySlots());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(isA<GroupRotationBoardState>()),
         );
-      final notifier = RelaySlotTakeNotifier();
-      final bloc = buildBloc(repo, notifier: notifier);
 
-      final announced = <RelaySlotTakenEvent>[];
-      final sub = notifier.stream.listen(announced.add);
-
-      bloc.add(const LoadRelaySlots());
-      await expectLater(
-        bloc.stream,
-        emitsThrough(isA<GroupRotationBoardState>()),
-      );
-
-      bloc.add(const TakeRelaySlotFromBoard('slot-9'));
-      await expectLater(
-        bloc.stream,
-        emitsThrough(
-          isA<GroupRotationBoardState>().having(
-            (s) => s.message,
-            'pesan',
-            'Giliran diambil. Sekarang milikmu.',
+        bloc.add(const TakeRelaySlotFromBoard('slot-9'));
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<GroupRotationBoardState>().having(
+              (s) => s.message,
+              'pesan',
+              'Giliran diambil. Sekarang milikmu.',
+            ),
           ),
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
+        );
+        await Future<void>.delayed(Duration.zero);
 
-      expect(announced, hasLength(1));
-      expect(announced.single.slotId, 'slot-9');
+        expect(announced, hasLength(1));
+        expect(announced.single.slotId, 'slot-9');
 
-      await sub.cancel();
-      await bloc.close();
-    });
+        await sub.cancel();
+        await bloc.close();
+      },
+    );
 
     test('take slot ALREADY_TAKEN → reload + pesan, tanpa error', () async {
       final repo = FakeKhatamGroupRepository()

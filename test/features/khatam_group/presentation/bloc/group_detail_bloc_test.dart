@@ -176,56 +176,90 @@ void main() {
       await bloc.close();
     });
 
-    test('load → visibilityOn mengikuti hasConsent pemanggil (false)', () async {
+    test(
+      'load → visibilityOn mengikuti hasConsent pemanggil (false)',
+      () async {
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            // Pemanggil menyembunyikan progresnya → sakelar harus mati.
+            members: const [
+              KhatamGroupMember(
+                id: 'm-1',
+                name: 'Kamu',
+                isHost: true,
+                isMe: true,
+                hasConsent: false,
+                progressPercent: null,
+              ),
+            ],
+            relaySlots: const [],
+            openRelayCount: 0,
+          );
+        final bloc = buildBloc(repo);
+
+        bloc.add(const LoadGroupDetail());
+        await _settle();
+
+        expect(bloc.state.visibilityOn, isFalse);
+
+        await bloc.close();
+      },
+    );
+
+    test('take relay sukses → porsi hari ini masuk mySlots, tanpa GET Detail ulang', () async {
       final repo = FakeKhatamGroupRepository()
-        ..detail = GroupDetail(
-          group: sampleGroup(),
-          // Pemanggil menyembunyikan progresnya → sakelar harus mati.
-          members: const [
-            KhatamGroupMember(
-              id: 'm-1',
-              name: 'Kamu',
-              isHost: true,
-              isMe: true,
-              hasConsent: false,
-              progressPercent: null,
-            ),
-          ],
-          relaySlots: const [],
-          openRelayCount: 0,
-        );
+        ..takeSlotResult = sampleSlot(id: 'slot-9', date: DateTime.now());
       final bloc = buildBloc(repo);
 
       bloc.add(const LoadGroupDetail());
       await _settle();
+      final detailCalls = repo.getDetailCalls;
 
-      expect(bloc.state.visibilityOn, isFalse);
+      bloc.add(const TakeRelaySlotEvent('slot-9'));
+      await _settle();
 
-      await bloc.close();
-    });
-
-    test('take relay sukses → reload + pesan netral', () async {
-      final repo = FakeKhatamGroupRepository();
-      final bloc = buildBloc(repo);
-
-      bloc.add(const LoadGroupDetail());
-      await expectLater(bloc.stream, emitsThrough(isA<GroupDetailState>()));
-
-      bloc.add(const TakeRelaySlotEvent('slot-1'));
-      await expectLater(
-        bloc.stream,
-        emitsThrough(
-          isA<GroupDetailState>().having(
-            (s) => s.message,
-            'pesan',
-            'Giliran diambil. Sekarang milikmu.',
-          ),
-        ),
-      );
       expect(repo.takeSlotCalls, 1);
+      expect(bloc.state.message, 'Giliran diambil. Sekarang milikmu.');
+      expect(
+        bloc.state.mySlots.map((s) => s.id).toList(),
+        contains('slot-9'),
+        reason: 'giliran hari ini langsung masuk tumpukan "Giliranku"',
+      );
+      expect(
+        bloc.state.relaySlots.map((s) => s.id).toList(),
+        isNot(contains('slot-9')),
+      );
+      expect(repo.getDetailCalls, detailCalls, reason: 'tanpa GET ulang');
+      expect(bloc.state.error, isNull);
 
       await bloc.close();
     });
+
+    test(
+      'take relay sukses porsi mendatang → masuk relaySlots, bukan mySlots',
+      () async {
+        final future = DateTime.now().add(const Duration(days: 2));
+        final repo = FakeKhatamGroupRepository()
+          ..takeSlotResult = sampleSlot(id: 'slot-9', date: future);
+        final bloc = buildBloc(repo);
+
+        bloc.add(const LoadGroupDetail());
+        await _settle();
+
+        bloc.add(const TakeRelaySlotEvent('slot-9'));
+        await _settle();
+
+        expect(
+          bloc.state.relaySlots.map((s) => s.id).toList(),
+          contains('slot-9'),
+          reason: 'porsi mendatang tinggal di potongan relaySlots',
+        );
+        expect(bloc.state.mySlots, isEmpty);
+
+        await bloc.close();
+      },
+    );
 
     test(
       'take relay RELAY_SLOT_ALREADY_TAKEN → reload + pesan, bukan error',
@@ -443,33 +477,36 @@ void main() {
   });
 
   group('GroupDetailBloc — giliran selesai dibaca (reaktif)', () {
-    test('sesi dibuat → kartu ditahan di readMySlots & dianggap selesai', () async {
-      final slot = sampleSlot(id: 'mine-0');
-      final repo = FakeKhatamGroupRepository()
-        ..detail = GroupDetail(
-          group: sampleGroup(),
-          members: const [sampleMember],
-          relaySlots: const [],
-          mySlots: [slot],
-          openRelayCount: 0,
-        );
-      final bloc = buildBloc(repo);
-      bloc.add(const LoadGroupDetail());
-      await _settle();
+    test(
+      'sesi dibuat → kartu ditahan di readMySlots & dianggap selesai',
+      () async {
+        final slot = sampleSlot(id: 'mine-0');
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            mySlots: [slot],
+            openRelayCount: 0,
+          );
+        final bloc = buildBloc(repo);
+        bloc.add(const LoadGroupDetail());
+        await _settle();
 
-      await _emitSession(repo, slot.copyWith(status: RelayStatus.done));
-      await _settle();
+        await _emitSession(repo, slot.copyWith(status: RelayStatus.done));
+        await _settle();
 
-      final state = bloc.state;
-      // Kartu lama diganti versi done di mySlots, dan ditahan di readMySlots.
-      expect(state.myTurnDeckSlots.single.isDone, isTrue);
-      expect(state.readMySlots.single.id, 'mine-0');
-      expect(state.allMyTurnsRead, isTrue);
-      // Ditandai baru selesai → deck menggesernya halus ke belakang.
-      expect(state.justCompletedSlotId, 'mine-0');
+        final state = bloc.state;
+        // Kartu lama diganti versi done di mySlots, dan ditahan di readMySlots.
+        expect(state.myTurnDeckSlots.single.isDone, isTrue);
+        expect(state.readMySlots.single.id, 'mine-0');
+        expect(state.allMyTurnsRead, isTrue);
+        // Ditandai baru selesai → deck menggesernya halus ke belakang.
+        expect(state.justCompletedSlotId, 'mine-0');
 
-      await bloc.close();
-    });
+        await bloc.close();
+      },
+    );
 
     test('sesi potongan (belum done) → tak ditandai justCompleted', () async {
       final slot = sampleSlot(id: 'mine-0');
@@ -496,35 +533,37 @@ void main() {
       await bloc.close();
     });
 
-    test('semua kartu done → allMyTurnsRead true, dek dianggap tuntas', () async {
-      final repo = FakeKhatamGroupRepository()
-        ..detail = GroupDetail(
-          group: sampleGroup(),
-          members: const [sampleMember],
-          relaySlots: const [],
-          // Server sudah mengeluarkan kartu done; ditahan lewat readMySlots.
-          mySlots: const [],
-          openRelayCount: 0,
+    test(
+      'semua kartu done → allMyTurnsRead true, dek dianggap tuntas',
+      () async {
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            // Server sudah mengeluarkan kartu done; ditahan lewat readMySlots.
+            mySlots: const [],
+            openRelayCount: 0,
+          );
+        final bloc = buildBloc(repo);
+        bloc.add(const LoadGroupDetail());
+        await _settle();
+
+        await _emitSession(
+          repo,
+          sampleSlot(id: 'mine-0').copyWith(status: RelayStatus.done),
         );
-      final bloc = buildBloc(repo);
-      bloc.add(const LoadGroupDetail());
-      await _settle();
+        await _settle();
 
-      await _emitSession(
-        repo,
-        sampleSlot(id: 'mine-0').copyWith(status: RelayStatus.done),
-      );
-      await _settle();
+        expect(bloc.state.allMyTurnsRead, isTrue);
 
-      expect(bloc.state.allMyTurnsRead, isTrue);
-
-      await bloc.close();
-    });
+        await bloc.close();
+      },
+    );
 
     test('ada kartu missed → allMyTurnsRead tetap false', () async {
-      final missedSlot = sampleSlot(id: 'mine-1').copyWith(
-        status: RelayStatus.missed,
-      );
+      final missedSlot = sampleSlot(id: 'mine-1')
+          .copyWith(status: RelayStatus.missed);
       final repo = FakeKhatamGroupRepository()
         ..detail = GroupDetail(
           group: sampleGroup(),
@@ -550,152 +589,158 @@ void main() {
       await bloc.close();
     });
 
-    test('refresh → kartu tahanan dibuang saat muncul lagi di mySlots', () async {
-      final repo = FakeKhatamGroupRepository()
-        ..detail = GroupDetail(
+    test(
+      'refresh → kartu tahanan dibuang saat muncul lagi di mySlots',
+      () async {
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            mySlots: const [],
+            openRelayCount: 0,
+          );
+        final bloc = buildBloc(repo);
+        bloc.add(const LoadGroupDetail());
+        await _settle();
+
+        await _emitSession(
+          repo,
+          sampleSlot(id: 'mine-0').copyWith(status: RelayStatus.done),
+        );
+        await _settle();
+        expect(bloc.state.readMySlots.single.id, 'mine-0');
+
+        // Server kembali mengirim slot itu di mySlots (mis. status bergeser) —
+        // kartu tahanan tak boleh dobel.
+        repo.detail = GroupDetail(
           group: sampleGroup(),
           members: const [sampleMember],
           relaySlots: const [],
-          mySlots: const [],
+          mySlots: [sampleSlot(id: 'mine-0')],
           openRelayCount: 0,
         );
-      final bloc = buildBloc(repo);
-      bloc.add(const LoadGroupDetail());
-      await _settle();
+        bloc.add(const LoadGroupDetail());
+        await _settle();
 
-      await _emitSession(
-        repo,
-        sampleSlot(id: 'mine-0').copyWith(status: RelayStatus.done),
-      );
-      await _settle();
-      expect(bloc.state.readMySlots.single.id, 'mine-0');
+        final state = bloc.state;
+        expect(state.readMySlots, isEmpty);
+        expect(state.myTurnDeckSlots.single.id, 'mine-0');
+        expect(state.myTurnDeckSlots.single.isDone, isFalse);
 
-      // Server kembali mengirim slot itu di mySlots (mis. status bergeser) —
-      // kartu tahanan tak boleh dobel.
-      repo.detail = GroupDetail(
-        group: sampleGroup(),
-        members: const [sampleMember],
-        relaySlots: const [],
-        mySlots: [sampleSlot(id: 'mine-0')],
-        openRelayCount: 0,
-      );
-      bloc.add(const LoadGroupDetail());
-      await _settle();
-
-      final state = bloc.state;
-      expect(state.readMySlots, isEmpty);
-      expect(state.myTurnDeckSlots.single.id, 'mine-0');
-      expect(state.myTurnDeckSlots.single.isDone, isFalse);
-
-      await bloc.close();
-    });
+        await bloc.close();
+      },
+    );
   });
 
   group('GroupDetailBloc — paginasi bagian terbuka (§3.20.4)', () {
-    test('load Detail → langsung muat page 1 status=open dari §3.20.4',
-        () async {
-      final repo = FakeKhatamGroupRepository()
-        // Cuplikan §3.20.3 (teaser) — TIDAK dipakai bilah berpaginasi.
-        ..detail = GroupDetail(
-          group: sampleGroup(),
-          members: const [sampleMember],
-          relaySlots: const [],
-          openRelayCount: 12,
-        )
-        // Sumber tunggal bilah: halaman 1 §3.20.4.
-        ..relaySlotPages = {
-          1: RelaySlotPage(
-            slots: [
-              sampleSlot(id: 'open-1', open: true),
-              sampleSlot(id: 'open-2', open: true),
-            ],
-            page: 1,
-            limit: 5,
-            totalItems: 12,
-            totalPages: 3,
-            hasNextPage: true,
-          ),
-        };
-      final bloc = buildBloc(repo);
+    test(
+      'load Detail → langsung muat page 1 status=open dari §3.20.4',
+      () async {
+        final repo = FakeKhatamGroupRepository()
+          // Cuplikan §3.20.3 (teaser) — TIDAK dipakai bilah berpaginasi.
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            openRelayCount: 12,
+          )
+          // Sumber tunggal bilah: halaman 1 §3.20.4.
+          ..relaySlotPages = {
+            1: RelaySlotPage(
+              slots: [
+                sampleSlot(id: 'open-1', open: true),
+                sampleSlot(id: 'open-2', open: true),
+              ],
+              page: 1,
+              limit: 5,
+              totalItems: 12,
+              totalPages: 3,
+              hasNextPage: true,
+            ),
+          };
+        final bloc = buildBloc(repo);
 
-      bloc.add(const LoadGroupDetail());
-      await _settle();
+        bloc.add(const LoadGroupDetail());
+        await _settle();
 
-      expect(
-        bloc.state.openRelaySlots.map((e) => e.id).toList(),
-        ['open-1', 'open-2'],
-        reason: 'bilah dari §3.20.4 page 1, bukan teaser §3.20.3',
-      );
-      expect(bloc.state.openRelayPage, 1);
-      expect(bloc.state.openRelayHasNextPage, isTrue);
-      expect(bloc.state.openRelayCount, 12, reason: 'badge total §3.20.3');
-      expect(bloc.state.isLoadingOpenSlots, isFalse);
+        expect(bloc.state.openRelaySlots.map((e) => e.id).toList(), [
+          'open-1',
+          'open-2',
+        ], reason: 'bilah dari §3.20.4 page 1, bukan teaser §3.20.3');
+        expect(bloc.state.openRelayPage, 1);
+        expect(bloc.state.openRelayHasNextPage, isTrue);
+        expect(bloc.state.openRelayCount, 12, reason: 'badge total §3.20.3');
+        expect(bloc.state.isLoadingOpenSlots, isFalse);
 
-      expect(repo.lastRelaySlotsStatus, 'open');
-      expect(repo.lastRelaySlotsPage, 1);
+        expect(repo.lastRelaySlotsStatus, 'open');
+        expect(repo.lastRelaySlotsPage, 1);
 
-      await bloc.close();
-    });
+        await bloc.close();
+      },
+    );
 
-    test('LoadMoreOpenRelaySlots → minta page 2, tambah tanpa duplikat',
-        () async {
-      final repo = FakeKhatamGroupRepository()
-        ..detail = GroupDetail(
-          group: sampleGroup(),
-          members: const [sampleMember],
-          relaySlots: const [],
-          openRelayCount: 12,
-        )
-        ..relaySlotPages = {
-          1: RelaySlotPage(
-            slots: [
-              sampleSlot(id: 'open-1', open: true),
-              sampleSlot(id: 'open-2', open: true),
-            ],
-            page: 1,
-            limit: 5,
-            totalItems: 12,
-            totalPages: 3,
-            hasNextPage: true,
-          ),
-          2: RelaySlotPage(
-            slots: [
-              sampleSlot(id: 'open-2', open: true), // sengaja dobel
-              sampleSlot(id: 'open-3', open: true),
-            ],
-            page: 2,
-            limit: 5,
-            totalItems: 12,
-            totalPages: 3,
-            hasNextPage: true,
-          ),
-        };
-      final bloc = buildBloc(repo);
+    test(
+      'LoadMoreOpenRelaySlots → minta page 2, tambah tanpa duplikat',
+      () async {
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            openRelayCount: 12,
+          )
+          ..relaySlotPages = {
+            1: RelaySlotPage(
+              slots: [
+                sampleSlot(id: 'open-1', open: true),
+                sampleSlot(id: 'open-2', open: true),
+              ],
+              page: 1,
+              limit: 5,
+              totalItems: 12,
+              totalPages: 3,
+              hasNextPage: true,
+            ),
+            2: RelaySlotPage(
+              slots: [
+                sampleSlot(id: 'open-2', open: true), // sengaja dobel
+                sampleSlot(id: 'open-3', open: true),
+              ],
+              page: 2,
+              limit: 5,
+              totalItems: 12,
+              totalPages: 3,
+              hasNextPage: true,
+            ),
+          };
+        final bloc = buildBloc(repo);
 
-      bloc.add(const LoadGroupDetail());
-      // Tunggu page 1 beres (muat detail + page 1 §3.20.4).
-      await _settle();
-      expect(bloc.state.openRelayPage, 1);
-      expect(
-        bloc.state.openRelaySlots.map((e) => e.id).toList(),
-        ['open-1', 'open-2'],
-      );
+        bloc.add(const LoadGroupDetail());
+        // Tunggu page 1 beres (muat detail + page 1 §3.20.4).
+        await _settle();
+        expect(bloc.state.openRelayPage, 1);
+        expect(bloc.state.openRelaySlots.map((e) => e.id).toList(), [
+          'open-1',
+          'open-2',
+        ]);
 
-      bloc.add(const LoadMoreOpenRelaySlots());
-      await _settle();
+        bloc.add(const LoadMoreOpenRelaySlots());
+        await _settle();
 
-      expect(
-        bloc.state.openRelaySlots.map((e) => e.id).toList(),
-        ['open-1', 'open-2', 'open-3'],
-        reason: 'halaman 2 ditambahkan tanpa duplikat',
-      );
-      expect(bloc.state.openRelayPage, 2);
-      expect(bloc.state.openRelayHasNextPage, isTrue);
-      expect(bloc.state.isLoadingMoreOpenSlots, isFalse);
-      expect(repo.lastRelaySlotsPage, 2);
+        expect(bloc.state.openRelaySlots.map((e) => e.id).toList(), [
+          'open-1',
+          'open-2',
+          'open-3',
+        ], reason: 'halaman 2 ditambahkan tanpa duplikat');
+        expect(bloc.state.openRelayPage, 2);
+        expect(bloc.state.openRelayHasNextPage, isTrue);
+        expect(bloc.state.isLoadingMoreOpenSlots, isFalse);
+        expect(repo.lastRelaySlotsPage, 2);
 
-      await bloc.close();
-    });
+        await bloc.close();
+      },
+    );
 
     test('halaman terakhir → hasNextPage false, LoadMore diabaikan', () async {
       final repo = FakeKhatamGroupRepository()
@@ -757,56 +802,58 @@ void main() {
   });
 
   group('GroupDetailBloc — sinkron porsi diambil di layar lain', () {
-    test('kabar take dari grup ini → porsi dibuang lokal tanpa hit API',
-        () async {
-      final repo = FakeKhatamGroupRepository()
-        ..detail = GroupDetail(
-          group: sampleGroup(),
-          members: const [sampleMember],
-          relaySlots: const [],
-          openRelayCount: 2,
-        )
-        // Bilah berpaginasi bersumber §3.20.4.
-        ..relaySlotPages = {
-          1: RelaySlotPage(
-            slots: [
-              sampleSlot(id: 'open-1', open: true),
-              sampleSlot(id: 'open-2', open: true),
-            ],
-            page: 1,
-            limit: 5,
-            totalItems: 2,
-            totalPages: 1,
-            hasNextPage: false,
+    test(
+      'kabar take dari grup ini → porsi dibuang lokal tanpa hit API',
+      () async {
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            openRelayCount: 2,
+          )
+          // Bilah berpaginasi bersumber §3.20.4.
+          ..relaySlotPages = {
+            1: RelaySlotPage(
+              slots: [
+                sampleSlot(id: 'open-1', open: true),
+                sampleSlot(id: 'open-2', open: true),
+              ],
+              page: 1,
+              limit: 5,
+              totalItems: 2,
+              totalPages: 1,
+              hasNextPage: false,
+            ),
+          };
+        final notifier = RelaySlotTakeNotifier();
+        final bloc = buildBloc(repo, notifier: notifier);
+
+        bloc.add(const LoadGroupDetail());
+        await _settle();
+        final detailCalls = repo.getDetailCalls;
+
+        // Layar lain (mis. Papan giliran) mengabarkan porsi diambil.
+        notifier.announceTaken(groupId: 'grp-1', slotId: 'open-1');
+
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<GroupDetailState>()
+                .having(
+                  (s) => s.openRelaySlots.map((e) => e.id).toList(),
+                  'porsi terbuang',
+                  ['open-2'],
+                )
+                .having((s) => s.openRelayCount, 'total turun', 1),
           ),
-        };
-      final notifier = RelaySlotTakeNotifier();
-      final bloc = buildBloc(repo, notifier: notifier);
+        );
+        // Tak ada panggilan detail baru — sinkron murni dari state lokal.
+        expect(repo.getDetailCalls, detailCalls);
 
-      bloc.add(const LoadGroupDetail());
-      await _settle();
-      final detailCalls = repo.getDetailCalls;
-
-      // Layar lain (mis. Papan giliran) mengabarkan porsi diambil.
-      notifier.announceTaken(groupId: 'grp-1', slotId: 'open-1');
-
-      await expectLater(
-        bloc.stream,
-        emitsThrough(
-          isA<GroupDetailState>()
-              .having(
-                (s) => s.openRelaySlots.map((e) => e.id).toList(),
-                'porsi terbuang',
-                ['open-2'],
-              )
-              .having((s) => s.openRelayCount, 'total turun', 1),
-        ),
-      );
-      // Tak ada panggilan detail baru — sinkron murni dari state lokal.
-      expect(repo.getDetailCalls, detailCalls);
-
-      await bloc.close();
-    });
+        await bloc.close();
+      },
+    );
 
     test('kabar take grup LAIN → diabaikan', () async {
       final repo = FakeKhatamGroupRepository()
@@ -841,83 +888,82 @@ void main() {
       await bloc.close();
     });
 
-    test('kabar take porsi yang tidak ada di daftar → state tak berubah',
-        () async {
-      final repo = FakeKhatamGroupRepository()
-        ..detail = GroupDetail(
-          group: sampleGroup(),
-          members: const [sampleMember],
-          relaySlots: const [],
-          openRelayCount: 1,
-        )
-        ..relaySlotPages = {
-          1: RelaySlotPage(
-            slots: [sampleSlot(id: 'open-1', open: true)],
-            page: 1,
-            limit: 5,
-            totalItems: 1,
-            totalPages: 1,
-            hasNextPage: false,
-          ),
-        };
-      final notifier = RelaySlotTakeNotifier();
-      final bloc = buildBloc(repo, notifier: notifier);
-
-      bloc.add(const LoadGroupDetail());
-      await _settle();
-      final before = bloc.state.openRelaySlots.length;
-
-      notifier.announceTaken(groupId: 'grp-1', slotId: 'tak-ada');
-      await _settle();
-
-      expect(bloc.state.openRelaySlots.length, before);
-
-      await bloc.close();
-    });
-
     test(
-      'start ditolak 409 pending → roster dirapikan dari pendingMembers '
-      '(tanpa GET ulang)',
+      'kabar take porsi yang tidak ada di daftar → state tak berubah',
       () async {
-        // Layar menampilkan 4 anggota seolah masih pending (data basi).
-        final repo = _PendingStartRepo(const [
-          {'userId': 'm-2', 'name': 'Budi'},
-          {'userId': 'm-4', 'name': 'Sari'},
-        ]);
-        repo.detail = GroupDetail(
-          group: sampleGroup(),
-          members: [
-            _member('m-host', GroupMemberStatus.active),
-            _member('m-1', GroupMemberStatus.pending),
-            _member('m-2', GroupMemberStatus.pending),
-            _member('m-3', GroupMemberStatus.pending),
-            _member('m-4', GroupMemberStatus.pending),
-          ],
-          relaySlots: const [],
-          openRelayCount: 0,
-        );
-        final bloc = buildBloc(repo);
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            openRelayCount: 1,
+          )
+          ..relaySlotPages = {
+            1: RelaySlotPage(
+              slots: [sampleSlot(id: 'open-1', open: true)],
+              page: 1,
+              limit: 5,
+              totalItems: 1,
+              totalPages: 1,
+              hasNextPage: false,
+            ),
+          };
+        final notifier = RelaySlotTakeNotifier();
+        final bloc = buildBloc(repo, notifier: notifier);
 
         bloc.add(const LoadGroupDetail());
         await _settle();
+        final before = bloc.state.openRelaySlots.length;
 
-        bloc.add(const StartGroup());
+        notifier.announceTaken(groupId: 'grp-1', slotId: 'tak-ada');
         await _settle();
 
-        // Hanya m-2 & m-4 yang benar-benar pending; sisanya jadi aktif.
-        final byId = {for (final m in bloc.state.members) m.id: m};
-        expect(byId['m-1']!.membershipStatus, GroupMemberStatus.active);
-        expect(byId['m-2']!.membershipStatus, GroupMemberStatus.pending);
-        expect(byId['m-3']!.membershipStatus, GroupMemberStatus.active);
-        expect(byId['m-4']!.membershipStatus, GroupMemberStatus.pending);
-        expect(bloc.state.errorCode, 'GROUP_MEMBERS_PENDING');
-        expect(bloc.state.isActionInProgress, isFalse);
-        // Tanpa force — belum start paksa.
-        expect(repo.lastStartForce, isFalse);
+        expect(bloc.state.openRelaySlots.length, before);
 
         await bloc.close();
       },
     );
+
+    test('start ditolak 409 pending → roster dirapikan dari pendingMembers '
+        '(tanpa GET ulang)', () async {
+      // Layar menampilkan 4 anggota seolah masih pending (data basi).
+      final repo = _PendingStartRepo(const [
+        {'userId': 'm-2', 'name': 'Budi'},
+        {'userId': 'm-4', 'name': 'Sari'},
+      ]);
+      repo.detail = GroupDetail(
+        group: sampleGroup(),
+        members: [
+          _member('m-host', GroupMemberStatus.active),
+          _member('m-1', GroupMemberStatus.pending),
+          _member('m-2', GroupMemberStatus.pending),
+          _member('m-3', GroupMemberStatus.pending),
+          _member('m-4', GroupMemberStatus.pending),
+        ],
+        relaySlots: const [],
+        openRelayCount: 0,
+      );
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      bloc.add(const StartGroup());
+      await _settle();
+
+      // Hanya m-2 & m-4 yang benar-benar pending; sisanya jadi aktif.
+      final byId = {for (final m in bloc.state.members) m.id: m};
+      expect(byId['m-1']!.membershipStatus, GroupMemberStatus.active);
+      expect(byId['m-2']!.membershipStatus, GroupMemberStatus.pending);
+      expect(byId['m-3']!.membershipStatus, GroupMemberStatus.active);
+      expect(byId['m-4']!.membershipStatus, GroupMemberStatus.pending);
+      expect(bloc.state.errorCode, 'GROUP_MEMBERS_PENDING');
+      expect(bloc.state.isActionInProgress, isFalse);
+      // Tanpa force — belum start paksa.
+      expect(repo.lastStartForce, isFalse);
+
+      await bloc.close();
+    });
 
     test('start gagal (bukan pending) → roster tak disentuh', () async {
       final repo = FakeKhatamGroupRepository()
