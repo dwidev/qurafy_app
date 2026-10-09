@@ -37,8 +37,12 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: getIt<HomeBloc>()..add(const LoadHomeDataEvent()),
+    // `HomeBlocScope` memakai `BlocProvider(create:)` agar [HomeBloc] dibuat
+    // **sekali** saat provider dipasang, bukan tiap `build()`. Sebelumnya
+    // `..add(...)` ditaruh langsung di dalam `build()` sehingga tiap rebuild
+    // memicu permintaan `plans/active` berkali-kali dan membuat bloc baru yang
+    // tak pernah ditutup.
+    return HomeBlocScope(
       // Pendaftaran token dan penanganan ketukan notifikasi baru dijalankan
       // setelah pengguna masuk: tanpa sesi, pendaftaran perangkat tidak punya
       // pemilik, dan splash adalah layar yang justru dilewati oleh ketukan
@@ -61,6 +65,29 @@ class HomePage extends StatelessWidget {
   ) {
     return getIt<NotificationBadgeBloc>()
       ..add(const NotificationBadgeLoadRequested());
+  }
+}
+
+/// Menyediakan [HomeBloc] untuk pohon Home.
+///
+/// Dipisah agar dapat diuji: `create` hanya dijalankan sekali oleh
+/// `BlocProvider`, sehingga [LoadHomeDataEvent] tak ikut terkirim ulang saat /// pohon di atasnya membangun ulang.
+class HomeBlocScope extends StatelessWidget {
+  final Widget child;
+
+  /// Pabrik bloc — diuji dengan menyuntikkan pencacah; produksi memakai `getIt`.
+  final HomeBloc Function()? blocFactory;
+
+  const HomeBlocScope({super.key, required this.child, this.blocFactory});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<HomeBloc>(
+      create: (_) =>
+          (blocFactory ?? () => getIt<HomeBloc>())()
+            ..add(const LoadHomeDataEvent()),
+      child: child,
+    );
   }
 }
 
