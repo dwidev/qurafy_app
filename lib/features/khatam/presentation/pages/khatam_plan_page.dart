@@ -267,13 +267,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
   void _showEditPlanSheet(KhatamPlan plan, KhatamOverview? overview) {
     final khatamBloc = context.read<KhatamPlanBloc>();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (modalContext) => BlocProvider.value(
-        value: khatamBloc,
-        child: EditPlanSheet(plan: plan, overview: overview),
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => BlocProvider.value(
+          value: khatamBloc,
+          child: EditPlanSheet(plan: plan, overview: overview),
+        ),
       ),
     );
   }
