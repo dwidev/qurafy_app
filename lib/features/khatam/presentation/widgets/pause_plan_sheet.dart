@@ -62,11 +62,15 @@ typedef PauseConfirmCallback = void Function(
   String? reasonNote,
 );
 
-/// Bottom sheet "Jeda rencana" / "Perpanjang jeda".
+/// Layar penuh "Jeda rencana" / "Perpanjang jeda".
 ///
 /// Jeda bukan status rencana — hanya rentang tanggal yang membekukan rentetan
-/// harian. Karena itu sheet ini tidak menawarkan apa pun yang menghapus bacaan,
+/// harian. Karena itu layar ini tidak menawarkan apa pun yang menghapus bacaan,
 /// dan copy-nya sengaja tidak menyalahkan pengguna.
+///
+/// Presentasinya satu halaman penuh dengan `AppBar` sungguhan (bukan bottom
+/// sheet), mengikuti bahasa form Khatam Bareng: judul + satu kalimat pengantar,
+/// lalu isi terbagi ke kartu-kartu putih bertajuk.
 class PausePlanSheet extends StatefulWidget {
   final KhatamPlan plan;
   final int usedPauseCount;
@@ -121,19 +125,19 @@ class PausePlanSheet extends StatefulWidget {
         limits = entitlement.limits;
       }
     } catch (_) {}
-    return showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => PausePlanSheet(
-        plan: plan,
-        onConfirm: onConfirm,
-        usedPauseCount: usedPauseCount,
-        recordedShiftDays: recordedShiftDays,
-        isExtension: isExtension,
-        isTodayScheduleCompleted: isTodayScheduleCompleted,
-        isPro: isPro,
-        limits: limits,
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => PausePlanSheet(
+          plan: plan,
+          onConfirm: onConfirm,
+          usedPauseCount: usedPauseCount,
+          recordedShiftDays: recordedShiftDays,
+          isExtension: isExtension,
+          isTodayScheduleCompleted: isTodayScheduleCompleted,
+          isPro: isPro,
+          limits: limits,
+        ),
       ),
     );
   }
@@ -251,6 +255,14 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   String _formatShortDate(DateTime date) =>
       '${date.day} ${_monthNames[date.month - 1]}';
 
+  /// Tanggal jatuh hari ini — beri aksen hijau seperti `_DateField` form grup.
+  bool _isToday(DateTime date) {
+    final now = DateTime.now();
+    return date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+  }
+
   /// Catatan hanya bermakna untuk pilihan bebas teks; untuk pilihan lain yang
   /// dikirim cukup kodenya.
   String? get _reasonNote {
@@ -268,316 +280,214 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final typography = context.typography;
 
     final title = widget.isExtension ? 'Perpanjang jeda' : 'Jeda rencana';
     final subtitle = widget.isExtension
-        ? 'Tambahan hari istirahat'
-        : 'Berhenti sebentar, bukan berhenti';
+        ? 'Tambahan hari istirahat untuk rencanamu.'
+        : 'Istirahat sejenak. Bacaanmu tetap utuh.';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 18),
-                  decoration: BoxDecoration(
-                    color: colors.edge,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-
-              _buildHeader(context, title: title, subtitle: subtitle),
-              const SizedBox(height: QurafySpacing.space4),
-
-              _buildDateField(context),
-              const SizedBox(height: QurafySpacing.space4),
-
-              _buildReasonSection(context),
-              const SizedBox(height: QurafySpacing.space4),
-
-              _buildEffectsCard(context),
-              const SizedBox(height: QurafySpacing.space3),
-
-              _buildQuotaLine(context),
-
-              if (!widget.isPro && _exceedsTotalShift) ...[
-                const SizedBox(height: QurafySpacing.space3),
-                _buildQuotaNote(
-                  context,
-                  'Total pergeseran target paket Gratis maksimal '
-                  '$_maxTotalShiftDays hari. Pilih tanggal jeda '
-                  'yang lebih pendek.',
-                ),
-              ] else if (!widget.isPro && !_hasQuotaLeft) ...[
-                const SizedBox(height: QurafySpacing.space3),
-                _buildQuotaNote(
-                  context,
-                  'Jeda pada paket Gratis maksimal '
-                  '$_maxDaysPerPause hari dan '
-                  '$_maxPausesPerPlan kali per rencana. '
-                  'Kuotamu sudah terpakai.',
-                ),
-              ],
-
-              const SizedBox(height: QurafySpacing.space6),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: QfButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      variant: QfButtonVariant.secondary,
-                      size: QfButtonSize.lg,
-                      label: 'Batal',
-                    ),
-                  ),
-                  const SizedBox(width: QurafySpacing.space3),
-                  Expanded(
-                    child: QfButton(
-                      onPressed: _canSubmit ? _handleConfirm : null,
-                      variant: QfButtonVariant.primary,
-                      size: QfButtonSize.lg,
-                      label: widget.isExtension
-                          ? 'Perpanjang'
-                          : 'Jeda sekarang',
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+    return Scaffold(
+      backgroundColor: colors.paper,
+      appBar: AppBar(
+        backgroundColor: colors.paper,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+        toolbarHeight: 64.0,
+        leading: IconButton(
+          icon: Icon(LucideIcons.chevronLeft, color: colors.ink, size: 22),
+          onPressed: () => Navigator.of(context).pop(),
         ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(
-    BuildContext context, {
-    required String title,
-    required String subtitle,
-  }) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: colors.accent.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(LucideIcons.circlePause, color: colors.accent, size: 20),
-        ),
-        const SizedBox(width: QurafySpacing.space3),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: typography.heading.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.ink,
-                  fontSize: 18.0,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 12.0,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDateField(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Sampai kapan?',
-          style: typography.label.copyWith(
-            color: colors.ink,
-            fontWeight: FontWeight.w600,
-            fontSize: 14.0,
-          ),
-        ),
-        const SizedBox(height: QurafySpacing.space2),
-        InkWell(
-          onTap: _pickEndDate,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: colors.edge, width: 1),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.edgeSoft,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    LucideIcons.calendarClock,
-                    size: 17,
-                    color: colors.accent,
-                  ),
-                ),
-                const SizedBox(width: QurafySpacing.space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _formatDate(_endDate),
-                        style: typography.body.copyWith(
-                          color: colors.ink,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15.0,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${_formatShortDate(_pauseStartDate)} → '
-                        '${_formatShortDate(_endDate)} · $_pauseLength hari',
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontSize: 12.0,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(LucideIcons.chevronDown, size: 18, color: colors.faint),
-              ],
-            ),
-          ),
-        ),
-        if (!widget.isPro) ...[
-          const SizedBox(height: QurafySpacing.space2),
-          Text(
-            'Paket Gratis maksimal $_maxDaysPerPause hari per jeda.',
-            style: typography.caption.copyWith(
-              color: colors.faint,
-              fontSize: 11.5,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildReasonSection(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final isCustomSelected = _selectedReason == PauseReason.other;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+        titleSpacing: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Alasan menjeda',
-              style: typography.label.copyWith(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: typography.heading.copyWith(
                 color: colors.ink,
                 fontWeight: FontWeight.w600,
-                fontSize: 14.0,
+                fontSize: 18.0,
               ),
             ),
-            const SizedBox(width: QurafySpacing.space2),
+            const SizedBox(height: 2.0),
             Text(
-              'opsional',
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: typography.caption.copyWith(
-                color: colors.faint,
-                fontSize: 11.5,
+                color: colors.muted,
+                fontSize: 12.0,
               ),
             ),
           ],
         ),
-        const SizedBox(height: QurafySpacing.space3),
-        Wrap(
-          spacing: QurafySpacing.space2,
-          runSpacing: QurafySpacing.space2,
-          children: _selectableReasons
-              .map((reason) => _buildReasonChip(context, reason: reason))
-              .toList(),
-        ),
-        if (isCustomSelected) ...[
-          const SizedBox(height: QurafySpacing.space3),
-          TextField(
-            controller: _reasonController,
-            maxLines: 3,
-            minLines: 2,
-            maxLength: maxPauseReasonNoteLength,
-            textCapitalization: TextCapitalization.sentences,
-            style: typography.body.copyWith(color: colors.ink, fontSize: 13.5),
-            decoration: InputDecoration(
-              hintText: 'Tulis alasannya di sini…',
-              hintStyle: typography.body.copyWith(
-                color: colors.faint,
-                fontSize: 13.5,
-              ),
-              counterStyle: typography.caption.copyWith(
-                color: colors.faint,
-                fontSize: 11.0,
-              ),
-              filled: true,
-              fillColor: colors.surface,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: QurafySpacing.space4,
-                vertical: QurafySpacing.space3,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: colors.edge, width: 1),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: colors.edge, width: 1),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: colors.accent.withValues(alpha: 0.55),
-                  width: 1.5,
-                ),
-              ),
-            ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            20,
+            QurafySpacing.space3,
+            20,
+            QurafySpacing.space8,
           ),
-        ],
-      ],
+          children: [
+            // ── Kartu 1: sampai kapan ────────────────────────────────────
+            _FormCard(
+              title: 'Sampai kapan?',
+              children: [
+                _DateField(
+                  label: 'Berakhir',
+                  value: _formatDate(_endDate),
+                  isToday: _isToday(_endDate),
+                  onTap: _pickEndDate,
+                ),
+                const SizedBox(height: QurafySpacing.space3),
+                _InfoRow(
+                  icon: LucideIcons.calendarRange,
+                  text:
+                      '${_formatShortDate(_pauseStartDate)} → '
+                      '${_formatShortDate(_endDate)} · $_pauseLength hari',
+                ),
+                if (!widget.isPro) ...[
+                  const SizedBox(height: QurafySpacing.space2),
+                  _InfoRow(
+                    icon: LucideIcons.info,
+                    text:
+                        'Paket Gratis maksimal $_maxDaysPerPause hari '
+                        'per jeda.',
+                  ),
+                ],
+              ],
+            ),
+
+            const SizedBox(height: QurafySpacing.space4),
+
+            // ── Kartu 2: alasan (opsional) ──────────────────────────────
+            _FormCard(
+              title: 'Alasan menjeda',
+              children: [
+                Text(
+                  'Opsional',
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontSize: 11.5,
+                  ),
+                ),
+                const SizedBox(height: QurafySpacing.space3),
+                Wrap(
+                  spacing: QurafySpacing.space2,
+                  runSpacing: QurafySpacing.space2,
+                  children: _selectableReasons
+                      .map(
+                        (reason) => _buildReasonChip(context, reason: reason),
+                      )
+                      .toList(),
+                ),
+                if (_selectedReason == PauseReason.other) ...[
+                  const SizedBox(height: QurafySpacing.space3),
+                  TextField(
+                    controller: _reasonController,
+                    maxLines: 3,
+                    minLines: 2,
+                    maxLength: maxPauseReasonNoteLength,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: typography.body.copyWith(
+                      color: colors.ink,
+                      fontSize: 14.5,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Tulis alasannya di sini…',
+                      hintStyle: TextStyle(color: colors.faint, fontSize: 14.5),
+                      counterStyle: typography.caption.copyWith(
+                        color: colors.faint,
+                        fontSize: 11.0,
+                      ),
+                      filled: true,
+                      fillColor: colors.surface,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14.0,
+                        vertical: 14.0,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12.0),
+                        borderSide: BorderSide(color: colors.edge, width: 1.0),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12.0),
+                        borderSide: BorderSide(color: colors.ink, width: 1.4),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+
+            const SizedBox(height: QurafySpacing.space5),
+
+            _buildQuotaLine(context),
+
+            if (!widget.isPro && _exceedsTotalShift) ...[
+              const SizedBox(height: QurafySpacing.space3),
+              _buildQuotaNote(
+                context,
+                'Total pergeseran target paket Gratis maksimal '
+                '$_maxTotalShiftDays hari. Pilih tanggal jeda '
+                'yang lebih pendek.',
+              ),
+            ] else if (!widget.isPro && !_hasQuotaLeft) ...[
+              const SizedBox(height: QurafySpacing.space3),
+              _buildQuotaNote(
+                context,
+                'Jeda pada paket Gratis maksimal '
+                '$_maxDaysPerPause hari dan '
+                '$_maxPausesPerPlan kali per rencana. '
+                'Kuotamu sudah terpakai.',
+              ),
+            ],
+
+            const SizedBox(height: QurafySpacing.space5),
+
+            // Catatan kaki: apa yang terjadi di sisi sistem Qurafy saat dijeda.
+            // Bukan keputusan yang perlu diambil pengguna, jadi cukup tenang di
+            // kaki halaman — bukan kartu setara kartu isian di atas.
+            _buildEffectsFootnote(context),
+
+            const SizedBox(height: QurafySpacing.space6),
+
+            // Batal tipis di atas, aksi utama gelap penuh di bawah — sama
+            // seperti tombol "Buat grup" di form Khatam Bareng.
+            Row(
+              children: [
+                Expanded(
+                  child: QfButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    variant: QfButtonVariant.secondary,
+                    size: QfButtonSize.lg,
+                    label: 'Batal',
+                  ),
+                ),
+                const SizedBox(width: QurafySpacing.space3),
+                Expanded(
+                  flex: 2,
+                  child: QfButton(
+                    onPressed: _canSubmit ? _handleConfirm : null,
+                    variant: QfButtonVariant.dark,
+                    size: QfButtonSize.lg,
+                    label: widget.isExtension ? 'Perpanjang' : 'Jeda sekarang',
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -620,12 +530,18 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
               color: isSelected ? colors.accent : colors.muted,
             ),
             const SizedBox(width: QurafySpacing.space2),
-            Text(
-              reason.label,
-              style: typography.caption.copyWith(
-                color: isSelected ? colors.accent : colors.body,
-                fontSize: 12.0,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            // Label boleh panjang ("Safar & perjalanan"): di dalam kartu yang
+            // sempit, `Flexible` + ellipsis menjaga chip tetap di barisnya.
+            Flexible(
+              child: Text(
+                reason.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.caption.copyWith(
+                  color: isSelected ? colors.accent : colors.body,
+                  fontSize: 12.0,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -634,84 +550,60 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     );
   }
 
-  /// Ringkasan efek jeda sebagai daftar ringkas beraksen.
-  ///
-  /// Bukan kotak abu berisi dinding teks: tiap baris punya ikon, dan baris
-  /// yang benar-benar mengubah sesuatu (target bergeser) diberi aksen hijau
-  /// sebagai satu-satunya titik terang. Sisanya tetap tenang.
-  Widget _buildEffectsCard(BuildContext context) {
-    final colors = context.colors;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space4,
-        vertical: QurafySpacing.space4,
-      ),
-      decoration: BoxDecoration(
-        color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildEffectRow(
-            context,
-            icon: LucideIcons.hourglass,
-            text: 'Rentetan harianmu dibekukan',
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          _buildEffectRow(
-            context,
-            icon: LucideIcons.bookOpen,
-            text: 'Tidak ada bacaan yang hilang',
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          _buildEffectRow(
-            context,
-            icon: LucideIcons.calendarClock,
-            text:
-                'Target khatam bergeser jadi '
-                '${_formatDate(_projectedTargetDate)}',
-            highlight: true,
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          _buildEffectRow(
-            context,
-            icon: LucideIcons.bellOff,
-            text:
-                'Notifikasi dimatikan selama jeda, lalu kami kabari '
-                'saat hari jeda berakhir',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEffectRow(
-    BuildContext context, {
-    required IconData icon,
-    required String text,
-    bool highlight = false,
-  }) {
+  /// Catatan kaki "Yang terjadi saat dijeda" — murni info sistem Qurafy, bukan
+  /// keputusan yang perlu diambil pengguna. Karena itu tampil tenang di kaki
+  /// halaman: satu label kecil, lalu daftar ringkas berikon tanpa kartu dan
+  /// tanpa aksen, agar tak berebut perhatian dengan isian di atasnya.
+  Widget _buildEffectsFootnote(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Row(
+    final effects = <(IconData, String)>[
+      (
+        LucideIcons.calendarClock,
+        'Target khatam bergeser jadi ${_formatDate(_projectedTargetDate)}',
+      ),
+      (LucideIcons.hourglass, 'Rentetan harianmu dibekukan'),
+      (LucideIcons.bookOpen, 'Tidak ada bacaan yang hilang'),
+      (
+        LucideIcons.bellOff,
+        'Notifikasi dimatikan, lalu kami kabari saat jeda usai',
+      ),
+    ];
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: highlight ? colors.accent : colors.muted),
-        const SizedBox(width: QurafySpacing.space3),
-        Expanded(
-          child: Text(
-            text,
-            style: typography.body.copyWith(
-              color: highlight ? colors.ink : colors.body,
-              fontWeight: highlight ? FontWeight.w600 : FontWeight.normal,
-              fontSize: 13.0,
-              height: 1.35,
-            ),
+        Text(
+          'Yang terjadi saat dijeda',
+          style: typography.caption.copyWith(
+            color: colors.faint,
+            fontSize: 11.0,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
           ),
         ),
+        const SizedBox(height: QurafySpacing.space3),
+        for (var i = 0; i < effects.length; i++) ...[
+          if (i > 0) const SizedBox(height: QurafySpacing.space2),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(effects[i].$1, size: 14.0, color: colors.faint),
+              const SizedBox(width: QurafySpacing.space3),
+              Expanded(
+                child: Text(
+                  effects[i].$2,
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 12.0,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -727,7 +619,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     return Row(
       children: [
         Icon(
-          widget.isPro ? LucideIcons.sparkles : LucideIcons.info,
+          widget.isPro ? LucideIcons.infinity : LucideIcons.info,
           size: 14,
           color: widget.isPro ? colors.accent : colors.faint,
         ),
@@ -769,6 +661,195 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
           height: 1.4,
         ),
       ),
+    );
+  }
+}
+
+/// Kartu putih lembut yang membungkus satu kelompok isian.
+///
+/// Bahasa visual "clean & modern": permukaan `surface` ber-radius 20, tanpa
+/// border keras, dengan bayangan sangat halus agar terangkat tipis dari kertas.
+/// Salinan pola yang sama seperti form Khatam Bareng supaya kedua permukaan
+/// terasa satu keluarga.
+class _FormCard extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const _FormCard({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(QurafySpacing.space4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: typography.heading.copyWith(
+              color: colors.ink,
+              fontSize: 15.0,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+/// Kolom tanggal bergaya form Khatam Bareng: label kecil + nilai + pil
+/// "Hari ini" saat tanggalnya jatuh hari ini.
+class _DateField extends StatelessWidget {
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+  final bool isToday;
+
+  const _DateField({
+    required this.label,
+    required this.value,
+    required this.onTap,
+    this.isToday = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeInOut,
+        padding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space3,
+          vertical: 11.0,
+        ),
+        decoration: BoxDecoration(
+          color: isToday ? colors.accentSoft : colors.paper,
+          borderRadius: BorderRadius.circular(12.0),
+          border: Border.all(
+            color: isToday ? colors.accent.withValues(alpha: 0.5) : colors.edge,
+            width: 1.0,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  LucideIcons.calendar,
+                  size: 12.5,
+                  color: isToday ? colors.accent : colors.faint,
+                ),
+                const SizedBox(width: 5.0),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typography.caption.copyWith(
+                      color: isToday ? colors.accent : colors.faint,
+                      fontSize: 11.0,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (isToday) ...[
+                  const SizedBox(width: 5.0),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6.0,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.accent,
+                      borderRadius: BorderRadius.circular(100.0),
+                    ),
+                    child: Text(
+                      'Hari ini',
+                      style: typography.caption.copyWith(
+                        color: colors.paper,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 3.0),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: typography.body.copyWith(
+                color: colors.ink,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Baris keterangan tenang: ikon kecil + teks.
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _InfoRow({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1.0),
+          child: Icon(icon, size: 13.0, color: colors.faint),
+        ),
+        const SizedBox(width: 6.0),
+        Expanded(
+          child: Text(
+            text,
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 12.5,
+              height: 1.45,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
