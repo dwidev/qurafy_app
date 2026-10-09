@@ -18,12 +18,9 @@ class GroupDetailState extends Equatable {
   /// Potongan giliran papan (dasar "Giliran berikutnya").
   final List<KhatamRelaySlot> relaySlots;
 
-  /// Giliran pemanggil paling awal pada/setelah hari ini (§3.20.3 `mySlot`),
-  /// atau `null` bila tak ada. Kartu utama "Giliranku" membacanya **langsung**,
-  /// tanpa menyaring [relaySlots].
-  ///
-  /// Deprecated sebagai sumber kartu: kartu "Giliranku" kini membaca [mySlots]
-  /// (tumpukan). Field ini dipertahankan untuk kompatibilitas selama transisi.
+  /// Giliran pemanggil paling awal pada/selanjutnya (§3.20.3 `mySlot`), atau
+  /// `null` bila tak ada. Dipelihara sebagai penanda giliran aktif; **bukan**
+  /// sumber tumpukan kartu "Giliranku" (itu [mySlots] + [readMySlots]).
   final KhatamRelaySlot? mySlot;
 
   /// SELURUH giliran pemanggil yang belum tuntas (`date <= hari ini`), **urut
@@ -32,6 +29,20 @@ class GroupDetailState extends Equatable {
   /// Ini sumber tumpukan kartu "Giliranku": entri pertama = paling mendesak.
   /// `[]` bila tak ada giliran menunggak.
   final List<KhatamRelaySlot> mySlots;
+
+  /// Kartu "Giliranku" yang **sudah dibaca selama layar ini hidup** — ditahan
+  /// agar tetap tampil dengan penanda "Selesai dibaca" walau server sudah
+  /// mengeluarkannya dari [mySlots] (§3.20.3 mengecualikan porsi `done`).
+  ///
+  /// Digabung dengan [mySlots] (union by id, [mySlots] menang) sebagai sumber
+  /// tumpukan; dibersihkan saat slot itu kembali muncul di [mySlots].
+  final List<KhatamRelaySlot> readMySlots;
+
+  /// Id kartu "Giliranku" yang **baru saja** selesai dibaca (transisi ke `done`).
+  /// Dipakai tumpukan kartu untuk menggeser kartu itu **halus ke belakang** —
+  /// hanya saat nilainya berubah, sehingga perubahan state lain (mis. simpan
+  /// sesi baca sepotong) tak menggerakkan kartu. `null` = belum ada.
+  final String? justCompletedSlotId;
 
   /// Daftar porsi terbuka untuk bilah "Bagian terbuka" — **100% dari §3.20.4**
   /// (`GET /relay-slots?status=open`, `page` 1-based). Bertambah lewat paginasi
@@ -85,6 +96,8 @@ class GroupDetailState extends Equatable {
     this.relaySlots = const [],
     this.mySlot,
     this.mySlots = const [],
+    this.readMySlots = const [],
+    this.justCompletedSlotId,
     this.openRelaySlots = const [],
     this.openRelayCount = 0,
     this.openRelayPage = 0,
@@ -103,6 +116,31 @@ class GroupDetailState extends Equatable {
 
   bool get isHost => group?.isHost ?? false;
 
+  /// Sumber tumpukan kartu "Giliranku": [mySlots] (belum tuntas, dari server)
+  /// digabung [readMySlots] (sudah dibaca sesi ini), **union by id** — entri
+  /// [mySlots] menang bila id sama — lalu urut tanggal menaik supaya kartu
+  /// terlama/terlambat tampil lebih dulu, konsisten dengan urutan `mySlots`.
+  List<KhatamRelaySlot> get myTurnDeckSlots {
+    final byId = <String, KhatamRelaySlot>{};
+    for (final slot in readMySlots) {
+      byId[slot.id] = slot;
+    }
+    for (final slot in mySlots) {
+      byId[slot.id] = slot;
+    }
+    final merged = byId.values.toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    return merged;
+  }
+
+  /// `true` bila tumpukan punya kartu **dan** semuanya sudah selesai dibaca
+  /// (`done`). Porsi `missed`/`scheduled`/`running` membuat ini `false` — masih
+  /// ada yang perlu dibaca, jadi dek tetap tampil.
+  bool get allMyTurnsRead {
+    final slots = myTurnDeckSlots;
+    return slots.isNotEmpty && slots.every((slot) => slot.isDone);
+  }
+
   GroupDetailState copyWith({
     bool? isLoading,
     KhatamGroup? group,
@@ -110,6 +148,8 @@ class GroupDetailState extends Equatable {
     List<KhatamRelaySlot>? relaySlots,
     KhatamRelaySlot? mySlot,
     List<KhatamRelaySlot>? mySlots,
+    List<KhatamRelaySlot>? readMySlots,
+    String? justCompletedSlotId,
     List<KhatamRelaySlot>? openRelaySlots,
     int? openRelayCount,
     int? openRelayPage,
@@ -135,6 +175,8 @@ class GroupDetailState extends Equatable {
       relaySlots: relaySlots ?? this.relaySlots,
       mySlot: clearMySlot ? null : (mySlot ?? this.mySlot),
       mySlots: mySlots ?? this.mySlots,
+      readMySlots: readMySlots ?? this.readMySlots,
+      justCompletedSlotId: justCompletedSlotId ?? this.justCompletedSlotId,
       openRelaySlots: openRelaySlots ?? this.openRelaySlots,
       openRelayCount: openRelayCount ?? this.openRelayCount,
       openRelayPage: openRelayPage ?? this.openRelayPage,
@@ -161,6 +203,8 @@ class GroupDetailState extends Equatable {
     relaySlots,
     mySlot,
     mySlots,
+    readMySlots,
+    justCompletedSlotId,
     openRelaySlots,
     openRelayCount,
     openRelayPage,

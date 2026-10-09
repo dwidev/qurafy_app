@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/spacing.dart';
@@ -31,6 +33,15 @@ class MyTurnDeck extends StatefulWidget {
   /// Index kartu yang tampil di depan saat pertama. Dijepit ke rentang valid.
   final int initialIndex;
 
+  /// Index kartu yang **baru saja** berubah menjadi "selesai dibaca". Saat nilai
+  /// ini berubah dari sebelumnya dan kartu itu sedang di depan, deck
+  /// **menggesernya halus ke belakang** — mengalah ke kartu berikutnya.
+  ///
+  /// Perubahan state lain (mis. menyimpan sesi baca sepotong, memperbarui
+  /// `resumeFrom`) **tidak** memicu gerakan apa pun: kartu tetap di tempatnya.
+  /// `null` = tak ada kartu yang baru selesai.
+  final int? completedIndex;
+
   /// Ambang jarak seret (px) untuk berpindah kartu.
   final double threshold;
 
@@ -50,6 +61,7 @@ class MyTurnDeck extends StatefulWidget {
     required this.count,
     required this.itemBuilder,
     this.initialIndex = 0,
+    this.completedIndex,
     this.threshold = 96.0,
     this.velocityThreshold = 700.0,
     this.peek = 22.0,
@@ -104,6 +116,15 @@ class _MyTurnDeckState extends State<MyTurnDeck>
 
   static const Duration _animDuration = Duration(milliseconds: 340);
 
+  /// Jeda sebelum kartu yang baru selesai menggeser ke belakang — memberi
+  /// kesempatan user melihat label "Selesai dibaca" dulu, jadi perpindahannya
+  /// tidak terasa mendadak.
+  static const Duration _completeHoldDelay = Duration(milliseconds: 900);
+
+  /// Timer jeda geser-selesai berjalan. Dibatalkan bila widget dibuang atau
+  /// kartu lain selesai lebih dulu.
+  Timer? _completeTimer;
+
   @override
   void initState() {
     super.initState();
@@ -115,6 +136,27 @@ class _MyTurnDeckState extends State<MyTurnDeck>
   @override
   void didUpdateWidget(MyTurnDeck oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    // Kartu yang baru selesai dibaca & sedang di depan → geser halus ke belakang
+    // (mengalah ke kartu berikutnya) **setelah jeda** agar user sempat melihat
+    // label "Selesai dibaca" dulu. Perubahan lain tidak menggerakkan apa pun.
+    final justCompleted =
+        widget.completedIndex != null &&
+        widget.completedIndex != oldWidget.completedIndex;
+    if (justCompleted) {
+      _completeTimer?.cancel();
+      _completeTimer = Timer(_completeHoldDelay, () {
+        if (!mounted || _animating) return;
+        if (_order.isEmpty || _order.first != widget.completedIndex) return;
+        _onDragStart(DragStartDetails());
+        _animateRelease(complete: true);
+      });
+    } else if (widget.completedIndex == null) {
+      // Kembali ke keadaan "tak ada yang selesai" → batalkan jeda yang menunggu.
+      _completeTimer?.cancel();
+      _completeTimer = null;
+    }
+
     if (oldWidget.count != widget.count) {
       _rebuildOrder(startAt: _frontIndex);
     }
@@ -122,6 +164,7 @@ class _MyTurnDeckState extends State<MyTurnDeck>
 
   @override
   void dispose() {
+    _completeTimer?.cancel();
     _anim.dispose();
     super.dispose();
   }

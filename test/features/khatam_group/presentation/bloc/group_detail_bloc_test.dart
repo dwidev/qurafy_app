@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/group_session_created_result.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_reading_session.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 import 'package:qurafy_app/features/khatam_group/domain/services/relay_slot_take_notifier.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/delete_group_use_case.dart';
@@ -14,6 +17,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/take_relay_slot
 import 'package:qurafy_app/features/khatam_group/domain/usecases/update_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_detail/group_detail_bloc.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
 import 'fakes/fake_khatam_group_repository.dart';
 
@@ -438,6 +442,155 @@ void main() {
     });
   });
 
+  group('GroupDetailBloc — giliran selesai dibaca (reaktif)', () {
+    test('sesi dibuat → kartu ditahan di readMySlots & dianggap selesai', () async {
+      final slot = sampleSlot(id: 'mine-0');
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          mySlots: [slot],
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      await _emitSession(repo, slot.copyWith(status: RelayStatus.done));
+      await _settle();
+
+      final state = bloc.state;
+      // Kartu lama diganti versi done di mySlots, dan ditahan di readMySlots.
+      expect(state.myTurnDeckSlots.single.isDone, isTrue);
+      expect(state.readMySlots.single.id, 'mine-0');
+      expect(state.allMyTurnsRead, isTrue);
+      // Ditandai baru selesai → deck menggesernya halus ke belakang.
+      expect(state.justCompletedSlotId, 'mine-0');
+
+      await bloc.close();
+    });
+
+    test('sesi potongan (belum done) → tak ditandai justCompleted', () async {
+      final slot = sampleSlot(id: 'mine-0');
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          mySlots: [slot],
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      // Menyimpan sesi baca sepotong: status tetap `running`, bukan `done`.
+      await _emitSession(repo, slot.copyWith(status: RelayStatus.running));
+      await _settle();
+
+      final state = bloc.state;
+      expect(state.justCompletedSlotId, isNull);
+      expect(state.allMyTurnsRead, isFalse);
+
+      await bloc.close();
+    });
+
+    test('semua kartu done → allMyTurnsRead true, dek dianggap tuntas', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          // Server sudah mengeluarkan kartu done; ditahan lewat readMySlots.
+          mySlots: const [],
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      await _emitSession(
+        repo,
+        sampleSlot(id: 'mine-0').copyWith(status: RelayStatus.done),
+      );
+      await _settle();
+
+      expect(bloc.state.allMyTurnsRead, isTrue);
+
+      await bloc.close();
+    });
+
+    test('ada kartu missed → allMyTurnsRead tetap false', () async {
+      final missedSlot = sampleSlot(id: 'mine-1').copyWith(
+        status: RelayStatus.missed,
+      );
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          mySlots: [missedSlot],
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      await _emitSession(
+        repo,
+        sampleSlot(id: 'mine-0').copyWith(status: RelayStatus.done),
+      );
+      await _settle();
+
+      final state = bloc.state;
+      expect(state.myTurnDeckSlots.length, 2);
+      expect(state.allMyTurnsRead, isFalse);
+
+      await bloc.close();
+    });
+
+    test('refresh → kartu tahanan dibuang saat muncul lagi di mySlots', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          mySlots: const [],
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      await _emitSession(
+        repo,
+        sampleSlot(id: 'mine-0').copyWith(status: RelayStatus.done),
+      );
+      await _settle();
+      expect(bloc.state.readMySlots.single.id, 'mine-0');
+
+      // Server kembali mengirim slot itu di mySlots (mis. status bergeser) —
+      // kartu tahanan tak boleh dobel.
+      repo.detail = GroupDetail(
+        group: sampleGroup(),
+        members: const [sampleMember],
+        relaySlots: const [],
+        mySlots: [sampleSlot(id: 'mine-0')],
+        openRelayCount: 0,
+      );
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      final state = bloc.state;
+      expect(state.readMySlots, isEmpty);
+      expect(state.myTurnDeckSlots.single.id, 'mine-0');
+      expect(state.myTurnDeckSlots.single.isDone, isFalse);
+
+      await bloc.close();
+    });
+  });
+
   group('GroupDetailBloc — paginasi bagian terbuka (§3.20.4)', () {
     test('load Detail → langsung muat page 1 status=open dari §3.20.4',
         () async {
@@ -853,4 +1006,47 @@ Future<void> _settle() async {
   for (var i = 0; i < 6; i++) {
     await Future<void>.delayed(Duration.zero);
   }
+}
+
+/// Pancarkan kabar "sesi baca giliran dibuat" dari repo palsu, seolah server
+/// mengabarkan [slot] (biasanya versi `done`) lewat `onGroupSessionCreated`.
+Future<void> _emitSession(
+  FakeKhatamGroupRepository repo,
+  KhatamRelaySlot slot,
+) async {
+  const pos = Position(
+    page: 3,
+    surah: 2,
+    verse: 1,
+    juz: 1,
+    surahNameId: 'Al-Baqarah',
+    surahNameArabic: 'البقرة',
+  );
+  final startedAt = DateTime(2026, 9, 13, 5);
+  final endedAt = DateTime(2026, 9, 13, 6);
+  const durationSeconds = 3600;
+
+  repo.createSessionResult = GroupSessionCreatedResult(
+    session: KhatamGroupReadingSession(
+      id: 'sess-${slot.id}',
+      groupId: 'grp-1',
+      slotId: slot.id,
+      start: pos,
+      startedAt: startedAt,
+      endedAt: endedAt,
+      durationSeconds: durationSeconds,
+    ),
+    slot: slot,
+    collectiveProgressPercent: 50,
+  );
+  await repo.createGroupReadingSession(
+    CreateGroupReadingSessionParams(
+      groupId: 'grp-1',
+      slotId: slot.id,
+      start: pos,
+      startedAt: startedAt,
+      endedAt: endedAt,
+      durationSeconds: durationSeconds,
+    ),
+  );
 }

@@ -156,6 +156,10 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
             // Tumpukan "Giliranku" (§3.20.3 `mySlots`, urut menaik) — langsung
             // dari server.
             mySlots: detail.mySlots,
+            // Buang kartu tahanan yang kini muncul lagi di `mySlots` server
+            // (berarti server menganggapnya belum tuntas lagi) supaya tidak
+            // dobel dan tetap ikut status terbaru.
+            readMySlots: _pruneRetained(state.readMySlots, detail.mySlots),
             openRelayCount: detail.openRelayCount,
             // Sakelar privasi mengikuti `hasConsent` pemanggil dari server
             // (§3.20.0, bawaan terlihat). Pemanggil dikenali dari `isMe` di
@@ -491,6 +495,14 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     // Tumpukan "Giliranku" membaca `mySlots` — perbarui juga agar kartu yang
     // baru selesai dibaca langsung berubah jejaknya (mis. "Selesai hari ini").
     final nextMySlots = _replaceSlotById(state.mySlots, slot);
+    // Slot yang baru dibaca ditahan di [GroupDetailState.readMySlots] supaya
+    // tetap tampil sebagai "Selesai dibaca" walau server mengeluarkannya dari
+    // `mySlots` (§3.20.3 mengecualikan porsi `done`) — dek baru hilang saat
+    // semua kartu tuntas.
+    final nextReadMySlots = _upsertSlotById(state.readMySlots, slot);
+    // Tandai jika slot ini baru selesai dibaca → tumpukan kartu menggesernya
+    // halus ke belakang (hanya saat id ini berubah dari sebelumnya).
+    final nextJustCompleted = slot.isDone ? slot.id : state.justCompletedSlotId;
     final nextGroup = state.group?.copyWith(
       collectiveProgressPercent: result.collectiveProgressPercent,
     );
@@ -500,10 +512,36 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
         group: nextGroup,
         mySlot: nextMySlot,
         mySlots: nextMySlots,
+        readMySlots: nextReadMySlots,
+        justCompletedSlotId: nextJustCompleted,
         relaySlots: nextRelaySlots,
         openRelaySlots: nextOpenRelaySlots,
       ),
     );
+  }
+
+  /// Tambah/ganti slot di [slots] berdasarkan id (slot baru ditempatkan di
+  /// akhir bila belum ada), lalu urut tanggal menaik. Dipakai untuk menahan
+  /// kartu "Giliranku" yang baru selesai dibaca.
+  List<KhatamRelaySlot> _upsertSlotById(
+    List<KhatamRelaySlot> slots,
+    KhatamRelaySlot slot,
+  ) {
+    final byId = <String, KhatamRelaySlot>{for (final s in slots) s.id: s};
+    byId[slot.id] = slot;
+    return byId.values.toList()..sort((a, b) => a.date.compareTo(b.date));
+  }
+
+  /// Buang dari [retained] setiap slot yang id-nya muncul di [authoritative]
+  /// (server kini mengirimnya lagi di `mySlots`). Urutan & objek dipertahankan.
+  List<KhatamRelaySlot> _pruneRetained(
+    List<KhatamRelaySlot> retained,
+    List<KhatamRelaySlot> authoritative,
+  ) {
+    if (retained.isEmpty) return retained;
+    final live = {for (final s in authoritative) s.id};
+    final kept = retained.where((s) => !live.contains(s.id)).toList();
+    return kept.length == retained.length ? retained : kept;
   }
 
   /// Ganti slot dengan `id` sama di [slots] dengan [replacement].

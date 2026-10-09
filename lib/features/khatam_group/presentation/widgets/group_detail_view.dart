@@ -138,15 +138,28 @@ class _GroupDetailBody extends StatelessWidget {
   /// Tumpukan "Giliranku": [MyTurnDeck] (mekanik swipe) yang isinya kartu
   /// [_MyTurnBlock] per giliran. Index awal diarahkan ke giliran **belum tuntas**
   /// paling awal (paling mendesak); kartu `done` yang lebih tua mengintip kiri.
-  Widget _myTurnDeck(BuildContext context, List<KhatamRelaySlot> slots) {
+  ///
+  /// [justCompletedSlotId] = id kartu yang baru selesai dibaca; deck
+  /// menggesernya halus ke belakang saat id itu berubah (bukan karena swipe).
+  Widget _myTurnDeck(
+    BuildContext context,
+    List<KhatamRelaySlot> slots, {
+    String? justCompletedSlotId,
+  }) {
     final initialIndex = () {
       final firstUnfinished = slots.indexWhere((s) => !s.isDone);
       if (firstUnfinished >= 0) return firstUnfinished;
       return slots.isEmpty ? 0 : slots.length - 1;
     }();
+    final completedIndex = justCompletedSlotId == null
+        ? null
+        : slots.indexWhere((s) => s.id == justCompletedSlotId);
     return MyTurnDeck(
       count: slots.length,
       initialIndex: initialIndex,
+      completedIndex: (completedIndex != null && completedIndex >= 0)
+          ? completedIndex
+          : null,
       itemBuilder: (context, index) => _MyTurnBlock(
         slot: slots[index],
         onRead: () => _openReader(context, slots[index]),
@@ -211,12 +224,16 @@ class _GroupDetailBody extends StatelessWidget {
               : const KhatamRelayBoard.empty();
 
           // Giliran pribadiku — tumpukan kartu "Giliranku" (§3.20.3 `mySlots`):
-          // SEMUA giliran pemanggil, urut tanggal menaik (paling lama lebih
-          // dulu) — termasuk yang sudah selesai (`done`), supaya user bisa
-          // menelusuri dari jadwal lama sampai sekarang.
+          // SEMUA giliran pemanggil yang belum tuntas + kartu yang sudah dibaca
+          // selama layar ini hidup (ditahan di state), urut tanggal menaik
+          // (paling lama lebih dulu) — supaya user bisa menelusuri jadwal lama
+          // sampai sekarang.
           final myTurns = isEstafet
-              ? state.mySlots
+              ? state.myTurnDeckSlots
               : const <KhatamRelaySlot>[];
+          // Semua kartu sudah selesai dibaca → tumpukan digantikan kartu
+          // "semua giliranmu sudah dibaca" (dek hilang).
+          final allMyTurnsRead = isEstafet && state.allMyTurnsRead;
 
           // Bilah "Bagian terbuka" dirender **100% dari §3.20.4** (halaman
           // `status=open` yang dimuat BLoC), BUKAN dari cuplikan Detail —
@@ -320,9 +337,20 @@ class _GroupDetailBody extends StatelessWidget {
                     _KhatamCompleteCard(mode: group.mode),
                     top: QurafySpacing.space8,
                   )
+                // Semua kartu "Giliranku" sudah selesai dibaca (bukan berarti
+                // seluruh grup tuntas): tumpukan hilang, diganti kartu ringkas.
+                else if (allMyTurnsRead)
+                  _row(
+                    const _MyTurnsAllReadCard(),
+                    top: QurafySpacing.space8,
+                  )
                 else if (isEstafet && myTurns.isNotEmpty)
                   _row(
-                    _myTurnDeck(context, myTurns),
+                    _myTurnDeck(
+                      context,
+                      myTurns,
+                      justCompletedSlotId: state.justCompletedSlotId,
+                    ),
                     top: QurafySpacing.space8,
                   )
                 // Ada porsi HARI INI yang bukan giliranku: terbuka (bisa diambil)
@@ -1768,6 +1796,66 @@ class _KhatamCompleteCard extends StatelessWidget {
           const SizedBox(height: 10.0),
           Text(
             body,
+            style: typography.body.copyWith(
+              color: Colors.white.withValues(alpha: 0.8),
+              fontSize: 13.5,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kartu pengganti tumpukan "Giliranku" saat **semua** kartu sudah selesai
+/// dibaca (semuanya `done`). Menggantikan [MyTurnDeck] sepenuhnya — bukan
+/// menambah di bawahnya.
+class _MyTurnsAllReadCard extends StatelessWidget {
+  const _MyTurnsAllReadCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+
+    return _BlockCard(
+      tone: _BlockTone.active,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _Overline(
+            label: 'Giliranku tuntas',
+            showDone: true,
+            color: Colors.white,
+            onDark: true,
+          ),
+          const SizedBox(height: 12.0),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                LucideIcons.checkCheck,
+                size: 20.0,
+                color: Colors.white,
+              ),
+              const SizedBox(width: 10.0),
+              Expanded(
+                child: Text(
+                  'Semua giliranmu sudah dibaca',
+                  style: typography.heading.copyWith(
+                    color: Colors.white,
+                    fontSize: 18.0,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10.0),
+          Text(
+            'Tak ada giliranmu yang tersisa untuk hari ini. Alhamdulillah — '
+            'kamu bisa menenangkan hati sampai giliran berikutnya datang.',
             style: typography.body.copyWith(
               color: Colors.white.withValues(alpha: 0.8),
               fontSize: 13.5,
