@@ -455,27 +455,56 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                         ),
                       },
                       tooltip: 'Aksi rencana',
-                      color: colors.surface,
+                      // Menu diposisikan rapat di bawah tombol, dengan lebar
+                      // ramping — bukan kotak lebar bawaan Material.
+                      offset: const Offset(0, 6),
+                      constraints: const BoxConstraints(minWidth: 232.0),
                       icon: Icon(
                         LucideIcons.moreVertical,
                         color: colors.body,
                         size: QurafySpacing.space4,
                       ),
                       itemBuilder: (context) => [
+                        // Judul kecil sebagai konteks — menu ini tentang
+                        // rencana mana. Tidak dapat ditekan.
+                        PopupMenuItem<_PlanAction>(
+                          enabled: false,
+                          height: 34.0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: QurafySpacing.space4,
+                          ),
+                          child: Text(
+                            'AKSI RENCANA',
+                            style: context.typography.caption.copyWith(
+                              color: context.colors.faint,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ),
                         // Ubah target disembunyikan saat jadwal terlewat:
                         // menggeser target sebelum penyesuaian hanya
                         // mengacak jadwal. Sama seperti ikon edit sebelumnya.
                         if (!isLocked)
                           PopupMenuItem<_PlanAction>(
                             value: _PlanAction.editTarget,
-                            child: _PlanMenuItem(
+                            height: 44.0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: QurafySpacing.space4,
+                            ),
+                            child: const _PlanMenuItem(
                               icon: LucideIcons.edit2,
                               label: 'Ubah target selesai',
                             ),
                           ),
                         PopupMenuItem<_PlanAction>(
                           value: _PlanAction.pause,
-                          child: _PlanMenuItem(
+                          height: 44.0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: QurafySpacing.space4,
+                          ),
+                          child: const _PlanMenuItem(
                             icon: LucideIcons.circlePause,
                             label: 'Jeda rencana',
                           ),
@@ -702,12 +731,16 @@ class _PlanMenuItem extends StatelessWidget {
       children: [
         Icon(icon, size: 18.0, color: colors.body),
         const SizedBox(width: QurafySpacing.space3),
-        Text(
-          label,
-          style: typography.body.copyWith(
-            color: colors.ink,
-            fontSize: 14.0,
-            fontWeight: FontWeight.w500,
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.body.copyWith(
+              color: colors.ink,
+              fontSize: 14.0,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ],
