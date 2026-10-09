@@ -11,7 +11,6 @@ import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/date_formatters.dart';
 
-import '../../domain/entities/khatam_bersama_today.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_member.dart';
 import '../../domain/entities/khatam_relay_board.dart';
@@ -240,16 +239,9 @@ class _GroupDetailBody extends StatelessWidget {
           // kontrak §3.20.3 tak lagi mengirim daftarnya (urutan berbeda → item
           // bisa terlewat/dobel bila dicampur). Angka badge dari `openRelayCount`.
           final railSlots = state.openRelaySlots;
-          // Porsi HARI INI yang bukan giliranku — terbuka atau dipegang orang
-          // lain. Tanpa ini, zona "giliran hari ini" kosong padahal ada porsi.
-          final todaySlot = isEstafet ? board.todaySlotForOthers() : null;
-          // Porsi terbuka hari ini yang bisa langsung diambil dari zona giliran.
-          final todayOpenSlot = todaySlot != null && todaySlot.isOpenForRelay
-              ? todaySlot
-              : null;
 
-          // Ambil porsi — dipakai bilah "Bagian terbuka" maupun kartu giliran
-          // hari-ini yang terbuka, agar satu alur & satu pesan.
+          // Ambil porsi — dipakai bilah "Bagian terbuka" agar satu alur & satu
+          // pesan.
           void takeSlot(KhatamRelaySlot slot) {
             context.read<GroupDetailBloc>().add(TakeRelaySlotEvent(slot.id));
             ScaffoldMessenger.of(context).showSnackBar(
@@ -323,15 +315,12 @@ class _GroupDetailBody extends StatelessWidget {
                   top: QurafySpacing.space6,
                 ),
 
-                // ── Zona 3: giliranmu / kabar giliran hari ini ──────────────
-                // Keadaan ditentukan `isMe` (§3.20.0), bukan `status`:
-                //  (a) ada porsi HARI INI milikku → blok penuh + tombol baca
-                //      (termasuk `scheduled` yang belum diambil);
-                //  (b) porsi hari ini bukan milikku → kartu terbuka/anggota lain;
-                //  (c) tak ada porsi hari ini untukku → kartu tenang.
-                //
-                // Bila grup sudah tuntas seluruhnya, kartu perayaan menggantikan
-                // seluruh keadaan di atas — tak ada lagi yang perlu dikejar.
+                // ── Zona 3: giliranku ───────────────────────────────────────
+                // Hanya tiga keadaan yang relevan:
+                //  (a) seluruh grup tuntas → kartu perayaan;
+                //  (b) semua kartu giliranku selesai dibaca → kartu ringkas;
+                //  (c) ada kartu giliranku → tumpukan swipe.
+                // Bila tak ada giliranku sama sekali → kartu tenang.
                 if (isComplete)
                   _row(
                     _KhatamCompleteCard(mode: group.mode),
@@ -340,10 +329,7 @@ class _GroupDetailBody extends StatelessWidget {
                 // Semua kartu "Giliranku" sudah selesai dibaca (bukan berarti
                 // seluruh grup tuntas): tumpukan hilang, diganti kartu ringkas.
                 else if (allMyTurnsRead)
-                  _row(
-                    const _MyTurnsAllReadCard(),
-                    top: QurafySpacing.space8,
-                  )
+                  _row(const _MyTurnsAllReadCard(), top: QurafySpacing.space8)
                 else if (isEstafet && myTurns.isNotEmpty)
                   _row(
                     _myTurnDeck(
@@ -353,48 +339,9 @@ class _GroupDetailBody extends StatelessWidget {
                     ),
                     top: QurafySpacing.space8,
                   )
-                // Ada porsi HARI INI yang bukan giliranku: terbuka (bisa diambil)
-                // atau dipegang orang lain tapi belum berjalan. Inilah yang dulu
-                // jatuh ke lubang dan membuat zona ini kosong.
-                else if (isEstafet && todaySlot != null)
-                  _row(
-                    _TodaySlotBlock(
-                      slot: todaySlot,
-                      onTake: todayOpenSlot != null
-                          ? () => takeSlot(todaySlot)
-                          : null,
-                    ),
-                    top: QurafySpacing.space8,
-                  )
-                else if (!isEstafet && state.bersamaToday != null)
-                  _row(
-                    _TodayTogetherBlock(
-                      today: state.bersamaToday!,
-                      aggregate: state.bersamaAggregate,
-                      // TODO(group-reader): mode Bersama tidak memiliki slotId
-                      // (porsi harian yang sama dibaca semua anggota). Agen
-                      // yang membangun GroupReadingSessionBloc perlu
-                      // mendefinisikan kunci sesi untuk mode ini — sementara
-                      // tombol tetap tampil tapi belum membuka pembaca.
-                      onRead: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Membaca sesi Bareng belum tersambung.',
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    top: QurafySpacing.space8,
-                  )
-                // Tak ada giliran/tujuan hari ini untukku dan tak ada yang
-                // berjalan — tetap beri kartu tenang, jangan biarkan zona ini
-                // kosong. Cabang Bersama penting: tanpa ini, grup Bersama yang
-                // belum punya tujuan hari ini akan meninggalkan lubang di sini.
-                else if (isEstafet && state.openRelayCount == 0)
-                  _row(const _NoTurnTodayCard(), top: QurafySpacing.space8)
-                else if (!isEstafet)
+                // Tak ada giliranku saat ini — kartu tenang, jangan biarkan zona
+                // ini kosong.
+                else
                   _row(const _NoTurnTodayCard(), top: QurafySpacing.space8),
 
                 // ── Zona 3b: bagian terbuka untuk diambil (Estafet) ─────────
@@ -1073,12 +1020,18 @@ class _MemberStrip extends StatelessWidget {
           ),
           const SizedBox(width: QurafySpacing.space3),
         ],
-        Text(
-          '$total anggota',
-          style: typography.caption.copyWith(
-            color: colors.muted,
-            fontWeight: FontWeight.w500,
-            fontSize: 13.0,
+        // Teks jumlah anggota boleh menyusut (mis. saat ukuran huruf sistem
+        // membesar) agar deret avatar tak meluber ke kanan.
+        Flexible(
+          child: Text(
+            '$total anggota',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontWeight: FontWeight.w500,
+              fontSize: 13.0,
+            ),
           ),
         ),
       ],
@@ -1318,79 +1271,6 @@ class _MyTurnBlock extends StatelessWidget {
   }
 }
 
-/// Kartu zona "giliran hari ini" ketika porsi hari ini **bukan** giliranku.
-///
-/// Menutup celah lama: porsi terjadwal hari ini yang belum dipegang (terbuka)
-/// atau dipegang orang lain tapi belum berjalan dulu jatuh ke lubang, sehingga
-/// zona ini kosong padahal ada porsi hari ini. Dua rupa:
-///  - **Terbuka** ([onTake] tidak `null`) → ajakan mengambil, tombol "Ambil".
-///  - **Dipegang orang lain** → kabar tenang, hormati nama/kesembunyiannya.
-class _TodaySlotBlock extends StatelessWidget {
-  final KhatamRelaySlot slot;
-
-  /// Aksi ambil; `null` bila porsi bukan milik bersama (sudah ada pemegangnya).
-  final VoidCallback? onTake;
-
-  const _TodaySlotBlock({required this.slot, this.onTake});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final startTime = slot.timeRange.split('–').first.trim();
-    final endTime = slot.timeRange.split('–').last.trim();
-    final isOpen = onTake != null;
-    final holder = slot.isHidden ? 'Anggota lain' : slot.holderLabel;
-
-    final label = isOpen ? 'Bagian terbuka hari ini' : 'Sedang giliran $holder';
-
-    return _BlockCard(
-      tone: _BlockTone.plain,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Overline(
-            label: label,
-            showDone: false,
-            color: colors.accent,
-            accentDot: isOpen,
-            pulse: isOpen,
-            onDark: true,
-          ),
-          const SizedBox(height: 12.0),
-          _VerseRangeRow(
-            range: slot.verseRange,
-            surah: slot.start?.surah,
-            endSurah: slot.end?.surah,
-            onDark: true,
-          ),
-          const SizedBox(height: 12.0),
-          _MetaLine(parts: ['$startTime–$endTime'], onDark: true),
-          const SizedBox(height: 16.0),
-          if (isOpen)
-            _ReadButton(
-              label: 'Ambil giliran ini',
-              isDone: false,
-              onRead: onTake!,
-              onDark: true,
-            )
-          else
-            Text(
-              'Porsi ini sedang dikerjakan anggota lain. Giliranmu menyusul — '
-              'lihat daftar giliran berikutnya di bawah.',
-              style: typography.caption.copyWith(
-                color: Colors.white.withValues(alpha: 0.7),
-                fontSize: 12.5,
-                height: 1.35,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Bilah geser berisi bagian-bagian yang belum dipegang siapa pun.
 ///
 /// Sengaja bukan satu kartu besar: daftar bagian yang bisa diambil lebih enak
@@ -1447,10 +1327,19 @@ class _OpenSlotsRailState extends State<_OpenSlotsRail> {
     final showSpinner = widget.isLoadingMore;
     final itemCount = widget.slots.length + (showSpinner ? 1 : 0);
 
+    // Tinggi bilah mengikuti skala teks sistem (aksesibilitas). Isi kartu
+    // bertumpuk: label + rentang ayat + baris meta/tombol. Porsi **lintas
+    // surah** ("Al-Ma'idah 91 – Al-An'am 3") menumpuk DUA nama Arab — inilah
+    // konten tertinggi. `baseHeight` diset agar kasus itu pas, lalu diskala bila
+    // pengguna memperbesar ukuran huruf (dibatasi 1.4 agar kartu tetap ringkas).
+    final textScale = MediaQuery.textScalerOf(context)
+        .scale(1.0)
+        .clamp(1.0, 1.4);
+    const baseHeight = 140.0;
+    final railHeight = baseHeight * textScale;
+
     return SizedBox(
-      // Tinggi tetap: label + rentang ayat + baris meta/tombol, dengan sedikit
-      // ruang sengaja. Semua kartu jadi sejajar tinggi.
-      height: 134.0,
+      height: railHeight,
       child: ListView.separated(
         controller: _controller,
         scrollDirection: Axis.horizontal,
@@ -1567,15 +1456,18 @@ class _OpenSlotCard extends StatelessWidget {
                 ),
               ],
             ),
-            // Baris bawah: meta di kiri, tombol ambil di kanan.
+            // Baris bawah: meta di kiri (boleh 2 baris, semua bagian tampil),
+            // tombol "Ambil" rapat di kanan. Tombol sengaja TANPA `Flexible`:
+            // slot flex membuatnya berbagi ruang sisa dengan meta sehingga ada
+            // celah mati di kanannya — `Expanded` pada meta saja sudah cukup
+            // untuk mendorong tombol mentok ke tepi kanan kartu.
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Text(
                     meta.join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontSize: 11.0,
@@ -1628,66 +1520,6 @@ class _OpenSlotCard extends StatelessWidget {
   }
 }
 
-///
-/// Sejajar [_MyTurnBlock] dan sama-sama datar; pembedanya agregat "M dari N
-/// anggota" alih-alih pemegang porsi.
-class _TodayTogetherBlock extends StatelessWidget {
-  final KhatamBersamaToday today;
-  final KhatamBersamaAggregate? aggregate;
-  final VoidCallback onRead;
-
-  const _TodayTogetherBlock({
-    required this.today,
-    required this.aggregate,
-    required this.onRead,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDone = today.isDone;
-    final accent = isDone
-        ? Colors.white.withValues(alpha: 0.6)
-        : Colors.white.withValues(alpha: 0.9);
-
-    final meta = _bersamaMetaLine(today, aggregate);
-
-    return _BlockCard(
-      tone: _BlockTone.plain,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Overline(
-            label: isDone ? 'Sudah kamu baca' : 'Bacaan hari ini',
-            showDone: isDone,
-            color: accent,
-            onDark: true,
-          ),
-          const SizedBox(height: 12.0),
-          _VerseRangeRow(
-            range: today.verseRange,
-            surah: today.startSurah,
-            onDark: true,
-          ),
-          if (meta.isNotEmpty) ...[
-            const SizedBox(height: 12.0),
-            _MetaLine(parts: meta, onDark: true),
-          ],
-          const SizedBox(height: 16.0),
-          _ReadButton(
-            label: 'Lanjut baca',
-            isDone: isDone,
-            onRead: onRead,
-            onDark: true,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Kartu tenang saat hari ini tak ada giliran untukku dan tak ada yang
-/// berjalan. Bentuknya sama dengan kartu bagian lain — supaya zona ini tidak
-/// terasa kosong, sekadar menyampaikan "tidak ada yang perlu kamu baca".
 class _NoTurnTodayCard extends StatelessWidget {
   const _NoTurnTodayCard();
 
@@ -1889,27 +1721,6 @@ List<String> _slotMetaLine(KhatamRelaySlot slot, String time) {
   return parts;
 }
 
-/// Baris meta tenang untuk tujuan mode Bersama.
-List<String> _bersamaMetaLine(
-  KhatamBersamaToday today,
-  KhatamBersamaAggregate? aggregate,
-) {
-  final parts = <String>[];
-  if (today.startPage != null) {
-    parts.add(
-      today.endPage != null && today.endPage != today.startPage
-          ? 'Hal. ${today.startPage}–${today.endPage}'
-          : 'Hal. ${today.startPage}',
-    );
-  }
-  if (today.startJuz != null) parts.add('Juz ${today.startJuz}');
-  if (today.verseCount != null) parts.add('${today.verseCount} ayat');
-  if (aggregate != null) {
-    parts.add('${aggregate.doneCount}/${aggregate.totalCount} anggota');
-  }
-  return parts;
-}
-
 /// Nama surah Arab dari nomor surah, bila valid.
 String? _surahArabicOf(int? surah) {
   if (surah == null || surah < 1 || surah > quranSurahs.length) return null;
@@ -1930,18 +1741,12 @@ class _Overline extends StatelessWidget {
   /// Bila `true`, label memakai tinta terang — untuk kartu gelap bergradasi.
   final bool onDark;
 
-  /// Bila `true`, titik memakai [color] apa pun latarnya. Dipakai titik kedip
-  /// "sedang giliran orang lain" yang sengaja hijau di atas kartu gelap —
-  /// hijau menandakan "ada aktivitas", bukan sekadar teks status.
-  final bool accentDot;
-
   const _Overline({
     required this.label,
     required this.showDone,
     required this.color,
     this.pulse = false,
     this.onDark = false,
-    this.accentDot = false,
   });
 
   @override
@@ -1949,7 +1754,7 @@ class _Overline extends StatelessWidget {
     final typography = context.typography;
     final colors = context.colors;
 
-    final dotColor = (onDark && !accentDot) ? Colors.white : color;
+    final dotColor = onDark ? Colors.white : color;
     final labelColor = onDark
         ? Colors.white.withValues(alpha: 0.85)
         : colors.muted;
@@ -2198,21 +2003,20 @@ class _VerseRangeRow extends StatelessWidget {
 
     final isCrossSurah = endName != null && endName.isNotEmpty;
 
+    // Bila compact DAN lintas surah: kedua nama Arab ditampilkan INLINE
+    // (bersebelahan) pada SATU BARIS, bukan ditumpuk — agar tinggi kartu
+    // stabil & tidak meluber, sekaligus mengikuti komentar desain:
+    // "dua nama Arabnya tampil berdampingan".
+    final inlineArabic = compact && isCrossSurah;
+
     return Row(
-      // Baseline sejajar hanya saat satu nama (Text punya baseline). Lintas
-      // surah memakai Column yang tak punya baseline — pakai `end` agar dua
-      // nama menempel rapi ke dasar baris.
-      crossAxisAlignment: isCrossSurah
+      crossAxisAlignment: inlineArabic
+          ? CrossAxisAlignment.baseline
+          : isCrossSurah
           ? CrossAxisAlignment.end
           : CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        // Teks Indonesia mengisi seluruh sisa ruang (Expanded tight): ia yang
-        // melebar, bukan Arab — jadi teks Indonesia tidak tercekik dan Arab
-        // tetap dapat lebar alaminya lalu mentok ke tepi kanan.
-        //
-        // Dua baris selalu: rentang lintas surah ("Al-Baqarah 281 – Ali Imran
-        // 20") utuh tanpa dipotong ellipsis satu baris.
         Expanded(
           child: Text(
             range,
@@ -2229,14 +2033,54 @@ class _VerseRangeRow extends StatelessWidget {
         ),
         if (name != null && name.isNotEmpty) ...[
           SizedBox(width: compact ? 8.0 : 10.0),
-          // Arab: lebar alami, menempel di ujung kanan baris. Lintas surah
-          // ditumpuk dua baris (awal di atas, akhir di bawah) agar kedua nama
-          // terbaca utuh — bukan dijejalkan satu baris lalu kena ellipsis.
+          // Arab: lebar alami, menempel di ujung kanan.
           ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: MediaQuery.sizeOf(context).width * 0.42,
             ),
-            child: isCrossSurah
+            child: inlineArabic
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          textDirection: TextDirection.rtl,
+                          style: arabicStyle,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                        ),
+                      ),
+                      // Pemisah kecil antara dua nama surah.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3.0),
+                        child: Text(
+                          '–',
+                          style: typography.caption.copyWith(
+                            color: arabicColor,
+                            fontSize: arabicSize * 0.8,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      Flexible(
+                        child: Text(
+                          endName,
+                          textDirection: TextDirection.rtl,
+                          style: arabicStyle,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                        ),
+                      ),
+                    ],
+                  )
+                : isCrossSurah
                 ? Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
