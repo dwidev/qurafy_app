@@ -19,6 +19,7 @@ import '../../domain/entities/khatam_relay_slot.dart';
 import '../bloc/group_detail/group_detail_bloc.dart';
 import 'group_member_avatar.dart';
 import 'group_member_tile.dart';
+import 'my_turn_deck.dart';
 
 /// Isi layar Detail grup (`docs` §6 & §8).
 ///
@@ -134,6 +135,25 @@ class _GroupDetailBody extends StatelessWidget {
     );
   }
 
+  /// Tumpukan "Giliranku": [MyTurnDeck] (mekanik swipe) yang isinya kartu
+  /// [_MyTurnBlock] per giliran. Index awal diarahkan ke giliran **belum tuntas**
+  /// paling awal (paling mendesak); kartu `done` yang lebih tua mengintip kiri.
+  Widget _myTurnDeck(BuildContext context, List<KhatamRelaySlot> slots) {
+    final initialIndex = () {
+      final firstUnfinished = slots.indexWhere((s) => !s.isDone);
+      if (firstUnfinished >= 0) return firstUnfinished;
+      return slots.isEmpty ? 0 : slots.length - 1;
+    }();
+    return MyTurnDeck(
+      count: slots.length,
+      initialIndex: initialIndex,
+      itemBuilder: (context, index) => _MyTurnBlock(
+        slot: slots[index],
+        onRead: () => _openReader(context, slots[index]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -190,11 +210,13 @@ class _GroupDetailBody extends StatelessWidget {
               ? KhatamRelayBoard([...state.relaySlots, ...state.openRelaySlots])
               : const KhatamRelayBoard.empty();
 
-          // Giliran pribadiku — server mengirimnya langsung di `mySlot`
-          // (§3.20.3): giliran pemanggil paling awal pada/setelah hari ini,
-          // atau `null`. Tak perlu menyaring `relaySlots` sendiri (entri yang
-          // sama, satu sumber). Tetap `isEstafet` saja yang menampilkan kartu.
-          final myTurn = isEstafet ? state.mySlot : null;
+          // Giliran pribadiku — tumpukan kartu "Giliranku" (§3.20.3 `mySlots`):
+          // SEMUA giliran pemanggil, urut tanggal menaik (paling lama lebih
+          // dulu) — termasuk yang sudah selesai (`done`), supaya user bisa
+          // menelusuri dari jadwal lama sampai sekarang.
+          final myTurns = isEstafet
+              ? state.mySlots
+              : const <KhatamRelaySlot>[];
 
           // Bilah "Bagian terbuka" dirender **100% dari §3.20.4** (halaman
           // `status=open` yang dimuat BLoC), BUKAN dari cuplikan Detail —
@@ -298,12 +320,9 @@ class _GroupDetailBody extends StatelessWidget {
                     _KhatamCompleteCard(mode: group.mode),
                     top: QurafySpacing.space8,
                   )
-                else if (isEstafet && myTurn != null)
+                else if (isEstafet && myTurns.isNotEmpty)
                   _row(
-                    _MyTurnBlock(
-                      slot: myTurn,
-                      onRead: () => _openReader(context, myTurn),
-                    ),
+                    _myTurnDeck(context, myTurns),
                     top: QurafySpacing.space8,
                   )
                 // Ada porsi HARI INI yang bukan giliranku: terbuka (bisa diambil)
@@ -1146,17 +1165,6 @@ class _ProgressHero extends StatelessWidget {
 
 /// Blok "Giliranmu hari ini" (mode Estafet): tugas bacaanmu sendiri, dengan
 /// aksi baca di dalamnya.
-///
-/// Satu kartu dengan tiga bobot (_BlockCard): giliran yang bisa dibaca sekarang
-/// tampil **gelap bergradasi** — menonjol seperti kartu target di beranda;
-/// yang belum waktunya tampil **terkunci** (tanda gembok + keterangan); sisanya
-/// kartu terang biasa.
-///
-/// Porsi ini sudah pasti milikku ([KhatamRelaySlot.isMe], §3.20.0), jadi tombol
-/// baca selalu tampil — termasuk saat `status` masih `scheduled` (giliran hari
-/// ini yang belum diambil), yang justru wajib punya tombol "Mulai baca".
-/// `timeRange` ditampilkan sebagai **perkiraan**, dan tenggat mengikatnya
-/// (`date` sebelum 24:00) disebut tersendiri.
 class _MyTurnBlock extends StatelessWidget {
   final KhatamRelaySlot slot;
   final VoidCallback onRead;
@@ -2005,7 +2013,6 @@ class _BlockCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
-    final isActive = tone == _BlockTone.active;
     final isLight = tone == _BlockTone.light;
     final pad = dense ? QurafySpacing.space3 : QurafySpacing.space4;
 
@@ -2032,14 +2039,7 @@ class _BlockCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [colors.planSurfaceStart, colors.planSurfaceEnd],
         ),
-        border: Border.all(
-          // Kartu aktif diberi garis aksen tipis agar tetap menonjol di antara
-          // kartu gelap lainnya.
-          color: isActive
-              ? colors.accent.withValues(alpha: 0.55)
-              : colors.planSurfaceBorder,
-          width: 1,
-        ),
+        border: Border.all(color: colors.planSurfaceBorder, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.16),

@@ -422,6 +422,29 @@ void main() {
       expect(withNull.mySlot, isNull);
       expect(absent.mySlot, isNull);
     });
+
+    test('mySlots array → dipetakan berurutan, sumber tumpukan "Giliranku"', () {
+      final detail = GroupDetailModel.fromJson({
+        'group': _groupJson,
+        'relaySlots': const [],
+        'mySlots': [
+          _relaySlotJson,
+          {..._relaySlotJson, 'id': 'slot-4'},
+        ],
+      });
+
+      expect(detail.mySlots.length, 2);
+      expect(detail.mySlots.first.id, 'slot-3');
+      expect(detail.mySlots.last.id, 'slot-4');
+    });
+
+    test('mySlots absen → daftar kosong, bukan crash', () {
+      final detail = GroupDetailModel.fromJson({
+        'group': _groupJson,
+        'relaySlots': const [],
+      });
+      expect(detail.mySlots, isEmpty);
+    });
   });
 
   group('GroupInviteModel.fromJson — §3.20.7', () {

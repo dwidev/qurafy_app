@@ -113,6 +113,37 @@ void main() {
       await bloc.close();
     });
 
+    test('load → mySlots dari server diteruskan apa adanya', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          // Server mengirim array lengkap; state memakai ini langsung.
+          mySlots: [
+            sampleSlot(id: 'mine-0'),
+            sampleSlot(id: 'mine-1'),
+          ],
+          openRelayCount: 0,
+        );
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<GroupDetailState>().having(
+            (s) => s.mySlots.map((slot) => slot.id).toList(),
+            'mySlots',
+            ['mine-0', 'mine-1'],
+          ),
+        ),
+      );
+
+      await bloc.close();
+    });
+
     test('load → visibilityOn mengikuti hasConsent pemanggil (true)', () async {
       final repo = FakeKhatamGroupRepository()
         ..detail = GroupDetail(

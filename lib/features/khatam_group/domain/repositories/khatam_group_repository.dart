@@ -111,8 +111,13 @@ class GroupDetail {
 
   /// Giliran pemanggil paling awal pada/setelah hari ini, atau `null` bila tak
   /// ada (termasuk saat lobby). **Selalu hadir** di JSON (§3.20.3) — dipakai
-  /// langsung sebagai kartu utama "Giliranku", tanpa menyaring [relaySlots].
+  /// untuk menandai giliran aktif, bukan lagi sumber tumpukan kartu.
   final KhatamRelaySlot? mySlot;
+
+  /// SELURUH giliran pemanggil yang belum tuntas dengan `date <= hari ini`, urut
+  /// tanggal menaik (§3.20.3 `mySlots`) — sumber tumpukan kartu "Giliranku".
+  /// `[]` bila tak ada.
+  final List<KhatamRelaySlot> mySlots;
 
   final int openRelayCount;
 
@@ -122,6 +127,7 @@ class GroupDetail {
     required this.relaySlots,
     required this.openRelayCount,
     this.mySlot,
+    this.mySlots = const [],
   });
 }
 

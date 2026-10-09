@@ -153,6 +153,9 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
             // → bersihkan bila begitu, jangan simpan nilai lama.
             mySlot: detail.mySlot,
             clearMySlot: detail.mySlot == null,
+            // Tumpukan "Giliranku" (§3.20.3 `mySlots`, urut menaik) — langsung
+            // dari server.
+            mySlots: detail.mySlots,
             openRelayCount: detail.openRelayCount,
             // Sakelar privasi mengikuti `hasConsent` pemanggil dari server
             // (§3.20.0, bawaan terlihat). Pemanggil dikenali dari `isMe` di
@@ -485,6 +488,9 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     final nextMySlot = state.mySlot?.id == slot.id ? slot : null;
     final nextRelaySlots = _replaceSlotById(state.relaySlots, slot);
     final nextOpenRelaySlots = _replaceSlotById(state.openRelaySlots, slot);
+    // Tumpukan "Giliranku" membaca `mySlots` — perbarui juga agar kartu yang
+    // baru selesai dibaca langsung berubah jejaknya (mis. "Selesai hari ini").
+    final nextMySlots = _replaceSlotById(state.mySlots, slot);
     final nextGroup = state.group?.copyWith(
       collectiveProgressPercent: result.collectiveProgressPercent,
     );
@@ -493,6 +499,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
       state.copyWith(
         group: nextGroup,
         mySlot: nextMySlot,
+        mySlots: nextMySlots,
         relaySlots: nextRelaySlots,
         openRelaySlots: nextOpenRelaySlots,
       ),

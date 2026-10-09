@@ -16,6 +16,7 @@ class GroupDetailModel extends GroupDetail {
     required super.relaySlots,
     required super.openRelayCount,
     super.mySlot,
+    super.mySlots,
   });
 
   factory GroupDetailModel.fromJson(Map<String, dynamic> json) {
@@ -30,6 +31,8 @@ class GroupDetailModel extends GroupDetail {
       // `mySlot` selalu hadir (§3.20.3); `null` = pemanggil tanpa giliran
       // mendatang. Jangan menormalkan ke objek karangan.
       mySlot: _slot(json['mySlot']),
+      // Array `mySlots` (§3.20.3) — sumber tumpukan kartu "Giliranku".
+      mySlots: _slots(json['mySlots']),
     );
   }
 

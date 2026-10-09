@@ -21,7 +21,17 @@ class GroupDetailState extends Equatable {
   /// Giliran pemanggil paling awal pada/setelah hari ini (§3.20.3 `mySlot`),
   /// atau `null` bila tak ada. Kartu utama "Giliranku" membacanya **langsung**,
   /// tanpa menyaring [relaySlots].
+  ///
+  /// Deprecated sebagai sumber kartu: kartu "Giliranku" kini membaca [mySlots]
+  /// (tumpukan). Field ini dipertahankan untuk kompatibilitas selama transisi.
   final KhatamRelaySlot? mySlot;
+
+  /// SELURUH giliran pemanggil yang belum tuntas (`date <= hari ini`), **urut
+  /// tanggal menaik** (§3.20.3 `mySlots` — paling terlambat lebih dulu).
+  ///
+  /// Ini sumber tumpukan kartu "Giliranku": entri pertama = paling mendesak.
+  /// `[]` bila tak ada giliran menunggak.
+  final List<KhatamRelaySlot> mySlots;
 
   /// Daftar porsi terbuka untuk bilah "Bagian terbuka" — **100% dari §3.20.4**
   /// (`GET /relay-slots?status=open`, `page` 1-based). Bertambah lewat paginasi
@@ -74,6 +84,7 @@ class GroupDetailState extends Equatable {
     this.members = const [],
     this.relaySlots = const [],
     this.mySlot,
+    this.mySlots = const [],
     this.openRelaySlots = const [],
     this.openRelayCount = 0,
     this.openRelayPage = 0,
@@ -98,6 +109,7 @@ class GroupDetailState extends Equatable {
     List<KhatamGroupMember>? members,
     List<KhatamRelaySlot>? relaySlots,
     KhatamRelaySlot? mySlot,
+    List<KhatamRelaySlot>? mySlots,
     List<KhatamRelaySlot>? openRelaySlots,
     int? openRelayCount,
     int? openRelayPage,
@@ -122,6 +134,7 @@ class GroupDetailState extends Equatable {
       members: members ?? this.members,
       relaySlots: relaySlots ?? this.relaySlots,
       mySlot: clearMySlot ? null : (mySlot ?? this.mySlot),
+      mySlots: mySlots ?? this.mySlots,
       openRelaySlots: openRelaySlots ?? this.openRelaySlots,
       openRelayCount: openRelayCount ?? this.openRelayCount,
       openRelayPage: openRelayPage ?? this.openRelayPage,
@@ -147,6 +160,7 @@ class GroupDetailState extends Equatable {
     members,
     relaySlots,
     mySlot,
+    mySlots,
     openRelaySlots,
     openRelayCount,
     openRelayPage,
