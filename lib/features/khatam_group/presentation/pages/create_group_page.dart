@@ -7,9 +7,9 @@ import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/network/timezone_interceptor.dart';
-import '../../../../core/utils/search_text.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/inputs/qf_stepper_field.dart';
+import '../../../../core/widgets/inputs/qf_surah_inline_picker.dart';
 import '../../../../core/widgets/nav/qf_tab_bar.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 
@@ -142,17 +142,6 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   /// ayat 1 surah ini — pemilih ayat sengaja tidak ada.
   int _startSurah = 1;
 
-  /// Kueri pencarian surah di picker inline (bukan bottom sheet).
-  String _surahQuery = '';
-
-  /// Pengendali kolom cari surah — supaya pencarian bisa dikosongkan saat
-  /// picker dibuka/ditutup, bukan hanya nilai state-nya.
-  final TextEditingController _surahSearchController = TextEditingController();
-
-  /// Apakah container pemilih surah sedang terbuka. Tertutup = hanya tampil
-  /// surah terpilih + tombol "Pilih surah". Setelah memilih, container menutup.
-  bool _surahPicking = false;
-
   /// Apakah kolom nama sudah berisi teks — dipakai untuk checklist syarat yang
   /// berubah hijau begitu terpenuhi.
   bool _nameFilled = false;
@@ -176,7 +165,6 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
     _nameController.dispose();
     _searchController.dispose();
     _juzController.dispose();
-    _surahSearchController.dispose();
     super.dispose();
   }
 
@@ -506,24 +494,8 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                   juzValue: _startJuz,
                   onJuzChanged: (juz) => setState(() => _startJuz = juz),
                   selectedSurah: _startSurahModel,
-                  isPickingSurah: _surahPicking,
-                  onToggleSurahPicker: () => setState(() {
-                    _surahPicking = !_surahPicking;
-                    // Buka/tutup picker selalu mulai dari pencarian bersih —
-                    // bersihkan state sekaligus teks di kolomnya.
-                    _surahQuery = '';
-                    _surahSearchController.clear();
-                  }),
-                  surahSearchController: _surahSearchController,
-                  surahQuery: _surahQuery,
-                  onSurahQueryChanged: (q) => setState(() => _surahQuery = q),
-                  onSurahSelected: (surah) => setState(() {
-                    _startSurah = surah.number;
-                    _surahQuery = '';
-                    _surahSearchController.clear();
-                    // Pilih selesai → tutup container picker.
-                    _surahPicking = false;
-                  }),
+                  onSurahSelected: (surah) =>
+                      setState(() => _startSurah = surah.number),
                 ),
 
                 const _CardDivider(),
@@ -1186,6 +1158,9 @@ class _FieldLabel extends StatelessWidget {
 /// Tab bar gaya pil (sama seperti layar rencana) di atas, lalu isi yang
 /// menyesuaikan langsung di bawahnya: keterangan singkat, stepper juz, atau
 /// picker surah dengan pencarian. Semua terlihat sebagai satu blok form tenang.
+///
+/// Pickernya memakai [QfSurahInlinePicker] yang sama dengan layar rencana
+/// individu — satu widget bersama agar tampilannya tak lagi bercabang.
 class _RangeInlinePicker extends StatelessWidget {
   final _RangeMode mode;
   final ValueChanged<_RangeMode> onModeChanged;
@@ -1193,11 +1168,6 @@ class _RangeInlinePicker extends StatelessWidget {
   final int juzValue;
   final ValueChanged<int> onJuzChanged;
   final SurahModel selectedSurah;
-  final bool isPickingSurah;
-  final VoidCallback onToggleSurahPicker;
-  final TextEditingController surahSearchController;
-  final String surahQuery;
-  final ValueChanged<String> onSurahQueryChanged;
   final ValueChanged<SurahModel> onSurahSelected;
 
   const _RangeInlinePicker({
@@ -1207,11 +1177,6 @@ class _RangeInlinePicker extends StatelessWidget {
     required this.juzValue,
     required this.onJuzChanged,
     required this.selectedSurah,
-    required this.isPickingSurah,
-    required this.onToggleSurahPicker,
-    required this.surahSearchController,
-    required this.surahQuery,
-    required this.onSurahQueryChanged,
     required this.onSurahSelected,
   });
 
@@ -1267,13 +1232,8 @@ class _RangeInlinePicker extends StatelessWidget {
               ),
             ],
           ),
-          _RangeMode.surah => _SurahInlinePicker(
+          _RangeMode.surah => QfSurahInlinePicker(
             selected: selectedSurah,
-            isPicking: isPickingSurah,
-            onToggle: onToggleSurahPicker,
-            searchController: surahSearchController,
-            query: surahQuery,
-            onQueryChanged: onSurahQueryChanged,
             onSelected: onSurahSelected,
           ),
         },
@@ -1324,299 +1284,6 @@ class _RangeHint extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Pemilih surah inline dengan mode lipat.
-///
-/// Tertutup (default): hanya baris surah terpilih + tombol "Pilih surah" /
-/// "Ganti". Ketuk tombol → container picker (field cari + daftar) mengembang.
-/// Setelah surah dipilih, container menutup sendiri dan kembali ke baris ringkas.
-class _SurahInlinePicker extends StatelessWidget {
-  final SurahModel selected;
-  final bool isPicking;
-  final VoidCallback onToggle;
-  final TextEditingController searchController;
-  final String query;
-  final ValueChanged<String> onQueryChanged;
-  final ValueChanged<SurahModel> onSelected;
-
-  const _SurahInlinePicker({
-    required this.selected,
-    required this.isPicking,
-    required this.onToggle,
-    required this.searchController,
-    required this.query,
-    required this.onQueryChanged,
-    required this.onSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    // Pencarian longgar: abaikan tanda hubung/spasi & besar-kecil huruf, jadi
-    // "al fatiha" pun cocok dengan "Al-Fatihah". Nomor surah juga bisa dicari.
-    final q = normalizeForSearch(query);
-    final filtered = quranSurahs.where((surah) {
-      if (q.isEmpty) return true;
-      return surah.number.toString() == query.trim() ||
-          matchesQuery(surah.name, query) ||
-          matchesQuery(surah.translation, query);
-    }).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Baris surah terpilih + tombol buka/tutup picker.
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: QurafySpacing.space3,
-            vertical: 10.0,
-          ),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(12.0),
-            border: Border.all(color: colors.edge, width: 1.0),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 32.0,
-                height: 32.0,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.edgeSoft,
-                  borderRadius: BorderRadius.circular(9.0),
-                ),
-                child: Text(
-                  '${selected.number}',
-                  style: typography.label.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.0,
-                  ),
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      selected.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typography.body.copyWith(
-                        color: colors.ink,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14.0,
-                      ),
-                    ),
-                    Text(
-                      'Mulai ayat 1 · ${selected.totalVerses} ayat',
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space2),
-              GestureDetector(
-                onTap: onToggle,
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10.0,
-                    vertical: 6.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.edgeSoft,
-                    borderRadius: BorderRadius.circular(9.0),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        isPicking ? 'Tutup' : 'Pilih surah',
-                        style: typography.caption.copyWith(
-                          color: colors.ink,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 4.0),
-                      Icon(
-                        isPicking
-                            ? LucideIcons.chevronUp
-                            : LucideIcons.chevronDown,
-                        size: 15.0,
-                        color: colors.ink,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Container picker — hanya saat terbuka.
-        if (isPicking) ...[
-          const SizedBox(height: QurafySpacing.space2),
-          TextField(
-            controller: searchController,
-            onChanged: onQueryChanged,
-            textInputAction: TextInputAction.search,
-            style: typography.body.copyWith(color: colors.ink, fontSize: 14.5),
-            decoration: InputDecoration(
-              hintText: 'Cari surah (nama atau nomor)',
-              hintStyle: TextStyle(color: colors.faint, fontSize: 14.0),
-              prefixIcon: Icon(
-                LucideIcons.search,
-                size: 18.0,
-                color: colors.muted,
-              ),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 42.0,
-                minHeight: 42.0,
-              ),
-              filled: true,
-              fillColor: colors.edgeSoft,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12.0,
-                vertical: 10.0,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.0),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: QurafySpacing.space2),
-
-          // Hasil — kotak mengecil mengikuti jumlah item, dibatasi 200px agar
-          // daftar panjang tetap menggulir di dalam kotak.
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 200.0),
-            child: Container(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(12.0),
-                border: Border.all(color: colors.edge, width: 1.0),
-              ),
-              child: filtered.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14.0),
-                      child: Center(
-                        child: Text(
-                          'Surah tidak ditemukan.',
-                          style: typography.body.copyWith(
-                            color: colors.muted,
-                            fontSize: 13.0,
-                          ),
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(vertical: 4.0),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) =>
-                          Container(height: 1.0, color: colors.edgeSoft),
-                      itemBuilder: (_, index) {
-                        final surah = filtered[index];
-                        final isSelected = surah.number == selected.number;
-                        return GestureDetector(
-                          onTap: () => onSelected(surah),
-                          behavior: HitTestBehavior.opaque,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: QurafySpacing.space3,
-                              vertical: 10.0,
-                            ),
-                            color: isSelected ? colors.edgeSoft : null,
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 30.0,
-                                  height: 30.0,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? colors.ink
-                                        : colors.edgeSoft,
-                                    borderRadius: BorderRadius.circular(8.0),
-                                  ),
-                                  child: Text(
-                                    '${surah.number}',
-                                    style: typography.label.copyWith(
-                                      color: isSelected
-                                          ? colors.paper
-                                          : colors.ink,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 11.5,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: QurafySpacing.space3),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        surah.name,
-                                        style: typography.body.copyWith(
-                                          color: colors.ink,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 13.5,
-                                        ),
-                                      ),
-                                      Text(
-                                        '${surah.translation} • '
-                                        '${surah.totalVerses} ayat',
-                                        style: typography.caption.copyWith(
-                                          color: colors.muted,
-                                          fontSize: 11.5,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  surah.arabicName,
-                                  style: typography.arabic.copyWith(
-                                    fontSize: 16.0,
-                                    color: colors.ink,
-                                    height: 1.2,
-                                  ),
-                                  textDirection: TextDirection.rtl,
-                                ),
-                                if (isSelected) ...[
-                                  const SizedBox(width: QurafySpacing.space2),
-                                  Icon(
-                                    LucideIcons.check,
-                                    size: 16.0,
-                                    color: colors.ink,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ),
-        ],
-      ],
     );
   }
 }

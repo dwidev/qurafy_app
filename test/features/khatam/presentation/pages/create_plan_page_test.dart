@@ -115,77 +115,85 @@ void main() {
     (tester) async {
       await _pumpCreatePlan(tester);
 
-      expect(find.text('Target Khatam Baru'), findsOneWidget);
-      expect(find.text('NAMA PLAN'), findsOneWidget);
-      expect(find.text('TANGGAL MULAI'), findsOneWidget);
-      expect(find.text('TITIK MULAI'), findsOneWidget);
-      expect(find.text('JADWAL'), findsOneWidget);
-      // Kartu ringkasan (pola Statistik) tampil sebelum tombol Simpan.
-      expect(find.text('RINGKASAN'), findsOneWidget);
-      expect(find.text('RENCANA KHATAM'), findsOneWidget);
+      expect(find.text('Rencana Baru'), findsOneWidget);
+      expect(find.text('Detail rencana'), findsOneWidget);
+      expect(find.text('Titik awal bacaan'), findsOneWidget);
 
-      final saveButtonFinder = find.text('Simpan');
+      // Kartu ringkasan & tombol ada di bawah; ListView membuang anak yang
+      // jauh dari viewport, jadi gulir dulu sebelum memeriksanya.
       await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
       await tester.pumpAndSettle();
 
-      expect(saveButtonFinder, findsOneWidget);
+      expect(find.text('Ringkasan'), findsOneWidget);
+      expect(find.text('Buat Rencana Khatam'), findsOneWidget);
     },
   );
 
-  testWidgets('nama bawaan mengikuti bulan berjalan dalam bahasa Indonesia', (
+  testWidgets('ringkasan tidak membuat nama bawaan — tampil "Belum diisi"', (
     tester,
   ) async {
     await _pumpCreatePlan(tester);
 
-    // Nama muncul dua kali: di kartu ringkasan dan di dalam TextField.
-    final expected = 'Target Khatam ${indoMonthName(DateTime.now().month)}';
-    expect(find.text(expected), findsWidgets);
-    expect(find.text('Ramadan Challenge'), findsNothing);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum diisi'), findsOneWidget);
+    expect(find.textContaining('Target Khatam'), findsNothing);
   });
 
-  testWidgets('tombol Simpan nonaktif saat nama plan dikosongkan', (
+  testWidgets('tombol Buat Rencana Khatam nonaktif saat nama plan kosong', (
+    tester,
+  ) async {
+    await _pumpCreatePlan(tester);
+
+    final list = find.byType(ListView).first;
+    await tester.drag(list, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+
+    ElevatedButton saveButton() => tester.widget<ElevatedButton>(
+      find.ancestor(
+        of: find.text('Buat Rencana Khatam'),
+        matching: find.byType(ElevatedButton),
+      ),
+    );
+
+    // Nama kosong → tombol mati, tidak ada nama bawaan yang dipakai.
+    expect(saveButton().onPressed, isNull);
+
+    // Isi nama → tombol siap ditekan.
+    await tester.drag(list, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Khatam Kilat');
+    await tester.pump();
+
+    await tester.drag(list, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expect(saveButton().onPressed, isNotNull);
+  });
+
+  testWidgets('kartu ringkasan menampilkan nama plan secara live saat diketik', (
     tester,
   ) async {
     await _pumpCreatePlan(tester);
 
     final list = find.byType(ListView).first;
 
-    // Field nama ada di atas; tombol Simpan di bawah. Keduanya dicapai dengan
-    // menggulir, dan ListView membuang anak yang jauh dari viewport.
-    await tester.enterText(find.byType(TextField).first, '   ');
+    await tester.drag(list, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expect(find.text('Belum diisi'), findsOneWidget);
+
+    // Kembali ke atas untuk mengetik nama, lalu cek ringkasan ikut berubah.
+    await tester.drag(list, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Khatam Kilat');
     await tester.pump();
 
     await tester.drag(list, const Offset(0, -2000));
     await tester.pumpAndSettle();
 
-    final saveButton = tester.widget<ElevatedButton>(
-      find.ancestor(
-        of: find.text('Simpan'),
-        matching: find.byType(ElevatedButton),
-      ),
-    );
-
-    expect(saveButton.onPressed, isNull);
+    expect(find.text('Khatam Kilat'), findsWidgets);
+    expect(find.text('Belum diisi'), findsNothing);
   });
-
-  testWidgets(
-    'kartu ringkasan menampilkan nama plan secara live saat diketik',
-    (tester) async {
-      await _pumpCreatePlan(tester);
-
-      // Nama bawaan mengikuti bulan berjalan.
-      final defaultName =
-          'Target Khatam ${indoMonthName(DateTime.now().month)}';
-      expect(find.text(defaultName), findsWidgets);
-
-      await tester.enterText(find.byType(TextField).first, 'Khatam Kilat');
-      await tester.pump();
-
-      // Hero ikut berubah.
-      expect(find.text('Khatam Kilat'), findsWidgets);
-      expect(find.text(defaultName), findsNothing);
-    },
-  );
 
   testWidgets('tanggal target tidak pernah lebih awal dari tanggal mulai', (
     tester,
