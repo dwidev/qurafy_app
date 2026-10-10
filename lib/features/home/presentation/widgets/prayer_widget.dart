@@ -267,10 +267,12 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
 
                   // Header Bar (Lokasi, Pill Sholat, Bell Notifikasi) — selalu ada di atas
                   Positioned(
+                    key: const ValueKey('dashboard_header_bar'),
                     top: headerTop,
                     left: QurafySpacing.space4,
                     right: QurafySpacing.space4,
                     child: DashboardHeader(
+                      key: const ValueKey('dashboard_header'),
                       activeTime: active,
                       isDarkBg: isDarkBg,
                       locationName: locationName,

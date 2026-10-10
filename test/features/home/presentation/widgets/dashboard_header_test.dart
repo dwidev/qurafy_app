@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/dashboard_header.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/prayer_time_model.dart';
 
 void main() {
+  setUp(() {
+    DashboardHeader.resetAlertState();
+  });
+
   Widget buildSubject({
     PrayerType activeTime = PrayerType.dzuhur,
     bool isDarkBg = false,
@@ -61,13 +67,51 @@ void main() {
     },
   );
 
-  testWidgets('menampilkan lencana jumlah saat unreadCount > 0', (
-    tester,
-  ) async {
-    await tester.pumpWidget(buildSubject(unreadCount: 5));
+  testWidgets(
+    'menampilkan lencana jumlah saat unreadCount > 0 dengan warna danger',
+    (tester) async {
+      await tester.pumpWidget(buildSubject(unreadCount: 5));
 
-    expect(find.text('5'), findsOneWidget);
-  });
+      final countText = find.text('5');
+      expect(countText, findsOneWidget);
+
+      final badgeContainer = tester.widget<Container>(
+        find.ancestor(of: countText, matching: find.byType(Container)).first,
+      );
+      final decoration = badgeContainer.decoration as BoxDecoration;
+      expect(decoration.color, QurafyColors.light.danger);
+    },
+  );
+
+  testWidgets(
+    'memicu getaran haptic saat pertama kali unreadCount > 0, tapi tidak berulang saat rebuild/scroll',
+    (tester) async {
+      final log = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            log.add(call);
+            return null;
+          });
+
+      // Pertama kali dimuat dengan data unread
+      await tester.pumpWidget(buildSubject(unreadCount: 3));
+      await tester.pump();
+      expect(
+        log.where((c) => c.method == 'HapticFeedback.vibrate'),
+        hasLength(1),
+      );
+
+      // Rebuild kedua (seperti yang terjadi berkali-kali saat user scroll)
+      await tester.pumpWidget(buildSubject(unreadCount: 3));
+      await tester.pump();
+
+      // Tetap hanya 1 kali, tidak bergetar berulang saat scroll
+      expect(
+        log.where((c) => c.method == 'HapticFeedback.vibrate'),
+        hasLength(1),
+      );
+    },
+  );
 
   testWidgets('tidak menampilkan lencana ketika unreadCount = 0', (
     tester,
