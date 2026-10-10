@@ -15,25 +15,35 @@ class DashboardGreeting extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
+    final greetingColor = isDarkBg
+        ? Colors.white.withValues(alpha: 0.75)
+        : colors.muted;
+    final nameColor = isDarkBg ? Colors.white : colors.ink;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Assalamu\'alaikum,',
           style: typography.body.copyWith(
-            color: isDarkBg ? colors.ink.withAlpha(150) : colors.ink,
-            fontSize: 15,
+            color: greetingColor,
+            fontSize: 14.0,
+            fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 1),
         BlocBuilder<AuthBloc, AuthState>(
           builder: (context, state) {
+            final name = state is Authenticated
+                ? state.user.name.split(' ')[0]
+                : '';
             return Text(
-              state is Authenticated ? state.user.name.split(' ')[0] : '',
+              name.isNotEmpty ? name : 'Sahabat',
               style: typography.fontVoice.copyWith(
-                color: isDarkBg ? colors.ink.withAlpha(150) : colors.ink,
-                fontSize: 32,
+                color: nameColor,
+                fontSize: 28.0,
                 fontWeight: FontWeight.bold,
+                letterSpacing: -0.4,
               ),
             );
           },

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
+import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 
 import '../../domain/entities/reminder_kind.dart';
 import '../../domain/entities/reminder_kind_state.dart';
@@ -34,7 +34,7 @@ class ReminderKindTile extends StatelessWidget {
           ? 'Tersedia di Qurafy Pro'
           : reminderNextSendLine(state),
       trailing: lockediInTier
-          ? const QfChip(label: 'PRO', variant: QfChipVariant.completed)
+          ? const QfProBadge(size: 9.5)
           : Switch.adaptive(
               value: state.isActive,
               activeTrackColor: colors.accent,

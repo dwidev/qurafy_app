@@ -471,22 +471,17 @@ class _ProEntryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      'Upgrade ke Pro',
-                      style: typo.body.copyWith(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14.5,
-                        color: colors.ink,
-                      ),
+                if (isPro)
+                  const QfQurafyProWordmark(fontSize: 14.5, badgeSize: 10.0)
+                else
+                  Text(
+                    'Upgrade ke Pro',
+                    style: typo.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14.5,
+                      color: colors.ink,
                     ),
-                    if (isPro) ...[
-                      const SizedBox(width: 6.0),
-                      const QfProBadge(size: 11.0),
-                    ],
-                  ],
-                ),
+                  ),
                 const SizedBox(height: 2.0),
                 Text(
                   isPro

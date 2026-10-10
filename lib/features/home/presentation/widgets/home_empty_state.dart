@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
@@ -29,48 +28,18 @@ class HomeEmptyState extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const SizedBox(height: QurafySpacing.space4),
-          // Concentric circles with route icon
-          Container(
-            width: 100,
-            height: 100,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.edgeSoft, width: 1),
-            ),
-            child: Center(
-              child: Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: colors.edgeSoft.withValues(alpha: 0.5),
-                    width: 1,
-                  ),
-                ),
-                child: Center(
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colors.accentSoft,
-                    ),
-                    child: Center(
-                      child: Icon(
-                        LucideIcons.route,
-                        color: colors.accent,
-                        size: 24,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+          Text(
+            'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+            textAlign: TextAlign.center,
+            style: typography.arabic.copyWith(
+              color: colors.accent,
+              fontSize: 22.0,
+              height: 1.8,
             ),
           ),
-          const SizedBox(height: QurafySpacing.space4 + 4),
+          const SizedBox(height: QurafySpacing.space5),
 
-          // Centered greeting below icon
+          // Sapaan pengguna, tepat di bawah ayat pembuka.
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -137,20 +106,13 @@ class HomeEmptyState extends StatelessWidget {
                 ),
                 elevation: 0,
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Buat Plan Khatam',
-                    style: typography.body.copyWith(
-                      color: colors.paper,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14.0,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(LucideIcons.arrowRight, size: 16, color: colors.paper),
-                ],
+              child: Text(
+                'Buat Plan Khatam',
+                style: typography.body.copyWith(
+                  color: colors.paper,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14.0,
+                ),
               ),
             ),
           ),

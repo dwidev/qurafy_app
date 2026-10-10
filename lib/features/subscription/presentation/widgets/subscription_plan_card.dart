@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_pro_badge.dart';
 import '../cubit/entitlement_cubit.dart';
 
 /// Kartu paket berlangganan (Tahunan / Bulanan).
@@ -67,28 +68,7 @@ class SubscriptionPlanCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          'Qurafy',
-                          style: typo.fontVoice.copyWith(
-                            fontSize: 16.0,
-                            fontWeight: FontWeight.w600,
-                            color: colors.ink,
-                          ),
-                        ),
-                        const SizedBox(width: 4.0),
-                        Text(
-                          'PRO',
-                          style: typo.caption.copyWith(
-                            fontSize: 10.0,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
-                            color: colors.accent,
-                          ),
-                        ),
-                      ],
-                    ),
+                    const QfQurafyProWordmark(fontSize: 16.0, badgeSize: 9.5),
                     const SizedBox(height: 2.0),
                     Text(
                       planSubtitle,

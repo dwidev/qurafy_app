@@ -68,7 +68,7 @@ class DashboardHeader extends StatelessWidget {
                     previewInfo!,
                     style: typography.caption.copyWith(
                       color: headerTextColor.withValues(alpha: 0.8),
-                      fontSize: 10,
+                      fontSize: 10.0,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -101,7 +101,7 @@ class DashboardHeader extends StatelessWidget {
                     style: typography.caption.copyWith(
                       color: colors.body,
                       fontWeight: FontWeight.bold,
-                      fontSize: 10,
+                      fontSize: 10.0,
                     ),
                   ),
                 ],

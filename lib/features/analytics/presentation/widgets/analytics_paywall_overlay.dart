@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/qf_pro_badge.dart';
 
 /// Overlay paywall halaman Statistik untuk tier Free.
 ///
@@ -213,28 +214,7 @@ class _PaywallCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header editorial: "Qurafy PRO"
-          Row(
-            children: [
-              Text(
-                'Qurafy',
-                style: typo.fontVoice.copyWith(
-                  fontSize: 14.0,
-                  fontWeight: FontWeight.w600,
-                  color: colors.ink,
-                ),
-              ),
-              const SizedBox(width: 4.0),
-              Text(
-                'PRO',
-                style: typo.caption.copyWith(
-                  fontSize: 10.0,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: colors.accent,
-                ),
-              ),
-            ],
-          ),
+          const QfQurafyProWordmark(fontSize: 14.0, badgeSize: 9.0),
           const SizedBox(height: QurafySpacing.space3),
           Text(
             'Jadwal berubah, khatam tetap jalan',

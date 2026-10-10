@@ -155,7 +155,10 @@ class PrayerWidget extends StatelessWidget {
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.all(QurafySpacing.space4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: QurafySpacing.space4,
+                    vertical: 14.0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -168,7 +171,7 @@ class PrayerWidget extends StatelessWidget {
                         schedule: schedule,
                         unreadCount: unreadCount,
                       ),
-                      const SizedBox(height: QurafySpacing.space4),
+                      const SizedBox(height: QurafySpacing.space3),
                       PrayerTimesStrip(
                         active: active,
                         schedule: schedule,
@@ -179,7 +182,7 @@ class PrayerWidget extends StatelessWidget {
                         },
                       ),
                       if (showGreeting) ...[
-                        const SizedBox(height: QurafySpacing.space4),
+                        const SizedBox(height: QurafySpacing.space3),
                         DashboardGreeting(isDarkBg: isDarkBg),
                       ],
                     ],

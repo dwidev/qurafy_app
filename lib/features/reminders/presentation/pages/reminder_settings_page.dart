@@ -8,6 +8,7 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
+import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
 
 import '../../../notification/presentation/bloc/notification_preferences_bloc.dart';
@@ -343,24 +344,7 @@ class _LoadedView extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'Qurafy',
-                      style: typography.fontVoice.copyWith(
-                        fontSize: 14.0,
-                        fontWeight: FontWeight.w600,
-                        color: colors.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'PRO',
-                      style: typography.caption.copyWith(
-                        fontSize: 10.0,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                        color: colors.accent,
-                      ),
-                    ),
+                    const QfQurafyProWordmark(fontSize: 14.0, badgeSize: 9.0),
                     if (isPro) ...[
                       const SizedBox(width: 8),
                       Container(
