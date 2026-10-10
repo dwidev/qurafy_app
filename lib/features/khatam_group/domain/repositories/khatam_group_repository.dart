@@ -1,3 +1,4 @@
+import '../entities/group_changed_event.dart';
 import '../entities/group_invitation.dart';
 import '../entities/group_invite.dart';
 import '../entities/group_session_created_result.dart';
@@ -276,4 +277,12 @@ abstract class KhatamGroupRepository {
   /// Siaran "sesi baru dibuat" lintas layar. Pendengar boleh memperbarui UI
   /// tanpa memanggil ulang API.
   Stream<GroupSessionCreatedResult> get onGroupSessionCreated;
+
+  /// Siaran "grup berubah" lintas layar: dibuat, digabung, ditinggalkan,
+  /// diperbarui, dimulai, dihapus, dipulihkan, atau progres kolektifnya naik.
+  ///
+  /// Dipancarkan di dalam method mutasi setelah server mengonfirmasi, sehingga
+  /// pendengar (mis. dashboard Home) bisa menyegarkan diri tanpa polling dan
+  /// tanpa mengetahui bloc mana yang melakukan perubahan.
+  Stream<GroupChangedEvent> get onGroupChanged;
 }

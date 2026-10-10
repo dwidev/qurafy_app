@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:injectable/injectable.dart';
 
+import '../../domain/entities/group_changed_event.dart';
 import '../../domain/entities/group_invitation.dart';
 import '../../domain/entities/group_invite.dart';
 import '../../domain/entities/group_session_created_result.dart';
@@ -21,18 +22,46 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
   final StreamController<GroupSessionCreatedResult> _sessionCreatedController =
       StreamController<GroupSessionCreatedResult>.broadcast();
 
+  /// Siaran perubahan grup lintas layar. Satu kanal untuk semua jenis mutasi:
+  /// pendengar (dashboard Home) cukup menyegarkan diri, tidak perlu tahu jenis
+  /// perubahannya. Jenisnya tetap dibawa di [GroupChangedEvent.kind] untuk
+  /// pendengar yang butuh reaksi lebih spesifik.
+  final StreamController<GroupChangedEvent> _groupChangedController =
+      StreamController<GroupChangedEvent>.broadcast();
+
   KhatamGroupRepositoryImpl(this._remote);
+
+  /// Pancarkan kabar perubahan, aman walau belum ada pendengar (broadcast) dan
+  /// walau controller sudah ditutup saat pembongkaran.
+  void _announce(GroupChangedEvent event) {
+    if (!_groupChangedController.isClosed) {
+      _groupChangedController.add(event);
+    }
+  }
 
   @override
   Stream<GroupSessionCreatedResult> get onGroupSessionCreated =>
       _sessionCreatedController.stream;
 
   @override
+  Stream<GroupChangedEvent> get onGroupChanged =>
+      _groupChangedController.stream;
+
+  @override
   Future<KhatamGroup?> getMyGroup() => _remote.getMyGroup();
 
   @override
-  Future<KhatamGroup> createGroup(CreateGroupParams params) =>
-      _remote.createGroup(params);
+  Future<KhatamGroup> createGroup(CreateGroupParams params) async {
+    final group = await _remote.createGroup(params);
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.created,
+        groupId: group.id,
+        group: group,
+      ),
+    );
+    return group;
+  }
 
   @override
   Future<GroupDetail> getGroupDetail(String groupId) =>
@@ -58,7 +87,21 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
     String groupId, {
     bool force = false,
     bool startNow = false,
-  }) => _remote.startGroup(groupId, force: force, startNow: startNow);
+  }) async {
+    final group = await _remote.startGroup(
+      groupId,
+      force: force,
+      startNow: startNow,
+    );
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.started,
+        groupId: group.id,
+        group: group,
+      ),
+    );
+    return group;
+  }
 
   @override
   Future<KhatamRelaySlot> takeRelaySlot(String groupId, String slotId) =>
@@ -77,26 +120,61 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
       _remote.reopenGroupInvite(groupId);
 
   @override
-  Future<JoinGroupResult> joinGroup(JoinGroupParams params) =>
-      _remote.joinGroup(params);
+  Future<JoinGroupResult> joinGroup(JoinGroupParams params) async {
+    final result = await _remote.joinGroup(params);
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.joined,
+        groupId: result.group.id,
+        group: result.group,
+      ),
+    );
+    return result;
+  }
 
   @override
-  Future<KhatamGroup> updateGroup(UpdateGroupParams params) =>
-      _remote.updateGroup(params);
+  Future<KhatamGroup> updateGroup(UpdateGroupParams params) async {
+    final group = await _remote.updateGroup(params);
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.updated,
+        groupId: group.id,
+        group: group,
+      ),
+    );
+    return group;
+  }
 
   @override
   Future<bool> setGroupConsent(String groupId, bool visibilityOn) =>
       _remote.setGroupConsent(groupId, visibilityOn);
 
   @override
-  Future<void> leaveGroup(String groupId) => _remote.leaveGroup(groupId);
+  Future<void> leaveGroup(String groupId) async {
+    await _remote.leaveGroup(groupId);
+    _announce(GroupChangedEvent(kind: GroupChangeKind.left, groupId: groupId));
+  }
 
   @override
-  Future<void> deleteGroup(String groupId) => _remote.deleteGroup(groupId);
+  Future<void> deleteGroup(String groupId) async {
+    await _remote.deleteGroup(groupId);
+    _announce(
+      GroupChangedEvent(kind: GroupChangeKind.deleted, groupId: groupId),
+    );
+  }
 
   @override
-  Future<KhatamGroup> restoreGroup(String groupId) =>
-      _remote.restoreGroup(groupId);
+  Future<KhatamGroup> restoreGroup(String groupId) async {
+    final group = await _remote.restoreGroup(groupId);
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.restored,
+        groupId: group.id,
+        group: group,
+      ),
+    );
+    return group;
+  }
 
   @override
   Future<List<GroupUser>> searchGroupUsers(
@@ -109,8 +187,17 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
       _remote.getMyInvitations();
 
   @override
-  Future<KhatamGroup> acceptGroupInvitation(String groupId) =>
-      _remote.acceptGroupInvitation(groupId);
+  Future<KhatamGroup> acceptGroupInvitation(String groupId) async {
+    final group = await _remote.acceptGroupInvitation(groupId);
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.joined,
+        groupId: group.id,
+        group: group,
+      ),
+    );
+    return group;
+  }
 
   @override
   Future<void> rejectGroupInvitation(String groupId) =>
@@ -136,6 +223,15 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
     if (!_sessionCreatedController.isClosed) {
       _sessionCreatedController.add(result);
     }
+    // Progres kolektif ikut berubah saat sesi baru dicatat — pancarkan juga di
+    // kanal perubahan grup supaya kartu di dashboard ikut mutakhir.
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.progressChanged,
+        groupId: params.groupId,
+        collectiveProgressPercent: result.collectiveProgressPercent,
+      ),
+    );
     return result;
   }
 

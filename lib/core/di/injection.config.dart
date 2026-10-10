@@ -179,6 +179,8 @@ import '../../features/khatam_group/domain/usecases/take_relay_slot_use_case.dar
     as _i936;
 import '../../features/khatam_group/domain/usecases/update_group_use_case.dart'
     as _i860;
+import '../../features/khatam_group/domain/usecases/watch_group_changed_use_case.dart'
+    as _i1003;
 import '../../features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart'
     as _i33;
 import '../../features/khatam_group/presentation/bloc/analytics/group_analytics_bloc.dart'
@@ -936,6 +938,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i860.UpdateGroupUseCase>(
       () => _i860.UpdateGroupUseCase(gh<_i989.KhatamGroupRepository>()),
     );
+    gh.factory<_i1003.WatchGroupChangedUseCase>(
+      () => _i1003.WatchGroupChangedUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
     gh.factory<_i33.WatchGroupSessionCreatedUseCase>(
       () => _i33.WatchGroupSessionCreatedUseCase(
         gh<_i989.KhatamGroupRepository>(),
@@ -972,15 +977,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1032.GetKhatamArchiveUseCase>(),
         gh<_i523.ExportKhatamArchivesUseCase>(),
         gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
-      ),
-    );
-    gh.factory<_i202.HomeBloc>(
-      () => _i202.HomeBloc(
-        gh<_i142.GetActiveKhatamPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
       ),
     );
     gh.factory<_i216.GroupReadingSessionBloc>(
@@ -1045,6 +1041,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.GetMyInvitationsUseCase>(),
         gh<_i796.AcceptGroupInvitationUseCase>(),
         gh<_i796.RejectGroupInvitationUseCase>(),
+      ),
+    );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i315.GetMyGroupUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
       ),
     );
     gh.factoryParam<_i708.GroupHistoryDetailBloc, String, dynamic>(

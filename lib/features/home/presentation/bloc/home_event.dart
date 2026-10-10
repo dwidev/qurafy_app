@@ -30,3 +30,12 @@ class ApplyHomeSessionCreatedEvent extends HomeEvent {
   @override
   List<Object?> get props => [session];
 }
+
+/// Ambil ulang data grup Khatam Bareng saja, tanpa menyentuh plan/jadwal/progres.
+///
+/// Dipicu oleh kabar realtime [WatchGroupChangedUseCase] ketika ada perubahan di
+/// halaman Khatam Group. Dipisah dari [LoadHomeDataEvent] supaya kartu lain tidak
+/// berkedip saat hanya grup yang berubah.
+class RefreshHomeGroupEvent extends HomeEvent {
+  const RefreshHomeGroupEvent();
+}

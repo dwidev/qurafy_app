@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
+import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_bloc.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_event.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_state.dart';
@@ -19,6 +20,10 @@ import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_cancelled_
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_updated_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_schedule_completed_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_session_created_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/group_changed_event.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/get_my_group_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_changed_use_case.dart';
 
 class MockGetActiveKhatamPlanUseCase extends Mock
     implements GetActiveKhatamPlanUseCase {}
@@ -35,17 +40,31 @@ class MockWatchPlanUpdatedUseCase extends Mock
 class MockWatchSessionCreatedUseCase extends Mock
     implements WatchSessionCreatedUseCase {}
 
+class MockGetMyGroupUseCase extends Mock implements GetMyGroupUseCase {}
+
+class MockWatchGroupChangedUseCase extends Mock
+    implements WatchGroupChangedUseCase {}
+
 void main() {
+  // `GetMyGroupUseCase` dipanggil dengan `NoParams`; mocktail butuh contoh
+  // fallback agar matcher `any()` bisa dipakai pada tipe itu.
+  setUpAll(() {
+    registerFallbackValue(const NoParams());
+  });
+
   late MockGetActiveKhatamPlanUseCase mockGetActivePlan;
   late MockWatchScheduleCompletedUseCase mockWatchScheduleCompleted;
   late MockWatchPlanCancelledUseCase mockWatchPlanCancelled;
   late MockWatchPlanUpdatedUseCase mockWatchPlanUpdated;
   late MockWatchSessionCreatedUseCase mockWatchSessionCreated;
+  late MockGetMyGroupUseCase mockGetMyGroup;
+  late MockWatchGroupChangedUseCase mockWatchGroupChanged;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
   late StreamController<KhatamPlan> planUpdatedStreamController;
   late StreamController<ReadingSession> sessionCreatedStreamController;
+  late StreamController<GroupChangedEvent> groupChangedStreamController;
   late HomeBloc homeBloc;
 
   setUp(() {
@@ -54,6 +73,8 @@ void main() {
     mockWatchPlanCancelled = MockWatchPlanCancelledUseCase();
     mockWatchPlanUpdated = MockWatchPlanUpdatedUseCase();
     mockWatchSessionCreated = MockWatchSessionCreatedUseCase();
+    mockGetMyGroup = MockGetMyGroupUseCase();
+    mockWatchGroupChanged = MockWatchGroupChangedUseCase();
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -61,6 +82,8 @@ void main() {
     planUpdatedStreamController = StreamController<KhatamPlan>.broadcast();
     sessionCreatedStreamController =
         StreamController<ReadingSession>.broadcast();
+    groupChangedStreamController =
+        StreamController<GroupChangedEvent>.broadcast();
 
     when(() => mockWatchScheduleCompleted())
         .thenAnswer((_) => scheduleStreamController.stream);
@@ -70,6 +93,12 @@ void main() {
         .thenAnswer((_) => planUpdatedStreamController.stream);
     when(() => mockWatchSessionCreated())
         .thenAnswer((_) => sessionCreatedStreamController.stream);
+    when(() => mockWatchGroupChanged())
+        .thenAnswer((_) => groupChangedStreamController.stream);
+
+    // Bawaan: belum ikut grup. Test yang peduli grup akan menimpanya.
+    when(() => mockGetMyGroup(any()))
+        .thenAnswer((_) async => const Right(null));
 
     homeBloc = HomeBloc(
       mockGetActivePlan,
@@ -77,6 +106,8 @@ void main() {
       mockWatchPlanCancelled,
       mockWatchPlanUpdated,
       mockWatchSessionCreated,
+      mockGetMyGroup,
+      mockWatchGroupChanged,
     );
   });
 
@@ -86,7 +117,17 @@ void main() {
     planCancelledStreamController.close();
     planUpdatedStreamController.close();
     sessionCreatedStreamController.close();
+    groupChangedStreamController.close();
   });
+
+  final testGroup = KhatamGroup(
+    id: 'grp-1',
+    name: 'Khatam Keluarga',
+    mode: KhatamGroupMode.estafet,
+    targetDate: DateTime(2026, 10, 6),
+    memberCount: 6,
+    collectiveProgressPercent: 42,
+  );
 
   final testPlan = KhatamPlan(
     id: 'plan-1',
@@ -258,6 +299,131 @@ void main() {
         planCancelledStreamController.add('plan-1');
       },
       expect: () => [const HomeEmpty()],
+    );
+
+    // ── Grup Khatam Bareng ────────────────────────────────────────────────────
+    // Kartu di dashboard memakai data sungguhan dari use case milik Home sendiri
+    // (bukan provider grup milik halaman Khatam Group), dan ikut mutakhir saat
+    // menerima kabar perubahan grup.
+
+    blocTest<HomeBloc, HomeState>(
+      'load awal membawa data grup sungguhan',
+      build: () {
+        when(() => mockGetActivePlan(false)).thenAnswer(
+          (_) async => Right((
+            plan: testPlan,
+            currentSchedule: testSchedule,
+            progress: null,
+          )),
+        );
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) async => Right(testGroup));
+        return homeBloc;
+      },
+      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
+      expect: () => [
+        const HomeLoading(),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          group: testGroup,
+        ),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'gagal membaca grup tidak menjatuhkan dashboard — grup jadi null',
+      build: () {
+        when(() => mockGetActivePlan(false)).thenAnswer(
+          (_) async => Right((
+            plan: testPlan,
+            currentSchedule: testSchedule,
+            progress: null,
+          )),
+        );
+        when(() => mockGetMyGroup(any())).thenAnswer(
+          (_) async => const Left(ServerFailure(message: 'Group Error')),
+        );
+        return homeBloc;
+      },
+      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
+      expect: () => [
+        const HomeLoading(),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          group: null,
+        ),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'kabar perubahan grup menyegarkan grup TANPA mengubah plan/jadwal',
+      seed: () => HomeLoaded(
+        plan: testPlan,
+        currentSchedule: testSchedule,
+        progress: testProgress,
+      ),
+      build: () {
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) async => Right(testGroup));
+        return homeBloc;
+      },
+      act: (bloc) {
+        groupChangedStreamController.add(
+          const GroupChangedEvent(
+            kind: GroupChangeKind.progressChanged,
+            groupId: 'grp-1',
+            collectiveProgressPercent: 55,
+          ),
+        );
+      },
+      expect: () => [
+        // Plan, jadwal, dan progres harus identik dengan seed — hanya grup yang
+        // berubah, supaya kartu lain tidak berkedip.
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: testProgress,
+          group: testGroup,
+        ),
+      ],
+      verify: (bloc) {
+        final state = bloc.state as HomeLoaded;
+        expect(state.plan, testPlan);
+        expect(state.currentSchedule, testSchedule);
+        expect(state.progress, testProgress);
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'kabar keluar grup mengosongkan grup di kartu',
+      seed: () => HomeLoaded(
+        plan: testPlan,
+        currentSchedule: testSchedule,
+        progress: null,
+        group: testGroup,
+      ),
+      build: () {
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) async => const Right(null));
+        return homeBloc;
+      },
+      act: (bloc) {
+        groupChangedStreamController.add(
+          const GroupChangedEvent(kind: GroupChangeKind.left, groupId: 'grp-1'),
+        );
+      },
+      expect: () => [
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          group: null,
+        ),
+      ],
     );
   });
 }

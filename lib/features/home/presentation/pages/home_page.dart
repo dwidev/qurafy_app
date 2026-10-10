@@ -9,8 +9,6 @@ import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../khatam/presentation/widgets/reading_session_history_sheet.dart';
-import '../../../khatam_group/domain/entities/khatam_group.dart';
-import '../../../khatam_group/domain/entities/khatam_group_member.dart';
 import '../../../notification/presentation/bloc/notification_badge_bloc.dart';
 import '../../../notification/presentation/bloc/notification_badge_event.dart';
 import '../../../notification/presentation/bloc/notification_badge_state.dart';
@@ -75,72 +73,12 @@ class HomePage extends StatelessWidget {
   }
 }
 
-// ── Data grup sementara ───────────────────────────────────────────────────
+// ── Data grup ─────────────────────────────────────────────────────────────
 //
-// Kartu Khatam Bareng di dashboard masih memakai data contoh: sumber datanya
-// (`MyGroupBloc`) belum disediakan di Home. Ganti `null` di bawah dengan grup
-// sungguhan dari bloc saat penyambungan data dikerjakan; selama itu kartu
-// menampilkan wujud "dimuat"-nya agar komposisinya bisa dinilai.
-
-/// Grup contoh untuk menguji kartu progres di dashboard. `null` → kartu ajakan.
-/// Bertipe nullable (bukan `final KhatamGroup`) supaya bisa diganti `null` untuk
-/// melihat wujud "ajakan" tanpa mengubah tempat lain.
-// ignore: unnecessary_nullable_for_final_variable_declarations
-final KhatamGroup? _kDemoGroup = KhatamGroup(
-  id: 'demo',
-  name: 'Khatam Keluarga',
-  mode: KhatamGroupMode.estafet,
-  // Tanggal jauh di depan supaya labelnya tidak tampak "lewat target" saat
-  // demo — kartu contoh harus terlihat wajar, bukan seperti data rusak.
-  targetDate: DateTime(2099, 12, 31),
-  memberCount: 6,
-  collectiveProgressPercent: 42,
-  members: [
-    KhatamGroupMember(
-      id: 'm1',
-      name: 'Fahmi',
-      isHost: true,
-      hasConsent: true,
-      isMe: true,
-      progressPercent: 48,
-    ),
-    KhatamGroupMember(
-      id: 'm2',
-      name: 'Aisyah',
-      isHost: false,
-      hasConsent: true,
-      progressPercent: 55,
-    ),
-    KhatamGroupMember(
-      id: 'm3',
-      name: 'Bilal',
-      isHost: false,
-      hasConsent: true,
-      progressPercent: 30,
-    ),
-    KhatamGroupMember(
-      id: 'm4',
-      name: 'Hafshah',
-      isHost: false,
-      hasConsent: true,
-      progressPercent: 38,
-    ),
-    KhatamGroupMember(
-      id: 'm5',
-      name: 'Umar',
-      isHost: false,
-      hasConsent: true,
-      progressPercent: 41,
-    ),
-    KhatamGroupMember(
-      id: 'm6',
-      name: 'Zaid',
-      isHost: false,
-      hasConsent: true,
-      progressPercent: 40,
-    ),
-  ],
-);
+// Kartu Khatam Bareng di dashboard memakai data sungguhan dari `HomeBloc`
+// (lewat `GetMyGroupUseCase`), bukan lagi data contoh. Perubahannya diterima
+// sebagai kabar realtime `WatchGroupChangedUseCase`, jadi begitu ada perubahan
+// di halaman Khatam Group, kartu di sini ikut mutakhir tanpa polling.
 
 const List<String> _homeMonthNames = [
   'Jan',
@@ -232,10 +170,11 @@ class _HomePageViewState extends State<_HomePageView>
           final schedule = state is HomeLoaded ? state.currentSchedule : null;
           final progress = state is HomeLoaded ? state.progress : null;
 
-          // Sementara diturunkan dari data contoh, bukan dari `MyGroupBloc`.
-          // Saat penyambungan data dikerjakan, satu baris ini jadi
-          // `context.watch<MyGroupBloc>().state is MyGroupLoaded`.
-          final hasGroup = _kDemoGroup != null;
+          // Grup datang dari `HomeBloc` (use case milik Home sendiri), bukan
+          // `MyGroupBloc` milik halaman Khatam Group — jadi kedua layar tetap
+          // berdiri sendiri, tetapi menampilkan data yang sama.
+          final group = state is HomeLoaded ? state.group : null;
+          final hasGroup = group != null;
 
           final isLocked =
               (schedule?.isLocked ?? false) ||
@@ -301,7 +240,7 @@ class _HomePageViewState extends State<_HomePageView>
                           AppNavigator.openCreatePlan(context: context),
                     ),
                     groupCard: KhatamGroupProgressCard(
-                      group: _kDemoGroup,
+                      group: group,
                       onTap: () => context.go(AppRouter.khatamGroupListPath),
                     ),
                     planSection: hasActivePlan

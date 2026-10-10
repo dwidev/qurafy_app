@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:qurafy_app/features/khatam_group/domain/entities/group_changed_event.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_invitation.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_invite.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_session_created_result.dart';
@@ -155,13 +156,30 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   List<KhatamGroupReadingSession> sessions = const [];
   final StreamController<GroupSessionCreatedResult> _sessionCreatedController =
       StreamController<GroupSessionCreatedResult>.broadcast();
+  final StreamController<GroupChangedEvent> _groupChangedController =
+      StreamController<GroupChangedEvent>.broadcast();
+
+  void _announce(GroupChangedEvent event) {
+    if (!_groupChangedController.isClosed) {
+      _groupChangedController.add(event);
+    }
+  }
 
   @override
   Future<KhatamGroup?> getMyGroup() async => myGroup;
 
   @override
-  Future<KhatamGroup> createGroup(CreateGroupParams params) async =>
-      createdGroup ?? sampleGroup(name: params.name);
+  Future<KhatamGroup> createGroup(CreateGroupParams params) async {
+    final group = createdGroup ?? sampleGroup(name: params.name);
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.created,
+        groupId: group.id,
+        group: group,
+      ),
+    );
+    return group;
+  }
 
   @override
   Future<GroupDetail> getGroupDetail(String groupId) async {
@@ -217,7 +235,15 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
     // Galat pending hanya saat tak dipaksa — start paksa lolos (server
     // menghapus pending lalu menjalankan grup, §3.20.5).
     if (startError != null && !force) throw startError!;
-    return startedGroup ?? sampleGroup(id: groupId, isStarted: true);
+    final group = startedGroup ?? sampleGroup(id: groupId, isStarted: true);
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.started,
+        groupId: group.id,
+        group: group,
+      ),
+    );
+    return group;
   }
 
   @override
@@ -257,32 +283,75 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   @override
   Future<JoinGroupResult> joinGroup(JoinGroupParams params) async {
     lastJoinParams = params;
-    if (joinCompleter != null) return joinCompleter!.future;
-    return joinResult ??
+    if (joinCompleter != null) {
+      final joined = await joinCompleter!.future;
+      _announce(
+        GroupChangedEvent(
+          kind: GroupChangeKind.joined,
+          groupId: joined.group.id,
+          group: joined.group,
+        ),
+      );
+      return joined;
+    }
+    final result =
+        joinResult ??
         JoinGroupResult(group: sampleGroup(), portionsRecalculated: false);
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.joined,
+        groupId: result.group.id,
+        group: result.group,
+      ),
+    );
+    return result;
   }
 
   @override
-  Future<KhatamGroup> updateGroup(UpdateGroupParams params) async =>
-      updatedGroup ?? sampleGroup(name: params.name ?? 'Khatam Keluarga');
+  Future<KhatamGroup> updateGroup(UpdateGroupParams params) async {
+    final group =
+        updatedGroup ?? sampleGroup(name: params.name ?? 'Khatam Keluarga');
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.updated,
+        groupId: group.id,
+        group: group,
+      ),
+    );
+    return group;
+  }
 
   @override
   Future<bool> setGroupConsent(String groupId, bool visibilityOn) async =>
       visibilityOn;
 
   @override
-  Future<void> leaveGroup(String groupId) async {}
+  Future<void> leaveGroup(String groupId) async {
+    _announce(GroupChangedEvent(kind: GroupChangeKind.left, groupId: groupId));
+  }
 
   @override
   Future<void> deleteGroup(String groupId) async {
     deleteGroupCalled = true;
     lastDeleteGroupId = groupId;
     if (deleteGroupError != null) throw deleteGroupError!;
+    _announce(
+      GroupChangedEvent(kind: GroupChangeKind.deleted, groupId: groupId),
+    );
   }
 
   @override
-  Future<KhatamGroup> restoreGroup(String groupId) async =>
-      restoredGroup ?? sampleGroup(id: groupId);
+  Future<KhatamGroup> restoreGroup(String groupId) async {
+    final group = restoredGroup ?? sampleGroup(id: groupId);
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.restored,
+        groupId: group.id,
+        group: group,
+      ),
+    );
+    return group;
+  }
 
   @override
   Future<List<GroupUser>> searchGroupUsers(
@@ -304,7 +373,15 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   Future<KhatamGroup> acceptGroupInvitation(String groupId) async {
     lastAcceptedGroupId = groupId;
     if (acceptInvitationError != null) throw acceptInvitationError!;
-    return acceptedGroup ?? sampleGroup(id: groupId);
+    final group = acceptedGroup ?? sampleGroup(id: groupId);
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.joined,
+        groupId: group.id,
+        group: group,
+      ),
+    );
+    return group;
   }
 
   @override
@@ -377,6 +454,13 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
     if (!_sessionCreatedController.isClosed) {
       _sessionCreatedController.add(result);
     }
+    _announce(
+      GroupChangedEvent(
+        kind: GroupChangeKind.progressChanged,
+        groupId: params.groupId,
+        collectiveProgressPercent: result.collectiveProgressPercent,
+      ),
+    );
     return result;
   }
 
@@ -388,4 +472,8 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   @override
   Stream<GroupSessionCreatedResult> get onGroupSessionCreated =>
       _sessionCreatedController.stream;
+
+  @override
+  Stream<GroupChangedEvent> get onGroupChanged =>
+      _groupChangedController.stream;
 }
