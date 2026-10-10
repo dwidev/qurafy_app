@@ -9,6 +9,7 @@ import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/plan_pause.dart';
 import '../../domain/utils/plan_pause_calculator.dart';
+import 'pause_history_sheet.dart';
 
 const List<String> _monthNames = [
   'Jan',
@@ -356,13 +357,15 @@ class PauseOverlayView extends StatelessWidget {
     );
   }
 
-  /// Riwayat jeda sebagai satu baris ringkas.
+  /// Riwayat jeda sebagai satu baris ringkas. Bisa diketuk untuk membuka daftar
+  /// lengkapnya — ringkasannya saja sering belum cukup saat jedanya menumpuk.
   Widget _buildHistory(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
     final last = plan.pauses.last;
 
     return _Card(
+      onTap: () => PauseHistorySheet.show(context, pauses: plan.pauses),
       child: Row(
         children: [
           Icon(LucideIcons.history, size: 16.0, color: colors.faint),
@@ -378,6 +381,8 @@ class PauseOverlayView extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: QurafySpacing.space2),
+          Icon(LucideIcons.chevronRight, size: 16.0, color: colors.faint),
         ],
       ),
     );
@@ -435,16 +440,20 @@ class PauseOverlayView extends StatelessWidget {
 
 /// Kartu putih dasar — bahasa `GroupHistoryCard`: border tipis, sudut 12,
 /// bayangan sangat halus. Dipakai seragam untuk semua blok di layar ini.
+///
+/// Bila [onTap] diisi, kartu ikut bisa diketuk — riaknya menutupi seluruh
+/// permukaan dengan sudut yang sama, jadi tidak ada sudut yang "bocor".
 class _Card extends StatelessWidget {
   final Widget child;
+  final VoidCallback? onTap;
 
-  const _Card({required this.child});
+  const _Card({required this.child, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Container(
+    final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(QurafySpacing.space4),
       decoration: BoxDecoration(
@@ -460,6 +469,17 @@ class _Card extends StatelessWidget {
         ],
       ),
       child: child,
+    );
+
+    if (onTap == null) return card;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        child: card,
+      ),
     );
   }
 }

@@ -169,6 +169,16 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   int get _maxTotalShiftDays =>
       widget.isPro ? 0 : widget.limits.maxTotalShiftDays;
 
+  /// Tanggal berakhir paling awal yang masuk akal: **besok** relatif terhadap
+  /// hari mulai jeda. Satu jeda selalu memuat minimal satu malam penuh, jadi
+  /// "berakhir hari ini" — apalagi rentang kosong — tidak pernah ditawarkan.
+  ///
+  /// Karena hari mulai sendiri belum tentu hari ini (jeda bisa mulai besok
+  /// bila jadwal hari ini sudah tuntas), batasnya dihitung dari hari mulai,
+  /// bukan dari jam sekarang.
+  DateTime get _pauseStartDatePlusOne =>
+      _pauseStartDate.add(const Duration(days: 1));
+
   /// Batas atas tanggal jeda. Pro menahan sampai **tanggal target** rencana,
   /// bukan sekadar beberapa hari: menjeda melewati target tidak masuk akal.
   ///
@@ -189,6 +199,21 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     return free;
   }
 
+  /// Batas atas yang sudah menghormati "minimal besok".
+  ///
+  /// Batas bawah selalu menang saat keduanya bentrok: kalau target rencana
+  /// sudah lewat atau jatuh besok, `_lastAllowedEndDate` bisa berada di atau
+  /// sebelum besok. Membiarkannya begitu akan menghasilkan
+  /// `lastDate < firstDate` dan `showDatePicker` menolaknya, jadi batas atas
+  /// dinaikkan ke besok — jeda boleh melewati target lama, dan tanggal target
+  /// memang baru digeser server saat resume.
+  DateTime get _effectiveLastAllowedEndDate {
+    final last = _lastAllowedEndDate;
+    return last.isBefore(_pauseStartDatePlusOne)
+        ? _pauseStartDatePlusOne
+        : last;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -202,8 +227,8 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     // Free default 3 hari; Pro default 3 hari juga (awal yang tenang), tetapi
     // pengguna Pro bebas memanjangkan sampai tanggal target. Dijepit ke batas
     // atas kalau targetnya lebih pendek.
-    final defaultEnd = _pauseStartDate.add(const Duration(days: 2));
-    final lastAllowed = _lastAllowedEndDate;
+    final defaultEnd = _pauseStartDatePlusOne.add(const Duration(days: 1));
+    final lastAllowed = _effectiveLastAllowedEndDate;
     _endDate = defaultEnd.isAfter(lastAllowed) ? lastAllowed : defaultEnd;
   }
 
@@ -235,12 +260,19 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   );
 
   Future<void> _pickEndDate() async {
-    final lastAllowed = _lastAllowedEndDate;
+    // Batas bawah = besok: "berakhir hari ini" (rentang 0–1 hari) tidak pernah
+    // ditawarkan. Batas atas tetap menghormati target & kuota paket.
+    final firstAllowed = _pauseStartDatePlusOne;
+    final lastAllowed = _effectiveLastAllowedEndDate;
+
+    final initial = _endDate.isBefore(firstAllowed)
+        ? firstAllowed
+        : (_endDate.isAfter(lastAllowed) ? lastAllowed : _endDate);
 
     final picked = await showDatePicker(
       context: context,
-      initialDate: _endDate.isAfter(lastAllowed) ? lastAllowed : _endDate,
-      firstDate: _pauseStartDate,
+      initialDate: initial,
+      firstDate: firstAllowed,
       lastDate: lastAllowed,
     );
 
