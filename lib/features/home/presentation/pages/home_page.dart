@@ -317,9 +317,7 @@ class _HomePageViewState extends State<_HomePageView>
                     statsSection: (hasActivePlan || hasGroup)
                         ? BlocBuilder<EntitlementCubit, EntitlementState>(
                             builder: (context, entState) {
-                              final isPro =
-                                  entState is EntitlementLoaded &&
-                                  entState.entitlement.isPro;
+                              final isPro = entState.isPro;
                               return HomeAnalyticsTile(
                                 showProBadge: !isPro,
                                 onTap: () =>

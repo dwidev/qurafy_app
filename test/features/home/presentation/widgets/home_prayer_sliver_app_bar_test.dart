@@ -113,6 +113,17 @@ void main() {
   }
 
   testWidgets(
+    'saat state PrayerTimeInitial (belum loaded): tidak melempar layoutExtent exceeds paintExtent',
+    (tester) async {
+      when(() => prayerBloc.state).thenReturn(const PrayerTimeInitial());
+      await tester.pumpWidget(buildSubject());
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'saat expanded: menampilkan header lokasi, strip sholat, dan greeting',
     (tester) async {
       await tester.pumpWidget(buildSubject(showGreeting: true));

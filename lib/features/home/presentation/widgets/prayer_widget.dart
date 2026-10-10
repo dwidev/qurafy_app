@@ -122,12 +122,14 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
     return BlocBuilder<PrayerTimeBloc, PrayerTimeState>(
       builder: (context, state) {
         if (state is! PrayerTimeLoaded) {
-          return Container(
-            color: endColor,
-            child: SafeArea(
-              bottom: false,
-              child: QfShimmer(
-                child: QfPrayerWidgetSkeleton(showGreeting: showGreeting),
+          return SizedBox.expand(
+            child: Container(
+              color: endColor,
+              child: SafeArea(
+                bottom: false,
+                child: QfShimmer(
+                  child: QfPrayerWidgetSkeleton(showGreeting: showGreeting),
+                ),
               ),
             ),
           );
@@ -176,105 +178,111 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
             statusBarHeight +
             lerpDouble(12.0, (kToolbarHeight - 38.0) / 2, progress)!;
 
-        return ClipRect(
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: PrayerWidget.getGradient(active, endColor),
-              border: progress > 0.05
-                  ? Border(
-                      bottom: BorderSide(
-                        color: colors.edgeSoft.withValues(alpha: progress),
-                        width: 1.0,
-                      ),
-                    )
-                  : null,
-              boxShadow: progress > 0.05
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04 * progress),
-                        blurRadius: 3,
-                        offset: const Offset(0, 1),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                if (isDarkBg)
-                  Positioned.fill(
-                    child: Opacity(
-                      opacity: (1.0 - progress * 1.5).clamp(0.0, 1.0),
-                      child: CustomPaint(
-                        painter: StarsPainter(
-                          PrayerWidget.starOffsets,
-                          maxHeight: active == PrayerType.subuh ? 80.0 : 160.0,
+        return SizedBox.expand(
+          child: ClipRect(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: PrayerWidget.getGradient(active, endColor),
+                border: progress > 0.05
+                    ? Border(
+                        bottom: BorderSide(
+                          color: colors.edgeSoft.withValues(alpha: progress),
+                          width: 1.0,
                         ),
-                      ),
-                    ),
-                  ),
-
-                // Greeting (hanya bila showGreeting dan masih terlihat)
-                if (showGreeting && greetingOpacity > 0.0)
-                  Positioned(
-                    top: statusBarHeight + 118.0,
-                    left: QurafySpacing.space4,
-                    right: QurafySpacing.space4,
-                    child: IgnorePointer(
-                      ignoring: greetingOpacity < 0.8,
-                      child: Opacity(
-                        opacity: greetingOpacity,
-                        child: Transform.translate(
-                          offset: greetingOffset,
-                          child: DashboardGreeting(isDarkBg: isDarkBg),
+                      )
+                    : null,
+                boxShadow: progress > 0.05
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: 0.04 * progress,
+                          ),
+                          blurRadius: 3,
+                          offset: const Offset(0, 1),
                         ),
-                      ),
-                    ),
-                  ),
-
-                // Strip Jadwal Sholat
-                if (stripOpacity > 0.0)
-                  Positioned(
-                    top: statusBarHeight + 62.0,
-                    left: QurafySpacing.space4,
-                    right: QurafySpacing.space4,
-                    child: IgnorePointer(
-                      ignoring: stripOpacity < 0.8,
+                      ]
+                    : null,
+              ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (isDarkBg)
+                    Positioned.fill(
                       child: Opacity(
-                        opacity: stripOpacity,
-                        child: Transform.translate(
-                          offset: stripOffset,
-                          child: PrayerTimesStrip(
-                            active: active,
-                            schedule: schedule,
-                            onTimeSelected: (time) {
-                              context.read<PrayerTimeBloc>().add(
-                                SelectPreviewPrayerEvent(time),
-                              );
-                            },
+                        opacity: (1.0 - progress * 1.5).clamp(0.0, 1.0),
+                        child: CustomPaint(
+                          painter: StarsPainter(
+                            PrayerWidget.starOffsets,
+                            maxHeight: active == PrayerType.subuh
+                                ? 80.0
+                                : 160.0,
                           ),
                         ),
                       ),
                     ),
-                  ),
 
-                // Header Bar (Lokasi, Pill Sholat, Bell Notifikasi) — selalu ada di atas
-                Positioned(
-                  top: headerTop,
-                  left: QurafySpacing.space4,
-                  right: QurafySpacing.space4,
-                  child: DashboardHeader(
-                    activeTime: active,
-                    isDarkBg: isDarkBg,
-                    locationName: locationName,
-                    previewInfo: progress > 0.25 ? null : previewInfo,
-                    schedule: schedule,
-                    unreadCount: unreadCount,
-                    collapsedGreeting: collapsedGreeting,
-                    collapsedGreetingOpacity: collapsedGreetingOpacity,
+                  // Greeting (hanya bila showGreeting dan masih terlihat)
+                  if (showGreeting && greetingOpacity > 0.0)
+                    Positioned(
+                      top: statusBarHeight + 118.0,
+                      left: QurafySpacing.space4,
+                      right: QurafySpacing.space4,
+                      child: IgnorePointer(
+                        ignoring: greetingOpacity < 0.8,
+                        child: Opacity(
+                          opacity: greetingOpacity,
+                          child: Transform.translate(
+                            offset: greetingOffset,
+                            child: DashboardGreeting(isDarkBg: isDarkBg),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // Strip Jadwal Sholat
+                  if (stripOpacity > 0.0)
+                    Positioned(
+                      top: statusBarHeight + 62.0,
+                      left: QurafySpacing.space4,
+                      right: QurafySpacing.space4,
+                      child: IgnorePointer(
+                        ignoring: stripOpacity < 0.8,
+                        child: Opacity(
+                          opacity: stripOpacity,
+                          child: Transform.translate(
+                            offset: stripOffset,
+                            child: PrayerTimesStrip(
+                              active: active,
+                              schedule: schedule,
+                              onTimeSelected: (time) {
+                                context.read<PrayerTimeBloc>().add(
+                                  SelectPreviewPrayerEvent(time),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // Header Bar (Lokasi, Pill Sholat, Bell Notifikasi) — selalu ada di atas
+                  Positioned(
+                    top: headerTop,
+                    left: QurafySpacing.space4,
+                    right: QurafySpacing.space4,
+                    child: DashboardHeader(
+                      activeTime: active,
+                      isDarkBg: isDarkBg,
+                      locationName: locationName,
+                      previewInfo: progress > 0.25 ? null : previewInfo,
+                      schedule: schedule,
+                      unreadCount: unreadCount,
+                      collapsedGreeting: collapsedGreeting,
+                      collapsedGreetingOpacity: collapsedGreetingOpacity,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
