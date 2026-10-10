@@ -292,12 +292,8 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       // pop-up. Satu tile di Settings sudah cukup.
                       BlocBuilder<EntitlementCubit, EntitlementState>(
                         builder: (context, entState) {
-                          final isPro =
-                              entState is EntitlementLoaded &&
-                              entState.entitlement.isPro;
-
                           return _ProEntryCard(
-                            isPro: isPro,
+                            isPro: entState.isPro,
                             onTap: () {
                               context.push(AppRouter.subscriptionPlansPath);
                             },

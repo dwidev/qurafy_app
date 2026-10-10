@@ -115,11 +115,7 @@ class PausePlanSheet extends StatefulWidget {
     var limits = EntitlementLimits.free;
     try {
       final st = ctx.read<EntitlementCubit>().state;
-      final entitlement = switch (st) {
-        EntitlementLoaded(entitlement: final e) => e,
-        EntitlementError(fallback: final f) => f,
-        _ => null,
-      };
+      final entitlement = st.entitlementOrNull;
       if (entitlement != null) {
         isPro = entitlement.hasFeature(FeatureKeys.unlimitedPause);
         limits = entitlement.limits;

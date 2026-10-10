@@ -35,3 +35,19 @@ class EntitlementError extends EntitlementState {
   @override
   List<Object?> get props => [message, fallback];
 }
+
+extension EntitlementStateEx on EntitlementState {
+  Entitlement? get entitlementOrNull => switch (this) {
+    EntitlementLoaded(:final entitlement) => entitlement,
+    EntitlementError(:final fallback) => fallback,
+    _ => null,
+  };
+
+  bool get isPro => switch (this) {
+    EntitlementLoaded(:final entitlement) => entitlement.isPro,
+    EntitlementError(:final fallback) => fallback.isPro,
+    _ => false,
+  };
+
+  bool hasFeature(String key) => entitlementOrNull?.hasFeature(key) ?? false;
+}

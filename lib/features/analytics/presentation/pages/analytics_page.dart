@@ -86,16 +86,9 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   }
 
   bool _hasHistoricalAccess(BuildContext context) {
-    final state = context.read<EntitlementCubit>().state;
-    return switch (state) {
-      EntitlementLoaded(entitlement: final e) => e.hasFeature(
-        FeatureKeys.analyticsHistory,
-      ),
-      EntitlementError(fallback: final f) => f.hasFeature(
-        FeatureKeys.analyticsHistory,
-      ),
-      _ => false,
-    };
+    return context.read<EntitlementCubit>().state.hasFeature(
+      FeatureKeys.analyticsHistory,
+    );
   }
 
   @override
@@ -124,11 +117,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     final pageBg = isDark ? colors.paper : const Color(0xFFFAFAFA);
 
     final entitlementState = context.watch<EntitlementCubit>().state;
-    final isPro = entitlementState is EntitlementLoaded
-        ? entitlementState.entitlement.hasFeature(FeatureKeys.analyticsHistory)
-        : entitlementState is EntitlementError
-        ? entitlementState.fallback.hasFeature(FeatureKeys.analyticsHistory)
-        : false;
+    final isPro = entitlementState.hasFeature(FeatureKeys.analyticsHistory);
 
     return Stack(
       children: [

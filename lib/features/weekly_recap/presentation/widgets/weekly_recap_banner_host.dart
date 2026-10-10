@@ -24,15 +24,7 @@ class _WeeklyRecapBannerHostState extends State<WeeklyRecapBannerHost> {
   @override
   Widget build(BuildContext context) {
     final entitlementState = context.watch<EntitlementCubit>().state;
-    final isPro = switch (entitlementState) {
-      EntitlementLoaded(entitlement: final e) => e.hasFeature(
-        FeatureKeys.weeklyRecap,
-      ),
-      EntitlementError(fallback: final f) => f.hasFeature(
-        FeatureKeys.weeklyRecap,
-      ),
-      _ => false,
-    };
+    final isPro = entitlementState.hasFeature(FeatureKeys.weeklyRecap);
 
     // Pro + Monday-from-06:00 gate — rekap pekan lalu hanya untuk Pro, dan
     // baru muncul Senin pagi (lihat [isWeeklyRecapVisible]).

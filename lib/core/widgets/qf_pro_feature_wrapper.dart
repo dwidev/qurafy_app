@@ -48,13 +48,7 @@ class QfProFeatureWrapper extends StatelessWidget {
 
     return BlocBuilder<EntitlementCubit, EntitlementState>(
       builder: (context, state) {
-        final hasAccess = state is EntitlementLoaded
-            ? state.entitlement.hasFeature(featureKey)
-            : state is EntitlementError
-            ? state.fallback.hasFeature(featureKey)
-            : false;
-
-        if (hasAccess) return child;
+        if (state.hasFeature(featureKey)) return child;
 
         // Free user: disable child (AbsorbPointer) + tangkap tap di layer atas
         final gatedChild = dimmed ? Opacity(opacity: 0.6, child: child) : child;

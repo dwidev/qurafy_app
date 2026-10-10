@@ -63,13 +63,10 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
       body: SafeArea(
         child: BlocBuilder<EntitlementCubit, EntitlementState>(
           builder: (context, state) {
-            final isPro = state is EntitlementLoaded && state.entitlement.isPro;
-            final entitlement = state is EntitlementLoaded
-                ? state.entitlement
-                : Entitlement.free;
-
-            if (isPro) {
-              return _ProStatusView(entitlement: entitlement);
+            if (state.isPro) {
+              return _ProStatusView(
+                entitlement: state.entitlementOrNull ?? Entitlement.free,
+              );
             }
 
             return _CatalogSliderView(
