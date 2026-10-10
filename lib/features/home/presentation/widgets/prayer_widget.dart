@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
@@ -5,6 +7,9 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../notification/presentation/bloc/notification_badge_bloc.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_event.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_state.dart';
@@ -39,6 +44,245 @@ class StarsPainter extends CustomPainter {
   bool shouldRepaint(covariant StarsPainter oldDelegate) => false;
 }
 
+/// Animated SliverAppBar untuk dashboard Home.
+///
+/// Menggunakan [SliverPersistentHeader] dengan `pinned: true` yang menyusut
+/// saat halaman di-scroll:
+/// - Saat expanded (di puncak): menampilkan header lokasi, strip jadwal sholat,
+///   dan sapaan pengguna dengan gradient langit waktu sholat.
+/// - Saat collapsed (terpin di atas): strip jadwal sholat dan sapaan memudar
+///   halus, menyisakan app bar tetap yang ramping berisi lokasi, pill jadwal
+///   sholat aktif, dan tombol lonceng notifikasi.
+class HomePrayerSliverAppBar extends StatelessWidget {
+  final bool showGreeting;
+
+  /// Jumlah pemberitahuan belum dibaca. Bila `null`, dibaca otomatis dari
+  /// [NotificationBadgeBloc].
+  final int? unreadCount;
+
+  const HomePrayerSliverAppBar({
+    super.key,
+    this.showGreeting = true,
+    this.unreadCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final statusBarHeight = MediaQuery.paddingOf(context).top;
+    final badgeTotal =
+        unreadCount ??
+        context.select<NotificationBadgeBloc, int>((bloc) => bloc.state.total);
+
+    return SliverPersistentHeader(
+      pinned: true,
+      delegate: HomePrayerHeaderDelegate(
+        statusBarHeight: statusBarHeight,
+        showGreeting: showGreeting,
+        unreadCount: badgeTotal,
+      ),
+    );
+  }
+}
+
+/// Delegate untuk header sliver animasi di dashboard Home.
+class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final double statusBarHeight;
+  final bool showGreeting;
+  final int unreadCount;
+
+  const HomePrayerHeaderDelegate({
+    required this.statusBarHeight,
+    this.showGreeting = true,
+    this.unreadCount = 0,
+  });
+
+  @override
+  double get minExtent => statusBarHeight + kToolbarHeight;
+
+  @override
+  double get maxExtent => statusBarHeight + (showGreeting ? 196.0 : 130.0);
+
+  @override
+  bool shouldRebuild(covariant HomePrayerHeaderDelegate oldDelegate) {
+    return oldDelegate.statusBarHeight != statusBarHeight ||
+        oldDelegate.showGreeting != showGreeting ||
+        oldDelegate.unreadCount != unreadCount;
+  }
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+    final endColor = isDark ? colors.paper : const Color(0xFFFAFAFA);
+
+    return BlocBuilder<PrayerTimeBloc, PrayerTimeState>(
+      builder: (context, state) {
+        if (state is! PrayerTimeLoaded) {
+          return Container(
+            color: endColor,
+            child: SafeArea(
+              bottom: false,
+              child: QfShimmer(
+                child: QfPrayerWidgetSkeleton(showGreeting: showGreeting),
+              ),
+            ),
+          );
+        }
+
+        final schedule = state.schedule;
+        final active = state.activePrayer;
+        final previewInfo = state.previewInfo;
+        final locationName = schedule.locationName;
+        final isDarkBg =
+            active == PrayerType.subuh || active == PrayerType.isya;
+
+        final collapseDelta = (maxExtent - minExtent).clamp(
+          1.0,
+          double.infinity,
+        );
+        final progress = (shrinkOffset / collapseDelta).clamp(0.0, 1.0);
+
+        String? userName;
+        try {
+          final authState = context.watch<AuthBloc>().state;
+          if (authState is Authenticated) {
+            userName = authState.user.name.split(' ')[0];
+          }
+        } catch (_) {
+          userName = null;
+        }
+        final greetingName = (userName != null && userName.isNotEmpty)
+            ? userName
+            : 'Sahabat';
+        final collapsedGreeting = showGreeting
+            ? 'Assalamu\'alaikum, $greetingName'
+            : null;
+        final collapsedGreetingOpacity = ((progress - 0.25) / 0.45).clamp(
+          0.0,
+          1.0,
+        );
+
+        final greetingOpacity = (1.0 - progress * 2.2).clamp(0.0, 1.0);
+        final greetingOffset = Offset(0, -20.0 * progress);
+
+        final stripOpacity = (1.0 - progress * 1.8).clamp(0.0, 1.0);
+        final stripOffset = Offset(0, -10.0 * progress);
+
+        final headerTop =
+            statusBarHeight +
+            lerpDouble(12.0, (kToolbarHeight - 38.0) / 2, progress)!;
+
+        return ClipRect(
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: PrayerWidget.getGradient(active, endColor),
+              border: progress > 0.05
+                  ? Border(
+                      bottom: BorderSide(
+                        color: colors.edgeSoft.withValues(alpha: progress),
+                        width: 1.0,
+                      ),
+                    )
+                  : null,
+              boxShadow: progress > 0.05
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04 * progress),
+                        blurRadius: 3,
+                        offset: const Offset(0, 1),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (isDarkBg)
+                  Positioned.fill(
+                    child: Opacity(
+                      opacity: (1.0 - progress * 1.5).clamp(0.0, 1.0),
+                      child: CustomPaint(
+                        painter: StarsPainter(
+                          PrayerWidget.starOffsets,
+                          maxHeight: active == PrayerType.subuh ? 80.0 : 160.0,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Greeting (hanya bila showGreeting dan masih terlihat)
+                if (showGreeting && greetingOpacity > 0.0)
+                  Positioned(
+                    top: statusBarHeight + 118.0,
+                    left: QurafySpacing.space4,
+                    right: QurafySpacing.space4,
+                    child: IgnorePointer(
+                      ignoring: greetingOpacity < 0.8,
+                      child: Opacity(
+                        opacity: greetingOpacity,
+                        child: Transform.translate(
+                          offset: greetingOffset,
+                          child: DashboardGreeting(isDarkBg: isDarkBg),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Strip Jadwal Sholat
+                if (stripOpacity > 0.0)
+                  Positioned(
+                    top: statusBarHeight + 62.0,
+                    left: QurafySpacing.space4,
+                    right: QurafySpacing.space4,
+                    child: IgnorePointer(
+                      ignoring: stripOpacity < 0.8,
+                      child: Opacity(
+                        opacity: stripOpacity,
+                        child: Transform.translate(
+                          offset: stripOffset,
+                          child: PrayerTimesStrip(
+                            active: active,
+                            schedule: schedule,
+                            onTimeSelected: (time) {
+                              context.read<PrayerTimeBloc>().add(
+                                SelectPreviewPrayerEvent(time),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // Header Bar (Lokasi, Pill Sholat, Bell Notifikasi) — selalu ada di atas
+                Positioned(
+                  top: headerTop,
+                  left: QurafySpacing.space4,
+                  right: QurafySpacing.space4,
+                  child: DashboardHeader(
+                    activeTime: active,
+                    isDarkBg: isDarkBg,
+                    locationName: locationName,
+                    previewInfo: progress > 0.25 ? null : previewInfo,
+                    schedule: schedule,
+                    unreadCount: unreadCount,
+                    collapsedGreeting: collapsedGreeting,
+                    collapsedGreetingOpacity: collapsedGreetingOpacity,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class PrayerWidget extends StatelessWidget {
   final bool showGreeting;
 
@@ -51,7 +295,7 @@ class PrayerWidget extends StatelessWidget {
     this.unreadCount = 0,
   });
 
-  static const List<Offset> _starOffsets = [
+  static const List<Offset> starOffsets = [
     Offset(40, 40),
     Offset(120, 60),
     Offset(80, 110),
@@ -66,7 +310,7 @@ class PrayerWidget extends StatelessWidget {
     Offset(320, 45),
   ];
 
-  Gradient _getGradient(PrayerType time, Color endColor) {
+  static Gradient getGradient(PrayerType time, Color endColor) {
     switch (time) {
       case PrayerType.subuh:
         return LinearGradient(
@@ -140,7 +384,7 @@ class PrayerWidget extends StatelessWidget {
 
         return AnimatedContainer(
           duration: QurafyTheme.motionBase,
-          decoration: BoxDecoration(gradient: _getGradient(active, endColor)),
+          decoration: BoxDecoration(gradient: getGradient(active, endColor)),
           child: SafeArea(
             bottom: false,
             child: Stack(
@@ -149,7 +393,7 @@ class PrayerWidget extends StatelessWidget {
                   Positioned.fill(
                     child: CustomPaint(
                       painter: StarsPainter(
-                        _starOffsets,
+                        starOffsets,
                         maxHeight: active == PrayerType.subuh ? 80.0 : 160.0,
                       ),
                     ),

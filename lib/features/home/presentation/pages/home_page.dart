@@ -214,20 +214,19 @@ class _HomePageViewState extends State<_HomePageView>
                 const LoadPrayerTimeEvent(forceRefresh: true),
               );
             },
-            child: SingleChildScrollView(
+            child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BlocBuilder<NotificationBadgeBloc, NotificationBadgeState>(
-                    buildWhen: (previous, current) =>
-                        previous.total != current.total,
-                    builder: (context, badge) => PrayerWidget(
-                      showGreeting: hasActivePlan,
-                      unreadCount: badge.total,
-                    ),
+              slivers: [
+                BlocBuilder<NotificationBadgeBloc, NotificationBadgeState>(
+                  buildWhen: (previous, current) =>
+                      previous.total != current.total,
+                  builder: (context, badge) => HomePrayerSliverAppBar(
+                    showGreeting: hasActivePlan,
+                    unreadCount: badge.total,
                   ),
-                  HomeDashboardBody(
+                ),
+                SliverToBoxAdapter(
+                  child: HomeDashboardBody(
                     hasPlan: hasActivePlan,
                     hasGroup: hasGroup,
                     emptyState: HomeEmptyState(
@@ -270,6 +269,9 @@ class _HomePageViewState extends State<_HomePageView>
                                 targetKhatam: plan != null
                                     ? '${plan.targetDate.day} ${_homeMonthNames[plan.targetDate.month - 1]}'
                                     : '',
+                                onTap: (isUpcoming || isLocked || isPaused)
+                                    ? null
+                                    : () => _startReading(context),
                                 onPlanTap: () => context.go(AppRouter.planPath),
                                 onRecoveryTap: plan != null
                                     ? () => context.go(
@@ -308,9 +310,6 @@ class _HomePageViewState extends State<_HomePageView>
                                         );
                                       }
                                     : null,
-                                onTap: (isUpcoming || isLocked || isPaused)
-                                    ? null
-                                    : () => _startReading(context),
                               ),
                             ],
                           )
@@ -333,8 +332,8 @@ class _HomePageViewState extends State<_HomePageView>
                         ? const InspirationCard()
                         : null,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           );
         },

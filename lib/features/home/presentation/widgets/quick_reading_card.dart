@@ -137,6 +137,14 @@ class QuickReadingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            'Khatam Quran personal',
+            style: typography.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colors.accent,
+            ),
+          ),
+          const SizedBox(height: 5),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [

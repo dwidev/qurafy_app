@@ -17,6 +17,12 @@ class DashboardHeader extends StatelessWidget {
   /// digambar sama sekali — bukan digambar kosong.
   final int unreadCount;
 
+  /// Sapaan pengguna yang tampil di bawah lokasi saat app bar ter-scroll / menyusut.
+  final String? collapsedGreeting;
+
+  /// Opasitas sapaan mini saat transisi scroll.
+  final double collapsedGreetingOpacity;
+
   const DashboardHeader({
     super.key,
     required this.activeTime,
@@ -25,6 +31,8 @@ class DashboardHeader extends StatelessWidget {
     this.previewInfo,
     this.schedule,
     this.unreadCount = 0,
+    this.collapsedGreeting,
+    this.collapsedGreetingOpacity = 0.0,
   });
 
   @override
@@ -33,7 +41,7 @@ class DashboardHeader extends StatelessWidget {
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
     final headerTextColor = isDarkBg
-        ? colors.ink
+        ? Colors.white
         : !isDark
         ? colors.body
         : colors.edge;
@@ -43,44 +51,80 @@ class DashboardHeader extends StatelessWidget {
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2.0),
-              child: Icon(LucideIcons.mapPin, size: 16, color: headerTextColor),
-            ),
-            const SizedBox(width: 4),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  locationName ?? 'Jakarta, ID',
-                  style: typography.caption.copyWith(
-                    color: headerTextColor,
-                    fontWeight: FontWeight.w500,
-                  ),
+        Flexible(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1.0),
+                child: Icon(
+                  LucideIcons.mapPin,
+                  size: 16.0,
+                  color: headerTextColor,
                 ),
-                if (previewInfo != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    previewInfo!,
-                    style: typography.caption.copyWith(
-                      color: headerTextColor.withValues(alpha: 0.8),
-                      fontSize: 10.0,
-                      fontWeight: FontWeight.w600,
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      locationName ?? 'Jakarta, ID',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(
+                        color: headerTextColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.0,
+                      ),
                     ),
-                  ),
-                ],
-              ],
-            ),
-          ],
+                    if (collapsedGreeting != null &&
+                        collapsedGreetingOpacity > 0.0) ...[
+                      const SizedBox(height: 1),
+                      Opacity(
+                        opacity: collapsedGreetingOpacity,
+                        child: Text(
+                          collapsedGreeting!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: typography.caption.copyWith(
+                            color: headerTextColor.withValues(alpha: 0.85),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ] else if (previewInfo != null) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        previewInfo!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.caption.copyWith(
+                          color: headerTextColor.withValues(alpha: 0.8),
+                          fontSize: 10.0,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
+        const SizedBox(width: 8),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10.0,
+                vertical: 6.0,
+              ),
               decoration: BoxDecoration(
                 color: isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
                 borderRadius: BorderRadius.circular(100),
@@ -94,14 +138,14 @@ class DashboardHeader extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(info.icon, size: 12, color: colors.accent),
-                  const SizedBox(width: 4),
+                  Icon(info.icon, size: 13.0, color: colors.accent),
+                  const SizedBox(width: 5),
                   Text(
                     '${info.label} $formattedTime',
                     style: typography.caption.copyWith(
                       color: colors.body,
                       fontWeight: FontWeight.bold,
-                      fontSize: 10.0,
+                      fontSize: 11.0,
                     ),
                   ),
                 ],
@@ -111,8 +155,8 @@ class DashboardHeader extends StatelessWidget {
             GestureDetector(
               onTap: () => context.push(AppRouter.notificationPath),
               child: Container(
-                width: 30,
-                height: 30,
+                width: 38.0,
+                height: 38.0,
                 decoration: BoxDecoration(
                   color: isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
                   shape: BoxShape.circle,
@@ -130,20 +174,24 @@ class DashboardHeader extends StatelessWidget {
                   children: [
                     Icon(
                       LucideIcons.bell,
-                      size: 15,
+                      size: 20.0,
                       color: isDark ? colors.ink : colors.body,
                     ),
                     if (unreadCount > 0)
                       Positioned(
-                        top: -4,
-                        right: -6,
+                        top: -2.0,
+                        right: -2.0,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          constraints: const BoxConstraints(minWidth: 15),
-                          height: 15,
+                          padding: const EdgeInsets.symmetric(horizontal: 4.5),
+                          constraints: const BoxConstraints(minWidth: 16.0),
+                          height: 16.0,
                           decoration: BoxDecoration(
                             color: colors.accent,
                             borderRadius: BorderRadius.circular(100),
+                            border: Border.all(
+                              color: isDark ? colors.paper : Colors.white,
+                              width: 1.5,
+                            ),
                           ),
                           alignment: Alignment.center,
                           child: Text(

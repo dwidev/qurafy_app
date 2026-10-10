@@ -183,6 +183,14 @@ class _LoadedGroupCard extends StatelessWidget {
           // belum dikatakan "Khatam Keluarga · 6 anggota". Nama grup kini
           // memimpin sendiri, dan siluet khas kartu ini jadi miliknya sendiri
           // (angka besar + bilah), bukan milik dashboard pada umumnya.
+          Text(
+            'Khatam Quran Grup',
+            style: typography.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colors.accent,
+            ),
+          ),
+          const SizedBox(height: 5),
           Row(
             children: [
               Expanded(
