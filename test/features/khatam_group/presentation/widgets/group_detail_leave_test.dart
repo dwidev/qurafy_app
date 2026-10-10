@@ -78,7 +78,7 @@ void main() {
 
     await tester.dragUntilVisible(
       find.text('Hapus permanen grup'),
-      find.byType(ListView).first,
+      find.byType(Scrollable).first,
       const Offset(0, -120),
     );
     await tester.pumpAndSettle();
@@ -104,7 +104,7 @@ void main() {
 
     await tester.dragUntilVisible(
       find.text('Keluar grup'),
-      find.byType(ListView).first,
+      find.byType(Scrollable).first,
       const Offset(0, -120),
     );
     await tester.pumpAndSettle();

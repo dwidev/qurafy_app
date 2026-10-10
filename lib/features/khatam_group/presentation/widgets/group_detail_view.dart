@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -267,322 +269,347 @@ class _GroupDetailBody extends StatelessWidget {
 
           return Container(
             color: colors.paper,
-            child: ListView(
-              padding: EdgeInsets.only(
-                top: MediaQuery.paddingOf(context).top + QurafySpacing.space4,
-                bottom: QurafySpacing.space8,
-              ),
-              children: [
-                // ── Zona 1: identitas grup ──────────────────────────────────
-                _row(
-                  _GroupHeadline(
+            child: CustomScrollView(
+              slivers: [
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: GroupDetailHeaderDelegate(
                     group: group,
                     members: state.members,
-                    leading: headerLeading,
-                    // Gear di header = Privasi, bukan pengaturan grup: semua
-                    // anggota perlu mengatur visibilitas kemajuannya sendiri.
+                    statusBarHeight: MediaQuery.paddingOf(context).top,
+                    headerLeading: headerLeading,
                     onSettings: () => context.push(
                       '${AppRouter.khatamGroupDetailPath}/${group.id}/privacy',
                     ),
                   ),
                 ),
-
-                // ── Zona 2: jangkar halaman ─────────────────────────────────
-                // Satu angka besar (persentase) memimpin; sisa ukuran grup
-                // jatuh sebagai baris tenang di bawah bilah, bukan tiga angka
-                // besar yang ikut berteriak.
-                _row(
-                  _ProgressHero(
-                    percent: group.collectiveProgressPercent,
-                    ayatLabel: isEstafet
-                        ? '${(group.collectiveProgressPercent / 100 * 6236).round()} dari 6236 ayat'
-                        : 'dari total target',
-                    facts: isEstafet
-                        ? [
-                            '${state.openRelayCount} bagian terbuka',
-                            '$upcomingCount giliran sisa',
-                            daysFact,
-                          ]
-                        : [
-                            state.bersamaAggregate == null
-                                ? 'Belum ada data'
-                                : '${state.bersamaAggregate!.doneCount} dari '
-                                      '${state.bersamaAggregate!.totalCount} '
-                                      'sudah baca',
-                            daysFact,
-                          ],
-                  ),
-                  top: QurafySpacing.space6,
-                ),
-
-                // ── Zona 3: giliranku ───────────────────────────────────────
-                // Hanya tiga keadaan yang relevan:
-                //  (a) seluruh grup tuntas → kartu perayaan;
-                //  (b) semua kartu giliranku selesai dibaca → kartu ringkas;
-                //  (c) ada kartu giliranku → tumpukan swipe.
-                // Bila tak ada giliranku sama sekali → kartu tenang.
-                if (isComplete)
-                  _row(
-                    _KhatamCompleteCard(mode: group.mode),
-                    top: QurafySpacing.space8,
-                  )
-                // Semua kartu "Giliranku" sudah selesai dibaca (bukan berarti
-                // seluruh grup tuntas): tumpukan hilang, diganti kartu ringkas.
-                else if (allMyTurnsRead)
-                  _row(const _MyTurnsAllReadCard(), top: QurafySpacing.space8)
-                else if (isEstafet && myTurns.isNotEmpty)
-                  _row(
-                    _myTurnDeck(
-                      context,
-                      myTurns,
-                      justCompletedSlotId: state.justCompletedSlotId,
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: QurafySpacing.space8,
                     ),
-                    top: QurafySpacing.space8,
-                  )
-                // Tak ada giliranku saat ini — kartu tenang, jangan biarkan zona
-                // ini kosong.
-                else
-                  _row(const _NoTurnTodayCard(), top: QurafySpacing.space8),
-
-                // ── Zona 3b: bagian terbuka untuk diambil (Estafet) ─────────
-                // Selalu tampil selama ada porsi yang belum dipegang siapa pun,
-                // apa pun keadaan giliranku — bagian terbuka adalah pintu masuk
-                // utama untuk ikut ambil bagian. Sembuh dari percabangan di atas
-                // supaya tak tergerus oleh state "giliranku sedang berjalan".
-                if (isEstafet &&
-                    (railSlots.isNotEmpty || state.isLoadingOpenSlots)) ...[
-                  _row(
-                    _SectionLabel(
-                      title: 'Bagian terbuka',
-                      // Jumlah = TOTAL dari server (`openRelayCount`), bukan
-                      // panjang bilah yang hanya memuat sebagian (§3.20.3).
-                      trailing: '${state.openRelayCount}',
-                    ),
-                    top: QurafySpacing.space8,
-                  ),
-                  _railRow(
-                    _OpenSlotsRail(
-                      slots: railSlots,
-                      onTake: takeSlot,
-                      onEndReached: () => context.read<GroupDetailBloc>().add(
-                        const LoadMoreOpenRelaySlots(),
-                      ),
-                      isLoadingMore:
-                          state.isLoadingMoreOpenSlots ||
-                          state.isLoadingOpenSlots,
-                    ),
-                    top: QurafySpacing.space3,
-                  ),
-                ],
-
-                // ── Zona 4: giliran berikutnya (Estafet) ────────────────────
-                // Deret "apa yang akan dibaca berikutnya" — porsi belum selesai
-                // (scheduled/running) dari hari ini ke depan, milik siapa pun
-                // (termasuk giliran anggota lain), urut waktu. Porsi terbuka
-                // disembunyikan (sudah tampil di bilahnya sendiri).
-                if (isEstafet) ...[
-                  _row(
-                    _SectionLabel(
-                      title: 'Giliran berikutnya',
-                      trailing: listedUpcoming.isEmpty
-                          ? null
-                          : '${listedUpcoming.length}',
-                    ),
-                    top: QurafySpacing.space8,
-                  ),
-                  ...() {
-                    final shown = listedUpcoming.take(4).toList();
-                    if (shown.isEmpty) {
-                      return [
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // ── Zona 2: jangkar halaman ─────────────────────────────────
+                        // Satu angka besar (persentase) memimpin; sisa ukuran grup
+                        // jatuh sebagai baris tenang di bawah bilah, bukan tiga angka
+                        // besar yang ikut berteriak.
                         _row(
-                          _QuietNote('Belum ada giliran terjadwal.'),
-                          top: QurafySpacing.space3,
-                        ),
-                      ];
-                    }
-                    return [
-                      for (var i = 0; i < shown.length; i++) ...[
-                        _row(
-                          _UpcomingSlotRow(
-                            slot: shown[i],
-                            members: state.members,
-                            index: i + 1,
+                          _ProgressHero(
+                            percent: group.collectiveProgressPercent,
+                            ayatLabel: isEstafet
+                                ? '${(group.collectiveProgressPercent / 100 * 6236).round()} dari 6236 ayat'
+                                : 'dari total target',
+                            facts: isEstafet
+                                ? [
+                                    '${state.openRelayCount} bagian terbuka',
+                                    '$upcomingCount giliran sisa',
+                                    daysFact,
+                                  ]
+                                : [
+                                    state.bersamaAggregate == null
+                                        ? 'Belum ada data'
+                                        : '${state.bersamaAggregate!.doneCount} dari '
+                                              '${state.bersamaAggregate!.totalCount} '
+                                              'sudah baca',
+                                    daysFact,
+                                  ],
                           ),
-                          top: QurafySpacing.space1,
+                          top: QurafySpacing.space6,
                         ),
-                        if (i < shown.length - 1)
+
+                        // ── Zona 3: giliranku ───────────────────────────────────────
+                        // Hanya tiga keadaan yang relevan:
+                        //  (a) seluruh grup tuntas → kartu perayaan;
+                        //  (b) semua kartu giliranku selesai dibaca → kartu ringkas;
+                        //  (c) ada kartu giliranku → tumpukan swipe.
+                        // Bila tak ada giliranku sama sekali → kartu tenang.
+                        if (isComplete)
                           _row(
-                            _Hairline(colors.edgeSoft, inset: 44.0),
+                            _KhatamCompleteCard(mode: group.mode),
+                            top: QurafySpacing.space8,
+                          )
+                        // Semua kartu "Giliranku" sudah selesai dibaca (bukan berarti
+                        // seluruh grup tuntas): tumpukan hilang, diganti kartu ringkas.
+                        else if (allMyTurnsRead)
+                          _row(
+                            const _MyTurnsAllReadCard(),
+                            top: QurafySpacing.space8,
+                          )
+                        else if (isEstafet && myTurns.isNotEmpty)
+                          _row(
+                            _myTurnDeck(
+                              context,
+                              myTurns,
+                              justCompletedSlotId: state.justCompletedSlotId,
+                            ),
+                            top: QurafySpacing.space8,
+                          )
+                        // Tak ada giliranku saat ini — kartu tenang, jangan biarkan zona
+                        // ini kosong.
+                        else
+                          _row(
+                            const _NoTurnTodayCard(),
+                            top: QurafySpacing.space8,
+                          ),
+
+                        // ── Zona 3b: bagian terbuka untuk diambil (Estafet) ─────────
+                        // Selalu tampil selama ada porsi yang belum dipegang siapa pun,
+                        // apa pun keadaan giliranku — bagian terbuka adalah pintu masuk
+                        // utama untuk ikut ambil bagian. Sembuh dari percabangan di atas
+                        // supaya tak tergerus oleh state "giliranku sedang berjalan".
+                        if (isEstafet &&
+                            (railSlots.isNotEmpty ||
+                                state.isLoadingOpenSlots)) ...[
+                          _row(
+                            _SectionLabel(
+                              title: 'Bagian terbuka',
+                              // Jumlah = TOTAL dari server (`openRelayCount`), bukan
+                              // panjang bilah yang hanya memuat sebagian (§3.20.3).
+                              trailing: '${state.openRelayCount}',
+                            ),
+                            top: QurafySpacing.space8,
+                          ),
+                          _railRow(
+                            _OpenSlotsRail(
+                              slots: railSlots,
+                              onTake: takeSlot,
+                              onEndReached: () => context
+                                  .read<GroupDetailBloc>()
+                                  .add(const LoadMoreOpenRelaySlots()),
+                              isLoadingMore:
+                                  state.isLoadingMoreOpenSlots ||
+                                  state.isLoadingOpenSlots,
+                            ),
+                            top: QurafySpacing.space3,
+                          ),
+                        ],
+
+                        // ── Zona 4: giliran berikutnya (Estafet) ────────────────────
+                        // Deret "apa yang akan dibaca berikutnya" — porsi belum selesai
+                        // (scheduled/running) dari hari ini ke depan, milik siapa pun
+                        // (termasuk giliran anggota lain), urut waktu. Porsi terbuka
+                        // disembunyikan (sudah tampil di bilahnya sendiri).
+                        if (isEstafet) ...[
+                          _row(
+                            _SectionLabel(
+                              title: 'Giliran berikutnya',
+                              trailing: listedUpcoming.isEmpty
+                                  ? null
+                                  : '${listedUpcoming.length}',
+                            ),
+                            top: QurafySpacing.space8,
+                          ),
+                          ...() {
+                            final shown = listedUpcoming.take(4).toList();
+                            if (shown.isEmpty) {
+                              return [
+                                _row(
+                                  _QuietNote('Belum ada giliran terjadwal.'),
+                                  top: QurafySpacing.space3,
+                                ),
+                              ];
+                            }
+                            return [
+                              for (var i = 0; i < shown.length; i++) ...[
+                                _row(
+                                  _UpcomingSlotRow(
+                                    slot: shown[i],
+                                    members: state.members,
+                                    index: i + 1,
+                                  ),
+                                  top: QurafySpacing.space1,
+                                ),
+                                if (i < shown.length - 1)
+                                  _row(
+                                    _Hairline(colors.edgeSoft, inset: 44.0),
+                                    top: QurafySpacing.space1,
+                                  ),
+                              ],
+                            ];
+                          }(),
+                          // Pintu masuk ke timeline lengkap — hanya bila ada porsi lebih
+                          // dari yang dipratinjau, atau ada yang masih terbuka.
+                          if (state.relaySlots.length > 4 ||
+                              state.openRelayCount > 0)
+                            _row(
+                              _SeeAllRow(
+                                onTap: () => context.push(
+                                  '${AppRouter.khatamGroupDetailPath}/${group.id}/rotation',
+                                ),
+                              ),
+                              top: QurafySpacing.space4,
+                            ),
+                        ],
+
+                        // ── Zona 5: anggota ─────────────────────────────────────────
+                        _row(
+                          _SectionLabel(
+                            title: 'Anggota',
+                            trailing: '${state.members.length} orang',
+                          ),
+                          top: QurafySpacing.space8,
+                        ),
+                        for (var i = 0; i < orderedMembers.length; i++) ...[
+                          // Host melihat progres seluruh anggota (tak ada yang ditutupi);
+                          // anggota lain tetap tunduk pada consent masing-masing.
+                          // `viewerIsHost` menurunkan host dari roster juga, sehingga
+                          // tetap benar bila Detail tak menyertakan `isHost` di grup.
+                          _row(
+                            GroupMemberTile(
+                              member: orderedMembers[i],
+                              viewerIsHost: group.viewerIsHost,
+                            ),
+                          ),
+                          if (i < orderedMembers.length - 1)
+                            _row(
+                              _Hairline(colors.edgeSoft, inset: 52.0),
+                              top: QurafySpacing.space2,
+                            ),
+                        ],
+
+                        // ── Zona 5b: perjalanan grup — terbuka untuk semua anggota ──
+                        // Bukan "pengaturan": ini cara melihat perjalanan grup, jadi
+                        // diberi seksi sendiri dan tidak dikunci host. Riwayat grup
+                        // **tidak** di sini — ia pintunya di tab "Bareng", di luar Detail.
+                        _row(
+                          _SectionLabel(title: 'Perjalanan grup'),
+                          top: QurafySpacing.space8,
+                        ),
+                        _row(
+                          _SettingsRow(
+                            icon: LucideIcons.chartNoAxesColumn,
+                            label: 'Analitik grup',
+                            subtitle: 'Kemajuan, sebaran porsi, dan kontribusi anggota',
+                            onTap: () => context.push(
+                              '${AppRouter.khatamGroupDetailPath}/${group.id}/'
+                              '${AppRouter.khatamGroupAnalyticsSegment}',
+                            ),
+                          ),
+                          top: QurafySpacing.space2,
+                        ),
+
+                        // ── Zona 6: pengaturan (host) ───────────────────────────────
+                        // Kelola grup & undang anggota hanya untuk host. Anggota biasa
+                        // tak perlu — privasi sudah punya gerbang sendiri di header.
+                        if (state.isHost) ...[
+                          _row(
+                            _SectionLabel(title: 'Pengaturan host'),
+                            top: QurafySpacing.space8,
+                          ),
+                          _row(
+                            _SettingsRow(
+                              icon: LucideIcons.slidersHorizontal,
+                              label: 'Kelola grup',
+                              subtitle: 'Nama dan target khatam',
+                              onTap: () => context.push(
+                                '${AppRouter.khatamGroupDetailPath}/${group.id}/settings',
+                              ),
+                            ),
+                            top: QurafySpacing.space2,
+                          ),
+                          _row(
+                            _Hairline(colors.edgeSoft, inset: 32.0),
                             top: QurafySpacing.space1,
                           ),
-                      ],
-                    ];
-                  }(),
-                  // Pintu masuk ke timeline lengkap — hanya bila ada porsi lebih
-                  // dari yang dipratinjau, atau ada yang masih terbuka.
-                  if (state.relaySlots.length > 4 || state.openRelayCount > 0)
-                    _row(
-                      _SeeAllRow(
-                        onTap: () => context.push(
-                          '${AppRouter.khatamGroupDetailPath}/${group.id}/rotation',
-                        ),
-                      ),
-                      top: QurafySpacing.space4,
-                    ),
-                ],
-
-                // ── Zona 5: anggota ─────────────────────────────────────────
-                _row(
-                  _SectionLabel(
-                    title: 'Anggota',
-                    trailing: '${state.members.length} orang',
-                  ),
-                  top: QurafySpacing.space8,
-                ),
-                for (var i = 0; i < orderedMembers.length; i++) ...[
-                  // Host melihat progres seluruh anggota (tak ada yang ditutupi);
-                  // anggota lain tetap tunduk pada consent masing-masing.
-                  // `viewerIsHost` menurunkan host dari roster juga, sehingga
-                  // tetap benar bila Detail tak menyertakan `isHost` di grup.
-                  _row(
-                    GroupMemberTile(
-                      member: orderedMembers[i],
-                      viewerIsHost: group.viewerIsHost,
-                    ),
-                  ),
-                  if (i < orderedMembers.length - 1)
-                    _row(
-                      _Hairline(colors.edgeSoft, inset: 52.0),
-                      top: QurafySpacing.space2,
-                    ),
-                ],
-
-                // ── Zona 5b: perjalanan grup — terbuka untuk semua anggota ──
-                // Bukan "pengaturan": ini cara melihat perjalanan grup, jadi
-                // diberi seksi sendiri dan tidak dikunci host. Riwayat grup
-                // **tidak** di sini — ia pintunya di tab "Bareng", di luar Detail.
-                _row(
-                  _SectionLabel(title: 'Perjalanan grup'),
-                  top: QurafySpacing.space8,
-                ),
-                _row(
-                  _SettingsRow(
-                    icon: LucideIcons.chartNoAxesColumn,
-                    label: 'Analitik grup',
-                    subtitle: 'Kemajuan, sebaran porsi, dan kontribusi anggota',
-                    onTap: () => context.push(
-                      '${AppRouter.khatamGroupDetailPath}/${group.id}/'
-                      '${AppRouter.khatamGroupAnalyticsSegment}',
-                    ),
-                  ),
-                  top: QurafySpacing.space2,
-                ),
-
-                // ── Zona 6: pengaturan (host) ───────────────────────────────
-                // Kelola grup & undang anggota hanya untuk host. Anggota biasa
-                // tak perlu — privasi sudah punya gerbang sendiri di header.
-                if (state.isHost) ...[
-                  _row(
-                    _SectionLabel(title: 'Pengaturan host'),
-                    top: QurafySpacing.space8,
-                  ),
-                  _row(
-                    _SettingsRow(
-                      icon: LucideIcons.slidersHorizontal,
-                      label: 'Kelola grup',
-                      subtitle: 'Nama dan target khatam',
-                      onTap: () => context.push(
-                        '${AppRouter.khatamGroupDetailPath}/${group.id}/settings',
-                      ),
-                    ),
-                    top: QurafySpacing.space2,
-                  ),
-                  _row(
-                    _Hairline(colors.edgeSoft, inset: 32.0),
-                    top: QurafySpacing.space1,
-                  ),
-                  _row(
-                    _SettingsRow(
-                      icon: LucideIcons.userPlus,
-                      label: 'Undang anggota',
-                      subtitle: 'Bagikan tautan agar ikut khatam',
-                      onTap: () => context.push(
-                        '${AppRouter.khatamGroupDetailPath}/${group.id}/invite',
-                      ),
-                    ),
-                  ),
-                ],
-
-                // ── Gerbang keluar — berdiri sendiri, di luar daftar di atas ──
-                // Bukan bagian "pengaturan": keluar itu keputusan keluar dari
-                // grup, jadi diberi jarak dan label sendiri supaya tak terasa
-                // seperti salah satu setelan.
-                //
-                // **Host tak boleh keluar.** Host satu-satunya pemilik grup —
-                // jalan keluarnya adalah "Hapus permanen grup" di bawah, bukan
-                // keluar begitu saja (anggota lain akan kehilangan host). Jadi
-                // gerbang ini hanya untuk anggota biasa.
-                if (onLeaveGroup != null && !group.isHost) ...[
-                  _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space6),
-                  _row(
-                    _SettingsRow(
-                      icon: LucideIcons.logOut,
-                      label: 'Keluar grup',
-                      subtitle: 'Berhenti ikut grup ini',
-                      onTap: () => _confirmLeave(context),
-                    ),
-                    top: QurafySpacing.space4,
-                  ),
-                ],
-
-                // ── Zona berbahaya (host) — hapus permanen, dipisah tegas ─────
-                // Aksi tak bisa dibatalkan: hanya host yang melihatnya, dan
-                // diletakkan paling bawah dengan jarak lebih lebar supaya tak
-                // pernah tertukar dengan "Keluar grup" di atasnya.
-                if (group.isHost) ...[
-                  _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space6),
-                  _row(
-                    _SettingsRow(
-                      icon: LucideIcons.trash2,
-                      label: 'Hapus permanen grup',
-                      subtitle: 'Menghapus grup untuk semua anggota',
-                      danger: true,
-                      onTap: () => _confirmDelete(context, group.name),
-                    ),
-                    top: QurafySpacing.space4,
-                  ),
-                ],
-
-                if (group.isArchived) ...[
-                  _row(_Hairline(colors.edgeSoft), top: QurafySpacing.space4),
-                  _row(
-                    _ArchivedNote(
-                      onRestore: () {
-                        context.read<GroupDetailBloc>().add(
-                          const RestoreGroup(),
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Grup dipulihkan dan kembali aktif.'),
+                          _row(
+                            _SettingsRow(
+                              icon: LucideIcons.userPlus,
+                              label: 'Undang anggota',
+                              subtitle: 'Bagikan tautan agar ikut khatam',
+                              onTap: () => context.push(
+                                '${AppRouter.khatamGroupDetailPath}/${group.id}/invite',
+                              ),
+                            ),
                           ),
-                        );
-                      },
-                    ),
-                    top: QurafySpacing.space4,
-                  ),
-                ],
+                        ],
 
-                _row(
-                  Center(
-                    child: Text(
-                      'Kemajuan dibagi tanpa peringkat',
-                      style: typography.caption.copyWith(
-                        color: colors.faint,
-                        fontSize: 11.5,
-                      ),
+                        // ── Gerbang keluar — berdiri sendiri, di luar daftar di atas ──
+                        // Bukan bagian "pengaturan": keluar itu keputusan keluar dari
+                        // grup, jadi diberi jarak dan label sendiri supaya tak terasa
+                        // seperti salah satu setelan.
+                        //
+                        // **Host tak boleh keluar.** Host satu-satunya pemilik grup —
+                        // jalan keluarnya adalah "Hapus permanen grup" di bawah, bukan
+                        // keluar begitu saja (anggota lain akan kehilangan host). Jadi
+                        // gerbang ini hanya untuk anggota biasa.
+                        if (onLeaveGroup != null && !group.isHost) ...[
+                          _row(
+                            _Hairline(colors.edgeSoft),
+                            top: QurafySpacing.space6,
+                          ),
+                          _row(
+                            _SettingsRow(
+                              icon: LucideIcons.logOut,
+                              label: 'Keluar grup',
+                              subtitle: 'Berhenti ikut grup ini',
+                              onTap: () => _confirmLeave(context),
+                            ),
+                            top: QurafySpacing.space4,
+                          ),
+                        ],
+
+                        // ── Zona berbahaya (host) — hapus permanen, dipisah tegas ─────
+                        // Aksi tak bisa dibatalkan: hanya host yang melihatnya, dan
+                        // diletakkan paling bawah dengan jarak lebih lebar supaya tak
+                        // pernah tertukar dengan "Keluar grup" di atasnya.
+                        if (group.isHost) ...[
+                          _row(
+                            _Hairline(colors.edgeSoft),
+                            top: QurafySpacing.space6,
+                          ),
+                          _row(
+                            _SettingsRow(
+                              icon: LucideIcons.trash2,
+                              label: 'Hapus permanen grup',
+                              subtitle: 'Menghapus grup untuk semua anggota',
+                              danger: true,
+                              onTap: () => _confirmDelete(context, group.name),
+                            ),
+                            top: QurafySpacing.space4,
+                          ),
+                        ],
+
+                        if (group.isArchived) ...[
+                          _row(
+                            _Hairline(colors.edgeSoft),
+                            top: QurafySpacing.space4,
+                          ),
+                          _row(
+                            _ArchivedNote(
+                              onRestore: () {
+                                context.read<GroupDetailBloc>().add(
+                                  const RestoreGroup(),
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Grup dipulihkan dan kembali aktif.',
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            top: QurafySpacing.space4,
+                          ),
+                        ],
+
+                        _row(
+                          Center(
+                            child: Text(
+                              'Kemajuan dibagi tanpa peringkat',
+                              style: typography.caption.copyWith(
+                                color: colors.faint,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ),
+                          top: QurafySpacing.space8,
+                        ),
+                      ],
                     ),
                   ),
-                  top: QurafySpacing.space8,
                 ),
               ],
             ),
@@ -849,19 +876,29 @@ class _Hairline extends StatelessWidget {
   }
 }
 
-/// Header grup: nama, meta, avatar bertumpuk, tombol pengaturan.
-class _GroupHeadline extends StatelessWidget {
+/// Delegate untuk header sliver animasi pada layar Detail grup.
+///
+/// Menyusut halus saat halaman digulir:
+/// - Saat expanded (di puncak): menampilkan nama grup besar, mode + target,
+///   avatar anggota bertumpuk, dan tombol pengaturan privasi.
+/// - Saat collapsed (terpin di atas): avatar memudar halus, nama grup dan
+///   target meramping menjadi app bar tetap dengan garis tepi lembut.
+class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
   final KhatamGroup group;
   final List<KhatamGroupMember> members;
-  final Widget? leading;
+  final double statusBarHeight;
+  final Widget? headerLeading;
   final VoidCallback onSettings;
 
-  const _GroupHeadline({
+  const GroupDetailHeaderDelegate({
     required this.group,
     required this.members,
+    required this.statusBarHeight,
     required this.onSettings,
-    this.leading,
+    this.headerLeading,
   });
+
+  bool get hasLeading => headerLeading != null;
 
   static const List<String> _months = [
     'Jan',
@@ -879,9 +916,30 @@ class _GroupHeadline extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  double get minExtent => statusBarHeight + kToolbarHeight;
+
+  @override
+  double get maxExtent => statusBarHeight + (hasLeading ? 148.0 : 116.0);
+
+  @override
+  bool shouldRebuild(covariant GroupDetailHeaderDelegate oldDelegate) {
+    return oldDelegate.group != group ||
+        oldDelegate.members != members ||
+        oldDelegate.statusBarHeight != statusBarHeight ||
+        oldDelegate.headerLeading != headerLeading;
+  }
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
     final colors = context.colors;
     final typography = context.typography;
+
+    final collapseDelta = (maxExtent - minExtent).clamp(1.0, double.infinity);
+    final progress = (shrinkOffset / collapseDelta).clamp(0.0, 1.0);
 
     final targetLabel =
         '${group.targetDate.day} ${_months[group.targetDate.month - 1]} ${group.targetDate.year}';
@@ -889,151 +947,263 @@ class _GroupHeadline extends StatelessWidget {
     final modeLabel = group.mode == KhatamGroupMode.estafet
         ? 'Estafet'
         : 'Khatam bersama';
-    // Nada meta netral: "sudah tuntas" saat 100%, "lewat target" saat tanggal
-    // target sudah lewat tanpa tuntas — bukan "terlambat"/"gagal" (docs §2).
+    final modeIcon = group.mode == KhatamGroupMode.estafet
+        ? LucideIcons.repeat2
+        : LucideIcons.usersRound;
     final stateSuffix = isComplete
         ? ' · sudah tuntas'
         : (group.daysRemaining == 0 ? ' · lewat target' : '');
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (leading != null) ...[
-          leading!,
-          const SizedBox(height: QurafySpacing.space3),
-        ],
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Tanpa label uppercase di kertas terang (DESIGN.md): nama
-                  // grup memimpin secukupnya; bobotnya sedang agar tidak
-                  // bersaing dengan angka kemajuan di bawahnya.
-                  Text(
-                    group.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.heading.copyWith(
-                      color: colors.ink,
-                      fontSize: 18.0,
-                      fontWeight: FontWeight.w600,
-                      height: 1.2,
-                      letterSpacing: -0.2,
+    final expandedTitleOpacity = (1.0 - progress * 1.8).clamp(0.0, 1.0);
+    final expandedTitleOffset = Offset(0, -12.0 * progress);
+
+    final collapsedTitleOpacity = ((progress - 0.35) / 0.45).clamp(0.0, 1.0);
+    final collapsedTitleOffset = Offset(0, 4.0 * (1.0 - collapsedTitleOpacity));
+
+    final contentLeft = hasLeading ? 52.0 : QurafySpacing.space5;
+
+    // Label jumlah anggota ("5 anggota") hanya tampil saat expanded
+    final memberCountLabelOpacity = (1.0 - progress * 2.5).clamp(0.0, 1.0);
+
+    final screenWidth = MediaQuery.sizeOf(context).width;
+
+    // Posisi avatar: naik ke app bar di sebelah tombol gear
+    final expandedAvatarLeft = contentLeft;
+    final expandedAvatarTop = statusBarHeight + (hasLeading ? 102.0 : 72.0);
+    final collapsedAvatarLeft = screenWidth - 130.0;
+    final collapsedAvatarTop = statusBarHeight + (kToolbarHeight - 26.0) / 2;
+
+    final avatarLeft = lerpDouble(
+      expandedAvatarLeft,
+      collapsedAvatarLeft,
+      progress,
+    )!;
+    final avatarTop = lerpDouble(
+      expandedAvatarTop,
+      collapsedAvatarTop,
+      progress,
+    )!;
+    final avatarSize = lerpDouble(30.0, 24.0, progress)!;
+
+    final collapsedTitleRightMargin = group.memberCount > 0 ? 120.0 : 56.0;
+
+    return SizedBox.expand(
+      child: ClipRect(
+        child: Container(
+          decoration: BoxDecoration(
+            color: colors.paper,
+            border: progress > 0.05
+                ? Border(
+                    bottom: BorderSide(
+                      color: colors.edgeSoft.withValues(alpha: progress),
+                      width: 1.0,
+                    ),
+                  )
+                : null,
+            boxShadow: progress > 0.05
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03 * progress),
+                      blurRadius: 2,
+                      offset: const Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Konten saat expanded (memudar saat di-scroll)
+              if (expandedTitleOpacity > 0.0)
+                Positioned(
+                  top: statusBarHeight + (hasLeading ? 46.0 : 16.0),
+                  left: contentLeft,
+                  right: 56.0,
+                  child: Opacity(
+                    opacity: expandedTitleOpacity,
+                    child: Transform.translate(
+                      offset: expandedTitleOffset,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            group.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: typography.heading.copyWith(
+                              color: colors.ink,
+                              fontSize: 18.0,
+                              fontWeight: FontWeight.w600,
+                              height: 1.2,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 5.0),
+                          Row(
+                            children: [
+                              Icon(modeIcon, size: 14.0, color: colors.muted),
+                              const SizedBox(width: 6.0),
+                              Flexible(
+                                child: Text(
+                                  '$modeLabel · target $targetLabel$stateSuffix',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: typography.caption.copyWith(
+                                    color: colors.muted,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 6.0),
-                  Row(
-                    children: [
-                      Icon(
-                        group.mode == KhatamGroupMode.estafet
-                            ? LucideIcons.repeat2
-                            : LucideIcons.usersRound,
-                        size: 14.0,
+                ),
+
+              // Deret avatar anggota: NAIK KE APP BAR SECARA FISIK (tanpa opacity)
+              if (group.memberCount > 0)
+                Positioned(
+                  top: avatarTop,
+                  left: avatarLeft,
+                  child: _MemberAvatarStack(
+                    members: members,
+                    total: group.memberCount,
+                    size: avatarSize,
+                  ),
+                ),
+
+              // Label jumlah anggota di sebelah avatar saat expanded
+              if (memberCountLabelOpacity > 0.0 && group.memberCount > 0)
+                Positioned(
+                  top: expandedAvatarTop + (30.0 - 16.0) / 2,
+                  left: expandedAvatarLeft + 68.0,
+                  right: QurafySpacing.space5,
+                  child: Opacity(
+                    opacity: memberCountLabelOpacity,
+                    child: Text(
+                      '${group.memberCount} anggota',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(
                         color: colors.muted,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13.0,
                       ),
-                      const SizedBox(width: 6.0),
-                      Flexible(
-                        child: Text(
-                          '$modeLabel · target $targetLabel$stateSuffix',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                            fontSize: 12.5,
-                          ),
+                    ),
+                  ),
+                ),
+
+              // Judul ringkas saat collapsed (terpin di app bar)
+              if (collapsedTitleOpacity > 0.0)
+                Positioned(
+                  top: statusBarHeight,
+                  height: kToolbarHeight,
+                  left: contentLeft,
+                  right: collapsedTitleRightMargin,
+                  child: Opacity(
+                    opacity: collapsedTitleOpacity,
+                    child: Transform.translate(
+                      offset: collapsedTitleOffset,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              group.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: typography.heading.copyWith(
+                                color: colors.ink,
+                                fontSize: 15.0,
+                                fontWeight: FontWeight.w600,
+                                height: 1.2,
+                              ),
+                            ),
+                            const SizedBox(height: 1.5),
+                            Text(
+                              '$modeLabel · target $targetLabel',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: typography.caption.copyWith(
+                                color: colors.muted,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ],
+                ),
+
+              // Tombol kembali di kiri (bila ada, mis. rute detail tautan)
+              if (hasLeading)
+                Positioned(
+                  top: statusBarHeight + (kToolbarHeight - 40.0) / 2,
+                  left: QurafySpacing.space2,
+                  child: headerLeading!,
+                ),
+
+              // Tombol pengaturan di kanan (selalu terpin)
+              Positioned(
+                top: statusBarHeight + (kToolbarHeight - 44.0) / 2,
+                right: QurafySpacing.space3,
+                child: _FlatIconButton(
+                  icon: LucideIcons.settings2,
+                  onTap: onSettings,
+                ),
               ),
-            ),
-            const SizedBox(width: QurafySpacing.space3),
-            _FlatIconButton(icon: LucideIcons.settings2, onTap: onSettings),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: QurafySpacing.space4),
-        _MemberStrip(members: members, total: group.memberCount),
-      ],
+      ),
     );
   }
 }
 
-/// Tumpukan avatar bulat + jumlah anggota.
-///
-/// Memakai langkah tumpukan dan badge **+N** yang sama seperti ruang tunggu,
-/// supaya deret anggota terasa satu keluarga di seluruh alur Khatam.
-class _MemberStrip extends StatelessWidget {
+/// Tumpukan avatar bulat anggota dengan overlap halus.
+class _MemberAvatarStack extends StatelessWidget {
   final List<KhatamGroupMember> members;
   final int total;
+  final double size;
 
-  const _MemberStrip({required this.members, required this.total});
+  static const int _maxVisible = 3;
 
-  /// Jumlah avatar yang tampil sebelum diringkas jadi badge **+N**.
-  static const int _maxVisible = 5;
+  const _MemberAvatarStack({
+    required this.members,
+    required this.total,
+    this.size = 28.0,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final typography = context.typography;
     final colors = context.colors;
-
-    const size = 34.0;
-    const overlap = 18.0;
 
     final visible = members.take(_maxVisible).toList();
     final hidden = total - visible.length;
-    final stackCount = visible.length + (hidden > 0 ? 1 : 0);
-    final width = stackCount == 0 ? 0.0 : overlap * (stackCount - 1) + size;
+
+    if (visible.isEmpty) return const SizedBox.shrink();
 
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        if (visible.isNotEmpty) ...[
-          SizedBox(
-            width: width,
-            height: size,
-            child: Stack(
-              children: [
-                for (var i = 0; i < visible.length; i++)
-                  Positioned(
-                    left: i * overlap,
-                    child: GroupMemberAvatar(
-                      member: visible[i],
-                      size: size,
-                      showRing: true,
-                      ringColor: colors.paper,
-                    ),
-                  ),
-                if (hidden > 0)
-                  Positioned(
-                    left: visible.length * overlap,
-                    child: GroupMoreBadge(
-                      count: hidden,
-                      size: size,
-                      ringColor: colors.paper,
-                    ),
-                  ),
-              ],
+        for (var i = 0; i < visible.length; i++)
+          Align(
+            widthFactor: 0.65,
+            child: GroupMemberAvatar(
+              member: visible[i],
+              size: size,
+              showRing: true,
+              ringColor: colors.paper,
             ),
           ),
-          const SizedBox(width: QurafySpacing.space3),
-        ],
-        // Teks jumlah anggota boleh menyusut (mis. saat ukuran huruf sistem
-        // membesar) agar deret avatar tak meluber ke kanan.
-        Flexible(
-          child: Text(
-            '$total anggota',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: typography.caption.copyWith(
-              color: colors.muted,
-              fontWeight: FontWeight.w500,
-              fontSize: 13.0,
-            ),
-          ),
-        ),
+        if (hidden > 0)
+          GroupMoreBadge(count: hidden, size: size, ringColor: colors.paper),
       ],
     );
   }
