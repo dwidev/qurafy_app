@@ -355,7 +355,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         };
 
         final heatmapDays = consistencyData.isNotEmpty
-            ? consistencyData.map((c) {
+            ? consistencyData.asMap().entries.map((entry) {
+                final i = entry.key;
+                final c = entry.value;
                 QfHeatmapDayStatus status;
                 if (completedDateKeys.contains(c.date)) {
                   status = QfHeatmapDayStatus.completed;
@@ -367,6 +369,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                     case 'missed':
                       status = QfHeatmapDayStatus.missed;
                       break;
+                    case 'paused':
+                      status = QfHeatmapDayStatus.paused;
+                      break;
                     case 'today':
                     case 'upcoming':
                     default:
@@ -377,6 +382,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                 return QfHeatmapDay(
                   status: status,
                   isToday: c.status == 'today',
+                  date: DateTime.tryParse(c.date),
+                  dayNumber: i + 1,
                 );
               }).toList()
             : List.generate(
@@ -386,6 +393,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                       ? QfHeatmapDayStatus.completed
                       : QfHeatmapDayStatus.upcoming,
                   isToday: i == daysDone,
+                  dayNumber: i + 1,
                 ),
               );
 
@@ -638,9 +646,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       height: QurafySpacing.space4,
                                     ),
                                     QfConsistencyHeatmap(
-                                      title: 'KONSISTENSI BACAAN',
-                                      subtitle: '30 Hari Terakhir',
+                                      title: 'Konsistensi bacaan',
+                                      subtitle: currentStreak > 0
+                                          ? '$currentStreak hari beruntun! Jaga ritme tilawahmu'
+                                          : '30 hari terakhir',
                                       days: heatmapDays,
+                                      streakDays: currentStreak,
                                     ),
 
                                     // 5. Timeline Header & Filter
