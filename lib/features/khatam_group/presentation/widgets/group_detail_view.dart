@@ -12,6 +12,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/date_formatters.dart';
+import '../../../../core/widgets/qf_progress_bar.dart';
 
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_member.dart';
@@ -1289,14 +1290,10 @@ class _ProgressHero extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14.0),
-        ClipRRect(
+        QfProgressBar(
+          value: (percent / 100).clamp(0.0, 1.0),
+          height: 8.0,
           borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
-          child: LinearProgressIndicator(
-            value: (percent / 100).clamp(0.0, 1.0),
-            minHeight: 8.0,
-            backgroundColor: colors.edgeSoft,
-            valueColor: AlwaysStoppedAnimation<Color>(colors.accent),
-          ),
         ),
         if (facts.isNotEmpty) ...[
           const SizedBox(height: 12.0),

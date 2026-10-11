@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/yearly_analytics.dart';
 
 class YearlyMonthGrid extends StatelessWidget {
@@ -283,19 +284,17 @@ class _MonthRow extends StatelessWidget {
             ),
             if (isAvailable) ...[
               const SizedBox(height: 7),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-                child: LinearProgressIndicator(
-                  value: ratio == 0 ? 0.02 : ratio,
-                  backgroundColor: colors.edgeSoft,
-                  color: !hasActivity
-                      ? colors.edge
-                      : ratio > 0.6
-                      ? colors.chart
-                      : colors.chart.withValues(alpha: 0.45),
-                  minHeight: 4,
-                ),
-              ),
+              if (!hasActivity)
+                Container(
+                  height: 4.0,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: colors.edgeSoft,
+                    borderRadius: BorderRadius.circular(100.0),
+                  ),
+                )
+              else
+                QfProgressBar(value: ratio == 0 ? 0.04 : ratio, height: 4.0),
             ],
           ],
         ),

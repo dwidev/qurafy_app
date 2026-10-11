@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
 
 class MonthlyProgressCard extends StatelessWidget {
   final int completionPercentage;
@@ -58,15 +59,7 @@ class MonthlyProgressCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: QurafySpacing.space3),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-            child: LinearProgressIndicator(
-              value: pct / 100.0,
-              backgroundColor: colors.edgeSoft,
-              color: colors.chart,
-              minHeight: 7,
-            ),
-          ),
+          QfProgressBar(value: pct / 100.0, height: 7.0),
           const SizedBox(height: 8),
           Text(
             '$totalPagesRead halaman terbaca bulan ini',

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_progress_bar.dart';
 
 import '../../../khatam_group/domain/entities/khatam_group.dart';
 import '../../../khatam_group/domain/entities/khatam_group_member.dart';
@@ -293,18 +294,7 @@ class _ProgressBlock extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-          child: Stack(
-            children: [
-              Container(height: 6.0, color: colors.edgeSoft),
-              FractionallySizedBox(
-                widthFactor: clamped,
-                child: Container(height: 6.0, color: colors.accent),
-              ),
-            ],
-          ),
-        ),
+        QfProgressBar(value: clamped, height: 6.0),
       ],
     );
   }

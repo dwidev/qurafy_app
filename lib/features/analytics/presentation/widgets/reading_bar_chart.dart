@@ -132,6 +132,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
 
     final effectiveMax = _effectiveMax;
     final hasGroup = widget.groupMinutes != null;
@@ -326,11 +327,26 @@ class _ReadingBarChartState extends State<ReadingBarChart>
             Row(
               children: [
                 _ChartLegendDot(
-                  color: colors.accent.withValues(alpha: 0.45),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: isDark
+                        ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
+                        : const [Color(0xFF4ADE80), Color(0xFF16A34A)],
+                  ),
                   label: 'Pribadi',
                 ),
                 const SizedBox(width: 12),
-                _ChartLegendDot(color: colors.accent, label: 'Grup'),
+                _ChartLegendDot(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: isDark
+                        ? const [Color(0xFF047857), Color(0xFF065F46)]
+                        : const [Color(0xFF047857), Color(0xFF064E3B)],
+                  ),
+                  label: 'Grup',
+                ),
               ],
             ),
           ],
@@ -382,10 +398,29 @@ class _BarSegments extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
 
     // Sudut membulat hanya di puncak batang (atas), karena dasar menyambung
     // ke sumbu chart.
     const topRadius = BorderRadius.vertical(top: Radius.circular(4));
+
+    // Gradasi batang: pribadi hijau muda/terang, grup hijau tua/pekat. Dua
+    // palet sengaja dibedakan agar batang bertumpuk tidak menyatu saat
+    // keduanya memakai gradasi.
+    final personalGradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: isDark
+          ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
+          : const [Color(0xFF4ADE80), Color(0xFF16A34A)],
+    );
+    final groupGradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: isDark
+          ? const [Color(0xFF047857), Color(0xFF065F46)]
+          : const [Color(0xFF047857), Color(0xFF064E3B)],
+    );
 
     if (!isCompleted) {
       return Container(
@@ -397,20 +432,14 @@ class _BarSegments extends StatelessWidget {
       );
     }
 
-    // Personal: hijau soft/pudar (satu warna konsisten untuk semua hari,
-    // tak dibedakan hari-ini vs capai-target agar tidak tampak beda series).
-    // Grup: hijau lebih gelap/pekat supaya kontras dengan personal.
-    final personalColor = colors.accent.withValues(alpha: 0.45);
-    final groupColor = colors.accent;
-
     final showGroup = hasGroup && group > 0;
 
     if (!showGroup) {
       return Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: personalColor,
           borderRadius: topRadius,
+          gradient: personalGradient,
         ),
       );
     }
@@ -421,8 +450,8 @@ class _BarSegments extends StatelessWidget {
     final isPersonalBigger = personal >= group;
     final bigMinutes = isPersonalBigger ? personal : group;
     final smallMinutes = isPersonalBigger ? group : personal;
-    final bigColor = isPersonalBigger ? personalColor : groupColor;
-    final smallColor = isPersonalBigger ? groupColor : personalColor;
+    final bigGradient = isPersonalBigger ? personalGradient : groupGradient;
+    final smallGradient = isPersonalBigger ? groupGradient : personalGradient;
 
     final total = personal + group;
     final bigFraction = total > 0 ? bigMinutes / total : 1.0;
@@ -435,7 +464,10 @@ class _BarSegments extends StatelessWidget {
           // Segmen atas (nilai lebih besar) — mendapat sudut membulat.
           Expanded(
             flex: (bigFraction * 1000).round().clamp(1, 1000),
-            child: Container(width: double.infinity, color: bigColor),
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(gradient: bigGradient),
+            ),
           ),
           // Segmen bawah (nilai lebih kecil) — datar, menyambung ke dasar.
           if (smallFraction > 0)
@@ -443,7 +475,10 @@ class _BarSegments extends StatelessWidget {
               flex: (smallFraction * 1000).round().clamp(1, 1000),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 3.0),
-                child: Container(width: double.infinity, color: smallColor),
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(gradient: smallGradient),
+                ),
               ),
             ),
         ],
@@ -452,12 +487,17 @@ class _BarSegments extends StatelessWidget {
   }
 }
 
-/// Titik legenda kecil: lingkaran warna + label.
+/// Titik legenda kecil: lingkaran berwarna atau bergradasi + label.
 class _ChartLegendDot extends StatelessWidget {
-  final Color color;
+  final Color? color;
+  final Gradient? gradient;
   final String label;
 
-  const _ChartLegendDot({required this.color, required this.label});
+  const _ChartLegendDot({this.color, this.gradient, required this.label})
+    : assert(
+        color != null || gradient != null,
+        'Isi salah satu: color/gradient',
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -470,7 +510,11 @@ class _ChartLegendDot extends StatelessWidget {
         Container(
           width: 8.0,
           height: 8.0,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: color,
+            gradient: gradient,
+            shape: BoxShape.circle,
+          ),
         ),
         const SizedBox(width: 6.0),
         Text(

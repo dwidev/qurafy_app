@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
 
 import 'home_card.dart';
 
@@ -187,16 +188,8 @@ class QuickReadingCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
 
-          // Bilah progres konsisten 6.0px (design system §7.6)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-            child: LinearProgressIndicator(
-              value: progressVal,
-              backgroundColor: colors.edgeSoft,
-              color: colors.accent,
-              minHeight: 6.0,
-            ),
-          ),
+          // Bilah progres konsisten 6.0px (design system §7.6) dengan gradasi hijau
+          QfProgressBar(value: progressVal, height: 6.0),
 
           // Baris 3 metrik mikro
           if (streak != null || sisaHari != null || targetKhatam != null) ...[

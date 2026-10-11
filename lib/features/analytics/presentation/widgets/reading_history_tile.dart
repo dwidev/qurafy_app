@@ -85,9 +85,7 @@ class ReadingHistoryTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
-                    item.isGroup
-                        ? LucideIcons.users
-                        : LucideIcons.bookOpenText,
+                    item.isGroup ? LucideIcons.users : LucideIcons.bookOpenText,
                     size: 18,
                     color: colors.muted,
                   ),

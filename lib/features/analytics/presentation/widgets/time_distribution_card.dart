@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/analytics_speed_insight.dart';
 
 class TimeDistributionCard extends StatelessWidget {
@@ -197,22 +198,19 @@ class TimeDistributionCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: SizedBox(
-                height: 6,
-                child: Stack(
-                  children: [
-                    Container(color: colors.edgeSoft),
-                    if (showGreen)
-                      FractionallySizedBox(
-                        widthFactor: ratio.clamp(0.02, 1.0),
-                        child: Container(color: colors.chart),
-                      ),
-                  ],
-                ),
-              ),
-            ),
+            child: showGreen
+                ? QfProgressBar(
+                    value: ratio,
+                    height: 6.0,
+                    borderRadius: BorderRadius.circular(3.0),
+                  )
+                : Container(
+                    height: 6.0,
+                    decoration: BoxDecoration(
+                      color: colors.edgeSoft,
+                      borderRadius: BorderRadius.circular(3.0),
+                    ),
+                  ),
           ),
           const SizedBox(width: 10),
           SizedBox(

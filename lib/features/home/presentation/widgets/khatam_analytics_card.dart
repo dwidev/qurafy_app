@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
 
 import 'home_card.dart';
 
@@ -93,16 +93,8 @@ class KhatamAnalyticsCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Bilah progres ramping
-          ClipRRect(
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-            child: LinearProgressIndicator(
-              value: progressVal,
-              backgroundColor: colors.edgeSoft,
-              color: colors.accent,
-              minHeight: 6,
-            ),
-          ),
+          // Bilah progres ramping dengan gradasi hijau
+          QfProgressBar(value: progressVal, height: 6.0),
           const SizedBox(height: 14),
 
           // Tiga kolom metrik mikro terpadu

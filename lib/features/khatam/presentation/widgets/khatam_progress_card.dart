@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 
+/// Card progres khatam simpel dan bernapas dengan row section metrik di dalamnya.
 class KhatamProgressCard extends StatelessWidget {
   final KhatamPlan plan;
   final KhatamOverview? overview;
@@ -50,132 +51,158 @@ class KhatamProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    final readPages = overview?.readPages ?? 0;
+    final totalPages = overview?.totalPages ?? 604;
+    final targetMonth = _getMonthName(plan.targetDate.month);
+    final targetStr =
+        '${plan.targetDate.day} $targetMonth ${plan.targetDate.year}';
+    final pctInt = (progressPct * 100).toInt();
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(QurafySpacing.space4),
+      padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.edgeSoft, width: 1),
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
+            color: Colors.black.withValues(alpha: isDark ? 0.0 : 0.03),
+            blurRadius: 4.0,
+            offset: const Offset(0.0, 1.0),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Baris atas: Judul & target tanggal
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'PROGRESS',
-                style: typography.caption.copyWith(
-                  color: colors.faint,
+                'Progres khatam',
+                style: typography.body.copyWith(
                   fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
+                  color: colors.ink,
+                  fontSize: 14.0,
                 ),
               ),
               Text(
-                'Target: ${plan.targetDate.day} ${_getMonthName(plan.targetDate.month)} ${plan.targetDate.year}',
+                'Target: $targetStr',
                 style: typography.caption.copyWith(
                   color: colors.muted,
-                  fontWeight: FontWeight.w600,
                   fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+
+          const SizedBox(height: 10.0),
+
+          // Baris progres utama: Hari & persentase
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                'Hari $daysDone / $totalDays',
-                style: typography.heading.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.ink,
+                'Hari $daysDone dari $totalDays hari',
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontSize: 13.0,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               Text(
-                '${(progressPct * 100).toInt()}%',
+                '$pctInt%',
                 style: typography.heading.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colors.accent,
+                  fontSize: 18.0,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progressPct,
-              backgroundColor: colors.edgeSoft,
-              valueColor: AlwaysStoppedAnimation<Color>(colors.accent),
-              minHeight: 6,
+
+          const SizedBox(height: 10.0),
+
+          // Bilah progres gradasi hijau
+          QfProgressBar(value: progressPct, height: 6.0),
+
+          const SizedBox(height: 14.0),
+
+          // Row section metrik di dalam kartu
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14.0,
+              vertical: 10.0,
             ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: _buildGridItem('Sisa Hari', '$daysLeft hari', colors),
-              ),
-              Container(width: 1, height: 32, color: colors.edgeSoft),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: QurafySpacing.space3),
-                  child: _buildGridItem(
-                    'Streak',
-                    '$currentStreak hari',
-                    colors,
+            decoration: BoxDecoration(
+              color: colors.edgeSoft.withValues(alpha: isDark ? 0.35 : 0.50),
+              borderRadius: BorderRadius.circular(12.0),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildMetric(
+                    label: 'Sisa hari',
+                    value: '$daysLeft hari',
+                    colors: colors,
+                    typography: typography,
                   ),
                 ),
-              ),
-              Container(width: 1, height: 32, color: colors.edgeSoft),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: QurafySpacing.space3),
-                  child: _buildGridItem(
-                    'Halaman',
-                    '${overview?.readPages ?? 0}/${overview?.totalPages ?? 604}',
-                    colors,
+                Expanded(
+                  child: _buildMetric(
+                    label: 'Halaman',
+                    value: '$readPages/$totalPages',
+                    colors: colors,
+                    typography: typography,
                   ),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: _buildMetric(
+                    label: 'Streak',
+                    value: '$currentStreak hari',
+                    colors: colors,
+                    typography: typography,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildGridItem(String label, String value, dynamic colors) {
+  Widget _buildMetric({
+    required String label,
+    required String value,
+    required QurafyColors colors,
+    required QurafyTypography typography,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label.toUpperCase(),
-          style: TextStyle(
-            color: colors.faint,
-            fontSize: 10.0,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
+          label,
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 11.0,
+            fontWeight: FontWeight.w400,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 2.0),
         Text(
           value,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
+          style: typography.body.copyWith(
+            fontWeight: FontWeight.w500,
             color: colors.ink,
-            fontSize: 14.0,
+            fontSize: 13.0,
           ),
         ),
       ],

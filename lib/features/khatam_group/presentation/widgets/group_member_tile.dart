@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_progress_bar.dart';
 
 import '../../domain/entities/khatam_group_member.dart';
 import 'group_member_avatar.dart';
@@ -150,20 +151,14 @@ class _ProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final value = percent.clamp(0, 100) / 100.0;
 
     return SizedBox(
       width: _width,
-      height: 4.0,
-      child: ClipRRect(
+      child: QfProgressBar(
+        value: value,
+        height: 4.0,
         borderRadius: BorderRadius.circular(2.0),
-        child: LinearProgressIndicator(
-          value: value,
-          minHeight: 4.0,
-          backgroundColor: colors.edgeSoft,
-          valueColor: AlwaysStoppedAnimation<Color>(colors.accent),
-        ),
       ),
     );
   }

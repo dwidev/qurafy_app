@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_progress_bar.dart';
 
 /// Collapsing header for the khatam reader: back/settings buttons, the
 /// target surah title, a live timer pill, and a progress bar — all of which
@@ -245,11 +246,12 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                 duration: const Duration(milliseconds: 150),
                 curve: Curves.easeOut,
                 builder: (context, animatedValue, _) {
-                  return LinearProgressIndicator(
+                  return QfProgressBar(
                     value: animatedValue,
-                    backgroundColor: colors.edgeSoft,
-                    color: colors.accent,
-                    minHeight: _lerp(6, 3, t),
+                    height: _lerp(6, 3, t),
+                    borderRadius: BorderRadius.circular(
+                      t > 0.8 ? 0 : QurafySpacing.radiusPill,
+                    ),
                   );
                 },
               ),
