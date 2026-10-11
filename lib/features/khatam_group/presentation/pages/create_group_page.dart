@@ -29,12 +29,14 @@ const Color _errorBorder = Color(0xFFDC2626);
 const Color _errorFill = Color(0xFFFEF2F2);
 
 /// Membungkus [GroupUser] hasil pencarian menjadi [KhatamGroupMember] hanya
-/// untuk keperluan tampilan avatar (inisial). Anggota yang diundang **tanpa**
-/// consent & tanpa progres — consent diatur anggota sendiri kelak, bukan saat
-/// diundang (`docs` §10).
+/// untuk keperluan tampilan avatar (foto/inisial). Anggota yang diundang
+/// **tanpa** consent & tanpa progres — consent diatur anggota sendiri kelak,
+/// bukan saat diundang (`docs` §10). [GroupUser.image] dibawa ikut supaya
+/// kandidat yang sudah punya foto tampil dengan fotonya, bukan inisial.
 KhatamGroupMember _asMember(GroupUser user) => KhatamGroupMember(
   id: user.id,
   name: user.name,
+  image: user.image,
   isHost: false,
   hasConsent: false,
 );
@@ -1453,6 +1455,7 @@ class _InvitedStackState extends State<_InvitedStack>
                   child: GroupMemberAvatar(
                     member: _asMember(widget.members[i]),
                     size: size,
+                    photo: widget.members[i].image,
                     showRing: true,
                     ringColor: colors.paper,
                   ),
@@ -1510,6 +1513,7 @@ class _InvitedEntry extends StatelessWidget {
         GroupMemberAvatar(
           member: _asMember(member),
           size: size,
+          photo: member.image,
           showRing: true,
           ringColor: colors.paper,
         ),
@@ -1587,7 +1591,11 @@ class _SearchResultTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            GroupMemberAvatar(member: _asMember(user), size: 36.0),
+            GroupMemberAvatar(
+              member: _asMember(user),
+              size: 36.0,
+              photo: user.image,
+            ),
             const SizedBox(width: QurafySpacing.space3),
             Expanded(
               child: Text(
@@ -1934,6 +1942,7 @@ class _InvitedPreview extends StatelessWidget {
                   child: GroupMemberAvatar(
                     member: _asMember(visible[i]),
                     size: size,
+                    photo: visible[i].image,
                     showRing: true,
                     ringColor: colors.surface,
                   ),

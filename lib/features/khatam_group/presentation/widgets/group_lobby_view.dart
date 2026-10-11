@@ -1183,7 +1183,11 @@ class _ReadinessCircle extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             // Polos di atas kertas: isi avatar (edgeSoft) sudah kontras sendiri.
-            GroupMemberAvatar(member: member, size: avatarSize),
+            GroupMemberAvatar(
+              member: member,
+              size: avatarSize,
+              photo: member.image,
+            ),
             // Lencana status menempel di sudut kanan-bawah avatar.
             Positioned(
               right: 0.0,
@@ -2020,7 +2024,7 @@ class _MemberChip extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              GroupMemberAvatar(member: member, size: size),
+              GroupMemberAvatar(member: member, size: size, photo: member.image),
               if (isHost)
                 Positioned(
                   right: -2.0,

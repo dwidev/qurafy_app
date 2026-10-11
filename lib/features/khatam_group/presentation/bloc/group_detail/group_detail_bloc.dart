@@ -398,17 +398,25 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   ///
   /// Urutan masukan dipertahankan. Anggota yang ada di roster tapi tak muncul
   /// di [pending] berarti sudah ACC → dijadikan `active`.
+  ///
+  /// **Foto ikut disalin.** Daftar ini adalah payload terbaru dari server, jadi
+  /// ia juga membawa `image` terkini; tanpa menyalinnya, foto anggota akan
+  /// hilang begitu reconcile berjalan (mis. tepat setelah host menekan Start).
   List<KhatamGroupMember> _reconcilePending(
     List<KhatamGroupMember> members,
     List<PendingGroupMember> pending,
   ) {
-    final pendingIds = pending.map((p) => p.userId).toSet();
+    final pendingById = {for (final p in pending) p.userId: p};
     return [
       for (final member in members)
         member.copyWith(
-          membershipStatus: pendingIds.contains(member.id)
+          membershipStatus: pendingById.containsKey(member.id)
               ? GroupMemberStatus.pending
               : GroupMemberStatus.active,
+          // `image` dari server boleh `null` (belum punya foto) → pakai
+          // `clearImage` supaya foto lama tak tertinggal.
+          image: () => pendingById[member.id]?.image,
+          clearImage: pendingById.containsKey(member.id),
         ),
     ];
   }

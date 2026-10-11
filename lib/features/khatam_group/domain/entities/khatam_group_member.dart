@@ -37,6 +37,13 @@ enum GroupMemberStatus {
 class KhatamGroupMember extends Equatable {
   final String id;
   final String name;
+
+  /// URL foto profil, atau `null` bila pengguna belum punya foto
+  /// (`docs/api-contract.md` §3.20.0). `null` bukan kesalahan — UI menampilkan
+  /// avatar inisial. URL ini bukan milik layanan ini; langsung dipakai di
+  /// widget gambar.
+  final String? image;
+
   final bool isHost;
 
   /// `true` untuk anggota yang sedang login (diri pengguna). Dipakai layar
@@ -59,6 +66,7 @@ class KhatamGroupMember extends Equatable {
   const KhatamGroupMember({
     required this.id,
     required this.name,
+    this.image,
     required this.isHost,
     required this.hasConsent,
     this.isMe = false,
@@ -90,13 +98,31 @@ class KhatamGroupMember extends Equatable {
     return progressPercent ?? 0;
   }
 
+  /// Salinan dengan sebagian field diganti.
+  ///
+  /// [image] memakai pola getter supaya `null` bisa dikirim eksplisit tanpa
+  /// tertukar dengan "tak diisi":
+  ///
+  /// - `image` **diisi** → ambil nilainya, termasuk bila hasilnya `null`
+  ///   (foto dicabut/dihapus).
+  /// - `image` **tidak diisi** + [clearImage] `true` → kosongkan foto.
+  /// - `image` **tidak diisi** + [clearImage] `false` → pertahankan foto lama.
+  ///
+  /// Getter yang diisi **menang** atas [clearImage]; tanpa aturan ini,
+  /// [clearImage] `true` akan membuang nilai yang justru baru diterima dari
+  /// server.
   KhatamGroupMember copyWith({
     bool? isMe,
     GroupMemberStatus? membershipStatus,
+    String? Function()? image,
+    bool clearImage = false,
   }) {
     return KhatamGroupMember(
       id: id,
       name: name,
+      image: image != null
+          ? image()
+          : (clearImage ? null : this.image),
       isHost: isHost,
       hasConsent: hasConsent,
       isMe: isMe ?? this.isMe,
@@ -133,6 +159,7 @@ class KhatamGroupMember extends Equatable {
   List<Object?> get props => [
     id,
     name,
+    image,
     isHost,
     isMe,
     hasConsent,

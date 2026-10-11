@@ -4,16 +4,46 @@ import '../../../../core/extensions/context_extension.dart';
 
 import '../../domain/entities/khatam_group_member.dart';
 
+/// Sumber foto avatar, atau `null` bila yang harus tampil adalah inisial.
+///
+/// Dipisah dari widget supaya keputusan "foto atau inisial" dan "jaringan atau
+/// aset" bisa diuji tanpa merender gambar — `Image.network`/`AssetImage`
+/// melakukan I/O yang tak ada di lingkungan test.
+sealed class AvatarSource {
+  const AvatarSource();
+
+  /// [photo] apa adanya dari server: `null`, kosong, atau hanya spasi berarti
+  /// **tidak ada foto** — bukan URL kosong yang bikin `Image.asset('')` gagal.
+  static AvatarSource? from(String? photo) {
+    final trimmed = photo?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return trimmed.startsWith('http')
+        ? _NetworkAvatarSource(trimmed)
+        : _AssetAvatarSource(trimmed);
+  }
+}
+
+final class _NetworkAvatarSource extends AvatarSource {
+  final String url;
+
+  const _NetworkAvatarSource(this.url);
+}
+
+final class _AssetAvatarSource extends AvatarSource {
+  final String assetName;
+
+  const _AssetAvatarSource(this.assetName);
+}
+
 /// Avatar bulat: foto bila tersedia, kalau tidak inisial nama.
 ///
 /// Dipakai di daftar anggota dan pada tumpukan avatar kartu grup. Monokrom
 /// netral (`edgeSoft` + teks `ink`) supaya tetap setia pada palet
 /// putih–hitam–hijau dan tidak menambah warna baru.
 ///
-/// **Siap foto.** [photo] menerima tautan jaringan maupun aset lokal; selama
-/// masih `null` (anggota belum punya foto), yang tampil adalah inisial. Begitu
-/// entitas anggota membawa foto, cukup isikan [photo] di sini — seluruh tempat
-/// yang memakai avatar ini ikut menampilkan foto tanpa perubahan lain.
+/// **Foto.** [photo] menerima tautan jaringan maupun aset lokal; `null` (atau
+/// kosong) berarti anggota belum punya foto dan yang tampil adalah inisial.
+/// Foto yang gagal dimuat juga jatuh ke inisial, bukan kotak kosong.
 class GroupMemberAvatar extends StatelessWidget {
   final KhatamGroupMember member;
   final double size;
@@ -48,13 +78,13 @@ class GroupMemberAvatar extends StatelessWidget {
     final typography = context.typography;
 
     final ringWidth = showRing ? 2.0 : 0.0;
-    final photo = this.photo;
+    final source = AvatarSource.from(photo);
 
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      clipBehavior: photo != null ? Clip.antiAlias : Clip.none,
+      clipBehavior: source != null ? Clip.antiAlias : Clip.none,
       decoration: BoxDecoration(
         color: colors.edgeSoft,
         shape: BoxShape.circle,
@@ -62,9 +92,12 @@ class GroupMemberAvatar extends StatelessWidget {
             ? Border.all(color: ringColor ?? colors.surface, width: ringWidth)
             : null,
       ),
-      child: photo == null
+      child: source == null
           ? _initials(typography, colors)
-          : _AvatarPhoto(photo: photo, fallback: _initials(typography, colors)),
+          : _AvatarPhoto(
+              source: source,
+              fallback: _initials(typography, colors),
+            ),
     );
   }
 
@@ -81,30 +114,42 @@ class GroupMemberAvatar extends StatelessWidget {
 
 /// Foto bulat dengan fallback ke inisial bila gambar gagal dimuat.
 class _AvatarPhoto extends StatelessWidget {
-  final String photo;
+  final AvatarSource source;
   final Widget fallback;
 
-  const _AvatarPhoto({required this.photo, required this.fallback});
+  const _AvatarPhoto({required this.source, required this.fallback});
 
   @override
   Widget build(BuildContext context) {
-    final isRemote = photo.startsWith('http');
-    return isRemote
-        ? Image.network(
-            photo,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-            errorBuilder: (_, _, _) => fallback,
-          )
-        : Image.asset(
-            photo,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-            errorBuilder: (_, _, _) => fallback,
-          );
+    // `fit`/`errorBuilder` sama untuk kedua sumber; hanya penyedianya berbeda.
+    return switch (source) {
+      _NetworkAvatarSource(:final url) => _Fit(
+        provider: NetworkImage(url),
+        fallback: fallback,
+      ),
+      _AssetAvatarSource(:final assetName) => _Fit(
+        provider: AssetImage(assetName),
+        fallback: fallback,
+      ),
+    };
   }
+}
+
+/// Isi penuh bulatan avatar, jatuh ke [fallback] bila gambar gagal dimuat.
+class _Fit extends StatelessWidget {
+  final ImageProvider provider;
+  final Widget fallback;
+
+  const _Fit({required this.provider, required this.fallback});
+
+  @override
+  Widget build(BuildContext context) => Image(
+    image: provider,
+    fit: BoxFit.cover,
+    width: double.infinity,
+    height: double.infinity,
+    errorBuilder: (_, _, _) => fallback,
+  );
 }
 
 /// Badge ringkas jumlah anggota yang tidak ikut tampil di tumpukan avatar.

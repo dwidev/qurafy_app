@@ -965,6 +965,53 @@ void main() {
       await bloc.close();
     });
 
+    test('start ditolak 409 pending → image dari payload ikut disalin', () async {
+      // Server adalah sumber terbaru: ia membawa foto untuk anggota pending.
+      final repo = _PendingStartRepo(const [
+        {
+          'userId': 'm-2',
+          'name': 'Budi',
+          'image': 'https://lh3.googleusercontent.com/a/budi',
+        },
+        // Sari sudah mencabut fotonya → server kirim null.
+        {'userId': 'm-4', 'name': 'Sari', 'image': null},
+      ]);
+      repo.detail = GroupDetail(
+        group: sampleGroup(),
+        members: [
+          _member('m-host', GroupMemberStatus.active),
+          // Roster lokal masih memegang foto lama untuk Sari.
+          _member(
+            'm-2',
+            GroupMemberStatus.pending,
+          ).copyWith(image: () => 'https://lh3.googleusercontent.com/a/lama'),
+          _member(
+            'm-4',
+            GroupMemberStatus.pending,
+          ).copyWith(image: () => 'https://lh3.googleusercontent.com/a/lama-sari'),
+        ],
+        relaySlots: const [],
+        openRelayCount: 0,
+      );
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      bloc.add(const StartGroup());
+      await _settle();
+
+      final byId = {for (final m in bloc.state.members) m.id: m};
+      // Foto terbaru dari server menang atas roster lokal yang basi.
+      expect(byId['m-2']!.image, 'https://lh3.googleusercontent.com/a/budi');
+      // Server bilang null → foto lama dibuang, bukan dipertahankan.
+      expect(byId['m-4']!.image, isNull);
+      // Anggota yang tak ada di payload tak kehilangan fotonya.
+      expect(byId['m-host']!.image, isNull);
+
+      await bloc.close();
+    });
+
     test('start gagal (bukan pending) → roster tak disentuh', () async {
       final repo = FakeKhatamGroupRepository()
         ..detail = GroupDetail(

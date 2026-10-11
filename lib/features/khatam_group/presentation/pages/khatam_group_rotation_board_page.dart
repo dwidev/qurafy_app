@@ -425,6 +425,7 @@ class _TimelineRow extends StatelessWidget {
                         GroupMemberAvatar(
                           member: holder,
                           size: 18.0,
+                          photo: holder.image,
                           showRing: false,
                         )
                       else

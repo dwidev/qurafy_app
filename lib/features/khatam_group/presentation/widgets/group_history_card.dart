@@ -151,6 +151,7 @@ class _MemberStack extends StatelessWidget {
               child: GroupMemberAvatar(
                 member: visible[i],
                 size: _size,
+                photo: visible[i].image,
                 showRing: true,
                 ringColor: colors.surface,
               ),

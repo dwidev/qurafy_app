@@ -1224,6 +1224,7 @@ class _MemberAvatarStack extends StatelessWidget {
             child: GroupMemberAvatar(
               member: visible[i],
               size: size,
+              photo: visible[i].image,
               showRing: true,
               ringColor: colors.paper,
             ),
@@ -2498,7 +2499,7 @@ class _UpcomingSlotRow extends StatelessWidget {
           ),
           const SizedBox(width: 6.0),
           if (holder != null)
-            GroupMemberAvatar(member: holder, size: 38.0)
+            GroupMemberAvatar(member: holder, size: 38.0, photo: holder.image)
           else
             _PlaceholderAvatar(
               icon: slot.isHidden ? LucideIcons.eyeOff : LucideIcons.userRound,

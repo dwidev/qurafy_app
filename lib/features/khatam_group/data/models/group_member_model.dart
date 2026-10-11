@@ -11,6 +11,7 @@ class GroupMemberModel extends KhatamGroupMember {
   const GroupMemberModel({
     required super.id,
     required super.name,
+    super.image,
     required super.isHost,
     required super.isMe,
     required super.hasConsent,
@@ -22,6 +23,8 @@ class GroupMemberModel extends KhatamGroupMember {
     return GroupMemberModel(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
+      // `null` sah: pengguna belum punya foto → avatar inisial (§3.20.0).
+      image: json['image'] as String?,
       isHost: json['isHost'] as bool? ?? false,
       isMe: json['isMe'] as bool? ?? false,
       // Bawaan TAMPIL (`true`) per kontrak §3.20.0 — anggota dapat
@@ -41,6 +44,7 @@ class GroupMemberModel extends KhatamGroupMember {
     return {
       'id': id,
       'name': name,
+      'image': image,
       'isHost': isHost,
       'isMe': isMe,
       'hasConsent': hasConsent,

@@ -65,6 +65,7 @@ class GroupModel extends KhatamGroup {
                 : GroupMemberModel(
                     id: m.id,
                     name: m.name,
+                    image: m.image,
                     isHost: m.isHost,
                     isMe: m.isMe,
                     hasConsent: m.hasConsent,

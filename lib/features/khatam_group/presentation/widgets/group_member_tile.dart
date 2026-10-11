@@ -43,7 +43,7 @@ class GroupMemberTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10.0),
       child: Row(
         children: [
-          GroupMemberAvatar(member: member, size: 40.0),
+          GroupMemberAvatar(member: member, size: 40.0, photo: member.image),
           const SizedBox(width: QurafySpacing.space3),
           Expanded(
             child: Column(

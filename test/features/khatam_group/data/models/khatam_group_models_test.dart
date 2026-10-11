@@ -522,6 +522,80 @@ void main() {
       expect(user.id, 'u-1');
       expect(user.name, 'Aisyah');
     });
+
+    test('membawa image kandidat bila ada', () {
+      final user = GroupUserModel.fromJson({
+        'id': 'u-1',
+        'name': 'Aisyah',
+        'image': 'https://lh3.googleusercontent.com/a/abc',
+      });
+
+      expect(user.image, 'https://lh3.googleusercontent.com/a/abc');
+    });
+
+    test('image null/absen → null (avatar inisial), bukan string kosong', () {
+      final explicitNull = GroupUserModel.fromJson({
+        'id': 'u-1',
+        'name': 'Aisyah',
+        'image': null,
+      });
+      final absent = GroupUserModel.fromJson({'id': 'u-2', 'name': 'Budi'});
+
+      expect(explicitNull.image, isNull);
+      expect(absent.image, isNull);
+    });
+  });
+
+  group('GroupMemberModel image — §3.20.0', () {
+    test('membawa image anggota', () {
+      final member = GroupMemberModel.fromJson({
+        'id': 'm-1',
+        'name': 'Kamu',
+        'image': 'https://lh3.googleusercontent.com/a/abc',
+        'isHost': true,
+        'isMe': true,
+        'hasConsent': true,
+        'progressPercent': 46,
+      });
+
+      expect(member.image, 'https://lh3.googleusercontent.com/a/abc');
+    });
+
+    test('image null → null, bukan menutupi anggota lain', () {
+      final member = GroupMemberModel.fromJson({
+        'id': 'm-3',
+        'name': 'Fajar',
+        'image': null,
+        'isHost': false,
+        'isMe': false,
+        'hasConsent': true,
+        'progressPercent': 30,
+      });
+
+      expect(member.image, isNull);
+    });
+
+    test('round-trip toJson membawa image', () {
+      const member = GroupMemberModel(
+        id: 'm-1',
+        name: 'Kamu',
+        image: 'https://lh3.googleusercontent.com/a/abc',
+        isHost: true,
+        isMe: true,
+        hasConsent: true,
+      );
+
+      expect(member.toJson()['image'], 'https://lh3.googleusercontent.com/a/abc');
+    });
+
+    test('Group membawa image tiap anggotanya lewat toJson', () {
+      final group = GroupModel.fromJson(_groupJson).toJson();
+      final members = (group['members'] as List).cast<Map<String, dynamic>>();
+
+      // Fixture §3.20.0 tak punya `image`; kuncinya tetap ada sebagai null.
+      expect(members.every((m) => m.containsKey('image')), isTrue);
+      expect(members.every((m) => m['image'] == null), isTrue);
+    });
   });
 
   group('GroupArchiveSummaryModel.fromJson — §3.20.15', () {
