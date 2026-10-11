@@ -86,6 +86,24 @@
                 android:name="android.service.zen.automatic.ruleType"
                 android:value="Sesi baca Qurafy"/>
         </service>
+        <!-- Live Activity Android: memegang notifikasi timer tetap hidup selama
+             sesi baca. Android menuntut notifikasi yang bertahan lama dimiliki
+             sebuah foreground service — tanpa itu kartunya disapu sistem justru
+             saat paling dibutuhkan (layar terkunci). Padanannya di iOS adalah
+             ActivityKit, yang tidak butuh service karena kartunya dipegang OS.
+             Tipe `specialUse` dipakai karena tidak ada kategori yang cocok untuk
+             kartu status sesi baca; izinnya sama dengan penjaga fokus, jadi tidak
+             ada izin baru yang diminta ke user. Tidak diekspor: hanya Qurafy yang
+             boleh menyalakannya. -->
+        <service
+            android:name=".liveactivity.LiveActivityService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Menampilkan timer sesi membaca Alquran di notifikasi."/>
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

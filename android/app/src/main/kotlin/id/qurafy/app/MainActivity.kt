@@ -5,6 +5,7 @@ import id.qurafy.app.focuslock.FocusDndController
 import id.qurafy.app.focuslock.FocusLockManager
 import id.qurafy.app.focuslock.FocusSessionSignal
 import id.qurafy.app.focuslock.setupFocusLockChannel
+import id.qurafy.app.liveactivity.setupLiveActivityChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -38,6 +39,12 @@ class MainActivity : FlutterActivity() {
     super.configureFlutterEngine(flutterEngine)
 
     setupFocusLockChannel(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
+
+    // Live Activity Android: notifikasi timer yang bertahan di lock screen
+    // selama sesi baca. Padanannya di iOS adalah ActivityKit, dan channel-nya
+    // sengaja memakai nama yang sama supaya `LiveActivityService` di Dart
+    // tetap satu pintu.
+    setupLiveActivityChannel(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
   }
 
   /**
