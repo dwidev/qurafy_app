@@ -3,7 +3,6 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
-import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 
@@ -69,16 +68,26 @@ class HomePrayerSliverAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusBarHeight = MediaQuery.paddingOf(context).top;
+    // Penting: pakai `brightness` (target tema), BUKAN token warna yang
+    // dianimasikan. Saat tema diganti, `MaterialApp`/`AnimatedTheme` meng-
+    // *lerp* warna tema selama ~200ms sementara `brightness` langsung berubah.
+    // Kalau endColor diambil dari `context.colors.paper` yang sedang ter-lerp,
+    // frame-frame awal transisi memberi abu-abu (~#848484) — dan header bisa
+    // "berhenti" di situ, membuat patahan di batas bawah header. Dengan memilih
+    // token target sesuai brightness, header langsung memakai warna final.
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final badgeTotal =
         unreadCount ??
         context.select<NotificationBadgeBloc, int>((bloc) => bloc.state.total);
 
     return SliverPersistentHeader(
+      key: ValueKey<bool>(isDarkMode),
       pinned: true,
       delegate: HomePrayerHeaderDelegate(
         statusBarHeight: statusBarHeight,
         showGreeting: showGreeting,
         unreadCount: badgeTotal,
+        isDarkMode: isDarkMode,
       ),
     );
   }
@@ -90,8 +99,14 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
   final bool showGreeting;
   final int unreadCount;
 
+  /// Mode gelap saat delegate dibuat. Dipakai murni sebagai pemicu rebuild,
+  /// bukan sebagai sumber warna — warnanya tetap dibaca dari `context` di
+  /// [build] supaya token yang dipakai selalu yang terbaru.
+  final bool isDarkMode;
+
   const HomePrayerHeaderDelegate({
     required this.statusBarHeight,
+    required this.isDarkMode,
     this.showGreeting = true,
     this.unreadCount = 0,
   });
@@ -104,9 +119,16 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant HomePrayerHeaderDelegate oldDelegate) {
+    // `isDarkMode` wajib ikut dibandingkan. `SliverPersistentHeader` menyimpan
+    // delegate lama selama shouldRebuild mengembalikan false, dan `build` baru
+    // dipanggil lagi saat sliver di-layout ulang — yaitu saat digulir. Tanpa
+    // perbandingan ini, ganti tema (terang ↔ gelap) meninggalkan header dengan
+    // warna lama sampai user menggulir; gejalanya persis "rusak dulu, habis
+    // scroll baru benar".
     return oldDelegate.statusBarHeight != statusBarHeight ||
         oldDelegate.showGreeting != showGreeting ||
-        oldDelegate.unreadCount != unreadCount;
+        oldDelegate.unreadCount != unreadCount ||
+        oldDelegate.isDarkMode != isDarkMode;
   }
 
   @override
@@ -117,7 +139,12 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
   ) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
-    final endColor = isDark ? colors.paper : const Color(0xFFFAFAFA);
+    // Sama seperti di [HomePrayerSliverAppBar]: ambil warna halaman target dari
+    // brightness, bukan `colors.paper` yang sedang dianimasikan. Lihat catatan
+    // di sana soal patahan akibat token yang ter-lerp.
+    final endColor = isDark
+        ? PrayerVisuals.darkPageColor
+        : PrayerVisuals.lightPageColor;
 
     return BlocBuilder<PrayerTimeBloc, PrayerTimeState>(
       builder: (context, state) {
@@ -141,6 +168,13 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
         final locationName = schedule.locationName;
         final isDarkBg =
             active == PrayerType.subuh || active == PrayerType.isya;
+        // Sapaan mengikuti kecerahan latar di posisinya, bukan sekadar preset:
+        // di mode gelap Ashar/Maghrib/Isya gradasinya berakhir gelap sehingga
+        // teks gelap tenggelam.
+        final greetingOnDark = PrayerVisuals.greetingOnDarkBackdrop(
+          active,
+          endColor,
+        );
 
         final collapseDelta = (maxExtent - minExtent).clamp(
           1.0,
@@ -182,7 +216,7 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
           child: ClipRect(
             child: Container(
               decoration: BoxDecoration(
-                gradient: PrayerWidget.getGradient(active, endColor),
+                gradient: PrayerVisuals.getGradient(active, endColor),
                 border: progress > 0.05
                     ? Border(
                         bottom: BorderSide(
@@ -212,7 +246,7 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
                         opacity: (1.0 - progress * 1.5).clamp(0.0, 1.0),
                         child: CustomPaint(
                           painter: StarsPainter(
-                            PrayerWidget.starOffsets,
+                            PrayerVisuals.starOffsets,
                             maxHeight: active == PrayerType.subuh
                                 ? 80.0
                                 : 160.0,
@@ -233,7 +267,9 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
                           opacity: greetingOpacity,
                           child: Transform.translate(
                             offset: greetingOffset,
-                            child: DashboardGreeting(isDarkBg: isDarkBg),
+                            child: DashboardGreeting(
+                              onDarkBackground: greetingOnDark,
+                            ),
                           ),
                         ),
                       ),
@@ -274,7 +310,6 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
                     child: DashboardHeader(
                       key: const ValueKey('dashboard_header'),
                       activeTime: active,
-                      isDarkBg: isDarkBg,
                       locationName: locationName,
                       previewInfo: progress > 0.25 ? null : previewInfo,
                       schedule: schedule,
@@ -293,17 +328,9 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
-class PrayerWidget extends StatelessWidget {
-  final bool showGreeting;
-
-  /// Jumlah pemberitahuan yang belum dibaca, untuk lencana lonceng.
-  final int unreadCount;
-
-  const PrayerWidget({
-    super.key,
-    this.showGreeting = true,
-    this.unreadCount = 0,
-  });
+abstract final class PrayerVisuals {
+  static const Color lightPageColor = Color(0xFFFAFAFA);
+  static const Color darkPageColor = Color(0xFF0A0A0A);
 
   static const List<Offset> starOffsets = [
     Offset(40, 40),
@@ -321,132 +348,66 @@ class PrayerWidget extends StatelessWidget {
   ];
 
   static Gradient getGradient(PrayerType time, Color endColor) {
+    final (colors, stops) = _gradientStops(time, endColor);
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: colors,
+      stops: stops,
+    );
+  }
+
+  static const double greetingFraction = 0.6;
+
+  static bool greetingOnDarkBackdrop(PrayerType time, Color endColor) {
+    final stops = _gradientStops(time, endColor);
+    final sampled = _sampleStops(stops.$1, stops.$2, greetingFraction);
+    return sampled.computeLuminance() < 0.4;
+  }
+
+  /// Warna tanda tiap preset (bagian atas gradient). Dipakai untuk membangun
+  /// gradient yang **kontinu terhadap [endColor]** — lihat [_gradientStops].
+  static Color _signature(PrayerType time) {
     switch (time) {
       case PrayerType.subuh:
-        return LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [const Color(0xFF2B3A66), const Color(0xFFE8CFC0), endColor],
-          stops: const [0.0, 0.5, 1.0],
-        );
+        return const Color(0xFF8E7B9E); // lavender fajar
       case PrayerType.terbit:
-        return LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [const Color(0xFFE89A58), const Color(0xFFFBE4C8), endColor],
-          stops: const [0.0, 0.5, 1.0],
-        );
+        return const Color(0xFFE89A58); // jingga matahari terbit
       case PrayerType.dzuhur:
-        return LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [const Color(0xFF5EB3F5), const Color(0xFFEAF4FF), endColor],
-          stops: const [0.0, 0.5, 1.0],
-        );
+        return const Color(0xFF6FA8D8); // biru langit
       case PrayerType.ashar:
-        return LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [const Color(0xFFFDF0DD), endColor],
-        );
+        return const Color(0xFFE2C39B); // pasir sore
       case PrayerType.maghrib:
-        return LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [const Color(0xFFFBDCC7), const Color(0xFFF6C9D6), endColor],
-          stops: const [0.0, 0.5, 1.0],
-        );
+        return const Color(0xFFE8B7C8); // merah jambu senja
       case PrayerType.isya:
-        return LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [const Color(0xFF1E2340), endColor],
-        );
+        return const Color(0xFF1E2340); // navy malam
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final isDark = context.theme.brightness == Brightness.dark;
-    final endColor = isDark ? colors.paper : const Color(0xFFFAFAFA);
+  static (List<Color>, List<double>) _gradientStops(
+    PrayerType time,
+    Color endColor,
+  ) {
+    final signature = _signature(time);
+    const weights = <double>[0.0, 0.34, 0.62, 0.82, 1.0];
+    final stops = <double>[0.0, 0.28, 0.55, 0.78, 1.0];
+    final colors = [
+      for (final w in weights) Color.lerp(signature, endColor, w)!,
+    ];
+    return (colors, stops);
+  }
 
-    return BlocBuilder<PrayerTimeBloc, PrayerTimeState>(
-      builder: (context, state) {
-        if (state is! PrayerTimeLoaded) {
-          return Container(
-            color: endColor,
-            child: SafeArea(
-              bottom: false,
-              child: QfShimmer(
-                child: QfPrayerWidgetSkeleton(showGreeting: showGreeting),
-              ),
-            ),
-          );
-        }
-
-        final schedule = state.schedule;
-        final active = state.activePrayer;
-        final previewInfo = state.previewInfo;
-        final locationName = schedule.locationName;
-        final isDarkBg =
-            active == PrayerType.subuh || active == PrayerType.isya;
-
-        return AnimatedContainer(
-          duration: QurafyTheme.motionBase,
-          decoration: BoxDecoration(gradient: getGradient(active, endColor)),
-          child: SafeArea(
-            bottom: false,
-            child: Stack(
-              children: [
-                if (isDarkBg)
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: StarsPainter(
-                        starOffsets,
-                        maxHeight: active == PrayerType.subuh ? 80.0 : 160.0,
-                      ),
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: QurafySpacing.space4,
-                    vertical: 14.0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DashboardHeader(
-                        activeTime: active,
-                        isDarkBg: isDarkBg,
-                        locationName: locationName,
-                        previewInfo: previewInfo,
-                        schedule: schedule,
-                        unreadCount: unreadCount,
-                      ),
-                      const SizedBox(height: QurafySpacing.space3),
-                      PrayerTimesStrip(
-                        active: active,
-                        schedule: schedule,
-                        onTimeSelected: (time) {
-                          context.read<PrayerTimeBloc>().add(
-                            SelectPreviewPrayerEvent(time),
-                          );
-                        },
-                      ),
-                      if (showGreeting) ...[
-                        const SizedBox(height: QurafySpacing.space3),
-                        DashboardGreeting(isDarkBg: isDarkBg),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+  static Color _sampleStops(List<Color> colors, List<double> stops, double t) {
+    final clamped = t.clamp(stops.first, stops.last);
+    for (var i = 0; i < stops.length - 1; i++) {
+      final lo = stops[i];
+      final hi = stops[i + 1];
+      if (clamped <= hi) {
+        final span = hi - lo;
+        final local = span <= 0 ? 0.0 : (clamped - lo) / span;
+        return Color.lerp(colors[i], colors[i + 1], local)!;
+      }
+    }
+    return colors.last;
   }
 }

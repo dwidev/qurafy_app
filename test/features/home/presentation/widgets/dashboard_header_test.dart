@@ -14,19 +14,18 @@ void main() {
 
   Widget buildSubject({
     PrayerType activeTime = PrayerType.dzuhur,
-    bool isDarkBg = false,
     String? locationName = 'Jakarta, ID',
     String? previewInfo,
     int unreadCount = 0,
     String? collapsedGreeting,
     double collapsedGreetingOpacity = 0.0,
+    ThemeData? theme,
   }) {
     return MaterialApp(
-      theme: QurafyTheme.light,
+      theme: theme ?? QurafyTheme.light,
       home: Scaffold(
         body: DashboardHeader(
           activeTime: activeTime,
-          isDarkBg: isDarkBg,
           locationName: locationName,
           previewInfo: previewInfo,
           unreadCount: unreadCount,
@@ -161,4 +160,44 @@ void main() {
       expect(find.text('Assalamu\'alaikum, Ahmad'), findsNothing);
     },
   );
+
+  group('warna teks header mengikuti mode tema', () {
+    Color locationColor(WidgetTester tester) =>
+        tester.widget<Text>(find.text('Jakarta, ID')).style!.color!;
+
+    testWidgets('mode terang → teks lokasi & countdown gelap', (tester) async {
+      await tester.pumpWidget(
+        buildSubject(
+          theme: QurafyTheme.light,
+          previewInfo: '28m lagi menuju Dzuhur',
+        ),
+      );
+
+      expect(locationColor(tester), QurafyColors.light.body);
+      final preview = tester
+          .widget<Text>(find.text('28m lagi menuju Dzuhur'))
+          .style!
+          .color!;
+      expect(preview.computeLuminance(), lessThan(0.5));
+    });
+
+    testWidgets('mode gelap → teks lokasi & countdown cerah/putih', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildSubject(
+          theme: QurafyTheme.dark,
+          previewInfo: '28m lagi menuju Dzuhur',
+        ),
+      );
+
+      // Mode gelap: teks header putih supaya terbaca di atas gradient.
+      expect(locationColor(tester), Colors.white);
+      final preview = tester
+          .widget<Text>(find.text('28m lagi menuju Dzuhur'))
+          .style!
+          .color!;
+      expect(preview.computeLuminance(), greaterThan(0.7));
+    });
+  });
 }

@@ -153,7 +153,13 @@ class _HomePageViewState extends State<_HomePageView>
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
-    final endColor = isDark ? colors.paper : const Color(0xFFFAFAFA);
+    // Pakai warna target sesuai brightness, bukan `colors.paper` yang sedang
+    // dianimasikan tema. Lihat catatan di [HomePrayerSliverAppBar]: token yang
+    // ter-lerp membuat batas header terlihat "patah" saat ganti tema. Scaffold
+    // harus senada dengan ujung gradient header.
+    final endColor = isDark
+        ? PrayerVisuals.darkPageColor
+        : PrayerVisuals.lightPageColor;
 
     return Scaffold(
       backgroundColor: endColor,

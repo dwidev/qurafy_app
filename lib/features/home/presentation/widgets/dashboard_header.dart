@@ -9,7 +9,6 @@ import 'prayer_time_model.dart';
 
 class DashboardHeader extends StatelessWidget {
   final PrayerType activeTime;
-  final bool isDarkBg;
   final String? locationName;
   final String? previewInfo;
   final PrayerSchedule? schedule;
@@ -27,7 +26,6 @@ class DashboardHeader extends StatelessWidget {
   const DashboardHeader({
     super.key,
     required this.activeTime,
-    required this.isDarkBg,
     this.locationName,
     this.previewInfo,
     this.schedule,
@@ -47,11 +45,7 @@ class DashboardHeader extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
-    final headerTextColor = isDarkBg
-        ? Colors.white
-        : !isDark
-        ? colors.body
-        : colors.edge;
+    final headerTextColor = isDark ? Colors.white : colors.body;
     final info = prayerDisplayData[activeTime]!;
     final formattedTime =
         schedule?.getFormattedTime(activeTime) ?? info.fallbackTime;
@@ -79,7 +73,7 @@ class DashboardHeader extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      locationName ?? 'Jakarta, ID',
+                      locationName ?? 'Aktifkan lokasi anda',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(
