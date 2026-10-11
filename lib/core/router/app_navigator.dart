@@ -5,7 +5,6 @@ import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_
 
 import '../../features/khatam/domain/entities/khatam_schedule.dart';
 import '../../features/read/presentation/widgets/focus_mode_sheet.dart';
-import '../di/injection.dart';
 import 'app_router.dart';
 
 /// Helper navigasi tingkat aplikasi yang membangun URL & membuka sheet.
@@ -35,13 +34,13 @@ class AppNavigator {
       final startSurah = resumePos.surah != 0
           ? resumePos.surah
           : (schedule.startPosition.surah != 0
-              ? schedule.startPosition.surah
-              : 1);
+                ? schedule.startPosition.surah
+                : 1);
       final startVerse = resumePos.verse != 0
           ? resumePos.verse
           : (schedule.startPosition.verse != 0
-              ? schedule.startPosition.verse
-              : 1);
+                ? schedule.startPosition.verse
+                : 1);
       final endSurah = schedule.endPosition.surah != 0
           ? schedule.endPosition.surah
           : startSurah;
@@ -56,15 +55,15 @@ class AppNavigator {
       final startPage = resumePos.page != 0
           ? resumePos.page
           : (schedule.startPosition.page != 0
-              ? schedule.startPosition.page
-              : endPage);
+                ? schedule.startPosition.page
+                : endPage);
       final juz = resumePos.juz != 0
           ? resumePos.juz
           : (schedule.startPosition.juz != 0
-              ? schedule.startPosition.juz
-              : (schedule.endPosition.juz != 0
-                  ? schedule.endPosition.juz
-                  : 1));
+                ? schedule.startPosition.juz
+                : (schedule.endPosition.juz != 0
+                      ? schedule.endPosition.juz
+                      : 1));
       final dayNumber = schedule.dayNumber;
       final tDays = totalDays ?? 30;
       final pTitle = planTitle ?? 'Target Khatam';
@@ -88,18 +87,18 @@ class AppNavigator {
       final startSurah = resumePos.surah != 0
           ? resumePos.surah
           : (schedule.startPosition.surah != 0
-              ? schedule.startPosition.surah
-              : 1);
+                ? schedule.startPosition.surah
+                : 1);
       final startVerse = resumePos.verse != 0
           ? resumePos.verse
           : (schedule.startPosition.verse != 0
-              ? schedule.startPosition.verse
-              : 1);
+                ? schedule.startPosition.verse
+                : 1);
       final startPage = resumePos.page != 0
           ? resumePos.page
           : (schedule.startPosition.page != 0
-              ? schedule.startPosition.page
-              : 1);
+                ? schedule.startPosition.page
+                : 1);
       final endSurah = schedule.endPosition.surah != 0
           ? schedule.endPosition.surah
           : startSurah;
@@ -365,25 +364,20 @@ class AppNavigator {
     );
   }
 
-  /// Membuka halaman buat plan, menyuplai [KhatamPlanBloc] lewat `extra`.
+  /// Membuka halaman buat plan.
+  ///
+  /// Selalu dipanggil dari layar di bawah shell (dashboard, halaman plan) yang
+  /// menyediakan [KhatamPlanBloc], jadi bloc itu dipakai bersama lewat `extra`
+  /// tanpa kepemilikan berpindah.
   static Future<T?> openCreatePlan<T>({
     required BuildContext context,
     String? initialName,
   }) {
-    final bloc = (() {
-      try {
-        return context.read<KhatamPlanBloc>();
-      } catch (_) {
-        return getIt<KhatamPlanBloc>();
-      }
-    })();
+    final bloc = context.read<KhatamPlanBloc>();
 
     final query = initialName == null
         ? ''
         : '?initialName=${Uri.encodeComponent(initialName)}';
-    return context.push<T>(
-      '${AppRouter.createPlanPath}$query',
-      extra: bloc,
-    );
+    return context.push<T>('${AppRouter.createPlanPath}$query', extra: bloc);
   }
 }

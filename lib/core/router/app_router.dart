@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 
+import '../di/injection.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
@@ -377,15 +379,18 @@ class AppRouter {
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          return HomeScreen(
-            currentIndex: navigationShell.currentIndex,
-            onTabSelected: (index) {
-              navigationShell.goBranch(
-                index,
-                initialLocation: index == navigationShell.currentIndex,
-              );
-            },
-            child: navigationShell,
+          return BlocProvider(
+            create: (_) => getIt<KhatamPlanBloc>(),
+            child: HomeScreen(
+              currentIndex: navigationShell.currentIndex,
+              onTabSelected: (index) {
+                navigationShell.goBranch(
+                  index,
+                  initialLocation: index == navigationShell.currentIndex,
+                );
+              },
+              child: navigationShell,
+            ),
           );
         },
         branches: [

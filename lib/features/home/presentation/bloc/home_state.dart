@@ -21,50 +21,56 @@ class HomeLoading extends HomeState {
 }
 
 class HomeLoaded extends HomeState {
-  final KhatamPlan plan;
+  final KhatamPlan? plan;
   final KhatamSchedule? currentSchedule;
   final KhatamProgress? progress;
-
-  /// Grup Khatam Bareng milik pengguna, atau `null` bila belum ikut grup.
-  ///
-  /// Dibawa di sini (bukan bloc terpisah) supaya kartu grup di dashboard ikut
-  /// satu alur data dengan plan: diambil lewat use case yang sama-sama dimiliki
-  /// [HomeBloc], dan diperbarui saat [HomeBloc] menerima kabar perubahan grup.
   final KhatamGroup? group;
+  final bool isPlanLoading;
+  final bool isGroupLoading;
 
   const HomeLoaded({
-    required this.plan,
+    this.plan,
     this.currentSchedule,
     this.progress,
     this.group,
+    this.isPlanLoading = false,
+    this.isGroupLoading = false,
   });
 
-  /// Salinan dengan sebagian bidang diganti.
-  ///
-  /// Dipakai saat hanya grup yang berubah (kabar realtime): plan, jadwal, dan
-  /// progres dibiarkan apa adanya sehingga kartu lain tidak ikut berkedip.
-  ///
-  /// [clearGroup] diperlukan karena [group] `null` tidak bisa membedakan
-  /// "jangan ubah" dari "kosongkan". Tanpa ini, keluar grup tidak akan pernah
-  /// menghapus kartu grup di dashboard — `null` akan diabaikan dan grup lama
-  /// tetap tampil.
+  bool get hasPlan => plan != null;
+
+  bool get isPlanAbsent => !isPlanLoading && plan == null;
+
+  bool get isGroupAbsent => !isGroupLoading && group == null;
+
   HomeLoaded copyWith({
     KhatamPlan? plan,
     KhatamSchedule? currentSchedule,
     KhatamProgress? progress,
     KhatamGroup? group,
     bool clearGroup = false,
+    bool? isPlanLoading,
+    bool? isGroupLoading,
   }) {
     return HomeLoaded(
       plan: plan ?? this.plan,
       currentSchedule: currentSchedule ?? this.currentSchedule,
       progress: progress ?? this.progress,
       group: clearGroup ? null : (group ?? this.group),
+      isPlanLoading: isPlanLoading ?? this.isPlanLoading,
+      isGroupLoading: isGroupLoading ?? this.isGroupLoading,
     );
   }
 
   @override
-  List<Object?> get props => [plan, currentSchedule, progress, group];
+  List<Object?> get props => [
+    plan,
+    currentSchedule,
+    progress,
+    group,
+    isPlanLoading,
+    isGroupLoading,
+  ];
 }
 
 class HomeEmpty extends HomeState {

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
+import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 
 import 'home_card.dart';
 
@@ -54,6 +55,11 @@ class QuickReadingCard extends StatelessWidget {
   /// Callback ketika bagian progres rencana diketuk.
   final VoidCallback? onPlanTap;
 
+  /// Data plan/jadwal masih dimuat — tampilkan kerangka **di dalam** kartu,
+  /// bukan kerangka kartu penuh. Wadah, judul bagian, dan tata letaknya tetap
+  /// tampil supaya tidak ada lompatan saat data tiba.
+  final bool isLoading;
+
   const QuickReadingCard({
     super.key,
     this.onTap,
@@ -81,6 +87,7 @@ class QuickReadingCard extends StatelessWidget {
     this.sisaHari,
     this.targetKhatam,
     this.onPlanTap,
+    this.isLoading = false,
   });
 
   @override
@@ -95,7 +102,20 @@ class QuickReadingCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ── 1. Progres Rencana Khatam (bila ada data rencana) ────────────
-          if (hasPlanProgress) ...[
+          if (isLoading) ...[
+            Text(
+              'Khatam Quran personal',
+              style: typography.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colors.accent,
+              ),
+            ),
+            const SizedBox(height: 5),
+            const QfShimmer(child: _PlanProgressSkeleton()),
+            const SizedBox(height: 16),
+            Divider(height: 1, thickness: 1, color: colors.edgeSoft),
+            const SizedBox(height: 16),
+          ] else if (hasPlanProgress) ...[
             _buildPlanProgress(context, colors, typography),
             const SizedBox(height: 16),
             Divider(height: 1, thickness: 1, color: colors.edgeSoft),
@@ -103,10 +123,17 @@ class QuickReadingCard extends StatelessWidget {
           ],
 
           // ── 2. Target Bacaan Hari Ini ──────────────────────────────────
-          _buildReadingInfo(typography, colors),
-          ..._buildStateNote(context, colors, typography),
-          const SizedBox(height: 12),
-          Align(alignment: Alignment.centerRight, child: _buildAction(colors)),
+          if (isLoading) ...[
+            const QfShimmer(child: _ReadingInfoSkeleton()),
+          ] else ...[
+            _buildReadingInfo(typography, colors),
+            ..._buildStateNote(context, colors, typography),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: _buildAction(colors),
+            ),
+          ],
         ],
       ),
     );
@@ -644,6 +671,99 @@ class _QuietStrip extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Kerangka blok progres rencana di dalam kartu.
+///
+/// Meniru susunan [_buildPlanProgress]: label bagian, judul + persen, bilah,
+/// lalu tiga metrik mikro — sehingga tata letak tidak bergeser saat data tiba.
+/// Label "Khatam Quran personal" tetap tampil karena itu teks statis, bukan
+/// data dari server.
+class _PlanProgressSkeleton extends StatelessWidget {
+  const _PlanProgressSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: QfSkeleton(width: 160, height: 14.5)),
+            SizedBox(width: 8),
+            QfSkeleton(width: 34, height: 14.5),
+          ],
+        ),
+        SizedBox(height: 8),
+        QfSkeleton(
+          width: double.infinity,
+          height: 6.0,
+          borderRadius: QurafySpacing.radiusPill,
+        ),
+        SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(child: _MicroStatSkeleton()),
+            SizedBox(width: 1),
+            Expanded(child: _MicroStatSkeleton()),
+            SizedBox(width: 1),
+            Expanded(child: _MicroStatSkeleton()),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Kerangka satu metrik mikro (label + nilai) di baris tiga stat.
+class _MicroStatSkeleton extends StatelessWidget {
+  const _MicroStatSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          QfSkeleton(width: 42, height: 10),
+          SizedBox(height: 4),
+          QfSkeleton(width: 56, height: 11.5),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kerangka blok "target bacaan hari ini" di dalam kartu.
+///
+/// Meniru [_buildReadingInfo] + baris aksi: rentang ayat, baris tag kecil,
+/// lalu tombol di kanan bawah.
+class _ReadingInfoSkeleton extends StatelessWidget {
+  const _ReadingInfoSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: QfSkeleton(width: 200, height: 14.5)),
+            SizedBox(width: 10),
+            QfSkeleton(width: 64, height: 20, borderRadius: 6),
+          ],
+        ),
+        SizedBox(height: 6),
+        QfSkeleton(width: 160, height: 11.5),
+        SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerRight,
+          child: QfSkeleton(width: 132, height: 32, borderRadius: 100),
+        ),
+      ],
     );
   }
 }

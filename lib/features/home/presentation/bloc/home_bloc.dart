@@ -9,6 +9,8 @@ import '../../../khatam/domain/usecases/watch_plan_cancelled_use_case.dart';
 import '../../../khatam/domain/usecases/watch_plan_updated_use_case.dart';
 import '../../../khatam/domain/usecases/watch_schedule_completed_use_case.dart';
 import '../../../khatam/domain/usecases/watch_session_created_use_case.dart';
+import '../../../khatam/domain/entities/khatam_plan.dart';
+import '../../../khatam/domain/entities/khatam_progress.dart';
 import '../../../khatam/domain/entities/khatam_schedule.dart';
 import '../../../khatam_group/domain/entities/khatam_group.dart';
 import '../../../khatam_group/domain/usecases/get_my_group_use_case.dart';
@@ -24,9 +26,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final WatchPlanUpdatedUseCase _watchPlanUpdated;
   final WatchSessionCreatedUseCase _watchSessionCreated;
 
-  /// Data grup Khatam Bareng diambil lewat use case milik Home sendiri — Home
-  /// tidak memuat provider/bloc grup milik halaman Khatam Group, jadi kedua
-  /// layar jadi konsumen independen dari kontrak data yang sama.
   final GetMyGroupUseCase _getMyGroup;
   final WatchGroupChangedUseCase _watchGroupChanged;
 
@@ -49,6 +48,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<HomePlanCancelledEvent>(_onHomePlanCancelled);
     on<ApplyHomeSessionCreatedEvent>(_onApplyHomeSessionCreated);
     on<RefreshHomeGroupEvent>(_onRefreshHomeGroup);
+    on<RefreshHomePlanEvent>(_onRefreshHomePlan);
 
     _scheduleSubscription = _watchScheduleCompleted().listen((result) {
       add(LoadHomeDataEvent(forceRefresh: true));
@@ -59,16 +59,13 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     });
 
     _planUpdatedSubscription = _watchPlanUpdated().listen((_) {
-      add(const LoadHomeDataEvent(forceRefresh: false));
+      add(const RefreshHomePlanEvent());
     });
 
     _sessionCreatedSubscription = _watchSessionCreated().listen((session) {
       add(ApplyHomeSessionCreatedEvent(session));
     });
 
-    // Kabar perubahan grup dari halaman Khatam Group. Payload-nya sengaja
-    // diabaikan: cukup tahu "sesuatu berubah", lalu ambil ulang bentuk terkini
-    // dari server supaya kartu tidak pernah menampilkan data setengah jadi.
     _groupChangedSubscription = _watchGroupChanged().listen((_) {
       add(const RefreshHomeGroupEvent());
     });
@@ -84,11 +81,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     return super.close();
   }
 
-  /// Ambil grup terkini, atau `null` bila memang belum ikut grup / gagal dibaca.
-  ///
-  /// Kegagalan grup sengaja tidak dijadikan kegagalan Home: kartu grup cukup
-  /// tampil sebagai ajakan, sementara plan dan jadwal tetap utuh. Dashboard
-  /// tidak boleh kosong hanya karena satu bagian data tidak terambil.
   Future<KhatamGroup?> _fetchGroup() async {
     final result = await _getMyGroup(const NoParams());
     return result.getOrElse((_) => null);
@@ -117,12 +109,80 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     HomePlanCancelledEvent event,
     Emitter<HomeState> emit,
   ) {
-    emit(const HomeEmpty());
+    final current = state is HomeLoaded ? state as HomeLoaded : null;
+
+    if (current == null || current.group == null) {
+      emit(const HomeEmpty());
+      return;
+    }
+
+    emit(
+      HomeLoaded(group: current.group, isGroupLoading: current.isGroupLoading),
+    );
   }
 
-  /// Segarkan kartu grup saja — plan, jadwal, dan progres dibiarkan apa adanya
-  /// agar kartu lain tidak berkedip. Saat state belum termuat, jatuhkan ke
-  /// pemuatan penuh supaya grup tetap ikut terambil.
+  Future<void> _onRefreshHomePlan(
+    RefreshHomePlanEvent event,
+    Emitter<HomeState> emit,
+  ) async {
+    final seed = state is HomeLoaded ? state as HomeLoaded : null;
+    final knownGroup = seed?.group;
+    final groupLoading = seed?.isGroupLoading ?? true;
+
+    emit(
+      HomeLoaded(
+        plan: seed?.plan,
+        currentSchedule: seed?.currentSchedule,
+        progress: seed?.progress,
+        group: knownGroup,
+        isPlanLoading: true,
+        isGroupLoading: groupLoading,
+      ),
+    );
+
+    final result = await _getActivePlan(true);
+    if (isClosed) return;
+
+    // State bisa sudah berubah lagi saat request berjalan (mis. grup baru tiba);
+    // pakai state terbaru sebagai basis agar perubahan itu tak tertimpa.
+    if (state is! HomeLoaded) return;
+    final latest = state as HomeLoaded;
+
+    KhatamPlan? plan;
+    KhatamSchedule? schedule;
+    KhatamProgress? progress;
+    String? error;
+
+    result.fold((failure) => error = failure.message, (data) {
+      plan = data?.plan;
+      schedule = data?.currentSchedule;
+      progress = data?.progress;
+    });
+
+    if (error != null) {
+      emit(HomeError(error!));
+      return;
+    }
+
+    // Plan baru kosong (mis. dibatalkan) dan juga tanpa grup: halaman benar-
+    // benar kosong.
+    if (plan == null && latest.group == null) {
+      emit(const HomeEmpty());
+      return;
+    }
+
+    emit(
+      HomeLoaded(
+        plan: plan,
+        currentSchedule: schedule,
+        progress: progress,
+        group: latest.group,
+        isPlanLoading: false,
+        isGroupLoading: latest.isGroupLoading,
+      ),
+    );
+  }
+
   Future<void> _onRefreshHomeGroup(
     RefreshHomeGroupEvent event,
     Emitter<HomeState> emit,
@@ -145,33 +205,80 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     LoadHomeDataEvent event,
     Emitter<HomeState> emit,
   ) async {
-    if (state is! HomeLoaded && state is! HomeEmpty) {
+    final seed = state is HomeLoaded ? state as HomeLoaded : null;
+
+    if (seed == null) {
       emit(const HomeLoading());
     }
 
-    // Plan dan grup diambil bersamaan: keduanya tidak saling bergantung, jadi
-    // tidak ada alasan menjalankannya berurutan dan menambah waktu tunggu.
-    final planFuture = _getActivePlan(event.forceRefresh);
-    final groupFuture = _getMyGroup(const NoParams());
+    var planLoading = true;
+    var groupLoading = true;
 
-    final group = (await groupFuture).getOrElse((_) => null);
-    final result = await planFuture;
+    KhatamPlan? plan = seed?.plan;
+    KhatamSchedule? currentSchedule = seed?.currentSchedule;
+    KhatamProgress? progress = seed?.progress;
+    KhatamGroup? group = seed?.group;
 
-    if (isClosed) return;
+    var planResolvedToEmpty = false;
+    String? planError;
 
-    result.fold((failure) => emit(HomeError(failure.message)), (data) {
-      if (data == null) {
-        emit(const HomeEmpty());
-      } else {
-        emit(
-          HomeLoaded(
-            plan: data.plan,
-            currentSchedule: data.currentSchedule,
-            progress: data.progress,
-            group: group,
-          ),
-        );
-      }
-    });
+    void publish() {
+      final resolvedEmpty =
+          planResolvedToEmpty && group == null && !groupLoading;
+
+      final next = planError != null
+          ? HomeError(planError!)
+          : resolvedEmpty
+          ? const HomeEmpty()
+          : HomeLoaded(
+              plan: plan,
+              currentSchedule: currentSchedule,
+              progress: progress,
+              group: group,
+              isPlanLoading: planLoading,
+              isGroupLoading: groupLoading,
+            );
+
+      if (next == state) return;
+      emit(next);
+    }
+
+    // Saat memuat ulang atas konten lama, tandai keduanya sedang dimuat lebih
+    // dulu agar kerangka bagian muncul segera — bukan menunggu salah satu
+    // request selesai.
+    if (seed != null) publish();
+
+    final planFuture = () async {
+      final result = await _getActivePlan(event.forceRefresh);
+      if (isClosed) return;
+
+      result.fold((failure) => planError = failure.message, (data) {
+        if (data == null) {
+          planResolvedToEmpty = true;
+        } else {
+          plan = data.plan;
+          currentSchedule = data.currentSchedule;
+          progress = data.progress;
+        }
+      });
+
+      planLoading = false;
+      if (isClosed) return;
+
+      publish();
+    }();
+
+    final groupFuture = () async {
+      final result = await _getMyGroup(const NoParams());
+      if (isClosed) return;
+
+      group = result.getOrElse((_) => null);
+      groupLoading = false;
+      if (isClosed) return;
+
+      publish();
+    }();
+
+    await Future.wait([planFuture, groupFuture]);
   }
 }

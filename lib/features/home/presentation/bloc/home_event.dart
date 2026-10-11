@@ -39,3 +39,12 @@ class ApplyHomeSessionCreatedEvent extends HomeEvent {
 class RefreshHomeGroupEvent extends HomeEvent {
   const RefreshHomeGroupEvent();
 }
+
+/// Ambil ulang plan/jadwal/progres saja, tanpa menyentuh grup.
+///
+/// Dipicu oleh kabar realtime [WatchPlanUpdatedUseCase] ketika plan baru dibuat
+/// atau diubah. Dipisah dari [LoadHomeDataEvent] supaya kartu grup tidak ikut
+/// berkedip saat hanya plan yang berubah.
+class RefreshHomePlanEvent extends HomeEvent {
+  const RefreshHomePlanEvent();
+}

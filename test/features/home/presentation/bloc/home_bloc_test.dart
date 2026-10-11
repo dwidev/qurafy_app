@@ -46,8 +46,6 @@ class MockWatchGroupChangedUseCase extends Mock
     implements WatchGroupChangedUseCase {}
 
 void main() {
-  // `GetMyGroupUseCase` dipanggil dengan `NoParams`; mocktail butuh contoh
-  // fallback agar matcher `any()` bisa dipakai pada tipe itu.
   setUpAll(() {
     registerFallbackValue(const NoParams());
   });
@@ -96,7 +94,6 @@ void main() {
     when(() => mockWatchGroupChanged())
         .thenAnswer((_) => groupChangedStreamController.stream);
 
-    // Bawaan: belum ikut grup. Test yang peduli grup akan menimpanya.
     when(() => mockGetMyGroup(any()))
         .thenAnswer((_) async => const Right(null));
 
@@ -170,8 +167,6 @@ void main() {
     status: 'today',
   );
 
-  // Jadwal sesudah sesi ditutup, seperti yang dilaporkan backend: statusnya
-  // berubah dan ringkasan sesinya terisi.
   final refreshedSchedule = testSchedule.copyWith(
     status: 'completed',
     sessionSummary: () => const SessionSummary(
@@ -203,7 +198,45 @@ void main() {
     });
 
     blocTest<HomeBloc, HomeState>(
-      'emits [HomeLoading, HomeLoaded] when active plan exists',
+      'emits plan dulu sebagai HomeLoaded(group masih memuat) saat plan ada',
+      build: () {
+        when(() => mockGetActivePlan(false)).thenAnswer(
+          (_) async => Right((
+            plan: testPlan,
+            currentSchedule: testSchedule,
+            progress: null,
+          )),
+        );
+        final groupCompleter = Completer<Either<Failure, KhatamGroup?>>();
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) => groupCompleter.future);
+
+        addTearDown(() {
+          if (!groupCompleter.isCompleted) {
+            groupCompleter.complete(const Right(null));
+          }
+        });
+        return homeBloc;
+      },
+      act: (bloc) async {
+        bloc.add(const LoadHomeDataEvent());
+        await Future<void>.delayed(Duration.zero);
+      },
+      expect: () => [
+        const HomeLoading(),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          isPlanLoading: false,
+          isGroupLoading: true,
+        ),
+      ],
+      wait: const Duration(milliseconds: 50),
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'akhirnya memuat penuh saat plan & grup keduanya selesai',
       build: () {
         when(() => mockGetActivePlan(false)).thenAnswer(
           (_) async => Right((
@@ -221,12 +254,21 @@ void main() {
           plan: testPlan,
           currentSchedule: testSchedule,
           progress: null,
+          isPlanLoading: false,
+          isGroupLoading: true,
+        ),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          isPlanLoading: false,
+          isGroupLoading: false,
         ),
       ],
     );
 
     blocTest<HomeBloc, HomeState>(
-      'emits [HomeLoading, HomeEmpty] when no active plan exists',
+      'emits HomeEmpty ketika tak ada plan aktif (grup tak pernah menahannya)',
       build: () {
         when(() => mockGetActivePlan(false))
             .thenAnswer((_) async => const Right(null));
@@ -256,9 +298,6 @@ void main() {
         progress: null,
       ),
       build: () {
-        // Jadwal yang selesai tidak dihitung ulang di sisi Flutter: bloc memuat
-        // ulang data dengan `forceRefresh`, jadi backend yang menentukan bentuk
-        // akhirnya. Stub di bawah mewakili jawaban itu.
         when(() => mockGetActivePlan(true)).thenAnswer(
           (_) async => Right((
             plan: testPlan,
@@ -283,6 +322,15 @@ void main() {
           plan: testPlan,
           currentSchedule: refreshedSchedule,
           progress: testProgress,
+          isPlanLoading: false,
+          isGroupLoading: true,
+        ),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: refreshedSchedule,
+          progress: testProgress,
+          isPlanLoading: false,
+          isGroupLoading: false,
         ),
       ],
     );
@@ -300,11 +348,6 @@ void main() {
       },
       expect: () => [const HomeEmpty()],
     );
-
-    // ── Grup Khatam Bareng ────────────────────────────────────────────────────
-    // Kartu di dashboard memakai data sungguhan dari use case milik Home sendiri
-    // (bukan provider grup milik halaman Khatam Group), dan ikut mutakhir saat
-    // menerima kabar perubahan grup.
 
     blocTest<HomeBloc, HomeState>(
       'load awal membawa data grup sungguhan',
@@ -327,13 +370,20 @@ void main() {
           plan: testPlan,
           currentSchedule: testSchedule,
           progress: null,
+          isPlanLoading: false,
+          isGroupLoading: true,
+        ),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
           group: testGroup,
         ),
       ],
     );
 
     blocTest<HomeBloc, HomeState>(
-      'gagal membaca grup tidak menjatuhkan dashboard — grup jadi null',
+      'kegagalan grup tidak menjatuhkan dashboard — grup jadi null',
       build: () {
         when(() => mockGetActivePlan(false)).thenAnswer(
           (_) async => Right((
@@ -350,6 +400,13 @@ void main() {
       act: (bloc) => bloc.add(const LoadHomeDataEvent()),
       expect: () => [
         const HomeLoading(),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          isPlanLoading: false,
+          isGroupLoading: true,
+        ),
         HomeLoaded(
           plan: testPlan,
           currentSchedule: testSchedule,
@@ -381,8 +438,6 @@ void main() {
         );
       },
       expect: () => [
-        // Plan, jadwal, dan progres harus identik dengan seed — hanya grup yang
-        // berubah, supaya kartu lain tidak berkedip.
         HomeLoaded(
           plan: testPlan,
           currentSchedule: testSchedule,

@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
+import '../../../../core/widgets/qf_skeleton.dart';
 
 import '../../../khatam_group/domain/entities/khatam_group.dart';
 import '../../../khatam_group/domain/entities/khatam_group_member.dart';
@@ -45,52 +46,100 @@ class KhatamGroupProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) return const _GroupCardSkeleton();
+    if (isLoading) return _LoadingGroupCard(onTap: onTap);
     final group = this.group;
     if (group == null) return _JoinGroupCard(onTap: onTap);
     return _LoadedGroupCard(group: group, onTap: onTap);
   }
 }
 
-/// Kerangka kartu saat data grup sedang dimuat.
+/// Kartu saat data grup sedang dimuat.
 ///
-/// Susunannya mengikuti kartu yang dimuat (kepala → angka → bilah → kaki) supaya
-/// tak ada lompatan tata letak saat data tiba.
-class _GroupCardSkeleton extends StatelessWidget {
-  const _GroupCardSkeleton();
+/// Kartu tetap tampil utuh — wadah, label statis "Khatam Quran Grup", dan
+/// pemisah kaki — dan hanya **blok berisi datanya** yang dijadikan kerangka.
+/// Dengan begitu pemuatan terasa per bagian, bukan seluruh kartu berkedip.
+class _LoadingGroupCard extends StatelessWidget {
+  final VoidCallback? onTap;
+
+  const _LoadingGroupCard({this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
-    Widget bar(double widthFactor, double height, [double radius = 6.0]) =>
-        FractionallySizedBox(
-          alignment: Alignment.centerLeft,
-          widthFactor: widthFactor,
-          child: Container(
-            height: height,
-            decoration: BoxDecoration(
-              color: colors.edgeSoft,
-              borderRadius: BorderRadius.circular(radius),
-            ),
-          ),
-        );
+    final typography = context.typography;
 
     return _CardShell(
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Kepala tanpa kotak ikon (kartu aslinya pun begitu): nama grup, lalu
-          // jumlah anggotanya sebagai batang kedua.
-          bar(0.5, 13),
-          const SizedBox(height: QurafySpacing.space2),
-          bar(0.28, 10),
-          const SizedBox(height: QurafySpacing.space5),
-          bar(0.32, 26, 8),
-          const SizedBox(height: QurafySpacing.space3),
-          bar(1.0, 6.0, QurafySpacing.radiusPill),
-          const SizedBox(height: QurafySpacing.space4),
-          bar(0.7, 11),
+          Text(
+            'Khatam Quran Grup',
+            style: typography.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colors.accent,
+            ),
+          ),
+          const SizedBox(height: 5),
+
+          const QfShimmer(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Kepala data: nama grup + jumlah anggota, lalu badge mode.
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          QfSkeleton(width: 168, height: 15),
+                          SizedBox(height: 6),
+                          QfSkeleton(width: 72, height: 11.5),
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: QurafySpacing.space2),
+                    QfSkeleton(width: 64, height: 18, borderRadius: 100),
+                  ],
+                ),
+
+                // Badan data: angka persen besar + bilah progres.
+                SizedBox(height: 12),
+                QfSkeleton(width: 92, height: 25),
+                SizedBox(height: 8),
+                QfSkeleton(
+                  width: double.infinity,
+                  height: 6.0,
+                  borderRadius: QurafySpacing.radiusPill,
+                ),
+
+                // Kaki data: baris avatar + target.
+                SizedBox(height: 10),
+                Row(
+                  children: [
+                    QfSkeleton(width: 34, height: 34, borderRadius: 999),
+                    SizedBox(width: QurafySpacing.space3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          QfSkeleton(width: 110, height: 11.5),
+                          SizedBox(height: 4),
+                          QfSkeleton(width: 80, height: 11.5),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Pemisah statis antar blok, di luar shimmer.
+          const SizedBox(height: 12),
+          Divider(height: 1, thickness: 1, color: colors.edgeSoft),
+          const SizedBox(height: 4),
         ],
       ),
     );

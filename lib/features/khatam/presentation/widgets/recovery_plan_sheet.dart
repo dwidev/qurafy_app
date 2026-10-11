@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
@@ -34,15 +33,12 @@ class RecoveryPlanSheet extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        final bloc = (() {
-          try {
-            return context.read<KhatamPlanBloc>();
-          } catch (_) {
-            return getIt<KhatamPlanBloc>();
-          }
-        })();
+        // Sheet ini selalu dibuka dari layar di bawah shell (halaman plan,
+        // kartu jadwal, banner terlewat) yang menyediakan [KhatamPlanBloc],
+        // jadi tak perlu cadangan `getIt` — cadangan begitu justru membuat
+        // instance lepas yang langganannya menumpuk.
         return BlocProvider.value(
-          value: bloc,
+          value: context.read<KhatamPlanBloc>(),
           child: RecoveryPlanSheet(plan: plan, overview: overview),
         );
       },

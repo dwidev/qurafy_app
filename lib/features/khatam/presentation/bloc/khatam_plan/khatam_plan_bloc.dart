@@ -413,9 +413,9 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     );
   }
 
-  /// Jeda dan lanjut sama-sama mengubah jadwal dan target, jadi keduanya
-  /// menyegarkan overview lebih dulu lalu memancarkan satu state yang sudah
-  /// lengkap — bukan dua kali pancar yang membuat dialog sempat tertutup.
+  /// Jeda tidak memuat overview: responsnya cukup membawa `plan`, dan overview
+  /// terbaru menyusul lewat kabar `onPlanUpdated` (satu-satunya pemuatan, agar
+  /// tak ada dua hit untuk aksi yang sama).
   Future<void> _onPausePlan(
     PauseKhatamPlanEvent event,
     Emitter<KhatamPlanState> emit,
@@ -436,26 +436,12 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     );
 
     await result.fold(
-      (failure) async => emit(
-        current.copyWith(
-          isActionInProgress: false,
-          actionError: _pauseErrorMessage(failure),
-        ),
-      ),
+      (failure) async =>
+          emit(current.copyWith(actionError: _pauseErrorMessage(failure))),
       (pause) async {
-        final overview = await _fetchOverview(event.planId);
-
         emit(
           current.copyWith(
-            plan: overview?.plan ?? pause.plan,
-            overview: overview ?? current.overview,
-            currentSchedule: overview?.todaySchedule ?? current.currentSchedule,
-            paginatedSchedules: overview != null
-                ? overview.schedules.take(10).toList()
-                : current.paginatedSchedules,
-            hasNextPage: overview != null
-                ? overview.schedules.length > 10
-                : current.hasNextPage,
+            plan: pause.plan,
             isActionInProgress: false,
             pauseResult: pause,
           ),
@@ -511,19 +497,9 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
         ),
       ),
       (resume) async {
-        final overview = await _fetchOverview(event.planId);
-
         emit(
           current.copyWith(
-            plan: overview?.plan ?? resume.plan,
-            overview: overview ?? current.overview,
-            currentSchedule: overview?.todaySchedule ?? current.currentSchedule,
-            paginatedSchedules: overview != null
-                ? overview.schedules.take(10).toList()
-                : current.paginatedSchedules,
-            hasNextPage: overview != null
-                ? overview.schedules.length > 10
-                : current.hasNextPage,
+            plan: resume.plan,
             isActionInProgress: false,
             resumeResult: resume,
           ),
@@ -545,14 +521,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     if (current is! KhatamPlanLoaded) return;
 
     emit(current.copyWith(clearActionFeedback: true));
-  }
-
-  /// Kegagalan refresh tidak menghapus plan yang sudah tampil: pemanggil jatuh
-  /// ke data lama.
-  Future<KhatamOverview?> _fetchOverview(String planId) async {
-    final result = await _getPlanOverview(planId);
-
-    return result.fold((_) => null, (overview) => overview);
   }
 
   Future<void> _onCancelPlan(

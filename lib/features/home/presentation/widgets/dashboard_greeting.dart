@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 
@@ -19,7 +20,17 @@ class DashboardGreeting extends StatelessWidget {
   /// terang. Bila `false` (default), teks memakai warna gelap.
   final bool onDarkBackground;
 
-  const DashboardGreeting({super.key, this.onDarkBackground = false});
+  /// Nama pengguna masih dimuat — tampilkan kerangka untuk **nama** saja.
+  ///
+  /// Baris "Assalamu'alaikum," itu teks statis dan tetap tampil; hanya nama yang
+  /// menunggu `AuthBloc` menyelesaikan pemulihan sesi.
+  final bool isNameLoading;
+
+  const DashboardGreeting({
+    super.key,
+    this.onDarkBackground = false,
+    this.isNameLoading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +57,27 @@ class DashboardGreeting extends StatelessWidget {
         const SizedBox(height: 1),
         BlocBuilder<AuthBloc, AuthState>(
           builder: (context, state) {
+            final nameLoading = isNameLoading && state is! Authenticated;
+
+            if (nameLoading) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5.0),
+                child: QfShimmer(
+                  baseColor: onDarkBackground
+                      ? Colors.white.withValues(alpha: 0.18)
+                      : null,
+                  highlightColor: onDarkBackground
+                      ? Colors.white.withValues(alpha: 0.38)
+                      : null,
+                  child: const QfSkeleton(
+                    width: 132,
+                    height: 24,
+                    borderRadius: 8,
+                  ),
+                ),
+              );
+            }
+
             final name = state is Authenticated
                 ? state.user.name.split(' ')[0]
                 : '';

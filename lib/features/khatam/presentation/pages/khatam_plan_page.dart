@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
@@ -45,9 +44,10 @@ class KhatamPlanPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) =>
-          getIt<KhatamPlanBloc>()..add(const LoadActivePlanOverviewEvent()),
+    // Bloc dipegang satu instance di bawah shell (lihat AppRouter) supaya tab
+    // Plan dan halaman buat plan berbagi langganan realtime yang sama.
+    return BlocProvider.value(
+      value: context.read<KhatamPlanBloc>(),
       child: _KhatamPlanPageView(
         initialShowRecovery: initialShowRecovery,
         startReadingToken: startReadingToken,
@@ -83,6 +83,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    // Muat overview sekali saat halaman pertama dibangun. Di panggil di sini,
+    // bukan di `build`, supaya rebuild tidak memicu muat ulang berkali-kali.
+    context.read<KhatamPlanBloc>().add(const LoadActivePlanOverviewEvent());
   }
 
   @override

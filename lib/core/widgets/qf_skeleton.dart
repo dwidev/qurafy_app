@@ -10,12 +10,19 @@ class QfShimmer extends StatefulWidget {
   final Color? highlightColor;
   final Duration duration;
 
+  /// Bila `false`, anak ditampilkan apa adanya tanpa efek shimmer.
+  ///
+  /// Dipakai saat kerangka berada di dalam kartu yang sama dengan isinya: kartu
+  /// selalu terpasang, dan shimmer hanya perlu berjalan selama datanya dimuat.
+  final bool enabled;
+
   const QfShimmer({
     super.key,
     required this.child,
     this.baseColor,
     this.highlightColor,
     this.duration = const Duration(milliseconds: 1500),
+    this.enabled = true,
   });
 
   @override
@@ -30,13 +37,25 @@ class _QfShimmerState extends State<QfShimmer>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration)
-      ..repeat();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
 
     _animation = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeInOutSine,
     );
+
+    if (widget.enabled) _controller.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant QfShimmer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.enabled == oldWidget.enabled) return;
+    if (widget.enabled) {
+      _controller.repeat();
+    } else {
+      _controller.stop();
+    }
   }
 
   @override
@@ -47,6 +66,8 @@ class _QfShimmerState extends State<QfShimmer>
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
 
@@ -219,133 +240,6 @@ class QfVerseCardSkeleton extends StatelessWidget {
               SizedBox(height: 6),
               QfSkeleton(width: 200, height: 13),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Skeleton untuk Home Dashboard Screen
-class QfHomeDashboardSkeleton extends StatelessWidget {
-  const QfHomeDashboardSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Prayer Widget Skeleton Header
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space4,
-              vertical: QurafySpacing.space4,
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: QurafySpacing.space3),
-                QfSkeleton(width: 160, height: 16),
-                SizedBox(height: 8),
-                QfSkeleton(width: 220, height: 24),
-                SizedBox(height: QurafySpacing.space4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    QfSkeleton(width: 50, height: 50, borderRadius: 12),
-                    QfSkeleton(width: 50, height: 50, borderRadius: 12),
-                    QfSkeleton(width: 50, height: 50, borderRadius: 12),
-                    QfSkeleton(width: 50, height: 50, borderRadius: 12),
-                    QfSkeleton(width: 50, height: 50, borderRadius: 12),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space4,
-              vertical: QurafySpacing.space2,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // QuickReadingCard Skeleton
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(QurafySpacing.space4),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: colors.edgeSoft, width: 1),
-                  ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      QfSkeleton(width: 120, height: 20, borderRadius: 100),
-                      SizedBox(height: QurafySpacing.space3),
-                      QfSkeleton(width: 200, height: 24),
-                      SizedBox(height: 8),
-                      QfSkeleton(width: 140, height: 14),
-                      SizedBox(height: QurafySpacing.space4),
-                      QfSkeleton(
-                        width: double.infinity,
-                        height: 48,
-                        borderRadius: 12,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: QurafySpacing.space4),
-
-                // KhatamAnalyticsCard Skeleton
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(QurafySpacing.space4),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: colors.edgeSoft, width: 1),
-                  ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          QfSkeleton(width: 32, height: 32, borderRadius: 8),
-                          SizedBox(width: 12),
-                          QfSkeleton(width: 140, height: 16),
-                        ],
-                      ),
-                      SizedBox(height: QurafySpacing.space4),
-                      QfSkeleton(width: 180, height: 26),
-                      SizedBox(height: 8),
-                      QfSkeleton(
-                        width: double.infinity,
-                        height: 6,
-                        borderRadius: 100,
-                      ),
-                      SizedBox(height: QurafySpacing.space4),
-                      Divider(),
-                      SizedBox(height: QurafySpacing.space3),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          QfSkeleton(width: 70, height: 30),
-                          QfSkeleton(width: 70, height: 30),
-                          QfSkeleton(width: 70, height: 30),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -598,9 +492,9 @@ class QfPrayerWidgetSkeleton extends StatelessWidget {
             const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                QfSkeleton(width: 180, height: 18),
-                SizedBox(height: 4),
-                QfSkeleton(width: 120, height: 12),
+                QfSkeleton(width: 132, height: 14),
+                SizedBox(height: 5),
+                QfSkeleton(width: 120, height: 26, borderRadius: 8),
               ],
             ),
           ],

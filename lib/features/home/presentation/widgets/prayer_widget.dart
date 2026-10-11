@@ -183,19 +183,23 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
         final progress = (shrinkOffset / collapseDelta).clamp(0.0, 1.0);
 
         String? userName;
+        var isNameLoading = false;
         try {
           final authState = context.watch<AuthBloc>().state;
           if (authState is Authenticated) {
             userName = authState.user.name.split(' ')[0];
+          } else if (authState is AuthInitial || authState is AuthLoading) {
+            isNameLoading = true;
           }
         } catch (_) {
           userName = null;
+          isNameLoading = true;
         }
         final greetingName = (userName != null && userName.isNotEmpty)
             ? userName
             : 'Sahabat';
         final collapsedGreeting = showGreeting
-            ? 'Assalamu\'alaikum, $greetingName'
+            ? 'Assalamu\'alaikum, ${isNameLoading ? '…' : greetingName}'
             : null;
         final collapsedGreetingOpacity = ((progress - 0.25) / 0.45).clamp(
           0.0,
@@ -269,6 +273,7 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
                             offset: greetingOffset,
                             child: DashboardGreeting(
                               onDarkBackground: greetingOnDark,
+                              isNameLoading: isNameLoading,
                             ),
                           ),
                         ),

@@ -7,7 +7,6 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../khatam/presentation/widgets/reading_session_history_sheet.dart';
 import '../../../notification/presentation/bloc/notification_badge_bloc.dart';
 import '../../../notification/presentation/bloc/notification_badge_event.dart';
@@ -41,17 +40,8 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Pakai `BlocProvider(create:)`, bukan `.value`, agar [HomeBloc] dibuat
-    // **sekali** saat provider dipasang — bukan tiap `build()`. Sebelumnya
-    // `..add(...)` ditaruh langsung sebagai argumen `value:` sehingga tiap
-    // rebuild memicu permintaan `plans/active` berkali-kali dan membuat bloc
-    // baru (dari `getIt`) yang tak pernah ditutup.
     return BlocProvider<HomeBloc>(
       create: (_) => getIt<HomeBloc>()..add(const LoadHomeDataEvent()),
-      // Pendaftaran token dan penanganan ketukan notifikasi baru dijalankan
-      // setelah pengguna masuk: tanpa sesi, pendaftaran perangkat tidak punya
-      // pemilik, dan splash adalah layar yang justru dilewati oleh ketukan
-      // notifikasi itu sendiri.
       child: ReminderPushListener(
         child: NotificationPushListener(
           child: EntitlementListener(
@@ -72,13 +62,6 @@ class HomePage extends StatelessWidget {
       ..add(const NotificationBadgeLoadRequested());
   }
 }
-
-// ── Data grup ─────────────────────────────────────────────────────────────
-//
-// Kartu Khatam Bareng di dashboard memakai data sungguhan dari `HomeBloc`
-// (lewat `GetMyGroupUseCase`), bukan lagi data contoh. Perubahannya diterima
-// sebagai kabar realtime `WatchGroupChangedUseCase`, jadi begitu ada perubahan
-// di halaman Khatam Group, kartu di sini ikut mutakhir tanpa polling.
 
 const List<String> _homeMonthNames = [
   'Jan',
@@ -114,9 +97,6 @@ class _HomePageViewState extends State<_HomePageView>
       prayerBloc.add(const LoadPrayerTimeEvent());
     }
 
-    // Preferensi pengguna baru bisa dibaca setelah sesi ada, jadi permintaan
-    // pertamanya dijalankan dari layar pertama setelah masuk — bukan saat
-    // aplikasi dibuka.
     final settingsBloc = context.read<SettingsBloc>();
     if (settingsBloc.state is! SettingsLoaded) {
       settingsBloc.add(const LoadSettingsEvent());
@@ -129,14 +109,8 @@ class _HomePageViewState extends State<_HomePageView>
     super.dispose();
   }
 
-  /// Pemberitahuan yang lahir selagi aplikasi di latar sudah dibuat server,
-  /// tetapi aplikasi tidak pernah mengetahuinya — tidak ada handler pesan latar.
-  /// Karena itu lencananya dibaca ulang setiap kali aplikasi kembali ke depan,
-  /// bukan hanya saat pertama dibuka.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Diagnostik sementara: penanda waktu untuk mencocokkan kapan aplikasi
-    // kembali ke depan dengan pesan yang dilaporkan jalur push.
     debugPrint('[lifecycle] $state at ${DateTime.now()}');
     if (state != AppLifecycleState.resumed) return;
     context.read<NotificationBadgeBloc>().add(
@@ -153,194 +127,193 @@ class _HomePageViewState extends State<_HomePageView>
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
-    // Pakai warna target sesuai brightness, bukan `colors.paper` yang sedang
-    // dianimasikan tema. Lihat catatan di [HomePrayerSliverAppBar]: token yang
-    // ter-lerp membuat batas header terlihat "patah" saat ganti tema. Scaffold
-    // harus senada dengan ujung gradient header.
     final endColor = isDark
         ? PrayerVisuals.darkPageColor
         : PrayerVisuals.lightPageColor;
 
     return Scaffold(
       backgroundColor: endColor,
-      body: BlocBuilder<HomeBloc, HomeState>(
-        builder: (context, state) {
-          if (state is HomeLoading) {
-            return const SafeArea(
-              child: QfShimmer(child: QfHomeDashboardSkeleton()),
-            );
-          }
+      body: RefreshIndicator(
+        color: colors.accent,
+        backgroundColor: colors.surface,
+        onRefresh: () async {
+          context.read<HomeBloc>().add(
+            const LoadHomeDataEvent(forceRefresh: true),
+          );
+          context.read<PrayerTimeBloc>().add(
+            const LoadPrayerTimeEvent(forceRefresh: true),
+          );
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            BlocBuilder<NotificationBadgeBloc, NotificationBadgeState>(
+              buildWhen: (previous, current) => previous.total != current.total,
+              builder: (context, badge) => HomePrayerSliverAppBar(
+                showGreeting: true,
+                unreadCount: badge.total,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: BlocBuilder<HomeBloc, HomeState>(
+                builder: (context, state) {
+                  final emptyState = HomeEmptyState(
+                    onCreatePlanPressed: () {
+                      AppNavigator.openCreatePlan(context: context);
+                    },
+                  );
 
-          final hasActivePlan = state is HomeLoaded;
-          final plan = state is HomeLoaded ? state.plan : null;
-          final schedule = state is HomeLoaded ? state.currentSchedule : null;
-          final progress = state is HomeLoaded ? state.progress : null;
+                  // User sudah dipastikan tanpa plan aktif: langsung tampilkan
+                  // ajakan membuat plan, jangan tunggu skeleton yang tak akan
+                  // pernah terisi.
+                  if (state is HomeEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: QurafySpacing.space4),
+                      child: emptyState,
+                    );
+                  }
 
-          // Grup datang dari `HomeBloc` (use case milik Home sendiri), bukan
-          // `MyGroupBloc` milik halaman Khatam Group — jadi kedua layar tetap
-          // berdiri sendiri, tetapi menampilkan data yang sama.
-          final group = state is HomeLoaded ? state.group : null;
-          final hasGroup = group != null;
+                  final loaded = state is HomeLoaded ? state : null;
+                  final isPlanLoading = loaded?.isPlanLoading ?? true;
+                  final isGroupLoading = loaded?.isGroupLoading ?? true;
+                  final hasActivePlan = loaded?.hasPlan ?? false;
+                  final plan = loaded?.plan;
+                  final schedule = loaded?.currentSchedule;
+                  final progress = loaded?.progress;
 
-          final isLocked =
-              (schedule?.isLocked ?? false) ||
-              (progress?.hasMissedSchedule ?? false);
+                  final group = loaded?.group;
 
-          final isUpcoming =
-              schedule?.isUpcoming ?? (schedule?.status == 'upcoming');
+                  final showsPlanSection = hasActivePlan || isPlanLoading;
+                  final showsGroupSection = isGroupLoading || group != null;
 
-          // Jeda menang atas status lain: selama dijeda tidak ada target yang
-          // perlu dikejar, jadi kartunya menampilkan keadaan jeda.
-          final isPaused = plan?.isPaused ?? false;
-          final pausedUntil = plan?.pausedUntil;
+                  final isLocked =
+                      (schedule?.isLocked ?? false) ||
+                      (progress?.hasMissedSchedule ?? false);
 
-          final scheduleTag = isPaused
-              ? pausedUntil != null
-                    ? 'Sedang dijeda • Sampai ${pausedUntil.day} ${_homeMonthNames[pausedUntil.month - 1]}'
-                    : 'Sedang dijeda'
-              : isLocked
-              ? 'Perlu penyesuaian'
-              : isUpcoming
-              ? 'Jadwal hari esok • Hari ke-${schedule?.dayNumber ?? 1}'
-              : schedule != null
-              ? 'Hari ke-${schedule.dayNumber}'
-              : 'Hari ke-1';
+                  final isUpcoming =
+                      schedule?.isUpcoming ?? (schedule?.status == 'upcoming');
 
-          final scheduleRange =
-              schedule?.formattedVerseRange ?? 'Al-Baqarah 1 → 10';
+                  final isPaused = plan?.isPaused ?? false;
+                  final pausedUntil = plan?.pausedUntil;
 
-          return RefreshIndicator(
-            color: colors.accent,
-            backgroundColor: colors.surface,
-            onRefresh: () async {
-              context.read<HomeBloc>().add(
-                const LoadHomeDataEvent(forceRefresh: true),
-              );
-              context.read<PrayerTimeBloc>().add(
-                const LoadPrayerTimeEvent(forceRefresh: true),
-              );
-            },
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                BlocBuilder<NotificationBadgeBloc, NotificationBadgeState>(
-                  buildWhen: (previous, current) =>
-                      previous.total != current.total,
-                  builder: (context, badge) => HomePrayerSliverAppBar(
-                    showGreeting: hasActivePlan,
-                    unreadCount: badge.total,
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: HomeDashboardBody(
-                    hasPlan: hasActivePlan,
-                    hasGroup: hasGroup,
-                    emptyState: HomeEmptyState(
-                      onCreatePlanPressed: () {
-                        AppNavigator.openCreatePlan(context: context);
-                      },
-                    ),
+                  final scheduleTag = isPaused
+                      ? pausedUntil != null
+                            ? 'Sedang dijeda • Sampai ${pausedUntil.day} ${_homeMonthNames[pausedUntil.month - 1]}'
+                            : 'Sedang dijeda'
+                      : isLocked
+                      ? 'Perlu penyesuaian'
+                      : isUpcoming
+                      ? 'Jadwal hari esok • Hari ke-${schedule?.dayNumber ?? 1}'
+                      : schedule != null
+                      ? 'Hari ke-${schedule.dayNumber}'
+                      : 'Hari ke-1';
+
+                  final scheduleRange =
+                      schedule?.formattedVerseRange ?? 'Al-Baqarah 1 → 10';
+
+                  return HomeDashboardBody(
+                    hasPlan: showsPlanSection,
+                    hasGroup: showsGroupSection,
+                    emptyState: emptyState,
                     groupInvite: PersonalPlanInviteCard(
                       onCreatePlan: () =>
                           AppNavigator.openCreatePlan(context: context),
                     ),
-                    groupCard: KhatamGroupProgressCard(
-                      group: group,
-                      onTap: () => context.go(AppRouter.khatamGroupListPath),
+                    groupCard: (isGroupLoading || group != null)
+                        ? KhatamGroupProgressCard(
+                            group: group,
+                            isLoading: isGroupLoading,
+                            onTap: () =>
+                                context.go(AppRouter.khatamGroupListPath),
+                          )
+                        : null,
+                    planSection: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const WeeklyRecapBannerHost(),
+                        const SizedBox(height: QurafySpacing.space2),
+                        QuickReadingCard(
+                          isLoading: isPlanLoading,
+                          tagText: scheduleTag,
+                          rangeText: scheduleRange,
+                          arabicText: schedule?.formattedArabicSurahName,
+                          isCompleted: schedule?.isCompleted ?? false,
+                          isUpcoming: isUpcoming,
+                          isLocked: isLocked,
+                          isPaused: isPaused,
+                          planTitle: plan?.name,
+                          percent: progress?.percentCompleted.toInt(),
+                          currentDay: progress?.exactDaysDone,
+                          totalDays: progress?.totalDays,
+                          streak: progress?.streak != null
+                              ? '${progress?.streak} Hari'
+                              : '0 Hari',
+                          sisaHari: progress != null
+                              ? '${progress.daysRemaining} Hari'
+                              : '${plan?.targetDays ?? 30} Hari',
+                          targetKhatam: plan != null
+                              ? '${plan.targetDate.day} ${_homeMonthNames[plan.targetDate.month - 1]}'
+                              : '',
+                          onTap: (isUpcoming || isLocked || isPaused)
+                              ? null
+                              : () => _startReading(context),
+                          onPlanTap: () => context.go(AppRouter.planPath),
+                          onRecoveryTap: plan != null
+                              ? () => context.go(
+                                  '${AppRouter.planPath}?showRecovery=true',
+                                )
+                              : null,
+                          onPausedTap: () => context.go(AppRouter.planPath),
+                          pageText:
+                              '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
+                          juzText: 'Juz ${schedule?.startPosition.juz ?? 1}',
+                          timeText: schedule?.estimatedReading != null
+                              ? '~${schedule!.estimatedReading}'
+                              : '~15 mnt',
+                          sessionCount: schedule?.sessionCount ?? 0,
+                          totalSessionMinutes:
+                              schedule?.totalSessionMinutes ?? 0,
+                          lastReadDescription:
+                              schedule?.lastReadPosition != null
+                              ? 'Hal ${schedule!.lastReadPosition!.page} (${schedule.lastReadPosition!.surahNameId.isNotEmpty ? schedule.lastReadPosition!.surahNameId : 'Ayat'}: ${schedule.lastReadPosition!.verse})'
+                              : null,
+                          onViewSessions:
+                              schedule != null && schedule.hasSessions
+                              ? () {
+                                  ReadingSessionHistorySheet.show(
+                                    context,
+                                    scheduleId: schedule.id,
+                                    dayNumber: schedule.dayNumber,
+                                    scheduleTitle:
+                                        schedule.formattedResumeVerseRange,
+                                    totalDurationMinutes:
+                                        schedule.totalSessionMinutes,
+                                    onContinueReading: () =>
+                                        _startReading(context),
+                                  );
+                                }
+                              : null,
+                        ),
+                      ],
                     ),
-                    planSection: hasActivePlan
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const WeeklyRecapBannerHost(),
-                              const SizedBox(height: QurafySpacing.space2),
-                              QuickReadingCard(
-                                tagText: scheduleTag,
-                                rangeText: scheduleRange,
-                                arabicText: schedule?.formattedArabicSurahName,
-                                isCompleted: schedule?.isCompleted ?? false,
-                                isUpcoming: isUpcoming,
-                                isLocked: isLocked,
-                                isPaused: isPaused,
-                                planTitle: plan?.name,
-                                percent: progress?.percentCompleted.toInt(),
-                                currentDay: progress?.exactDaysDone,
-                                totalDays: progress?.totalDays,
-                                streak: progress?.streak != null
-                                    ? '${progress?.streak} Hari'
-                                    : '0 Hari',
-                                sisaHari: progress != null
-                                    ? '${progress.daysRemaining} Hari'
-                                    : '${plan?.targetDays ?? 30} Hari',
-                                targetKhatam: plan != null
-                                    ? '${plan.targetDate.day} ${_homeMonthNames[plan.targetDate.month - 1]}'
-                                    : '',
-                                onTap: (isUpcoming || isLocked || isPaused)
-                                    ? null
-                                    : () => _startReading(context),
-                                onPlanTap: () => context.go(AppRouter.planPath),
-                                onRecoveryTap: plan != null
-                                    ? () => context.go(
-                                        '${AppRouter.planPath}?showRecovery=true',
-                                      )
-                                    : null,
-                                onPausedTap: () =>
-                                    context.go(AppRouter.planPath),
-                                pageText:
-                                    '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
-                                juzText:
-                                    'Juz ${schedule?.startPosition.juz ?? 1}',
-                                timeText: schedule?.estimatedReading != null
-                                    ? '~${schedule!.estimatedReading}'
-                                    : '~15 mnt',
-                                sessionCount: schedule?.sessionCount ?? 0,
-                                totalSessionMinutes:
-                                    schedule?.totalSessionMinutes ?? 0,
-                                lastReadDescription:
-                                    schedule?.lastReadPosition != null
-                                    ? 'Hal ${schedule!.lastReadPosition!.page} (${schedule.lastReadPosition!.surahNameId.isNotEmpty ? schedule.lastReadPosition!.surahNameId : 'Ayat'}: ${schedule.lastReadPosition!.verse})'
-                                    : null,
-                                onViewSessions:
-                                    schedule != null && schedule.hasSessions
-                                    ? () {
-                                        ReadingSessionHistorySheet.show(
-                                          context,
-                                          scheduleId: schedule.id,
-                                          dayNumber: schedule.dayNumber,
-                                          scheduleTitle: schedule
-                                              .formattedResumeVerseRange,
-                                          totalDurationMinutes:
-                                              schedule.totalSessionMinutes,
-                                          onContinueReading: () =>
-                                              _startReading(context),
-                                        );
-                                      }
-                                    : null,
-                              ),
-                            ],
-                          )
-                        : null,
-                    statsSection: (hasActivePlan || hasGroup)
-                        ? BlocBuilder<EntitlementCubit, EntitlementState>(
-                            builder: (context, entState) {
-                              final isPro = entState.isPro;
-                              return HomeAnalyticsTile(
-                                showProBadge: !isPro,
-                                onTap: () =>
-                                    context.push(AppRouter.analyticsPath),
-                              );
-                            },
-                          )
-                        : null,
-                    inspiration: (hasActivePlan || hasGroup)
-                        ? const InspirationCard()
-                        : null,
-                  ),
-                ),
-              ],
+                    statsSection:
+                        BlocBuilder<EntitlementCubit, EntitlementState>(
+                          builder: (context, entState) {
+                            final isPro = entState.isPro;
+                            return HomeAnalyticsTile(
+                              showProBadge: !isPro,
+                              onTap: () =>
+                                  context.push(AppRouter.analyticsPath),
+                            );
+                          },
+                        ),
+                    inspiration: const InspirationCard(),
+                  );
+                },
+              ),
             ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }

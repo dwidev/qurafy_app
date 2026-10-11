@@ -31,6 +31,14 @@ const Color _errorFill = Color(0xFFFEF2F2);
 
 class CreatePlanPage extends StatelessWidget {
   final String? initialName;
+
+  /// Bloc milik pemanggil, dikirim lewat `extra` oleh
+  /// [AppNavigator.openCreatePlan].
+  ///
+  /// Wajib: halaman ini selalu dibuka lewat `openCreatePlan` dari layar di
+  /// bawah shell yang menyediakan [KhatamPlanBloc]. Tidak dibuatkan cadangan
+  /// dari DI agar halaman tak diam-diam memakai instance lepas — itu membuat
+  /// langganan realtime menumpuk dan plan overview dimuat berkali-kali.
   final KhatamPlanBloc khatamPlanBloc;
 
   const CreatePlanPage({
@@ -610,7 +618,8 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                 const SizedBox(height: QurafySpacing.space3),
                 _SummaryRow(
                   label: 'Per hari',
-                  value: '~${summary.pagesPerDay > 0 ? summary.pagesPerDay.ceil() : 1} hal',
+                  value:
+                      '~${summary.pagesPerDay > 0 ? summary.pagesPerDay.ceil() : 1} hal',
                 ),
                 const _CardDivider(),
                 Row(
