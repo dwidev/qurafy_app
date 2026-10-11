@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
@@ -40,9 +41,11 @@ void main() {
     ScrollController? controller,
     Widget? headerLeading,
     VoidCallback? onSettings,
+    ThemeData? theme,
+    bool isDark = false,
   }) {
     return MaterialApp(
-      theme: QurafyTheme.light,
+      theme: theme ?? QurafyTheme.light,
       home: Scaffold(
         body: CustomScrollView(
           controller: controller,
@@ -55,6 +58,7 @@ void main() {
                 statusBarHeight: 24.0,
                 headerLeading: headerLeading,
                 onSettings: onSettings ?? () {},
+                isDark: isDark,
               ),
             ),
             SliverToBoxAdapter(
@@ -64,6 +68,26 @@ void main() {
         ),
       ),
     );
+  }
+
+  /// Membaca warna latar header langsung dari dekorasi `Container` di dalamnya.
+  ///
+  /// Dipakai test pergantian tema: warna inilah yang dulu "nyangkut" memakai
+  /// token tema lama sesaat setelah tema diganti.
+  Color? headerBackgroundColor(WidgetTester tester) {
+    final containers = tester.widgetList<Container>(
+      find.descendant(
+        of: find.byType(SliverPersistentHeader),
+        matching: find.byType(Container),
+      ),
+    );
+    for (final container in containers) {
+      final decoration = container.decoration;
+      if (decoration is BoxDecoration && decoration.color != null) {
+        return decoration.color;
+      }
+    }
+    return null;
   }
 
   testWidgets(
@@ -161,4 +185,69 @@ void main() {
       expect(find.byKey(const ValueKey('back')), findsOneWidget);
     },
   );
+
+  group('pergantian tema', () {
+    testWidgets('latar header memakai warna terang saat tema terang', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildSubject(theme: QurafyTheme.light, isDark: false),
+      );
+      await tester.pumpAndSettle();
+
+      expect(headerBackgroundColor(tester), QurafyColors.light.paper);
+    });
+
+    testWidgets('latar header memakai warna gelap saat tema gelap', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildSubject(theme: QurafyTheme.dark, isDark: true),
+      );
+      await tester.pumpAndSettle();
+
+      expect(headerBackgroundColor(tester), QurafyColors.dark.paper);
+    });
+
+    testWidgets(
+      'latar header langsung pindah ke warna tema baru tanpa warna antara',
+      (tester) async {
+        // Terang dulu, lalu ganti ke gelap dalam satu pohon widget — persis
+        // seperti pengguna menekan tombol ganti tema.
+        await tester.pumpWidget(
+          buildSubject(theme: QurafyTheme.light, isDark: false),
+        );
+        await tester.pumpAndSettle();
+        expect(headerBackgroundColor(tester), QurafyColors.light.paper);
+
+        await tester.pumpWidget(
+          buildSubject(theme: QurafyTheme.dark, isDark: true),
+        );
+
+        // Periksa di TENGAH transisi tema (~100ms dari ~200ms). Di sinilah bug
+        // "nyangkut" muncul: `context.colors.paper` masih ter-lerp sehingga
+        // memberi abu-abu pudar, bukan warna target.
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(
+          headerBackgroundColor(tester),
+          QurafyColors.dark.paper,
+          reason:
+              'latar header tidak boleh memakai token tema yang sedang '
+              'dianimasikan — harus langsung warna target',
+        );
+
+        await tester.pumpAndSettle();
+        expect(headerBackgroundColor(tester), QurafyColors.dark.paper);
+
+        // Dan sebaliknya: gelap → terang.
+        await tester.pumpWidget(
+          buildSubject(theme: QurafyTheme.light, isDark: false),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(headerBackgroundColor(tester), QurafyColors.light.paper);
+        await tester.pumpAndSettle();
+      },
+    );
+  });
 }

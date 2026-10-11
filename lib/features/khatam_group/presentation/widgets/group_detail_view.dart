@@ -268,11 +268,22 @@ class _GroupDetailBody extends StatelessWidget {
           // Kabar hari tersisa (netral saat target terlewat/dituntaskan).
           final daysFact = group.remainingDaysLabel;
 
+          final isDark = context.theme.brightness == Brightness.dark;
+
           return Container(
-            color: colors.paper,
+            // Sama seperti latar header: pakai token target sesuai brightness,
+            // bukan `colors.paper` yang sedang di-lerp saat tema berganti.
+            color: isDark ? QurafyColors.dark.paper : QurafyColors.light.paper,
             child: CustomScrollView(
               slivers: [
                 SliverPersistentHeader(
+                  // Kunci berubah saat brightness berganti, supaya header
+                  // dibangun ulang sebagai elemen baru alih-alih memakai ulang
+                  // render object lama yang masih memegang warna tema
+                  // sebelumnya — inilah yang membuat latar header "nyangkut"
+                  // sesaat setelah tema diganti. Pola yang sama dipakai di
+                  // `HomePrayerSliverAppBar`.
+                  key: ValueKey<bool>(isDark),
                   pinned: true,
                   delegate: GroupDetailHeaderDelegate(
                     group: group,
@@ -282,6 +293,7 @@ class _GroupDetailBody extends StatelessWidget {
                     onSettings: () => context.push(
                       '${AppRouter.khatamGroupDetailPath}/${group.id}/privacy',
                     ),
+                    isDark: isDark,
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -890,12 +902,14 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double statusBarHeight;
   final Widget? headerLeading;
   final VoidCallback onSettings;
+  final bool isDark;
 
   const GroupDetailHeaderDelegate({
     required this.group,
     required this.members,
     required this.statusBarHeight,
     required this.onSettings,
+    required this.isDark,
     this.headerLeading,
   });
 
@@ -927,7 +941,8 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
     return oldDelegate.group != group ||
         oldDelegate.members != members ||
         oldDelegate.statusBarHeight != statusBarHeight ||
-        oldDelegate.headerLeading != headerLeading;
+        oldDelegate.headerLeading != headerLeading ||
+        oldDelegate.isDark != isDark;
   }
 
   @override
@@ -938,6 +953,16 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
   ) {
     final colors = context.colors;
     final typography = context.typography;
+
+    // Latar header diambil dari token **target** sesuai [isDark], bukan dari
+    // `colors.paper` yang sedang di-*lerp* `AnimatedTheme` selama ~200ms saat
+    // tema berganti. Kalau memakai token yang ter-lerp, frame-frame awal
+    // transisi memakai warna antara (abu-abu pudar) dan header tampak
+    // "nyangkut" di warna lama sebelum akhirnya pindah. Sama seperti catatan
+    // di `HomePrayerSliverAppBar`.
+    final headerColor = isDark
+        ? QurafyColors.dark.paper
+        : QurafyColors.light.paper;
 
     final collapseDelta = (maxExtent - minExtent).clamp(1.0, double.infinity);
     final progress = (shrinkOffset / collapseDelta).clamp(0.0, 1.0);
@@ -992,7 +1017,7 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
       child: ClipRect(
         child: Container(
           decoration: BoxDecoration(
-            color: colors.paper,
+            color: headerColor,
             border: progress > 0.05
                 ? Border(
                     bottom: BorderSide(
