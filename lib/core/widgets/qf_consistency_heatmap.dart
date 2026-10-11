@@ -296,7 +296,11 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
         if (day.isToday) {
           border = Border.all(color: colors.surface, width: 1.5);
         }
-        inner = const Icon(LucideIcons.check, size: 11.5, color: Colors.white);
+        inner = Icon(
+          LucideIcons.check,
+          size: 11.5,
+          color: isDark ? Colors.black : Colors.white,
+        );
         break;
 
       case QfHeatmapDayStatus.missed:
