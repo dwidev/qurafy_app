@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/widgets/group_member_tile.dart';
 
@@ -18,8 +19,10 @@ KhatamGroupMember _member({
   progressPercent: progressPercent,
 );
 
-Widget _wrap(Widget child) =>
-    MaterialApp(theme: QurafyTheme.light, home: Scaffold(body: child));
+Widget _wrap(Widget child) => MaterialApp(
+  theme: QurafyTheme.light,
+  home: Scaffold(body: child),
+);
 
 void main() {
   // Inti permintaan: host dapat melihat progres anggota, tak lagi terblur.
@@ -37,7 +40,9 @@ void main() {
     expect(find.byType(ImageFiltered), findsNothing);
   });
 
-  testWidgets('non-host + tanpa consent → terblur "Tersembunyi"', (tester) async {
+  testWidgets('non-host + tanpa consent → terblur "Tersembunyi"', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _wrap(
         GroupMemberTile(
@@ -127,7 +132,9 @@ void main() {
     expect(find.text('Anda'), findsNothing);
   });
 
-  testWidgets('progress bar kecil tampil saat progres terlihat', (tester) async {
+  testWidgets('progress bar kecil tampil saat progres terlihat', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _wrap(
         GroupMemberTile(
@@ -137,9 +144,7 @@ void main() {
       ),
     );
 
-    final bar = tester.widget<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
-    );
+    final bar = tester.widget<QfProgressBar>(find.byType(QfProgressBar));
     expect(bar.value, closeTo(0.6, 0.001));
   });
 }

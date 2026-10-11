@@ -63,9 +63,11 @@ void main() {
   late StreamController<KhatamPlan> planUpdatedStreamController;
   late StreamController<ReadingSession> sessionCreatedStreamController;
   late StreamController<GroupChangedEvent> groupChangedStreamController;
+  late Completer<Either<Failure, KhatamGroup?>> deferredGroup;
   late HomeBloc homeBloc;
 
   setUp(() {
+    deferredGroup = Completer<Either<Failure, KhatamGroup?>>();
     mockGetActivePlan = MockGetActiveKhatamPlanUseCase();
     mockWatchScheduleCompleted = MockWatchScheduleCompletedUseCase();
     mockWatchPlanCancelled = MockWatchPlanCancelledUseCase();
@@ -245,9 +247,22 @@ void main() {
             progress: null,
           )),
         );
+        // Grup tetap lambat: plan selesai lebih dulu, jadi kartu plan tampil
+        // duluan sambil kerangka grup menyusul — keduanya paralel.
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) => deferredGroup.future);
+        addTearDown(() {
+          if (!deferredGroup.isCompleted) {
+            deferredGroup.complete(const Right(null));
+          }
+        });
         return homeBloc;
       },
-      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
+      act: (bloc) async {
+        bloc.add(const LoadHomeDataEvent());
+        await Future<void>.delayed(Duration.zero);
+        deferredGroup.complete(const Right(null));
+      },
       expect: () => [
         const HomeLoading(),
         HomeLoaded(
@@ -265,17 +280,86 @@ void main() {
           isGroupLoading: false,
         ),
       ],
+      wait: const Duration(milliseconds: 50),
     );
 
     blocTest<HomeBloc, HomeState>(
-      'emits HomeEmpty ketika tak ada plan aktif (grup tak pernah menahannya)',
+      'plan & grup dua-duanya kosong → HomeEmpty',
       build: () {
         when(() => mockGetActivePlan(false))
             .thenAnswer((_) async => const Right(null));
+        // Grup dijawab kosong seketika (lihat setUp): plan & grup sama-sama
+        // kosong, jadi empty state memang pantas muncul.
         return homeBloc;
       },
       act: (bloc) => bloc.add(const LoadHomeDataEvent()),
-      expect: () => [const HomeLoading(), const HomeEmpty()],
+      // Paralel: plan kosong selesai lebih dulu → `HomeLoaded` tanpa plan
+      // dengan kerangka grup, baru `HomeEmpty` setelah grup terjawab kosong.
+      expect: () => [
+        const HomeLoading(),
+        const HomeLoaded(isPlanLoading: false, isGroupLoading: true),
+        const HomeEmpty(),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'plan kosong & grup lambat: plan section tampil paralel, bukan menunggu grup',
+      build: () {
+        when(() => mockGetActivePlan(false))
+            .thenAnswer((_) async => const Right(null));
+        // Konsep paralel: plan kosong selesai lebih dulu, grup belum. Yang
+        // keluar adalah `HomeLoaded` tanpa plan + kerangka grup — bukan
+        // ditahan. `HomeEmpty` baru muncul setelah grup terjawab kosong.
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) => deferredGroup.future);
+
+        addTearDown(() {
+          if (!deferredGroup.isCompleted) {
+            deferredGroup.complete(const Right(null));
+          }
+        });
+        return homeBloc;
+      },
+      act: (bloc) async {
+        bloc.add(const LoadHomeDataEvent());
+        // Biarkan future plan selesai lebih dulu, sementara grup belum.
+        await Future<void>.delayed(Duration.zero);
+        deferredGroup.complete(const Right(null));
+      },
+      expect: () => [
+        const HomeLoading(),
+        const HomeLoaded(isPlanLoading: false, isGroupLoading: true),
+        const HomeEmpty(),
+      ],
+      wait: const Duration(milliseconds: 50),
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'plan kosong tapi grup ADA & grup lambat: kartu grup tetap muncul, tanpa empty state',
+      build: () {
+        when(() => mockGetActivePlan(false))
+            .thenAnswer((_) async => const Right(null));
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) => deferredGroup.future);
+
+        addTearDown(() {
+          if (!deferredGroup.isCompleted) {
+            deferredGroup.complete(Right(testGroup));
+          }
+        });
+        return homeBloc;
+      },
+      act: (bloc) async {
+        bloc.add(const LoadHomeDataEvent());
+        await Future<void>.delayed(Duration.zero);
+        deferredGroup.complete(Right(testGroup));
+      },
+      expect: () => [
+        const HomeLoading(),
+        const HomeLoaded(isPlanLoading: false, isGroupLoading: true),
+        HomeLoaded(group: testGroup, isPlanLoading: false),
+      ],
+      wait: const Duration(milliseconds: 50),
     );
 
     blocTest<HomeBloc, HomeState>(
@@ -318,6 +402,16 @@ void main() {
         );
       },
       expect: () => [
+        // Penyegaran plan menandai keduanya "sedang dimuat" lebih dulu, sambil
+        // tetap membawa data lama, supaya kerangka bagian muncul segera —
+        // bukan menunggu salah satu request selesai.
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          isPlanLoading: true,
+          isGroupLoading: true,
+        ),
         HomeLoaded(
           plan: testPlan,
           currentSchedule: refreshedSchedule,

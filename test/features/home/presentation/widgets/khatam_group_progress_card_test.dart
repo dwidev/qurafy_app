@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/khatam_group_progress_card.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
@@ -68,7 +69,10 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // Kerangka memuat memakai `QfShimmer` yang beranimasi terus-menerus, jadi
+    // `pumpAndSettle` tak akan pernah selesai. `pump` sekali cukup untuk
+    // membangun widget dan memeriksa isinya.
+    await tester.pump();
   }
 
   testWidgets('wujud dimuat: nama, progres besar, dan metadata', (
@@ -195,7 +199,7 @@ void main() {
     expect(find.text('Belum ikut Khatam Bareng'), findsNothing);
     expect(find.text('Menunggu'), findsNothing);
     // Batang kerangka.
-    expect(find.byType(FractionallySizedBox), findsWidgets);
+    expect(find.byType(QfSkeleton), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

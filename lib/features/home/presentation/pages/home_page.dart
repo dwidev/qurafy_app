@@ -147,12 +147,18 @@ class _HomePageViewState extends State<_HomePageView>
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            BlocBuilder<NotificationBadgeBloc, NotificationBadgeState>(
-              buildWhen: (previous, current) => previous.total != current.total,
-              builder: (context, badge) => HomePrayerSliverAppBar(
-                showGreeting: true,
-                unreadCount: badge.total,
-              ),
+            BlocBuilder<HomeBloc, HomeState>(
+              buildWhen: (previous, current) =>
+                  (previous is HomeEmpty) != (current is HomeEmpty),
+              builder: (context, homeState) =>
+                  BlocBuilder<NotificationBadgeBloc, NotificationBadgeState>(
+                    buildWhen: (previous, current) =>
+                        previous.total != current.total,
+                    builder: (context, badge) => HomePrayerSliverAppBar(
+                      showGreeting: homeState is! HomeEmpty,
+                      unreadCount: badge.total,
+                    ),
+                  ),
             ),
             SliverToBoxAdapter(
               child: BlocBuilder<HomeBloc, HomeState>(
