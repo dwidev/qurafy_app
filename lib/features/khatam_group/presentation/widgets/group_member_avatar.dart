@@ -80,17 +80,18 @@ class GroupMemberAvatar extends StatelessWidget {
     final ringWidth = showRing ? 2.0 : 0.0;
     final source = AvatarSource.from(photo);
 
-    return Container(
+    // Latar + kliping di satu tempat: bulatan penuh `size x size`, tanpa border
+    // yang menyusutkan isinya. Bila `border` dipasang di `Container` yang sama,
+    // Flutter mengurangi area anak sebesar lebar border — foto lalu berhenti di
+    // dalam dan menyisakan celah antara gambar dan tepi lingkaran.
+    final circle = Container(
       width: size,
       height: size,
-      alignment: Alignment.center,
-      clipBehavior: source != null ? Clip.antiAlias : Clip.none,
+      alignment: source == null ? Alignment.center : null,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: colors.edgeSoft,
         shape: BoxShape.circle,
-        border: showRing
-            ? Border.all(color: ringColor ?? colors.surface, width: ringWidth)
-            : null,
       ),
       child: source == null
           ? _initials(typography, colors)
@@ -98,6 +99,32 @@ class GroupMemberAvatar extends StatelessWidget {
               source: source,
               fallback: _initials(typography, colors),
             ),
+    );
+
+    if (ringWidth == 0.0) return circle;
+
+    // Ring digambar sebagai lapisan terpisah **di atas** foto, bukan sebagai
+    // border yang memakan ruang foto.
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          circle,
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: ringColor ?? colors.surface,
+                  width: ringWidth,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -136,6 +163,11 @@ class _AvatarPhoto extends StatelessWidget {
 }
 
 /// Isi penuh bulatan avatar, jatuh ke [fallback] bila gambar gagal dimuat.
+///
+/// [SizedBox.expand] memaksa gambar meregang ke seluruh kotak; tanpa itu
+/// `Image` menyusut ke ukuran intrinsiknya (atau mengikuti rasio gambarnya) dan
+/// `BoxFit.cover` tak punya kotak untuk di-cover. Kliping bundar diurus induk
+/// (`Container` dengan `Clip.antiAlias`), jadi di sini cukup meregangkan.
 class _Fit extends StatelessWidget {
   final ImageProvider provider;
   final Widget fallback;
@@ -143,12 +175,12 @@ class _Fit extends StatelessWidget {
   const _Fit({required this.provider, required this.fallback});
 
   @override
-  Widget build(BuildContext context) => Image(
-    image: provider,
-    fit: BoxFit.cover,
-    width: double.infinity,
-    height: double.infinity,
-    errorBuilder: (_, _, _) => fallback,
+  Widget build(BuildContext context) => SizedBox.expand(
+    child: Image(
+      image: provider,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Center(child: fallback),
+    ),
   );
 }
 

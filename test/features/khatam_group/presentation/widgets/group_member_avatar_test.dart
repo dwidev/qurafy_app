@@ -101,7 +101,19 @@ void main() {
   });
 
   group('GroupMemberAvatar — bingkai', () {
-    testWidgets('showRing menggambar border lingkaran', (tester) async {
+    // Ring digambar sebagai lapisan TERPISAH di atas bulatan, bukan `border`
+    // pada `Container` yang sama — `border` menyusutkan area anak dan membuat
+    // foto berhenti di dalam, menyisakan celah di tepi lingkaran.
+    Border? ringBorderOf(WidgetTester tester) {
+      final boxes = tester
+          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+          .map((d) => d.decoration)
+          .whereType<BoxDecoration>()
+          .where((d) => d.border != null);
+      return boxes.isEmpty ? null : boxes.first.border as Border?;
+    }
+
+    testWidgets('showRing menggambar ring lingkaran', (tester) async {
       await tester.pumpWidget(
         _wrap(
           GroupMemberAvatar(
@@ -112,20 +124,38 @@ void main() {
         ),
       );
 
-      final decoration =
-          tester.widget<Container>(find.byType(Container).first).decoration!
-              as BoxDecoration;
-      expect(decoration.shape, BoxShape.circle);
-      expect(decoration.border, isNotNull);
+      final border = ringBorderOf(tester);
+      expect(border, isNotNull);
+      expect(border!.top.color, Colors.white);
     });
 
-    testWidgets('tanpa showRing tidak ada border', (tester) async {
+    testWidgets('tanpa showRing tidak ada ring', (tester) async {
       await tester.pumpWidget(_wrap(GroupMemberAvatar(member: _member())));
 
-      final decoration =
-          tester.widget<Container>(find.byType(Container).first).decoration!
-              as BoxDecoration;
-      expect(decoration.border, isNull);
+      expect(ringBorderOf(tester), isNull);
+    });
+
+    // Inti keluhan: ring tak boleh memakan ruang foto. Bulatan (dan isinya)
+    // harus tetap `size x size` penuh, apa pun keadaan ring.
+    testWidgets('bulatan tetap penuh walau ada ring', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          GroupMemberAvatar(
+            member: _member(),
+            size: 40.0,
+            showRing: true,
+            ringColor: Colors.white,
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(GroupMemberAvatar)), const Size(40, 40));
+      // Container latar/foto tak menyusut oleh ring.
+      final circle = tester
+          .widgetList<Container>(find.byType(Container))
+          .firstWhere((c) => c.decoration is BoxDecoration);
+      expect(circle.constraints?.maxWidth, 40.0);
+      expect(circle.constraints?.maxHeight, 40.0);
     });
   });
 

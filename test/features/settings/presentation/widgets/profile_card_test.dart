@@ -1,0 +1,117 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/features/settings/presentation/widgets/settings_widgets.dart';
+
+Widget _wrap(Widget child) =>
+    MaterialApp(theme: QurafyTheme.light, home: Scaffold(body: child));
+
+void main() {
+  group('ProfileCard — inisial', () {
+    testWidgets('tanpa foto → huruf pertama nama', (tester) async {
+      await tester.pumpWidget(
+        _wrap(const ProfileCard(name: 'Fahmi', email: 'fahmi@example.com')),
+      );
+
+      expect(find.text('F'), findsOneWidget);
+      expect(find.text('Fahmi'), findsOneWidget);
+      expect(find.text('fahmi@example.com'), findsOneWidget);
+    });
+
+    testWidgets('nama kosong → "U"', (tester) async {
+      await tester.pumpWidget(
+        _wrap(const ProfileCard(name: '', email: 'a@b.c')),
+      );
+
+      expect(find.text('U'), findsOneWidget);
+    });
+
+    testWidgets('foto null / kosong / spasi → inisial', (tester) async {
+      for (final photo in [null, '', '   ']) {
+        await tester.pumpWidget(
+          _wrap(ProfileCard(name: 'Fahmi', email: 'f@e.c', photo: photo)),
+        );
+
+        expect(find.text('F'), findsOneWidget, reason: 'photo="$photo"');
+        expect(find.byType(Image, skipOffstage: false), findsNothing);
+      }
+    });
+  });
+
+  group('ProfileCard — foto', () {
+    testWidgets('foto gagal dimuat → jatuh ke inisial', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const ProfileCard(
+            name: 'Fahmi',
+            email: 'f@e.c',
+            photo: 'https://invalid.example/gagal.png',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('F'), findsOneWidget);
+    });
+
+    // Inti keluhan sebelumnya: foto harus memenuhi kotak, bukan berhenti di
+    // tengah dan menyisakan celah gelap di tepinya.
+    testWidgets('kotak avatar TIDAK dilonggarkan saat ada foto', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const ProfileCard(
+            name: 'Fahmi',
+            email: 'f@e.c',
+            photo: 'https://lh3.googleusercontent.com/a/abc',
+          ),
+        ),
+      );
+
+      // Terlepas dari foto berhasil dimuat atau tidak, kontainer 48x48 yang
+      // mengapitnya tidak boleh memakai `alignment` (yang melonggarkan anak).
+      final boxes = tester
+          .widgetList<Container>(find.byType(Container))
+          .where((c) => c.constraints?.maxWidth == 48.0);
+      expect(boxes, isNotEmpty);
+      expect(boxes.first.alignment, isNull);
+    });
+
+    testWidgets('foto diregangkan penuh lewat SizedBox.expand', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const ProfileCard(
+            name: 'Fahmi',
+            email: 'f@e.c',
+            photo: 'https://lh3.googleusercontent.com/a/abc',
+          ),
+        ),
+      );
+
+      // I/O jaringan tak ada di test, jadi `Image` bisa sudah tergantikan
+      // fallback. Yang deterministik: sumber foto dibungkus `SizedBox.expand`
+      // supaya meregang penuh — bukan `Image` berukuran intrinsik.
+      expect(
+        find.descendant(
+          of: find.byType(ClipRRect),
+          matching: find.byType(SizedBox),
+        ),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('sudut dibulatkan (clip 12), bukan kotak tajam', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const ProfileCard(
+            name: 'Fahmi',
+            email: 'f@e.c',
+            photo: 'https://lh3.googleusercontent.com/a/abc',
+          ),
+        ),
+      );
+
+      final clip = tester.widget<ClipRRect>(find.byType(ClipRRect).first);
+      expect(clip.borderRadius, BorderRadius.circular(12));
+    });
+  });
+}

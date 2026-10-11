@@ -244,6 +244,11 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
             (authState is Authenticated && authState.user.email.isNotEmpty)
             ? authState.user.email
             : 'Belum masuk';
+        // Foto profil dari `/auth` (§1.1). `null` sah — kartu menampilkan
+        // inisial selama pengguna belum punya foto.
+        final userPhoto = authState is Authenticated
+            ? authState.user.image
+            : null;
 
         return BlocBuilder<SettingsBloc, SettingsState>(
           builder: (context, settingsState) {
@@ -284,6 +289,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       ProfileCard(
                         name: userName,
                         email: userEmail,
+                        photo: userPhoto,
                         onTap: () {},
                       ),
                       const SizedBox(height: QurafySpacing.space4),
