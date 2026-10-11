@@ -33,6 +33,7 @@ import '../../extensions/context_extension.dart';
 import '../../reader/reader_completion_policy.dart';
 import '../../reader/reader_save_policy.dart';
 import '../../reader/reader_verse_source.dart';
+import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
 import '../../router/app_router.dart';
 import '../qf_verse_card.dart';
@@ -148,10 +149,17 @@ class _QfReaderShellState extends State<QfReaderShell>
   bool _hasShownReadySheet = false;
   bool _hasAutoScrolled = false;
 
+  /// Jam dinding saat layar ini hidup. Dipakai sebagai batas bawah jam mulai
+  /// sesi: sesi tak mungkin dimulai sebelum halamannya ada, jadi bila jam
+  /// perangkat mundur dan rekonstruksi `now - durasi` tergelincir ke belakang,
+  /// ia ditarik maju ke sini (`docs/api-contract.md` §3.20.20).
+  late final DateTime _openedAt;
+
   @override
   void initState() {
     super.initState();
     _isFocusMode = widget.initialFocusMode;
+    _openedAt = DateTime.now();
 
     _scrollController = AutoScrollController();
     _verseKeys = {};
@@ -205,14 +213,17 @@ class _QfReaderShellState extends State<QfReaderShell>
   }
 
   SaveContext _buildSaveContext(ReadingSessionController session) {
-    final now = DateTime.now();
-    final startedAt = now.subtract(Duration(seconds: session.secondsElapsed));
-    return SaveContext(
-      start: session.startPosition,
-      end: session.currentPosition,
-      startedAt: startedAt,
-      endedAt: now,
-      durationSeconds: session.secondsElapsed,
+    return ReadingSessionStartTime.build(
+      now: DateTime.now(),
+      secondsElapsed: session.secondsElapsed,
+      earliestPossible: _openedAt,
+      assemble: (startedAt, endedAt) => SaveContext(
+        start: session.startPosition,
+        end: session.currentPosition,
+        startedAt: startedAt,
+        endedAt: endedAt,
+        durationSeconds: session.secondsElapsed,
+      ),
     );
   }
 

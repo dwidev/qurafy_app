@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../quran/domain/entities/position.dart';
 
 /// Owns the lifecycle of a single reading session: the elapsed-time timer,
@@ -108,8 +109,14 @@ class ReadingSessionController extends ChangeNotifier {
     if (isSessionLimitReached) return;
     if (!force && !hasProgress) return;
 
+    // Jam mulai dirakit lewat helper bersama supaya seluruh alur sesi memakai
+    // penjepit yang sama terhadap jam perangkat yang mundur
+    // (`docs/api-contract.md` §3.20.20).
     final now = DateTime.now();
-    final startedAt = now.subtract(Duration(seconds: _secondsElapsed));
+    final startedAt = ReadingSessionStartTime.startedAtFrom(
+      now: now,
+      secondsElapsed: _secondsElapsed,
+    );
 
     onSave?.call(
       startPosition: _startPosition,

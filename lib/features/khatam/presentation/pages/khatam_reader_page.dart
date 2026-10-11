@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
@@ -82,9 +83,15 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
   bool _isSubmitting = false;
   String? _selectedFeelingEmoji;
 
+  /// Jam dinding saat halaman ini hidup — batas bawah jam mulai sesi, supaya
+  /// jam perangkat yang mundur tak menggeser sesi ke hari yang salah
+  /// (`docs/api-contract.md` §3.20.20).
+  late final DateTime _openedAt;
+
   @override
   void initState() {
     super.initState();
+    _openedAt = DateTime.now();
     _focusLockBloc = context.read<FocusLockBloc>();
     _todayScheduleBloc = getIt<TodayScheduleBloc>();
 
@@ -122,14 +129,18 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
     );
 
     if (confirmed && context.mounted) {
-      final now = DateTime.now();
       await _savePolicy.save(
-        SaveContext(
-          start: _session.startPosition,
-          end: _session.currentPosition,
-          startedAt: now.subtract(Duration(seconds: _session.secondsElapsed)),
-          endedAt: now,
-          durationSeconds: _session.secondsElapsed,
+        ReadingSessionStartTime.build(
+          now: DateTime.now(),
+          secondsElapsed: _session.secondsElapsed,
+          earliestPossible: _openedAt,
+          assemble: (startedAt, endedAt) => SaveContext(
+            start: _session.startPosition,
+            end: _session.currentPosition,
+            startedAt: startedAt,
+            endedAt: endedAt,
+            durationSeconds: _session.secondsElapsed,
+          ),
         ),
       );
       _session.saveSilently(force: true);

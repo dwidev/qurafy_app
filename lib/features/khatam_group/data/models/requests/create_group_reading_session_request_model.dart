@@ -37,6 +37,17 @@ class CreateGroupReadingSessionRequestModel {
   }
 
   Map<String, dynamic> toJson() {
+    // Server memakai `startedAt` untuk menentukan `activityDate` sesi — hari
+    // yang dihitung untuk streak dan analytics (§3.20.20). `startedAt` yang
+    // jatuh setelah `endedAt` menandakan jam perangkat mundur dan akan
+    // mencatat sesi di hari yang salah; lebih baik gagal di sini (test) alih-alih
+    // diam-diam mengirim data yang keliru. Jam mulai dirakit lewat
+    // [ReadingSessionStartTime] yang sudah menjepitnya.
+    assert(
+      !startedAt.isAfter(endedAt),
+      'startedAt ($startedAt) tidak boleh setelah endedAt ($endedAt) — '
+      'rakit lewat ReadingSessionStartTime.',
+    );
     final startModel = VersePositionModel(
       page: start.page,
       surah: start.surah,

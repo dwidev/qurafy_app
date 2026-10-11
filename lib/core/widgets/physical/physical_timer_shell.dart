@@ -9,6 +9,7 @@ import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
 import '../../reader/reader_completion_policy.dart';
 import '../../reader/reader_save_policy.dart';
+import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_event.dart';
@@ -149,9 +150,15 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
   /// Whether the host currently has an in-flight submit (loading dialog open).
   bool get isSubmitting => _isSubmitting;
 
+  /// Jam dinding saat shell ini hidup — batas bawah jam mulai sesi, supaya jam
+  /// perangkat yang mundur tak menggeser sesi ke hari yang salah
+  /// (`docs/api-contract.md` §3.20.20).
+  late final DateTime _openedAt;
+
   @override
   void initState() {
     super.initState();
+    _openedAt = DateTime.now();
     WidgetsBinding.instance.addObserver(this);
     _sessionStorage = getIt<FocusSessionLocalDataSource>();
     _liveActivityService = getIt<LiveActivityService>();
@@ -345,27 +352,31 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
   }
 
   SaveContext _buildSaveContext() {
-    final now = DateTime.now();
-    return SaveContext(
-      start: ReadingPosition(
-        surah: _s.startSurah,
-        verse: _s.startVerse,
-        page: _s.startPage,
-        juz: _s.juz,
-        surahNameId: _s.startSurahNameId,
-        surahNameArabic: _s.startSurahNameArabic,
+    return ReadingSessionStartTime.build(
+      now: DateTime.now(),
+      secondsElapsed: _secondsElapsed,
+      earliestPossible: _openedAt,
+      assemble: (startedAt, endedAt) => SaveContext(
+        start: ReadingPosition(
+          surah: _s.startSurah,
+          verse: _s.startVerse,
+          page: _s.startPage,
+          juz: _s.juz,
+          surahNameId: _s.startSurahNameId,
+          surahNameArabic: _s.startSurahNameArabic,
+        ),
+        end: ReadingPosition(
+          page: _s.endPage,
+          surah: _s.endSurah,
+          verse: _s.endVerse,
+          juz: _s.juz,
+          surahNameId: _s.endSurahNameId,
+          surahNameArabic: _s.endSurahNameArabic,
+        ),
+        startedAt: startedAt,
+        endedAt: endedAt,
+        durationSeconds: _secondsElapsed,
       ),
-      end: ReadingPosition(
-        page: _s.endPage,
-        surah: _s.endSurah,
-        verse: _s.endVerse,
-        juz: _s.juz,
-        surahNameId: _s.endSurahNameId,
-        surahNameArabic: _s.endSurahNameArabic,
-      ),
-      startedAt: now.subtract(Duration(seconds: _secondsElapsed)),
-      endedAt: now,
-      durationSeconds: _secondsElapsed,
     );
   }
 

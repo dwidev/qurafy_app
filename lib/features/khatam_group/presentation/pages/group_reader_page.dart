@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
@@ -62,9 +63,16 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
   late final FocusLockBloc _focusLockBloc;
   late final GroupReaderSavePolicy _savePolicy;
 
+  /// Jam dinding saat halaman ini hidup — batas bawah jam mulai sesi, supaya
+  /// jam perangkat yang mundur tak menggeser sesi ke hari yang salah
+  /// (`docs/api-contract.md` §3.20.20). Berlaku juga untuk sesi grup di
+  /// §3.20.20 yang direncanakan ikut memperketat `startedAt`.
+  late final DateTime _openedAt;
+
   @override
   void initState() {
     super.initState();
+    _openedAt = DateTime.now();
     _focusLockBloc = context.read<FocusLockBloc>();
     _groupReadingSessionBloc = getIt<GroupReadingSessionBloc>();
 
@@ -102,14 +110,18 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
     );
 
     if (confirmed && context.mounted) {
-      final now = DateTime.now();
       await _savePolicy.save(
-        SaveContext(
-          start: _session.startPosition,
-          end: _session.currentPosition,
-          startedAt: now.subtract(Duration(seconds: _session.secondsElapsed)),
-          endedAt: now,
-          durationSeconds: _session.secondsElapsed,
+        ReadingSessionStartTime.build(
+          now: DateTime.now(),
+          secondsElapsed: _session.secondsElapsed,
+          earliestPossible: _openedAt,
+          assemble: (startedAt, endedAt) => SaveContext(
+            start: _session.startPosition,
+            end: _session.currentPosition,
+            startedAt: startedAt,
+            endedAt: endedAt,
+            durationSeconds: _session.secondsElapsed,
+          ),
         ),
       );
       _session.saveSilently(force: true);
