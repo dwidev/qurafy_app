@@ -36,6 +36,28 @@ void main() {
       },
     );
 
+    test('NotificationItemModel parses kategori recap dan kelompok §5.1', () {
+      // Regresi "sisa 1 setelah tandai semua": notifikasi kedua kategori ini
+      // dulu dibuang `tryFromJson`, sehingga dihitung server tetapi tidak
+      // pernah tampil di daftar — dan yang tak terlihat tak bisa ditandai baca.
+      for (final wire in ['recap', 'kelompok']) {
+        final model = NotificationItemModel.tryFromJson({
+          'id': 'n-$wire',
+          'category': wire,
+          'kind': wire == 'recap' ? 'weekly_recap' : 'group_activity',
+          'title': 'Judul',
+          'body': 'Isi',
+          'payload': const <String, dynamic>{},
+          'isRead': false,
+          'createdAt': '2026-09-29T13:04:11Z',
+        });
+
+        expect(model, isNotNull, reason: 'kategori "$wire" dibuang saat parsing');
+        expect(model!.category.wireValue, wire);
+        expect(model.isRead, isFalse);
+      }
+    });
+
     test('NotificationPageResultModel parses paginated response §5.1', () {
       final json = {
         'code': '200',

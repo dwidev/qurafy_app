@@ -39,6 +39,12 @@ class NotificationUpdate extends Equatable {
         // preferensi pemberitahuan. Menukar jalurnya akan memadamkan hal yang
         // salah tanpa terlihat gagal.
         return null;
+      case NotificationCategory.recap:
+      case NotificationCategory.kelompok:
+        // Keduanya tidak punya sakelar: rekap mingguan hanya dikirim saat ada
+        // isinya, dan kabar kelompok menyertai kegiatan yang memang diikuti
+        // pengguna. Karena itu tidak ada yang bisa dipadamkan di sini.
+        return null;
     }
   }
 

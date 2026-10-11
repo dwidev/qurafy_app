@@ -21,6 +21,11 @@ import '../widgets/notification_navigation.dart';
 ///
 /// Labelnya hidup di sini, bukan di `NotificationCategory`, karena ini kosakata
 /// tampilan — kategori itu sendiri tetap hanya memegang nilai wire-nya.
+///
+/// Kuncinya harus mencakup seluruh [NotificationCategory.filterable]: chip-nya
+/// dibangun dari daftar itu dan labelnya dibaca wajib. `recap` dan `kelompok`
+/// tidak ada di sini karena keduanya bukan penyaring — ia tetap tampil di tab
+/// "Semua" dengan ikonnya sendiri.
 const Map<NotificationCategory, String> _categoryLabels = {
   NotificationCategory.reminder: 'Rencana Khatam',
   NotificationCategory.pencapaian: 'Pencapaian',
@@ -30,11 +35,28 @@ const Map<NotificationCategory, String> _categoryLabels = {
 /// Kelompok waktu pada daftar: Hari Ini, Kemarin, lalu tanggal yang lebih lama.
 enum _DateBucket { today, yesterday, earlier }
 
-_DateBucket _bucketOf(DateTime dt) {
+/// Selisih **hari kalender** antara [dt] dan sekarang, dihitung setelah
+/// keduanya dibawa ke waktu lokal.
+///
+/// Dua hal yang mudah salah di sini, dan keduanya pernah terjadi:
+///
+/// - `createdAt` dari server berbentuk UTC, sedangkan `DateTime.now()` lokal.
+///   Tanpa `.toLocal()`, pemberitahuan yang tayang pukul 20:00 WIB dibaca
+///   sebagai tanggal UTC kemarin, lalu dicap "KEMARIN" padahal baru saja tiba.
+/// - Selisihnya dihitung dari tanggal kalendernya, bukan dari `Duration.inDays`.
+///   `Duration` mengukur 24 jam, sedangkan pengguna menghitung pergantian hari;
+///   tengah malam yang berbeda zona atau hari yang panjang karena DST akan
+///   membuat keduanya tidak sepakat.
+int _calendarDaysAgo(DateTime dt) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(dt.year, dt.month, dt.day);
-  final diff = today.difference(day).inDays;
+  final local = dt.toLocal();
+  final day = DateTime(local.year, local.month, local.day);
+  return today.difference(day).inDays;
+}
+
+_DateBucket _bucketOf(DateTime dt) {
+  final diff = _calendarDaysAgo(dt);
   if (diff <= 0) return _DateBucket.today;
   if (diff == 1) return _DateBucket.yesterday;
   return _DateBucket.earlier;
@@ -61,7 +83,10 @@ String _bucketLabel(_DateBucket bucket, DateTime sample) {
         'November',
         'Desember',
       ];
-      return '${sample.day} ${months[sample.month - 1]} ${sample.year}'
+      // Juga dalam waktu lokal: pembaca melihat tanggal yang ia alami, bukan
+      // tanggal UTC yang bisa berbeda satu hari dari kalender di tangannya.
+      final local = sample.toLocal();
+      return '${local.day} ${months[local.month - 1]} ${local.year}'
           .toUpperCase();
   }
 }
@@ -95,6 +120,11 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
   /// gagal dimuat.
   NotificationCategory? _category;
 
+  /// Id baris yang sedang terbentang. Hanya satu pada satu waktu: membiarkan
+  /// beberapa terbuka sekaligus membuat daftar berubah tinggi dan sulit
+  /// dipindai, padahal yang dicari pengguna biasanya satu baris saja.
+  String? _expandedId;
+
   @override
   void initState() {
     super.initState();
@@ -122,7 +152,12 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
 
   void _selectCategory(NotificationCategory? category) {
     if (_category == category) return;
-    setState(() => _category = category);
+    setState(() {
+      _category = category;
+      // Baris yang terbuka belum tentu ada pada kategori berikutnya; menutupnya
+      // menghindari keadaan "ada yang terbuka tetapi tidak terlihat".
+      _expandedId = null;
+    });
     context.read<NotificationListBloc>().add(
       NotificationListLoadRequested(category),
     );
@@ -134,6 +169,27 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
     );
   }
 
+  /// Ketukan pertama membentangkan baris, ketukan berikutnya menutupnya.
+  ///
+  /// Baris yang untuk pertama kali dibentangkan sekaligus ditandai terbaca:
+  /// membentangkan berarti pengguna sedang membacanya, jadi menunggu ketukan
+  /// lain untuk mengakui hal itu hanya menunda tanpa alasan.
+  void _toggleExpanded(NotificationItem item) {
+    final isOpening = _expandedId != item.id;
+    setState(() => _expandedId = isOpening ? item.id : null);
+
+    if (isOpening && !item.isRead) {
+      context.read<NotificationListBloc>().add(
+        NotificationReadToggled(id: item.id, category: item.category),
+      );
+    }
+  }
+
+  /// Tindakan tombol aksi: tandai terbaca bila perlu, lalu buka tujuannya.
+  ///
+  /// Berbeda dari [_toggleExpanded], di sini baris tidak ditutup — pengguna
+  /// sedang menuju ke tempat lain, dan menutup barisnya hanya akan membuat
+  /// daftar melompat saat ia kembali.
   void _openItem(NotificationItem item) {
     final bloc = context.read<NotificationListBloc>();
 
@@ -348,7 +404,9 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
               NotificationItemCard(
                 item: item,
                 isLast: isLastOfGroup,
-                onTap: () => _openItem(item),
+                isExpanded: _expandedId == item.id,
+                onTap: () => _toggleExpanded(item),
+                onAction: () => _openItem(item),
               ).animate().fadeIn(
                 duration: 300.ms,
                 delay: (position * 40).ms,

@@ -53,7 +53,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
     NotificationCategory? category,
   }) async {
     await _remoteDataSource.markRead(id, isRead: isRead);
-    _adjustForOne(category, isRead: isRead);
+    await _adjustForOne(category, isRead: isRead);
   }
 
   @override
@@ -64,9 +64,24 @@ class NotificationRepositoryImpl implements NotificationRepository {
 
     // `unreadCount` pada respons adalah sisa di seluruh kategori, jadi lencana
     // dapat disetel dari respons yang sama tanpa permintaan lanjutan.
-    _cachedUnreadCount = count;
-    _unreadController.add(count);
-    return count;
+    //
+    // Rincian per kategori tidak ikut dikirim `read-all`, jadi bila kategori
+    // yang ditandai diketahui, bagian itu disesuaikan sendiri: seluruh kategori
+    // berarti nol, satu kategori berarti hanya kategori itu yang nol. Membuang
+    // `byCategory` akan membuat lencana per tab kosong padahal sisanya masih ada.
+    final resolved = category == null
+        ? count.copyWith(byCategory: const {})
+        : count.copyWith(
+            byCategory: {
+              ...(_cachedUnreadCount?.byCategory ??
+                  const <NotificationCategory, int>{}),
+              category: 0,
+            },
+          );
+
+    _cachedUnreadCount = resolved;
+    _unreadController.add(resolved);
+    return resolved;
   }
 
   @override
@@ -92,18 +107,34 @@ class NotificationRepositoryImpl implements NotificationRepository {
     _cachedUnreadCount = null;
   }
 
-  /// Menyesuaikan jumlah belum dibaca tanpa meminta ulang ke server.
+  /// Menyesuaikan jumlah belum dibaca, lalu memancarkannya ke lencana.
   ///
-  /// Hanya dikerjakan bila kategorinya diketahui: menebak kategori akan membuat
+  /// Selalu memancarkan angka yang konsisten — itulah satu-satunya cara lencana
+  /// di layar lain ikut berubah tanpa ada yang perlu memanggilnya dari UI.
+  ///
+  /// Hanya disesuaikan bila kategorinya diketahui: menebak kategori akan membuat
   /// angka per tab salah, dan angka yang salah lebih buruk daripada angka yang
-  /// tertinggal satu penyegaran. Saat kategorinya tidak diketahui, lencana
-  /// direkonsiliasi oleh penyegaran berikutnya.
-  void _adjustForOne(NotificationCategory? category, {required bool isRead}) {
+  /// tertinggal satu penyegaran.
+  ///
+  /// Bila salinan belum ada — mungkin karena lencana belum pernah dimuat, atau
+  /// permintaan `unread-count` masih berjalan — angkanya **dibaca ulang**,
+  /// bukan dilewati. Melewatinya akan membiarkan lencana tertinggal satu
+  /// selamanya selama sesi itu: daftar menunjukkan tiga belum dibaca sementara
+  /// lencana masih empat, dan tidak ada apa pun yang akan memperbaikinya sampai
+  /// aplikasi dibuka ulang.
+  Future<void> _adjustForOne(
+    NotificationCategory? category, {
+    required bool isRead,
+  }) async {
     final current = _cachedUnreadCount;
-    if (current == null || category == null) return;
+    if (current == null) {
+      if (category == null) return;
+      await getUnreadCount();
+      return;
+    }
+    if (category == null) return;
 
-    final before = current.of(category);
-    final after = before + (isRead ? -1 : 1);
+    final before = current.of(category); final after = before + (isRead ? -1 : 1);
     final adjusted = after < 0 ? 0 : after;
     final delta = adjusted - before;
 

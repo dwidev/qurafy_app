@@ -34,6 +34,17 @@ sealed class NotificationTarget extends Equatable {
         return const KhatamPlanTarget();
       case NotificationCategory.hikmah:
         return QuranVerseTarget.tryParse(payload['verseKey'] as String?);
+      case NotificationCategory.recap:
+        // Ringkasan mingguan dibuka dari banner di home, yang tahu minggu mana
+        // yang harus ditampilkan. Pemberitahuan ini tidak membawa `weekStart`,
+        // dan menebaknya akan membuka rekap minggu yang salah — lebih baik
+        // kartunya diam.
+        return null;
+      case NotificationCategory.kelompok:
+        // Kabar kelompok menunjuk ke grup tertentu, dan `read-all` maupun
+        // payload-nya tidak memuat `groupId` di sini. Membuka layar kelompok
+        // tanpa tahu grup mana yang dimaksud hanya menyesatkan.
+        return null;
     }
   }
 }

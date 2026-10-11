@@ -82,7 +82,10 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
       data: request.toJson(),
     );
 
-    return NotificationUnreadCountModel.fromJson(
+    // §5.3 mengembalikan `unreadCount`, bukan `total`/`byCategory` seperti §5.4.
+    // Memakai `fromJson` di sini akan menghasilkan 0 pada setiap penandaan
+    // semua — lencana langsung kosong padahal masih ada sisa.
+    return NotificationUnreadCountModel.fromMarkAllReadJson(
       _data(response.data as Map<String, dynamic>),
     );
   }
