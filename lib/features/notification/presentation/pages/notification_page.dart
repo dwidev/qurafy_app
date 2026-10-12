@@ -308,7 +308,11 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space4 - QurafySpacing.space3,
+          // Tiap tab sudah membawa padding horizontalnya sendiri
+          // ([QurafySpacing.space3]); sisanya di sini supaya tepi **teks** tab
+          // pertama jatuh tepat di garis tepi yang sama dengan judul dan kartu
+          // di bawahnya. Tanpa pengurangan ini, teksnya akan menjorok masuk.
+          horizontal: QurafySpacing.space5 - QurafySpacing.space3,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -428,8 +432,11 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
     );
   }
 
-  /// Judul kelompok tanggal. Jarak atasnya lebih besar daripada jarak antar
-  /// kartu supaya batas kelompok terasa tanpa perlu garis pemisah.
+  /// Judul kelompok tanggal. Jarak atasnya jauh lebih besar daripada jarak
+  /// antar-baris supaya batas kelompok terasa tanpa perlu garis pemisah.
+  ///
+  /// Tanpa garis di mana pun, inilah satu-satunya penanda struktur yang tersisa
+  /// di layar ini — karena itu jaraknya yang lapang, bukan hiasannya.
   Widget _sectionHeader(
     String label,
     QurafyColors colors,
@@ -439,11 +446,15 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
       // Ruang atas jauh lebih besar daripada ruang bawah: jarak antar-kelompok
       // yang lebar inilah yang menggantikan batas visual seperti garis atau
       // kotak.
+      //
+      // Ruang bawahnya bukan sekadar penyetel rasa: baris pertama tidak lagi
+      // membawa padding atasnya sendiri, jadi jarak inilah yang memisahkan
+      // judul kelompok dari baris pertamanya.
       padding: EdgeInsets.only(
-        left: QurafySpacing.space4,
-        right: QurafySpacing.space4,
+        left: QurafySpacing.space5,
+        right: QurafySpacing.space5,
         top: QurafySpacing.space6,
-        bottom: QurafySpacing.space1,
+        bottom: QurafySpacing.space4,
       ),
       child: Text(
         label,

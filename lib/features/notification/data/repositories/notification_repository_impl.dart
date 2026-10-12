@@ -134,7 +134,8 @@ class NotificationRepositoryImpl implements NotificationRepository {
     }
     if (category == null) return;
 
-    final before = current.of(category); final after = before + (isRead ? -1 : 1);
+    final before = current.of(category);
+    final after = before + (isRead ? -1 : 1);
     final adjusted = after < 0 ? 0 : after;
     final delta = adjusted - before;
 
