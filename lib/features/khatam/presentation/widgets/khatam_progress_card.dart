@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
@@ -96,6 +97,32 @@ class KhatamProgressCard extends StatelessWidget {
                   color: colors.muted,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 8.0),
+
+          // Badge jenis khatam: penuh 30 juz vs lanjutan dari surah/ayat tertentu.
+          Row(
+            children: [
+              Icon(
+                plan.isFullKhatam
+                    ? LucideIcons.bookOpen
+                    : LucideIcons.arrowRightCircle,
+                size: 13.0,
+                color: colors.accent,
+              ),
+              const SizedBox(width: 6.0),
+              Text(
+                plan.isFullKhatam
+                    ? 'Khatam penuh 30 juz'
+                    : 'Lanjutan khatam',
+                style: typography.caption.copyWith(
+                  color: colors.accent,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

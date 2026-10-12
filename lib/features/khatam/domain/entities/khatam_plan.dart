@@ -26,6 +26,7 @@ class KhatamPlan extends Equatable {
   final int? _currentDay;
   final int? _totalPages;
   final int? _readPages;
+  final bool? _isFullKhatam;
 
   /// Berapa kali Smart Recovery pernah dipakai pada plan ini. Di paket Gratis
   /// counter ini sejalan dengan kuota; di Pro hanya telemetri
@@ -61,6 +62,7 @@ class KhatamPlan extends Equatable {
     int? currentDay,
     int? totalPages,
     int? readPages,
+    bool? isFullKhatam,
     this.smartRecoveryCount = 0,
     this.lastSmartRecoveryAt,
   }) : name = name ?? title ?? 'Target Khatam',
@@ -69,7 +71,8 @@ class KhatamPlan extends Equatable {
        _targetDays = targetDays,
        _currentDay = currentDay,
        _totalPages = totalPages,
-       _readPages = readPages;
+       _readPages = readPages,
+       _isFullKhatam = isFullKhatam;
 
   KhatamPlan copyWith({
     String? id,
@@ -88,6 +91,7 @@ class KhatamPlan extends Equatable {
     int? currentDay,
     int? totalPages,
     int? readPages,
+    bool? isFullKhatam,
     int? smartRecoveryCount,
     DateTime? lastSmartRecoveryAt,
     bool clearLastSmartRecoveryAt = false,
@@ -109,6 +113,7 @@ class KhatamPlan extends Equatable {
       currentDay: currentDay ?? _currentDay,
       totalPages: totalPages ?? _totalPages,
       readPages: readPages ?? _readPages,
+      isFullKhatam: isFullKhatam ?? _isFullKhatam,
       smartRecoveryCount: smartRecoveryCount ?? this.smartRecoveryCount,
       lastSmartRecoveryAt: clearLastSmartRecoveryAt
           ? null
@@ -129,6 +134,13 @@ class KhatamPlan extends Equatable {
   int get currentDay => _currentDay ?? 1;
   int get totalPages => _totalPages ?? 604;
   int get readPages => _readPages ?? 0;
+
+  /// Khatam penuh 30 juz (mulai dari Al-Fatihah ayat 1) vs melanjutkan bacaan
+  /// sebelumnya. Utamakan nilai dari server; bila tidak terkirim, turunkan dari
+  /// [startPosition] (surah 1 & ayat 1 = full khatam).
+  bool get isFullKhatam =>
+      _isFullKhatam ?? (startPosition.surah == 1 && startPosition.verse == 1);
+
   bool get isActive => status == 'active';
   bool get isCompleted => status == 'completed';
   bool get hasPauseHistory => pauses.isNotEmpty;
@@ -168,6 +180,7 @@ class KhatamPlan extends Equatable {
     _currentDay,
     _totalPages,
     _readPages,
+    _isFullKhatam,
     smartRecoveryCount,
     lastSmartRecoveryAt,
   ];

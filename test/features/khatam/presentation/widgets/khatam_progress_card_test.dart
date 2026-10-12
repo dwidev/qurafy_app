@@ -5,6 +5,7 @@ import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/presentation/widgets/khatam_progress_card.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
 void main() {
   final testPlan = KhatamPlan(
@@ -73,6 +74,60 @@ void main() {
       expect(find.text('240/604'), findsOneWidget);
       expect(find.text('5 hari'), findsOneWidget);
       expect(find.byType(QfProgressBar), findsOneWidget);
+    });
+
+    testWidgets('menampilkan badge khatam penuh saat mulai dari Al-Fatihah', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildTestWidget(
+          progressPct: 0.40,
+          daysDone: 12,
+          totalDays: 30,
+          daysLeft: 18,
+          currentStreak: 5,
+        ),
+      );
+
+      expect(find.text('Khatam penuh 30 juz'), findsOneWidget);
+    });
+
+    testWidgets('menampilkan badge lanjutan khatam saat lanjut dari surah lain', (
+      tester,
+    ) async {
+      final continuingPlan = KhatamPlan(
+        id: 'plan-2',
+        name: 'Lanjutan Khatam',
+        startPosition: const Position(
+          page: 22,
+          surah: 2,
+          verse: 142,
+          juz: 2,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
+        ),
+        targetDate: DateTime(2026, 11, 20),
+        status: 'active',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: Scaffold(
+            body: KhatamProgressCard(
+              plan: continuingPlan,
+              overview: testOverview,
+              progressPct: 0.40,
+              daysDone: 12,
+              totalDays: 30,
+              daysLeft: 18,
+              currentStreak: 5,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Lanjutan khatam'), findsOneWidget);
     });
   });
 }

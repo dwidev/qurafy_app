@@ -18,6 +18,7 @@ class KhatamPlanModel extends KhatamPlan {
     super.isPaused = false,
     super.pausedUntil,
     super.pauses = const [],
+    super.isFullKhatam,
     super.smartRecoveryCount = 0,
     super.lastSmartRecoveryAt,
   });
@@ -40,6 +41,7 @@ class KhatamPlanModel extends KhatamPlan {
     int? currentDay,
     int? totalPages,
     int? readPages,
+    bool? isFullKhatam,
     int? smartRecoveryCount,
     DateTime? lastSmartRecoveryAt,
     bool clearLastSmartRecoveryAt = false,
@@ -70,6 +72,7 @@ class KhatamPlanModel extends KhatamPlan {
       isPaused: isPaused ?? this.isPaused,
       pausedUntil: pausedUntil ?? this.pausedUntil,
       pauses: pauses ?? this.pauses,
+      isFullKhatam: isFullKhatam ?? this.isFullKhatam,
       smartRecoveryCount: smartRecoveryCount ?? this.smartRecoveryCount,
       lastSmartRecoveryAt: clearLastSmartRecoveryAt
           ? null
@@ -115,6 +118,7 @@ class KhatamPlanModel extends KhatamPlan {
           .whereType<Map<String, dynamic>>()
           .map(PlanPauseModel.fromJson)
           .toList(),
+      isFullKhatam: json['isFullKhatam'] as bool?,
       smartRecoveryCount: json['smartRecoveryCount'] as int? ?? 0,
       lastSmartRecoveryAt: lastSmartRecoveryAtStr != null
           ? DateTime.tryParse(lastSmartRecoveryAtStr)
