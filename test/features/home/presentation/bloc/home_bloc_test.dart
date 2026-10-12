@@ -402,22 +402,14 @@ void main() {
         );
       },
       expect: () => [
-        // Penyegaran plan menandai keduanya "sedang dimuat" lebih dulu, sambil
-        // tetap membawa data lama, supaya kerangka bagian muncul segera —
-        // bukan menunggu salah satu request selesai.
+        // Selesai membaca hanya menyegarkan plan (bukan grup), jadi kerangka
+        // plan ditandai "sedang dimuat" dulu sambil membawa data lama.
         HomeLoaded(
           plan: testPlan,
           currentSchedule: testSchedule,
           progress: null,
           isPlanLoading: true,
-          isGroupLoading: true,
-        ),
-        HomeLoaded(
-          plan: testPlan,
-          currentSchedule: refreshedSchedule,
-          progress: testProgress,
-          isPlanLoading: false,
-          isGroupLoading: true,
+          isGroupLoading: false,
         ),
         HomeLoaded(
           plan: testPlan,
@@ -427,6 +419,10 @@ void main() {
           isGroupLoading: false,
         ),
       ],
+      verify: (bloc) {
+        // Selesai membaca tidak boleh memanggil `groups/me` (getMyGroup).
+        verifyNever(() => mockGetMyGroup(any()));
+      },
     );
 
     blocTest<HomeBloc, HomeState>(
@@ -573,6 +569,37 @@ void main() {
           group: null,
         ),
       ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'kabar gabung grup memakai grup dari event TANPA memanggil groups/me',
+      seed: () => HomeLoaded(
+        plan: testPlan,
+        currentSchedule: testSchedule,
+        progress: testProgress,
+      ),
+      build: () => homeBloc,
+      act: (bloc) {
+        groupChangedStreamController.add(
+          GroupChangedEvent(
+            kind: GroupChangeKind.joined,
+            groupId: testGroup.id,
+            group: testGroup,
+          ),
+        );
+      },
+      expect: () => [
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: testProgress,
+          group: testGroup,
+        ),
+      ],
+      verify: (bloc) {
+        // Gabung sudah membawa grup lengkap dari server — tak boleh fetch ulang.
+        verifyNever(() => mockGetMyGroup(any()));
+      },
     );
   });
 }

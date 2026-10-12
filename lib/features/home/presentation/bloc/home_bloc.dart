@@ -50,8 +50,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<RefreshHomeGroupEvent>(_onRefreshHomeGroup);
     on<RefreshHomePlanEvent>(_onRefreshHomePlan);
 
-    _scheduleSubscription = _watchScheduleCompleted().listen((result) {
-      add(LoadHomeDataEvent(forceRefresh: true));
+    _scheduleSubscription = _watchScheduleCompleted().listen((_) {
+      add(const RefreshHomePlanEvent());
     });
 
     _planCancelledSubscription = _watchPlanCancelled().listen((_) {
@@ -66,8 +66,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       add(ApplyHomeSessionCreatedEvent(session));
     });
 
-    _groupChangedSubscription = _watchGroupChanged().listen((_) {
-      add(const RefreshHomeGroupEvent());
+    _groupChangedSubscription = _watchGroupChanged().listen((change) {
+      add(RefreshHomeGroupEvent(change));
     });
   }
 
@@ -127,7 +127,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   ) async {
     final seed = state is HomeLoaded ? state as HomeLoaded : null;
     final knownGroup = seed?.group;
-    final groupLoading = seed?.isGroupLoading ?? true;
+    final groupLoading = seed?.isGroupLoading ?? false;
 
     emit(
       HomeLoaded(
@@ -192,6 +192,16 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       return;
     }
 
+    // Server sudah mengembalikan grup terbaru pada kebanyakan mutasi (buat,
+    // gabung, ubah, mulai, pulihkan) — pakai langsung tanpa `groups/me`.
+    final groupFromEvent = event.change.group;
+    if (groupFromEvent != null) {
+      emit((state as HomeLoaded).copyWith(group: groupFromEvent));
+      return;
+    }
+
+    // Perubahan tanpa grup (keluar/hapus) atau sekadar progres kolektif:
+    // ambil ulang dari server untuk tahu keadaan sebenarnya.
     final group = await _fetchGroup();
     if (isClosed) return;
     if (state is! HomeLoaded) return;
