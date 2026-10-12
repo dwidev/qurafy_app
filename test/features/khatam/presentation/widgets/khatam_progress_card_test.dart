@@ -129,5 +129,42 @@ void main() {
 
       expect(find.text('Lanjutan khatam'), findsOneWidget);
     });
+
+    testWidgets('menampilkan status "Belum dimulai" untuk plan upcoming', (
+      tester,
+    ) async {
+      final upcomingPlan = KhatamPlan(
+        id: 'plan-3',
+        name: 'Khatam Ramadhan',
+        startDate: DateTime(2026, 11, 25),
+        targetDate: DateTime(2026, 12, 24),
+        status: 'upcoming',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: Scaffold(
+            body: KhatamProgressCard(
+              plan: upcomingPlan,
+              overview: testOverview,
+              progressPct: 0.0,
+              daysDone: 0,
+              totalDays: 30,
+              daysLeft: 30,
+              currentStreak: 0,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Belum dimulai · 25 Nov 2026'), findsOneWidget);
+
+      // Progres dan metrik tetap tampil (tidak disembunyikan) untuk plan
+      // upcoming — hanya badge yang berubah menjadi "Belum dimulai".
+      expect(find.byType(QfProgressBar), findsOneWidget);
+      expect(find.text('Hari 0 dari 30 hari'), findsOneWidget);
+      expect(find.text('0%'), findsOneWidget);
+    });
   });
 }

@@ -646,6 +646,14 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       scheduleStatus: scheduleStatus,
                                       isLocked: isLocked,
                                       onOpenSchedule: _openFocusModeForSchedule,
+                                      // Saat countdown plan `upcoming` habis,
+                                      // muat ulang overview supaya kartu beralih
+                                      // ke tampilan aktif tanpa buka-tutup app.
+                                      onCountdownComplete: () => context
+                                          .read<KhatamPlanBloc>()
+                                          .add(
+                                            const LoadActivePlanOverviewEvent(),
+                                          ),
                                     ),
 
                                     // 4. Consistency heatmap

@@ -59,7 +59,10 @@ class KhatamProgressCard extends StatelessWidget {
     final targetMonth = _getMonthName(plan.targetDate.month);
     final targetStr =
         '${plan.targetDate.day} $targetMonth ${plan.targetDate.year}';
+    final startMonth = _getMonthName(plan.startDate.month);
+    final startStr = '${plan.startDate.day} $startMonth ${plan.startDate.year}';
     final pctInt = (progressPct * 100).toInt();
+    final isUpcoming = plan.isUpcoming;
 
     return Container(
       width: double.infinity,
@@ -79,8 +82,9 @@ class KhatamProgressCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Baris atas: Judul & target tanggal
+          // Baris atas: Judul & tanggal target
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
@@ -101,14 +105,13 @@ class KhatamProgressCard extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: 8.0),
-
-          // Badge jenis khatam: penuh 30 juz vs lanjutan dari surah/ayat tertentu.
           Row(
             children: [
               Icon(
-                plan.isFullKhatam
+                isUpcoming
+                    ? LucideIcons.calendarClock
+                    : plan.isFullKhatam
                     ? LucideIcons.bookOpen
                     : LucideIcons.arrowRightCircle,
                 size: 13.0,
@@ -116,7 +119,9 @@ class KhatamProgressCard extends StatelessWidget {
               ),
               const SizedBox(width: 6.0),
               Text(
-                plan.isFullKhatam
+                isUpcoming
+                    ? 'Belum dimulai · $startStr'
+                    : plan.isFullKhatam
                     ? 'Khatam penuh 30 juz'
                     : 'Lanjutan khatam',
                 style: typography.caption.copyWith(
@@ -127,7 +132,6 @@ class KhatamProgressCard extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: 10.0),
 
           // Baris progres utama: Hari & persentase
