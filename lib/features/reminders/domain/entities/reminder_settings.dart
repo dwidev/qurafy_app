@@ -27,6 +27,15 @@ class ReminderSettings extends Equatable {
   /// memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`).
   final bool sendHourIsCustom;
 
+  /// Jam terpisah khusus pengingat `behind` (jaring pengaman saat bacaan hari
+  /// ini belum dibaca setelah jam kirim harian lewat). Wajib lebih besar dari
+  /// [sendHour] dan bersifat Pro. Server selalu mengirimnya sebagai angka.
+  final int? behindSendHour;
+
+  /// `true` bila [behindSendHour] adalah pilihan pengguna (bukan fallback
+  /// default `sendHour + 2`).
+  final bool behindSendHourIsCustom;
+
   /// Jam kirim yang benar-benar dipakai, format "HH:mm".
   final String effectiveSendTime;
 
@@ -41,6 +50,8 @@ class ReminderSettings extends Equatable {
     this.timezone = 'Asia/Jakarta',
     this.sendHour = 20,
     this.sendHourIsCustom = false,
+    this.behindSendHour,
+    this.behindSendHourIsCustom = false,
     this.effectiveSendTime = '',
     this.shifted = false,
     this.quietHours = QuietHours.disabled,
@@ -67,6 +78,8 @@ class ReminderSettings extends Equatable {
     String? timezone,
     int? sendHour,
     bool? sendHourIsCustom,
+    int? behindSendHour,
+    bool? behindSendHourIsCustom,
     String? effectiveSendTime,
     bool? shifted,
     QuietHours? quietHours,
@@ -79,6 +92,9 @@ class ReminderSettings extends Equatable {
       timezone: timezone ?? this.timezone,
       sendHour: sendHour ?? this.sendHour,
       sendHourIsCustom: sendHourIsCustom ?? this.sendHourIsCustom,
+      behindSendHour: behindSendHour ?? this.behindSendHour,
+      behindSendHourIsCustom:
+          behindSendHourIsCustom ?? this.behindSendHourIsCustom,
       effectiveSendTime: effectiveSendTime ?? this.effectiveSendTime,
       shifted: shifted ?? this.shifted,
       quietHours: quietHours ?? this.quietHours,
@@ -94,6 +110,8 @@ class ReminderSettings extends Equatable {
     timezone,
     sendHour,
     sendHourIsCustom,
+    behindSendHour,
+    behindSendHourIsCustom,
     effectiveSendTime,
     shifted,
     quietHours,

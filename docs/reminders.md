@@ -44,6 +44,8 @@ class ReminderSettings {
   final String timezone;
   final int? sendHour;          // nilai user override; null berarti configured default server
   final bool sendHourIsCustom;  // false pada Free/default; true jika override Pro aktif
+  final int? behindSendHour;    // jam khusus pengingat `behind` (BE selalu kirim angka)
+  final bool behindSendHourIsCustom; // true bila behindSendHour pilihan pengguna
   final String effectiveSendTime; // "21:59", jam yang benar-benar dipakai
   final bool shifted;           // true bila quiet hours menggeser jam
   final QuietHours quietHours;
@@ -111,6 +113,8 @@ Semua endpoint memerlukan header keamanan API dan `Authorization: Bearer <access
     "timezone": "Asia/Jakarta",
     "sendHour": null,
     "sendHourIsCustom": false,
+    "behindSendHour": 22,
+    "behindSendHourIsCustom": false,
     "effectiveSendTime": "<configured-default>",
     "shifted": false,
     "quietHours": {
@@ -156,6 +160,7 @@ Semua field opsional. Field yang tidak dikirim tidak diubah, jadi kirim hanya ya
 ```dart
 Future<void> updateReminders({
   int? sendHour, // Hanya Pro; jangan kirim pada Free
+  int? behindSendHour, // Hanya Pro; jam khusus pengingat behind
   String? timezone,
   bool? quietHoursEnabled,
   int? quietHoursStartMinutes,
@@ -173,10 +178,10 @@ Contoh Free (quiet hours dan daily opt-in; tanpa `sendHour`):
 }
 ```
 
-Contoh Pro (memilih custom jam; quiet hours tetap opsional):
+Contoh Pro (memilih custom jam dan jam behind; quiet hours tetap opsional):
 
 ```json
-{ "sendHour": 20 }
+{ "sendHour": 20, "behindSendHour": 22 }
 ```
 
 Response memuat seluruh read model, jadi aplikasi tidak perlu `GET` ulang untuk menampilkan `effectiveSendTime` hasil pergeseran. Field ini wajib berisi jam efektif `HH:mm` dari server; client tidak boleh menampilkan placeholder contoh.
@@ -251,6 +256,7 @@ Kedua field opsional; default waktu server dan `push_tap`. Response selalu **`20
 | HTTP  | Code                                       | Arti bagi aplikasi                                     |
 | ----- | ------------------------------------------ | ------------------------------------------------------ |
 | `400` | `REMINDER_SEND_HOUR_INVALID`               | `sendHour` di luar 0–23                                |
+| `400` | `REMINDER_BEHIND_HOUR_INVALID`              | `behindSendHour` di luar 0–23 atau tidak lebih besar dari `sendHour` |
 | `400` | `REMINDER_TIMEZONE_INVALID`                | `timezone` bukan nama IANA yang sah                    |
 | `400` | `REMINDER_QUIET_HOURS_INVALID`             | Jam tenang tidak sah, atau awal sama dengan akhir      |
 | `400` | `REMINDER_KIND_INVALID`                    | `kind` tidak dikenal                                   |

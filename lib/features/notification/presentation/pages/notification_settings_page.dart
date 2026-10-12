@@ -22,6 +22,7 @@ import '../../../reminders/presentation/bloc/reminder_settings_bloc.dart';
 import '../../../reminders/presentation/bloc/reminder_settings_event.dart';
 import '../../../reminders/presentation/bloc/reminder_settings_state.dart';
 import '../widgets/daily_reminder_switch_card.dart';
+import '../widgets/behind_send_hour_tile.dart';
 import '../widgets/quiet_hours_section.dart';
 import '../widgets/reminder_kind_tile.dart';
 import '../widgets/reminder_section_card.dart';
@@ -255,11 +256,11 @@ class _LoadedView extends StatelessWidget {
             // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
             _systemNotificationsSection(context),
 
-            // SEKSI 2: PENGINGAT BACAAN KHATAM
+            // SEKSI 2: PENGINGAT KHATAM (PERSONAL)
             if (!settings.offerAvailable)
               const _OfferUnavailableCard()
             else ...[
-              const ReminderSectionHeader(title: 'PENGINGAT KHATAM'),
+              const ReminderSectionHeader(title: 'PERSONAL'),
               const SizedBox(height: QurafySpacing.space2),
               ReminderSectionCard(
                 children: [
@@ -281,12 +282,25 @@ class _LoadedView extends StatelessWidget {
                     onHourSelected: (hour) => bloc.add(SendHourChanged(hour)),
                   ),
                   ReminderShiftNotice(settings: settings),
-                  for (final kind in _otherKinds) _kindTile(context, kind),
+                  _kindTile(context, ReminderKind.weekend),
+                  _kindTile(context, ReminderKind.behind),
+                  BehindSendHourTile(
+                    settings: settings,
+                    enabled: settings.isKindActive(ReminderKind.behind),
+                    onHourSelected: (hour) =>
+                        bloc.add(BehindSendHourChanged(hour)),
+                  ),
                 ],
               ),
               const SizedBox(height: QurafySpacing.space4 + 4),
 
-              // SEKSI 3: JAM TENANG (GLOBAL)
+              // SEKSI 3: GROUP
+              const ReminderSectionHeader(title: 'GROUP'),
+              const SizedBox(height: QurafySpacing.space2),
+              ReminderSectionCard(children: [_groupNotificationTile(context)]),
+              const SizedBox(height: QurafySpacing.space4 + 4),
+
+              // SEKSI 4: JAM TENANG (GLOBAL)
               const ReminderSectionHeader(title: 'JAM TENANG (QUIET HOURS)'),
               const SizedBox(height: QurafySpacing.space2),
               ReminderSectionCard(
@@ -448,12 +462,6 @@ class _LoadedView extends StatelessWidget {
                   onChanged: (val) =>
                       notifBloc.add(PencapaianEnabledToggled(val)),
                 ),
-                NotificationSwitchTile(
-                  title: 'Kabar kelompok',
-                  subtitle: 'Aktivitas Khatam Bareng yang kamu ikuti',
-                  value: pref.groupEnabled,
-                  onChanged: (val) => notifBloc.add(GroupEnabledToggled(val)),
-                ),
               ],
             ),
             const SizedBox(height: QurafySpacing.space4 + 4),
@@ -462,11 +470,6 @@ class _LoadedView extends StatelessWidget {
       },
     );
   }
-
-  static const List<ReminderKind> _otherKinds = [
-    ReminderKind.weekend,
-    ReminderKind.behind,
-  ];
 
   Widget _kindTile(BuildContext context, ReminderKind kind) {
     final kindState = state.settings.kindState(kind);
@@ -479,6 +482,32 @@ class _LoadedView extends StatelessWidget {
       onChanged: (value) =>
           bloc.add(ReminderKindToggled(kind: kind, isActive: value)),
       onLockedTap: () => QfPaywallBottomSheet.show(context: context),
+    );
+  }
+
+  /// Sakelar "Kabar kelompok" yang dibaca dari preferensi notifikasi
+  /// (`NotificationPreferencesBloc`), tetapi ditampilkan di dalam section
+  /// "Pengingat Khatam" karena ia bagian dari ekosistem Khatam Bareng.
+  Widget _groupNotificationTile(BuildContext context) {
+    return BlocBuilder<
+      NotificationPreferencesBloc,
+      NotificationPreferencesState
+    >(
+      builder: (context, notifState) {
+        if (notifState is! NotificationPreferencesLoaded) {
+          return const SizedBox.shrink();
+        }
+
+        final pref = notifState.preferences;
+        final notifBloc = context.read<NotificationPreferencesBloc>();
+
+        return NotificationSwitchTile(
+          title: 'Kabar kelompok',
+          subtitle: 'Aktivitas Khatam Bareng yang kamu ikuti',
+          value: pref.groupEnabled,
+          onChanged: (val) => notifBloc.add(GroupEnabledToggled(val)),
+        );
+      },
     );
   }
 }

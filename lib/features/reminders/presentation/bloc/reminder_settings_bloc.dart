@@ -45,6 +45,7 @@ class ReminderSettingsBloc
     on<ReminderSettingsStreamUpdated>(_onStreamUpdated);
     on<ReminderKindToggled>(_onKindToggled);
     on<SendHourChanged>(_onSendHourChanged);
+    on<BehindSendHourChanged>(_onBehindSendHourChanged);
     on<QuietHoursToggled>(_onQuietHoursToggled);
     on<QuietHoursStartChanged>(_onQuietHoursStartChanged);
     on<QuietHoursEndChanged>(_onQuietHoursEndChanged);
@@ -124,6 +125,13 @@ class ReminderSettingsBloc
     return _apply(emit, ReminderUpdate.forSendHour(event.hour));
   }
 
+  Future<void> _onBehindSendHourChanged(
+    BehindSendHourChanged event,
+    Emitter<ReminderSettingsState> emit,
+  ) {
+    return _apply(emit, ReminderUpdate.forBehindSendHour(event.hour));
+  }
+
   Future<void> _onQuietHoursToggled(
     QuietHoursToggled event,
     Emitter<ReminderSettingsState> emit,
@@ -194,7 +202,10 @@ class ReminderSettingsBloc
     final current = state;
     if (current is! ReminderSettingsLoaded) return;
 
-    final validationError = update.validationError;
+    // Jam kirim harian yang berlaku setelah request ini: nilai sendHour baru
+    // bila ikut diubah, selain itu jam yang sedang tampil.
+    final effectiveSendHour = update.sendHour ?? current.settings.sendHour;
+    final validationError = update.validationErrorFor(effectiveSendHour);
     if (validationError != null) {
       emit(
         current.copyWith(

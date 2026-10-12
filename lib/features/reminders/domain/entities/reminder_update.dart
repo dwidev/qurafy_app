@@ -8,13 +8,15 @@ import 'reminder_kind.dart';
 /// Objek ini satu-satunya bentuk yang boleh dikirim ke server, sehingga
 /// "field yang tidak sengaja terkirim" tidak mungkin terjadi.
 ///
-/// [validationError] hanya menjaga aturan yang bisa diperiksa tanpa server:
-/// rentang jam, rentang menit, dan larangan awal sama dengan akhir saat jam
-/// tenang aktif. Batas lain — lebar jam tenang minimal 240 menit bebas, batas
-/// paket, dan bentrok jam kirim dengan jam tenang — tetap milik server, dan
-/// pesan penolakannya ditampilkan apa adanya dari response.
+/// [validationErrorFor] hanya menjaga aturan yang bisa diperiksa tanpa server:
+/// rentang jam (termasuk aturan behind minimal `sendHour + 2` dan maksimal 23),
+/// rentang menit, dan larangan awal sama dengan akhir saat jam tenang aktif.
+/// Batas lain — lebar jam tenang minimal 240 menit bebas, batas paket, dan
+/// bentrok jam kirim dengan jam tenang — tetap milik server, dan pesan
+/// penolakannya ditampilkan apa adanya dari response.
 class ReminderUpdate extends Equatable {
   final int? sendHour;
+  final int? behindSendHour;
   final String? timezone;
   final bool? quietHoursEnabled;
   final int? quietHoursStartMinutes;
@@ -25,6 +27,7 @@ class ReminderUpdate extends Equatable {
 
   const ReminderUpdate({
     this.sendHour,
+    this.behindSendHour,
     this.timezone,
     this.quietHoursEnabled,
     this.quietHoursStartMinutes,
@@ -38,6 +41,11 @@ class ReminderUpdate extends Equatable {
 
   factory ReminderUpdate.forSendHour(int hour) {
     return ReminderUpdate(sendHour: hour);
+  }
+
+  /// Mengubah jam kirim khusus pengingat `behind`.
+  factory ReminderUpdate.forBehindSendHour(int hour) {
+    return ReminderUpdate(behindSendHour: hour);
   }
 
   /// Mengubah jam tenang. [startMinutes] dan [endMinutes] hanya ikut terkirim
@@ -56,6 +64,7 @@ class ReminderUpdate extends Equatable {
 
   bool get isEmpty =>
       sendHour == null &&
+      behindSendHour == null &&
       timezone == null &&
       quietHoursEnabled == null &&
       quietHoursStartMinutes == null &&
@@ -64,10 +73,26 @@ class ReminderUpdate extends Equatable {
 
   /// Alasan penolakan menurut aturan yang bisa diperiksa di klien, atau null
   /// bila request ini layak dikirim.
-  String? get validationError {
+  ///
+  /// [effectiveSendHour] adalah jam kirim harian yang berlaku setelah request
+  /// ini (nilai [sendHour] baru bila ikut berubah, selain itu jam yang sedang
+  /// berlaku). Dipakai untuk memvalidasi [behindSendHour]: jam behind wajib
+  /// minimal `sendHour + 2` dan tidak lebih dari 23.
+  String? validationErrorFor(int? effectiveSendHour) {
     final hour = sendHour;
     if (hour != null && (hour < 0 || hour > 23)) {
       return 'Jam kirim harus antara 0 dan 23.';
+    }
+
+    final behindHour = behindSendHour;
+    if (behindHour != null) {
+      if (behindHour < 0 || behindHour > 23) {
+        return 'Jam kirim pengingat tertinggal harus antara 0 dan 23.';
+      }
+      final base = effectiveSendHour ?? 20;
+      if (behindHour < base + 2) {
+        return 'Jam pengingat tertinggal minimal $base + 2 jam.';
+      }
     }
 
     final start = quietHoursStartMinutes;
@@ -93,6 +118,7 @@ class ReminderUpdate extends Equatable {
   @override
   List<Object?> get props => [
     sendHour,
+    behindSendHour,
     timezone,
     quietHoursEnabled,
     quietHoursStartMinutes,

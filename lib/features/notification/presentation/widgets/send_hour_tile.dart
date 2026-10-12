@@ -79,8 +79,8 @@ class SendHourTile extends StatelessWidget {
       opacity: enabled ? 1 : 0.5,
       child: QfSettingsTile(
         title: 'Jam kirim',
-        subtitle: isFree && settings.sendHourIsCustom
-            ? 'Jam custom — ubah butuh Qurafy Pro'
+        subtitle: isFree
+            ? 'Jam custom — butuh Qurafy Pro'
             : settings.shifted
             ? 'Disesuaikan dari jam '
                   '${ReminderTime.formatSendHour(settings.sendHour)}'
@@ -96,7 +96,7 @@ class SendHourTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: QurafySpacing.space1),
-            if (isFree && settings.sendHourIsCustom)
+            if (isFree)
               Icon(LucideIcons.lock, size: 14, color: colors.accent)
             else
               Icon(LucideIcons.chevronRight, size: 16, color: colors.faint),

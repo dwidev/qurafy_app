@@ -20,6 +20,7 @@ class UpdateRemindersRequestModel {
 
     return {
       'sendHour': ?update.sendHour,
+      'behindSendHour': ?update.behindSendHour,
       'timezone': ?update.timezone,
       'quietHours': ?quietHours,
       'kinds': ?kinds,

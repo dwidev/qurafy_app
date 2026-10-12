@@ -46,6 +46,17 @@ class SendHourChanged extends ReminderSettingsEvent {
   List<Object?> get props => [hour];
 }
 
+/// Mengubah jam kirim khusus pengingat `behind` (jaring pengaman). Hanya Pro;
+/// jam wajib minimal `sendHour + 2` dan maksimal 23.
+class BehindSendHourChanged extends ReminderSettingsEvent {
+  final int hour;
+
+  const BehindSendHourChanged(this.hour);
+
+  @override
+  List<Object?> get props => [hour];
+}
+
 class QuietHoursToggled extends ReminderSettingsEvent {
   final bool enabled;
 

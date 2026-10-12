@@ -13,6 +13,8 @@ class ReminderSettingsModel extends ReminderSettings {
     super.timezone,
     super.sendHour,
     super.sendHourIsCustom,
+    super.behindSendHour,
+    super.behindSendHourIsCustom,
     super.effectiveSendTime,
     super.shifted,
     super.quietHours,
@@ -39,6 +41,8 @@ class ReminderSettingsModel extends ReminderSettings {
       timezone: json['timezone'] as String? ?? 'Asia/Jakarta',
       sendHour: _toInt(json['sendHour']) ?? 20,
       sendHourIsCustom: json['sendHourIsCustom'] as bool? ?? false,
+      behindSendHour: _toInt(json['behindSendHour']),
+      behindSendHourIsCustom: json['behindSendHourIsCustom'] as bool? ?? false,
       effectiveSendTime: json['effectiveSendTime'] as String? ?? '',
       shifted: json['shifted'] as bool? ?? false,
       quietHours: rawQuietHours is Map<String, dynamic>

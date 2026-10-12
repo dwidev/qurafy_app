@@ -3017,13 +3017,17 @@ Dua catatan yang berlaku untuk seluruh area ini:
 - **Zona waktu.** Header `X-Timezone` (§0.4) menentukan jam kirim dihitung. Nilainya disimpan server saat berubah, karena pengiriman terjadi di latar belakang tanpa request dari pengguna. Header yang tidak dapat diresolusi diabaikan dan nilai tersimpan dipertahankan — ia tidak pernah menghasilkan error.
 - **Jam kirim.** `sendHour` adalah satu jam untuk seluruh pengingat pengguna, bukan satu jam per jenis. Free memakai jam default konfigurasi server; mengubahnya ke jam lain (custom) memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`). Server dapat menggesernya bila jatuh di dalam jam tenang; `effectiveSendTime` pada response adalah jam yang benar-benar akan dipakai.
 
-  Response memisahkan **jam yang berlaku** dari **jam yang tersimpan**:
-  - `sendHour` + `sendHourIsCustom` — jam yang benar-benar berlaku. `sendHourIsCustom` bernilai `true` hanya bila jam yang berlaku berbeda dari default server.
-  - `storedSendHour` + `storedSendHourIsCustom` — jam yang tersimpan pada baris pengguna, apa pun tier-nya.
+  Response membawa **satu jam yang berlaku** per konsep, tanpa jam tersimpan terpisah:
+  - `sendHour` — jam yang benar-benar berlaku (untuk Free = default server, untuk Pro = pilihan tersimpan).
+  - `sendHourIsCustom` — `true` bila jam yang berlaku berbeda dari default server (yaitu pilihan Pro).
 
-  Keduanya berbeda hanya saat pengguna **downgrade dari Pro**: pilihan custom yang lama tetap tersimpan (downgrade tidak menghapus data, `MR-12`) tetapi tidak lagi berlaku, sehingga `sendHour` kembali ke default server (`sendHourIsCustom: false`) sementara `storedSendHour` tetap memuat jam lama (`storedSendHourIsCustom: true`). Pengguna yang upgrade lagi akan langsung memakai jam tersimpan itu kembali. Untuk pengguna Pro, kedua pasangan bernilai sama.
+  Jam dihitung dari tier, bukan dipisah menjadi "tersimpan vs berlaku": pengguna downgrade yang barisnya masih memuat jam custom Pro tidak akan dikirim pada jam lama — server menjadwalkannya ulang ke default dan hanya melaporkan jam default (`sendHourIsCustom: false`).
 
-  Ini juga berlaku pada jalur scheduler: pengingat dijadwalkan dan dikirim memakai jam yang berlaku, bukan jam tersimpan. Pengguna downgrade yang barisnya masih memuat jam custom Pro tidak akan dikirim pada jam lama — server menjadwalkannya ulang ke default.
+- **Jam pengingat `behind`.** `behindSendHour` adalah jam terpisah khusus pengingat `behind` (jaring pengaman yang terpicu saat bacaan hari ini belum dibaca setelah jam kirim harian lewat). Ia bersifat Pro (karena `behind` sendiri Pro) dan wajib **lebih besar** dari `sendHour` agar selalu muncul setelah nudge harian. Bila tidak diset, server memakai default `sendHour + 2` jam (di-clamp ke `23`).
+  - `behindSendHour` — jam behind yang benar-benar berlaku, **selalu berisi angka** (tidak pernah `null`). Bila pengguna tidak memilih, bernilai `sendHour + 2` (di-clamp ke `23`).
+  - `behindSendHourIsCustom` — `true` bila `behindSendHour` adalah pilihan pengguna (bukan fallback default).
+
+  Pengingat `behind` dijadwalkan dan dikirim memakai jam behind yang berlaku, bukan nilai tersimpan.
 
   Jam tenang tetap dapat dibaca/diubah seluruh tier.
 
@@ -3044,8 +3048,8 @@ Dua catatan yang berlaku untuk seluruh area ini:
     "timezone": "Asia/Jakarta",
     "sendHour": 20,
     "sendHourIsCustom": false,
-    "storedSendHour": 23,
-    "storedSendHourIsCustom": true,
+    "behindSendHour": 22,
+    "behindSendHourIsCustom": false,
     "effectiveSendTime": "20:00",
     "shifted": false,
     "quietHours": {
@@ -3082,7 +3086,7 @@ Dua catatan yang berlaku untuk seluruh area ini:
 }
 ```
 
-_(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membuat rencana khatam — itu cara `BR-REM-1` menahan penawaran sampai rencana pertama ada. `shifted` bernilai `true` bila `effectiveSendTime` berbeda dari `sendHour` karena jam tenang. `nextSendAt` bernilai `null` bila jenis itu tidak punya jadwal berikutnya, misalnya karena tidak ada rencana aktif. Contoh di atas menggambarkan pengguna Free yang pernah Pro dan memilih jam 23: jam yang berlaku adalah default 20, sementara jam tersimpannya tetap 23.)_
+_(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membuat rencana khatam — itu cara `BR-REM-1` menahan penawaran sampai rencana pertama ada. `shifted` bernilai `true` bila `effectiveSendTime` berbeda dari `sendHour` karena jam tenang. `nextSendAt` bernilai `null` bila jenis itu tidak punya jadwal berikutnya, misalnya karena tidak ada rencana aktif. Untuk `weekend`, `nextSendAt` menunjuk **Jumat berikutnya** pada jam kirim (bukan "besok"), karena pengingat akhir pekan hanya terpicu pada hari Jumat; `daily` memakai slot jam kirim berikutnya, sedangkan `behind` memakai `behindSendHour`. Contoh di atas menggambarkan pengguna Free: jam kirim default 20, dan jam behind default 22 (20+2).)_
 
 **Error:**
 
@@ -3100,6 +3104,7 @@ _(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membua
 ```json
 {
   "sendHour": 20,
+  "behindSendHour": 22,
   "timezone": "Asia/Jakarta",
   "quietHours": {
     "enabled": true,
@@ -3118,27 +3123,29 @@ _(Catatan: `offerAvailable` bernilai `false` selama pengguna belum pernah membua
 | Field                                    | Aturan                                                                                                                                                                                                                                                        |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sendHour`                               | Bilangan bulat 0–23. Mengubahnya ke jam selain default server memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`); nilai yang sama dengan default diperlakukan idempoten. Ditolak bila jatuh di dalam jam tenang tanpa waktu layak dalam 120 menit. |
+| `behindSendHour`                         | Bilangan bulat 0–23 dan wajib **lebih besar** dari `sendHour` yang berlaku. Memerlukan Pro (`422 REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`). Bila tidak dikirim, server memakai default `sendHour + 2` (di-clamp ke `23`).                                      |
 | `timezone`                               | Nama IANA yang dapat diresolusi `time.LoadLocation`.                                                                                                                                                                                                          |
 | `quietHours.startMinutes` / `endMinutes` | 0–1439. Nilai sama saat jam tenang aktif ditolak. Harus menyisakan minimal 240 menit bebas per hari.                                                                                                                                                          |
 | `quietHours.enabled`                     | `false` berarti tidak ada jam tenang; `startMinutes` dan `endMinutes` diabaikan.                                                                                                                                                                              |
 | `kinds.<kind>`                           | Hanya `daily`, `weekend`, `behind`. `behind` dan `weekend` ditolak di paket Gratis.                                                                                                                                                                           |
 
-**Response `200 OK`:** bentuk `data` sama persis seperti §4.1 (termasuk `sendHourIsCustom`, `storedSendHour`, dan `storedSendHourIsCustom`), sehingga aplikasi dapat langsung menampilkan `effectiveSendTime` hasil pergeseran tanpa permintaan ulang. Server memvalidasi tier saat menghitung jadwal pengiriman, bukan hanya saat preferensi diubah: pengingat jenis Pro yang masih aktif pada pengguna downgrade tidak dikirim, dan jam kirim yang berlaku untuk pengguna downgrade adalah default server — bukan jam custom Pro yang tersimpan.
+**Response `200 OK`:** bentuk `data` sama persis seperti §4.1 (termasuk `sendHourIsCustom` dan `behindSendHourIsCustom`), sehingga aplikasi dapat langsung menampilkan `effectiveSendTime` hasil pergeseran tanpa permintaan ulang. Server memvalidasi tier saat menghitung jadwal pengiriman, bukan hanya saat preferensi diubah: pengingat jenis Pro yang masih aktif pada pengguna downgrade tidak dikirim, dan jam kirim yang berlaku untuk pengguna downgrade adalah default server — bukan jam custom Pro yang tersimpan.
 
 **Error:**
 
-| HTTP  | Code                                       | Kapan                                                            |
-| ----- | ------------------------------------------ | ---------------------------------------------------------------- |
-| `400` | `REMINDER_SEND_HOUR_INVALID`               | `sendHour` di luar 0–23                                          |
-| `400` | `REMINDER_TIMEZONE_INVALID`                | `timezone` bukan nama IANA yang sah                              |
-| `400` | `REMINDER_QUIET_HOURS_INVALID`             | Jam tenang tidak sah, atau awal sama dengan akhir saat aktif     |
-| `400` | `REMINDER_KIND_INVALID`                    | `kinds` memuat jenis yang tidak dikenal                          |
-| `409` | `REMINDER_PLAN_REQUIRED`                   | Pengingat dinyalakan sebelum pengguna pernah membuat rencana     |
-| `422` | `REMINDER_QUIET_HOURS_TOO_LONG`            | Jam tenang menyisakan kurang dari 240 menit bebas per hari       |
-| `422` | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS` | `sendHour` di dalam jam tenang tanpa waktu layak dalam 120 menit |
-| `422` | `REMINDER_TIER_REQUIRED`                   | Jenis Pro (`weekend`/`behind`) dinyalakan di paket Gratis        |
-| `422` | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`   | `sendHour` custom dinyalakan di paket Gratis                     |
-| `422` | `REMINDER_DAILY_LIMIT_EXCEEDED`            | Jumlah jenis yang dinyalakan melampaui batas paket               |
+| HTTP  | Code                                       | Kapan                                                                |
+| ----- | ------------------------------------------ | -------------------------------------------------------------------- |
+| `400` | `REMINDER_SEND_HOUR_INVALID`               | `sendHour` di luar 0–23                                              |
+| `400` | `REMINDER_BEHIND_HOUR_INVALID`             | `behindSendHour` di luar 0–23 atau tidak lebih besar dari `sendHour` |
+| `400` | `REMINDER_TIMEZONE_INVALID`                | `timezone` bukan nama IANA yang sah                                  |
+| `400` | `REMINDER_QUIET_HOURS_INVALID`             | Jam tenang tidak sah, atau awal sama dengan akhir saat aktif         |
+| `400` | `REMINDER_KIND_INVALID`                    | `kinds` memuat jenis yang tidak dikenal                              |
+| `409` | `REMINDER_PLAN_REQUIRED`                   | Pengingat dinyalakan sebelum pengguna pernah membuat rencana         |
+| `422` | `REMINDER_QUIET_HOURS_TOO_LONG`            | Jam tenang menyisakan kurang dari 240 menit bebas per hari           |
+| `422` | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS` | `sendHour` di dalam jam tenang tanpa waktu layak dalam 120 menit     |
+| `422` | `REMINDER_TIER_REQUIRED`                   | Jenis Pro (`weekend`/`behind`) dinyalakan di paket Gratis            |
+| `422` | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`   | `sendHour` custom dinyalakan di paket Gratis                         |
+| `422` | `REMINDER_DAILY_LIMIT_EXCEEDED`            | Jumlah jenis yang dinyalakan melampaui batas paket                   |
 
 ### 4.3 Disable Reminders (One Step)
 
