@@ -185,7 +185,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   void _showPauseSheet(
     KhatamPlan plan, {
     bool isExtension = false,
-    bool isTodayScheduleCompleted = false,
   }) {
     PausePlanSheet.show(
       context,
@@ -193,7 +192,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
       usedPauseCount: plan.pauses.length,
       recordedShiftDays: _recordedPauseShift(plan),
       isExtension: isExtension,
-      isTodayScheduleCompleted: isTodayScheduleCompleted,
+      pausedUntil: isExtension ? plan.pausedUntil : null,
       onConfirm: (endDate, reason, reasonNote) {
         context.read<KhatamPlanBloc>().add(
           PauseKhatamPlanEvent(
@@ -483,8 +482,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                         _PlanAction.pause => _showPauseSheet(
                           plan,
                           isExtension: plan.isPaused,
-                          isTodayScheduleCompleted:
-                              schedule?.isCompleted ?? false,
                         ),
                         _PlanAction.cancelTarget => _handleCancelPlan(plan),
                       },
@@ -587,8 +584,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                               onExtend: () => _showPauseSheet(
                                 plan,
                                 isExtension: true,
-                                isTodayScheduleCompleted:
-                                    schedule?.isCompleted ?? false,
                               ),
                               onReadToday: schedule != null
                                   ? () => _openFocusModeForSchedule(schedule)

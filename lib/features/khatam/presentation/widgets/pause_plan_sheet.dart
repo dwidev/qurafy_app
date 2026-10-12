@@ -83,9 +83,10 @@ class PausePlanSheet extends StatefulWidget {
   /// berarti tanpa batas.
   final EntitlementLimits limits;
 
-  /// Jadwal hari ini sudah selesai? Jeda mulai besok kalau begitu, sehingga
-  /// batas atas tanggalnya ikut bergeser satu hari.
-  final bool isTodayScheduleCompleted;
+  /// Akhir jeda yang sedang berjalan, hanya relevan saat [isExtension] `true`.
+  /// Tanggal ini dan sebelumnya tak boleh dipilih lagi — perpanjangan hanya
+  /// boleh maju ke depan dari titik akhir jeda yang sedang berlangsung.
+  final DateTime? pausedUntil;
 
   final PauseConfirmCallback onConfirm;
 
@@ -96,7 +97,7 @@ class PausePlanSheet extends StatefulWidget {
     this.usedPauseCount = 0,
     this.recordedShiftDays = 0,
     this.isExtension = false,
-    this.isTodayScheduleCompleted = false,
+    this.pausedUntil,
     this.isPro = false,
     this.limits = EntitlementLimits.free,
   });
@@ -108,7 +109,7 @@ class PausePlanSheet extends StatefulWidget {
     int usedPauseCount = 0,
     int recordedShiftDays = 0,
     bool isExtension = false,
-    bool isTodayScheduleCompleted = false,
+    DateTime? pausedUntil,
   }) {
     final ctx = context;
     bool isPro = false;
@@ -130,7 +131,7 @@ class PausePlanSheet extends StatefulWidget {
           usedPauseCount: usedPauseCount,
           recordedShiftDays: recordedShiftDays,
           isExtension: isExtension,
-          isTodayScheduleCompleted: isTodayScheduleCompleted,
+          pausedUntil: pausedUntil,
           isPro: isPro,
           limits: limits,
         ),
@@ -168,10 +169,6 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   /// Tanggal berakhir paling awal yang masuk akal: **besok** relatif terhadap
   /// hari mulai jeda. Satu jeda selalu memuat minimal satu malam penuh, jadi
   /// "berakhir hari ini" — apalagi rentang kosong — tidak pernah ditawarkan.
-  ///
-  /// Karena hari mulai sendiri belum tentu hari ini (jeda bisa mulai besok
-  /// bila jadwal hari ini sudah tuntas), batasnya dihitung dari hari mulai,
-  /// bukan dari jam sekarang.
   DateTime get _pauseStartDatePlusOne =>
       _pauseStartDate.add(const Duration(days: 1));
 
@@ -216,9 +213,11 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
 
     final now = DateTime.now();
     final today = PlanPauseCalculator.dateOnly(now);
-    _pauseStartDate = widget.isTodayScheduleCompleted
-        ? today.add(const Duration(days: 1))
-        : today;
+
+    // Perpanjangan jeda: mulai dari akhir jeda yang sedang berjalan, bukan dari
+    // hari ini. End date lama (pausedUntil) dan sebelumnya tak boleh dipilih.
+    final until = widget.isExtension ? widget.pausedUntil : null;
+    _pauseStartDate = until != null ? PlanPauseCalculator.dateOnly(until) : today;
 
     // Free default 3 hari; Pro default 3 hari juga (awal yang tenang), tetapi
     // pengguna Pro bebas memanjangkan sampai tanggal target. Dijepit ke batas

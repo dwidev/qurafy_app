@@ -63,8 +63,22 @@ class PauseOverlayView extends StatelessWidget {
 
   DateTime? get _pausedUntil => plan.pausedUntil ?? _runningPause?.endDate;
 
+  /// Awal jeda yang sedang berjalan: `startDate` dari pause **pertama** yang
+  /// belum selesai (`shiftDays == 0`).
+  ///
+  /// Perpanjangan jeda menambah pause baru (sequence naik), bukan memperbarui
+  /// pause lama. Agar rentang "sedang dijeda" tetap menampilkan awal jeda
+  /// keseluruhan (mis. 12–20, bukan 15–20), awal diambil dari pause berjalan
+  /// paling awal, bukan sekadar `pauses.last`.
+  DateTime? get _runningPauseStart {
+    for (final pause in plan.pauses) {
+      if (pause.shiftDays == 0) return pause.startDate;
+    }
+    return _runningPause?.startDate;
+  }
+
   int get _pauseLength {
-    final start = _runningPause?.startDate;
+    final start = _runningPauseStart;
     final end = _pausedUntil;
     if (start == null || end == null) return 0;
 
@@ -199,10 +213,10 @@ class PauseOverlayView extends StatelessWidget {
   }) {
     final colors = context.colors;
     final typography = context.typography;
-    final runningPause = _runningPause;
+    final runningStart = _runningPauseStart;
 
-    final rangeLabel = (runningPause != null && pausedUntil != null)
-        ? '${runningPause.startDate.day} ${_monthNames[runningPause.startDate.month - 1]}'
+    final rangeLabel = (runningStart != null && pausedUntil != null)
+        ? '${runningStart.day} ${_monthNames[runningStart.month - 1]}'
               ' – ${_formatDate(pausedUntil)}'
               '${_pauseLength > 0 ? ' · $_pauseLength hari' : ''}'
         : null;
