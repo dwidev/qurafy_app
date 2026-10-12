@@ -35,11 +35,12 @@ sealed class NotificationTarget extends Equatable {
       case NotificationCategory.hikmah:
         return QuranVerseTarget.tryParse(payload['verseKey'] as String?);
       case NotificationCategory.recap:
-        // Ringkasan mingguan dibuka dari banner di home, yang tahu minggu mana
-        // yang harus ditampilkan. Pemberitahuan ini tidak membawa `weekStart`,
-        // dan menebaknya akan membuka rekap minggu yang salah — lebih baik
-        // kartunya diam.
-        return null;
+        // Ringkasan mingguan membawa `weekStart` di payload (`docs/api-contract.md`
+        // §5.1), dan endpoint rekap memang butuh parameter itu (§8.3). Tanpa
+        // `weekStart` yang terbaca, tujuan dikosongkan: menebak pekan akan
+        // membuka rekap minggu yang salah, dan itu lebih buruk daripada kartu
+        // yang diam.
+        return WeeklyRecapTarget.tryParse(payload['weekStart'] as String?);
       case NotificationCategory.kelompok:
         // Kabar kelompok menunjuk ke grup tertentu, dan `read-all` maupun
         // payload-nya tidak memuat `groupId` di sini. Membuka layar kelompok
@@ -85,4 +86,33 @@ class QuranVerseTarget extends NotificationTarget {
 
   @override
   List<Object?> get props => [chapter, verse];
+}
+
+/// Rekap mingguan pada satu pekan, dari `payload.weekStart` berbentuk
+/// `"YYYY-MM-DD"`.
+class WeeklyRecapTarget extends NotificationTarget {
+  /// Hari Senin awal pekan, apa adanya dalam bentuk `YYYY-MM-DD` — bentuk yang
+  /// sama dipakai endpoint rekap (`weekStart`) dan rute halaman detail, jadi
+  /// nilainya diteruskan tanpa diubah.
+  final String weekStart;
+
+  const WeeklyRecapTarget({required this.weekStart});
+
+  /// Membaca `weekStart` dari server. Mengembalikan null bila tidak ada atau
+  /// tidak terbaca sebagai `YYYY-MM-DD` — lebih baik tanpa tautan daripada
+  /// membuka rekap pekan yang salah.
+  static WeeklyRecapTarget? tryParse(String? weekStart) {
+    if (weekStart == null) return null;
+    if (!_dateOnly.hasMatch(weekStart)) return null;
+    return WeeklyRecapTarget(weekStart: weekStart);
+  }
+
+  // Tanggal polos tanpa zona waktu. `DateTime.tryParse` menerima terlalu banyak
+  // bentuk (termasuk waktu dan offset), sedangkan kontrak hanya pernah
+  // mengirim `YYYY-MM-DD`; menerima lebih banyak dari itu berarti mengizinkan
+  // nilai yang tidak berarti masuk ke query endpoint.
+  static final RegExp _dateOnly = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+  @override
+  List<Object?> get props => [weekStart];
 }

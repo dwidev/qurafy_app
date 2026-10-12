@@ -25,11 +25,17 @@ class NotificationPushPayload extends Equatable {
   /// Ayat yang ditunjuk pemberitahuan mutiara ayat, mis. `"3:133"`.
   final String? verseKey;
 
+  /// Awal pekan rekap mingguan, `"YYYY-MM-DD"` — sepadan dengan `weekStart`
+  /// pada payload baris daftar (§5.1) dan pada `data` push (§5.7). Dipakai
+  /// untuk membuka halaman rekap pekan yang benar.
+  final String? weekStart;
+
   const NotificationPushPayload({
     this.category,
     this.kind,
     this.notificationId,
     this.verseKey,
+    this.weekStart,
   });
 
   factory NotificationPushPayload.fromData(Map<String, dynamic> data) {
@@ -38,6 +44,7 @@ class NotificationPushPayload extends Equatable {
       kind: data['kind'] as String?,
       notificationId: data['notificationId'] as String?,
       verseKey: data['verseKey'] as String?,
+      weekStart: data['weekStart'] as String?,
     );
   }
 
@@ -52,9 +59,10 @@ class NotificationPushPayload extends Equatable {
 
     return NotificationTarget.fromPayload(parsed, {
       if (verseKey != null) 'verseKey': verseKey,
+      if (weekStart != null) 'weekStart': weekStart,
     });
   }
 
   @override
-  List<Object?> get props => [category, kind, notificationId, verseKey];
+  List<Object?> get props => [category, kind, notificationId, verseKey, weekStart];
 }

@@ -108,6 +108,8 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
     super.planName,
     super.surahNameId,
     super.surahNameArabic,
+    super.dayNumber,
+    super.totalDays,
     super.startPosition,
     super.endPosition,
     super.reflection,
@@ -125,6 +127,8 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
       planName: json['planName'] as String?,
       surahNameId: json['surahNameId'] as String?,
       surahNameArabic: json['surahNameArabic'] as String?,
+      dayNumber: json['dayNumber'] as int?,
+      totalDays: json['totalDays'] as int?,
       startPosition: json['startPosition'] != null
           ? WeeklyRecapPositionModel.fromJson(
               json['startPosition'] as Map<String, dynamic>,
@@ -157,6 +161,8 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
       'planName': planName,
       'surahNameId': surahNameId,
       'surahNameArabic': surahNameArabic,
+      'dayNumber': dayNumber,
+      'totalDays': totalDays,
       'startPosition': startPosition?.toJson(),
       'endPosition': endPosition?.toJson(),
       'reflection': (reflection as WeeklyDayReflectionModel?)?.toJson(),

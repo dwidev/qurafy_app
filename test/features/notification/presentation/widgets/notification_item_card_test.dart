@@ -155,4 +155,57 @@ void main() {
       expect(title.style!.color, QurafyColors.light.body);
     });
   });
+
+  group('NotificationItemCard tombol aksi', () {
+    Future<void> pumpExpanded(WidgetTester tester, NotificationItem item) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: Scaffold(
+            body: NotificationItemCard(
+              item: item,
+              isExpanded: true,
+              onAction: () {},
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('rekap pekan menawarkan "Lihat Rekap"', (tester) async {
+      await pumpExpanded(
+        tester,
+        NotificationItem(
+          id: 'n-recap',
+          category: NotificationCategory.recap,
+          kind: 'weekly_recap',
+          title: 'Rekap mingguanmu siap',
+          body: 'Pekan 21 - 27 Sep 2026',
+          createdAt: _localDaysAgo(0),
+          payload: const {'weekStart': '2026-09-21'},
+        ),
+      );
+
+      expect(find.text('Lihat Rekap'), findsOneWidget);
+    });
+
+    testWidgets('rekap tanpa weekStart tidak menampilkan tombol', (
+      tester,
+    ) async {
+      await pumpExpanded(
+        tester,
+        NotificationItem(
+          id: 'n-recap',
+          category: NotificationCategory.recap,
+          kind: 'weekly_recap',
+          title: 'Rekap mingguanmu siap',
+          body: 'Pekan 21 - 27 Sep 2026',
+          createdAt: _localDaysAgo(0),
+          payload: const {},
+        ),
+      );
+
+      expect(find.text('Lihat Rekap'), findsNothing);
+    });
+  });
 }

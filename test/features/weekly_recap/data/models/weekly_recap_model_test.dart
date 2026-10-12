@@ -234,6 +234,30 @@ void main() {
     expect(monday.formattedArabicRange, 'المائدة');
   });
 
+  test('parses per-day plan progress (dayNumber, totalDays, planName)', () {
+    final json = _sampleJson();
+    final first =
+        (json['dailyBreakdown'] as List).first as Map<String, dynamic>;
+    first['planName'] = 'Khatam Ramadhan #1';
+    first['dayNumber'] = 1;
+    first['totalDays'] = 30;
+
+    final model = WeeklyRecapModel.fromJson(json);
+    final monday = model.dailyBreakdown.first;
+
+    expect(monday.planName, 'Khatam Ramadhan #1');
+    expect(monday.dayNumber, 1);
+    expect(monday.totalDays, 30);
+    expect(monday.dayProgressLabel, 'Hari 1 dari 30');
+
+    // Hari tanpa jadwal tidak membawa nomor hari (§8.3 omitempty).
+    expect(model.dailyBreakdown[1].dayNumber, isNull);
+    expect(model.dailyBreakdown[1].dayProgressLabel, '');
+
+    final roundTripped = WeeklyRecapModel.fromJson(model.toJson());
+    expect(roundTripped, equals(model));
+  });
+
   test('days without sessions default to empty list', () {
     final model = WeeklyRecapModel.fromJson(_sampleJson());
     for (final day in model.dailyBreakdown) {

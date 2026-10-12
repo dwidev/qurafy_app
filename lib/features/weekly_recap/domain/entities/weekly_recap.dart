@@ -149,6 +149,13 @@ class WeeklyDayBreakdown extends Equatable {
   final String? surahNameId;
   final String? surahNameArabic;
 
+  /// Nomor hari jadwal ini di dalam plan-nya dan total hari plan itu
+  /// (mis. "Hari 1 dari 30"). Keduanya ikut `omitempty` di wire — hanya
+  /// muncul pada hari yang punya jadwal khatam (lihat §8.3), jadi hari tanpa
+  /// jadwal bernilai `null`.
+  final int? dayNumber;
+  final int? totalDays;
+
   /// Rentang sesi aktual hari itu (sesi paling awal → paling akhir).
   final WeeklyRecapPosition? startPosition;
   final WeeklyRecapPosition? endPosition;
@@ -165,6 +172,8 @@ class WeeklyDayBreakdown extends Equatable {
     this.planName,
     this.surahNameId,
     this.surahNameArabic,
+    this.dayNumber,
+    this.totalDays,
     this.startPosition,
     this.endPosition,
     this.reflection,
@@ -177,6 +186,15 @@ class WeeklyDayBreakdown extends Equatable {
 
   bool get shouldShowSessions => sessions.length > 1;
 
+  /// Label progres hari ("Hari 1 dari 30"), kosong bila salah satu bagian
+  /// tidak dikirim server — hari tanpa jadwal memang tidak punya nomor hari.
+  String get dayProgressLabel {
+    final number = dayNumber;
+    final total = totalDays;
+    if (number == null || total == null) return '';
+    return 'Hari $number dari $total';
+  }
+
   WeeklyDayBreakdown copyWith({WeeklyDayReflection? reflection}) {
     return WeeklyDayBreakdown(
       date: date,
@@ -188,6 +206,8 @@ class WeeklyDayBreakdown extends Equatable {
       planName: planName,
       surahNameId: surahNameId,
       surahNameArabic: surahNameArabic,
+      dayNumber: dayNumber,
+      totalDays: totalDays,
       startPosition: startPosition,
       endPosition: endPosition,
       reflection: reflection ?? this.reflection,
@@ -227,6 +247,11 @@ class WeeklyDayBreakdown extends Equatable {
     durationMinutes,
     pagesRead,
     isTargetMet,
+    planName,
+    surahNameId,
+    surahNameArabic,
+    dayNumber,
+    totalDays,
     startPosition,
     endPosition,
     reflection,
@@ -247,9 +272,15 @@ class WeeklyRecap extends Equatable {
   final int pausedDays;
   final List<WeeklyDayBreakdown> dailyBreakdown;
 
-  /// UI-only enrichment (nullable for backward compat).
-  /// BE proposal: top-level `plan: { id, name }` so banner can show plan title
-  /// without extra fetch. Falls back to null when backend not yet sends it.
+  /// Nama plan yang menandai pekan itu (kontrak §8.3, `omitempty`).
+  ///
+  /// Plan dengan jumlah hari terbanyak di pekan tersebut; plan yang lebih tua
+  /// menang bila jumlahnya sama. Dipakai memberi judul rekap (mis. "Rekap
+  /// pekan ini: Khatam Ramadhan #1") tanpa fetch tambahan. `null` / kosong bila
+  /// tidak ada jadwal sama sekali di pekan itu.
+  ///
+  /// [planId] dipertahankan untuk kompatibilitas parser lama, tetapi §8.3
+  /// **tidak** lagi mengirim field itu — nilainya `null`.
   final String? planId;
   final String? planName;
 

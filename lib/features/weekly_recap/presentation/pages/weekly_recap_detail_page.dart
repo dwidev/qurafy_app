@@ -477,6 +477,7 @@ class _DailyRow extends StatelessWidget {
     final surahRangeAr = day.formattedArabicRange;
     final showBelowTarget =
         day.status == WeeklyDayStatus.completed && !day.isTargetMet;
+    final dayProgress = day.dayProgressLabel;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -527,6 +528,18 @@ class _DailyRow extends StatelessWidget {
               fontSize: 11.0,
             ),
           ),
+          // Progres hari plan ("Hari 1 dari 30", §8.3) — hanya muncul saat
+          // hari itu punya jadwal khatam; hari tanpa jadwal melewatkannya.
+          if (dayProgress.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              dayProgress,
+              style: typography.caption.copyWith(
+                color: colors.faint,
+                fontSize: 10.5,
+              ),
+            ),
+          ],
           if (surahRange.isNotEmpty) ...[
             const SizedBox(height: 3),
             Row(

@@ -20,6 +20,15 @@ void openNotificationTarget(BuildContext context, NotificationTarget target) {
       context.push(
         '${AppRouter.quranReaderPath}?${readerQuery(chapter, verse)}',
       );
+    case WeeklyRecapTarget(:final weekStart):
+      // `push`, bukan `go`: halaman rekap berdiri di atas tab yang sedang
+      // terbuka dan punya tombol kembali sendiri. Nilainya diteruskan apa
+      // adanya — `weekStart` dari payload sudah dalam bentuk yang sama dengan
+      // yang dibaca rute.
+      context.push(
+        '${AppRouter.weeklyRecapPath}'
+        '?weekStart=${Uri.encodeQueryComponent(weekStart)}',
+      );
   }
 }
 

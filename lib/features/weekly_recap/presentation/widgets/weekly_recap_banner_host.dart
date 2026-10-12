@@ -77,18 +77,11 @@ class _WeeklyRecapBannerLoaderState extends State<_WeeklyRecapBannerLoader> {
   Widget build(BuildContext context) {
     return BlocBuilder<WeeklyRecapCubit, WeeklyRecapState>(
       builder: (context, state) {
-        if (state is WeeklyRecapLoaded) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: QurafySpacing.space3),
-            child: WeeklyRecapBanner(
-              recap: state.recap,
-              onDismiss: _handleDismiss,
-              onTapDetail: _handleTapDetail,
-            ),
-          );
-        }
-
-        if (state is WeeklyRecapEmpty) {
+        // Banner hanya untuk **laporan berisi**. Pekan tanpa aktivitas tidak
+        // dirender sama sekali — bukan kartu kosong berisi ajakan membaca.
+        // Sebuah rekap yang tak punya apa-apa untuk dilaporkan memang bukan
+        // laporan; menampilkan wadahnya justru mengubahnya jadi promosi.
+        if (state is WeeklyRecapLoaded && !state.recap.isEmpty) {
           return Padding(
             padding: const EdgeInsets.only(bottom: QurafySpacing.space3),
             child: WeeklyRecapBanner(

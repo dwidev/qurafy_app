@@ -130,6 +130,8 @@ class NotificationItemCard extends StatelessWidget {
         return 'Lihat Rencana';
       case QuranVerseTarget():
         return 'Baca Ayat';
+      case WeeklyRecapTarget():
+        return 'Lihat Rekap';
     }
   }
 
