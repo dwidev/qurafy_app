@@ -89,10 +89,7 @@ class GroupMemberAvatar extends StatelessWidget {
       height: size,
       alignment: source == null ? Alignment.center : null,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: colors.edgeSoft,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: colors.edgeSoft, shape: BoxShape.circle),
       child: source == null
           ? _initials(typography, colors)
           : _AvatarPhoto(
