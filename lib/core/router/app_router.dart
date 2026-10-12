@@ -28,6 +28,7 @@ import '../../features/khatam_group/presentation/pages/khatam_group_rotation_boa
 import '../../features/khatam_group/presentation/pages/khatam_group_settings_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/notification/presentation/pages/notification_settings_page.dart';
+import '../../features/onboarding/presentation/pages/location_permission_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
@@ -56,6 +57,9 @@ class AppRouter {
   static const String surahPath = '/home/surah';
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
+
+  /// Halaman izin akses lokasi (sebelum masuk dashboard).
+  static const String locationPermissionPath = '/onboarding/location';
 
   /// Tab daftar Khatam Bareng (bagian dari shell bottom bar).
   static const String khatamGroupListPath = '/home/groups';
@@ -87,6 +91,12 @@ class AppRouter {
       GoRoute(
         path: splashPath,
         builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: locationPermissionPath,
+        builder: (context, state) => LocationPermissionPage(
+          onDone: () => context.go(dashboardPath),
+        ),
       ),
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),
       GoRoute(

@@ -94,6 +94,7 @@ class ApiEndpoints {
 
   // User Settings
   static const String userSettings = '/api/v1/settings';
+  static const String userTimezone = '/api/v1/me/timezone';
 
   // Reminders
   static const String reminders = '/api/v1/reminders';
