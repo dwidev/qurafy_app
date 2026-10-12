@@ -33,12 +33,19 @@ class ReadingBarChart extends StatefulWidget {
   /// **grup** hijau pekat (`colors.accent`).
   final List<int>? groupMinutes;
 
+  /// Apakah baris judul ("AKTIVITAS MEMBACA MINGGU INI" + "Menit / Hari")
+  /// ditampilkan. Halaman Analitik membutuhkannya sebagai judul kartu; halaman
+  /// rekap tidak, karena di sana grafiknya sudah berada di bawah judul pekan
+  /// sendiri dan judul kedua hanya mengulang konteks yang sama.
+  final bool showHeader;
+
   const ReadingBarChart({
     super.key,
     required this.points,
     this.maxMinutes,
     this.targetMinutes,
     this.groupMinutes,
+    this.showHeader = true,
   });
 
   @override
@@ -158,27 +165,29 @@ class _ReadingBarChartState extends State<ReadingBarChart>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'AKTIVITAS MEMBACA MINGGU INI',
-                style: typography.caption.copyWith(
-                  color: colors.faint,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
+          if (widget.showHeader) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'AKTIVITAS MEMBACA MINGGU INI',
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                  ),
                 ),
-              ),
-              Text(
-                'Menit / Hari',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 11.0,
+                Text(
+                  'Menit / Hari',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 11.0,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: QurafySpacing.space4),
+              ],
+            ),
+            const SizedBox(height: QurafySpacing.space4),
+          ],
 
           SizedBox(
             height: 18 + 4 + 100 + 8 + 16,

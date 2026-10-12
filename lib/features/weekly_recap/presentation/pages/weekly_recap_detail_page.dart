@@ -7,6 +7,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../analytics/presentation/widgets/reading_bar_chart.dart';
 import '../../domain/entities/weekly_recap.dart';
 import '../../domain/entities/weekly_recap_helpers.dart';
 import '../cubit/weekly_recap_cubit.dart';
@@ -103,6 +104,8 @@ class _WeeklyRecapDetailView extends StatelessWidget {
                       _EmptyWeekView()
                     else ...[
                       _WeekSummary(recap: recap),
+                      const SizedBox(height: QurafySpacing.space6),
+                      _WeeklyBarChart(days: recap.dailyBreakdown),
                       const SizedBox(height: QurafySpacing.space6),
                       _DailyBreakdownList(days: recap.dailyBreakdown),
                     ],
@@ -390,6 +393,34 @@ class _WeekSummary extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// Grafik batang vertikal menit baca tujuh hari, memakai [ReadingBarChart]
+/// yang sama dengan halaman Analitik — jadi bahasanya konsisten: batang naik
+/// ke atas, angka menit di puncaknya, nama hari di bawah.
+///
+/// Rekap §8.3 tidak mengirim target menit harian, jadi [ReadingBarChart] dipakai
+/// **tanpa** `targetMinutes` — tidak ada garis target yang dikarang. `isToday`
+/// juga tak pernah diisi: pekan rekap sudah lewat seluruhnya, tidak ada hari
+/// yang berstatus "hari ini" di dalamnya.
+class _WeeklyBarChart extends StatelessWidget {
+  final List<WeeklyDayBreakdown> days;
+
+  const _WeeklyBarChart({required this.days});
+
+  @override
+  Widget build(BuildContext context) {
+    final points = [
+      for (final day in days)
+        DailyReadingPoint(
+          dayLabel: day.dayName,
+          minutesRead: day.durationMinutes,
+          isTargetMet: day.isTargetMet,
+        ),
+    ];
+
+    return ReadingBarChart(points: points, showHeader: false);
   }
 }
 
