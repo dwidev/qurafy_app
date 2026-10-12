@@ -10,8 +10,13 @@ import 'notification_category.dart';
 class NotificationUpdate extends Equatable {
   final bool? hikmahEnabled;
   final bool? pencapaianEnabled;
+  final bool? groupEnabled;
 
-  const NotificationUpdate({this.hikmahEnabled, this.pencapaianEnabled});
+  const NotificationUpdate({
+    this.hikmahEnabled,
+    this.pencapaianEnabled,
+    this.groupEnabled,
+  });
 
   /// Aksi "matikan" dari dalam notifikasi mutiara ayat (`BR-NOTIF-10`), dan
   /// sakelar di layar pengaturan. Keduanya jalur yang sama.
@@ -21,6 +26,10 @@ class NotificationUpdate extends Equatable {
 
   factory NotificationUpdate.forPencapaianEnabled(bool enabled) {
     return NotificationUpdate(pencapaianEnabled: enabled);
+  }
+
+  factory NotificationUpdate.forGroupEnabled(bool enabled) {
+    return NotificationUpdate(groupEnabled: enabled);
   }
 
   /// Aksi "matikan" pada push pemberitahuan sistem. Kategorinya yang menentukan
@@ -34,22 +43,25 @@ class NotificationUpdate extends Equatable {
         return NotificationUpdate.forHikmahEnabled(enabled);
       case NotificationCategory.pencapaian:
         return NotificationUpdate.forPencapaianEnabled(enabled);
+      case NotificationCategory.kelompok:
+        return NotificationUpdate.forGroupEnabled(enabled);
       case NotificationCategory.reminder:
         // Pengingat dipadamkan lewat `POST /reminders/disable`, bukan lewat
         // preferensi pemberitahuan. Menukar jalurnya akan memadamkan hal yang
         // salah tanpa terlihat gagal.
         return null;
       case NotificationCategory.recap:
-      case NotificationCategory.kelompok:
-        // Keduanya tidak punya sakelar: rekap mingguan hanya dikirim saat ada
-        // isinya, dan kabar kelompok menyertai kegiatan yang memang diikuti
-        // pengguna. Karena itu tidak ada yang bisa dipadamkan di sini.
+        // Rekap mingguan hanya dikirim saat ada isinya, jadi tidak ada sakelar
+        // yang bisa dipadamkan di sini.
         return null;
     }
   }
 
-  bool get isEmpty => hikmahEnabled == null && pencapaianEnabled == null;
+  bool get isEmpty =>
+      hikmahEnabled == null &&
+      pencapaianEnabled == null &&
+      groupEnabled == null;
 
   @override
-  List<Object?> get props => [hikmahEnabled, pencapaianEnabled];
+  List<Object?> get props => [hikmahEnabled, pencapaianEnabled, groupEnabled];
 }

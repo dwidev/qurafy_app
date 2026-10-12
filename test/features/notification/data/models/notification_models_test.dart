@@ -110,6 +110,7 @@ void main() {
         'hikmahEnabled': true,
         'hikmahEffectiveSendTime': '05:00',
         'pencapaianEnabled': true,
+        'groupEnabled': false,
         'quietHours': {
           'enabled': true,
           'startMinutes': 1320,
@@ -124,9 +125,20 @@ void main() {
       expect(model.hikmahEffectiveSendTime, '05:00');
       expect(model.hikmahShifted, isFalse);
       expect(model.pencapaianEnabled, isTrue);
+      expect(model.groupEnabled, isFalse);
       expect(model.quietHoursEnabled, isTrue);
       expect(model.quietHoursStartTime, '22:00');
       expect(model.quietHoursEndTime, '04:30');
+    });
+
+    test('NotificationPreferencesModel groupEnabled default true §5.5', () {
+      // `groupEnabled` berdefault `true` (BR-NOTIF-14): server lama yang belum
+      // mengirim field ini tidak boleh membuat sakelar terlihat mati.
+      final model = NotificationPreferencesModel.fromJson(const {
+        'hikmahEnabled': true,
+        'pencapaianEnabled': true,
+      });
+      expect(model.groupEnabled, isTrue);
     });
   });
 }

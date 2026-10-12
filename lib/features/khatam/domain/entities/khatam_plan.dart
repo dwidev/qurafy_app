@@ -141,7 +141,14 @@ class KhatamPlan extends Equatable {
   bool get isFullKhatam =>
       _isFullKhatam ?? (startPosition.surah == 1 && startPosition.verse == 1);
 
-  bool get isActive => status == 'active';
+  /// Status `upcoming` adalah status **turunan** (`docs/api-contract.md` §3.2):
+  /// plan dengan `startDate` di masa depan dilaporkan `upcoming`, tetapi tetap
+  /// **menempati slot aktif** — pengguna tidak bisa membuat plan baru. Karena
+  /// itu [isActive] juga menganggap `upcoming` sebagai aktif, walau aksi yang
+  /// mensyaratkan plan benar-benar berjalan (pause) ditolak server.
+  bool get isUpcoming => status == 'upcoming';
+
+  bool get isActive => status == 'active' || status == 'upcoming';
   bool get isCompleted => status == 'completed';
   bool get hasPauseHistory => pauses.isNotEmpty;
 

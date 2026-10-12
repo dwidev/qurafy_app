@@ -26,6 +26,11 @@ class NotificationPreferences extends Equatable {
 
   final bool pencapaianEnabled;
 
+  /// Sakelar seluruh kategori `kelompok` sekaligus (`docs/api-contract.md`
+  /// §5.5, `BR-NOTIF-14`). Bawaan `true` untuk semua tier — mematikannya hanya
+  /// mematikan kabar kelompok, bukan pengingat bacaan pribadi.
+  final bool groupEnabled;
+
   final bool quietHoursEnabled;
   final String quietHoursStartTime;
   final String quietHoursEndTime;
@@ -34,6 +39,7 @@ class NotificationPreferences extends Equatable {
     this.hikmahEnabled = true,
     this.hikmahEffectiveSendTime = '',
     this.pencapaianEnabled = true,
+    this.groupEnabled = true,
     this.quietHoursEnabled = false,
     this.quietHoursStartTime = '',
     this.quietHoursEndTime = '',
@@ -54,6 +60,7 @@ class NotificationPreferences extends Equatable {
     bool? hikmahEnabled,
     String? hikmahEffectiveSendTime,
     bool? pencapaianEnabled,
+    bool? groupEnabled,
     bool? quietHoursEnabled,
     String? quietHoursStartTime,
     String? quietHoursEndTime,
@@ -63,6 +70,7 @@ class NotificationPreferences extends Equatable {
       hikmahEffectiveSendTime:
           hikmahEffectiveSendTime ?? this.hikmahEffectiveSendTime,
       pencapaianEnabled: pencapaianEnabled ?? this.pencapaianEnabled,
+      groupEnabled: groupEnabled ?? this.groupEnabled,
       quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
       quietHoursStartTime: quietHoursStartTime ?? this.quietHoursStartTime,
       quietHoursEndTime: quietHoursEndTime ?? this.quietHoursEndTime,
@@ -74,6 +82,7 @@ class NotificationPreferences extends Equatable {
     hikmahEnabled,
     hikmahEffectiveSendTime,
     pencapaianEnabled,
+    groupEnabled,
     quietHoursEnabled,
     quietHoursStartTime,
     quietHoursEndTime,

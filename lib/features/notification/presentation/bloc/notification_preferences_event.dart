@@ -30,6 +30,15 @@ class PencapaianEnabledToggled extends NotificationPreferencesEvent {
   List<Object?> get props => [isEnabled];
 }
 
+class GroupEnabledToggled extends NotificationPreferencesEvent {
+  final bool isEnabled;
+
+  const GroupEnabledToggled(this.isEnabled);
+
+  @override
+  List<Object?> get props => [isEnabled];
+}
+
 /// Membuang pesan kegagalan setelah ditampilkan, supaya pesan yang sama tidak
 /// muncul lagi saat state berikutnya dibangun.
 class NotificationPreferencesClearFeedback

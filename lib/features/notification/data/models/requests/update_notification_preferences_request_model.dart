@@ -19,5 +19,6 @@ class UpdateNotificationPreferencesRequestModel {
   Map<String, dynamic> toJson() => {
     'hikmahEnabled': ?update.hikmahEnabled,
     'pencapaianEnabled': ?update.pencapaianEnabled,
+    'groupEnabled': ?update.groupEnabled,
   };
 }

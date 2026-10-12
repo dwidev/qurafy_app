@@ -14,7 +14,7 @@ import '../widgets/hikmah_shift_notice.dart';
 import '../widgets/notification_section_card.dart';
 import '../widgets/notification_switch_tile.dart';
 
-/// Pengaturan pemberitahuan sistem: mutiara ayat dan pencapaian.
+/// Pengaturan pemberitahuan sistem: mutiara ayat, pencapaian, dan kelompok.
 ///
 /// Pengingat tinggal di layar terpisah (`/settings/reminders`); yang diatur di
 /// sini hanya yang lahir dari pemberitahuan, bukan dari rencana khatam.
@@ -207,6 +207,19 @@ class _LoadedView extends StatelessWidget {
                   value: preferences.pencapaianEnabled,
                   onChanged: (value) =>
                       bloc.add(PencapaianEnabledToggled(value)),
+                ),
+              ],
+            ),
+            const SizedBox(height: QurafySpacing.space4 + 4),
+            const NotificationSectionHeader(title: 'KELOMPOK'),
+            const SizedBox(height: QurafySpacing.space2),
+            NotificationSectionCard(
+              children: [
+                NotificationSwitchTile(
+                  title: 'Kabar kelompok',
+                  subtitle: 'Aktivitas Khatam Bareng yang kamu ikuti',
+                  value: preferences.groupEnabled,
+                  onChanged: (value) => bloc.add(GroupEnabledToggled(value)),
                 ),
               ],
             ),

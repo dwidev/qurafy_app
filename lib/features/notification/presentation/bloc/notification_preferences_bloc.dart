@@ -25,6 +25,7 @@ class NotificationPreferencesBloc
     on<NotificationPreferencesLoadRequested>(_onLoad);
     on<HikmahEnabledToggled>(_onHikmahEnabledToggled);
     on<PencapaianEnabledToggled>(_onPencapaianEnabledToggled);
+    on<GroupEnabledToggled>(_onGroupEnabledToggled);
     on<NotificationPreferencesClearFeedback>(_onClearFeedback);
   }
 
@@ -58,6 +59,13 @@ class NotificationPreferencesBloc
       emit,
       NotificationUpdate.forPencapaianEnabled(event.isEnabled),
     );
+  }
+
+  Future<void> _onGroupEnabledToggled(
+    GroupEnabledToggled event,
+    Emitter<NotificationPreferencesState> emit,
+  ) {
+    return _apply(emit, NotificationUpdate.forGroupEnabled(event.isEnabled));
   }
 
   void _onClearFeedback(

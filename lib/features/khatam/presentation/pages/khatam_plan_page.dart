@@ -532,17 +532,21 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                               label: 'Ubah target selesai',
                             ),
                           ),
-                        PopupMenuItem<_PlanAction>(
-                          value: _PlanAction.pause,
-                          height: 44.0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: QurafySpacing.space4,
+                        // Jeda tidak ditawarkan untuk plan `upcoming` (belum
+                        // berjalan): server menolaknya, dan menjeda rencana yang
+                        // belum dimulai memang tidak bermakna (§3.2).
+                        if (!plan.isUpcoming)
+                          PopupMenuItem<_PlanAction>(
+                            value: _PlanAction.pause,
+                            height: 44.0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: QurafySpacing.space4,
+                            ),
+                            child: const _PlanMenuItem(
+                              icon: LucideIcons.circlePause,
+                              label: 'Jeda rencana',
+                            ),
                           ),
-                          child: const _PlanMenuItem(
-                            icon: LucideIcons.circlePause,
-                            label: 'Jeda rencana',
-                          ),
-                        ),
                         // Aksi merusak dipisah ke dasar menu — satu-satunya
                         // item berwarna merah, jauh dari aksi menyunting biasa.
                         PopupMenuItem<_PlanAction>(
