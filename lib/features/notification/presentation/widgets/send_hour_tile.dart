@@ -5,8 +5,8 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
 import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
 
-import '../../domain/entities/reminder_kind.dart';
-import '../../domain/entities/reminder_settings.dart';
+import '../../../reminders/domain/entities/reminder_kind.dart';
+import '../../../reminders/domain/entities/reminder_settings.dart';
 import 'reminder_time.dart';
 
 /// Baris pemilih jam kirim.

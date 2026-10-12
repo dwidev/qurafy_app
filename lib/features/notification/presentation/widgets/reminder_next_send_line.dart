@@ -1,5 +1,5 @@
-import '../../domain/entities/reminder_kind.dart';
-import '../../domain/entities/reminder_kind_state.dart';
+import '../../../reminders/domain/entities/reminder_kind.dart';
+import '../../../reminders/domain/entities/reminder_kind_state.dart';
 import 'reminder_time.dart';
 
 /// Baris keterangan untuk satu jenis pengingat.

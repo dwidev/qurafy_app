@@ -3,7 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
-import '../../domain/entities/reminder_settings.dart';
+import '../../../reminders/domain/entities/reminder_settings.dart';
 import 'reminder_time.dart';
 
 /// Menjelaskan jam kirim yang benar-benar akan dipakai.

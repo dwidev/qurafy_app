@@ -341,7 +341,7 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                             title: 'Pemberitahuan & Pengingat',
                             trailingText: 'Atur Jadwal',
                             onTap: () {
-                              context.push(AppRouter.reminderSettingsPath);
+                              context.push(AppRouter.notificationSettingsPath);
                             },
                           ),
                         ],

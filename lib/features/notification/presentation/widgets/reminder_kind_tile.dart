@@ -3,8 +3,8 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 
-import '../../domain/entities/reminder_kind.dart';
-import '../../domain/entities/reminder_kind_state.dart';
+import '../../../reminders/domain/entities/reminder_kind.dart';
+import '../../../reminders/domain/entities/reminder_kind_state.dart';
 import 'reminder_next_send_line.dart';
 
 /// Satu jenis pengingat dengan sakelarnya sendiri.

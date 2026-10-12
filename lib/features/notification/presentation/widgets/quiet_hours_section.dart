@@ -4,7 +4,7 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
 
-import '../../domain/entities/quiet_hours.dart';
+import '../../../reminders/domain/entities/quiet_hours.dart';
 import 'reminder_time.dart';
 
 /// Sakelar jam tenang beserta jam mulai dan selesainya.
