@@ -67,7 +67,9 @@ void main() {
       expect(find.text('5 mnt lalu'), findsOneWidget);
     });
 
-    testWidgets('hari kalender kemarin tetap disebut "Kemarin"', (tester) async {
+    testWidgets('hari kalender kemarin tetap disebut "Kemarin"', (
+      tester,
+    ) async {
       // Diambil dari tengah hari kemarin, bukan dari `now - 24 jam`: yang
       // diuji adalah pergantian tanggal kalender, bukan selisih durasi.
       await _pumpCard(tester, _item(createdAt: _localDaysAgo(1)));
@@ -89,69 +91,68 @@ void main() {
   });
 
   group('NotificationItemCard penanda dibaca', () {
-    testWidgets('belum dibaca ditandai titik merah di baris keterangan', (
+    testWidgets('belum dibaca ditandai titik merah sejajar judul', (
       tester,
     ) async {
       await _pumpCard(tester, _item(createdAt: _localDaysAgo(0)));
 
-      // Satu isyarat saja: titiknya. Latar berwarna dan judul tebal yang dulu
-      // menemani titik itu sudah dibuang agar tidak ada empat isyarat untuk
-      // satu informasi.
-      final dots = tester
-          .widgetList<Container>(find.byType(Container))
-          .where((container) {
-            final decoration = container.decoration;
-            return decoration is BoxDecoration &&
-                decoration.shape == BoxShape.circle &&
-                decoration.color == QurafyColors.light.danger;
-          });
+      final dots = tester.widgetList<Container>(find.byType(Container)).where((
+        container,
+      ) {
+        final decoration = container.decoration;
+        return decoration is BoxDecoration &&
+            decoration.shape == BoxShape.circle &&
+            decoration.color == QurafyColors.light.danger;
+      });
 
       expect(dots, hasLength(1));
     });
 
-    testWidgets('sudah dibaca tidak punya titik dan tidak diredupkan', (
+    testWidgets('belum dibaca diberi latar accentFaint', (tester) async {
+      await _pumpCard(tester, _item(createdAt: _localDaysAgo(0)));
+
+      final tinted = tester
+          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+          .where((box) {
+            final decoration = box.decoration;
+            return decoration is BoxDecoration &&
+                decoration.color == QurafyColors.light.accentFaint;
+          });
+
+      expect(tinted, hasLength(1));
+    });
+
+    testWidgets('sudah dibaca tidak punya titik, latar, dan tidak diredupkan', (
       tester,
     ) async {
       await _pumpCard(tester, _item(createdAt: _localDaysAgo(0), isRead: true));
 
-      final dots = tester
-          .widgetList<Container>(find.byType(Container))
-          .where((container) {
-            final decoration = container.decoration;
-            return decoration is BoxDecoration &&
-                decoration.shape == BoxShape.circle &&
-                decoration.color == QurafyColors.light.danger;
-          });
+      final dots = tester.widgetList<Container>(find.byType(Container)).where((
+        container,
+      ) {
+        final decoration = container.decoration;
+        return decoration is BoxDecoration &&
+            decoration.shape == BoxShape.circle &&
+            decoration.color == QurafyColors.light.danger;
+      });
 
       expect(dots, isEmpty);
+
+      final tinted = tester
+          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+          .where((box) {
+            final decoration = box.decoration;
+            return decoration is BoxDecoration &&
+                decoration.color == QurafyColors.light.accentFaint;
+          });
+
+      expect(tinted, isEmpty);
 
       // Judulnya tetap memakai warna teks normal untuk baris terbaca (`body`),
       // bukan warna yang lebih pudar: meredupkan riwayat membuatnya terlihat
       // rusak.
       final title = tester.widget<Text>(find.text('Target Hari Ini'));
       expect(title.style!.color, QurafyColors.light.body);
-    });
-
-    testWidgets('tidak ada latar berwarna di baris mana pun', (tester) async {
-      // Latar hijau unread dulu terpotong per baris dan membuat daftar
-      // bergaris-garis seperti zebra. Sekarang permukaannya rata.
-      for (final isRead in [false, true]) {
-        await _pumpCard(
-          tester,
-          _item(createdAt: _localDaysAgo(0), isRead: isRead),
-        );
-
-        final tinted = tester
-            .widgetList<Container>(find.byType(Container))
-            .where((container) {
-              final decoration = container.decoration;
-              return decoration is BoxDecoration &&
-                  decoration.color != null &&
-                  decoration.shape != BoxShape.circle;
-            });
-
-        expect(tinted, isEmpty, reason: 'isRead=$isRead masih punya latar');
-      }
     });
   });
 }

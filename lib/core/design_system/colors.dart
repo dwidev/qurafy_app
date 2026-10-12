@@ -11,6 +11,16 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
   final Color faint;
   final Color accent;
   final Color accentSoft;
+
+  /// Accent yang jauh lebih pucat lagi, untuk permukaan yang harus terbaca
+  /// sebagai "sedikit berbeda" alih-alih sebagai blok warna.
+  ///
+  /// [accentSoft] dipakai untuk elemen tunggal yang memang harus menonjol
+  /// (chip terpilih, kotak ikon, hari ini pada kalender). Warnanya terlalu kuat
+  /// bila dipakai sebagai latar **banyak baris sekaligus** — daftar panjang akan
+  /// jadi blok hijau. Inilah yang dipakai di situ.
+  final Color accentFaint;
+
   final Color onAccent;
   final Color chart;
   final Color heroGradientStart;
@@ -42,6 +52,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     required this.faint,
     required this.accent,
     required this.accentSoft,
+    required this.accentFaint,
     required this.onAccent,
     required this.chart,
     required this.heroGradientStart,
@@ -65,6 +76,13 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     accent: const Color(0xFF16A34A),
     accentSoft: Color.alphaBlend(
       const Color(0xFF16A34A).withValues(alpha: 0.10), // 10% di atas surface
+      const Color(0xFFFFFFFF),
+    ),
+    // 6%: batas terendah yang masih terbaca sebagai hijau, bukan sebagai
+    // permukaan yang kotor. Di 4% latarnya hampir tak terlihat, di 10% (sama
+    // dengan accentSoft) satu daftar panjang sudah jadi blok hijau.
+    accentFaint: Color.alphaBlend(
+      const Color(0xFF16A34A).withValues(alpha: 0.06),
       const Color(0xFFFFFFFF),
     ),
     onAccent: const Color(0xFFFFFFFF),
@@ -92,6 +110,10 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     faint: const Color(0xFF737373),
     accent: const Color(0xFF4ADE80),
     accentSoft: const Color(0xFF4ADE80).withValues(alpha: 0.16), // 16% alpha
+    // Di atas gelap, alpha yang lebih kecil dari ini hilang sama sekali:
+    // latarnya tidak lagi terbaca sebagai "hijau tipis", hanya sebagai hitam
+    // yang sedikit berbeda dan tak terjelaskan.
+    accentFaint: const Color(0xFF4ADE80).withValues(alpha: 0.09),
     onAccent: const Color(0xFF052E10),
     chart: const Color(0xFF22C55E),
     heroGradientStart: const Color(0xFF052E14),
@@ -118,6 +140,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     Color? faint,
     Color? accent,
     Color? accentSoft,
+    Color? accentFaint,
     Color? onAccent,
     Color? chart,
     Color? heroGradientStart,
@@ -139,6 +162,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       faint: faint ?? this.faint,
       accent: accent ?? this.accent,
       accentSoft: accentSoft ?? this.accentSoft,
+      accentFaint: accentFaint ?? this.accentFaint,
       onAccent: onAccent ?? this.onAccent,
       chart: chart ?? this.chart,
       heroGradientStart: heroGradientStart ?? this.heroGradientStart,
@@ -165,6 +189,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       faint: Color.lerp(faint, other.faint, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
+      accentFaint: Color.lerp(accentFaint, other.accentFaint, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       chart: Color.lerp(chart, other.chart, t)!,
       heroGradientStart: Color.lerp(

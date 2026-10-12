@@ -143,104 +143,133 @@ class NotificationItemCard extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        // Satu-satunya pemisah antar-baris sekarang, karena garis pemisah sudah
-        // dibuang. Semua padding vertikal dikumpulkan di sini — bukan dibagi ke
-        // atas dan bawah baris dan bukan pula ditambah padding dalam — supaya
-        // angkanya bisa dibaca dan disetel di satu tempat. Membaginya ke dua
-        // padding adalah yang membuat jaraknya sempat membengkak jadi 40px
-        // padahal tidak ada yang mengubah angkanya.
+        // Jarak antar-baris. Ini satu angka saja, tidak ditambah padding
+        // vertikal di dalam baris: menjumlahkan keduanya adalah yang dulu
+        // membuat jaraknya membengkak jadi 40px padahal angkanya tidak diubah
+        // siapa pun. Padding bawah di sini adalah **seluruh** jarak yang
+        // memisahkan satu pemberitahuan dari berikutnya, dan padding atas di
+        // [Padding] di bawah adalah seluruh napas antara tepi atas baris dan
+        // judulnya — keduanya tidak saling menambah.
         //
-        // Baris terakhir sebuah kelompok diberi jarak lebih besar: itu satu-satunya
-        // penanda struktur yang tersisa setelah garis pemisah dibuang, selain
-        // judul kelompoknya sendiri.
+        // Baris terakhir sebuah kelompok diberi jarak lebih besar: itu
+        // satu-satunya penanda struktur yang tersisa setelah garis pemisah
+        // dibuang, selain judul kelompoknya sendiri.
         padding: EdgeInsets.only(
-          bottom: isLast ? QurafySpacing.space6 : QurafySpacing.space5,
+          bottom: isLast ? QurafySpacing.space6 : QurafySpacing.space3,
         ),
-        child: Padding(
-          // Hanya sisi kiri-kanan: napas vertikalnya sudah dipegang padding di
-          // atas, dan menambahkannya lagi di sini akan menggandakan jaraknya.
-          padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space5),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      item.title,
-                      style: typography.body.copyWith(
-                        fontWeight: isRead ? FontWeight.w400 : FontWeight.w600,
-                        color: isRead ? colors.body : colors.ink,
-                        fontSize: 14.5,
-                        height: 1.35,
+        child: DecoratedBox(
+          // Latar hijau tipis menandai baris yang belum dibaca
+          // ([QurafyColors.accentFaint], 6% accent). Warnanya sengaja pucat
+          // supaya bekerja sebagai isyarat yang terasa, bukan sorotan yang
+          // berteriak: daftar ini bisa punya banyak baris belum dibaca sekaligus,
+          // dan sederet latar hijau pekat akan melelahkan mata.
+          //
+          // Latarnya utuh selebar baris, bukan mengikuti tinggi teks: itulah yang
+          // membuat batas antara satu pemberitahuan dan berikutnya terbaca tanpa
+          // perlu garis pemisah.
+          decoration: BoxDecoration(
+            color: isRead ? null : colors.accentFaint,
+            borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+          ),
+          child: Padding(
+            // Napas di dalam baris: atas dan bawah, ditambah tepi kiri-kanan.
+            // Tanpa bagian vertikalnya judul akan menempel ke baris sebelumnya,
+            // dan baris terakhir menempel ke baris berikutnya.
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space4,
+              vertical: QurafySpacing.space3,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.title,
+                        style: typography.body.copyWith(
+                          fontWeight: isRead
+                              ? FontWeight.w400
+                              : FontWeight.w600,
+                          color: isRead ? colors.body : colors.ink,
+                          fontSize: 14.5,
+                          height: 1.35,
+                        ),
+                        maxLines: isExpanded ? null : 2,
+                        overflow: isExpanded
+                            ? TextOverflow.visible
+                            : TextOverflow.ellipsis,
                       ),
-                      maxLines: isExpanded ? null : 2,
-                      overflow: isExpanded
-                          ? TextOverflow.visible
-                          : TextOverflow.ellipsis,
                     ),
-                  ),
 
-                  // Titik belum dibaca menempel di tepi kanan, sejajar judulnya.
-                  // Judul yang terpotong karena berebut ruang tidak jadi masalah:
-                  // yang dibutuhkan dari baris ini hanya "belum dibaca", bukan
-                  // seluruh kalimatnya, dan kalimatnya bisa dibentangkan.
-                  //
-                  // Titiknya berhenti di situ — penanda, bukan lencana angka,
-                  // karena menghitung "berapa yang terlewat" dilarang
-                  // `BR-NOTIF-3`.
-                  if (!isRead) ...[
-                    const SizedBox(width: QurafySpacing.space3),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 5),
-                      child: Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: colors.danger,
-                          shape: BoxShape.circle,
+                    // Titik belum dibaca menempel di tepi kanan, sejajar judulnya.
+                    // Judul yang terpotong karena berebut ruang tidak jadi masalah:
+                    // yang dibutuhkan dari baris ini hanya "belum dibaca", bukan
+                    // seluruh kalimatnya, dan kalimatnya bisa dibentangkan.
+                    //
+                    // Titiknya berhenti di situ — penanda, bukan lencana angka,
+                    // karena menghitung "berapa yang terlewat" dilarang
+                    // `BR-NOTIF-3`.
+                    if (!isRead) ...[
+                      const SizedBox(width: QurafySpacing.space3),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: colors.danger,
+                            shape: BoxShape.circle,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                item.body,
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 13.0,
-                  height: 1.5,
                 ),
-                // Terbentang berarti seluruh kalimat pemberitahuan terlihat;
-                // itulah gunanya membentangkan.
-                maxLines: isExpanded ? null : 2,
-                overflow: isExpanded
-                    ? TextOverflow.visible
-                    : TextOverflow.ellipsis,
-              ),
+                const SizedBox(height: QurafySpacing.space1),
+                Text(
+                  item.body,
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 13.0,
+                    height: 1.5,
+                  ),
+                  // Terbentang berarti seluruh kalimat pemberitahuan terlihat;
+                  // itulah gunanya membentangkan.
+                  maxLines: isExpanded ? null : 2,
+                  overflow: isExpanded
+                      ? TextOverflow.visible
+                      : TextOverflow.ellipsis,
+                ),
 
-              // Aksi hanya muncul setelah dibentangkan, dan hanya bila ada tujuan.
-              // Urutannya di bawah isi: pengguna membaca dulu, baru ditawari
-              // pekerjaan.
-              //
-              // Jarak atasnya lebih kecil daripada [QurafySpacing.space3] karena
-              // tombolnya sudah membawa padding vertikalnya sendiri; memakai space3
-              // penuh akan menghasilkan celah dua kali lipat dan memutus tombolnya
-              // dari isi yang dijelaskannya.
-              if (isExpanded && target != null) ...[
-                const SizedBox(height: QurafySpacing.space2),
-                _ActionButton(label: _actionLabel(target), onPressed: onAction),
+                // Aksi hanya muncul setelah dibentangkan, dan hanya bila ada tujuan.
+                // Urutannya di bawah isi: pengguna membaca dulu, baru ditawari
+                // pekerjaan.
+                //
+                // Jarak atasnya lebih kecil daripada [QurafySpacing.space3] karena
+                // tombolnya sudah membawa padding vertikalnya sendiri; memakai space3
+                // penuh akan menghasilkan celah dua kali lipat dan memutus tombolnya
+                // dari isi yang dijelaskannya.
+                if (isExpanded && target != null) ...[
+                  const SizedBox(height: QurafySpacing.space2),
+                  _ActionButton(
+                    label: _actionLabel(target),
+                    onPressed: onAction,
+                  ),
+                ],
+
+                // Baris keterangan dipisahkan lebih tegas daripada judul dan isi:
+                // ia bukan lanjutan kalimatnya, melainkan keterangan tentang
+                // kalimat itu, dan jarak yang lebih besar membuat batas itu terasa
+                // tanpa perlu garis atau warna.
+                const SizedBox(height: QurafySpacing.space3),
+                _MetaRow(
+                  icon: notificationCategoryIcon(item.category),
+                  time: _formatTimeAgo(item.createdAt),
+                ),
               ],
-
-              const SizedBox(height: QurafySpacing.space2 + 2),
-              _MetaRow(
-                icon: notificationCategoryIcon(item.category),
-                time: _formatTimeAgo(item.createdAt),
-              ),
-            ],
+            ),
           ),
         ),
       ),
