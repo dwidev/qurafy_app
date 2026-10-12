@@ -81,7 +81,7 @@ class QfPaywallBottomSheet extends StatelessWidget {
               const QfQurafyProWordmark(fontSize: 14.0, badgeSize: 9.0),
               const SizedBox(height: QurafySpacing.space3),
               Text(
-                'Jadwal berubah, khatam tetap jalan',
+                'Perjalanan khatam yang lebih tenang dan terukur',
                 style: typo.heading.copyWith(
                   fontSize: 20.0,
                   fontWeight: FontWeight.w700,
@@ -92,7 +92,7 @@ class QfPaywallBottomSheet extends StatelessWidget {
               ),
               const SizedBox(height: QurafySpacing.space2),
               Text(
-                'Fitur ini bagian dari Qurafy Pro. Bacaan Al-Quran dan rencana khatam aktif tetap bisa dipakai seperti biasa.',
+                'Qurafy Pro melengkapi perjalananmu — bacaan Al-Quran dan rencana khatam aktif tetap gratis seperti biasa.',
                 style: typo.body.copyWith(
                   fontSize: 13.0,
                   color: colors.muted,
@@ -110,7 +110,7 @@ class QfPaywallBottomSheet extends StatelessWidget {
                     _BenefitRow(
                       icon: LucideIcons.chartColumn,
                       title: 'Statistik perjalanan lengkap',
-                      subtitle: 'Mingguan, bulanan, dan tahunan',
+                      subtitle: 'Rekap mingguan, bulanan, dan tahunan',
                     ),
                     Divider(height: 1.0, color: colors.edgeSoft),
                     _BenefitRow(
@@ -120,8 +120,14 @@ class QfPaywallBottomSheet extends StatelessWidget {
                     ),
                     Divider(height: 1.0, color: colors.edgeSoft),
                     _BenefitRow(
+                      icon: LucideIcons.bell,
+                      title: 'Pengingat yang lebih tepat guna',
+                      subtitle: 'Akhir pekan, saat tertinggal, dan jam kirim khusus',
+                    ),
+                    Divider(height: 1.0, color: colors.edgeSoft),
+                    _BenefitRow(
                       icon: LucideIcons.share2,
-                      title: 'Arsip yang bisa diekspor dan dibagikan',
+                      title: 'Ekspor dan bagikan arsip khatam',
                       subtitle: 'Simpan CSV dan bagikan pencapaian',
                     ),
                   ],

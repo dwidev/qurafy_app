@@ -6,12 +6,14 @@ import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/weekly_recap_helpers.dart';
 import '../cubit/weekly_recap_cubit.dart';
 import '../cubit/weekly_recap_state.dart';
 import '../widgets/weekly_recap_banner.dart';
+import '../widgets/weekly_recap_upsell_banner.dart';
 
 class WeeklyRecapBannerHost extends StatefulWidget {
   const WeeklyRecapBannerHost({super.key});
@@ -21,22 +23,43 @@ class WeeklyRecapBannerHost extends StatefulWidget {
 }
 
 class _WeeklyRecapBannerHostState extends State<WeeklyRecapBannerHost> {
+  /// Dismiss banner Free hanya untuk sesi ini: banner muncul lagi di kunjungan
+  /// berikutnya supaya ajakan tetap terlihat tanpa memaksa.
+  bool _upsellDismissed = false;
+
   @override
   Widget build(BuildContext context) {
     final entitlementState = context.watch<EntitlementCubit>().state;
     final isPro = entitlementState.hasFeature(FeatureKeys.weeklyRecap);
 
-    // Pro + Monday-from-06:00 gate — rekap pekan lalu hanya untuk Pro, dan
-    // baru muncul Senin pagi (lihat [isWeeklyRecapVisible]).
-    if (!isPro || !isWeeklyRecapVisible(DateTime.now())) {
+    // Kedua varian — Pro dan Free — hanya muncul Senin 06:00+, sama seperti
+    // rekap pekan lalu yang memang hidup seminggu sekali.
+    if (!isWeeklyRecapVisible(DateTime.now())) {
       return const SizedBox.shrink();
     }
 
-    final weekStart = formatWeekStart(previousWeekStart(DateTime.now()));
+    // Pro: rekap pekan lalu sungguhan.
+    if (isPro) {
+      final weekStart = formatWeekStart(previousWeekStart(DateTime.now()));
 
-    return BlocProvider(
-      create: (_) => getIt<WeeklyRecapCubit>(),
-      child: _WeeklyRecapBannerLoader(weekStart: weekStart),
+      return BlocProvider(
+        create: (_) => getIt<WeeklyRecapCubit>(),
+        child: _WeeklyRecapBannerLoader(weekStart: weekStart),
+      );
+    }
+
+    // Free: banner pengenalan fitur — bisa ditutup untuk sesi ini, lalu muncul
+    // lagi di Senin berikutnya.
+    if (_upsellDismissed) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: QurafySpacing.space3),
+      child: WeeklyRecapUpsellBanner(
+        onDismiss: () => setState(() => _upsellDismissed = true),
+        onTapUpgrade: () => QfPaywallBottomSheet.show(context: context),
+      ),
     );
   }
 }
