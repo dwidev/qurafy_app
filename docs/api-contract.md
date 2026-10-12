@@ -684,6 +684,8 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
 }
 ```
 
+> **`isFullKhatam` (boolean):** Setiap objek plan (create §3.2, active §3.3, detail §3.4, overview §3.5) membawa flag `isFullKhatam`. Bernilai `true` bila plan dimulai dari **Al-Fatihah ayat 1** (`startPosition.surah == 1 && verse == 1`) — artinya khatam penuh 30 juz. Bernilai `false` bila plan **lanjut dari surah/ayat tertentu** (mis. `{"surah": 2, "verse": 142}`). Flag ini diturunkan server dari `startPosition`, bukan input/kolom tersendiri, sehingga klien cukup membacanya tanpa menghitung sendiri.
+
 ### 3.2 Create Khatam Plan
 
 - **Endpoint:** `POST /api/v1/tracker/khatam/plans`
@@ -733,7 +735,8 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
       "status": "active",
       "isPaused": false,
       "pausedUntil": null,
-      "pauses": []
+      "pauses": [],
+      "isFullKhatam": true
     },
     "schedules": [
       {
@@ -775,10 +778,14 @@ Semua field posisi (start/end plan, schedule, session) memakai struktur sama:
 
 _(Catatan: `notification` hanya terisi ketika ini adalah **plan pertama** pengguna, dan `null` untuk plan berikutnya. Teksnya disusun server (kategori `pencapaian`, jenis `first_plan`) dan aplikasi menampilkannya sebagai **notifikasi lokal**, bukan push — karena pembaca sedang di dalam aplikasi saat membuat plan. Aplikasi tidak boleh menyusun ulang kalimatnya (`BR-NOTIF-3`); `notification` adalah satu-satunya sumber teksnya. `notificationId` dipakai untuk menautkan momen itu ke baris di daftar pemberitahuan.)_
 
+_(Catatan: `plan.status` pada response create mengikuti aturan status turunan yang sama dengan endpoint plan lainnya — lihat **Catatan status plan** di bawah. Saat `startDate` lebih besar dari hari ini, `plan.status` bernilai `"upcoming"`, bukan `"active"`.)_
+
+**Catatan status plan:** `upcoming` adalah status **turunan** — tidak pernah disimpan di `khatam_plans.status`. Plan dengan `startDate` lebih besar dari hari ini dilaporkan sebagai `upcoming`; setelah tanggalnya tiba, status otomatis terbaca `active` tanpa job transisi. Nilai persisted tetap `active | completed | cancelled`. Status turunan ini berlaku di **semua** response yang membawa objek plan: create (§3.2), active (§3.3), detail (§3.4), overview (§3.5), serta pause/resume (§3.13–§3.14). Filter `GET /plans/active` tetap memperlakukan plan `upcoming` sebagai plan yang menempati slot aktif, sehingga pengguna tetap tidak bisa membuat plan baru saat plan lamanya belum dimulai (`409 KHATAM_PLAN_ALREADY_ACTIVE`). Karena plan `upcoming` belum berjalan, aksi yang mensyaratkan plan aktif — seperti **pause** (§3.13) — ditolak.
+
 ### 3.3 Get Active Khatam Plan (Home Dashboard)
 
 - **Endpoint:** `GET /api/v1/tracker/khatam/plans/active`
-- **Description:** Endpoint utama dashboard home. Mengembalikan data plan aktif, target bacaan saat ini (`currentSchedule`), dan metrik progres (`progress`). `currentSchedule.sessionSummary` berisi ringkasan sesi bacaan hari ini.
+- **Description:** Endpoint utama dashboard home. Mengembalikan data plan aktif, target bacaan saat ini (`currentSchedule`), dan metrik progres (`progress`). `currentSchedule.sessionSummary` berisi ringkasan sesi bacaan hari ini. `plan.status` mengikuti aturan status turunan: `upcoming` saat `startDate` masih di masa depan (lihat **Catatan status plan** di §3.2).
 
 **Response `200 OK`:**
 
@@ -805,7 +812,8 @@ _(Catatan: `notification` hanya terisi ketika ini adalah **plan pertama** penggu
       "status": "active",
       "isPaused": false,
       "pausedUntil": null,
-      "pauses": []
+      "pauses": [],
+      "isFullKhatam": true
     },
     "currentSchedule": {
       "id": "s1234567-1234-5678-90ab-cdef12345678",
@@ -863,12 +871,12 @@ _(Catatan: `notification` hanya terisi ketika ini adalah **plan pertama** penggu
 ### 3.4 Get Plan by ID
 
 - **Endpoint:** `GET /api/v1/tracker/khatam/plans/:id`
-- **Response shape:** sama seperti §3.3, untuk plan tertentu (bukan hanya yang aktif — termasuk plan `completed`/`cancelled` untuk histori).
+- **Response shape:** sama seperti §3.3, untuk plan tertentu (bukan hanya yang aktif — termasuk plan `completed`/`cancelled` untuk histori). `plan.status` mengikuti aturan status turunan: `upcoming` saat `startDate` masih di masa depan (lihat **Catatan status plan** di §3.2).
 
 ### 3.5 Get Plan Overview (Detail Screen)
 
 - **Endpoint:** `GET /api/v1/tracker/khatam/plans/:id/overview`
-- **Description:** Aggregate read model khusus untuk screen Plan Detail Flutter (progress card, today card, full journey list, consistency calendar). Mencakup `sessionSummary` pada objek `today` dan elemen `schedules[]`.
+- **Description:** Aggregate read model khusus untuk screen Plan Detail Flutter (progress card, today card, full journey list, consistency calendar). Mencakup `sessionSummary` pada objek `today` dan elemen `schedules[]`. `plan.status` pada response ini mengikuti aturan status turunan yang sama dengan §3.3–§3.4: `upcoming` saat `startDate` masih di masa depan (lihat **Catatan status plan** di §3.2).
 
 **Response `200 OK`:**
 
@@ -885,7 +893,8 @@ _(Catatan: `notification` hanya terisi ketika ini adalah **plan pertama** penggu
       "status": "active",
       "isPaused": false,
       "pausedUntil": null,
-      "pauses": []
+      "pauses": [],
+      "isFullKhatam": true
     },
     "progress": {
       "dayNumber": 1,
@@ -1331,7 +1340,7 @@ _(Catatan: Field `reflection` bersifat opsional)_
 ### 3.13 Pause Plan (Mode Jeda)
 
 - **Endpoint:** `POST /api/v1/tracker/khatam/plans/:id/pause`
-- **Description:** Menjeda rencana sampai tanggal tertentu. Jeda **bukan status baru**: status rencana tetap `active`, sehingga aturan satu rencana aktif tidak berubah dan pengguna tidak dapat membuat rencana kedua. Riwayat bacaan, jadwal lampau, catatan, dan refleksi tidak tersentuh. Target tanggal belum bergeser pada langkah ini — pergeseran diterapkan saat resume (§3.14), dan response ini memuat proyeksinya agar pengguna tahu di muka.
+- **Description:** Menjeda rencana sampai tanggal tertentu. Jeda **bukan status baru**: status rencana tetap `active`, sehingga aturan satu rencana aktif tidak berubah dan pengguna tidak dapat membuat rencana kedua. Riwayat bacaan, jadwal lampau, catatan, dan refleksi tidak tersentuh. Target tanggal belum bergeser pada langkah ini — pergeseran diterapkan saat resume (§3.14), dan response ini memuat proyeksinya agar pengguna tahu di muka. Plan yang belum dimulai (`plan.status == "upcoming"`, lihat **Catatan status plan** di §3.2) **tidak dapat dijeda** — jeda mensyaratkan plan yang sudah berjalan (`active`).
 
 **Request Body:**
 
@@ -1759,6 +1768,7 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
     {
       "id": "m-1",
       "name": "Kamu",
+      "image": "https://lh3.googleusercontent.com/a/abc",
       "isHost": true,
       "isMe": true,
       "membershipStatus": "active",
@@ -1768,6 +1778,7 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
     {
       "id": "m-3",
       "name": "Fajar",
+      "image": null,
       "isHost": false,
       "isMe": false,
       "membershipStatus": "active",
@@ -1777,6 +1788,7 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
     {
       "id": "m-7",
       "name": "Salma",
+      "image": "https://lh3.googleusercontent.com/a/xyz",
       "isHost": false,
       "isMe": false,
       "membershipStatus": "pending",
@@ -1818,6 +1830,7 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
 {
   "id": "m-1",
   "name": "Kamu",
+  "image": "https://lh3.googleusercontent.com/a/abc",
   "isHost": true,
   "isMe": true,
   "membershipStatus": "active",
@@ -1826,15 +1839,16 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
 }
 ```
 
-| Field              | Tipe        | Nullable | Catatan                                                                                                                                                                           |
-| ------------------ | ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`               | string      | tidak    | ID pengguna.                                                                                                                                                                      |
-| `name`             | string      | tidak    | Nama tampil.                                                                                                                                                                      |
-| `isHost`           | bool        | tidak    | Host grup.                                                                                                                                                                        |
-| `isMe`             | bool        | tidak    | Anggota ini pemanggil — dipakai klien untuk "giliranmu".                                                                                                                          |
-| `membershipStatus` | string      | tidak    | `"active"` (anggota penuh) atau `"pending"` (diundang, belum Terima). Tampil di roster host; `pending` tanpa progres.                                                             |
-| `hasConsent`       | bool        | tidak    | Visibilitas progres ke anggota lain. **Bawaan `true` (terlihat)**; anggota dapat menyembunyikan lewat Setelan Privasi setelah bergabung. Dilaporkan apa adanya, termasuk ke host. |
-| `progressPercent`  | int (0–100) | **ya**   | **Bermakna bila `hasConsent:true` ATAU pemanggil host.** Bila `false` **dan bukan host**, server kirim `null` — **jangan `0`**.                                                   |
+| Field              | Tipe        | Nullable | Catatan                                                                                                                                                                                 |
+| ------------------ | ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`               | string      | tidak    | ID pengguna.                                                                                                                                                                            |
+| `name`             | string      | tidak    | Nama tampil.                                                                                                                                                                            |
+| `image`            | string      | **ya**   | URL foto profil (mis. foto akun Google). `null` bila pengguna belum punya foto — klien menampilkan avatar inisial. Bukan URL yang di-host layanan ini; langsung pakai di widget gambar. |
+| `isHost`           | bool        | tidak    | Host grup.                                                                                                                                                                              |
+| `isMe`             | bool        | tidak    | Anggota ini pemanggil — dipakai klien untuk "giliranmu".                                                                                                                                |
+| `membershipStatus` | string      | tidak    | `"active"` (anggota penuh) atau `"pending"` (diundang, belum Terima). Tampil di roster host; `pending` tanpa progres.                                                                   |
+| `hasConsent`       | bool        | tidak    | Visibilitas progres ke anggota lain. **Bawaan `true` (terlihat)**; anggota dapat menyembunyikan lewat Setelan Privasi setelah bergabung. Dilaporkan apa adanya, termasuk ke host.       |
+| `progressPercent`  | int (0–100) | **ya**   | **Bermakna bila `hasConsent:true` ATAU pemanggil host.** Bila `false` **dan bukan host**, server kirim `null` — **jangan `0`**.                                                         |
 
 > Aturan klien **non-host**: `visibleProgress = hasConsent ? progressPercent : null`; UI menampilkan **"Tersembunyi"** saat `null`.
 >
@@ -2276,17 +2290,17 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 }
 ```
 
-| Field            | Isi                                                                                                                                                                                                                                   | Dipakai layar Detail untuk                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `relaySlots`     | **Potongan** giliran **orang lain** hari ini + giliran (siapa pun, termasuk pemanggil) di hari berikutnya, urut kronologis (~5). Porsi pemanggil hari ini & yang lewat tenggat **tidak** di sini — itu `mySlots`.                     | Daftar **"Giliran berikutnya" (giliran grup)**.                                                                           |
-| `mySlots`        | **Array `RelaySlot`** — giliran pemanggil dengan `date <= hari ini`: yang **belum tuntas** (termasuk porsi pinjaman lewat tenggat) + porsi **`done` hari ini**. Urut tanggal menaik (paling terlambat lebih dulu). `[]` bila tak ada. | **Kartu "Giliranku"** — render satu kartu per entri; entri pertama = yang paling mendesak; porsi `done` ditandai selesai. |
-| `openRelayCount` | Angka **total** porsi terbuka.                                                                                                                                                                                                        | Badge jumlah di label "Bagian terbuka".                                                                                   |
+| Field            | Isi                                                                                                                                                                                                                                   | Dipakai layar Detail untuk                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `relaySlots`     | **Potongan** giliran **orang lain** hari ini + giliran (siapa pun, termasuk pemanggil) di hari berikutnya, urut kronologis (~5). Porsi pemanggil hari ini & yang lewat tenggat **tidak** di sini — itu `mySlots`.                     | Daftar **"Giliran berikutnya" (giliran grup)**.                                            |
+| `mySlots`        | **Array `RelaySlot`** — giliran pemanggil dengan `date <= hari ini` yang **belum tuntas** (termasuk porsi pinjaman lewat tenggat). Porsi `done` **tidak** ikut. Urut tanggal menaik (paling terlambat lebih dulu). `[]` bila tak ada. | **Kartu "Giliranku"** — render satu kartu per entri; entri pertama = yang paling mendesak. |
+| `openRelayCount` | Angka **total** porsi terbuka.                                                                                                                                                                                                        | Badge jumlah di label "Bagian terbuka".                                                    |
 
 > **`mySlots` selalu hadir sebagai array** (tak pernah `null`; `[]` bila kosong). Porsi **mendatang** (`date > hari ini`) **tidak** ikut di sini — porsi pemanggil yang akan datang tetap muncul di `relaySlots`.
 >
-> **Aturan status `done`:** porsi pemanggil yang **selesai hari ini** tetap tampil (agar "giliranku hari ini" lengkap, klien menandainya selesai); porsi **`done` dari hari-hari sebelumnya tidak** ikut (tak perlu dibaca lagi, mencegah menumpuknya riwayat lampau).
+> **Aturan status `done`:** `mySlots` **tidak pernah** memuat porsi `done` — baik `done` hari ini maupun lampau. `mySlots` adalah "yang masih harus kubaca", bukan riwayat. Porsi yang baru dituntaskan **hilang** dari daftar (disengaja). Riwayat porsi tuntas tersedia lewat papan §6.4 (`?status=done`) / analitik (§6.0.5).
 >
-> **Porsi sendiri tidak pernah dobel.** Giliran pemanggil yang `date <= hari ini` **hanya** ada di `mySlots`; ia **tidak** ikut potongan `relaySlots` — jadi kuota potongan utuh untuk giliran grup, dan tak ada kartu kembar.
+> **Porsi sendiri tidak pernah dobel.** Giliran pemanggil yang **belum tuntas** dan `date <= hari ini` **hanya** ada di `mySlots`; ia **tidak** ikut potongan `relaySlots` — jadi kuota potongan utuh untuk giliran grup, dan tak ada kartu kembar. Porsi pemanggil yang `done` tak muncul di keduanya (sudah selesai).
 >
 > **Kenapa porsi lewat tenggat ikut muncul:** `POST /groups/{groupId}/relay-slots/{slotId}/take` **tidak mengubah** `scheduled_date` porsi. Jadi porsi orang lain yang lewat tenggat (tanggalnya kemarin) yang kamu ambil untuk diselamatkan tetap bertanggal kemarin. Ia sengaja ditampilkan **paling awal** di `mySlots` supaya kamu menuntaskannya sebelum kian terlambat.
 
@@ -2294,12 +2308,12 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Aturan payload per keadaan grup:**
 
-| Field            | Berjalan (`isStarted:true`)                                                                               | Ruang tunggu (`isStarted:false`)            |
-| ---------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `relaySlots`     | potongan giliran                                                                                          | `[]`                                        |
-| `mySlots`        | giliran pemanggil belum tuntas (termasuk lewat tenggat) + `done` hari ini, urut menaik; `[]` bila tak ada | `[]`                                        |
-| `openRelayCount` | total terbuka (`0` bila tak ada)                                                                          | `0`                                         |
-| `group.members`  | daftar anggota (penuh)                                                                                    | anggota yang sudah bergabung (roster lobby) |
+| Field            | Berjalan (`isStarted:true`)                                                                                      | Ruang tunggu (`isStarted:false`)            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `relaySlots`     | potongan giliran                                                                                                 | `[]`                                        |
+| `mySlots`        | giliran pemanggil belum tuntas (termasuk lewat tenggat), urut menaik (`done` tak pernah ikut); `[]` bila tak ada | `[]`                                        |
+| `openRelayCount` | total terbuka (`0` bila tak ada)                                                                                 | `0`                                         |
+| `group.members`  | daftar anggota (penuh)                                                                                           | anggota yang sudah bergabung (roster lobby) |
 
 > Porsi terbuka bisa muncul di "Giliran berikutnya"; klien menyaringnya agar tidak dobel. **Papan giliran penuh & bagian terbuka** diambil terpisah & berpaginasi (§3.20.4).
 
@@ -2406,7 +2420,7 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Response `200 OK`:** `data` = `RelaySlot` setelah diambil (`status:"running"`, `holderName`=pemanggil, `isOpenForRelay:false`). Karena porsi baru diambil dan belum ada sesi baca, `resumeFrom` **selalu `null`** di respons ini — muncul di `GET` berikutnya setelah pemanggil mencatat sesi (§3.20.20).
 
-> Klien memperbarui state lokal dari respons `take` (ganti baris porsi di papan, pindahkan ke "Giliranku" bila gilirannya jatuh hari ini/lewat tenggat) **tanpa memuat ulang** daftar, lalu menampilkan snackbar netral _"Giliran diambil. Sekarang milikmu."_ Pada `409 RELAY_SLOT_ALREADY_TAKEN`, pemegang barunya tak diketahui, sehingga satu-satunya cara akurat adalah memuat ulang.
+> Klien memuat ulang Detail/papan setelah sukses + snackbar netral _"Giliran diambil. Sekarang milikmu."_
 
 **Error:** `409 RELAY_SLOT_ALREADY_TAKEN` · `409 RELAY_SLOT_NOT_OPEN` · `403 GROUP_NOT_MEMBER` · `404 GROUP_NOT_FOUND`.
 
@@ -2537,17 +2551,23 @@ Field opsional — kirim hanya yang berubah. **`mode` TIDAK boleh** ada di sini 
 
 **Query:** `q` (kata kunci) · `excludeIds` (opsional, daftar ID yang dipisah koma untuk dibuang dari hasil).
 
-**Response `200 OK`:** `data` = array `{ "id": "...", "name": "..." }`. Kueri kosong → `data: []` (klien menampilkan ajakan mengetik).
+**Response `200 OK`:** `data` = array `{ "id": "...", "name": "...", "image": "..." | null }`. Kueri kosong → `data: []` (klien menampilkan ajakan mengetik).
 
 ```json
 {
   "code": "200",
   "message": "success",
-  "data": [{ "id": "u-aisyah", "name": "Aisyah" }]
+  "data": [
+    {
+      "id": "u-aisyah",
+      "name": "Aisyah",
+      "image": "https://lh3.googleusercontent.com/a/abc"
+    }
+  ]
 }
 ```
 
-> Hasil **tanpa** progres/consent (kandidat belum menjadi anggota). Setelah bergabung, anggota tampil **terlihat secara bawaan** dan dapat menyembunyikan progresnya sendiri lewat Setelan Privasi (§3.20.10).
+> `image` = URL foto profil kandidat, `null` bila belum punya foto (klien menampilkan avatar inisial). Hasil **tanpa** progres/consent (kandidat belum menjadi anggota). Setelah bergabung, anggota tampil **terlihat secara bawaan** dan dapat menyembunyikan progresnya sendiri lewat Setelan Privasi (§3.20.10).
 >
 > **Pengguna yang sedang aktif di grup lain tidak ditawarkan** — satu grup aktif per pengguna, jadi mereka memang tak bisa bergabung. Ini menegakkan hal yang sama dengan aturan `autoJoin` (§3.20.2): kandidat yang tak akan bisa masuk tidak ditampilkan.
 
@@ -2851,6 +2871,13 @@ penulis status `done`, dan yang membuat `collectiveProgressPercent` bergerak.
 - Posisi harus **di dalam** rentang ayat porsi, dan `start` **tidak boleh mundur**
   dari akhir sesi sebelumnya pada porsi itu (`422 INVALID_REQUEST`).
 - `startedAt`/`endedAt` RFC3339. `requestId` opsional untuk idempotensi.
+- `startedAt` **sebaiknya selalu dikirim**: ia menentukan `activityDate` sesi —
+  hari yang dipakai untuk streak dan bar analytics. Saat ini `startedAt` kosong
+  masih diterima dan jatuh ke waktu sekarang, tetapi dicatat `Warn` di server:
+  sesi seperti itu bisa tercatat di hari yang salah. Endpoint khatam personal
+  (`POST /tracker/khatam/schedules/{id}/sessions`) sudah menolak `startedAt`
+  kosong dengan `400 INVALID_REQUEST`; endpoint grup direncanakan ikut
+  memperketat setelah klien dipastikan mengirim.
 
 **Response `201 Created`:**
 
@@ -2959,7 +2986,7 @@ Error mengikuti envelop §0 (`{"code","message"}`). Kode-kode ini **dipetakan ke
 | `GROUP_HOST_LIMIT_EXCEEDED`   | 422  | Host melebihi kuota grup paketnya (Free: 1 grup).                                                                                             |
 | `GROUP_FULL`                  | 409  | Melebihi kapasitas (Free 5 / Pro 50).                                                                                                         |
 | `INVITE_CODE_NOT_FOUND`       | 404  | Kode undangan tak dikenal.                                                                                                                    |
-| `INVITE_CLOSED`               | 409  | Undangan ditutup host / window join lewat.                                                                                                    |
+| `INVITE_CLOSED`               | 409  | Undangan ditutup host / window join lewat / grup sudah selesai (completed/archived).                                                          |
 | `INVITE_WINDOW_EXPIRED`       | 409  | Lewat masa berlaku.                                                                                                                           |
 | `INVITE_ALREADY_CLOSED`       | 409  | Stop ulang undangan yang sudah tutup.                                                                                                         |
 | `INVITATION_NOT_FOUND`        | 404  | Tak ada undangan pending (belum diundang / sudah diterima / ditolak / kedaluwarsa).                                                           |
@@ -3447,6 +3474,7 @@ _(Catatan: `byCategory` disertakan karena aplikasi menampilkan tiga tab dan memb
     "hikmahEnabled": true,
     "hikmahEffectiveSendTime": "05:00",
     "pencapaianEnabled": true,
+    "groupEnabled": true,
     "quietHours": {
       "enabled": true,
       "startMinutes": 1320,
@@ -3458,19 +3486,20 @@ _(Catatan: `byCategory` disertakan karena aplikasi menampilkan tiga tab dan memb
 }
 ```
 
-_(Catatan: `hikmahEnabled` berdefault `true` — mutiara ayat menyala sendiri sejak pemasangan, berbeda dari pengingat (`BR-NOTIF-10`). Jam kirimnya **tetap** untuk semua pengguna: pukul **05:00 waktu lokal** pembaca, sehingga tidak ada lagi pilihan jam per pengguna. `hikmahEffectiveSendTime` adalah jam yang benar-benar akan dipakai hari ini setelah pergeseran jam tenang, dengan bentuk yang sama seperti `effectiveSendTime` pada §4.1. `quietHours` adalah jendela milik pengaturan pengingat yang sama; ia tidak pernah disimpan ulang di sini, sehingga kedua endpoint selalu menampilkan angka yang identik.)_
+_(Catatan: `hikmahEnabled` berdefault `true` — mutiara ayat menyala sendiri sejak pemasangan, berbeda dari pengingat (`BR-NOTIF-10`). Jam kirimnya **tetap** untuk semua pengguna: pukul **05:00 waktu lokal** pembaca, sehingga tidak ada lagi pilihan jam per pengguna. `hikmahEffectiveSendTime` adalah jam yang benar-benar akan dipakai hari ini setelah pergeseran jam tenang, dengan bentuk yang sama seperti `effectiveSendTime` pada §4.1. `groupEnabled` berdefault `true` untuk **semua tier** dan menyala/mematikan seluruh kategori `kelompok` sekaligus — bukan per jenis event (`BR-NOTIF-14`); mematikannya tidak memengaruhi pengingat bacaan pribadi. `quietHours` adalah jendela milik pengaturan pengingat yang sama; ia tidak pernah disimpan ulang di sini, sehingga kedua endpoint selalu menampilkan angka yang identik.)_
 
 ### 5.6 Update Notification Preferences
 
 - **Endpoint:** `PATCH /api/v1/notifications/preferences`
-- **Description:** Mengubah sakelar mutiara ayat dan pencapaian. Semua field **opsional**: field yang tidak dikirim tidak diubah. Endpoint ini juga yang dipanggil aksi "matikan" dari dalam pemberitahuan mutiara ayat, sehingga pembisuan berjalan satu langkah (`BR-NOTIF-10`).
+- **Description:** Mengubah sakelar mutiara ayat, pencapaian, dan kelompok. Semua field **opsional**: field yang tidak dikirim tidak diubah. Endpoint ini juga yang dipanggil aksi "matikan" dari dalam pemberitahuan mutiara ayat, sehingga pembisuan berjalan satu langkah (`BR-NOTIF-10`).
 
 **Request Body:**
 
 ```json
 {
   "hikmahEnabled": false,
-  "pencapaianEnabled": true
+  "pencapaianEnabled": true,
+  "groupEnabled": false
 }
 ```
 
@@ -4222,6 +4251,7 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
     "weekStart": "2026-09-28",
     "weekEnd": "2026-10-04",
     "weekLabel": "28 Sep - 4 Okt 2026",
+    "planName": "Khatam Ramadhan #1",
     "isEmpty": false,
     "totalDurationMinutes": 135,
     "totalPagesRead": 30,
@@ -4238,6 +4268,8 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
         "pagesRead": 6,
         "isTargetMet": true,
         "planName": "Khatam Ramadhan #1",
+        "dayNumber": 1,
+        "totalDays": 30,
         "surahNameId": "Al-Ma'idah",
         "surahNameArabic": "المائدة",
         "startPosition": {
@@ -4322,7 +4354,11 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
 
 _(Catatan: `dailyBreakdown` berisi tepat 7 item dari `weekStart` sampai `weekStart+6`. `status` bernilai salah satu dari `completed`, `paused`, `missed`, `today`, `upcoming`. Read-model ini dideduplikasi per `user + pekan lokal`. `isEmpty` bernilai `true` saat pekan itu tidak punya aktivitas sama sekali._
 
-_Field `planName`, `surahNameId`, `surahNameArabic` bersifat opsional dan hanya muncul saat hari itu punya jadwal khatam; hari tanpa jadwal menghilangkannya (`omitempty`). Saat satu tanggal punya lebih dari satu jadwal, jadwal dengan `dayNumber` terkecil yang dipakai. `surahNameId` adalah nama surah versi Indonesia dan `surahNameArabic` versi Arab._
+_Field `planName`, `dayNumber`, `totalDays`, `surahNameId`, `surahNameArabic` bersifat opsional dan hanya muncul saat hari itu punya jadwal khatam; hari tanpa jadwal menghilangkannya (`omitempty`). Saat satu tanggal punya lebih dari satu jadwal, jadwal dengan `dayNumber` terkecil yang dipakai. `surahNameId` adalah nama surah versi Indonesia dan `surahNameArabic` versi Arab._
+
+_`planName` di level atas (`data.planName`) adalah nama plan yang menandai pekan itu — plan dengan jumlah hari terbanyak di pekan tersebut, dan plan yang lebih tua yang menang bila jumlahnya sama. Field ini memudahkan app memberi judul rekap (mis. "Rekap pekan ini: Khatam Ramadhan #1"). Nilainya kosong (`omitempty`) bila tidak ada jadwal sama sekali di pekan itu. Bila pekan menyeberangi dua plan (satu khatam tutup Kamis, plan berikutnya mulai Jumat), `planName` per hari tetap menyebut plan yang berlaku pada hari itu, sedangkan `planName` level atas menyebut plan yang dominan._
+
+_`dayNumber` dan `totalDays` adalah nomor hari jadwal tersebut di dalam plan-nya dan total hari plan itu — dipakai app untuk menampilkan progres hari (mis. "Hari 1 dari 30"). Keduanya ikut `omitempty` seperti `planName`, jadi tidak muncul pada hari tanpa jadwal._
 
 _`startPosition` dan `endPosition` adalah rentang **sesi baca aktual** hari itu (bukan yang dijadwalkan): `startPosition` = sesi paling awal, `endPosition` = sesi paling akhir. Keduanya hanya muncul kalau ada sesi baca. Setiap posisi berisi `page`, `surah`, `verse`, `juz` (nullable — field hilang bila tidak diketahui) plus `surahNameId` (Indonesia) dan `surahNameArabic` (Arab)._
 
@@ -4853,7 +4889,7 @@ Respons error dapat memuat field `data` (opsional) untuk konteks mesin yang dibu
 | `422`       | `GROUP_HOST_LIMIT_EXCEEDED`                    | Host melebihi kuota grup paketnya (Free dibatasi 1 grup) — naik Pro untuk beberapa grup                                           |
 | `409`       | `GROUP_FULL`                                   | Group sudah penuh (kapasitas sesuai paket host: Free 5 / Pro 50)                                                                  |
 | `404`       | `INVITE_CODE_NOT_FOUND`                        | Kode undangan group tidak dikenal                                                                                                 |
-| `409`       | `INVITE_CLOSED`                                | Undangan ditutup host / window join (7 hari pertama) lewat                                                                        |
+| `409`       | `INVITE_CLOSED`                                | Undangan ditutup host / window join (7 hari pertama) lewat / grup sudah selesai (completed/archived)                              |
 | `409`       | `INVITE_WINDOW_EXPIRED`                        | Undangan lewat masa berlaku                                                                                                       |
 | `409`       | `INVITE_ALREADY_CLOSED`                        | Stop ulang undangan yang sudah ditutup                                                                                            |
 | `409`       | `RELAY_SLOT_ALREADY_TAKEN`                     | Porsi relay sudah dipegang anggota lain                                                                                           |
