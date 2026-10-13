@@ -516,7 +516,10 @@ class _GroupDetailBody extends StatelessWidget {
                               label: 'Kelola grup',
                               subtitle: 'Nama dan target khatam',
                               onTap: () => context.push(
-                                '${AppRouter.khatamGroupDetailPath}/${group.id}/settings',
+                                '${AppRouter.khatamGroupDetailPath}/${group.id}'
+                                '/settings'
+                                '?groupName=${Uri.encodeComponent(group.name)}'
+                                '&targetDate=${_wireDate(group.targetDate)}',
                               ),
                             ),
                             top: QurafySpacing.space2,
@@ -2952,3 +2955,10 @@ class _DetailError extends StatelessWidget {
     );
   }
 }
+
+/// Format tanggal wire `YYYY-MM-DD` untuk dibawa lewat rute ke layar Kelola grup
+/// (kontrak memakai format ini untuk `targetDate`).
+String _wireDate(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';

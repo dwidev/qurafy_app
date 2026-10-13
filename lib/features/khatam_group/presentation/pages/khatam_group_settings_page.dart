@@ -8,59 +8,84 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 
-import '../bloc/group_detail/group_detail_bloc.dart';
+import '../bloc/group_settings/group_settings_bloc.dart';
 
 /// Pengaturan grup — identitas grup saja: nama dan tanggal target.
 ///
 /// Sengaja sempit dan murni "kelola grup". Privasi punya layar sendiri (bisa
 /// dibuka **semua anggota**), sedangkan keluar grup punya gerbang tersendiri di
-/// layar Detail. Layar ini nantinya khusus **host**.
+/// layar Detail. Layar ini khusus **host**.
+///
+/// Nama & tanggal target dioper lewat rute ([groupName], [targetDate]) —
+/// **bukan** dengan menyediakan `GroupDetailBloc` di sini. Layar ini hanya butuh
+/// dua field yang pemanggilnya sudah tahu; memuat seluruh Detail
+/// (`GET /groups/{id}`) demi itu pemborosan panggilan. Penyimpanan dikerjakan
+/// [GroupSettingsBloc] lewat use case yang sama dengan Detail.
 class KhatamGroupSettingsPage extends StatelessWidget {
   final String groupId;
 
-  const KhatamGroupSettingsPage({super.key, required this.groupId});
+  /// Nama grup, dioper pemanggil lewat rute. `null` → kolom mulai kosong.
+  final String? groupName;
+
+  /// Tanggal target grup (`YYYY-MM-DD`), dioper pemanggil lewat rute. `null`
+  /// bila tak tersedia — pemilih tanggal jatuh ke hari ini sebagai awalan.
+  final String? targetDate;
+
+  const KhatamGroupSettingsPage({
+    super.key,
+    required this.groupId,
+    this.groupName,
+    this.targetDate,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          GetIt.I<GroupDetailBloc>(param1: groupId)
-            ..add(const LoadGroupDetail()),
-      child: const _GroupSettingsView(),
+      create: (_) => GetIt.I<GroupSettingsBloc>(param1: groupId),
+      child: _GroupSettingsView(
+        initialName: groupName ?? '',
+        initialTargetDate: DateTime.tryParse(targetDate ?? ''),
+      ),
     );
   }
 }
 
 class _GroupSettingsView extends StatefulWidget {
-  const _GroupSettingsView();
+  final String initialName;
+  final DateTime? initialTargetDate;
+
+  const _GroupSettingsView({
+    required this.initialName,
+    required this.initialTargetDate,
+  });
 
   @override
   State<_GroupSettingsView> createState() => _GroupSettingsViewState();
 }
 
 class _GroupSettingsViewState extends State<_GroupSettingsView> {
-  final TextEditingController _nameController = TextEditingController();
+  late final TextEditingController _nameController;
 
-  /// Nama yang terakhir tersimpan di cubit — acuan untuk tahu apakah kolom
-  /// sudah berubah (menentukan tombol "Simpan" aktif atau tidak).
-  String _savedName = '';
+  /// Nama yang terakhir tersimpan — acuan untuk tahu apakah kolom sudah berubah
+  /// (menentukan tombol "Simpan" aktif atau tidak).
+  late String _savedName;
 
-  /// Apakah kolom sudah diisi dari state. Hanya sekali, agar ketikan pengguna
-  /// tak tertimpa tiap kali cubit memancarkan state baru.
-  bool _seeded = false;
+  /// Tanggal target terkini. Berubah lokal saat tersimpan, agar kartu langsung
+  /// memperlihatkan nilai baru.
+  late DateTime? _targetDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _savedName = widget.initialName;
+    _nameController = TextEditingController(text: widget.initialName);
+    _targetDate = widget.initialTargetDate;
+  }
 
   @override
   void dispose() {
     _nameController.dispose();
     super.dispose();
-  }
-
-  /// Menyalin nama grup ke kolom saat data pertama kali siap.
-  void _seedName(String name) {
-    if (_seeded) return;
-    _seeded = true;
-    _savedName = name;
-    _nameController.text = name;
   }
 
   bool get _nameChanged =>
@@ -70,38 +95,37 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
   void _saveName() {
     final name = _nameController.text.trim();
     if (name.isEmpty) return;
-    context.read<GroupDetailBloc>().add(RenameGroup(name));
     setState(() => _savedName = name);
+    context.read<GroupSettingsBloc>().add(SaveGroupName(name));
     FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Nama grup diperbarui.')));
   }
 
-  Future<void> _pickTargetDate(DateTime current) async {
+  Future<void> _pickTargetDate() async {
     final now = DateTime.now();
+    // Batas awal pemilih: hari ini, kecuali tanggal target lama sudah lebih
+    // awal (mis. grup berjalan yang targetnya lewat) — pilih nilai mana pun
+    // yang valid sebagai awalan.
+    final current = _targetDate ?? now;
+    final firstDate = current.isBefore(now) ? current : now;
     final picked = await showDatePicker(
       context: context,
       initialDate: current,
-      firstDate: now,
+      firstDate: firstDate,
       lastDate: DateTime(now.year + 3),
     );
     if (picked == null || !mounted) return;
-    // ChangeTargetDate memakai format wire `YYYY-MM-DD`.
+    setState(() => _targetDate = picked);
+    // SaveTargetDate memakai format wire `YYYY-MM-DD`.
     final wire =
         '${picked.year.toString().padLeft(4, '0')}-'
         '${picked.month.toString().padLeft(2, '0')}-'
         '${picked.day.toString().padLeft(2, '0')}';
-    context.read<GroupDetailBloc>().add(ChangeTargetDate(wire));
+    context.read<GroupSettingsBloc>().add(SaveTargetDate(wire));
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Tanggal target diperbarui.')));
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final group = context.read<GroupDetailBloc>().state.group;
-    if (group != null) _seedName(group.name);
   }
 
   @override
@@ -128,42 +152,51 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
           ),
         ),
       ),
-      body: BlocBuilder<GroupDetailBloc, GroupDetailState>(
-        builder: (context, state) {
-          final group = state.group;
-          if (group == null) return const SizedBox.shrink();
-
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              QurafySpacing.space4,
-              QurafySpacing.space2,
-              QurafySpacing.space4,
-              QurafySpacing.space8,
-            ),
-            children: [
-              _NameEditor(
-                controller: _nameController,
-                onChanged: (_) => setState(() {}),
-                onSave: _nameChanged ? _saveName : null,
-                onSubmitted: (_) {
-                  if (_nameChanged) _saveName();
-                },
-              ),
-              const SizedBox(height: QurafySpacing.space3),
-              _SettingsTile(
-                icon: LucideIcons.calendarDays,
-                title: 'Tanggal target',
-                subtitle: _formatDate(group.targetDate),
-                trailing: Icon(
-                  LucideIcons.chevronRight,
-                  size: 18.0,
-                  color: colors.faint,
-                ),
-                onTap: () => _pickTargetDate(group.targetDate),
-              ),
-            ],
-          );
+      // State hanya untuk status simpan; nama/tanggal dipegang State lokal.
+      body: BlocListener<GroupSettingsBloc, GroupSettingsState>(
+        listener: (context, state) {
+          final updated = state.updatedGroup;
+          if (updated != null) {
+            // Selaraskan bila server menormalkan nilai (mis. trim).
+            setState(() {
+              _savedName = updated.name;
+              _nameController.text = updated.name;
+              _targetDate = updated.targetDate;
+            });
+          }
         },
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            QurafySpacing.space4,
+            QurafySpacing.space2,
+            QurafySpacing.space4,
+            QurafySpacing.space8,
+          ),
+          children: [
+            _NameEditor(
+              controller: _nameController,
+              onChanged: (_) => setState(() {}),
+              onSave: _nameChanged ? _saveName : null,
+              onSubmitted: (_) {
+                if (_nameChanged) _saveName();
+              },
+            ),
+            const SizedBox(height: QurafySpacing.space3),
+            _SettingsTile(
+              icon: LucideIcons.calendarDays,
+              title: 'Tanggal target',
+              subtitle: _targetDate == null
+                  ? 'Belum ditetapkan'
+                  : _formatDate(_targetDate!),
+              trailing: Icon(
+                LucideIcons.chevronRight,
+                size: 18.0,
+                color: colors.faint,
+              ),
+              onTap: _pickTargetDate,
+            ),
+          ],
+        ),
       ),
     );
   }

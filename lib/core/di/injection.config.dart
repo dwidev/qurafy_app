@@ -189,6 +189,8 @@ import '../../features/khatam_group/presentation/bloc/group_detail/group_detail_
     as _i221;
 import '../../features/khatam_group/presentation/bloc/group_reading_session/group_reading_session_bloc.dart'
     as _i216;
+import '../../features/khatam_group/presentation/bloc/group_settings/group_settings_bloc.dart'
+    as _i415;
 import '../../features/khatam_group/presentation/bloc/history/group_history_bloc.dart'
     as _i708;
 import '../../features/khatam_group/presentation/bloc/invitations/group_invitations_bloc.dart'
@@ -1085,6 +1087,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i70.AnalyticsBloc>(
       () => _i70.AnalyticsBloc(gh<_i237.GetAnalyticsUseCase>()),
+    );
+    gh.factoryParam<_i415.GroupSettingsBloc, String, dynamic>(
+      (param1, _) =>
+          _i415.GroupSettingsBloc(param1, gh<_i860.UpdateGroupUseCase>()),
     );
     gh.factory<_i419.GroupInvitationsBloc>(
       () => _i419.GroupInvitationsBloc(

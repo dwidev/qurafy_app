@@ -216,9 +216,16 @@ class AppRouter {
       ),
       GoRoute(
         path: '$khatamGroupDetailPath/:groupId/settings',
-        builder: (context, state) => KhatamGroupSettingsPage(
-          groupId: state.pathParameters['groupId'] ?? '',
-        ),
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          return KhatamGroupSettingsPage(
+            groupId: state.pathParameters['groupId'] ?? '',
+            // Nama & tanggal target dioper lewat rute supaya layar ini tak perlu
+            // memuat Detail (`GET /groups/{id}`) hanya demi dua field ini.
+            groupName: query['groupName'],
+            targetDate: query['targetDate'],
+          );
+        },
       ),
       GoRoute(
         path: '$khatamGroupDetailPath/:groupId/privacy',
