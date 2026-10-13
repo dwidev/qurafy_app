@@ -55,8 +55,45 @@ class KhatamGroupRotationBoardPage extends StatelessWidget {
   }
 }
 
-class _RotationBoardView extends StatelessWidget {
+class _RotationBoardView extends StatefulWidget {
   const _RotationBoardView();
+
+  @override
+  State<_RotationBoardView> createState() => _RotationBoardViewState();
+}
+
+class _RotationBoardViewState extends State<_RotationBoardView> {
+  final ScrollController _scrollController = ScrollController();
+
+  /// Jarak dari dasar (px) saat halaman berikutnya mulai dimuat — sedikit lebih
+  /// awal dari dasar agar gulir terasa mulus, bukan tersendat di ujung.
+  static const double _loadMoreThreshold = 400.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// Muat halaman berikutnya begitu gulir mendekati dasar.
+  ///
+  /// BLoC sendiri yang menjaga agar tak dobel: [LoadMoreRelaySlots] diabaikan
+  /// bila `hasNextPage` sudah habis atau `isLoadingMore` masih berjalan — jadi
+  /// listener ini boleh dipanggil sesering gulirannya.
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - _loadMoreThreshold) {
+      context.read<GroupRotationBoardBloc>().add(const LoadMoreRelaySlots());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +131,10 @@ class _RotationBoardView extends StatelessWidget {
           final days = board.groupedByDay();
 
           return ListView(
+            controller: _scrollController,
+            // Selalu bisa digulir supaya pemicu "muat lebih" tetap terjangkau
+            // walau isi papan pendek (halaman pertama < tinggi layar).
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.only(
               top: QurafySpacing.space4,
               bottom: QurafySpacing.space8,
@@ -118,20 +159,23 @@ class _RotationBoardView extends StatelessWidget {
                 if (d < days.length - 1)
                   const SizedBox(height: QurafySpacing.space5),
               ],
-              // Muat halaman berikutnya bila papan masih panjang.
-              if (state.hasNextPage) ...[
+              // Penanda muat halaman berikutnya: spinner kecil yang muncul
+              // otomatis saat gulir mendekati dasar (bukan tombol/label lagi).
+              if (state.hasNextPage || state.isLoadingMore) ...[
                 const SizedBox(height: QurafySpacing.space5),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                  child: Center(
-                    child: state.isLoadingMore
-                        ? CircularProgressIndicator(color: colors.accent)
-                        : TextButton(
-                            onPressed: () => context
-                                .read<GroupRotationBoardBloc>()
-                                .add(const LoadMoreRelaySlots()),
-                            child: const Text('Muat lebih banyak'),
-                          ),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(QurafySpacing.space2),
+                    child: SizedBox(
+                      width: 22.0,
+                      height: 22.0,
+                      child: state.isLoadingMore
+                          ? CircularProgressIndicator(
+                              color: colors.accent,
+                              strokeWidth: 2.4,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ],
