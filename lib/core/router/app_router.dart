@@ -202,8 +202,19 @@ class AppRouter {
       ),
       GoRoute(
         path: '$khatamGroupDetailPath/:groupId/$khatamGroupAnalyticsSegment',
-        builder: (context, state) =>
-            GroupAnalyticsPage(groupId: state.pathParameters['groupId'] ?? ''),
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          return GroupAnalyticsPage(
+            groupId: state.pathParameters['groupId'] ?? '',
+            // Identitas grup dioper lewat rute supaya layar ini tak perlu memuat
+            // Detail (`GET /groups/{id}`) hanya demi kepala halaman — payload
+            // analitik (§3.20.14) tak membawa nama/mode/jumlah anggota.
+            groupName: query['groupName'],
+            mode: query['mode'],
+            memberCount: int.tryParse(query['members'] ?? ''),
+            viewerIsHost: query['host'] == '1',
+          );
+        },
       ),
       GoRoute(
         path: '$khatamGroupDetailPath/:groupId/invite',
@@ -231,6 +242,10 @@ class AppRouter {
         path: '$khatamGroupDetailPath/:groupId/privacy',
         builder: (context, state) => KhatamGroupPrivacyPage(
           groupId: state.pathParameters['groupId'] ?? '',
+          // Visibilitas pemanggil dioper lewat rute supaya layar ini tak perlu
+          // memuat Detail (`GET /groups/{id}`) hanya demi satu boolean. Bawaan
+          // `true` (terlihat) selaras kontrak §3.20.0.
+          visibilityOn: state.uri.queryParameters['visibility'] != '0',
         ),
       ),
       GoRoute(

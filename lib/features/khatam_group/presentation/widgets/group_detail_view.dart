@@ -291,7 +291,8 @@ class _GroupDetailBody extends StatelessWidget {
                     statusBarHeight: MediaQuery.paddingOf(context).top,
                     headerLeading: headerLeading,
                     onSettings: () => context.push(
-                      '${AppRouter.khatamGroupDetailPath}/${group.id}/privacy',
+                      '${AppRouter.khatamGroupDetailPath}/${group.id}/privacy'
+                      '?visibility=${state.visibilityOn ? 1 : 0}',
                     ),
                     isDark: isDark,
                   ),
@@ -496,7 +497,11 @@ class _GroupDetailBody extends StatelessWidget {
                             subtitle: 'Kemajuan, sebaran porsi, dan kontribusi anggota',
                             onTap: () => context.push(
                               '${AppRouter.khatamGroupDetailPath}/${group.id}/'
-                              '${AppRouter.khatamGroupAnalyticsSegment}',
+                              '${AppRouter.khatamGroupAnalyticsSegment}'
+                              '?groupName=${Uri.encodeComponent(group.name)}'
+                              '&mode=${group.mode.wireValue}'
+                              '&members=${state.members.length}'
+                              '&host=${group.viewerIsHost ? 1 : 0}',
                             ),
                           ),
                           top: QurafySpacing.space2,

@@ -7,24 +7,38 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
-import '../bloc/group_detail/group_detail_bloc.dart';
+import '../bloc/group_privacy/group_privacy_bloc.dart';
 
 /// Privasi grup — siapa yang bisa melihat kemajuan pribadi.
 ///
 /// Sengaja dibuka untuk **semua anggota** (bukan hanya host), berbeda dari
 /// Pengaturan grup yang mengubah identitas grup. Gerbangnya tombol di header
 /// layar Detail.
+///
+/// Nilai sakelar awal ([visibilityOn]) dioper lewat rute — **bukan** dengan
+/// menyediakan `GroupDetailBloc` di sini. Layar ini hanya butuh satu boolean
+/// yang pemanggilnya (Detail) sudah tahu dari roster; memuat seluruh Detail
+/// (`GET /groups/{id}`) demi itu pemborosan panggilan. Penyimpanan dikerjakan
+/// [GroupPrivacyBloc] lewat use case yang sama dengan Detail.
 class KhatamGroupPrivacyPage extends StatelessWidget {
   final String groupId;
 
-  const KhatamGroupPrivacyPage({super.key, required this.groupId});
+  /// Visibilitas progres pemanggil saat ini (`true` = terlihat, bawaan
+  /// kontrak §3.20.0). Dioper pemanggil lewat rute.
+  final bool visibilityOn;
+
+  const KhatamGroupPrivacyPage({
+    super.key,
+    required this.groupId,
+    this.visibilityOn = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) =>
-          GetIt.I<GroupDetailBloc>(param1: groupId)
-            ..add(const LoadGroupDetail()),
+          GetIt.I<GroupPrivacyBloc>(param1: groupId)
+            ..add(HydrateVisibility(visibilityOn)),
       child: const _GroupPrivacyView(),
     );
   }
@@ -57,7 +71,7 @@ class _GroupPrivacyView extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocBuilder<GroupDetailBloc, GroupDetailState>(
+      body: BlocBuilder<GroupPrivacyBloc, GroupPrivacyState>(
         builder: (context, state) {
           return ListView(
             padding: const EdgeInsets.fromLTRB(
@@ -118,9 +132,11 @@ class _GroupPrivacyView extends StatelessWidget {
                     Switch.adaptive(
                       value: state.visibilityOn,
                       activeThumbColor: colors.accent,
-                      onChanged: (_) => context.read<GroupDetailBloc>().add(
-                        SetConsent(!state.visibilityOn),
-                      ),
+                      onChanged: state.isSaving
+                          ? null
+                          : (_) => context.read<GroupPrivacyBloc>().add(
+                              SetVisibility(!state.visibilityOn),
+                            ),
                     ),
                   ],
                 ),

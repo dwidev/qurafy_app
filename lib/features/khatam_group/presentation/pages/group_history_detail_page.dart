@@ -138,7 +138,11 @@ class _HistoryBody extends StatelessWidget {
           size: QfButtonSize.lg,
           onPressed: () => context.push(
             '${AppRouter.khatamGroupDetailPath}/${group.id}/'
-            '${AppRouter.khatamGroupAnalyticsSegment}',
+            '${AppRouter.khatamGroupAnalyticsSegment}'
+            '?groupName=${Uri.encodeComponent(group.name)}'
+            '&mode=${group.mode.wireValue}'
+            '&members=${members.length}'
+            '&host=${group.viewerIsHost ? 1 : 0}',
           ),
         ),
 

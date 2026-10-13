@@ -15,7 +15,6 @@ import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/khatam_group_member.dart';
 import '../bloc/analytics/group_analytics_bloc.dart';
-import '../bloc/group_detail/group_detail_bloc.dart';
 
 /// Layar **Analitik grup** — perjalanan kolektif sebuah grup Khatam Bareng.
 ///
@@ -30,35 +29,65 @@ import '../bloc/group_detail/group_detail_bloc.dart';
 /// grup melaju), turun ke grafik harian, sebaran porsi, ringkasan bacaan, lalu
 /// **rincian bacaan per anggota** sampai ke surah & ayat yang dibaca tiap orang.
 ///
-/// Identitas & anggota grup dibaca dari [GroupDetailBloc]; angka analitik dari
-/// [GroupAnalyticsBloc]. Dua BLoC supaya tiap sumber tetap sesuai pemiliknya.
+/// Angka analitik dari [GroupAnalyticsBloc] (sumber tunggalnya §3.20.14);
+/// identitas grup yang dipakai di kepala ([groupName], [mode], [memberCount],
+/// [viewerIsHost]) dioper pemanggil lewat rute — **bukan** dengan memuat Detail
+/// (`GET /groups/{id}`). Payload analitik sendiri **tak** membawa identitas
+/// (§3.20.14) dan `memberDetails` mengecualikan anggota tersembunyi bagi
+/// non-host, jadi jumlah anggota tak bisa diturunkan darinya.
 class GroupAnalyticsPage extends StatelessWidget {
   final String groupId;
 
-  const GroupAnalyticsPage({super.key, required this.groupId});
+  /// Nama grup, dioper pemanggil lewat rute.
+  final String? groupName;
+
+  /// Mode grup (`estafet`/`bersama`), dioper pemanggil lewat rute.
+  final String? mode;
+
+  /// Jumlah anggota grup (§3.20.0 `memberCount`), dioper pemanggil lewat rute.
+  final int? memberCount;
+
+  /// Apakah pemanggil host grup — menentukan apakah bacaan anggota tersembunyi
+  /// boleh dibuka ([KhatamMemberDetail.isHidden]).
+  final bool viewerIsHost;
+
+  const GroupAnalyticsPage({
+    super.key,
+    required this.groupId,
+    this.groupName,
+    this.mode,
+    this.memberCount,
+    this.viewerIsHost = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (_) =>
-              GetIt.I<GroupDetailBloc>(param1: groupId)
-                ..add(const LoadGroupDetail()),
-        ),
-        BlocProvider(
-          create: (_) =>
-              GetIt.I<GroupAnalyticsBloc>(param1: groupId)
-                ..add(const LoadGroupAnalytics()),
-        ),
-      ],
-      child: const _GroupAnalyticsView(),
+    return BlocProvider(
+      create: (_) =>
+          GetIt.I<GroupAnalyticsBloc>(param1: groupId)
+            ..add(const LoadGroupAnalytics()),
+      child: _GroupAnalyticsView(
+        groupName: groupName,
+        mode: mode,
+        memberCount: memberCount,
+        viewerIsHost: viewerIsHost,
+      ),
     );
   }
 }
 
 class _GroupAnalyticsView extends StatelessWidget {
-  const _GroupAnalyticsView();
+  final String? groupName;
+  final String? mode;
+  final int? memberCount;
+  final bool viewerIsHost;
+
+  const _GroupAnalyticsView({
+    required this.groupName,
+    required this.mode,
+    required this.memberCount,
+    required this.viewerIsHost,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -84,28 +113,20 @@ class _GroupAnalyticsView extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocBuilder<GroupDetailBloc, GroupDetailState>(
-        builder: (context, detailState) {
-          final group = detailState.group;
-          if (detailState.isLoading || group == null) {
+      body: BlocBuilder<GroupAnalyticsBloc, GroupAnalyticsState>(
+        builder: (context, analyticsState) {
+          final analytics = analyticsState.analytics;
+          if (analyticsState.isLoading || analytics == null) {
             return Center(
               child: CircularProgressIndicator(color: colors.accent),
             );
           }
-          return BlocBuilder<GroupAnalyticsBloc, GroupAnalyticsState>(
-            builder: (context, analyticsState) {
-              final analytics = analyticsState.analytics;
-              if (analyticsState.isLoading || analytics == null) {
-                return Center(
-                  child: CircularProgressIndicator(color: colors.accent),
-                );
-              }
-              return _AnalyticsBody(
-                group: group,
-                members: detailState.members,
-                analytics: analytics,
-              );
-            },
+          return _AnalyticsBody(
+            groupName: groupName,
+            mode: mode,
+            memberCount: memberCount,
+            viewerIsHost: viewerIsHost,
+            analytics: analytics,
           );
         },
       ),
@@ -114,13 +135,17 @@ class _GroupAnalyticsView extends StatelessWidget {
 }
 
 class _AnalyticsBody extends StatelessWidget {
-  final KhatamGroup group;
-  final List<KhatamGroupMember> members;
+  final String? groupName;
+  final String? mode;
+  final int? memberCount;
+  final bool viewerIsHost;
   final KhatamGroupAnalytics analytics;
 
   const _AnalyticsBody({
-    required this.group,
-    required this.members,
+    required this.groupName,
+    required this.mode,
+    required this.memberCount,
+    required this.viewerIsHost,
     required this.analytics,
   });
 
@@ -139,7 +164,7 @@ class _AnalyticsBody extends StatelessWidget {
       children: [
         // ── Kepala: identitas grup, ringkas & tenang ────────────────────
         Text(
-          group.name,
+          groupName ?? 'Grup Khatam',
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w700,
@@ -152,14 +177,17 @@ class _AnalyticsBody extends StatelessWidget {
           spacing: 6.0,
           runSpacing: 6.0,
           children: [
-            _MetaChip(text: group.mode.label, icon: LucideIcons.usersRound),
+            _MetaChip(
+              text: KhatamGroupMode.fromWire(mode).label,
+              icon: LucideIcons.usersRound,
+            ),
             _MetaChip(
               text: '${analytics.progress.length} hari',
               icon: LucideIcons.calendarDays,
             ),
-            if (members.isNotEmpty)
+            if (memberCount != null && memberCount! > 0)
               _MetaChip(
-                text: '${members.length} anggota',
+                text: '$memberCount anggota',
                 icon: LucideIcons.userRound,
               ),
           ],
@@ -220,7 +248,7 @@ class _AnalyticsBody extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space3),
         for (final detail in analytics.memberDetails) ...[
-          _MemberReadingCard(detail: detail, viewerIsHost: group.viewerIsHost),
+          _MemberReadingCard(detail: detail, viewerIsHost: viewerIsHost),
           if (detail != analytics.memberDetails.last)
             const SizedBox(height: QurafySpacing.space3),
         ],
@@ -241,7 +269,7 @@ class _AnalyticsBody extends StatelessWidget {
         _ContributionList(
           contributions: analytics.contributions,
           totalPortions: analytics.slots.total,
-          viewerIsHost: group.viewerIsHost,
+          viewerIsHost: viewerIsHost,
         ),
       ],
     );
