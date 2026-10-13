@@ -94,9 +94,10 @@ class _GroupPrivacyView extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      state.visibilityOn
-                          ? LucideIcons.eye
-                          : LucideIcons.eyeOff,
+                      // Ikon mengikuti makna sakelar: ON = tersembunyi (eyeOff).
+                      !state.visibilityOn
+                          ? LucideIcons.eyeOff
+                          : LucideIcons.eye,
                       size: 20.0,
                       color: colors.muted,
                     ),
@@ -106,6 +107,7 @@ class _GroupPrivacyView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
+                            // Label aksi tetap: sakelar ON = menyembunyikan.
                             'Sembunyikan kemajuanku dari grup',
                             style: typography.body.copyWith(
                               color: colors.ink,
@@ -115,9 +117,10 @@ class _GroupPrivacyView extends StatelessWidget {
                           ),
                           const SizedBox(height: 2.0),
                           Text(
-                            state.visibilityOn
+                            // Sub-teks menyatakan keadaan saat ini dengan jujur.
+                            !state.visibilityOn
                                 ? 'Anggota lain tidak bisa melihat progresmu.'
-                                : 'Anggota lain bisa melihat progresmu.',
+                                : 'Saat ini anggota lain bisa melihat progresmu.',
                             style: typography.caption.copyWith(
                               color: colors.muted,
                               fontSize: 12.0,
@@ -127,10 +130,10 @@ class _GroupPrivacyView extends StatelessWidget {
                         ],
                       ),
                     ),
-                    // Sakelar ON = sembunyikan (hasConsent:false). Bawaan OFF
+                    // Sakelar ON = sembunyikan (visibilityOn:false). Bawaan OFF
                     // (terlihat) selaras kontrak §3.20.0.
                     Switch.adaptive(
-                      value: state.visibilityOn,
+                      value: !state.visibilityOn,
                       activeThumbColor: colors.accent,
                       onChanged: state.isSaving
                           ? null

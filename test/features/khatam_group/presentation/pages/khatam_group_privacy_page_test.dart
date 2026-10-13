@@ -40,18 +40,37 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('visibilitas dari rute mengisi sakelar — tanpa GroupDetailBloc', (
-    tester,
-  ) async {
+  testWidgets(
+    'visibilitas dari rute mengisi sakelar — tanpa GroupDetailBloc',
+    (tester) async {
+      final repo = FakeKhatamGroupRepository();
+      registerPrivacy(repo);
+
+      // visibilityOn:true = terlihat → sakelar OFF (tak menyembunyikan).
+      await pump(tester, visibilityOn: true);
+
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(
+        find.text('Saat ini anggota lain bisa melihat progresmu.'),
+        findsOneWidget,
+      );
+      // Tak ada Detail yang dimuat hanya demi satu boolean.
+      expect(repo.getDetailCalls, 0);
+    },
+  );
+
+  testWidgets('visibilitas tersembunyi dari rute → sakelar ON', (tester) async {
     final repo = FakeKhatamGroupRepository();
     registerPrivacy(repo);
 
+    // visibilityOn:false = tersembunyi → sakelar ON, sub-teks jujur.
     await pump(tester, visibilityOn: false);
 
-    final sw = tester.widget<Switch>(find.byType(Switch));
-    expect(sw.value, isFalse);
-    expect(find.text('Anggota lain bisa melihat progresmu.'), findsOneWidget);
-    // Tak ada Detail yang dimuat hanya demi satu boolean.
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(
+      find.text('Anggota lain tidak bisa melihat progresmu.'),
+      findsOneWidget,
+    );
     expect(repo.getDetailCalls, 0);
   });
 
