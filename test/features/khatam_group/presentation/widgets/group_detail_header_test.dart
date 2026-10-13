@@ -154,6 +154,54 @@ void main() {
     },
   );
 
+  testWidgets(
+    'label "X anggota" tidak menabrak avatar/badge saat tumpukan lebar',
+    (tester) async {
+      // memberCount 5 dengan 2 anggota tampak → tumpukan + badge "+3".
+      // Dulu label diletakkan pada offset tetap (left + 68) sehingga ketutupan
+      // avatar/badge; kini keduanya satu Row yang saling mengukur.
+      await tester.pumpWidget(buildSubject());
+      await tester.pumpAndSettle();
+
+      final labelFinder = find.textContaining('5 anggota');
+      expect(labelFinder, findsOneWidget);
+
+      // Tepi kanan seluruh avatar + badge "+N".
+      final avatars = find.byType(GroupMemberAvatar);
+      final badge = find.byType(GroupMoreBadge);
+      final stackRight = [
+        for (var i = 0; i < tester.widgetList(avatars).length; i++)
+          tester.getTopRight(avatars.at(i)).dx,
+        if (badge.evaluate().isNotEmpty) tester.getTopRight(badge).dx,
+      ].reduce((a, b) => a > b ? a : b);
+
+      // Tepi kiri label harus di kanan tumpukan (tak ada yang ketutupan).
+      expect(tester.getTopLeft(labelFinder).dx, greaterThanOrEqualTo(stackRight));
+    },
+  );
+
+  testWidgets(
+    'avatar lebih besar saat expanded, mengecil saat header menciut',
+    (tester) async {
+      final controller = ScrollController();
+      await tester.pumpWidget(buildSubject(controller: controller));
+      await tester.pumpAndSettle();
+
+      final avatar = find.byType(GroupMemberAvatar).first;
+      final expandedSize = tester.getSize(avatar).width;
+
+      // Scroll melewati maxExtent → header collapse.
+      controller.jumpTo(300.0);
+      await tester.pumpAndSettle();
+
+      final collapsedSize = tester.getSize(avatar).width;
+
+      // Saat expanded jelas lebih besar; saat menciut menyusut ke ukuran app bar.
+      expect(expandedSize, greaterThan(collapsedSize));
+      expect(collapsedSize, lessThanOrEqualTo(25.0));
+    },
+  );
+
   testWidgets('mengetuk tombol pengaturan memicu callback onSettings', (
     tester,
   ) async {

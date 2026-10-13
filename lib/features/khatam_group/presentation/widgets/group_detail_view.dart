@@ -964,7 +964,7 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
   double get minExtent => statusBarHeight + kToolbarHeight;
 
   @override
-  double get maxExtent => statusBarHeight + (hasLeading ? 148.0 : 116.0);
+  double get maxExtent => statusBarHeight + (hasLeading ? 160.0 : 128.0);
 
   @override
   bool shouldRebuild(covariant GroupDetailHeaderDelegate oldDelegate) {
@@ -1039,7 +1039,10 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
       collapsedAvatarTop,
       progress,
     )!;
-    final avatarSize = lerpDouble(30.0, 24.0, progress)!;
+    // Ukuran avatar: **besar saat expanded**, mengecil saat header menciut ke
+    // app bar. Transisi ini yang membuat avatar terasa "hidup" — bukan sekadar
+    // berpindah tempat.
+    final avatarSize = lerpDouble(40.0, 24.0, progress)!;
 
     final collapsedTitleRightMargin = group.memberCount > 0 ? 120.0 : 56.0;
 
@@ -1118,36 +1121,45 @@ class GroupDetailHeaderDelegate extends SliverPersistentHeaderDelegate {
                   ),
                 ),
 
-              // Deret avatar anggota: NAIK KE APP BAR SECARA FISIK (tanpa opacity)
+              // Deret avatar anggota: NAIK KE APP BAR SECARA FISIK (tanpa
+              // opacity), lalu label "X anggota" di sebelahnya saat expanded.
+              //
+              // Keduanya duduk dalam **satu** `Row` supaya label selalu menempel
+              // setelah tumpukan avatar apa pun jumlahnya — dulu label diletakkan
+              // pada offset tetap (`left + 68`), yang menabrak avatar ke-2/ke-3
+              // dan badge "+N" saat tumpukannya lebih lebar. Kini `Row` yang
+              // mengukur, jadi tak ada lagi yang ketutupan.
               if (group.memberCount > 0)
                 Positioned(
                   top: avatarTop,
                   left: avatarLeft,
-                  child: _MemberAvatarStack(
-                    members: members,
-                    total: group.memberCount,
-                    size: avatarSize,
-                  ),
-                ),
-
-              // Label jumlah anggota di sebelah avatar saat expanded
-              if (memberCountLabelOpacity > 0.0 && group.memberCount > 0)
-                Positioned(
-                  top: expandedAvatarTop + (30.0 - 16.0) / 2,
-                  left: expandedAvatarLeft + 68.0,
                   right: QurafySpacing.space5,
-                  child: Opacity(
-                    opacity: memberCountLabelOpacity,
-                    child: Text(
-                      '${group.memberCount} anggota',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13.0,
+                  child: Row(
+                    children: [
+                      _MemberAvatarStack(
+                        members: members,
+                        total: group.memberCount,
+                        size: avatarSize,
                       ),
-                    ),
+                      if (memberCountLabelOpacity > 0.0) ...[
+                        const SizedBox(width: QurafySpacing.space2 + 2.0),
+                        Flexible(
+                          child: Opacity(
+                            opacity: memberCountLabelOpacity,
+                            child: Text(
+                              '${group.memberCount} anggota',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: typography.caption.copyWith(
+                                color: colors.muted,
+                                fontWeight: FontWeight.w500,
+                                fontSize: 13.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
 
