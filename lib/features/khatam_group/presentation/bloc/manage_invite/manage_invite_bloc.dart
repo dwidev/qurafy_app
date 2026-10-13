@@ -43,7 +43,17 @@ class ManageInviteState extends Equatable {
     this.errorCode,
   });
 
+  /// Host menekan "Stop undangan" — grup tetap jalan, hanya penerimaan anggota
+  /// yang ditutup.
   bool get isClosed => invite?.isClosed ?? false;
+
+  /// Undangan benar-benar bisa dipakai join (otoritas dari server `isActive`,
+  /// §3.20.7). Inilah satu-satunya gerbang untuk tombol share/QR/kode —
+  /// memperhitungkan `isClosed`, window 7 hari, **dan** status grup.
+  ///
+  /// Selama `invite` belum termuat, dianggap **tidak aktif** supaya tombol
+  /// share tidak sempat menyala sebelum status sebenarnya diketahui.
+  bool get isInviteActive => invite?.isActive ?? false;
 
   ManageInviteState copyWith({
     bool? isLoading,

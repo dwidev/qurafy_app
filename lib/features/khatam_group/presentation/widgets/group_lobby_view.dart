@@ -313,6 +313,7 @@ class _LobbyBody extends StatelessWidget {
                         code: invite?.code,
                         link: invite?.inviteLink,
                         inviteClosed: inviteState.isClosed,
+                        inviteActive: inviteState.isInviteActive,
                       );
                     },
                   ),
@@ -578,6 +579,14 @@ class GroupInviteHero extends StatelessWidget {
   /// undangan setelah host menekan "Stop undangan".
   final bool inviteClosed;
 
+  /// Undangan benar-benar bisa dipakai join — otoritas dari server `isActive`
+  /// (§3.20.7), bukan hitungan klien. `false` → kartu diredupkan, aksi
+  /// salin/Q R diperlumpuhkan, dan label menjelaskan sebabnya ([inviteClosed]
+  /// "ditutup" vs selebihnya "kedaluwarsa").
+  ///
+  /// Bawaannya `true` supaya pemanggil lama (mis. tes/pratinjau) tak berubah.
+  final bool inviteActive;
+
   /// Kode undangan dari server (`GRP-XXXX-XXXX`). `null` selama belum termuat —
   /// placeholder ditampilkan alih-alih kode karangan.
   final String? code;
@@ -590,9 +599,20 @@ class GroupInviteHero extends StatelessWidget {
     required this.group,
     this.compact = false,
     this.inviteClosed = false,
+    this.inviteActive = true,
     this.code,
     this.link,
   });
+
+  /// Kartu tampil "mati": undangan tidak bisa dipakai (ditutup, kedaluwarsa,
+  /// atau grup tak lagi menerima anggota). Gerbang tunggal untuk peredupan &
+  /// pelumpuhan aksi.
+  bool get _isInactive => !inviteActive;
+
+  /// Label singkat alasan undangan mati — "ditutup" bila host menutupnya,
+  /// selebihnya "kedaluwarsa".
+  String get _inactiveLabel =>
+      inviteClosed ? 'Undangan ditutup' : 'Undangan kedaluwarsa';
 
   /// Kode undangan yang ditampilkan, atau placeholder netral bila belum ada.
   ///
@@ -677,7 +697,7 @@ class GroupInviteHero extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(24.0),
         border: Border.all(
-          color: inviteClosed ? colors.edgeSoft : colors.edge,
+          color: _isInactive ? colors.edgeSoft : colors.edge,
           width: 1.0,
         ),
         boxShadow: [
@@ -701,13 +721,13 @@ class GroupInviteHero extends StatelessWidget {
                   'Undang anggota',
                   textAlign: TextAlign.center,
                   style: typography.heading.copyWith(
-                    color: inviteClosed ? colors.faint : colors.ink,
+                    color: _isInactive ? colors.faint : colors.ink,
                     fontSize: 16.0,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              if (!inviteClosed)
+              if (!_isInactive)
                 GestureDetector(
                   onTap: () => _openFullscreenQr(context),
                   behavior: HitTestBehavior.opaque,
@@ -733,12 +753,14 @@ class GroupInviteHero extends StatelessWidget {
           if (!compact) ...[
             const SizedBox(height: 5.0),
             Text(
-              inviteClosed
-                  ? 'Undangan ditutup — anggota baru tak bisa bergabung lagi.'
+              _isInactive
+                  ? (inviteClosed
+                        ? 'Undangan ditutup — anggota baru tak bisa bergabung lagi.'
+                        : 'Undangan kedaluwarsa — anggota baru tak bisa bergabung lagi.')
                   : 'Minta mereka memindai QR ini.',
               textAlign: TextAlign.center,
               style: typography.caption.copyWith(
-                color: inviteClosed ? colors.faint : colors.muted,
+                color: _isInactive ? colors.faint : colors.muted,
                 fontSize: 12.5,
               ),
             ),
@@ -748,9 +770,9 @@ class GroupInviteHero extends StatelessWidget {
           // Konten yang bisa "nonaktif": QR, kode, dan tautan diredupkan
           // bersama saat undangan ditutup.
           Opacity(
-            opacity: inviteClosed ? 0.4 : 1.0,
+            opacity: _isInactive ? 0.4 : 1.0,
             child: IgnorePointer(
-              ignoring: inviteClosed,
+              ignoring: _isInactive,
               child: Column(
                 children: [
                   // QR mengapung: petak putih, sudut membulat, bayangan lembut.
@@ -789,7 +811,7 @@ class GroupInviteHero extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (inviteClosed)
+                      if (_isInactive)
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14.0,
@@ -809,7 +831,7 @@ class GroupInviteHero extends StatelessWidget {
                               ),
                               const SizedBox(width: 6.0),
                               Text(
-                                'Undangan ditutup',
+                                _inactiveLabel,
                                 style: typography.caption.copyWith(
                                   color: Colors.white,
                                   fontSize: 12.0,

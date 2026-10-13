@@ -8,6 +8,7 @@ class GroupInviteModel extends GroupInvite {
     required super.isClosed,
     super.closedAt,
     super.validUntil,
+    super.isActive,
   });
 
   factory GroupInviteModel.fromJson(Map<String, dynamic> json) {
@@ -17,6 +18,10 @@ class GroupInviteModel extends GroupInvite {
       isClosed: json['isClosed'] as bool? ?? false,
       closedAt: _parse(json['closedAt']),
       validUntil: _parse(json['validUntil']),
+      // Bila server belum mengirim `isActive`, turunkan dari `isClosed` agar
+      // tombol share tetap mati saat undangan sudah ditutup — bukan default
+      // "aktif" yang justru menyalakannya.
+      isActive: json['isActive'] as bool? ?? !(json['isClosed'] as bool? ?? false),
     );
   }
 

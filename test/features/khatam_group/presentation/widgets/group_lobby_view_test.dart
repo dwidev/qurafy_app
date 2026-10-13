@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/group_invite.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 import 'package:qurafy_app/features/khatam_group/domain/services/relay_slot_take_notifier.dart';
@@ -299,6 +300,45 @@ void main() {
     await tester.tap(find.byIcon(LucideIcons.refreshCw));
     await tester.pumpAndSettle();
     expect(repo.getDetailCalls, greaterThan(callsBefore));
+  });
+
+  testWidgets('isActive:false mematikan kartu undangan walau belum ditutup', (
+    tester,
+  ) async {
+    // Server bilang undangan tak bisa dipakai (mis. window 7 hari lewat atau
+    // grup selesai) meski host belum menekan "Stop undangan".
+    await _pumpLobby(
+      tester,
+      const [_host, _ready],
+      configure: (repo) => repo.invite = const GroupInvite(
+        code: 'QRF-8K2M',
+        inviteLink: 'https://qurafy.app/join/QRF-8K2M',
+        isClosed: false,
+        isActive: false,
+      ),
+    );
+
+    // Label menunjukkan sebab netral (kedaluwarsa), bukan "ditutup".
+    expect(find.text('Undangan kedaluwarsa'), findsOneWidget);
+    // Ikon perbesar QR (jalur ke aksi salin/berbagi) dilumpuhkan.
+    expect(find.byIcon(LucideIcons.maximize2), findsNothing);
+  });
+
+  testWidgets('isActive:true menyalakan aksi berbagi undangan', (tester) async {
+    await _pumpLobby(
+      tester,
+      const [_host, _ready],
+      configure: (repo) => repo.invite = const GroupInvite(
+        code: 'QRF-8K2M',
+        inviteLink: 'https://qurafy.app/join/QRF-8K2M',
+        isClosed: false,
+        isActive: true,
+      ),
+    );
+
+    expect(find.byIcon(LucideIcons.maximize2), findsOneWidget);
+    expect(find.text('Undangan kedaluwarsa'), findsNothing);
+    expect(find.text('Undangan ditutup'), findsNothing);
   });
 
   testWidgets('grup berjadwal: tampil kartu "Mulai otomatis" + tombol '

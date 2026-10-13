@@ -2307,6 +2307,15 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 > **Bagian terbuka tidak dikirim di Detail.** Detail **tidak** punya field `openRelaySlots` — hanya `openRelayCount` (angka badge). Daftar bagian terbuka dirender **100% dari §6.4** `GET /groups/{groupId}/relay-slots?status=open&page=1&limit=20`, lanjut `page=2, 3, …` (`page` **1-based**). Filter `open` dikerjakan di query (`open_for_relay`), jadi satu halaman berisi porsi terbuka saja dan `pagination.totalItems` akurat.
 
+> **Catatan implementasi — Detail tidak pernah menarik seluruh papan.** Payload Detail dirakit dari beberapa query **sempit**, bukan satu tarikan penuh `group_relay_slots` yang dipotong di memori:
+>
+> - `relaySlots` → porsi **orang lain** bertanggal `>= hari ini` (semua status) dengan `LIMIT`, plus porsi pemanggil **mendatang** sebagai pelengkap bila kuota belum penuh. Porsi pemanggil dikecualikan **di query** agar gilirannya yang padat tidak menghabiskan kuota.
+> - `mySlots` → porsi **milik pemanggil** yang belum tuntas & `date <= hari ini` (`assignee_id` difilter di query).
+> - `openRelayCount` → `COUNT(*)` di database, bukan `len(...)` atas daftar yang ditarik.
+> - progres per-anggota di `members[]` (`progressPercent`) → **agregat** `GROUP BY assignee_id`: satu baris per anggota, bukan satu baris per porsi.
+>
+> Konsekuensinya: biaya Detail tetap datar terhadap panjang papan (jumlah porsi grup), bukan tumbuh mengikutinya. Jangan "mengoptimalkan" ini kembali menjadi satu query papan penuh.
+
 **Aturan payload per keadaan grup:**
 
 | Field            | Berjalan (`isStarted:true`)                                                                                      | Ruang tunggu (`isStarted:false`)            |
@@ -2440,22 +2449,26 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
     "inviteLink": "https://qurafy.app/join/A2B3C4",
     "isClosed": false,
     "closedAt": null,
-    "validUntil": "2026-09-20T14:00:00Z"
+    "validUntil": "2026-09-20T14:00:00Z",
+    "isActive": true
   }
 }
 ```
 
-| Field        | Catatan                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------- |
-| `code`       | Kode undangan, **6 karakter** base32 tanpa prefix (mis. `A2B3C4`). Alfabet tanpa `I/O/0/1` agar mudah diketik. |
-| `inviteLink` | Tautan yang di-QR-kan & dibagikan.                                                                             |
-| `isClosed`   | `true` = host menekan "Stop undangan". **Grup tetap jalan**; hanya penerimaan anggota ditutup.                 |
-| `closedAt`   | Timestamp `RFC3339` saat ditutup, atau `null`.                                                                 |
-| `validUntil` | Batas undangan (`RFC3339`).                                                                                    |
+| Field        | Catatan                                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `code`       | Kode undangan, **6 karakter** base32 tanpa prefix (mis. `A2B3C4`). Alfabet tanpa `I/O/0/1` agar mudah diketik.                                                                                                                      |
+| `inviteLink` | Tautan yang di-QR-kan & dibagikan.                                                                                                                                                                                                  |
+| `isClosed`   | `true` = host menekan "Stop undangan". **Grup tetap jalan**; hanya penerimaan anggota ditutup.                                                                                                                                      |
+| `closedAt`   | Timestamp `RFC3339` saat ditutup, atau `null`.                                                                                                                                                                                      |
+| `validUntil` | Batas undangan (`RFC3339`): **akhir hari ke-7** (23:59:59 TZ host) sejak `startDate` grup.                                                                                                                                          |
+| `isActive`   | **Pakai ini untuk menyalakan/mematikan tombol share.** `true` = undangan saat ini benar-benar bisa dipakai join. Sudah memperhitungkan `isClosed`, window 7 hari **dan** status grup (`completed`/`archived` menolak anggota baru). `false` = undangan ini **tidak boleh dipakai**: kirim kode/tautan apa pun → server menolak `409 INVITE_CLOSED` (§3.20.8). |
+
+> **Mobile: jangan hitung tanggalnya sendiri.** Cukup baca `isActive`. Jangan membandingkan `validUntil` ke jam lokal device untuk memutuskan share — `validUntil` disajikan sebagai instan UTC (`RFC3339`) akhir hari TZ **host**, sehingga pembandingan di TZ lain mudah meleset. `isActive` = otoritas tunggal, dihitung backend dari predikat yang sama yang dipakai menegakkan join.
 
 **Stop undangan — `POST /groups/{groupId}/invite/close`:** `data` = objek undangan dengan `isClosed:true`, `closedAt` terisi. **Tidak** mengubah `isStarted`.
 
-**Buka lagi — `POST /groups/{groupId}/invite/reopen`:** `data` = objek undangan dengan `isClosed:false`.
+**Buka lagi — `POST /groups/{groupId}/invite/reopen`:** `data` = objek undangan dengan `isClosed:false`. Ditolak `409 INVITE_WINDOW_EXPIRED` bila window 7 hari sudah lewat (`isActive` tetap `false`).
 
 **Error:** `403 GROUP_HOST_ONLY` · `409 INVITE_ALREADY_CLOSED` · `409 INVITE_WINDOW_EXPIRED`.
 

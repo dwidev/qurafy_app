@@ -456,6 +456,7 @@ void main() {
         'isClosed': true,
         'closedAt': '2026-09-10T12:00:00Z',
         'validUntil': '2026-09-20T00:00:00Z',
+        'isActive': false,
       });
 
       expect(invite.code, 'QRF-8K2M');
@@ -463,6 +464,35 @@ void main() {
       expect(invite.isClosed, isTrue);
       expect(invite.closedAt, isNotNull);
       expect(invite.validUntil, isNotNull);
+      expect(invite.isActive, isFalse);
+    });
+
+    test('isActive dipetakan apa adanya dari server', () {
+      final invite = GroupInviteModel.fromJson({
+        'code': 'QRF-0001',
+        'inviteLink': 'https://qurafy.app/join/QRF-0001',
+        'isClosed': false,
+        'isActive': true,
+      });
+
+      // Grup masih menerima anggota walau belum ditutup — otoritas server.
+      expect(invite.isActive, isTrue);
+    });
+
+    test('isActive absen → turun dari isClosed (tak menyalakan share)', () {
+      final closed = GroupInviteModel.fromJson({
+        'code': 'QRF-0002',
+        'inviteLink': 'https://qurafy.app/join/QRF-0002',
+        'isClosed': true,
+      });
+      expect(closed.isActive, isFalse);
+
+      final open = GroupInviteModel.fromJson({
+        'code': 'QRF-0003',
+        'inviteLink': 'https://qurafy.app/join/QRF-0003',
+        'isClosed': false,
+      });
+      expect(open.isActive, isTrue);
     });
 
     test('closedAt/validUntil null → null, bukan error', () {

@@ -107,6 +107,7 @@ class _ManageInviteView extends StatelessWidget {
             builder: (context, inviteState) {
               final invite = inviteState.invite;
               final isClosed = inviteState.isClosed;
+              final isActive = inviteState.isInviteActive;
 
               return ListView(
                 padding: const EdgeInsets.fromLTRB(
@@ -117,8 +118,10 @@ class _ManageInviteView extends StatelessWidget {
                 ),
                 children: [
                   Text(
-                    isClosed
-                        ? 'Undangan untuk "${group.name}" sudah ditutup.'
+                    !isActive
+                        ? (isClosed
+                              ? 'Undangan untuk "${group.name}" sudah ditutup.'
+                              : 'Undangan untuk "${group.name}" sudah tak berlaku.')
                         : 'Bagikan QR, tautan, atau kode agar orang lain bisa '
                               'bergabung ke "${group.name}".',
                     style: typography.body.copyWith(
@@ -133,6 +136,7 @@ class _ManageInviteView extends StatelessWidget {
                   GroupInviteHero(
                     group: group,
                     inviteClosed: isClosed,
+                    inviteActive: isActive,
                     code: invite?.code,
                     link: invite?.inviteLink,
                   ),
