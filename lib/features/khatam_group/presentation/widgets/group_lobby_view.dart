@@ -308,7 +308,6 @@ class _LobbyBody extends StatelessWidget {
                     builder: (context, inviteState) {
                       final invite = inviteState.invite;
                       return GroupInviteHero(
-                        group: group,
                         compact: true,
                         code: invite?.code,
                         link: invite?.inviteLink,
@@ -569,8 +568,6 @@ class _CancelGroupButton extends StatelessWidget {
 /// itu kelasnya publik — isinya harus tetap mandiri, tanpa bergantung pada
 /// Cubit mana pun.
 class GroupInviteHero extends StatelessWidget {
-  final KhatamGroup group;
-
   /// Layar pendek: rapatkan padding & sembunyikan subjudul agar muat.
   final bool compact;
 
@@ -596,7 +593,6 @@ class GroupInviteHero extends StatelessWidget {
 
   const GroupInviteHero({
     super.key,
-    required this.group,
     this.compact = false,
     this.inviteClosed = false,
     this.inviteActive = true,

@@ -532,7 +532,8 @@ class _GroupDetailBody extends StatelessWidget {
                               label: 'Undang anggota',
                               subtitle: 'Bagikan tautan agar ikut khatam',
                               onTap: () => context.push(
-                                '${AppRouter.khatamGroupDetailPath}/${group.id}/invite',
+                                '${AppRouter.khatamGroupDetailPath}/${group.id}'
+                                '/invite?groupName=${Uri.encodeComponent(group.name)}',
                               ),
                             ),
                           ),

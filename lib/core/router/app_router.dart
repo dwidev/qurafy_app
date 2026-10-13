@@ -209,6 +209,9 @@ class AppRouter {
         path: '$khatamGroupDetailPath/:groupId/invite',
         builder: (context, state) => KhatamGroupManageInvitePage(
           groupId: state.pathParameters['groupId'] ?? '',
+          // Nama grup dioper lewat rute supaya layar ini tak perlu memuat
+          // Detail (`GET /groups/{id}`) hanya demi satu string.
+          groupName: state.uri.queryParameters['groupName'],
         ),
       ),
       GoRoute(
