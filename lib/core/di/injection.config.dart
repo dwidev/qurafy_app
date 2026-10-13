@@ -789,7 +789,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i652.KhatamRepository>(),
       ),
     );
-    gh.factory<_i797.AuthBloc>(
+    gh.singleton<_i797.AuthBloc>(
       () => _i797.AuthBloc(
         gh<_i489.CheckAuthStatusUseCase>(),
         gh<_i75.GetCurrentUserUseCase>(),

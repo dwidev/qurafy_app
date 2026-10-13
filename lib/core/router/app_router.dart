@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 
 import '../di/injection.dart';
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
@@ -44,6 +48,17 @@ import 'params/physical_route_params.dart';
 
 class AppRouter {
   AppRouter._();
+  static String _lastUserId = '';
+
+  static String get authUserKey {
+    final state = getIt<AuthBloc>().state;
+    if (state is Authenticated) {
+      _lastUserId = state.user.id;
+      return state.user.id;
+    }
+
+    return _lastUserId;
+  }
 
   static const String splashPath = '/';
   static const String loginPath = '/login';
@@ -87,6 +102,7 @@ class AppRouter {
   static final GoRouter router = GoRouter(
     navigatorKey: navigatorKey,
     initialLocation: splashPath,
+
     routes: [
       GoRoute(
         path: splashPath,
@@ -94,9 +110,8 @@ class AppRouter {
       ),
       GoRoute(
         path: locationPermissionPath,
-        builder: (context, state) => LocationPermissionPage(
-          onDone: () => context.go(dashboardPath),
-        ),
+        builder: (context, state) =>
+            LocationPermissionPage(onDone: () => context.go(dashboardPath)),
       ),
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),
       GoRoute(
@@ -385,6 +400,7 @@ class AppRouter {
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return BlocProvider(
+            key: ValueKey('khatam_plan_bloc_${AppRouter.authUserKey}'),
             create: (_) => getIt<KhatamPlanBloc>(),
             child: HomeScreen(
               currentIndex: navigationShell.currentIndex,
@@ -403,8 +419,10 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: dashboardPath,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: HomePage()),
+                pageBuilder: (context, state) => NoTransitionPage(
+                  key: ValueKey('dashboard_${AppRouter.authUserKey}'),
+                  child: const HomePage(),
+                ),
               ),
             ],
           ),
