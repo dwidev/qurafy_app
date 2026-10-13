@@ -100,21 +100,19 @@ class KhatamGroupMember extends Equatable {
 
   /// Salinan dengan sebagian field diganti.
   ///
-  /// [image] memakai pola getter supaya `null` bisa dikirim eksplisit tanpa
-  /// tertukar dengan "tak diisi":
+  /// [image] & [progressPercent] memakai pola getter supaya `null` bisa dikirim
+  /// eksplisit tanpa tertukar dengan "tak diisi":
   ///
-  /// - `image` **diisi** → ambil nilainya, termasuk bila hasilnya `null`
-  ///   (foto dicabut/dihapus).
-  /// - `image` **tidak diisi** + [clearImage] `true` → kosongkan foto.
-  /// - `image` **tidak diisi** + [clearImage] `false` → pertahankan foto lama.
+  /// - getter **diisi** → ambil nilainya, termasuk bila hasilnya `null`
+  ///   (foto dicabut / progres disembunyikan).
+  /// - getter **tidak diisi** → pertahankan nilai lama.
   ///
-  /// Getter yang diisi **menang** atas [clearImage]; tanpa aturan ini,
-  /// [clearImage] `true` akan membuang nilai yang justru baru diterima dari
-  /// server.
+  /// [image] juga menghormati [clearImage] (`true` = kosongkan foto).
   KhatamGroupMember copyWith({
     bool? isMe,
     GroupMemberStatus? membershipStatus,
     String? Function()? image,
+    int? Function()? progressPercent,
     bool clearImage = false,
   }) {
     return KhatamGroupMember(
@@ -126,7 +124,9 @@ class KhatamGroupMember extends Equatable {
       isHost: isHost,
       hasConsent: hasConsent,
       isMe: isMe ?? this.isMe,
-      progressPercent: progressPercent,
+      progressPercent: progressPercent != null
+          ? progressPercent()
+          : this.progressPercent,
       membershipStatus: membershipStatus ?? this.membershipStatus,
     );
   }

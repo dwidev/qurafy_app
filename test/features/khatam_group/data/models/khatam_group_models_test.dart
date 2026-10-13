@@ -6,6 +6,7 @@ import 'package:qurafy_app/features/khatam_group/data/models/group_invitation_mo
 import 'package:qurafy_app/features/khatam_group/data/models/group_invite_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/group_member_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/group_model.dart';
+import 'package:qurafy_app/features/khatam_group/data/models/group_session_created_result_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/group_user_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/relay_slot_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/relay_slot_page_model.dart';
@@ -746,6 +747,45 @@ void main() {
       // Mencakup ayat anggota tersembunyi yang kini diteruskan apa adanya
       // (20 dari m-1 + 5 dari m-3) — klien tak lagi memaksa-nol.
       expect(analytics.totalVersesRead, 25);
+    });
+  });
+
+  group('GroupSessionCreatedResultModel.fromJson — §3.20.20', () {
+    const sessionJson = {
+      'id': 'uuid-sesi',
+      'groupId': 'grp-1',
+      'slotId': 'slot-3',
+      'start': _versePositionJson,
+      'end': _versePositionJson,
+      'startedAt': '2026-09-12T08:00:00Z',
+      'endedAt': '2026-09-12T08:10:00Z',
+      'durationSeconds': 600,
+    };
+
+    test('membaca session, slot, kolektif, & progres pribadi (myProgressPercent)', () {
+      final model = GroupSessionCreatedResultModel.fromJson({
+        'session': sessionJson,
+        'slot': _relaySlotJson,
+        'collectiveProgressPercent': 42,
+        'myProgressPercent': 46,
+      });
+
+      expect(model.session.id, 'uuid-sesi');
+      expect(model.session.slotId, 'slot-3');
+      expect(model.slot.id, 'slot-3');
+      expect(model.collectiveProgressPercent, 42);
+      expect(model.myProgressPercent, 46);
+    });
+
+    test('myProgressPercent absen (server lama) → null, kompatibel mundur', () {
+      final model = GroupSessionCreatedResultModel.fromJson({
+        'session': sessionJson,
+        'slot': _relaySlotJson,
+        'collectiveProgressPercent': 42,
+      });
+
+      expect(model.collectiveProgressPercent, 42);
+      expect(model.myProgressPercent, isNull);
     });
   });
 }

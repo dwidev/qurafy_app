@@ -631,6 +631,147 @@ void main() {
         await bloc.close();
       },
     );
+
+    test(
+      'sesi dibuat + payload memuat myProgressPercent → roster segar TANPA GET ulang',
+      () async {
+        final slot = sampleSlot(id: 'mine-0');
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            mySlots: [slot],
+            openRelayCount: 0,
+          );
+        final bloc = buildBloc(repo);
+        bloc.add(const LoadGroupDetail());
+        await _settle();
+        final detailCalls = repo.getDetailCalls;
+
+        // Server (kontrak §3.20.20) mengirim progres pribadi pasca-catat:
+        // 46 → 55. Klien cukup memakai angka itu, tanpa GET Detail tambahan.
+        await _emitSession(
+          repo,
+          slot.copyWith(status: RelayStatus.done),
+          myProgressPercent: 55,
+        );
+        await _settle();
+
+        expect(
+          bloc.state.members.single.progressPercent,
+          55,
+          reason: 'progres pribadi di roster langsung dari payload sesi',
+        );
+        expect(
+          repo.getDetailCalls,
+          detailCalls,
+          reason: 'nol request tambahan saat payload membawa angkanya',
+        );
+
+        await bloc.close();
+      },
+    );
+
+    test(
+      'sesi dibuat tanpa myProgressPercent (null) → roster TIDAK diubah, tanpa GET',
+      () async {
+        final slot = sampleSlot(id: 'mine-0');
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            mySlots: [slot],
+            openRelayCount: 0,
+          );
+        final bloc = buildBloc(repo);
+        bloc.add(const LoadGroupDetail());
+        await _settle();
+        final detailCalls = repo.getDetailCalls;
+
+        await _emitSession(repo, slot.copyWith(status: RelayStatus.done));
+        await _settle();
+
+        // Angka pribadi dibiarkan apa adanya (46 dari load pertama) — tanpa
+        // refresh roster apa pun.
+        expect(bloc.state.members.single.progressPercent, 46);
+        expect(
+          repo.getDetailCalls,
+          detailCalls,
+          reason: 'tanpa GET ulang: angka null tak memicu pengambilan roster',
+        );
+
+        await bloc.close();
+      },
+    );
+
+    test(
+      'sesi dibuat dengan myProgressPercent 0 → roster TIDAK diubah, tanpa GET',
+      () async {
+        final slot = sampleSlot(id: 'mine-0');
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            mySlots: [slot],
+            openRelayCount: 0,
+          );
+        final bloc = buildBloc(repo);
+        bloc.add(const LoadGroupDetail());
+        await _settle();
+        final detailCalls = repo.getDetailCalls;
+
+        await _emitSession(
+          repo,
+          slot.copyWith(status: RelayStatus.done),
+          myProgressPercent: 0,
+        );
+        await _settle();
+
+        expect(
+          bloc.state.members.single.progressPercent,
+          46,
+          reason: '0 dianggap tak informatif → angka lama dibiarkan',
+        );
+        expect(repo.getDetailCalls, detailCalls, reason: 'tanpa GET ulang');
+
+        await bloc.close();
+      },
+    );
+
+    test(
+      'sesi dibuat + myProgressPercent → dek "Giliranku" tetap utuh',
+      () async {
+        final slot = sampleSlot(id: 'mine-0');
+        final repo = FakeKhatamGroupRepository()
+          ..detail = GroupDetail(
+            group: sampleGroup(),
+            members: const [sampleMember],
+            relaySlots: const [],
+            mySlots: [slot],
+            openRelayCount: 0,
+          );
+        final bloc = buildBloc(repo);
+        bloc.add(const LoadGroupDetail());
+        await _settle();
+
+        await _emitSession(
+          repo,
+          slot.copyWith(status: RelayStatus.done),
+          myProgressPercent: 55,
+        );
+        await _settle();
+
+        final state = bloc.state;
+        expect(state.readMySlots.single.id, 'mine-0');
+        expect(state.myTurnDeckSlots.single.isDone, isTrue);
+        expect(state.members.single.progressPercent, 55);
+
+        await bloc.close();
+      },
+    );
   });
 
   group('GroupDetailBloc — paginasi bagian terbuka (§3.20.4)', () {
@@ -1103,10 +1244,14 @@ Future<void> _settle() async {
 
 /// Pancarkan kabar "sesi baca giliran dibuat" dari repo palsu, seolah server
 /// mengabarkan [slot] (biasanya versi `done`) lewat `onGroupSessionCreated`.
+///
+/// [myProgressPercent] disertakan bila server (kontrak baru §3.20.20) ikut
+/// mengirim progres pribadi pemanggil di payload sesi.
 Future<void> _emitSession(
   FakeKhatamGroupRepository repo,
-  KhatamRelaySlot slot,
-) async {
+  KhatamRelaySlot slot, {
+  int? myProgressPercent,
+}) async {
   const pos = Position(
     page: 3,
     surah: 2,
@@ -1131,6 +1276,7 @@ Future<void> _emitSession(
     ),
     slot: slot,
     collectiveProgressPercent: 50,
+    myProgressPercent: myProgressPercent,
   );
   await repo.createGroupReadingSession(
     CreateGroupReadingSessionParams(

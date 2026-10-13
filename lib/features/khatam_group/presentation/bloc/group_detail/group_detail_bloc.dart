@@ -584,9 +584,15 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
       collectiveProgressPercent: result.collectiveProgressPercent,
     );
 
+    final myProgress = result.myProgressPercent;
+    final nextMembers = (myProgress != null && myProgress > 0)
+        ? _withMyProgress(state.members, myProgress)
+        : state.members;
+
     emit(
       state.copyWith(
         group: nextGroup,
+        members: nextMembers,
         mySlot: nextMySlot,
         mySlots: nextMySlots,
         readMySlots: nextReadMySlots,
@@ -595,6 +601,28 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
         openRelaySlots: nextOpenRelaySlots,
       ),
     );
+  }
+
+  /// Salinan [members] dengan progres anggota `isMe` diganti [progressPercent].
+  ///
+  /// Mengembalikan daftar asli (tanpa alokasi) bila tak ada anggota `isMe` atau
+  /// angkanya sama — supaya Equatable tidak memicu rebuild kosong.
+  List<KhatamGroupMember> _withMyProgress(
+    List<KhatamGroupMember> members,
+    int progressPercent,
+  ) {
+    var changed = false;
+    final next = [
+      for (final member in members)
+        if (member.isMe && member.progressPercent != progressPercent)
+          () {
+            changed = true;
+            return member.copyWith(progressPercent: () => progressPercent);
+          }()
+        else
+          member,
+    ];
+    return changed ? next : members;
   }
 
   /// Tambah/ganti slot di [slots] berdasarkan id (slot baru ditempatkan di

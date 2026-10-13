@@ -8,6 +8,7 @@ class GroupSessionCreatedResultModel extends GroupSessionCreatedResult {
     required super.session,
     required super.slot,
     required super.collectiveProgressPercent,
+    super.myProgressPercent,
   });
 
   factory GroupSessionCreatedResultModel.fromJson(Map<String, dynamic> json) {
@@ -17,6 +18,7 @@ class GroupSessionCreatedResultModel extends GroupSessionCreatedResult {
       ),
       slot: RelaySlotModel.fromJson(json['slot'] as Map<String, dynamic>),
       collectiveProgressPercent: json['collectiveProgressPercent'] as int? ?? 0,
+      myProgressPercent: json['myProgressPercent'] as int?,
     );
   }
 }
