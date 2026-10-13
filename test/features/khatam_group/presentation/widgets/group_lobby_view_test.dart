@@ -19,6 +19,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/set_group_conse
 import 'package:qurafy_app/features/khatam_group/domain/usecases/start_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/take_relay_slot_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/update_group_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_changed_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_detail/group_detail_bloc.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/manage_invite/manage_invite_bloc.dart';
@@ -38,6 +39,7 @@ GroupDetailBloc _buildBloc(FakeKhatamGroupRepository repo) => GroupDetailBloc(
   DeleteGroupUseCase(repo),
   RelaySlotTakeNotifier(),
   WatchGroupSessionCreatedUseCase(repo),
+  WatchGroupChangedUseCase(repo),
 );
 
 const _host = KhatamGroupMember(

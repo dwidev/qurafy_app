@@ -9,7 +9,9 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../../core/network/error/failures.dart';
 import '../../../domain/entities/calendar_day.dart';
+import '../../../domain/entities/group_changed_event.dart';
 import '../../../domain/entities/group_session_created_result.dart';
+import '../../../domain/entities/khatam_group.dart';
 import '../../../domain/entities/khatam_group_member.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
 import '../../../domain/entities/pending_group_member.dart';
@@ -23,6 +25,7 @@ import '../../../domain/usecases/set_group_consent_use_case.dart';
 import '../../../domain/usecases/start_group_use_case.dart';
 import '../../../domain/usecases/take_relay_slot_use_case.dart';
 import '../../../domain/usecases/update_group_use_case.dart';
+import '../../../domain/usecases/watch_group_changed_use_case.dart';
 import '../../../domain/usecases/watch_group_session_created_use_case.dart';
 import 'group_detail_event.dart';
 import 'group_detail_state.dart';
@@ -50,6 +53,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   final DeleteGroupUseCase _deleteGroup;
   final RelaySlotTakeNotifier _takeNotifier;
   final WatchGroupSessionCreatedUseCase _watchGroupSessionCreated;
+  final WatchGroupChangedUseCase _watchGroupChanged;
 
   /// Langganan kabar "porsi diambil di layar lain" (mis. Papan giliran) agar
   /// porsi itu dibuang dari state **tanpa** memanggil ulang API.
@@ -57,6 +61,10 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
 
   /// Langganan kabar "sesi baca giliran baru" dari server.
   StreamSubscription<GroupSessionCreatedResult>? _sessionCreatedSubscription;
+
+  /// Langganan kabar "grup berubah" (nama / tanggal target) dari layar lain
+  /// (mis. Kelola grup). Menjaga Detail tetap sinkron tanpa memuat ulang.
+  StreamSubscription<GroupChangedEvent>? _groupChangedSubscription;
 
   GroupDetailBloc(
     @factoryParam String param1,
@@ -70,6 +78,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     this._deleteGroup,
     this._takeNotifier,
     this._watchGroupSessionCreated,
+    this._watchGroupChanged,
   ) : groupId = param1,
       super(const GroupDetailState()) {
     on<LoadGroupDetail>(_onLoad);
@@ -79,6 +88,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     on<LoadMoreOpenRelaySlots>(_onLoadMoreOpenRelaySlots);
     on<_RelaySlotTakenElsewhere>(_onRelaySlotTakenElsewhere);
     on<_GroupSessionCreated>(_onGroupSessionCreated);
+    on<_GroupUpdated>(_onGroupUpdated);
     on<RenameGroup>(_onRename);
     on<ChangeTargetDate>(_onChangeTargetDate);
     on<SetConsent>(_onSetConsent);
@@ -97,12 +107,20 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     _sessionCreatedSubscription = _watchGroupSessionCreated()
         .where((r) => r.session.groupId == groupId)
         .listen((r) => add(_GroupSessionCreated(r)));
+
+    // Dengarkan kabar "grup diperbarui" (nama / tanggal target) dari layar lain
+    // (mis. Kelola grup) **dan** perangkat lain. Hanya `updated` untuk grup ini
+    // yang menyentuh state — keluar/hapus/dll. bukan urusan layar Detail ini.
+    _groupChangedSubscription = _watchGroupChanged()
+        .where((e) => e.groupId == groupId && e.kind == GroupChangeKind.updated)
+        .listen((e) => add(_GroupUpdated(e.group)));
   }
 
   @override
   Future<void> close() async {
     await _takeSubscription?.cancel();
     await _sessionCreatedSubscription?.cancel();
+    await _groupChangedSubscription?.cancel();
     return super.close();
   }
 
@@ -603,6 +621,20 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     );
   }
 
+  /// Grup diperbarui di layar lain (mis. Kelola grup menyimpan nama / tanggal
+  /// target). Server sudah mengembalikan bentuk terbarunya, jadi cukup ganti
+  /// [GroupDetailState.group] — **tanpa** `GET /groups/{id}` ulang.
+  ///
+  /// Diabaikan bila state belum punya grup (Detail belum termuat atau sudah
+  /// dibuang): tak ada yang perlu diselaraskan, dan menghidupkan grup dari nol
+  /// di sini bisa menampilkan Detail setengah jadi.
+  void _onGroupUpdated(_GroupUpdated event, Emitter<GroupDetailState> emit) {
+    final group = event.group;
+    if (group == null || state.group == null) return;
+    if (state.group == group) return;
+    emit(state.copyWith(group: group));
+  }
+
   /// Salinan [members] dengan progres anggota `isMe` diganti [progressPercent].
   ///
   /// Mengembalikan daftar asli (tanpa alokasi) bila tak ada anggota `isMe` atau
@@ -700,4 +732,18 @@ class _GroupSessionCreated extends GroupDetailEvent {
 
   @override
   List<Object?> get props => [result];
+}
+
+/// Event internal: grup diperbarui di layar lain (nama / tanggal target).
+///
+/// Tidak diekspos ke UI — dipicu dari [WatchGroupChangedUseCase] untuk
+/// [GroupChangeKind.updated]. Membawa bentuk grup terbaru dari server supaya
+/// Detail dapat menyelaraskan tampilannya tanpa memanggil ulang API.
+class _GroupUpdated extends GroupDetailEvent {
+  final KhatamGroup? group;
+
+  const _GroupUpdated(this.group);
+
+  @override
+  List<Object?> get props => [group];
 }

@@ -15,6 +15,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/set_group_conse
 import 'package:qurafy_app/features/khatam_group/domain/usecases/start_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/take_relay_slot_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/update_group_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_changed_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_detail/group_detail_bloc.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
@@ -37,6 +38,7 @@ GroupDetailBloc buildBloc(
   DeleteGroupUseCase(repo),
   notifier ?? RelaySlotTakeNotifier(),
   WatchGroupSessionCreatedUseCase(repo),
+  WatchGroupChangedUseCase(repo),
 );
 
 void main() {
@@ -1182,6 +1184,88 @@ void main() {
       expect(byId['m-1']!.membershipStatus, GroupMemberStatus.pending);
       expect(bloc.state.errorCode, 'GROUP_ALREADY_STARTED');
       expect(bloc.state.isActionInProgress, isFalse);
+
+      await bloc.close();
+    });
+  });
+
+  group('GroupDetailBloc — grup diperbarui di layar lain (reaktif)', () {
+    test('kabar updated dari grup ini → group di state ikut mutakhir, tanpa hit API', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(name: 'Khatam Lama'),
+          members: const [sampleMember],
+          relaySlots: const [],
+          openRelayCount: 0,
+        )
+        // Bentuk grup terbaru yang dikembalikan server saat `PATCH`.
+        ..updatedGroup = sampleGroup(name: 'Khatam Baru');
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+      expect(bloc.state.group?.name, 'Khatam Lama');
+      final detailCalls = repo.getDetailCalls;
+
+      // Layar lain (mis. Kelola grup) menyimpan nama baru. Repo palsu
+      // memancarkan `GroupChangeKind.updated` di dalam `updateGroup`, sama
+      // seperti repository sungguhan.
+      await repo.updateGroup(
+        const UpdateGroupParams(groupId: 'grp-1', name: 'Khatam Baru'),
+      );
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<GroupDetailState>().having(
+            (s) => s.group?.name,
+            'nama grup terbaru',
+            'Khatam Baru',
+          ),
+        ),
+      );
+      // Tanpa `GET /groups/{id}` ulang — sinkron murni dari kabar stream.
+      expect(repo.getDetailCalls, detailCalls);
+
+      await bloc.close();
+    });
+
+    test('kabar updated grup LAIN → diabaikan', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(name: 'Khatam Lama'),
+          members: const [sampleMember],
+          relaySlots: const [],
+          openRelayCount: 0,
+        )
+        ..updatedGroup = sampleGroup(id: 'grp-lain', name: 'Grup Lain');
+      final bloc = buildBloc(repo);
+
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+
+      await repo.updateGroup(
+        const UpdateGroupParams(groupId: 'grp-lain', name: 'Grup Lain'),
+      );
+      await _settle();
+
+      expect(bloc.state.group?.name, 'Khatam Lama');
+
+      await bloc.close();
+    });
+
+    test('updated saat Detail belum termuat → tak menghidupkan grup dari nol', () async {
+      final repo = FakeKhatamGroupRepository()
+        ..updatedGroup = sampleGroup(name: 'Khatam Baru');
+      final bloc = buildBloc(repo);
+
+      // Belum ada `LoadGroupDetail` — state masih kosong.
+      await repo.updateGroup(
+        const UpdateGroupParams(groupId: 'grp-1', name: 'Khatam Baru'),
+      );
+      await _settle();
+
+      expect(bloc.state.group, isNull);
 
       await bloc.close();
     });

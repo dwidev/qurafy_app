@@ -1099,6 +1099,22 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.RejectGroupInvitationUseCase>(),
       ),
     );
+    gh.factoryParam<_i221.GroupDetailBloc, String, dynamic>(
+      (param1, _) => _i221.GroupDetailBloc(
+        param1,
+        gh<_i310.GetGroupDetailUseCase>(),
+        gh<_i561.GetGroupRelaySlotsUseCase>(),
+        gh<_i538.StartGroupUseCase>(),
+        gh<_i936.TakeRelaySlotUseCase>(),
+        gh<_i860.UpdateGroupUseCase>(),
+        gh<_i873.SetGroupConsentUseCase>(),
+        gh<_i501.RestoreGroupUseCase>(),
+        gh<_i246.DeleteGroupUseCase>(),
+        gh<_i273.RelaySlotTakeNotifier>(),
+        gh<_i33.WatchGroupSessionCreatedUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
+      ),
+    );
     gh.factory<_i202.HomeBloc>(
       () => _i202.HomeBloc(
         gh<_i142.GetActiveKhatamPlanUseCase>(),
@@ -1125,21 +1141,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i561.GetGroupRelaySlotsUseCase>(),
         gh<_i936.TakeRelaySlotUseCase>(),
         gh<_i273.RelaySlotTakeNotifier>(),
-      ),
-    );
-    gh.factoryParam<_i221.GroupDetailBloc, String, dynamic>(
-      (param1, _) => _i221.GroupDetailBloc(
-        param1,
-        gh<_i310.GetGroupDetailUseCase>(),
-        gh<_i561.GetGroupRelaySlotsUseCase>(),
-        gh<_i538.StartGroupUseCase>(),
-        gh<_i936.TakeRelaySlotUseCase>(),
-        gh<_i860.UpdateGroupUseCase>(),
-        gh<_i873.SetGroupConsentUseCase>(),
-        gh<_i501.RestoreGroupUseCase>(),
-        gh<_i246.DeleteGroupUseCase>(),
-        gh<_i273.RelaySlotTakeNotifier>(),
-        gh<_i33.WatchGroupSessionCreatedUseCase>(),
       ),
     );
     gh.factory<_i442.SplashBloc>(
