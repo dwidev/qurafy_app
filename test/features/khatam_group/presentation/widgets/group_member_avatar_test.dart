@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/widgets/group_member_avatar.dart';
 
 KhatamGroupMember _member({String? image}) => KhatamGroupMember(
@@ -168,6 +169,36 @@ void main() {
       final box = tester.getSize(find.byType(GroupMemberAvatar));
       expect(box.width, 52.0);
       expect(box.height, 52.0);
+    });
+  });
+
+  group('RelaySlotAvatar — pemegang porsi dari `RelaySlot.member`', () {
+    const member = RelaySlotMember(
+      id: 'u-3',
+      name: 'Fajar Ramadhan',
+      image: null,
+    );
+
+    testWidgets('tanpa foto → inisial', (tester) async {
+      await tester.pumpWidget(_wrap(const RelaySlotAvatar(member: member)));
+
+      expect(find.text('FR'), findsOneWidget);
+    });
+
+    testWidgets('mengikuti `size`', (tester) async {
+      await tester.pumpWidget(
+        _wrap(const RelaySlotAvatar(member: member, size: 18.0)),
+      );
+
+      expect(tester.getSize(find.byType(RelaySlotAvatar)), const Size(18, 18));
+    });
+
+    testWidgets('nama satu kata → dua huruf pertama', (tester) async {
+      await tester.pumpWidget(
+        _wrap(const RelaySlotAvatar(member: RelaySlotMember(id: 'u', name: 'Aisyah'))),
+      );
+
+      expect(find.text('AI'), findsOneWidget);
     });
   });
 }

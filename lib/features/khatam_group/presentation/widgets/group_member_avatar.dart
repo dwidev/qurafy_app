@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/extensions/context_extension.dart';
 
 import '../../domain/entities/khatam_group_member.dart';
+import '../../domain/entities/relay_slot_member.dart';
 
 /// Sumber foto avatar, atau `null` bila yang harus tampil adalah inisial.
 ///
@@ -33,6 +34,85 @@ final class _AssetAvatarSource extends AvatarSource {
   final String assetName;
 
   const _AssetAvatarSource(this.assetName);
+}
+
+/// Bulatan avatar bersama: foto bila [source] ada, kalau tidak [initials].
+///
+/// Dipakai [GroupMemberAvatar] (data `KhatamGroupMember`) dan [RelaySlotAvatar]
+/// (data ringan `RelaySlotMember`) supaya keduanya tampil identik tanpa
+/// menduplikasi penyusunan klip/border.
+class _AvatarCircle extends StatelessWidget {
+  final AvatarSource? source;
+  final String initials;
+  final double size;
+  final bool showRing;
+  final Color? ringColor;
+  final Color? textColor;
+
+  const _AvatarCircle({
+    required this.source,
+    required this.initials,
+    required this.size,
+    this.showRing = false,
+    this.ringColor,
+    this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final ringWidth = showRing ? 2.0 : 0.0;
+
+    final circle = Container(
+      width: size,
+      height: size,
+      alignment: source == null ? Alignment.center : null,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: colors.edgeSoft, shape: BoxShape.circle),
+      child: source == null
+          ? _initials(typography, colors)
+          : _AvatarPhoto(
+              source: source!,
+              fallback: _initials(typography, colors),
+            ),
+    );
+
+    if (ringWidth == 0.0) return circle;
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          circle,
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: ringColor ?? colors.surface,
+                  width: ringWidth,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _initials(QurafyTypography typography, QurafyColors colors) => Text(
+    initials,
+    style: typography.label.copyWith(
+      color: textColor ?? colors.accent.withValues(alpha: 0.5),
+      fontWeight: FontWeight.w600,
+      fontSize: size * 0.38,
+      letterSpacing: 0.2,
+    ),
+  );
 }
 
 /// Avatar bulat: foto bila tersedia, kalau tidak inisial nama.
@@ -74,66 +154,50 @@ class GroupMemberAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final ringWidth = showRing ? 2.0 : 0.0;
-    final source = AvatarSource.from(photo);
-
-    // Latar + kliping di satu tempat: bulatan penuh `size x size`, tanpa border
-    // yang menyusutkan isinya. Bila `border` dipasang di `Container` yang sama,
-    // Flutter mengurangi area anak sebesar lebar border — foto lalu berhenti di
-    // dalam dan menyisakan celah antara gambar dan tepi lingkaran.
-    final circle = Container(
-      width: size,
-      height: size,
-      alignment: source == null ? Alignment.center : null,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: colors.edgeSoft, shape: BoxShape.circle),
-      child: source == null
-          ? _initials(typography, colors)
-          : _AvatarPhoto(
-              source: source,
-              fallback: _initials(typography, colors),
-            ),
-    );
-
-    if (ringWidth == 0.0) return circle;
-
-    // Ring digambar sebagai lapisan terpisah **di atas** foto, bukan sebagai
-    // border yang memakan ruang foto.
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          circle,
-          IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: ringColor ?? colors.surface,
-                  width: ringWidth,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return _AvatarCircle(
+      source: AvatarSource.from(photo),
+      initials: member.initials,
+      size: size,
+      showRing: showRing,
+      ringColor: ringColor,
+      textColor: textColor,
     );
   }
+}
 
-  Widget _initials(QurafyTypography typography, QurafyColors colors) => Text(
-    member.initials,
-    style: typography.label.copyWith(
-      color: textColor ?? colors.accent.withValues(alpha: 0.5),
-      fontWeight: FontWeight.w600,
-      fontSize: size * 0.38,
-      letterSpacing: 0.2,
-    ),
-  );
+/// Avatar ringan untuk pemegang porsi relay (`RelaySlotMember`) — hanya butuh
+/// `{ name, image }`, tanpa `KhatamGroupMember` penuh.
+///
+/// Dipakai papan giliran & kartu "Giliran berikutnya" supaya mereka tak perlu
+/// memuat Detail (`GET /groups/{id}`) hanya demi menampilkan pemegang; nama &
+/// fotonya sudah dibawa `RelaySlot.member` (`docs/api-contract.md` §3.20.0).
+class RelaySlotAvatar extends StatelessWidget {
+  final RelaySlotMember member;
+  final double size;
+  final bool showRing;
+  final Color? ringColor;
+  final Color? textColor;
+
+  const RelaySlotAvatar({
+    super.key,
+    required this.member,
+    this.size = 40.0,
+    this.showRing = false,
+    this.ringColor,
+    this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _AvatarCircle(
+      source: AvatarSource.from(member.image),
+      initials: member.initials,
+      size: size,
+      showRing: showRing,
+      ringColor: ringColor,
+      textColor: textColor,
+    );
+  }
 }
 
 /// Foto bulat dengan fallback ke inisial bila gambar gagal dimuat.

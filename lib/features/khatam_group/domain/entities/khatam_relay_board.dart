@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 
 import 'calendar_day.dart';
-import 'khatam_group_member.dart';
 import 'khatam_relay_slot.dart';
 
 /// Satu hari pada papan giliran: tanggal + porsi-porsinya (urut waktu).
@@ -111,21 +110,6 @@ class KhatamRelayBoard extends Equatable {
       }
     }
     return groups;
-  }
-
-  /// Anggota yang memegang [slot] — `null` bila tersembunyi, tak dipegang, atau
-  /// namanya tak cocok dengan anggota mana pun.
-  static KhatamGroupMember? holderOf(
-    KhatamRelaySlot slot,
-    List<KhatamGroupMember> members,
-  ) {
-    if (slot.isHidden) return null;
-    final name = slot.holderName;
-    if (name == null || name.isEmpty) return null;
-    for (final member in members) {
-      if (member.name == name) return member;
-    }
-    return null;
   }
 
   @override

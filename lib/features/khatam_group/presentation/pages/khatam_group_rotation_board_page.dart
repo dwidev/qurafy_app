@@ -9,10 +9,8 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
 import '../../domain/entities/calendar_day.dart';
-import '../../domain/entities/khatam_group_member.dart';
 import '../../domain/entities/khatam_relay_board.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
-import '../bloc/group_detail/group_detail_bloc.dart';
 import '../bloc/rotation_board/group_rotation_board_bloc.dart';
 import '../widgets/group_member_avatar.dart';
 
@@ -45,21 +43,13 @@ class KhatamGroupRotationBoardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        // Papan giliran berpaginasi dari BLoC khusus.
-        BlocProvider(
-          create: (_) =>
-              GetIt.I<GroupRotationBoardBloc>(param1: groupId)
-                ..add(const LoadRelaySlots()),
-        ),
-        // Anggota (untuk nama pemegang & avatar) tetap dari detail grup.
-        BlocProvider(
-          create: (_) =>
-              GetIt.I<GroupDetailBloc>(param1: groupId)
-                ..add(const LoadGroupDetail()),
-        ),
-      ],
+    // Nama & foto pemegang sudah datang di setiap `RelaySlot.member`
+    // (§3.20.0) — jadi layar ini **tak** lagi menyediakan `GroupDetailBloc`
+    // hanya untuk mengambil roster. Satu sumber, satu panggilan.
+    return BlocProvider(
+      create: (_) =>
+          GetIt.I<GroupRotationBoardBloc>(param1: groupId)
+            ..add(const LoadRelaySlots()),
       child: const _RotationBoardView(),
     );
   }
@@ -92,67 +82,61 @@ class _RotationBoardView extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocBuilder<GroupDetailBloc, GroupDetailState>(
-        builder: (context, detailState) {
-          final members = detailState.members;
-          return BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
-            builder: (context, state) {
-              if (state.isLoading) {
-                return Center(
-                  child: CircularProgressIndicator(color: colors.accent),
-                );
-              }
+      body: BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
+        builder: (context, state) {
+          if (state.isLoading) {
+            return Center(
+              child: CircularProgressIndicator(color: colors.accent),
+            );
+          }
 
-              final board = KhatamRelayBoard(state.slots);
-              final days = board.groupedByDay();
+          final board = KhatamRelayBoard(state.slots);
+          final days = board.groupedByDay();
 
-              return ListView(
-                padding: EdgeInsets.only(
-                  top: QurafySpacing.space4,
-                  bottom: QurafySpacing.space8,
+          return ListView(
+            padding: EdgeInsets.only(
+              top: QurafySpacing.space4,
+              bottom: QurafySpacing.space8,
+            ),
+            children: [
+              // Ringkasan tenang di atas: jumlah porsi & yang masih terbuka.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _gutter),
+                child: _BoardSummary(board: board),
+              ),
+              const SizedBox(height: QurafySpacing.space5),
+              for (var d = 0; d < days.length; d++) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: _gutter),
+                  child: _DayHeader(day: days[d]),
                 ),
-                children: [
-                  // Ringkasan tenang di atas: jumlah porsi & yang masih terbuka.
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                    child: _BoardSummary(board: board),
-                  ),
+                const SizedBox(height: QurafySpacing.space2),
+                _DayTrack(
+                  slots: days[d].slots,
+                  onTake: (slot) => _take(context, slot),
+                ),
+                if (d < days.length - 1)
                   const SizedBox(height: QurafySpacing.space5),
-                  for (var d = 0; d < days.length; d++) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                      child: _DayHeader(day: days[d]),
-                    ),
-                    const SizedBox(height: QurafySpacing.space2),
-                    _DayTrack(
-                      slots: days[d].slots,
-                      members: members,
-                      onTake: (slot) => _take(context, slot),
-                    ),
-                    if (d < days.length - 1)
-                      const SizedBox(height: QurafySpacing.space5),
-                  ],
-                  // Muat halaman berikutnya bila papan masih panjang.
-                  if (state.hasNextPage) ...[
-                    const SizedBox(height: QurafySpacing.space5),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                      child: Center(
-                        child: state.isLoadingMore
-                            ? CircularProgressIndicator(color: colors.accent)
-                            : TextButton(
-                                onPressed: () => context
-                                    .read<GroupRotationBoardBloc>()
-                                    .add(const LoadMoreRelaySlots()),
-                                child: const Text('Muat lebih banyak'),
-                              ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: QurafySpacing.space2),
-                ],
-              );
-            },
+              ],
+              // Muat halaman berikutnya bila papan masih panjang.
+              if (state.hasNextPage) ...[
+                const SizedBox(height: QurafySpacing.space5),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: _gutter),
+                  child: Center(
+                    child: state.isLoadingMore
+                        ? CircularProgressIndicator(color: colors.accent)
+                        : TextButton(
+                            onPressed: () => context
+                                .read<GroupRotationBoardBloc>()
+                                .add(const LoadMoreRelaySlots()),
+                            child: const Text('Muat lebih banyak'),
+                          ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: QurafySpacing.space2),
+            ],
           );
         },
       ),
@@ -287,14 +271,9 @@ class _DayHeader extends StatelessWidget {
 /// berhenti di atas titiknya, baris tengah penuh.
 class _DayTrack extends StatelessWidget {
   final List<KhatamRelaySlot> slots;
-  final List<KhatamGroupMember> members;
   final ValueChanged<KhatamRelaySlot> onTake;
 
-  const _DayTrack({
-    required this.slots,
-    required this.members,
-    required this.onTake,
-  });
+  const _DayTrack({required this.slots, required this.onTake});
 
   @override
   Widget build(BuildContext context) {
@@ -306,7 +285,6 @@ class _DayTrack extends StatelessWidget {
           for (var i = 0; i < slots.length; i++)
             _TimelineRow(
               slot: slots[i],
-              members: members,
               isFirst: i == 0,
               isLast: i == slots.length - 1,
               onTake: slots[i].isOpenForRelay ? () => onTake(slots[i]) : null,
@@ -328,20 +306,16 @@ class _DayTrack extends StatelessWidget {
 /// baris-baris yang berdempet menyambung jadi satu garis.
 class _TimelineRow extends StatelessWidget {
   final KhatamRelaySlot slot;
-  final List<KhatamGroupMember> members;
   final bool isFirst;
   final bool isLast;
   final VoidCallback? onTake;
 
   const _TimelineRow({
     required this.slot,
-    required this.members,
     required this.isFirst,
     required this.isLast,
     this.onTake,
   });
-
-  KhatamGroupMember? get _holder => KhatamRelayBoard.holderOf(slot, members);
 
   /// Porsi milik pemanggil — ditentukan [KhatamRelaySlot.isMe], bukan
   /// kecocokan nama atau `status` (`docs/api-contract.md` §3.20.0).
@@ -352,7 +326,7 @@ class _TimelineRow extends StatelessWidget {
     final typography = context.typography;
     final colors = context.colors;
 
-    final holder = _holder;
+    final holder = slot.member;
     final startTime = slot.timeRange.split('–').first.trim();
 
     // IntrinsicHeight memberi tinggi pasti ke baris, sehingga rel bisa
@@ -422,12 +396,7 @@ class _TimelineRow extends StatelessWidget {
                           ),
                         )
                       else if (holder != null)
-                        GroupMemberAvatar(
-                          member: holder,
-                          size: 18.0,
-                          photo: holder.image,
-                          showRing: false,
-                        )
+                        RelaySlotAvatar(member: holder, size: 18.0)
                       else
                         Icon(
                           slot.isHidden
@@ -439,7 +408,7 @@ class _TimelineRow extends StatelessWidget {
                       const SizedBox(width: 6.0),
                       Expanded(
                         child: Text(
-                          _isMine ? 'Milikmu' : holderLabelFor(slot),
+                          _isMine ? 'Milikmu' : slot.holderLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: typography.caption.copyWith(
@@ -463,14 +432,6 @@ class _TimelineRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Label pemegang porsi. "Kamu" diringkas jadi "Milikmu" agar baris lebih akrab.
-String holderLabelFor(KhatamRelaySlot slot) {
-  if (slot.isHidden) return 'Tersembunyi';
-  final name = slot.holderName;
-  if (name == null || name.isEmpty) return 'Belum dipegang';
-  return name;
 }
 
 /// Potongan rel satu baris: garis di atas & bawah titik + titik status itu

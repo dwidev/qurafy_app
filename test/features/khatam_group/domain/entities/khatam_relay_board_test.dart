@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_board.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/verse_position.dart';
 
 /// Slot pada [date] dengan berbagai keadaan pemegang.
@@ -20,7 +20,7 @@ KhatamRelaySlot _slot({
   timeRange: '05:00 – 14:00',
   verseRange: 'Al-Baqarah 41 – 60',
   status: status,
-  holderName: holder,
+  member: holder == null ? null : RelaySlotMember(id: 'u-$holder', name: holder),
   isMe: isMe,
   isHidden: hidden,
   isOpenForRelay: open,
@@ -180,44 +180,6 @@ void main() {
       expect(days.length, 2);
       expect(days.first.slots.map((s) => s.id), ['d1-a', 'd1-b']);
       expect(days.last.slots.map((s) => s.id), ['d2']);
-    });
-
-    test('holderOf menemukan anggota dari nama pemegang', () {
-      final slot = _slot(id: 's', date: now, holder: 'Fajar');
-      const members = [
-        KhatamGroupMember(
-          id: 'm',
-          name: 'Fajar',
-          isHost: false,
-          hasConsent: true,
-        ),
-      ];
-
-      expect(KhatamRelayBoard.holderOf(slot, members)?.id, 'm');
-    });
-
-    test('holderOf → null saat tersembunyi / tanpa nama / nama tak cocok', () {
-      const members = [
-        KhatamGroupMember(
-          id: 'm',
-          name: 'Fajar',
-          isHost: false,
-          hasConsent: true,
-        ),
-      ];
-
-      expect(
-        KhatamRelayBoard.holderOf(_slot(id: 's', date: now, hidden: true), members),
-        isNull,
-      );
-      expect(KhatamRelayBoard.holderOf(_slot(id: 's', date: now), members), isNull);
-      expect(
-        KhatamRelayBoard.holderOf(
-          _slot(id: 's', date: now, holder: 'Siapa'),
-          members,
-        ),
-        isNull,
-      );
     });
   });
 

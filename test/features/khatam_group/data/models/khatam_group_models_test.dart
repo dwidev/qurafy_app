@@ -75,7 +75,7 @@ const Map<String, dynamic> _relaySlotJson = {
   },
   'verseCount': 20,
   'status': 'running',
-  'holderName': 'Kamu',
+  'member': {'id': 'u-3', 'name': 'Kamu', 'image': 'https://cdn.example/u-3.png'},
   'isHidden': false,
   'isOpenForRelay': false,
 };
@@ -259,6 +259,8 @@ void main() {
       expect(slot.verseCount, 20);
       expect(slot.status, RelayStatus.running);
       expect(slot.holderLabel, 'Kamu');
+      expect(slot.member?.id, 'u-3');
+      expect(slot.member?.image, 'https://cdn.example/u-3.png');
     });
 
     test('start/end null → kartu jatuh ke verseRange', () {
@@ -269,7 +271,7 @@ void main() {
         'timeRange': '05:00 – 14:00',
         'verseRange': 'An-Nas 1 – 6',
         'status': 'scheduled',
-        'holderName': null,
+        'member': null,
         'isHidden': false,
         'isOpenForRelay': false,
       });
@@ -281,12 +283,59 @@ void main() {
     test('papan terbuka: isOpenForRelay true tanpa pemegang', () {
       final slot = RelaySlotModel.fromJson({
         ..._relaySlotJson,
-        'holderName': null,
+        'member': null,
         'isOpenForRelay': true,
         'status': 'scheduled',
       });
       expect(slot.isOpenForRelay, isTrue);
       expect(slot.holderLabel, 'Belum dipegang');
+    });
+
+    test('member absen/null → null (belum dipegang / tersembunyi)', () {
+      final noMember = RelaySlotModel.fromJson({
+        ..._relaySlotJson,
+        'member': null,
+      });
+      expect(noMember.member, isNull);
+      expect(noMember.holderLabel, 'Belum dipegang');
+
+      final missing = RelaySlotModel.fromJson({
+        ..._relaySlotJson,
+      }..remove('member'));
+      expect(missing.member, isNull);
+    });
+
+    test('member bukan objek → null, bukan error', () {
+      final slot = RelaySlotModel.fromJson({
+        ..._relaySlotJson,
+        'member': 'bukan objek',
+      });
+      expect(slot.member, isNull);
+    });
+
+    test('member tanpa foto → image null (avatar jatuh ke inisial)', () {
+      final slot = RelaySlotModel.fromJson({
+        ..._relaySlotJson,
+        'member': {'id': 'u-9', 'name': 'Fajar', 'image': null},
+      });
+      expect(slot.member?.id, 'u-9');
+      expect(slot.member?.name, 'Fajar');
+      expect(slot.member?.image, isNull);
+      expect(slot.member?.initials, 'FA');
+    });
+
+    test('toJson menyertakan member hanya bila ada', () {
+      final withMember = RelaySlotModel.fromJson(_relaySlotJson);
+      final member = withMember.toJson()['member'] as Map<String, dynamic>;
+      expect(member['id'], 'u-3');
+      expect(member['name'], 'Kamu');
+      expect(member['image'], 'https://cdn.example/u-3.png');
+
+      final withoutMember = RelaySlotModel.fromJson({
+        ..._relaySlotJson,
+        'member': null,
+      });
+      expect(withoutMember.toJson().containsKey('member'), isFalse);
     });
 
     test('resumeFrom diisi → posisi lanjutan sesi (§3.20.0)', () {

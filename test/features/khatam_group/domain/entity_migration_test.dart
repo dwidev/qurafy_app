@@ -3,6 +3,7 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.da
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_analytics.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/verse_position.dart';
 
 /// Fixture posisi surah/ayat ringkas — cukup untuk menguji pemetaan tanpa I/O.
@@ -57,7 +58,7 @@ void main() {
 
   group('KhatamRelaySlot.holderLabel — empat keadaan', () {
     KhatamRelaySlot slotWith({
-      String? holderName,
+      String? holder,
       bool isHidden = false,
       bool isOpenForRelay = false,
     }) => KhatamRelaySlot(
@@ -69,13 +70,13 @@ void main() {
       start: _pos(2, 21, 'Al-Baqarah'),
       end: _pos(2, 40, 'Al-Baqarah'),
       status: RelayStatus.scheduled,
-      holderName: holderName,
+      member: holder == null ? null : RelaySlotMember(id: 'u-1', name: holder),
       isHidden: isHidden,
       isOpenForRelay: isOpenForRelay,
     );
 
     test('ada pemegang → tampilkan namanya', () {
-      expect(slotWith(holderName: 'Aisyah').holderLabel, 'Aisyah');
+      expect(slotWith(holder: 'Aisyah').holderLabel, 'Aisyah');
     });
 
     test('belum dipegang → "Belum dipegang"', () {
@@ -84,7 +85,7 @@ void main() {
 
     test('tersembunyi → "Tersembunyi" (tak bocorkan nama)', () {
       expect(
-        slotWith(holderName: 'Aisyah', isHidden: true).holderLabel,
+        slotWith(holder: 'Aisyah', isHidden: true).holderLabel,
         'Tersembunyi',
       );
     });

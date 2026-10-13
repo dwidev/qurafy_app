@@ -17,7 +17,7 @@ void main() {
 
   /// Daftarkan **hanya** [ManageInviteBloc]. Sengaja tanpa `GroupDetailBloc`:
   /// layar ini tak boleh menuntutnya lagi — nama grup datang dari rute.
-  void _registerManageInvite(FakeKhatamGroupRepository repo) {
+  void registerManageInvite(FakeKhatamGroupRepository repo) {
     sl.registerFactory<ManageInviteBloc>(
       () => ManageInviteBloc(
         'grp-1',
@@ -28,7 +28,7 @@ void main() {
     );
   }
 
-  Future<void> _pump(WidgetTester tester, {String? groupName}) async {
+  Future<void> pump(WidgetTester tester, {String? groupName}) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: QurafyTheme.light,
@@ -45,9 +45,9 @@ void main() {
     tester,
   ) async {
     final repo = FakeKhatamGroupRepository();
-    _registerManageInvite(repo);
+    registerManageInvite(repo);
 
-    await _pump(tester, groupName: 'Khatam Keluarga');
+    await pump(tester, groupName: 'Khatam Keluarga');
 
     // Nama dari rute tampil di salinan; tak ada Detail yang dimuat.
     expect(find.textContaining('"Khatam Keluarga"'), findsOneWidget);
@@ -58,9 +58,9 @@ void main() {
     tester,
   ) async {
     final repo = FakeKhatamGroupRepository();
-    _registerManageInvite(repo);
+    registerManageInvite(repo);
 
-    await _pump(tester);
+    await pump(tester);
 
     expect(find.textContaining('grup ini'), findsOneWidget);
     // Tetap tanpa panggilan Detail meski nama tak tersedia.

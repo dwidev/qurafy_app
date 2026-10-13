@@ -7,6 +7,7 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/group_session_c
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_reading_session.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
@@ -242,7 +243,7 @@ void main() {
         timeRange: '05:00 – 14:00',
         verseRange: 'Al-Baqarah 41 – 60',
         status: RelayStatus.done,
-        holderName: 'Kamu',
+        member: const RelaySlotMember(id: 'u-1', name: 'Kamu'),
       ),
       collectiveProgressPercent: 55,
     );

@@ -160,7 +160,7 @@ class GroupRotationBoardBloc
   /// Papan dengan porsi [taken] hasil `take` (§3.20.6) diterapkan secara lokal.
   ///
   /// Masih cocok filter yang aktif → barisnya diganti versi terbaru (mis.
-  /// `holderName` = pemanggil). Tidak lagi cocok (mis. filter `open` — porsi
+  /// `member` = pemanggil). Tidak lagi cocok (mis. filter `open` — porsi
   /// yang diambil bukan lagi terbuka) → dibuang dari daftar.
   List<KhatamRelaySlot> _applyTakenLocally(
     List<KhatamRelaySlot> slots,

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import 'calendar_day.dart';
+import 'relay_slot_member.dart';
 import '../../../quran/domain/entities/position.dart';
 
 /// Status satu porsi relay di papan giliran.
@@ -67,9 +68,13 @@ class KhatamRelaySlot extends Equatable {
 
   final RelayStatus status;
 
-  /// Nama pemegang porsi bila consent-nya ada. `null` + [isHidden] `false`
-  /// berarti "Belum dipegang".
-  final String? holderName;
+  /// Identitas pemegang porsi (`docs/api-contract.md` §3.20.0 `RelaySlotMember`).
+  ///
+  /// **Satu-satunya tempat nama pemegang dibawa pada relay.** Terisi bila consent
+  /// pemegang ada ATAU pemanggil host ATAU porsi milik pemanggil; `null` saat
+  /// porsi belum dipegang atau pemegangnya tersembunyi ([isHidden] `true`). Jadi
+  /// object ini tidak pernah membocorkan identitas yang disembunyikan [isHidden].
+  final RelaySlotMember? member;
 
   /// **`true` bila porsi ini milik pemanggil** (`docs/api-contract.md`
   /// §3.20.0).
@@ -113,7 +118,7 @@ class KhatamRelaySlot extends Equatable {
     this.end,
     this.verseCount,
     required this.status,
-    this.holderName,
+    this.member,
     this.isMe = false,
     this.isHidden = false,
     this.isOpenForRelay = false,
@@ -123,8 +128,9 @@ class KhatamRelaySlot extends Equatable {
   /// Teks pemegang porsi sesuai aturan tampilan.
   String get holderLabel {
     if (isHidden) return 'Tersembunyi';
-    if (holderName == null || holderName!.isEmpty) return 'Belum dipegang';
-    return holderName!;
+    final name = member?.name;
+    if (name == null || name.isEmpty) return 'Belum dipegang';
+    return name;
   }
 
   /// `true` bila porsi ini milik pemanggil — dasar "giliranmu".
@@ -178,7 +184,7 @@ class KhatamRelaySlot extends Equatable {
 
   KhatamRelaySlot copyWith({
     RelayStatus? status,
-    String? holderName,
+    RelaySlotMember? member,
     bool? isMe,
     bool? isHidden,
     bool? isOpenForRelay,
@@ -194,7 +200,7 @@ class KhatamRelaySlot extends Equatable {
       end: end,
       verseCount: verseCount,
       status: status ?? this.status,
-      holderName: holderName ?? this.holderName,
+      member: member ?? this.member,
       isMe: isMe ?? this.isMe,
       isHidden: isHidden ?? this.isHidden,
       isOpenForRelay: isOpenForRelay ?? this.isOpenForRelay,
@@ -213,7 +219,7 @@ class KhatamRelaySlot extends Equatable {
     end,
     verseCount,
     status,
-    holderName,
+    member,
     isMe,
     isHidden,
     isOpenForRelay,

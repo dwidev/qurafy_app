@@ -429,7 +429,6 @@ class _GroupDetailBody extends StatelessWidget {
                                 _row(
                                   _UpcomingSlotRow(
                                     slot: shown[i],
-                                    members: state.members,
                                     index: i + 1,
                                   ),
                                   top: QurafySpacing.space1,
@@ -2439,17 +2438,9 @@ class _ReadButton extends StatelessWidget {
 /// sebagai label tenang di kanan, bukan alarm.
 class _UpcomingSlotRow extends StatelessWidget {
   final KhatamRelaySlot slot;
-  final List<KhatamGroupMember> members;
   final int index;
 
-  const _UpcomingSlotRow({
-    required this.slot,
-    required this.members,
-    this.index = 1,
-  });
-
-  /// Pemegang porsi bila consent-nya ada dan namanya cocok dengan anggota.
-  KhatamGroupMember? get _holder => KhatamRelayBoard.holderOf(slot, members);
+  const _UpcomingSlotRow({required this.slot, this.index = 1});
 
   static const List<String> _months = [
     'Jan',
@@ -2471,7 +2462,7 @@ class _UpcomingSlotRow extends StatelessWidget {
     final typography = context.typography;
     final colors = context.colors;
 
-    final holder = _holder;
+    final holder = slot.member;
     final startTime = slot.timeRange.split('–').first.trim();
     final dateLabel =
         'Hari ${slot.dayNumber} · ${slot.date.day} '
@@ -2500,7 +2491,7 @@ class _UpcomingSlotRow extends StatelessWidget {
           ),
           const SizedBox(width: 6.0),
           if (holder != null)
-            GroupMemberAvatar(member: holder, size: 38.0, photo: holder.image)
+            RelaySlotAvatar(member: holder, size: 38.0)
           else
             _PlaceholderAvatar(
               icon: slot.isHidden ? LucideIcons.eyeOff : LucideIcons.userRound,
