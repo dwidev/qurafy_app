@@ -18,6 +18,7 @@ import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/khatam_group_member.dart';
 import '../bloc/analytics/group_analytics_bloc.dart';
 import '../utils/group_consistency_calendar.dart';
+import '../widgets/group_analytics_skeleton.dart';
 import '../widgets/group_prayer_time_card.dart';
 import '../widgets/group_weekly_activity_card.dart';
 
@@ -140,9 +141,7 @@ class _GroupAnalyticsView extends StatelessWidget {
         builder: (context, analyticsState) {
           final analytics = analyticsState.analytics;
           if (analyticsState.isLoading || analytics == null) {
-            return Center(
-              child: CircularProgressIndicator(color: colors.accent),
-            );
+            return const GroupAnalyticsSkeleton();
           }
           return _AnalyticsBody(
             groupId: groupId,

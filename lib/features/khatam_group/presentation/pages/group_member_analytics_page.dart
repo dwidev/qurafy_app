@@ -11,6 +11,7 @@ import '../../../../core/utils/date_formatters.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/khatam_group_member.dart';
 import '../bloc/member_analytics/group_member_analytics_bloc.dart';
+import '../widgets/group_member_analytics_skeleton.dart';
 
 /// Layar **rincian bacaan satu anggota** (`GET /groups/{id}/analytics/relay/{userId}`).
 ///
@@ -92,9 +93,7 @@ class _MemberAnalyticsView extends StatelessWidget {
       body: BlocBuilder<GroupMemberAnalyticsBloc, GroupMemberAnalyticsState>(
         builder: (context, state) {
           if (state.isLoading) {
-            return Center(
-              child: CircularProgressIndicator(color: colors.accent),
-            );
+            return const GroupMemberAnalyticsSkeleton();
           }
 
           if (state.error != null && state.analytics == null) {
@@ -103,9 +102,7 @@ class _MemberAnalyticsView extends StatelessWidget {
 
           final analytics = state.analytics;
           if (analytics == null) {
-            return Center(
-              child: CircularProgressIndicator(color: colors.accent),
-            );
+            return const GroupMemberAnalyticsSkeleton();
           }
 
           return _MemberAnalyticsBody(
