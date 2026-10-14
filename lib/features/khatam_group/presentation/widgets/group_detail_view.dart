@@ -23,6 +23,7 @@ import '../bloc/group_detail/group_detail_bloc.dart';
 import 'group_member_avatar.dart';
 import 'group_member_tile.dart';
 import 'group_regenerate_button.dart';
+import 'open_relay_info.dart';
 import 'my_turn_deck.dart';
 
 /// Isi layar Detail grup (`docs` §6 & §8).
@@ -2798,106 +2799,13 @@ class _OpenSlotsHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: QurafySpacing.space1),
-        _InfoIconButton(onTap: () => _showShareInfo(context)),
+        _InfoIconButton(onTap: () => showOpenRelayInfo(context)),
         Spacer(),
         if (isHost) ...[
           const SizedBox(width: QurafySpacing.space2),
-          RegenerateButton(
-            loading: isRegenerating,
-            onTap: onRegenerate,
-          ),
+          RegenerateButton(loading: isRegenerating, onTap: onRegenerate),
         ],
       ],
-    );
-  }
-
-  Future<void> _showShareInfo(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        final colors = dialogContext.colors;
-        final typography = dialogContext.typography;
-        return AlertDialog(
-          backgroundColor: colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-          ),
-          title: Row(
-            children: [
-              Icon(LucideIcons.info, size: 20.0, color: colors.accent),
-              const SizedBox(width: QurafySpacing.space2),
-              Text(
-                'Bagian terbuka',
-                style: typography.heading.copyWith(
-                  color: colors.ink,
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Bagian terbuka adalah porsi bacaan yang belum dipegang oleh '
-                'anggota mana pun, sehingga siapa saja bisa membantu '
-                'membacanya.',
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 14.0,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space2),
-              Text(
-                'Bagian menjadi terbuka saat belum ada pemegangnya (misalnya '
-                'anggota keluar dari grup) atau saat porsinya terlewat dan '
-                'belum selesai dibaca sampai tenggat harinya.',
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 14.0,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space3),
-              Text(
-                'Susun ulang',
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space1),
-              Text(
-                'Membagikan seluruh bagian terbuka hari esok kepada seluruh '
-                'anggota aktif, menyesuaikan jumlah porsi dengan anggota yang '
-                'masih bergabung.',
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 14.0,
-                  height: 1.45,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(
-                'Tutup',
-                style: typography.label.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14.0,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

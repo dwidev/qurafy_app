@@ -15,6 +15,7 @@ import '../../domain/entities/khatam_relay_slot.dart';
 import '../bloc/rotation_board/group_rotation_board_bloc.dart';
 import '../widgets/group_member_avatar.dart';
 import '../widgets/group_regenerate_button.dart';
+import '../widgets/open_relay_info.dart';
 
 /// Gutter kiri–kanan seluruh halaman. Lega supaya baris timeline tidak menempel
 /// ke tepi layar.
@@ -119,9 +120,8 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
       listener: (context, state) {
         final message = state.error ?? state.message;
         if (message == null || message.isEmpty) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       },
       child: Scaffold(
         backgroundColor: colors.paper,
@@ -143,30 +143,38 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
           ),
           actions: [
             if (widget.isHost) ...[
-              IconButton(
-                icon: Icon(LucideIcons.info, size: 18.0, color: colors.faint),
-                tooltip: 'Info bagian terbuka',
-                onPressed: () => _showBoardInfo(context),
-              ),
               BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
                 builder: (context, state) {
                   // Tanpa bagian terbuka, menyusun ulang tak ada gunanya —
                   // tombol tidak perlu ditampilkan sama sekali.
-                  if (!state.hasOpenRelaySlots) {
+                  if (state.hasOpenRelaySlots) {
                     return const SizedBox.shrink();
                   }
-                  return Padding(
-                    padding: const EdgeInsets.only(
-                      right: QurafySpacing.space3,
-                      left: 2.0,
-                    ),
-                    child: Center(
-                      child: RegenerateButton(
-                        loading: state.isRegenerating,
-                        height: 32.0,
-                        onTap: () => _confirmRegenerate(context),
+                  return Row(
+                    children: [
+                      IconButton(
+                        icon: Icon(
+                          LucideIcons.info,
+                          size: 18.0,
+                          color: colors.faint,
+                        ),
+                        tooltip: 'Info bagian terbuka',
+                        onPressed: () => showOpenRelayInfo(context),
                       ),
-                    ),
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          right: QurafySpacing.space3,
+                          left: 2.0,
+                        ),
+                        child: Center(
+                          child: RegenerateButton(
+                            loading: state.isRegenerating,
+                            height: 32.0,
+                            onTap: () => _confirmRegenerate(context),
+                          ),
+                        ),
+                      ),
+                    ],
                   );
                 },
               ),
@@ -254,96 +262,6 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
     );
     if (confirmed != true || !context.mounted) return;
     context.read<GroupRotationBoardBloc>().add(const RegenerateBoard());
-  }
-
-  Future<void> _showBoardInfo(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        final colors = dialogContext.colors;
-        final typography = dialogContext.typography;
-        return AlertDialog(
-          backgroundColor: colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-          ),
-          title: Row(
-            children: [
-              Icon(LucideIcons.info, size: 20.0, color: colors.accent),
-              const SizedBox(width: QurafySpacing.space2),
-              Text(
-                'Bagian terbuka',
-                style: typography.heading.copyWith(
-                  color: colors.ink,
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Bagian terbuka adalah porsi bacaan yang belum dipegang oleh '
-                'anggota mana pun, sehingga siapa saja bisa membantu '
-                'membacanya.',
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 14.0,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space2),
-              Text(
-                'Bagian menjadi terbuka saat belum ada pemegangnya (misalnya '
-                'anggota keluar dari grup) atau saat porsinya terlewat dan '
-                'belum selesai dibaca sampai tenggat harinya.',
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 14.0,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space3),
-              Text(
-                'Susun ulang',
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space1),
-              Text(
-                'Membagikan seluruh bagian terbuka hari esok kepada seluruh '
-                'anggota aktif, menyesuaikan jumlah porsi dengan anggota yang '
-                'masih bergabung.',
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 14.0,
-                  height: 1.45,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(
-                'Tutup',
-                style: typography.label.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14.0,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   void _take(BuildContext context, KhatamRelaySlot slot) {
