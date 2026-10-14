@@ -14,6 +14,7 @@ import '../../domain/entities/khatam_relay_board.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
 import '../bloc/rotation_board/group_rotation_board_bloc.dart';
 import '../widgets/group_member_avatar.dart';
+import '../widgets/group_regenerate_button.dart';
 
 /// Gutter kiri–kanan seluruh halaman. Lega supaya baris timeline tidak menempel
 /// ke tepi layar.
@@ -147,65 +148,23 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
                 tooltip: 'Info bagian terbuka',
                 onPressed: () => _showBoardInfo(context),
               ),
-              const SizedBox(width: 2.0),
               BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
                 builder: (context, state) {
-                  final loading = state.isRegenerating;
+                  // Tanpa bagian terbuka, menyusun ulang tak ada gunanya —
+                  // tombol tidak perlu ditampilkan sama sekali.
+                  if (!state.hasOpenRelaySlots) {
+                    return const SizedBox.shrink();
+                  }
                   return Padding(
-                    padding: const EdgeInsets.only(right: QurafySpacing.space3),
+                    padding: const EdgeInsets.only(
+                      right: QurafySpacing.space3,
+                      left: 2.0,
+                    ),
                     child: Center(
-                      child: SizedBox(
+                      child: RegenerateButton(
+                        loading: state.isRegenerating,
                         height: 32.0,
-                        child: OutlinedButton(
-                          onPressed: loading ? null : () => _confirmRegenerate(
-                            context,
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: colors.accent,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12.0,
-                            ),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            side: BorderSide(
-                              color: colors.accent.withValues(alpha: 0.55),
-                              width: 1.0,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                QurafySpacing.radiusLg,
-                              ),
-                            ),
-                          ),
-                          child: loading
-                              ? SizedBox(
-                                  width: 14.0,
-                                  height: 14.0,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.0,
-                                    color: colors.accent,
-                                  ),
-                                )
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      LucideIcons.refreshCw,
-                                      size: 13.0,
-                                      color: colors.accent,
-                                    ),
-                                    const SizedBox(width: 5.0),
-                                    Text(
-                                      'Susun ulang',
-                                      style: typography.body.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12.5,
-                                        color: colors.accent,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        ),
+                        onTap: () => _confirmRegenerate(context),
                       ),
                     ),
                   );

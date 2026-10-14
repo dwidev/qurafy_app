@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -573,38 +575,63 @@ void main() {
   // ── Fitur 3: kalender konsistensi dari server + navigasi bulan ─────────
 
   /// Kalender server minimal: Oktober 2026, 6 hari aktif, total 840 menit.
-  KhatamGroupAnalytics analyticsWithServerCalendar() => KhatamGroupAnalytics(
-    progress: const [],
-    slots: const KhatamSlotBreakdown(
-      done: 0,
-      taken: 0,
-      scheduled: 0,
-      missed: 0,
-      open: 0,
-    ),
-    contributions: const [],
-    memberDetails: const [],
-    currentStreak: 0,
-    longestStreak: 0,
-    averagePortionsPerDay: 0,
-    rangeStart: DateTime(2026, 10, 1),
-    rangeEnd: DateTime(2026, 10, 31),
-    calendar: KhatamGroupCalendar(
-      month: 10,
-      year: 2026,
-      monthLabel: 'Oktober 2026',
-      totalDurationMinutes: 840,
-      activeDays: 6,
-      days: [
-        KhatamCalendarDay(
-          date: DateTime(2026, 10, 1),
-          dayNumber: 1,
-          status: KhatamCalendarDayStatus.completed,
-          durationMinutes: 30,
-        ),
-      ],
-    ),
-  );
+  /// Analitik dengan kalender server untuk [month]/[year] (default Oktober 2026).
+  ///
+  /// [monthLabel] dipetakan manual supaya test tak bergantung pada
+  /// `DateTime.now()` yang di-patch ke Oktober 2026 oleh setup test.
+  KhatamGroupAnalytics analyticsWithServerCalendar({
+    int month = 10,
+    int year = 2026,
+  }) {
+    const labels = <int, String>{
+      1: 'Januari',
+      2: 'Februari',
+      3: 'Maret',
+      4: 'April',
+      5: 'Mei',
+      6: 'Juni',
+      7: 'Juli',
+      8: 'Agustus',
+      9: 'September',
+      10: 'Oktober',
+      11: 'November',
+      12: 'Desember',
+    };
+    final lastDay = DateTime(year, month + 1, 0).day;
+
+    return KhatamGroupAnalytics(
+      progress: const [],
+      slots: const KhatamSlotBreakdown(
+        done: 0,
+        taken: 0,
+        scheduled: 0,
+        missed: 0,
+        open: 0,
+      ),
+      contributions: const [],
+      memberDetails: const [],
+      currentStreak: 0,
+      longestStreak: 0,
+      averagePortionsPerDay: 0,
+      rangeStart: DateTime(year, month, 1),
+      rangeEnd: DateTime(year, month, lastDay),
+      calendar: KhatamGroupCalendar(
+        month: month,
+        year: year,
+        monthLabel: '${labels[month]} $year',
+        totalDurationMinutes: 840,
+        activeDays: 6,
+        days: [
+          KhatamCalendarDay(
+            date: DateTime(year, month, 1),
+            dayNumber: 1,
+            status: KhatamCalendarDayStatus.completed,
+            durationMinutes: 30,
+          ),
+        ],
+      ),
+    );
+  }
 
   testWidgets('kalender server → total menit, hari aktif, & label bulan tampil', (
     tester,
@@ -637,18 +664,60 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    // September 2026 = bulan lampau relatif "sekarang" (Oktober 2026 di test),
+    // jadi panah "bulan berikutnya" aktif.
     final repo = FakeKhatamGroupRepository()
-      ..analytics = analyticsWithServerCalendar();
+      ..analytics = analyticsWithServerCalendar(month: 9);
     registerAnalytics(repo);
 
     await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
-    // Ketuk panah berikutnya → bulan berpindah ke November 2026.
+    // Ketuk panah berikutnya → bulan berpindah ke Oktober 2026.
     await tester.tap(find.byTooltip('Bulan berikutnya'));
+    // Maju melewati debounce (250ms) agar permintaan bulan berikutnya terkirim.
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
     // Repository menerima panggilan analitik dengan bulan/tahun berikutnya.
-    // (Fake tak menyimpan param; cukup pastikan tak ada error & label tetap.)
+    expect(repo.lastAnalyticsMonth, 10);
+    expect(repo.lastAnalyticsYear, 2026);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ganti bulan tidak me-reload seluruh halaman', (tester) async {
+    tester.view.physicalSize = const Size(1080, 12000);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // September 2026 = bulan lampau → panah "bulan berikutnya" aktif.
+    final repo = FakeKhatamGroupRepository()
+      ..analytics = analyticsWithServerCalendar(month: 9);
+    registerAnalytics(repo);
+
+    await pump(tester, groupName: 'Khatam A', mode: 'estafet');
+
+    // Halaman penuh sudah tampil (bukan spinner awal).
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    // Aktifkan gate HANYA untuk permintaan ganti bulan (load awal sudah lewat).
+    repo.analyticsGate = Completer<void>();
+
+    // Ketuk panah berikutnya, lalu maju melewati debounce agar permintaan
+    // bulan berikutnya terkirim (fetch masih menggantung di analyticsGate).
+    await tester.tap(find.byTooltip('Bulan berikutnya'));
+    await tester.pump(const Duration(milliseconds: 300)); // debounce fires
+    await tester.pump(); // frame untuk merender state isCalendarLoading
+
+    // Hanya indikator kalender yang tampil — bukan spinner halaman penuh.
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    // Isi halaman (judul grup) tetap tampil selama ganti bulan.
+    expect(find.text('Khatam A'), findsWidgets);
+
+    // Lepaskan gate → pemuatan selesai, indikator kalender hilang.
+    repo.analyticsGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 }

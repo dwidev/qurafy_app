@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -149,6 +151,7 @@ class _GroupAnalyticsView extends StatelessWidget {
             memberCount: memberCount,
             viewerIsHost: viewerIsHost,
             analytics: analytics,
+            isCalendarLoading: analyticsState.isCalendarLoading,
           );
         },
       ),
@@ -164,6 +167,10 @@ class _AnalyticsBody extends StatelessWidget {
   final bool viewerIsHost;
   final KhatamGroupAnalytics analytics;
 
+  /// Sedang memuat ulang kalender konsistensi (ganti bulan) — hanya kartu
+  /// kalendernya yang menampilkan indikator, bukan seluruh halaman.
+  final bool isCalendarLoading;
+
   const _AnalyticsBody({
     required this.groupId,
     required this.groupName,
@@ -171,6 +178,7 @@ class _AnalyticsBody extends StatelessWidget {
     required this.memberCount,
     required this.viewerIsHost,
     required this.analytics,
+    required this.isCalendarLoading,
   });
 
   @override
@@ -258,7 +266,10 @@ class _AnalyticsBody extends StatelessWidget {
         // ── KONSISTENSI: kalender hari aktif grup (satu bulan) ─────────
         const _SectionTitle(title: 'Konsistensi grup'),
         const SizedBox(height: QurafySpacing.space3),
-        _GroupConsistencySection(analytics: analytics),
+        _GroupConsistencySection(
+          analytics: analytics,
+          isCalendarLoading: isCalendarLoading,
+        ),
 
         const SizedBox(height: QurafySpacing.space5),
 
@@ -1791,8 +1802,12 @@ class _EmptyWeeklyActivityCard extends StatelessWidget {
 /// (bulan berjalan baru sampai hari ini, agar tak terkesan buruk).
 class _GroupConsistencySection extends StatelessWidget {
   final KhatamGroupAnalytics analytics;
+  final bool isCalendarLoading;
 
-  const _GroupConsistencySection({required this.analytics});
+  const _GroupConsistencySection({
+    required this.analytics,
+    required this.isCalendarLoading,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1809,7 +1824,10 @@ class _GroupConsistencySection extends StatelessWidget {
       );
     }
 
-    return _ServerCalendarSection(calendar: calendar);
+    return _ServerCalendarSection(
+      calendar: calendar,
+      isLoading: isCalendarLoading,
+    );
   }
 }
 
@@ -1817,18 +1835,58 @@ class _GroupConsistencySection extends StatelessWidget {
 ///
 /// Panah kiri/kanan memuat ulang analitik untuk bulan tetangga lewat
 /// `ChangeAnalyticsMonth`; angka total menit & hari aktif diambil dari payload.
-class _ServerCalendarSection extends StatelessWidget {
+class _ServerCalendarSection extends StatefulWidget {
   final KhatamGroupCalendar calendar;
 
-  const _ServerCalendarSection({required this.calendar});
+  /// Sedang memuat bulan tetangga — indikator kecil ditampilkan di area
+  /// kalender saja, tanpa me-reload seluruh halaman.
+  final bool isLoading;
+
+  const _ServerCalendarSection({
+    required this.calendar,
+    required this.isLoading,
+  });
+
+  @override
+  State<_ServerCalendarSection> createState() => _ServerCalendarSectionState();
+}
+
+class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
+  /// Jeda antar-tap panah bulan — tap cepat dibatalkan & dijadwalkan ulang,
+  /// jadi hanya bulan terakhir yang diminta (anti spam request).
+  static const Duration _debounceDelay = Duration(milliseconds: 250);
+
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  /// Jadwalkan pindah bulan dengan debounce (batalkan tap sebelumnya).
+  void _goToMonth(int month, int year) {
+    _debounce?.cancel();
+    _debounce = Timer(_debounceDelay, () {
+      if (!mounted) return;
+      context.read<GroupAnalyticsBloc>().add(
+            ChangeAnalyticsMonth(month: month, year: year),
+          );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final bloc = context.read<GroupAnalyticsBloc>();
+    final calendar = widget.calendar;
 
     final weeks = GroupConsistencyCalendar.weeksFromServer(calendar);
+
+    // Batas atas = bulan berjalan; tak boleh maju ke masa depan.
+    final now = DateTime.now();
+    final isCurrentMonth =
+        calendar.year == now.year && calendar.month == now.month;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1839,14 +1897,10 @@ class _ServerCalendarSection extends StatelessWidget {
             _MonthArrow(
               icon: LucideIcons.chevronLeft,
               tooltip: 'Bulan sebelumnya',
+              enabled: !widget.isLoading,
               onTap: () {
                 final prev = _shiftMonth(calendar.month, calendar.year, -1);
-                bloc.add(
-                  ChangeAnalyticsMonth(
-                    month: prev.$1,
-                    year: prev.$2,
-                  ),
-                );
+                _goToMonth(prev.$1, prev.$2);
               },
             ),
             const SizedBox(width: QurafySpacing.space2),
@@ -1867,37 +1921,48 @@ class _ServerCalendarSection extends StatelessWidget {
             _MonthArrow(
               icon: LucideIcons.chevronRight,
               tooltip: 'Bulan berikutnya',
+              // Nonaktif saat sudah di bulan berjalan (atau sedang memuat).
+              enabled: !widget.isLoading && !isCurrentMonth,
               onTap: () {
                 final next = _shiftMonth(calendar.month, calendar.year, 1);
-                bloc.add(
-                  ChangeAnalyticsMonth(
-                    month: next.$1,
-                    year: next.$2,
-                  ),
-                );
+                _goToMonth(next.$1, next.$2);
               },
             ),
           ],
         ),
         const SizedBox(height: QurafySpacing.space3),
-        QurafyConsistencyCalendar(
-          monthTitle: calendar.monthLabel,
-          streakDays: calendar.activeDays,
-          targetDays: GroupConsistencyCalendar.daysElapsedFor(
-            calendar.month,
-            calendar.year,
-          ),
-          weeks: weeks,
-          showPausedLegend: false,
-        ),
-        const SizedBox(height: QurafySpacing.space3),
-        // ── Ringkas total menit & hari aktif (dari server) ─────────────
-        Text(
-          '${calendar.totalDurationMinutes} menit · '
-          '${calendar.activeDays} hari aktif',
-          style: typography.caption.copyWith(
-            color: colors.muted,
-            fontSize: 12.0,
+        // Indikator tipis saat memuat bulan tetangga — tak me-reload halaman.
+        if (widget.isLoading) ...[
+          const LinearProgressIndicator(minHeight: 2.0),
+          const SizedBox(height: QurafySpacing.space3),
+        ],
+        AnimatedOpacity(
+          opacity: widget.isLoading ? 0.4 : 1.0,
+          duration: const Duration(milliseconds: 150),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              QurafyConsistencyCalendar(
+                monthTitle: calendar.monthLabel,
+                streakDays: calendar.activeDays,
+                targetDays: GroupConsistencyCalendar.daysElapsedFor(
+                  calendar.month,
+                  calendar.year,
+                ),
+                weeks: weeks,
+                showPausedLegend: false,
+              ),
+              const SizedBox(height: QurafySpacing.space3),
+              // ── Ringkas total menit & hari aktif (dari server) ─────────
+              Text(
+                '${calendar.totalDurationMinutes} menit · '
+                '${calendar.activeDays} hari aktif',
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 12.0,
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -1924,11 +1989,15 @@ class _ServerCalendarSection extends StatelessWidget {
 class _MonthArrow extends StatelessWidget {
   final IconData icon;
   final String tooltip;
+
+  /// Bila `false`, panah diredupkan dan tak merespons tap.
+  final bool enabled;
   final VoidCallback onTap;
 
   const _MonthArrow({
     required this.icon,
     required this.tooltip,
+    required this.enabled,
     required this.onTap,
   });
 
@@ -1940,10 +2009,14 @@ class _MonthArrow extends StatelessWidget {
       message: tooltip,
       child: InkWell(
         borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         child: Padding(
           padding: const EdgeInsets.all(4.0),
-          child: Icon(icon, size: 18.0, color: colors.muted),
+          child: Icon(
+            icon,
+            size: 18.0,
+            color: enabled ? colors.muted : colors.edgeSoft,
+          ),
         ),
       ),
     );

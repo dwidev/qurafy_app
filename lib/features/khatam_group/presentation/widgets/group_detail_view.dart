@@ -22,6 +22,7 @@ import '../../domain/entities/khatam_relay_slot.dart';
 import '../bloc/group_detail/group_detail_bloc.dart';
 import 'group_member_avatar.dart';
 import 'group_member_tile.dart';
+import 'group_regenerate_button.dart';
 import 'my_turn_deck.dart';
 
 /// Isi layar Detail grup (`docs` §6 & §8).
@@ -2796,9 +2797,9 @@ class _OpenSlotsHeader extends StatelessWidget {
         Spacer(),
         if (isHost) ...[
           const SizedBox(width: QurafySpacing.space2),
-          _RegenerateButton(
+          RegenerateButton(
             loading: isRegenerating,
-            onTap: isRegenerating ? null : onRegenerate,
+            onTap: onRegenerate,
           ),
         ],
       ],
@@ -2918,65 +2919,6 @@ class _InfoIconButton extends StatelessWidget {
           height: 20.0,
           child: Icon(LucideIcons.info, size: 16.0, color: colors.accent),
         ),
-      ),
-    );
-  }
-}
-
-/// Tombol "Susun ulang" kecil di kepala seksi — hanya host. Menampilkan spinner
-/// mini saat [loading] (permintaan regenerate sedang berjalan).
-class _RegenerateButton extends StatelessWidget {
-  final bool loading;
-  final VoidCallback? onTap;
-
-  const _RegenerateButton({required this.loading, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return SizedBox(
-      height: 30.0,
-      child: OutlinedButton(
-        onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: colors.accent,
-          padding: const EdgeInsets.symmetric(horizontal: 12.0),
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          side: BorderSide(
-            color: colors.accent.withValues(alpha: 0.55),
-            width: 1.0,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
-          ),
-        ),
-        child: loading
-            ? SizedBox(
-                width: 14.0,
-                height: 14.0,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.0,
-                  color: colors.accent,
-                ),
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(LucideIcons.refreshCw, size: 13.0),
-                  const SizedBox(width: 5.0),
-                  Text(
-                    'Susun ulang',
-                    style: typography.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12.5,
-                      color: colors.accent,
-                    ),
-                  ),
-                ],
-              ),
       ),
     );
   }

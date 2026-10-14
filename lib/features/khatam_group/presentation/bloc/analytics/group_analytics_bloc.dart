@@ -41,6 +41,13 @@ class ChangeAnalyticsMonth extends GroupAnalyticsEvent {
 /// Keadaan layar Analitik grup.
 class GroupAnalyticsState extends Equatable {
   final bool isLoading;
+
+  /// Sedang memuat ulang **hanya** kalender konsistensi (ganti bulan).
+  ///
+  /// Terpisah dari [isLoading] supaya navigasi bulan tidak me-reload seluruh
+  /// halaman — hanya kartu kalendernya yang menampilkan indikator.
+  final bool isCalendarLoading;
+
   final KhatamGroupAnalytics? analytics;
   final String? error;
   final String? errorCode;
@@ -53,6 +60,7 @@ class GroupAnalyticsState extends Equatable {
 
   const GroupAnalyticsState({
     this.isLoading = true,
+    this.isCalendarLoading = false,
     this.analytics,
     this.error,
     this.errorCode,
@@ -62,6 +70,7 @@ class GroupAnalyticsState extends Equatable {
 
   GroupAnalyticsState copyWith({
     bool? isLoading,
+    bool? isCalendarLoading,
     KhatamGroupAnalytics? analytics,
     String? error,
     String? errorCode,
@@ -71,6 +80,7 @@ class GroupAnalyticsState extends Equatable {
   }) {
     return GroupAnalyticsState(
       isLoading: isLoading ?? this.isLoading,
+      isCalendarLoading: isCalendarLoading ?? this.isCalendarLoading,
       analytics: analytics ?? this.analytics,
       error: clearError ? null : (error ?? this.error),
       errorCode: clearError ? null : (errorCode ?? this.errorCode),
@@ -82,6 +92,7 @@ class GroupAnalyticsState extends Equatable {
   @override
   List<Object?> get props => [
     isLoading,
+    isCalendarLoading,
     analytics,
     error,
     errorCode,
@@ -141,9 +152,10 @@ class GroupAnalyticsBloc
     ChangeAnalyticsMonth event,
     Emitter<GroupAnalyticsState> emit,
   ) async {
+    // Navigasi bulan hanya memuat ulang kalender — sisa halaman tetap tampil.
     emit(
       state.copyWith(
-        isLoading: true,
+        isCalendarLoading: true,
         clearError: true,
         month: event.month,
         year: event.year,
@@ -164,6 +176,7 @@ class GroupAnalyticsBloc
       (failure) => emit(
         state.copyWith(
           isLoading: false,
+          isCalendarLoading: false,
           error: failure.message,
           errorCode: failure.code,
         ),
@@ -171,6 +184,7 @@ class GroupAnalyticsBloc
       (analytics) => emit(
         state.copyWith(
           isLoading: false,
+          isCalendarLoading: false,
           analytics: analytics,
           clearError: true,
         ),

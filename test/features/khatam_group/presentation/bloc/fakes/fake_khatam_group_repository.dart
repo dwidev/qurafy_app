@@ -104,6 +104,18 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   JoinGroupResult? joinResult;
   List<GroupUser> userSearch = const [];
   KhatamGroupAnalytics? analytics;
+
+  /// Tunda `getGroupAnalytics` selama ini (untuk menguji state loading).
+  Duration analyticsDelay = Duration.zero;
+
+  /// Bila diset, `getGroupAnalytics` menunggu gate ini selesai sebelum
+  /// mengembalikan hasil — kontrol penuh atas kapan fetch selesai di test.
+  Completer<void>? analyticsGate;
+
+  /// Bulan/tahun terakhir yang diminta ke `getGroupAnalytics`.
+  int? lastAnalyticsMonth;
+  int? lastAnalyticsYear;
+
   KhatamMemberRelayAnalytics? memberRelayAnalytics;
   List<KhatamGroupArchiveSummary> history = const [];
   GroupHistoryDetail? historyDetail;
@@ -426,25 +438,34 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
     String groupId, {
     int? month,
     int? year,
-  }) async =>
-      analytics ??
-      KhatamGroupAnalytics(
-        progress: const [],
-        slots: const KhatamSlotBreakdown(
-          done: 0,
-          taken: 0,
-          scheduled: 0,
-          missed: 0,
-          open: 0,
-        ),
-        contributions: const [],
-        memberDetails: const [],
-        currentStreak: 0,
-        longestStreak: 0,
-        averagePortionsPerDay: 0,
-        rangeStart: DateTime(2026, 9, 1),
-        rangeEnd: DateTime(2026, 9, 14),
-      );
+  }) async {
+    lastAnalyticsMonth = month;
+    lastAnalyticsYear = year;
+    if (analyticsDelay > Duration.zero) {
+      await Future<void>.delayed(analyticsDelay);
+    }
+    if (analyticsGate != null) {
+      await analyticsGate!.future;
+    }
+    return analytics ??
+        KhatamGroupAnalytics(
+          progress: const [],
+          slots: const KhatamSlotBreakdown(
+            done: 0,
+            taken: 0,
+            scheduled: 0,
+            missed: 0,
+            open: 0,
+          ),
+          contributions: const [],
+          memberDetails: const [],
+          currentStreak: 0,
+          longestStreak: 0,
+          averagePortionsPerDay: 0,
+          rangeStart: DateTime(2026, 9, 1),
+          rangeEnd: DateTime(2026, 9, 14),
+        );
+  }
 
   @override
   Future<List<KhatamGroupArchiveSummary>> getGroupHistory() async => history;
