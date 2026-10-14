@@ -10,6 +10,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/reading_position.dart';
 import '../bloc/khatam_archive/khatam_archive_bloc.dart';
 import '../bloc/khatam_archive/khatam_archive_event.dart';
@@ -66,15 +67,11 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
       final result = await getIt<KhatamArchiveFileService>().shareSummary(text);
       if (!context.mounted) return;
       if (result.status == ShareResultStatus.success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ringkasan khatam dibagikan.')),
-        );
+        QfSnackBar.success(context, 'Ringkasan khatam dibagikan.');
       }
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ringkasan belum dapat dibagikan.')),
-      );
+      QfSnackBar.error(context, 'Ringkasan belum dapat dibagikan.');
     } finally {
       if (context.mounted) {
         context.read<KhatamArchiveBloc>().add(
@@ -89,16 +86,11 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
       final result = await getIt<KhatamArchiveFileService>().shareCsv(bytes);
       if (!context.mounted) return;
       if (result.status == ShareResultStatus.success) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('File CSV dibagikan.')));
+        QfSnackBar.success(context, 'File CSV dibagikan.');
       }
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('File CSV belum dapat dibuka untuk dibagikan.'),
-        ),
-      );
+      QfSnackBar.error(context, 'File CSV belum dapat dibuka untuk dibagikan.');
     } finally {
       if (context.mounted) {
         context.read<KhatamArchiveBloc>().add(
@@ -139,8 +131,7 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
         }
         if (state.exportError != null || state.shareError != null) {
           final error = state.exportError ?? state.shareError!;
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(error)));
+          QfSnackBar.error(context, error);
           context.read<KhatamArchiveBloc>().add(
             const ClearKhatamArchiveActionEvent(),
           );

@@ -9,6 +9,7 @@ import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/router/app_navigator.dart';
 import '../../../../../core/router/app_router.dart';
 import '../../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../../domain/entities/khatam_group.dart';
 import '../../../domain/entities/khatam_group_member.dart';
@@ -179,9 +180,7 @@ class _GroupDetailBody extends StatelessWidget {
           listenWhen: (previous, current) =>
               current.deleted && !previous.deleted,
           listener: (context, state) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Grup dihapus permanen.')),
-            );
+            QfSnackBar.success(context, 'Grup dihapus permanen.');
             if (onGroupDeleted != null) {
               onGroupDeleted!();
               return;
@@ -201,8 +200,7 @@ class _GroupDetailBody extends StatelessWidget {
           listener: (context, state) {
             final message = state.error ?? state.message;
             if (message == null || message.isEmpty) return;
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(message)));
+            QfSnackBar.show(context, message);
           },
         ),
       ],
@@ -297,11 +295,7 @@ class _GroupDetailBody extends StatelessWidget {
 
     void takeSlot(KhatamRelaySlot slot) {
       context.read<GroupDetailBloc>().add(TakeRelaySlotEvent(slot.id));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Giliran diambil. Sekarang milikmu.'),
-        ),
-      );
+      QfSnackBar.success(context, 'Giliran diambil. Sekarang milikmu.');
     }
 
     return Column(
@@ -676,11 +670,7 @@ class _GroupDetailBody extends StatelessWidget {
           ArchivedNote(
             onRestore: () {
               context.read<GroupDetailBloc>().add(const RestoreGroup());
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Grup dipulihkan dan kembali aktif.'),
-                ),
-              );
+              QfSnackBar.success(context, 'Grup dipulihkan dan kembali aktif.');
             },
           ),
           top: QurafySpacing.space4,

@@ -11,6 +11,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../../../core/widgets/qf_pro_badge.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -397,12 +398,9 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                             icon: LucideIcons.shieldAlert,
                             title: 'Kebijakan Privasi',
                             onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Halaman Kebijakan Privasi akan terbuka di browser.',
-                                  ),
-                                ),
+                              QfSnackBar.show(
+                                context,
+                                'Halaman Kebijakan Privasi akan terbuka di browser.',
                               );
                             },
                           ),

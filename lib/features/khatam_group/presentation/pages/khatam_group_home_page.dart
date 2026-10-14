@@ -11,6 +11,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../domain/entities/khatam_group.dart';
 import '../bloc/history/group_history_bloc.dart';
@@ -60,17 +61,14 @@ class _KhatamGroupHomeView extends StatelessWidget {
     final group = await CreateGroupPage.show(context);
     if (group == null || !context.mounted) return;
     _reload(context);
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Grup "${group.name}" dibuat.')));
+    QfSnackBar.success(context, 'Grup "${group.name}" dibuat.');
   }
 
   Future<void> _joinByCode(BuildContext context) async {
     final group = await JoinByCodeDialog.show(context);
     if (group == null || !context.mounted) return;
     _reload(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Kamu bergabung ke "${group.name}".')),
-    );
+    QfSnackBar.success(context, 'Kamu bergabung ke "${group.name}".');
   }
 
   /// Pindai QR → langsung konfirmasi grup tanpa lewat dialog kode, karena QR
@@ -82,9 +80,7 @@ class _KhatamGroupHomeView extends StatelessWidget {
     switch (outcome) {
       case ScanQrJoined(:final group):
         _reload(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Kamu bergabung ke "${group.name}".')),
-        );
+        QfSnackBar.success(context, 'Kamu bergabung ke "${group.name}".');
       case ScanQrManualRequested():
         await _joinByCode(context);
       case null:

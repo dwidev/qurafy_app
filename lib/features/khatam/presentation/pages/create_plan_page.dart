@@ -10,6 +10,7 @@ import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/inputs/qf_surah_inline_picker.dart';
 import '../../../../core/widgets/nav/qf_tab_bar.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/reading_position.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../../domain/utils/khatam_plan_calculator.dart';
@@ -354,11 +355,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             _isSubmitting = false;
             QfLoadingDialog.hide(context);
             Navigator.of(context).pop(true);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Target khatam baru berhasil dibuat.'),
-              ),
-            );
+            QfSnackBar.success(context, 'Target khatam baru berhasil dibuat.');
           }
         } else if (state is KhatamPlanError) {
           if (_isSubmitting) {
@@ -374,8 +371,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             if (isConflict) {
               _showConflictDialog();
             } else {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(state.message)));
+              QfSnackBar.error(context, state.message);
             }
           }
         }

@@ -10,6 +10,7 @@ import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
+import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 
 import '../bloc/notification_preferences_bloc.dart';
 import '../bloc/notification_preferences_event.dart';
@@ -155,14 +156,7 @@ class _ReminderSettingsView extends StatelessWidget {
     }
 
     if (actionError != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(actionError),
-            backgroundColor: context.colors.ink,
-          ),
-        );
+      QfSnackBar.error(context, actionError);
       bloc.add(const ReminderClearFeedback());
     }
   }
@@ -177,14 +171,7 @@ class _ReminderSettingsView extends StatelessWidget {
     final bloc = context.read<NotificationPreferencesBloc>();
 
     if (actionError != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(actionError),
-            backgroundColor: context.colors.ink,
-          ),
-        );
+      QfSnackBar.error(context, actionError);
       bloc.add(const NotificationPreferencesClearFeedback());
     }
   }

@@ -88,5 +88,9 @@ void main() {
     // GET Detail.
     expect(repo.getDetailCalls, 0);
     expect(find.widgetWithText(TextField, 'Khatam Baru'), findsOneWidget);
+
+    // Tunggu toast QfSnackBar menutup sendiri agar timernya tidak menggantung
+    // saat test selesai.
+    await tester.pump(const Duration(seconds: 3));
   });
 }

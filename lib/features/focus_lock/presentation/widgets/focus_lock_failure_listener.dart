@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../bloc/focus_lock_bloc.dart';
 import '../bloc/focus_lock_state.dart';
 
@@ -35,13 +36,9 @@ class FocusLockFailureListener extends StatelessWidget {
       listener: (context, state) {
         if (state is! FocusLockFailure) return;
 
-        // Di akar aplikasi messenger bisa belum ada (misalnya saat splash
-        // belum punya Scaffold). Pesannya dilewatkan, bukan dipaksa tampil di
-        // layar yang salah.
-        final messenger = ScaffoldMessenger.maybeOf(context);
-        messenger
-          ?..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(state.message)));
+        // Kegagalan shield ditampilkan lewat toast mengambang agar terlihat
+        // meski dipasang di akar aplikasi.
+        QfSnackBar.error(context, state.message);
       },
       child: child,
     );

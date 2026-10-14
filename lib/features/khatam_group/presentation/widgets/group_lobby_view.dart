@@ -9,6 +9,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_member.dart';
@@ -642,8 +643,7 @@ class GroupInviteHero extends StatelessWidget {
   Future<void> _copy(BuildContext context, String value, String message) async {
     await Clipboard.setData(ClipboardData(text: value));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    QfSnackBar.success(context, message);
   }
 
   /// Buka QR ukuran penuh sebagai halaman overlay transparan.

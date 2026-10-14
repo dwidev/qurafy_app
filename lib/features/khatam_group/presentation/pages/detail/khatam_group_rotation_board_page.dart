@@ -8,6 +8,7 @@ import '../../../../../core/data/quran_data.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../../domain/entities/calendar_day.dart';
 import '../../../domain/entities/khatam_relay_board.dart';
@@ -120,8 +121,7 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
       listener: (context, state) {
         final message = state.error ?? state.message;
         if (message == null || message.isEmpty) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
+        QfSnackBar.show(context, message);
       },
       child: Scaffold(
         backgroundColor: colors.paper,
@@ -266,9 +266,7 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
 
   void _take(BuildContext context, KhatamRelaySlot slot) {
     context.read<GroupRotationBoardBloc>().add(TakeRelaySlotFromBoard(slot.id));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Giliran diambil. Sekarang milikmu.')),
-    );
+    QfSnackBar.success(context, 'Giliran diambil. Sekarang milikmu.');
   }
 }
 

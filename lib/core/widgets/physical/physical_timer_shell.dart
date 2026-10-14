@@ -17,6 +17,7 @@ import '../../../features/khatam/domain/entities/reading_position.dart';
 import '../../../features/read/data/datasources/focus_session_local_data_source.dart';
 import '../../../features/read/domain/entities/focus_session.dart';
 import '../../services/live_activity_service.dart';
+import '../qf_snack_bar.dart';
 
 /// Immutable configuration for a physical (mushaf) timer session.
 ///
@@ -552,11 +553,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
 
     if (_s.sessionId.isEmpty) {
       _isCompleting = false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Jadwal membaca hari ini tidak ditemukan.'),
-        ),
-      );
+      QfSnackBar.error(context, 'Jadwal membaca hari ini tidak ditemukan.');
       return;
     }
 

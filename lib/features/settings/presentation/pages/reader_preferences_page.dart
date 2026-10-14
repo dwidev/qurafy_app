@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_cubit.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_state.dart';
@@ -61,12 +62,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
     final settingsToSave = _overrideSettings ?? currentSettings;
     context.read<SettingsBloc>().add(UpdateSettingsEvent(settingsToSave));
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Preferensi bacaan berhasil disimpan.'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    QfSnackBar.success(context, 'Preferensi bacaan berhasil disimpan.');
   }
 
   void _openReciterPicker(

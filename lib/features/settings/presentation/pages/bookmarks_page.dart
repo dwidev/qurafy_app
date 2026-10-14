@@ -8,6 +8,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../saved_verses/domain/entities/saved_verse.dart';
 import '../../../saved_verses/presentation/bloc/saved_verses_bloc.dart';
 import '../../../saved_verses/presentation/bloc/saved_verses_event.dart';
@@ -85,12 +86,7 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
 
   void _deleteVerse(BuildContext blocContext, SavedVerse item) {
     blocContext.read<SavedVersesBloc>().add(DeleteSavedVerseEvent(item.id));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Ayat berhasil dihapus dari simpanan.'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    QfSnackBar.success(context, 'Ayat berhasil dihapus dari simpanan.');
   }
 
   @override

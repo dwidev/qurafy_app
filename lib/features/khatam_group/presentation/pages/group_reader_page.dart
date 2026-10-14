@@ -6,6 +6,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../../khatam/presentation/pages/reading_session_controller.dart';
@@ -139,8 +140,7 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
           if (state is GroupReadingSessionSaved) {
             if (context.mounted) context.pop();
           } else if (state is GroupReadingSessionError) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.message)));
+            QfSnackBar.error(context, state.message);
           }
         },
         child: QfReaderShell(

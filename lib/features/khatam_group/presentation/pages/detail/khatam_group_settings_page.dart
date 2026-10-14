@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../bloc/group_settings/group_settings_bloc.dart';
 
@@ -98,8 +99,7 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
     setState(() => _savedName = name);
     context.read<GroupSettingsBloc>().add(SaveGroupName(name));
     FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Nama grup diperbarui.')));
+    QfSnackBar.success(context, 'Nama grup diperbarui.');
   }
 
   Future<void> _pickTargetDate() async {
@@ -123,9 +123,7 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
         '${picked.month.toString().padLeft(2, '0')}-'
         '${picked.day.toString().padLeft(2, '0')}';
     context.read<GroupSettingsBloc>().add(SaveTargetDate(wire));
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Tanggal target diperbarui.')));
+    QfSnackBar.success(context, 'Tanggal target diperbarui.');
   }
 
   @override

@@ -36,6 +36,7 @@ import '../../reader/reader_verse_source.dart';
 import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
 import '../../router/app_router.dart';
+import '../qf_snack_bar.dart';
 import '../qf_verse_card.dart';
 import 'qf_audio_player_bar.dart';
 import 'qf_surah_bismillah_header.dart';
@@ -504,12 +505,7 @@ class _QfReaderShellState extends State<QfReaderShell>
           verseNumber: verse.verseNumber,
         ),
       );
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bookmark berhasil dihapus'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      QfSnackBar.success(context, 'Bookmark berhasil dihapus');
     } else {
       AddBookmarkNoteSheet.show(
         context,
@@ -524,12 +520,7 @@ class _QfReaderShellState extends State<QfReaderShell>
               note: note,
             ),
           );
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Bookmark berhasil disimpan'),
-              duration: Duration(seconds: 2),
-            ),
-          );
+          QfSnackBar.success(context, 'Bookmark berhasil disimpan');
         },
       );
     }

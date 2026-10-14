@@ -6,6 +6,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/widgets/physical/physical_timer_shell.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
@@ -113,8 +114,7 @@ class _IndividualPhysicalTimerState extends State<_IndividualPhysicalTimer> {
             QfLoadingDialog.hide(context);
           }
           shell?.handleFailed();
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(state.message)));
+          QfSnackBar.error(context, state.message);
         }
       },
       child: PhysicalTimerShell(

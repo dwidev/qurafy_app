@@ -7,6 +7,7 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
+import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 
 import '../../domain/entities/notification_category.dart';
 import '../../domain/entities/notification_item.dart';
@@ -270,11 +271,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
 
           // Alasan penolakan datang dari server apa adanya; aplikasi tidak
           // menyusun ulang kalimatnya.
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(content: Text(message), backgroundColor: colors.ink),
-            );
+          QfSnackBar.error(context, message);
           context.read<NotificationListBloc>().add(
             const NotificationClearFeedback(),
           );

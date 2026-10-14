@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/widgets/physical/physical_timer_shell.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../bloc/group_reading_session/group_reading_session_bloc.dart';
 import '../bloc/group_reading_session/group_reading_session_state.dart';
@@ -74,8 +75,7 @@ class _GroupPhysicalTimerPageState extends State<GroupPhysicalTimerPage> {
           } else if (state is GroupReadingSessionError) {
             QfLoadingDialog.hide(context);
             _shellKey.currentState?.handleFailed();
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.message)));
+            QfSnackBar.error(context, state.message);
           }
         },
         child: PhysicalTimerShell(

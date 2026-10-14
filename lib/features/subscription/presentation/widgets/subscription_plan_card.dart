@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_pro_badge.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../cubit/entitlement_cubit.dart';
 
 /// Kartu paket berlangganan (Tahunan / Bulanan).
@@ -208,16 +209,9 @@ class SubscriptionPlanCard extends StatelessWidget {
   void _onSubscribeTap(BuildContext context) {
     final cubit = context.read<EntitlementCubit>();
     cubit.refresh();
-    final typo = context.typography;
-    final colors = context.colors;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Pembelian akan segera tersedia. Status diperbarui.',
-          style: typo.body.copyWith(color: colors.ink),
-        ),
-        backgroundColor: colors.surface,
-      ),
+    QfSnackBar.success(
+      context,
+      'Pembelian akan segera tersedia. Status diperbarui.',
     );
   }
 }

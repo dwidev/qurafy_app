@@ -11,6 +11,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../bloc/khatam_archive/khatam_archive_bloc.dart';
 import '../bloc/khatam_archive/khatam_archive_event.dart';
 import '../bloc/khatam_archive/khatam_archive_state.dart';
@@ -68,16 +69,11 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
       final result = await getIt<KhatamArchiveFileService>().shareCsv(bytes);
       if (!mounted) return;
       if (result.status == ShareResultStatus.success) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('File CSV dibagikan.')));
+        QfSnackBar.success(context, 'File CSV dibagikan.');
       }
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('File CSV belum dapat dibuka untuk dibagikan.'),
-        ),
-      );
+      QfSnackBar.error(context, 'File CSV belum dapat dibuka untuk dibagikan.');
     } finally {
       if (mounted) {
         context.read<KhatamArchiveBloc>().add(
@@ -114,8 +110,7 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
             return;
           }
           if (state.exportError != null) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.exportError!)));
+            QfSnackBar.error(context, state.exportError!);
             context.read<KhatamArchiveBloc>().add(
               const ClearKhatamArchiveActionEvent(),
             );

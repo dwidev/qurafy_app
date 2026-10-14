@@ -11,6 +11,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_consistency_heatmap.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
@@ -256,8 +257,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
       QfLoadingDialog.hide(context);
       // Sebagian besar pesan sudah dibentuk BLoC dengan nada Qurafy (mis. kuota
       // jeda §3.13). Sisa kode diteruskan apa adanya — jangan diganti.
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(actionError)));
+      QfSnackBar.error(context, actionError);
       context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
     }
   }

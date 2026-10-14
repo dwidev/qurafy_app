@@ -8,6 +8,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../../core/widgets/quran_marquee.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_cubit.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_state.dart';
@@ -31,15 +32,11 @@ class _LoginPageState extends State<LoginPage> {
     super.initState();
     _tosRecognizer = TapGestureRecognizer()
       ..onTap = () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Membuka Ketentuan Layanan...')),
-        );
+        QfSnackBar.show(context, 'Membuka Ketentuan Layanan...');
       };
     _privacyRecognizer = TapGestureRecognizer()
       ..onTap = () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Membuka Kebijakan Privasi...')),
-        );
+        QfSnackBar.show(context, 'Membuka Kebijakan Privasi...');
       };
   }
 
@@ -88,12 +85,7 @@ class _LoginPageState extends State<LoginPage> {
             if (state is Authenticated) {
               context.read<OnboardingGateCubit>().resolve();
             } else if (state is AuthFailureState) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.message),
-                  backgroundColor: colors.ink,
-                ),
-              );
+              QfSnackBar.error(context, state.message);
             }
           },
           builder: (context, state) {
@@ -199,12 +191,9 @@ class _LoginPageState extends State<LoginPage> {
                                 label: 'Lanjutkan dengan Apple',
                                 isGoogle: false,
                                 onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Apple Sign In segera hadir',
-                                      ),
-                                    ),
+                                  QfSnackBar.show(
+                                    context,
+                                    'Apple Sign In segera hadir',
                                   );
                                 },
                               ),
