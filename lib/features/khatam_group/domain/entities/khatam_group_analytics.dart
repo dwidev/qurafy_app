@@ -444,15 +444,16 @@ enum KhatamReadingStatus {
   done('Selesai'),
   taken('Diambil'),
   scheduled('Terjadwal'),
-  missed('Terlewat'),
-  open('Terbuka');
+  missed('Terlewat');
 
   const KhatamReadingStatus(this.label);
 
   final String label;
 
-  /// Memetakan nilai `status` wire (§3.20.0 `MemberReading`) ke enum. Nilai tak
-  /// dikenal jatuh ke [KhatamReadingStatus.scheduled].
+  /// Memetakan nilai `status` wire (§3.20.0 `MemberReading`) ke enum. Union
+  /// kontrak kini `done|taken|scheduled|missed` (nilai `open` dihapus). Nilai
+  /// tak dikenal — termasuk `open` dari payload lama — jatuh ke
+  /// [KhatamReadingStatus.scheduled].
   static KhatamReadingStatus fromWire(String? value) {
     switch (value) {
       case 'done':
@@ -461,8 +462,6 @@ enum KhatamReadingStatus {
         return KhatamReadingStatus.taken;
       case 'missed':
         return KhatamReadingStatus.missed;
-      case 'open':
-        return KhatamReadingStatus.open;
       case 'scheduled':
       default:
         return KhatamReadingStatus.scheduled;

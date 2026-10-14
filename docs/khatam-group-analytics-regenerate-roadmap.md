@@ -99,9 +99,9 @@ Perubahan terbaru di `docs/api-contract.md` seluruhnya berada di domain **Khatam
 
 **Hasil akhir:** Baris anggota milik sendiri (`isMe:true`) selalu menampilkan progres, apa pun `hasConsent`-nya.
 
-- [ ] **Logika entity:** pastikan `visibleProgress` menyertakan aturan `isMe` (`hasConsent || isMe`).
-- [ ] **UI roster:** `group_member_tile.dart` menampilkan progres milik sendiri tanpa label "Tersembunyi".
-- [ ] **Verifikasi:** anggota yang menyembunyikan progres tetap melihat angkanya sendiri; anggota lain tetap melihat "Tersembunyi".
+- [x] **Logika entity:** pastikan `visibleProgress` menyertakan aturan `isMe` (`hasConsent || isMe`).
+- [x] **UI roster:** `group_member_tile.dart` menampilkan progres milik sendiri tanpa label "Tersembunyi".
+- [x] **Verifikasi:** anggota yang menyembunyikan progres tetap melihat angkanya sendiri; anggota lain tetap melihat "Tersembunyi".
 
 ---
 
@@ -111,9 +111,9 @@ Perubahan terbaru di `docs/api-contract.md` seluruhnya berada di domain **Khatam
 
 **Hasil akhir:** Porsi `done` yang pemegangnya sudah keluar selalu menampilkan nama kontributornya (host & non-host), bukan "Tersembunyi".
 
-- [ ] **Verifikasi parsing:** `RelaySlotModel` sudah menyimpan `member`/`isHidden` apa adanya (pasif) — pastikan tidak dinormalkan ulang.
-- [ ] **UI papan:** pastikan `member == null && !isHidden` dirender "Belum dipegang", dan porsi `done` anggota keluar menampilkan nama.
-- [ ] **Verifikasi:** kontribusi historis tetap tampil meski pemegang tak lagi di roster.
+- [x] **Verifikasi parsing:** `RelaySlotModel` sudah menyimpan `member`/`isHidden` apa adanya (pasif) — pastikan tidak dinormalkan ulang.
+- [x] **UI papan:** pastikan `member == null && !isHidden` dirender "Belum dipegang", dan porsi `done` anggota keluar menampilkan nama.
+- [x] **Verifikasi:** kontribusi historis tetap tampil meski pemegang tak lagi di roster.
 
 ---
 
@@ -123,8 +123,8 @@ Perubahan terbaru di `docs/api-contract.md` seluruhnya berada di domain **Khatam
 
 **Hasil akhir:** Status bacaan anggota memakai enum yang benar (`done|running|scheduled|missed`), tanpa nilai `open`.
 
-- [ ] **Enum:** hapus kasus `open` di `KhatamReadingStatus.fromWire` (fallback ke `scheduled`).
-- [ ] **Verifikasi:** parsing nilai lama tidak crash; `open` tak lagi muncul di UI.
+- [x] **Enum:** hapus kasus `open` di `KhatamReadingStatus.fromWire` (fallback ke `scheduled`).
+- [x] **Verifikasi:** parsing nilai lama tidak crash; `open` tak lagi muncul di UI.
 
 ---
 

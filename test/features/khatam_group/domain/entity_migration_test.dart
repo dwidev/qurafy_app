@@ -61,6 +61,7 @@ void main() {
       String? holder,
       bool isHidden = false,
       bool isOpenForRelay = false,
+      RelayStatus status = RelayStatus.scheduled,
     }) => KhatamRelaySlot(
       id: 'slot-1',
       dayNumber: 1,
@@ -69,7 +70,7 @@ void main() {
       verseRange: 'Al-Baqarah 21 – 40',
       start: _pos(2, 21, 'Al-Baqarah'),
       end: _pos(2, 40, 'Al-Baqarah'),
-      status: RelayStatus.scheduled,
+      status: status,
       member: holder == null ? null : RelaySlotMember(id: 'u-1', name: holder),
       isHidden: isHidden,
       isOpenForRelay: isOpenForRelay,
@@ -94,6 +95,19 @@ void main() {
       expect(slotWith(isOpenForRelay: true).holderLabel, 'Belum dipegang');
     });
 
+    test('porsi done dengan pemegang (anggota keluar) → nama tetap tampil', () {
+      // §3.20.0: porsi `done` yang pemegangnya sudah keluar selalu menampilkan
+      // identitas kontributornya (host & non-host), bukan "Tersembunyi".
+      expect(
+        slotWith(holder: 'Aisyah', status: RelayStatus.done).holderLabel,
+        'Aisyah',
+      );
+      expect(
+        slotWith(holder: 'Aisyah', status: RelayStatus.done).isDone,
+        isTrue,
+      );
+    });
+
     test('RelayStatus.fromWire memetakan nilai wire & jatuh ke scheduled', () {
       expect(RelayStatus.fromWire('taken'), RelayStatus.taken);
       expect(RelayStatus.fromWire('done'), RelayStatus.done);
@@ -101,6 +115,26 @@ void main() {
       expect(RelayStatus.fromWire('scheduled'), RelayStatus.scheduled);
       expect(RelayStatus.fromWire('aneh'), RelayStatus.scheduled);
       expect(RelayStatus.fromWire(null), RelayStatus.scheduled);
+    });
+
+    test('KhatamReadingStatus.fromWire tanpa `open` → jatuh ke scheduled', () {
+      expect(KhatamReadingStatus.fromWire('done'), KhatamReadingStatus.done);
+      expect(KhatamReadingStatus.fromWire('taken'), KhatamReadingStatus.taken);
+      expect(
+        KhatamReadingStatus.fromWire('scheduled'),
+        KhatamReadingStatus.scheduled,
+      );
+      expect(KhatamReadingStatus.fromWire('missed'), KhatamReadingStatus.missed);
+      // Nilai `open` (payload lama) & nilai tak dikenal → scheduled.
+      expect(
+        KhatamReadingStatus.fromWire('open'),
+        KhatamReadingStatus.scheduled,
+      );
+      expect(
+        KhatamReadingStatus.fromWire('aneh'),
+        KhatamReadingStatus.scheduled,
+      );
+      expect(KhatamReadingStatus.fromWire(null), KhatamReadingStatus.scheduled);
     });
   });
 
