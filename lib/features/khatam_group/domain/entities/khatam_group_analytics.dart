@@ -135,8 +135,13 @@ class KhatamPrayerDistribution extends Equatable {
   /// `true` bila belum ada satu pun detik baca bertimestamp.
   bool get isEmpty => totalSeconds == 0;
 
-  /// Label jendela utama ([primeTimeWindow]) dalam bahasa Indonesia; string
-  /// kosong bila server belum mengirim atau nilainya tak dikenal.
+  /// Label jendela utama ([primeTimeWindow]) siap tampil.
+  ///
+  /// Server mengirim salah satu dari dua bentuk:
+  /// - label penuh yang sudah diformat, mis. `"Dhuha / Pagi"` → dipakai langsung;
+  /// - kunci pendek, mis. `"dhuha"` (payload lama) → diterjemahkan.
+  ///
+  /// String kosong hanya bila server tak mengirim apa pun (belum ada data).
   String get primeTimeLabel {
     switch (primeTimeWindow) {
       case 'subuh':
@@ -153,8 +158,11 @@ class KhatamPrayerDistribution extends Equatable {
         return 'Isya';
       case 'night':
         return 'Malam';
-      default:
+      case '':
         return '';
+      default:
+        // Label penuh dari server ("Dhuha / Pagi") — tampilkan apa adanya.
+        return primeTimeWindow;
     }
   }
 

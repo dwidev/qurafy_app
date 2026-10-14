@@ -980,6 +980,38 @@ void main() {
       expect(d.isEmpty, isFalse);
     });
 
+    test('prayerDistribution primeTimeWindow label penuh → tampil apa adanya', () {
+      final analytics = GroupAnalyticsModel.fromJson({
+        'progress': const [],
+        'slots': <String, dynamic>{},
+        'contributions': const [],
+        'memberDetails': const [],
+        'currentStreak': 0,
+        'longestStreak': 0,
+        'averagePortionsPerDay': 0,
+        'rangeStart': '2026-10-01',
+        'rangeEnd': '2026-10-31',
+        'prayerDistribution': {
+          'subuh': 0,
+          'dhuha': 1729,
+          'dzuhur': 531,
+          'ashar': 699,
+          'maghrib': 164,
+          'isya': 63,
+          'night': 0,
+          'primeTimeWindow': 'Dhuha / Pagi',
+          'totalSeconds': 3186,
+        },
+      });
+
+      final d = analytics.prayerDistribution;
+      expect(d.totalSeconds, 3186);
+      expect(d.primeTimeWindow, 'Dhuha / Pagi');
+      // Label penuh dari server dipakai langsung (bukan "Belum cukup sesi").
+      expect(d.primeTimeLabel, 'Dhuha / Pagi');
+      expect(d.isEmpty, isFalse);
+    });
+
     test('prayerDistribution absen → semua nol (belum ada sesi)', () {
       final analytics = GroupAnalyticsModel.fromJson({
         'progress': const [],
