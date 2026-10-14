@@ -117,4 +117,55 @@ class GroupConsistencyCalendar {
     }
     return active;
   }
+
+  /// Minggu-minggu (masing-masing 7 [CalendarDayData]) dari kalender **server**
+  /// ([KhatamGroupCalendar], §3.20.14), siap untuk [QurafyConsistencyCalendar].
+  ///
+  /// Memetakan status wire (`completed|today|missed|upcoming`) ke
+  /// [CalendarDayState]; hari aktif ditandai `hasActivity` dari
+  /// [KhatamCalendarDay.isActive].
+  static List<List<CalendarDayData>> weeksFromServer(
+    KhatamGroupCalendar calendar,
+  ) {
+    final month = DateTime(calendar.year, calendar.month);
+
+    final days = <CalendarDayData>[
+      for (final day in calendar.days)
+        CalendarDayData(
+          dayNumber: day.dayNumber,
+          date: day.date,
+          state: _mapState(day.status),
+          hasActivity: day.isActive,
+        ),
+    ];
+
+    return buildCalendarWeeks(
+      month: month,
+      days: days,
+      leadingBlanks: leadingBlanksForMondayStart(month),
+    );
+  }
+
+  static CalendarDayState _mapState(KhatamCalendarDayStatus status) {
+    switch (status) {
+      case KhatamCalendarDayStatus.completed:
+        return CalendarDayState.completed;
+      case KhatamCalendarDayStatus.today:
+        return CalendarDayState.today;
+      case KhatamCalendarDayStatus.missed:
+        return CalendarDayState.missed;
+      case KhatamCalendarDayStatus.upcoming:
+        return CalendarDayState.upcoming;
+    }
+  }
+
+  /// Penyebut badge untuk bulan [month]/[year] (sama dengan [daysElapsed]
+  /// tetapi menerima bulan eksplisit, bukan dari [KhatamGroupAnalytics]).
+  static int daysElapsedFor(int month, int year) {
+    final now = DateTime.now();
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+    if (year == now.year && month == now.month) return now.day;
+    if (year > now.year || (year == now.year && month > now.month)) return 0;
+    return daysInMonth;
+  }
 }

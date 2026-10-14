@@ -150,6 +150,99 @@ class KhatamPrayerDistribution extends Equatable {
   List<Object?> get props => [subuh, dhuha, dzuhur, ashar, maghrib, isya, night];
 }
 
+/// Status satu hari pada kalender konsistensi grup (§3.20.0 `CalendarDay`).
+enum KhatamCalendarDayStatus {
+  completed,
+  today,
+  missed,
+  upcoming;
+
+  /// Memetakan nilai `status` wire ke enum. Nilai tak dikenal / absen jatuh ke
+  /// [upcoming] — sel yang belum terjadi.
+  static KhatamCalendarDayStatus fromWire(String? value) {
+    switch (value) {
+      case 'completed':
+        return KhatamCalendarDayStatus.completed;
+      case 'today':
+        return KhatamCalendarDayStatus.today;
+      case 'missed':
+        return KhatamCalendarDayStatus.missed;
+      case 'upcoming':
+      default:
+        return KhatamCalendarDayStatus.upcoming;
+    }
+  }
+}
+
+/// Satu hari pada kalender konsistensi grup (§3.20.0 `CalendarDay`).
+class KhatamCalendarDay extends Equatable {
+  final DateTime date;
+
+  /// Tanggal dalam bulan (1–31).
+  final int dayNumber;
+
+  final KhatamCalendarDayStatus status;
+
+  /// Menit baca kolektif pada hari itu (0 bila sepi).
+  final int durationMinutes;
+
+  const KhatamCalendarDay({
+    required this.date,
+    required this.dayNumber,
+    required this.status,
+    required this.durationMinutes,
+  });
+
+  /// `true` bila hari ini punya sesi baca (> 0 menit).
+  bool get isActive => durationMinutes > 0;
+
+  @override
+  List<Object?> get props => [date, dayNumber, status, durationMinutes];
+}
+
+/// Kalender konsistensi bulanan grup (§3.20.0 `GroupCalendar`, §3.20.14).
+class KhatamGroupCalendar extends Equatable {
+  /// Bulan (1–12).
+  final int month;
+
+  /// Tahun.
+  final int year;
+
+  /// Label bulan siap tampil, mis. "Oktober 2026".
+  final String monthLabel;
+
+  /// Total menit baca kolektif pada bulan itu.
+  final int totalDurationMinutes;
+
+  /// Jumlah hari dengan sesi baca > 0.
+  final int activeDays;
+
+  /// Hari-hari dalam bulan itu (urut tanggal).
+  final List<KhatamCalendarDay> days;
+
+  const KhatamGroupCalendar({
+    required this.month,
+    required this.year,
+    required this.monthLabel,
+    required this.totalDurationMinutes,
+    required this.activeDays,
+    required this.days,
+  });
+
+  /// `true` bila server tak mengirim satu pun hari (belum ada data).
+  bool get isEmpty => days.isEmpty;
+
+  @override
+  List<Object?> get props => [
+    month,
+    year,
+    monthLabel,
+    totalDurationMinutes,
+    activeDays,
+    days,
+  ];
+}
+
 /// Data analitik satu grup (dummy).
 ///
 /// Seluruh angka di sini bersifat **kolektif atau pribadi-tanpa-banding**:
@@ -188,6 +281,10 @@ class KhatamGroupAnalytics extends Equatable {
   /// Sebaran jam sesi baca grup menurut waktu sholat (dari `startedAt` sesi).
   final KhatamPrayerDistribution prayerDistribution;
 
+  /// Kalender konsistensi bulanan (§3.20.14). `null` bila server belum
+  /// mengirim (payload lama) — klien jatuh ke kalender turunan dari `progress`.
+  final KhatamGroupCalendar? calendar;
+
   const KhatamGroupAnalytics({
     required this.progress,
     required this.slots,
@@ -200,6 +297,7 @@ class KhatamGroupAnalytics extends Equatable {
     required this.rangeEnd,
     this.weeklyActivity = const [],
     this.prayerDistribution = const KhatamPrayerDistribution(),
+    this.calendar,
   });
 
   /// Progres kolektif terkini (titik terakhir), atau 0 bila seri kosong.
@@ -342,6 +440,7 @@ class KhatamGroupAnalytics extends Equatable {
     rangeEnd,
     weeklyActivity,
     prayerDistribution,
+    calendar,
   ];
 }
 

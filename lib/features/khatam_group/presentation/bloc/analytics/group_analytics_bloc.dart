@@ -25,6 +25,19 @@ class RefreshGroupAnalytics extends GroupAnalyticsEvent {
   const RefreshGroupAnalytics();
 }
 
+/// Pindah bulan pada kalender konsistensi (§3.20.14 `?month=&year=`).
+///
+/// [month] 1–12, [year] 4 digit. Memuat ulang analitik dengan bulan itu.
+class ChangeAnalyticsMonth extends GroupAnalyticsEvent {
+  final int month;
+  final int year;
+
+  const ChangeAnalyticsMonth({required this.month, required this.year});
+
+  @override
+  List<Object?> get props => [month, year];
+}
+
 /// Keadaan layar Analitik grup.
 class GroupAnalyticsState extends Equatable {
   final bool isLoading;
@@ -32,11 +45,19 @@ class GroupAnalyticsState extends Equatable {
   final String? error;
   final String? errorCode;
 
+  /// Bulan kalender yang sedang dipilih (1–12), atau `null` = bulan berjalan.
+  final int? month;
+
+  /// Tahun kalender yang sedang dipilih, atau `null` = tahun berjalan.
+  final int? year;
+
   const GroupAnalyticsState({
     this.isLoading = true,
     this.analytics,
     this.error,
     this.errorCode,
+    this.month,
+    this.year,
   });
 
   GroupAnalyticsState copyWith({
@@ -44,6 +65,8 @@ class GroupAnalyticsState extends Equatable {
     KhatamGroupAnalytics? analytics,
     String? error,
     String? errorCode,
+    int? month,
+    int? year,
     bool clearError = false,
   }) {
     return GroupAnalyticsState(
@@ -51,11 +74,20 @@ class GroupAnalyticsState extends Equatable {
       analytics: analytics ?? this.analytics,
       error: clearError ? null : (error ?? this.error),
       errorCode: clearError ? null : (errorCode ?? this.errorCode),
+      month: month ?? this.month,
+      year: year ?? this.year,
     );
   }
 
   @override
-  List<Object?> get props => [isLoading, analytics, error, errorCode];
+  List<Object?> get props => [
+    isLoading,
+    analytics,
+    error,
+    errorCode,
+    month,
+    year,
+  ];
 }
 
 /// BLoC Analitik grup.
@@ -76,6 +108,7 @@ class GroupAnalyticsBloc
       super(const GroupAnalyticsState()) {
     on<LoadGroupAnalytics>(_onLoad);
     on<RefreshGroupAnalytics>(_onRefresh);
+    on<ChangeAnalyticsMonth>(_onChangeMonth);
 
     // Refresh analitik setiap kali sesi baca giliran baru tercatat di grup ini.
     _sessionCreatedSubscription = _watchGroupSessionCreated()
@@ -104,8 +137,29 @@ class GroupAnalyticsBloc
     await _fetch(emit);
   }
 
+  Future<void> _onChangeMonth(
+    ChangeAnalyticsMonth event,
+    Emitter<GroupAnalyticsState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        isLoading: true,
+        clearError: true,
+        month: event.month,
+        year: event.year,
+      ),
+    );
+    await _fetch(emit);
+  }
+
   Future<void> _fetch(Emitter<GroupAnalyticsState> emit) async {
-    final result = await _getAnalytics(groupId);
+    final result = await _getAnalytics(
+      GetGroupAnalyticsParams(
+        groupId: groupId,
+        month: state.month,
+        year: state.year,
+      ),
+    );
     result.fold(
       (failure) => emit(
         state.copyWith(

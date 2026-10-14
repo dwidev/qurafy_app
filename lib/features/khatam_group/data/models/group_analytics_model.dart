@@ -1,5 +1,6 @@
 import '../../domain/entities/khatam_group_analytics.dart';
 import 'dummy_weekly_activity_seed.dart';
+import 'group_calendar_model.dart';
 import 'group_member_contribution_model.dart';
 import 'group_weekly_activity_bar_model.dart';
 import 'khatam_prayer_distribution_model.dart';
@@ -21,6 +22,7 @@ class GroupAnalyticsModel extends KhatamGroupAnalytics {
     required super.rangeEnd,
     required super.weeklyActivity,
     required super.prayerDistribution,
+    super.calendar,
   });
 
   factory GroupAnalyticsModel.fromJson(Map<String, dynamic> json) {
@@ -85,6 +87,13 @@ class GroupAnalyticsModel extends KhatamGroupAnalytics {
           );
         }
         return KhatamPrayerDistributionModel.fromJson(raw ?? const {});
+      })(),
+      calendar: (() {
+        final raw = json['calendar'] as Map<String, dynamic>?;
+        // `calendar` boleh absen pada payload lama — klien jatuh ke kalender
+        // turunan dari `progress` (lihat `_GroupConsistencySection`).
+        if (raw == null || raw.isEmpty) return null;
+        return GroupCalendarModel.fromJson(raw);
       })(),
     );
   }

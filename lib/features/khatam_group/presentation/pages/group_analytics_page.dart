@@ -1864,6 +1864,10 @@ class _EmptyWeeklyActivityCard extends StatelessWidget {
 /// Seksi **Konsistensi grup** — kalender satu bulan yang menandai hari-hari
 /// grup punya bacaan, memakai ulang [QurafyConsistencyCalendar] personal.
 ///
+/// Bila server mengirim `calendar` (§3.20.14), kalender dirender dari data
+/// server + navigasi bulan (`?month=&year=`); bila belum (`null`), jatuh ke
+/// kalender turunan dari `progress` (payload lama).
+///
 /// Badge "X / Y Hari Tilawah" = hari aktif bulan itu ÷ hari yang sudah terjadi
 /// (bulan berjalan baru sampai hari ini, agar tak terkesan buruk).
 class _GroupConsistencySection extends StatelessWidget {
@@ -1873,15 +1877,156 @@ class _GroupConsistencySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final weeks = GroupConsistencyCalendar.weeks(analytics);
+    final calendar = analytics.calendar;
 
-    return QurafyConsistencyCalendar(
-      monthTitle: GroupConsistencyCalendar.monthTitle(analytics),
-      streakDays: GroupConsistencyCalendar.activeDaysInMonth(analytics),
-      targetDays: GroupConsistencyCalendar.daysElapsed(analytics),
-      weeks: weeks,
-      // Grup tak punya mode jeda → legenda "Jeda" disembunyikan.
-      showPausedLegend: false,
+    if (calendar == null) {
+      // Fallback payload lama: kalender diturunkan dari `progress`/`readings`.
+      return QurafyConsistencyCalendar(
+        monthTitle: GroupConsistencyCalendar.monthTitle(analytics),
+        streakDays: GroupConsistencyCalendar.activeDaysInMonth(analytics),
+        targetDays: GroupConsistencyCalendar.daysElapsed(analytics),
+        weeks: GroupConsistencyCalendar.weeks(analytics),
+        showPausedLegend: false,
+      );
+    }
+
+    return _ServerCalendarSection(calendar: calendar);
+  }
+}
+
+/// Kalender bulanan dari data server (`calendar` §3.20.14) + navigasi bulan.
+///
+/// Panah kiri/kanan memuat ulang analitik untuk bulan tetangga lewat
+/// `ChangeAnalyticsMonth`; angka total menit & hari aktif diambil dari payload.
+class _ServerCalendarSection extends StatelessWidget {
+  final KhatamGroupCalendar calendar;
+
+  const _ServerCalendarSection({required this.calendar});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final bloc = context.read<GroupAnalyticsBloc>();
+
+    final weeks = GroupConsistencyCalendar.weeksFromServer(calendar);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ── Navigasi bulan ──────────────────────────────────────────────
+        Row(
+          children: [
+            _MonthArrow(
+              icon: LucideIcons.chevronLeft,
+              tooltip: 'Bulan sebelumnya',
+              onTap: () {
+                final prev = _shiftMonth(calendar.month, calendar.year, -1);
+                bloc.add(
+                  ChangeAnalyticsMonth(
+                    month: prev.$1,
+                    year: prev.$2,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: QurafySpacing.space2),
+            Expanded(
+              child: Text(
+                calendar.monthLabel,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.body.copyWith(
+                  color: colors.ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
+                ),
+              ),
+            ),
+            const SizedBox(width: QurafySpacing.space2),
+            _MonthArrow(
+              icon: LucideIcons.chevronRight,
+              tooltip: 'Bulan berikutnya',
+              onTap: () {
+                final next = _shiftMonth(calendar.month, calendar.year, 1);
+                bloc.add(
+                  ChangeAnalyticsMonth(
+                    month: next.$1,
+                    year: next.$2,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        QurafyConsistencyCalendar(
+          monthTitle: calendar.monthLabel,
+          streakDays: calendar.activeDays,
+          targetDays: GroupConsistencyCalendar.daysElapsedFor(
+            calendar.month,
+            calendar.year,
+          ),
+          weeks: weeks,
+          showPausedLegend: false,
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        // ── Ringkas total menit & hari aktif (dari server) ─────────────
+        Text(
+          '${calendar.totalDurationMinutes} menit · '
+          '${calendar.activeDays} hari aktif',
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 12.0,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Geser [month]/[year] sebesar [delta] bulan (boleh negatif).
+  (int, int) _shiftMonth(int month, int year, int delta) {
+    var m = month + delta;
+    var y = year;
+    while (m < 1) {
+      m += 12;
+      y -= 1;
+    }
+    while (m > 12) {
+      m -= 12;
+      y += 1;
+    }
+    return (m, y);
+  }
+}
+
+/// Panah navigasi bulan, meniru pola [_WeekArrow] pada aktivitas mingguan.
+class _MonthArrow extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _MonthArrow({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(4.0),
+          child: Icon(icon, size: 18.0, color: colors.muted),
+        ),
+      ),
     );
   }
 }

@@ -12,6 +12,7 @@ import 'package:qurafy_app/features/khatam_group/data/models/relay_slot_model.da
 import 'package:qurafy_app/features/khatam_group/data/models/relay_slot_page_model.dart';
 import 'package:qurafy_app/features/khatam_group/data/models/verse_position_model.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_analytics.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_archive_summary.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
@@ -868,6 +869,86 @@ void main() {
       );
       // Minggu dummy-nya harus bisa ditelusuri jadi beberapa minggu.
       expect(analytics.activityMinutesWeeks.length, greaterThan(1));
+    });
+
+    test('calendar §3.20.14 → GroupCalendar + CalendarDay dipetakan', () {
+      final analytics = GroupAnalyticsModel.fromJson({
+        'progress': const [],
+        'slots': <String, dynamic>{},
+        'contributions': const [],
+        'memberDetails': const [],
+        'currentStreak': 0,
+        'longestStreak': 0,
+        'averagePortionsPerDay': 0,
+        'rangeStart': '2026-10-01',
+        'rangeEnd': '2026-10-31',
+        'calendar': {
+          'month': 10,
+          'year': 2026,
+          'monthLabel': 'Oktober 2026',
+          'totalDurationMinutes': 840,
+          'activeDays': 6,
+          'calendar': [
+            {
+              'date': '2026-10-01',
+              'dayNumber': 1,
+              'status': 'completed',
+              'durationMinutes': 30,
+            },
+            {
+              'date': '2026-10-02',
+              'dayNumber': 2,
+              'status': 'missed',
+              'durationMinutes': 0,
+            },
+            {
+              'date': '2026-10-03',
+              'dayNumber': 3,
+              'status': 'upcoming',
+              'durationMinutes': 0,
+            },
+          ],
+        },
+      });
+
+      final calendar = analytics.calendar;
+      expect(calendar, isNotNull);
+      expect(calendar!.month, 10);
+      expect(calendar.year, 2026);
+      expect(calendar.monthLabel, 'Oktober 2026');
+      expect(calendar.totalDurationMinutes, 840);
+      expect(calendar.activeDays, 6);
+
+      expect(calendar.days.length, 3);
+      final first = calendar.days.first;
+      expect(first.date, DateTime(2026, 10, 1));
+      expect(first.dayNumber, 1);
+      expect(first.status, KhatamCalendarDayStatus.completed);
+      expect(first.durationMinutes, 30);
+      expect(first.isActive, isTrue);
+
+      final second = calendar.days[1];
+      expect(second.status, KhatamCalendarDayStatus.missed);
+      expect(second.isActive, isFalse);
+
+      // Nilai `status` tak dikenal → aman jatuh ke `upcoming`.
+      expect(calendar.days[2].status, KhatamCalendarDayStatus.upcoming);
+    });
+
+    test('calendar absen (server lama) → null, fallback aman', () {
+      final analytics = GroupAnalyticsModel.fromJson({
+        'progress': const [],
+        'slots': <String, dynamic>{},
+        'contributions': const [],
+        'memberDetails': const [],
+        'currentStreak': 0,
+        'longestStreak': 0,
+        'averagePortionsPerDay': 0,
+        'rangeStart': '2026-10-01',
+        'rangeEnd': '2026-10-31',
+      });
+
+      expect(analytics.calendar, isNull);
     });
   });
 

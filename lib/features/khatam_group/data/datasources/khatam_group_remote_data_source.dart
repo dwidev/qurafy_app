@@ -70,7 +70,11 @@ abstract class KhatamGroupRemoteDataSource {
   Future<List<GroupInvitation>> getMyInvitations();
   Future<KhatamGroup> acceptGroupInvitation(String groupId);
   Future<void> rejectGroupInvitation(String groupId);
-  Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId);
+  Future<KhatamGroupAnalytics> getGroupAnalytics(
+    String groupId, {
+    int? month,
+    int? year,
+  });
   Future<KhatamMemberRelayAnalytics> getMemberRelayAnalytics(
     String groupId,
     String userId,
@@ -284,8 +288,18 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
   }
 
   @override
-  Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId) async {
-    final response = await _client.get(ApiEndpoints.groupAnalytics(groupId));
+  Future<KhatamGroupAnalytics> getGroupAnalytics(
+    String groupId, {
+    int? month,
+    int? year,
+  }) async {
+    final response = await _client.get(
+      ApiEndpoints.groupAnalytics(groupId),
+      queryParameters: {
+        'month': ?month,
+        'year': ?year,
+      },
+    );
     final raw = response.data as Map<String, dynamic>;
     return GroupAnalyticsModel.fromJson(raw['data'] as Map<String, dynamic>);
   }

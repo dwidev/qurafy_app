@@ -261,7 +261,14 @@ abstract class KhatamGroupRepository {
   Future<void> rejectGroupInvitation(String groupId);
 
   /// `GET /groups/{id}/analytics` — analitik grup.
-  Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId);
+  ///
+  /// [month] & [year] opsional — dipakai layar kalender untuk memuat bulan lain
+  /// (§3.20.14 `?month=&year=`); `null` = bulan berjalan (bawaan server).
+  Future<KhatamGroupAnalytics> getGroupAnalytics(
+    String groupId, {
+    int? month,
+    int? year,
+  });
 
   /// `GET /groups/{id}/analytics/relay/{userId}` — rincian bacaan satu anggota.
   ///

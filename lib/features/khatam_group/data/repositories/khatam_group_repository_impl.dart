@@ -208,8 +208,11 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
       _remote.rejectGroupInvitation(groupId);
 
   @override
-  Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId) =>
-      _remote.getGroupAnalytics(groupId);
+  Future<KhatamGroupAnalytics> getGroupAnalytics(
+    String groupId, {
+    int? month,
+    int? year,
+  }) => _remote.getGroupAnalytics(groupId, month: month, year: year);
 
   @override
   Future<KhatamMemberRelayAnalytics> getMemberRelayAnalytics(

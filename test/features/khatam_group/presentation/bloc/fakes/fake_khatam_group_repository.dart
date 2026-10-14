@@ -422,7 +422,11 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   }
 
   @override
-  Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId) async =>
+  Future<KhatamGroupAnalytics> getGroupAnalytics(
+    String groupId, {
+    int? month,
+    int? year,
+  }) async =>
       analytics ??
       KhatamGroupAnalytics(
         progress: const [],

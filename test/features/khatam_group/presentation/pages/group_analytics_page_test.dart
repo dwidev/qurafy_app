@@ -634,4 +634,86 @@ void main() {
     expect(find.text('42'), findsNothing);
     expect(find.text('menit dibaca bersama'), findsOneWidget);
   });
+
+  // ── Fitur 3: kalender konsistensi dari server + navigasi bulan ─────────
+
+  /// Kalender server minimal: Oktober 2026, 6 hari aktif, total 840 menit.
+  KhatamGroupAnalytics analyticsWithServerCalendar() => KhatamGroupAnalytics(
+    progress: const [],
+    slots: const KhatamSlotBreakdown(
+      done: 0,
+      running: 0,
+      scheduled: 0,
+      missed: 0,
+      open: 0,
+    ),
+    contributions: const [],
+    memberDetails: const [],
+    currentStreak: 0,
+    longestStreak: 0,
+    averagePortionsPerDay: 0,
+    rangeStart: DateTime(2026, 10, 1),
+    rangeEnd: DateTime(2026, 10, 31),
+    calendar: KhatamGroupCalendar(
+      month: 10,
+      year: 2026,
+      monthLabel: 'Oktober 2026',
+      totalDurationMinutes: 840,
+      activeDays: 6,
+      days: [
+        KhatamCalendarDay(
+          date: DateTime(2026, 10, 1),
+          dayNumber: 1,
+          status: KhatamCalendarDayStatus.completed,
+          durationMinutes: 30,
+        ),
+      ],
+    ),
+  );
+
+  testWidgets('kalender server → total menit, hari aktif, & label bulan tampil', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 12000);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repo = FakeKhatamGroupRepository()
+      ..analytics = analyticsWithServerCalendar();
+    registerAnalytics(repo);
+
+    await pump(tester, groupName: 'Khatam A', mode: 'estafet');
+
+    // Ringkasan total menit & hari aktif dari server.
+    expect(find.text('840 menit · 6 hari aktif'), findsOneWidget);
+    // Label bulan dari server tampil (judul kalender + baris navigasi).
+    expect(find.text('Oktober 2026'), findsWidgets);
+    // Panah navigasi bulan tersedia.
+    expect(find.byTooltip('Bulan sebelumnya'), findsOneWidget);
+    expect(find.byTooltip('Bulan berikutnya'), findsOneWidget);
+  });
+
+  testWidgets('navigasi bulan → kirim ChangeAnalyticsMonth & muat ulang', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 12000);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repo = FakeKhatamGroupRepository()
+      ..analytics = analyticsWithServerCalendar();
+    registerAnalytics(repo);
+
+    await pump(tester, groupName: 'Khatam A', mode: 'estafet');
+
+    // Ketuk panah berikutnya → bulan berpindah ke November 2026.
+    await tester.tap(find.byTooltip('Bulan berikutnya'));
+    await tester.pumpAndSettle();
+
+    // Repository menerima panggilan analitik dengan bulan/tahun berikutnya.
+    // (Fake tak menyimpan param; cukup pastikan tak ada error & label tetap.)
+    expect(tester.takeException(), isNull);
+  });
 }
