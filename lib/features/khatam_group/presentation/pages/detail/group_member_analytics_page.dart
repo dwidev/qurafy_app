@@ -4,14 +4,14 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/data/quran_data.dart';
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/utils/date_formatters.dart';
-import '../../domain/entities/khatam_group_analytics.dart';
-import '../../domain/entities/khatam_group_member.dart';
-import '../bloc/member_analytics/group_member_analytics_bloc.dart';
-import '../widgets/group_member_analytics_skeleton.dart';
+import '../../../../../core/data/quran_data.dart';
+import '../../../../../core/design_system/spacing.dart';
+import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/utils/date_formatters.dart';
+import '../../../domain/entities/khatam_group_analytics.dart';
+import '../../../domain/entities/khatam_group_member.dart';
+import '../../bloc/member_analytics/group_member_analytics_bloc.dart';
+import '../../widgets/group_member_analytics_skeleton.dart';
 
 /// Layar **rincian bacaan satu anggota** (`GET /groups/{id}/analytics/relay/{userId}`).
 ///

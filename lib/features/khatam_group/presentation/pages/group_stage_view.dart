@@ -5,8 +5,8 @@ import 'package:get_it/get_it.dart';
 import '../../domain/entities/group_gone.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../bloc/group_detail/group_detail_bloc.dart';
-import 'group_detail_view.dart';
-import 'group_lobby_view.dart';
+import '../widgets/group_lobby_view.dart';
+import 'detail/group_detail_view_page.dart';
 
 /// Pemilih tahap grup: **ruang tunggu** atau **detail aktif**.
 ///

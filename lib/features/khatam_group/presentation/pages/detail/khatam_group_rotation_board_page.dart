@@ -4,18 +4,18 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/data/quran_data.dart';
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../../core/data/quran_data.dart';
+import '../../../../../core/design_system/spacing.dart';
+import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/widgets/qf_native_confirm_dialog.dart';
 
-import '../../domain/entities/calendar_day.dart';
-import '../../domain/entities/khatam_relay_board.dart';
-import '../../domain/entities/khatam_relay_slot.dart';
-import '../bloc/rotation_board/group_rotation_board_bloc.dart';
-import '../widgets/group_member_avatar.dart';
-import '../widgets/group_regenerate_button.dart';
-import '../widgets/open_relay_info.dart';
+import '../../../domain/entities/calendar_day.dart';
+import '../../../domain/entities/khatam_relay_board.dart';
+import '../../../domain/entities/khatam_relay_slot.dart';
+import '../../bloc/rotation_board/group_rotation_board_bloc.dart';
+import '../../widgets/group_member_avatar.dart';
+import '../../widgets/group_regenerate_button.dart';
+import '../../widgets/open_relay_info.dart';
 
 /// Gutter kiri–kanan seluruh halaman. Lega supaya baris timeline tidak menempel
 /// ke tepi layar.

@@ -4,13 +4,13 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/buttons/qf_button.dart';
-import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../../core/design_system/spacing.dart';
+import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../../core/widgets/qf_native_confirm_dialog.dart';
 
-import '../bloc/manage_invite/manage_invite_bloc.dart';
-import '../widgets/group_lobby_view.dart' show GroupInviteHero;
+import '../../bloc/manage_invite/manage_invite_bloc.dart';
+import '../../widgets/group_lobby_view.dart' show GroupInviteHero;
 
 /// Kelola undangan (host) — `docs` §9.
 ///

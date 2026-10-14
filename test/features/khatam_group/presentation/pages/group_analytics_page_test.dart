@@ -10,7 +10,7 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_me
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_analytics_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/analytics/group_analytics_bloc.dart';
-import 'package:qurafy_app/features/khatam_group/presentation/pages/group_analytics_page.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/group_analytics_page.dart';
 
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 

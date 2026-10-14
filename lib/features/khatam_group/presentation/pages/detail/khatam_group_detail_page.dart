@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/router/app_router.dart';
+import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/router/app_router.dart';
 
-import '../widgets/group_stage_view.dart';
+import '../group_stage_view.dart';
 
 /// Halaman Detail grup untuk tautan langsung.
 ///

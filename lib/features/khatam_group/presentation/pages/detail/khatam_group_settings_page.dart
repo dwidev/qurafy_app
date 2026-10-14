@@ -4,11 +4,11 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../../core/design_system/spacing.dart';
+import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/widgets/buttons/qf_button.dart';
 
-import '../bloc/group_settings/group_settings_bloc.dart';
+import '../../bloc/group_settings/group_settings_bloc.dart';
 
 /// Pengaturan grup — identitas grup saja: nama dan tanggal target.
 ///

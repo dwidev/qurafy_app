@@ -19,7 +19,7 @@ import '../bloc/my_group/my_group_bloc.dart';
 import '../widgets/group_history_card.dart';
 import '../widgets/group_invitations_block.dart';
 import '../widgets/group_mode_info_sheet.dart';
-import '../widgets/group_stage_view.dart';
+import 'group_stage_view.dart';
 import '../widgets/join_by_code_dialog.dart';
 import 'create_group_page.dart';
 import 'scan_qr_page.dart';

@@ -4,10 +4,10 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/extensions/context_extension.dart';
+import '../../../../../core/design_system/spacing.dart';
+import '../../../../../core/extensions/context_extension.dart';
 
-import '../bloc/group_privacy/group_privacy_bloc.dart';
+import '../../bloc/group_privacy/group_privacy_bloc.dart';
 
 /// Privasi grup — siapa yang bisa melihat kemajuan pribadi.
 ///
