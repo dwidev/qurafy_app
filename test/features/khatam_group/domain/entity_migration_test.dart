@@ -209,6 +209,128 @@ void main() {
     });
   });
 
+  group('KhatamGroupAnalytics.dailyCompletion — penyelesaian per hari', () {
+    KhatamReadingDetail reading(
+      DateTime date, {
+      KhatamReadingStatus status = KhatamReadingStatus.done,
+      String id = 'r',
+    }) => KhatamReadingDetail(
+      id: id,
+      verseRange: 'x',
+      status: status,
+      date: date,
+    );
+
+    KhatamMemberDetail detail(String id, List<KhatamReadingDetail> readings) =>
+        KhatamMemberDetail(
+          member: KhatamGroupMember(
+            id: id,
+            name: id,
+            isHost: false,
+            hasConsent: true,
+          ),
+          readings: readings,
+          portionsDone: 0,
+          portionsTaken: 0,
+          versesRead: 0,
+        );
+
+    KhatamGroupAnalytics analyticsOf(List<KhatamMemberDetail> details) =>
+        KhatamGroupAnalytics(
+          progress: const [],
+          slots: const KhatamSlotBreakdown(
+            done: 0,
+            running: 0,
+            scheduled: 0,
+            missed: 0,
+            open: 0,
+          ),
+          contributions: const [],
+          memberDetails: details,
+          currentStreak: 0,
+          longestStreak: 0,
+          averagePortionsPerDay: 0,
+          rangeStart: DateTime(2026, 9, 1),
+          rangeEnd: DateTime(2026, 9, 3),
+        );
+
+    test('menghitung rasio tuntas per hari, urut menaik', () {
+      final analytics = analyticsOf([
+        detail('a', [
+          reading(DateTime(2026, 9, 2), id: 'a1'),
+          reading(
+            DateTime(2026, 9, 2),
+            status: KhatamReadingStatus.missed,
+            id: 'a2',
+          ),
+          reading(DateTime(2026, 9, 1), id: 'a3'),
+        ]),
+      ]);
+
+      final daily = analytics.dailyCompletion;
+      expect(daily.map((d) => d.date).toList(), [
+        DateTime(2026, 9, 1),
+        DateTime(2026, 9, 2),
+      ]);
+      expect(daily.map((d) => d.percent).toList(), [100, 50]);
+    });
+
+    test('menggabungkan bacaan lintas anggota pada hari yang sama', () {
+      final analytics = analyticsOf([
+        detail('a', [reading(DateTime(2026, 9, 1), id: 'a1')]),
+        detail('b', [
+          reading(
+            DateTime(2026, 9, 1),
+            status: KhatamReadingStatus.running,
+            id: 'b1',
+          ),
+        ]),
+      ]);
+
+      expect(analytics.dailyCompletion.single.percent, 50);
+    });
+
+    test('jam pada date dinormalkan → satu ember per hari', () {
+      final analytics = analyticsOf([
+        detail('a', [
+          reading(DateTime(2026, 9, 1, 5), id: 'a1'),
+          reading(DateTime(2026, 9, 1, 22), id: 'a2'),
+        ]),
+      ]);
+
+      expect(analytics.dailyCompletion.length, 1);
+      expect(analytics.dailyCompletion.single.date, DateTime(2026, 9, 1));
+      expect(analytics.dailyCompletion.single.percent, 100);
+    });
+
+    test('hari tanpa bacaan tak dimunculkan (bukan 0)', () {
+      final analytics = analyticsOf([
+        detail('a', [
+          reading(DateTime(2026, 9, 1), id: 'a1'),
+          reading(DateTime(2026, 9, 3), id: 'a3'),
+        ]),
+      ]);
+
+      final days = analytics.dailyCompletion.map((d) => d.date).toList();
+      expect(days, [DateTime(2026, 9, 1), DateTime(2026, 9, 3)]);
+      expect(days.contains(DateTime(2026, 9, 2)), isFalse);
+    });
+
+    test('tanpa bacaan sama sekali → seri kosong', () {
+      expect(analyticsOf([detail('a', const [])]).dailyCompletion, isEmpty);
+    });
+
+    test('anggota tanpa consent (readings kosong) tak mengotori seri', () {
+      final analytics = analyticsOf([
+        detail('hidden', const []),
+        detail('shown', [reading(DateTime(2026, 9, 1), id: 's1')]),
+      ]);
+
+      expect(analytics.dailyCompletion.length, 1);
+      expect(analytics.dailyCompletion.single.percent, 100);
+    });
+  });
+
   group('KhatamGroup.daysRemaining', () {
     KhatamGroup groupWith(DateTime target) => KhatamGroup(
       id: 'g',

@@ -33,6 +33,22 @@ class ReadingBarChart extends StatefulWidget {
   /// **grup** hijau pekat (`colors.accent`).
   final List<int>? groupMinutes;
 
+  /// Mode **grup saja**: batang memakai menit grup tanpa lapisan pribadi, dan
+  /// legenda pribadi/grup disembunyikan. Dipakai kartu aktivitas grup, di mana
+  /// angka pribadi memang tak relevan.
+  final bool groupOnly;
+
+  /// Judul di kiri atas kartu. Bawaan menyesuaikan konteks personal; kartu grup
+  /// mengoper judulnya sendiri (mis. "AKTIVITAS MINGGUAN").
+  final String? title;
+
+  /// Total menit yang ditampilkan di bawah chart (mis. `9` → "9 menit …
+  /// dibaca bersama"). `null` berarti baris total tak muncul.
+  final int? totalMinutes;
+
+  /// Label pendamping [totalMinutes], mis. "menit dibaca bersama".
+  final String? totalLabel;
+
   /// Apakah baris judul ("AKTIVITAS MEMBACA MINGGU INI" + "Menit / Hari")
   /// ditampilkan. Halaman Analitik membutuhkannya sebagai judul kartu; halaman
   /// rekap tidak, karena di sana grafiknya sudah berada di bawah judul pekan
@@ -45,6 +61,10 @@ class ReadingBarChart extends StatefulWidget {
     this.maxMinutes,
     this.targetMinutes,
     this.groupMinutes,
+    this.groupOnly = false,
+    this.title,
+    this.totalMinutes,
+    this.totalLabel,
     this.showHeader = true,
   });
 
@@ -103,7 +123,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
   List<double> _targetHeights() {
     final max = _effectiveMax;
     return List<double>.generate(widget.points.length, (i) {
-      final total = widget.points[i].minutesRead + _groupAt(i);
+      final total = _displayAt(i);
       if (total <= 0) return 0.04;
       return (total / max).clamp(0.04, 1.0);
     });
@@ -114,7 +134,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
     if (widget.maxMinutes != null) return widget.maxMinutes!.toDouble();
     final highest = widget.points.isEmpty
         ? 0
-        : [for (var i = 0; i < widget.points.length; i++) _totalAt(i)]
+        : [for (var i = 0; i < widget.points.length; i++) _displayAt(i)]
               .reduce(math.max);
     return highest > 0 ? highest + 5 : 30;
   }
@@ -126,8 +146,10 @@ class _ReadingBarChartState extends State<ReadingBarChart>
     return g[i];
   }
 
-  /// Total menit titik ke-i (pribadi + grup) — dipakai untuk tinggi garis.
-  int _totalAt(int i) => widget.points[i].minutesRead + _groupAt(i);
+  /// Menit yang **ditampilkan** pada batang ke-i: menit grup saja bila
+  /// [ReadingBarChart.groupOnly], selain itu pribadi + grup.
+  int _displayAt(int i) =>
+      widget.groupOnly ? _groupAt(i) : widget.points[i].minutesRead + _groupAt(i);
 
   @override
   void dispose() {
@@ -142,7 +164,9 @@ class _ReadingBarChartState extends State<ReadingBarChart>
     final isDark = context.theme.brightness == Brightness.dark;
 
     final effectiveMax = _effectiveMax;
-    final hasGroup = widget.groupMinutes != null;
+    // Legenda pribadi/grup hanya relevan pada mode gabungan (personal).
+    final hasGroup = widget.groupMinutes != null && !widget.groupOnly;
+    final headerTitle = widget.title ?? 'AKTIVITAS MEMBACA MINGGU INI';
     final targetMinutes = widget.targetMinutes;
     final targetHeightFactor = targetMinutes != null && targetMinutes > 0
         ? (targetMinutes / effectiveMax).clamp(0.05, 1.0)
@@ -169,14 +193,26 @@ class _ReadingBarChartState extends State<ReadingBarChart>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'AKTIVITAS MEMBACA MINGGU INI',
-                  style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
-                  ),
-                ),
+                // Judul boleh menyusut/terpotong di layar sempit; label
+                // "Menit / Hari" di kanan selalu utuh (tak boleh hilang).
+                // Judul kosong → hanya label kanan yang tampil (dipakai kartu
+                // grup, yang judulnya sudah dipasang di luar kartu).
+                if (headerTitle.isNotEmpty)
+                  Flexible(
+                    child: Text(
+                      headerTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(
+                        color: colors.faint,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                const SizedBox(width: 8.0),
                 Text(
                   'Menit / Hari',
                   style: typography.caption.copyWith(
@@ -201,7 +237,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                     Row(
                       children: List.generate(widget.points.length, (i) {
                         final point = widget.points[i];
-                        final totalMin = _totalAt(i);
+                        final totalMin = _displayAt(i);
                         return Expanded(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -258,7 +294,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: List.generate(widget.points.length, (i) {
                               final point = widget.points[i];
-                              final total = _totalAt(i);
+                              final total = _displayAt(i);
                               final isCompleted = total > 0;
 
                               // Tinggi batang: interpolasi dari tinggi lama
@@ -293,6 +329,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                                         group: _groupAt(i),
                                         isCompleted: isCompleted,
                                         hasGroup: hasGroup,
+                                        groupOnly: widget.groupOnly,
                                       ),
                                     ),
                                   ),
@@ -381,6 +418,36 @@ class _ReadingBarChartState extends State<ReadingBarChart>
               ],
             ),
           ],
+
+          // Baris total di bawah chart (opsional). Ditampilkan sebagai angka
+          // besar + label pendamping, mis. "45 menit dibaca bersama".
+          if (widget.totalMinutes != null) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Text(
+                  '${widget.totalMinutes}',
+                  style: typography.heading.copyWith(
+                    color: colors.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20.0,
+                  ),
+                ),
+                if (widget.totalLabel != null) ...[
+                  const SizedBox(width: 6.0),
+                  Flexible(
+                    child: Text(
+                      widget.totalLabel!,
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -396,12 +463,14 @@ class _BarSegments extends StatelessWidget {
   final int group;
   final bool isCompleted;
   final bool hasGroup;
+  final bool groupOnly;
 
   const _BarSegments({
     required this.personal,
     required this.group,
     required this.isCompleted,
     required this.hasGroup,
+    this.groupOnly = false,
   });
 
   @override
@@ -437,6 +506,17 @@ class _BarSegments extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.edgeSoft,
           borderRadius: topRadius,
+        ),
+      );
+    }
+
+    // Mode grup saja: satu batang gradasi grup, tanpa lapisan pribadi.
+    if (groupOnly) {
+      return Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: topRadius,
+          gradient: groupGradient,
         ),
       );
     }

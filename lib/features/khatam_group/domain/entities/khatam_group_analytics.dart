@@ -45,6 +45,24 @@ class KhatamProgressPoint extends Equatable {
   List<Object?> get props => [date, percent];
 }
 
+/// Satu titik "penyelesaian harian": seberapa tuntas bacaan **hari itu saja**.
+///
+/// Beda dari [KhatamProgressPoint] yang **kumulatif** (naik terus mendekati
+/// 100%): ini berdiri sendiri per hari — bisa naik-turun mengikuti irama
+/// aktivitas grup. Diturunkan dari [KhatamReadingDetail] tiap anggota, bukan
+/// dari `progress` wire, karena kontrak tak mengirim seri harian terpisah.
+class KhatamDailyCompletion extends Equatable {
+  final DateTime date;
+
+  /// Bacaan tuntas ÷ seluruh bacaan bertanggal sama pada hari itu, 0–100.
+  final int percent;
+
+  const KhatamDailyCompletion({required this.date, required this.percent});
+
+  @override
+  List<Object?> get props => [date, percent];
+}
+
 /// Ringkasan kontribusi satu anggota — **tanpa peringkat**.
 ///
 /// Tidak ada urutan "siapa paling rajin". Field di sini hanya fakta tentang
@@ -68,6 +86,68 @@ class KhatamMemberContribution extends Equatable {
 
   @override
   List<Object?> get props => [member, portionsDone, portionsTaken];
+}
+
+/// Sebaran **jam sesi baca grup** menurut waktu sholat.
+///
+/// Angka tiap ember = berapa banyak **sesi baca grup** yang *dimulai* pada
+/// rentang itu (dihitung server dari `startedAt` sesi asli, §3.20.20) — bukan
+/// dari `timeRange` papan giliran yang cuma perkiraan urutan (lihat catatan
+/// `§3.20.0 RelaySlot`).
+///
+/// Semua 0 berarti belum ada sesi bertimestamp; pemanggil menampilkan pesan
+/// jujur, bukan grafik kosong.
+class KhatamPrayerDistribution extends Equatable {
+  final int subuh;
+  final int dhuha;
+  final int dzuhur;
+  final int ashar;
+  final int maghrib;
+  final int isya;
+
+  /// Aktivitas setelah Isya sampai jelang Subuh.
+  final int night;
+
+  const KhatamPrayerDistribution({
+    this.subuh = 0,
+    this.dhuha = 0,
+    this.dzuhur = 0,
+    this.ashar = 0,
+    this.maghrib = 0,
+    this.isya = 0,
+    this.night = 0,
+  });
+
+  /// Total sesi yang tercatat (penyebut untuk persentase).
+  int get total => subuh + dhuha + dzuhur + ashar + maghrib + isya + night;
+
+  /// `true` bila belum ada satu pun sesi bertimestamp.
+  bool get isEmpty => total == 0;
+
+  /// Ember dengan sesi terbanyak, atau `null` bila kosong.
+  ({String label, int count})? get peak {
+    if (isEmpty) return null;
+    final entries = <({String label, int count})>[
+      (label: 'Subuh', count: subuh),
+      (label: 'Dhuha', count: dhuha),
+      (label: 'Dzuhur', count: dzuhur),
+      (label: 'Ashar', count: ashar),
+      (label: 'Maghrib', count: maghrib),
+      (label: 'Isya', count: isya),
+      (label: 'Malam', count: night),
+    ];
+    var best = entries.first;
+    for (final e in entries) {
+      if (e.count > best.count) best = e;
+    }
+    return best;
+  }
+
+  /// Persentase 0–100 (dibulatkan ke bawah) untuk ember [count].
+  int percentOf(int count) => total == 0 ? 0 : (count * 100 / total).floor();
+
+  @override
+  List<Object?> get props => [subuh, dhuha, dzuhur, ashar, maghrib, isya, night];
 }
 
 /// Data analitik satu grup (dummy).
@@ -105,6 +185,9 @@ class KhatamGroupAnalytics extends Equatable {
   /// Batang aktivitas mingguan: durasi & halaman pribadi vs grup.
   final List<GroupWeeklyActivityBar> weeklyActivity;
 
+  /// Sebaran jam sesi baca grup menurut waktu sholat (dari `startedAt` sesi).
+  final KhatamPrayerDistribution prayerDistribution;
+
   const KhatamGroupAnalytics({
     required this.progress,
     required this.slots,
@@ -116,6 +199,7 @@ class KhatamGroupAnalytics extends Equatable {
     required this.rangeStart,
     required this.rangeEnd,
     this.weeklyActivity = const [],
+    this.prayerDistribution = const KhatamPrayerDistribution(),
   });
 
   /// Progres kolektif terkini (titik terakhir), atau 0 bila seri kosong.
@@ -123,6 +207,44 @@ class KhatamGroupAnalytics extends Equatable {
 
   /// Jumlah hari yang punya kegiatan (progres > 0) pada rentang ini.
   int get activeDayCount => progress.where((p) => p.percent > 0).length;
+
+  /// Seri **penyelesaian harian**: untuk tiap tanggal yang punya bacaan,
+  /// persentase bacaan tuntas pada hari itu saja (0–100), urut menaik.
+  ///
+  /// Diturunkan dari [KhatamReadingDetail] seluruh anggota — satu-satunya sumber
+  /// "apa yang terjadi hari itu". Tanggal yang sama sekali tak punya bacaan
+  /// **tidak** dimunculkan (bukan `0`), supaya garis di grafik hanya
+  /// menghubungkan hari-hari yang benar-benar ada aktivitas. Anggota tanpa
+  /// consent memang membawa [KhatamMemberDetail.readings] kosong, jadi mereka
+  /// tak pernah mengotori seri ini.
+  List<KhatamDailyCompletion> get dailyCompletion {
+    final totals = <DateTime, int>{};
+    final done = <DateTime, int>{};
+
+    for (final detail in memberDetails) {
+      for (final reading in detail.readings) {
+        // Normalisasi ke tengah malam: `date` bisa membawa jam/timezone, dan
+        // dua bacaan di hari yang sama wajib jatuh ke satu ember.
+        final day = DateTime(
+          reading.date.year,
+          reading.date.month,
+          reading.date.day,
+        );
+        totals[day] = (totals[day] ?? 0) + 1;
+        if (reading.isDone) done[day] = (done[day] ?? 0) + 1;
+      }
+    }
+
+    final days = totals.keys.toList()..sort();
+    return [
+      for (final day in days)
+        KhatamDailyCompletion(
+          date: day,
+          // Pembulatan ke bawah: 2/3 → 66% lebih jujur daripada 67%.
+          percent: ((done[day] ?? 0) * 100 / totals[day]!).floor(),
+        ),
+    ];
+  }
 
   /// Perubahan persen dibanding titik awal rentang. Bisa negatif.
   int get deltaPercent =>
@@ -155,6 +277,58 @@ class KhatamGroupAnalytics extends Equatable {
     return list;
   }
 
+  /// Irama **menit membaca grup** per minggu (Senin–Minggu), urut menaik.
+  ///
+  /// Diturunkan dari [weeklyActivity] — sumber yang sama dengan grafik personal
+  /// di panel kanan — memakai [GroupWeeklyActivityBar.groupDurationMinutes]
+  /// (menit **grup**, bukan pribadi). Tiap minggu selalu berisi 7 hari penuh
+  /// (hari tanpa data = 0) supaya batang Senin–Minggu sejajar saat dinavigasi.
+  ///
+  /// Mengembalikan daftar kosong bila [weeklyActivity] kosong; pemanggil
+  /// menampilkan pesan jujur, bukan grafik kosong.
+  ///
+  /// Catatan: saat ini sumbernya `weeklyActivity` (yang di API umumnya hanya
+  /// berisi minggu terkini). Struktur mingguan ini sengaja disiapkan agar saat
+  /// API menyediakan menit per hari untuk rentang penuh, tinggal mengisi map
+  /// [minutesByDay] tanpa mengubah tampilan.
+  List<KhatamWeeklyMinutes> get activityMinutesWeeks {
+    if (weeklyActivity.isEmpty) return const [];
+
+    // Menit grup per hari (dinormalisasi ke tengah malam).
+    final minutesByDay = <DateTime, int>{};
+    for (final bar in weeklyActivity) {
+      final day = DateTime(bar.date.year, bar.date.month, bar.date.day);
+      minutesByDay[day] =
+          (minutesByDay[day] ?? 0) + bar.groupDurationMinutes;
+    }
+
+    DateTime midnight(DateTime d) => DateTime(d.year, d.month, d.day);
+    // Senin sebagai awal minggu (DateTime.weekday: Senin = 1).
+    DateTime startOfWeek(DateTime d) {
+      final m = midnight(d);
+      return m.subtract(Duration(days: m.weekday - 1));
+    }
+
+    final days = minutesByDay.keys.toList()..sort();
+    final first = startOfWeek(days.first);
+    final last = startOfWeek(days.last);
+
+    final weeks = <KhatamWeeklyMinutes>[];
+    var cursor = first;
+    while (!cursor.isAfter(last)) {
+      final week = [
+        for (var i = 0; i < 7; i++)
+          KhatamDailyMinutes(
+            date: cursor.add(Duration(days: i)),
+            groupMinutes: minutesByDay[cursor.add(Duration(days: i))] ?? 0,
+          ),
+      ];
+      weeks.add(KhatamWeeklyMinutes(start: cursor, days: week));
+      cursor = cursor.add(const Duration(days: 7));
+    }
+    return weeks;
+  }
+
   @override
   List<Object?> get props => [
     progress,
@@ -167,6 +341,7 @@ class KhatamGroupAnalytics extends Equatable {
     rangeStart,
     rangeEnd,
     weeklyActivity,
+    prayerDistribution,
   ];
 }
 
@@ -309,4 +484,41 @@ class KhatamMemberDetail extends Equatable {
     portionsTaken,
     versesRead,
   ];
+}
+
+/// Menit membaca **grup** pada satu hari — satu batang pada pola mingguan.
+class KhatamDailyMinutes extends Equatable {
+  final DateTime date;
+
+  /// Menit membaca grup pada hari itu (boleh 0 untuk hari sepi).
+  final int groupMinutes;
+
+  const KhatamDailyMinutes({required this.date, required this.groupMinutes});
+
+  @override
+  List<Object?> get props => [date, groupMinutes];
+}
+
+/// Satu minggu irama menit grup (Senin–Minggu) — satu "halaman" pada pola.
+///
+/// Selalu memuat tepat 7 [days]; hari di luar data diberi 0 agar batang tetap
+/// sejajar saat berpindah minggu lewat panah.
+class KhatamWeeklyMinutes extends Equatable {
+  /// Senin awal minggu ini (tengah malam).
+  final DateTime start;
+
+  /// Tujuh hari, Senin→Minggu.
+  final List<KhatamDailyMinutes> days;
+
+  const KhatamWeeklyMinutes({required this.start, required this.days});
+
+  /// Total menit grup pada minggu ini.
+  int get totalMinutes =>
+      days.fold<int>(0, (sum, d) => sum + d.groupMinutes);
+
+  /// Jumlah hari (0–7) yang ada menit membaca (> 0).
+  int get activeDays => days.where((d) => d.groupMinutes > 0).length;
+
+  @override
+  List<Object?> get props => [start, days];
 }

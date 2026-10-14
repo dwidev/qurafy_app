@@ -23,6 +23,14 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
 
   final Color onAccent;
   final Color chart;
+
+  /// Hijau **pekat** — dipakai batang "grup" pada grafik aktivitas, dan
+  /// penanda "hari ini" di kalender konsistensi.
+  ///
+  /// Berbeda dari [accent]/[chart] yang lebih terang (aksen personal): ini
+  /// hijau tua yang menandai kehadiran/kebersamaan, bukan pencapaian tunggal.
+  final Color accentDeep;
+
   final Color heroGradientStart;
   final Color heroGradientEnd;
   final Color miss;
@@ -55,6 +63,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     required this.accentFaint,
     required this.onAccent,
     required this.chart,
+    required this.accentDeep,
     required this.heroGradientStart,
     required this.heroGradientEnd,
     required this.miss,
@@ -87,6 +96,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     ),
     onAccent: const Color(0xFFFFFFFF),
     chart: const Color(0xFF16A34A),
+    accentDeep: const Color(0xFF047857),
     heroGradientStart: const Color(0xFFECFDF5),
     heroGradientEnd: const Color(0xFFFFFFFF),
     miss: Color.alphaBlend(
@@ -116,6 +126,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     accentFaint: const Color(0xFF4ADE80).withValues(alpha: 0.09),
     onAccent: const Color(0xFF052E10),
     chart: const Color(0xFF22C55E),
+    accentDeep: const Color(0xFF10B981),
     heroGradientStart: const Color(0xFF052E14),
     heroGradientEnd: const Color(0xFF0A0A0A),
     miss: Color.alphaBlend(
@@ -143,6 +154,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
     Color? accentFaint,
     Color? onAccent,
     Color? chart,
+    Color? accentDeep,
     Color? heroGradientStart,
     Color? heroGradientEnd,
     Color? miss,
@@ -165,6 +177,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       accentFaint: accentFaint ?? this.accentFaint,
       onAccent: onAccent ?? this.onAccent,
       chart: chart ?? this.chart,
+      accentDeep: accentDeep ?? this.accentDeep,
       heroGradientStart: heroGradientStart ?? this.heroGradientStart,
       heroGradientEnd: heroGradientEnd ?? this.heroGradientEnd,
       miss: miss ?? this.miss,
@@ -192,6 +205,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
       accentFaint: Color.lerp(accentFaint, other.accentFaint, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       chart: Color.lerp(chart, other.chart, t)!,
+      accentDeep: Color.lerp(accentDeep, other.accentDeep, t)!,
       heroGradientStart: Color.lerp(
         heroGradientStart,
         other.heroGradientStart,

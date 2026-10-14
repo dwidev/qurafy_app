@@ -223,22 +223,11 @@ class AnalyticsUiMapper {
     if (calendarDays.isEmpty) return [];
 
     final firstDate = calendarDays.first.date;
-    final leadDays = (firstDate.weekday - DateTime.monday) % 7;
 
-    final allDays = <CalendarDayData>[];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
 
-    for (int i = 0; i < leadDays; i++) {
-      allDays.add(
-        CalendarDayData(
-          dayNumber: 0,
-          date: firstDate.subtract(Duration(days: leadDays - i)),
-          state: CalendarDayState.missed,
-          isCurrentMonth: false,
-          hasActivity: false,
-        ),
-      );
-    }
-
+    final days = <CalendarDayData>[];
     for (final calItem in calendarDays) {
       CalendarDayState state;
       switch (calItem.status) {
@@ -260,7 +249,21 @@ class AnalyticsUiMapper {
           break;
       }
 
-      allDays.add(
+      // "Hari ini" ditentukan **tanggal nyata**, bukan hanya sinyal server.
+      // API kadang tak mengirim status `'today'` (data dummy pun tidak), dan
+      // tanpa ini lingkaran "hari ini" tak pernah muncul. Tetap hormati
+      // `paused` (jeda) & `upcoming` (belum lewat) dari server.
+      final isToday =
+          calItem.date.year == today.year &&
+          calItem.date.month == today.month &&
+          calItem.date.day == today.day;
+      if (isToday &&
+          state != CalendarDayState.paused &&
+          state != CalendarDayState.upcoming) {
+        state = CalendarDayState.today;
+      }
+
+      days.add(
         CalendarDayData(
           dayNumber: calItem.dayNumber,
           date: calItem.date,
@@ -271,26 +274,13 @@ class AnalyticsUiMapper {
       );
     }
 
-    final weeks = <List<CalendarDayData>>[];
-    for (int i = 0; i < allDays.length; i += 7) {
-      final end = (i + 7 > allDays.length) ? allDays.length : i + 7;
-      final week = allDays.sublist(i, end);
-      while (week.length < 7) {
-        final lastDay = week.last.date;
-        week.add(
-          CalendarDayData(
-            dayNumber: 0,
-            date: lastDay.add(const Duration(days: 1)),
-            state: CalendarDayState.upcoming,
-            isCurrentMonth: false,
-            hasActivity: false,
-          ),
-        );
-      }
-      weeks.add(week);
-    }
-
-    return weeks;
+    // Grid dibangun oleh helper bersama (dipakai juga kalender grup), agar
+    // aturan kolom & padding cuma ada di satu tempat.
+    return buildCalendarWeeks(
+      month: firstDate,
+      days: days,
+      leadingBlanks: leadingBlanksForMondayStart(firstDate),
+    );
   }
 
   static List<MonthWeekStat> mapMonthlyBreakdown(AnalyticsData data) {

@@ -21,12 +21,72 @@ class CalendarDayData {
   });
 }
 
+/// Membangun grid mingguan (7 kolom) dari daftar hari berurutan — **satu
+/// sumber** untuk personal & grup, supaya aturan padding tak bercabang.
+///
+/// - [leadingBlanks] menyisipkan sel kosong sebelum tanggal 1, sejajar dengan
+///   kolom Senin (kolom kalender dimulai Senin).
+/// - Sel kosong ber-`dayNumber` 0 (tanpa angka), state `upcoming`.
+/// - Ekor dipad sampai kelipatan 7 agar tiap baris penuh.
+List<List<CalendarDayData>> buildCalendarWeeks({
+  required DateTime month,
+  required List<CalendarDayData> days,
+  required int leadingBlanks,
+}) {
+  final firstOfMonth = DateTime(month.year, month.month);
+
+  final cells = <CalendarDayData>[];
+
+  // Sel kosong sebelum tanggal 1.
+  for (var i = 0; i < leadingBlanks; i++) {
+    cells.add(
+      CalendarDayData(
+        dayNumber: 0,
+        date: firstOfMonth.subtract(Duration(days: leadingBlanks - i)),
+        state: CalendarDayState.upcoming,
+        isCurrentMonth: false,
+      ),
+    );
+  }
+
+  cells.addAll(days);
+
+  // Pad ekor agar tiap baris tepat 7 kolom.
+  while (cells.length % 7 != 0) {
+    final last = cells.last.date;
+    cells.add(
+      CalendarDayData(
+        dayNumber: 0,
+        date: last.add(const Duration(days: 1)),
+        state: CalendarDayState.upcoming,
+        isCurrentMonth: false,
+      ),
+    );
+  }
+
+  final weeks = <List<CalendarDayData>>[];
+  for (var i = 0; i < cells.length; i += 7) {
+    weeks.add(cells.sublist(i, i + 7));
+  }
+  return weeks;
+}
+
+/// Kolom kosong sebelum tanggal 1 bila kalender dimulai **Senin**.
+///
+/// `DateTime.weekday`: Senin = 1 … Minggu = 7. Senin → 0 kolom kosong.
+int leadingBlanksForMondayStart(DateTime firstOfMonth) =>
+    (firstOfMonth.weekday - DateTime.monday) % 7;
+
 class QurafyConsistencyCalendar extends StatelessWidget {
   final String monthTitle;
   final int streakDays;
   final int targetDays;
   final List<List<CalendarDayData>> weeks;
   final ValueChanged<DateTime>? onDayTapped;
+
+  /// Apakah legenda "Jeda" ditampilkan. Grup tak punya mode jeda, jadi legenda
+  /// itu menggantung (tak pernah muncul di grid) — set `false` di sana.
+  final bool showPausedLegend;
 
   const QurafyConsistencyCalendar({
     super.key,
@@ -35,6 +95,7 @@ class QurafyConsistencyCalendar extends StatelessWidget {
     required this.targetDays,
     required this.weeks,
     this.onDayTapped,
+    this.showPausedLegend = true,
   });
 
   @override
@@ -153,7 +214,7 @@ class QurafyConsistencyCalendar extends StatelessWidget {
                 typography: typography,
               ),
               _buildLegendItem(
-                color: colors.ink,
+                color: colors.accentDeep,
                 isOutline: true,
                 label: 'Hari Ini',
                 colors: colors,
@@ -165,12 +226,13 @@ class QurafyConsistencyCalendar extends StatelessWidget {
                 colors: colors,
                 typography: typography,
               ),
-              _buildLegendDot(
-                color: colors.edge,
-                label: 'Jeda',
-                colors: colors,
-                typography: typography,
-              ),
+              if (showPausedLegend)
+                _buildLegendDot(
+                  color: colors.edge,
+                  label: 'Jeda',
+                  colors: colors,
+                  typography: typography,
+                ),
             ],
           ),
         ],
@@ -230,14 +292,17 @@ class QurafyConsistencyCalendar extends StatelessWidget {
           decoration: BoxDecoration(
             color: day.hasActivity ? colors.accentSoft : colors.surface,
             shape: BoxShape.circle,
-            border: Border.all(color: colors.ink, width: 1.5),
+            // Hijau pekat (bukan hitam) — seragam dengan batang "grup" pada
+            // grafik aktivitas, menandai hari berjalan sebagai kehadiran,
+            // bukan garis netral.
+            border: Border.all(color: colors.accentDeep, width: 1.5),
           ),
           child: Center(
             child: Text(
               '${day.dayNumber}',
               style: typography.caption.copyWith(
                 fontWeight: FontWeight.bold,
-                color: colors.ink,
+                color: colors.accentDeep,
                 fontSize: 12.0,
               ),
             ),

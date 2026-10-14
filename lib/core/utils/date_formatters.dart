@@ -24,6 +24,39 @@ const List<String> indoMonthShortNames = [
 String indoMonthShort(int month) =>
     indoMonthShortNames[(month - 1).clamp(0, 11)];
 
+const List<String> indoMonthNames = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+/// Nama bulan Indonesia versi panjang dari [month] (1–12).
+String indoMonthName(int month) => indoMonthNames[(month - 1).clamp(0, 11)];
+
+const List<String> indoDayNames = [
+  'Senin',
+  'Selasa',
+  'Rabu',
+  'Kamis',
+  'Jumat',
+  'Sabtu',
+  'Minggu',
+];
+
+/// Nama hari Indonesia dari [weekday] (1 = Senin … 7 = Minggu, sesuai
+/// [DateTime.weekday]).
+String indoDayName(int weekday) =>
+    indoDayNames[(weekday - 1).clamp(0, 6)];
+
 /// `6 Sep 2026`
 String formatShortDate(DateTime dt) =>
     '${dt.day} ${indoMonthShort(dt.month)} ${dt.year}';

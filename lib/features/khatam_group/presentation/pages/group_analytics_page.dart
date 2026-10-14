@@ -10,11 +10,14 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 
-import '../../../../features/analytics/presentation/widgets/reading_bar_chart.dart';
+import '../../../analytics/presentation/widgets/qurafy_consistency_calendar.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/khatam_group_member.dart';
 import '../bloc/analytics/group_analytics_bloc.dart';
+import '../utils/group_consistency_calendar.dart';
+import '../widgets/group_prayer_time_card.dart';
+import '../widgets/group_weekly_activity_card.dart';
 
 /// Layar **Analitik grup** — perjalanan kolektif sebuah grup Khatam Bareng.
 ///
@@ -25,9 +28,24 @@ import '../bloc/analytics/group_analytics_bloc.dart';
 ///    angka apa pun — bahkan daftar bacaannya kosong, hanya "Tersembunyi".
 ///  - **`missed` netral.** Porsi terlewat tidak pernah diwarnai merah/alarm.
 ///
-/// Halaman ini sengaja **selengkap mungkin**: dari satu angka besar (sejauh mana
-/// grup melaju), turun ke grafik harian, sebaran porsi, ringkasan bacaan, lalu
-/// **rincian bacaan per anggota** sampai ke surah & ayat yang dibaca tiap orang.
+/// Halaman ini disusun **dari kesimpulan ke rincian**, bukan sekadar tumpukan
+/// tabel angka:
+///  1. **Ringkasan** — satu kalimat bahasa manusia + tiga angka kunci yang
+///     cakupannya jelas (kemajuan, ayat dibaca bersama, porsi tuntas).
+///  2. **Kemajuan** — grafik kumulatif + irama harian (satu-satunya grafik
+///     tren; dibuka dengan kalimat pembacaan).
+///  3. **Sebaran porsi** — di mana porsi berada saat ini, dengan penjelasan
+///     maknanya, bukan hanya angka.
+///  4. **Aktivitas mingguan** — kartu menit baca grup per hari (versi grup dari
+///     kartu personal), lengkap total waktu mingguan.
+///  5. **Waktu tilawah grup** — sebaran jam sesi baca grup menurut waktu sholat
+///     (dari `startedAt` sesi asli), menjawab "kapan kami paling sering baca".
+///  6. **Konsistensi grup** — kalender satu bulan: hari aktif vs hari sepi.
+///  7. **Anggota** — SATU kartu per anggota yang menggabungkan bacaan & porsi
+///     (sebelumnya dua seksi terpisah mengulang informasi yang sama).
+///
+/// Kartu yang datanya kosong menampilkan pesan jujur ("Belum ada …"), bukan
+/// grafik kosong.
 ///
 /// Angka analitik dari [GroupAnalyticsBloc] (sumber tunggalnya §3.20.14);
 /// identitas grup yang dipakai di kepala ([groupName], [mode], [memberCount],
@@ -195,14 +213,14 @@ class _AnalyticsBody extends StatelessWidget {
 
         const SizedBox(height: QurafySpacing.space4),
 
-        // ── Hero gelap: inti dalam SATU blok kuat ───────────────────────
-        _AnalyticsHero(analytics: analytics),
+        // ── RINGKASAN: kesimpulan dulu, angka mendukung ────────────────
+        _SummaryPanel(analytics: analytics),
 
         const SizedBox(height: QurafySpacing.space5),
 
-        // ── Grafik progres harian — garis target & sorotan hari ini ─────
+        // ── KEMAJUAN: satu-satunya grafik tren ─────────────────────────
         _SectionTitle(
-          title: 'Progres harian',
+          title: 'Kemajuan grup',
           hint:
               '${formatShortDate(analytics.rangeStart)} – '
               '${formatShortDate(analytics.rangeEnd)}',
@@ -212,65 +230,51 @@ class _AnalyticsBody extends StatelessWidget {
 
         const SizedBox(height: QurafySpacing.space5),
 
-        // ── Aktivitas mingguan: pribadi vs grup ─────────────────────────
-        const _SectionTitle(
-          title: 'Aktivitas mingguan',
-          hint: 'Pribadi vs grup',
-        ),
-        const SizedBox(height: QurafySpacing.space3),
-        _WeeklyActivitySection(analytics: analytics),
-
-        const SizedBox(height: QurafySpacing.space5),
-
-        // ── Sebaran porsi ───────────────────────────────────────────────
+        // ── SEBARAN PORSI: di mana porsi berada + maknanya ─────────────
         const _SectionTitle(title: 'Sebaran porsi'),
         const SizedBox(height: QurafySpacing.space3),
         _SlotBreakdown(breakdown: analytics.slots),
 
         const SizedBox(height: QurafySpacing.space5),
 
-        // ── Ikhtisar bacaan: total ayat, surah, hari aktif ──────────────
-        const _SectionTitle(title: 'Ikhtisar bacaan'),
-        const SizedBox(height: QurafySpacing.space3),
-        _ReadingSummary(analytics: analytics),
+        // ── AKTIVITAS MINGGUAN: menit membaca grup per hari ────────────
+        _WeeklyActivitySection(analytics: analytics),
 
         const SizedBox(height: QurafySpacing.space5),
 
-        // ── Detail bacaan per anggota — bagian terlengkap ───────────────
-        const _SectionTitle(title: 'Bacaan per anggota'),
-        const SizedBox(height: 4.0),
-        Text(
-          'Ketuk anggota untuk melihat surah & ayat yang dibacanya.',
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 11.5,
-          ),
-        ),
+        // ── WAKTU TILAWAH: jam sesi baca grup menurut waktu sholat ─────
+        const _SectionTitle(title: 'Waktu tilawah grup'),
         const SizedBox(height: QurafySpacing.space3),
-        for (final detail in analytics.memberDetails) ...[
-          _MemberReadingCard(detail: detail, viewerIsHost: viewerIsHost),
-          if (detail != analytics.memberDetails.last)
-            const SizedBox(height: QurafySpacing.space3),
+        GroupPrayerTimeCard(distribution: analytics.prayerDistribution),
+
+        const SizedBox(height: QurafySpacing.space5),
+
+        // ── KONSISTENSI: kalender hari aktif grup (satu bulan) ─────────
+        const _SectionTitle(title: 'Konsistensi grup'),
+        const SizedBox(height: QurafySpacing.space3),
+        _GroupConsistencySection(analytics: analytics),
+
+        const SizedBox(height: QurafySpacing.space5),
+
+        // ── ANGGOTA: satu kartu per orang (bacaan + porsi) ────────────
+        if (analytics.memberDetails.isNotEmpty) ...[
+          const _SectionTitle(title: 'Anggota'),
+          const SizedBox(height: 4.0),
+          Text(
+            'Ketuk anggota untuk melihat surah & ayat yang dibacanya.',
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontSize: 11.5,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          _MemberList(
+            details: analytics.memberDetails,
+            contributions: analytics.contributions,
+            totalPortions: analytics.slots.total,
+            viewerIsHost: viewerIsHost,
+          ),
         ],
-
-        const SizedBox(height: QurafySpacing.space6),
-
-        // ── Kontribusi ringkas — setara, tanpa peringkat ────────────────
-        const _SectionTitle(title: 'Ringkasan kontribusi'),
-        const SizedBox(height: 4.0),
-        Text(
-          'Ditampilkan setara, tanpa urutan atau peringkat.',
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 11.5,
-          ),
-        ),
-        const SizedBox(height: QurafySpacing.space3),
-        _ContributionList(
-          contributions: analytics.contributions,
-          totalPortions: analytics.slots.total,
-          viewerIsHost: viewerIsHost,
-        ),
       ],
     );
   }
@@ -313,12 +317,18 @@ class _MetaChip extends StatelessWidget {
   }
 }
 
-/// Hero analitik — permukaan gelap yang menyatukan inti: progres kolektif
-/// terkini, delta, dan empat fakta pendukung dalam satu blok.
-class _AnalyticsHero extends StatelessWidget {
+/// Panel **Ringkasan** — kesimpulan dalam bahasa manusia dulu, lalu tiga angka
+/// kunci yang cakupannya **dinyatakan jelas** supaya tak tertukar.
+///
+/// Sebelumnya blok ini menampilkan "3,9rb ayat tuntas dibaca" tanpa menjelaskan
+/// bahwa itu **jumlah seluruh anggota** — sehingga mudah disalahpahami sebagai
+/// angka satu orang. Sekarang tiap angka punya label yang menyebut cakupannya
+/// ("ayat dibaca bersama", "porsi tuntas"), dan kalimat utama menyebut subjek
+/// dengan gamblang ("Grup sudah menuntaskan X%").
+class _SummaryPanel extends StatelessWidget {
   final KhatamGroupAnalytics analytics;
 
-  const _AnalyticsHero({required this.analytics});
+  const _SummaryPanel({required this.analytics});
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +339,6 @@ class _AnalyticsHero extends StatelessWidget {
     final delta = analytics.deltaPercent;
     final up = delta >= 0;
     final clamped = latest.clamp(0, 100) / 100.0;
-    final totalVerses = analytics.totalVersesRead;
 
     const onDark = Colors.white;
     final onDarkSoft = Colors.white.withValues(alpha: 0.62);
@@ -343,7 +352,7 @@ class _AnalyticsHero extends StatelessWidget {
           Row(
             children: [
               Text(
-                'KEMAJUAN KELOMPOK',
+                'RINGKASAN GRUP',
                 style: typography.caption.copyWith(
                   color: onDarkFaint,
                   fontWeight: FontWeight.bold,
@@ -354,6 +363,17 @@ class _AnalyticsHero extends StatelessWidget {
               const Spacer(),
               _HeroDeltaPill(delta: delta, up: up),
             ],
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          // ── Kalimat kesimpulan: subjek disebut jelas ("Grup ...") ──────
+          Text(
+            _headline(analytics),
+            style: typography.body.copyWith(
+              color: onDark,
+              fontWeight: FontWeight.w600,
+              fontSize: 15.5,
+              height: 1.35,
+            ),
           ),
           const SizedBox(height: QurafySpacing.space3),
           Row(
@@ -383,7 +403,7 @@ class _AnalyticsHero extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 6.0),
                   child: Text(
-                    'terkumpul bersama',
+                    'kemajuan grup',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: typography.caption.copyWith(
@@ -422,7 +442,47 @@ class _AnalyticsHero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: QurafySpacing.space5),
-          // Empat fakta pendukung dalam dua baris grid, dipisah garis tipis.
+          // ── Tiga angka kunci, tiap label menyebut cakupannya ──────────
+          Row(
+            children: [
+              Expanded(
+                child: _HeroStat(
+                  icon: LucideIcons.bookOpen,
+                  value: _compact(analytics.totalVersesRead),
+                  unit: 'ayat',
+                  label: 'dibaca bersama',
+                  valueColor: onDark,
+                  labelColor: onDarkSoft,
+                ),
+              ),
+              _HeroDivider(),
+              Expanded(
+                child: _HeroStat(
+                  icon: LucideIcons.checkCheck,
+                  value: '${analytics.slots.done}',
+                  unit: 'porsi',
+                  label: 'tuntas',
+                  valueColor: onDark,
+                  labelColor: onDarkSoft,
+                ),
+              ),
+              _HeroDivider(),
+              Expanded(
+                child: _HeroStat(
+                  icon: LucideIcons.usersRound,
+                  value: '${analytics.contributions.length}',
+                  unit: 'orang',
+                  label: 'terlibat',
+                  valueColor: onDark,
+                  labelColor: onDarkSoft,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+          Container(height: 1.0, color: Colors.white.withValues(alpha: 0.10)),
+          const SizedBox(height: QurafySpacing.space4),
+          // ── Tiga fakta irama, seragam bobotnya ─────────────────────────
           Row(
             children: [
               Expanded(
@@ -430,7 +490,7 @@ class _AnalyticsHero extends StatelessWidget {
                   icon: LucideIcons.flame,
                   value: '${analytics.currentStreak}',
                   unit: 'hari',
-                  label: 'rentetan saat ini',
+                  label: 'rentetan kini',
                   valueColor: onDark,
                   labelColor: onDarkSoft,
                 ),
@@ -441,24 +501,7 @@ class _AnalyticsHero extends StatelessWidget {
                   icon: LucideIcons.trophy,
                   value: '${analytics.longestStreak}',
                   unit: 'hari',
-                  label: 'rentetan terpanjang',
-                  valueColor: onDark,
-                  labelColor: onDarkSoft,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: QurafySpacing.space4),
-          Container(height: 1.0, color: Colors.white.withValues(alpha: 0.10)),
-          const SizedBox(height: QurafySpacing.space4),
-          Row(
-            children: [
-              Expanded(
-                child: _HeroStat(
-                  icon: LucideIcons.activity,
-                  value: analytics.averagePortionsPerDay.toStringAsFixed(1),
-                  unit: 'porsi',
-                  label: 'rata-rata per hari',
+                  label: 'terpanjang',
                   valueColor: onDark,
                   labelColor: onDarkSoft,
                 ),
@@ -466,10 +509,10 @@ class _AnalyticsHero extends StatelessWidget {
               _HeroDivider(),
               Expanded(
                 child: _HeroStat(
-                  icon: LucideIcons.bookOpen,
-                  value: _compact(totalVerses),
-                  unit: 'ayat',
-                  label: 'tuntas dibaca',
+                  icon: LucideIcons.activity,
+                  value: analytics.averagePortionsPerDay.toStringAsFixed(1),
+                  unit: 'porsi',
+                  label: 'rata-rata/hari',
                   valueColor: onDark,
                   labelColor: onDarkSoft,
                 ),
@@ -479,6 +522,22 @@ class _AnalyticsHero extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Kalimat kesimpulan: menyebut subjek dan arah perjalanan grup.
+  static String _headline(KhatamGroupAnalytics a) {
+    if (a.progress.isEmpty) {
+      return 'Perjalanan grup akan terlihat setelah ada bacaan tuntas.';
+    }
+    final since = _shortDate(a.progress.first.date);
+    if (a.activeDayCount <= 1) {
+      return 'Grup baru mulai — perjalanan dihitung dari $since.';
+    }
+    final delta = a.deltaPercent;
+    if (delta <= 0) {
+      return 'Grup menuntaskan ${a.latestPercent}% sejak $since.';
+    }
+    return 'Grup naik $delta poin sejak $since, kini ${a.latestPercent}%.';
   }
 
   /// Ringkas angka besar (mis. 1.240 → "1,2rb") agar muat di satu baris.
@@ -615,21 +674,79 @@ class _HeroDeltaPill extends StatelessWidget {
   }
 }
 
-/// Grafik progres kolektif: satu batang per hari, dengan **garis target**
-/// putus-putus dan **sorotan hari ini**.
+/// Panel "Kemajuan grup": **batang kumulatif** (naik terus) + garis
+/// penyelesaian harian di atas satu sumbu hari, dengan garis bantu dan sumbu
+/// berlabel supaya skalanya terbaca, bukan ditebak.
+///
+/// Redesain ini menjawab keluhan "grafik susah dimengerti" sekaligus "batangnya
+/// tak terlihat naik":
+///  - **Kalimat pembacaan** dalam bahasa manusia lebih dulu, grafik mendukung.
+///  - **Sumbu Y adaptif**: di grup yang baru mulai, nilai 1–6% tak akan terlihat
+///    bila skala dipaku 0–100%. Karena itu sumbu atas = kelipatan 20 terdekat di
+///    atas puncak nilai, dengan lantai 20%. Batang jadi terlihat menanjak; label
+///    sumbu menyebut angka sebenarnya (mis. "20%") sehingga jelas ini skala
+///    ter-zoom, bukan skala penuh. Grup yang sudah jauh maju tetap 0–100%.
+///  - **Garis target 100%** digambar hanya bila skala memang mencapai 100%.
+///  - **Garis harian hanya tampil saat skala penuh (`axisMax == 100`)**: di grup
+///    baru garis itu selalu mulai dari ~100% hari pertama lalu turun, sehingga
+///    terbaca seolah grup "menurun" — padahal bukan. Jadi ia disembunyikan.
+///
+/// Garis harian dipetakan ke slot batang lewat **tanggal**: hanya hari yang
+/// punya data (lihat [KhatamGroupAnalytics.dailyCompletion]) yang tampil, dan
+/// segmen digambar hanya antara dua slot berurutan yang keduanya berisi — jadi
+/// tak ada garis yang mengarang nilai di hari tanpa bacaan.
 class _ProgressChart extends StatelessWidget {
   final KhatamGroupAnalytics analytics;
 
   const _ProgressChart({required this.analytics});
 
-  static const double _chartHeight = 112.0;
+  static const double _chartHeight = 128.0;
+
+  /// Batas lantai skala Y — grup baru tetap terlihat batangnya.
+  static const int _minAxisMax = 20;
+
+  /// Sumbu atas: kelipatan 20 terdekat di atas puncak nilai, minimal
+  /// [_minAxisMax].
+  ///
+  /// 6%  → 20   (grup baru; batang terlihat naik)
+  /// 42% → 60
+  /// 90% → 100  (skala penuh)
+  static int _axisMaxFor(int peak) {
+    final clamped = peak.clamp(_minAxisMax, 100);
+    return ((clamped + 19) ~/ 20) * 20;
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
     final points = analytics.progress;
-    const target = 100;
+
+    final isEmpty = points.isEmpty;
+
+    final peak = points.fold<int>(0, (m, p) => p.percent > m ? p.percent : m);
+    final axisMax = _axisMaxFor(peak);
+    final isFullScale = axisMax >= 100;
+    // Garis bantu tengah pada setengah skala.
+    final midLabel = '${axisMax ~/ 2}%';
+
+    // Nilai harian per slot batang (null = hari itu tak punya data bacaan).
+    final dailyByDay = {
+      for (final d in analytics.dailyCompletion)
+        DateTime(d.date.year, d.date.month, d.date.day): d.percent,
+    };
+    final dailyY = [
+      for (final p in points)
+        dailyByDay[DateTime(p.date.year, p.date.month, p.date.day)],
+    ];
+    // Hanya tampil pada skala penuh; di grup baru garis ini menyesatkan
+    // (lihat doc-comment kelas).
+    final hasDaily = isFullScale && dailyY.any((v) => v != null);
+
+    final legendStyle = typography.caption.copyWith(
+      color: colors.faint,
+      fontSize: 10.5,
+    );
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -646,179 +763,278 @@ class _ProgressChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            height: _chartHeight,
-            child: Stack(
-              children: [
-                Positioned(
-                  top: 0.0,
-                  left: 0.0,
-                  right: 0.0,
-                  child: CustomPaint(
-                    painter: _DashedLinePainter(color: colors.edge),
-                    child: const SizedBox(height: 1.0),
-                  ),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (var i = 0; i < points.length; i++)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                          child: _Bar(
-                            percent: points[i].percent,
-                            isToday: i == points.length - 1,
-                            maxPercent: target,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+          // ── Kalimat pembacaan: jawab pertanyaannya lebih dulu, grafik
+          //    hanya mendukung. Bila belum ada data, ajak dengan tenang.
+          Text(
+            isEmpty
+                ? 'Belum ada kemajuan tercatat.'
+                : 'Grup sudah menuntaskan ${analytics.latestPercent}%',
+            style: typography.body.copyWith(
+              color: colors.ink,
+              fontSize: 14.0,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: QurafySpacing.space3),
-          Row(
-            children: [
-              Flexible(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _ChartLegendDot(
-                      color: colors.accent,
-                      label: 'Hari ini',
-                      strong: true,
-                    ),
-                    const SizedBox(width: QurafySpacing.space3),
-                    _ChartLegendDot(
-                      color: colors.accent.withValues(alpha: 0.5),
-                    ),
-                    const SizedBox(width: 6.0),
-                    Flexible(
-                      child: Text(
-                        'Sebelumnya',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: typography.caption.copyWith(
-                          color: colors.faint,
-                          fontSize: 10.5,
+          if (!isEmpty) ...[
+            const SizedBox(height: 2.0),
+            Text(
+              _readingSubtitle(analytics),
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 11.5,
+              ),
+            ),
+          ],
+          const SizedBox(height: QurafySpacing.space4),
+
+          if (isEmpty)
+            _EmptyProgress(colors: colors, typography: typography)
+          else
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Sumbu Y: label persen sejajar garis bantu.
+                  SizedBox(
+                    width: 30.0,
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          top: 0.0,
+                          right: 4.0,
+                          child: Text('$axisMax%', style: legendStyle),
                         ),
+                        Positioned(
+                          top: _chartHeight / 2 - 7.0,
+                          right: 4.0,
+                          child: Text(midLabel, style: legendStyle),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: SizedBox(
+                      height: _chartHeight,
+                      child: Stack(
+                        children: [
+                          // Garis bantu tengah (samar) — memberi rasa skala.
+                          Positioned(
+                            top: _chartHeight / 2,
+                            left: 0.0,
+                            right: 0.0,
+                            child: Container(
+                              height: 1.0,
+                              color: colors.edgeSoft,
+                            ),
+                          ),
+                          // Garis target 100% (putus-putus) hanya di skala penuh.
+                          if (isFullScale)
+                            Positioned(
+                              top: 0.0,
+                              left: 0.0,
+                              right: 0.0,
+                              child: CustomPaint(
+                                painter: _DashedLinePainter(color: colors.edge),
+                                child: const SizedBox(height: 1.0),
+                              ),
+                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              for (var i = 0; i < points.length; i++)
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 1.5,
+                                    ),
+                                    child: _Bar(
+                                      percent: points[i].percent,
+                                      isToday: i == points.length - 1,
+                                      maxPercent: axisMax,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          // Garis penyelesaian harian di atas batang, memakai
+                          // lebar slot yang sama (Row di atas) agar X sejajar.
+                          if (hasDaily)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: CustomPaint(
+                                  painter: _DailyLinePainter(
+                                    values: dailyY,
+                                    maxPercent: axisMax,
+                                    color: colors.accent,
+                                    surfaceColor: colors.surface,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+
+          // ── Sumbu X: tanggal awal & akhir, supaya rentang waktunya jelas.
+          if (!isEmpty) ...[
+            const SizedBox(height: 6.0),
+            Padding(
+              padding: const EdgeInsets.only(left: 30.0),
+              child: Row(
+                children: [
+                  Text(_shortDate(points.first.date), style: legendStyle),
+                  const Spacer(),
+                  Text('Hari ini', style: legendStyle),
+                ],
+              ),
+            ),
+          ],
+
+          // ── Legend bermakna: sebut artinya, bukan cuma warnanya. Hanya
+          //    relevan saat ada seri; keadaan kosong cukup ajakannya saja.
+          if (!isEmpty) ...[
+            const SizedBox(height: QurafySpacing.space3),
+            Wrap(
+              spacing: QurafySpacing.space4,
+              runSpacing: 6.0,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _LegendEntry(
+                  swatch: _LegendSwatch.box(colors.accent),
+                  label: 'Kemajuan kumulatif',
+                  style: legendStyle,
                 ),
-              ),
-              const SizedBox(width: QurafySpacing.space2),
-              CustomPaint(
-                painter: _DashedLinePainter(color: colors.edge),
-                child: const SizedBox(width: 16.0, height: 1.0),
-              ),
-              const SizedBox(width: 6.0),
-              Text(
-                'Target 100%',
-                style: typography.caption.copyWith(
-                  color: colors.faint,
-                  fontSize: 10.5,
-                ),
-              ),
-            ],
-          ),
+                if (hasDaily)
+                  _LegendEntry(
+                    swatch: _LegendSwatch.line(colors.accent),
+                    label: 'Bacaan tuntas tiap hari',
+                    style: legendStyle,
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
-}
 
-/// Bagian "Aktivitas mingguan" — batang bertumpuk: pribadi (hijau soft) +
-/// grup (hijau pekat).
-///
-/// Memakai [ReadingBarChart] dengan [ReadingBarChart.groupMinutes] paralel
-/// sehingga satu batang menampilkan pribadi & grup sekaligus. Bila belum ada
-/// aktivitas tercatat, tampilkan teks netral, bukan chart kosong.
-class _WeeklyActivitySection extends StatelessWidget {
-  final KhatamGroupAnalytics analytics;
-
-  const _WeeklyActivitySection({required this.analytics});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final bars = analytics.weeklyActivity;
-
-    if (bars.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(QurafySpacing.space4),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-          border: Border.all(color: colors.edgeSoft, width: 1.0),
-        ),
-        child: Text(
-          'Belum ada aktivitas mingguan.',
-          style: typography.caption.copyWith(
-            color: colors.muted,
-            fontSize: 12.5,
-          ),
-        ),
-      );
+  /// Kalimat pendukung di bawah angka utama: seberapa banyak naik, sejak kapan.
+  static String _readingSubtitle(KhatamGroupAnalytics a) {
+    final delta = a.deltaPercent;
+    final since = _shortDate(a.progress.first.date);
+    if (a.activeDayCount <= 1) {
+      return 'Baru mulai pada $since';
     }
-
-    final points = bars
-        .map(
-          (bar) => DailyReadingPoint(
-            dayLabel: bar.day,
-            minutesRead: bar.personalDurationMinutes,
-            isToday: bar.isToday,
-            isTargetMet: false,
-          ),
-        )
-        .toList();
-    final groupMinutes = bars.map((bar) => bar.groupDurationMinutes).toList();
-
-    return ReadingBarChart(points: points, groupMinutes: groupMinutes);
+    if (delta <= 0) {
+      return 'Tercatat sejak $since';
+    }
+    return 'Naik $delta poin sejak $since';
   }
 }
 
-/// Titik legenda kecil untuk grafik.
-class _ChartLegendDot extends StatelessWidget {
-  final Color color;
-  final String? label;
-  final bool strong;
+/// `5 Sep` — label hari ringkas untuk sumbu & kalimat ringkasan.
+String _shortDate(DateTime dt) => '${dt.day} ${indoMonthShort(dt.month)}';
 
-  const _ChartLegendDot({required this.color, this.label, this.strong = false});
+/// Keadaan kosong panel kemajuan — tenang, tanpa grafik kosong yang
+/// membingungkan.
+class _EmptyProgress extends StatelessWidget {
+  final QurafyColors colors;
+  final QurafyTypography typography;
+
+  const _EmptyProgress({required this.colors, required this.typography});
 
   @override
   Widget build(BuildContext context) {
-    final typography = context.typography;
-    final colors = context.colors;
+    return Text(
+      'Kemajuan grup akan muncul di sini setelah ada bacaan tuntas.',
+      style: typography.caption.copyWith(color: colors.muted, fontSize: 12.0),
+    );
+  }
+}
 
+/// Satu entri legend: swatch + label bermakna.
+class _LegendEntry extends StatelessWidget {
+  final Widget swatch;
+  final String label;
+  final TextStyle style;
+
+  const _LegendEntry({
+    required this.swatch,
+    required this.label,
+    required this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: strong ? 10.0 : 8.0,
-          height: strong ? 10.0 : 8.0,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        if (label != null) ...[
-          const SizedBox(width: 6.0),
-          Text(
-            label!,
-            style: typography.caption.copyWith(
-              color: colors.muted,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+        swatch,
+        const SizedBox(width: 6.0),
+        Text(label, style: style),
       ],
     );
   }
 }
 
-/// Satu batang grafik. Hari ini lebih tegas & lebih gelap; batang lain tenang.
+/// Swatch legend — kotak (untuk seri batang) atau potongan garis (untuk seri
+/// garis), meniru bentuk seri aslinya agar segera dikenali.
+class _LegendSwatch extends StatelessWidget {
+  final bool isLine;
+  final Color color;
+
+  const _LegendSwatch._(this.color, this.isLine);
+
+  factory _LegendSwatch.box(Color color) => _LegendSwatch._(color, false);
+  factory _LegendSwatch.line(Color color) => _LegendSwatch._(color, true);
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLine) {
+      return CustomPaint(
+        size: const Size(16.0, 10.0),
+        painter: _DailyLegendPainter(color: color),
+      );
+    }
+    return Container(
+      width: 10.0,
+      height: 10.0,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(2.0),
+      ),
+    );
+  }
+}
+
+/// Pelukis swatch legend seri **garis**: potongan garis dengan satu titik di
+/// tengah, meniru tampilan seri harian di grafik.
+class _DailyLegendPainter extends CustomPainter {
+  final Color color;
+
+  _DailyLegendPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    canvas.drawCircle(Offset(size.width / 2, y), 2.6, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DailyLegendPainter old) => old.color != color;
+}
+
+/// Satu batang grafik: gradasi vertikal (muda di puncak → pekat di dasar).
+/// Batang lebih tinggi tampil lebih pekat; hari ini selalu penuh & menonjol.
 class _Bar extends StatelessWidget {
   final int percent;
   final bool isToday;
@@ -833,7 +1049,27 @@ class _Bar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
     final t = (percent / maxPercent).clamp(0.0, 1.0);
+
+    // Gradasi batang vertikal (muda di puncak → pekat di dasar), senada dengan
+    // `ReadingBarChart` di layar lain supaya bahasa visualnya konsisten.
+    final bright = isDark
+        ? const Color(0xFF86EFAC)
+        : const Color(0xFF4ADE80);
+    final deep = isDark ? const Color(0xFF22C55E) : const Color(0xFF16A34A);
+
+    // Batang yang lebih tinggi tampil lebih pekat — "makin maju, makin tegas",
+    // sementara hari ini selalu penuh agar menonjol.
+    final strength = isToday ? 1.0 : 0.45 + 0.55 * t;
+    final gradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Color.lerp(colors.surface, bright, strength)!,
+        Color.lerp(colors.surface, deep, strength)!,
+      ],
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -843,9 +1079,7 @@ class _Bar extends StatelessWidget {
           child: Container(
             height: h,
             decoration: BoxDecoration(
-              color: isToday
-                  ? colors.accent
-                  : colors.accent.withValues(alpha: 0.30 + 0.45 * t),
+              gradient: gradient,
               borderRadius: BorderRadius.circular(2.5),
             ),
           ),
@@ -853,6 +1087,78 @@ class _Bar extends StatelessWidget {
       },
     );
   }
+}
+
+/// Pelukis garis penyelesaian harian di atas batang kumulatif.
+///
+/// [values] sejajar 1:1 dengan slot batang; `null` berarti hari itu tak punya
+/// data dan garis **diputus** di situ (tidak disambung melewatinya) supaya tak
+/// mengarang nilai. Tiap titik berisi digambar sebagai bulatan kecil ber-ring
+/// warna permukaan agar terbaca di atas batang.
+class _DailyLinePainter extends CustomPainter {
+  final List<int?> values;
+  final int maxPercent;
+  final Color color;
+  final Color surfaceColor;
+
+  _DailyLinePainter({
+    required this.values,
+    required this.maxPercent,
+    required this.color,
+    required this.surfaceColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2 || size.width <= 0 || size.height <= 0) return;
+
+    final n = values.length;
+    final slot = size.width / n;
+    double cx(int i) => slot * (i + 0.5);
+    double cy(int percent) =>
+        size.height * (1.0 - (percent / maxPercent).clamp(0.0, 1.0));
+
+    // Batas bawah: jangan menempel tepi supaya bulatan titik tak terpotong.
+    const inset = 3.0;
+    double yOf(int percent) =>
+        cy(percent).clamp(inset, size.height - inset);
+
+    final linePaint = Paint()
+      ..color = color
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final dotFill = Paint()..color = color;
+    final dotRing = Paint()
+      ..color = surfaceColor
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    // Segmen hanya antara dua slot berurutan yang keduanya punya nilai.
+    Offset? prev;
+    for (var i = 0; i < n; i++) {
+      final v = values[i];
+      if (v == null) {
+        prev = null; // putus garis di celah data
+        continue;
+      }
+      final here = Offset(cx(i), yOf(v));
+      if (prev != null) {
+        canvas.drawLine(prev, here, linePaint);
+      }
+      canvas.drawCircle(here, 3.0, dotFill);
+      canvas.drawCircle(here, 3.0, dotRing);
+      prev = here;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DailyLinePainter old) =>
+      old.values != values ||
+      old.maxPercent != maxPercent ||
+      old.color != color ||
+      old.surfaceColor != surfaceColor;
 }
 
 /// Pelukis garis putus-putus horizontal 1 px.
@@ -893,6 +1199,22 @@ class _SlotBreakdown extends StatelessWidget {
   final KhatamSlotBreakdown breakdown;
 
   const _SlotBreakdown({required this.breakdown});
+
+  /// Kalimat makna sebaran: menjelaskan "seberapa jauh" dan "apa yang tersisa"
+  /// dalam bahasa manusia, supaya angka tak perlu ditafsir sendiri.
+  static String _slotMeaning(KhatamSlotBreakdown b, int total) {
+    if (total == 0) return '';
+    final pct = (b.done * 100 / total).round();
+    if (b.done == total) {
+      return 'Seluruh porsi sudah dituntaskan.';
+    }
+    final remaining = total - b.done;
+    if (b.running > 0) {
+      return '$pct% tuntas — ${b.running} porsi sedang berjalan, '
+          '$remaining lagi menunggu.';
+    }
+    return '$pct% tuntas — $remaining porsi lagi menunggu giliran.';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -955,6 +1277,15 @@ class _SlotBreakdown extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 4.0),
+                // Kalimat makna: apa arti sebaran ini, bukan cuma angkanya.
+                Text(
+                  _slotMeaning(breakdown, total),
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontSize: 11.5,
+                  ),
                 ),
                 const SizedBox(height: QurafySpacing.space3),
                 ClipRRect(
@@ -1064,320 +1395,6 @@ class _LegendRow extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-/// Ikhtisar bacaan kolektif: total ayat, jumlah surah disentuh, hari aktif.
-class _ReadingSummary extends StatelessWidget {
-  final KhatamGroupAnalytics analytics;
-
-  const _ReadingSummary({required this.analytics});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final surahs = analytics.surahsTouched;
-    final activeDays = analytics.activeDayCount;
-
-    return Container(
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Surah yang dibaca bersama',
-            style: typography.caption.copyWith(
-              color: colors.faint,
-              fontWeight: FontWeight.w700,
-              fontSize: 10.5,
-              letterSpacing: 0.3,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          if (surahs.isEmpty)
-            Text(
-              'Belum ada bacaan tercatat.',
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontSize: 12.5,
-              ),
-            )
-          else
-            Wrap(
-              spacing: 6.0,
-              runSpacing: 6.0,
-              children: [for (final s in surahs) _SurahChip(number: s)],
-            ),
-          const SizedBox(height: QurafySpacing.space4),
-          Container(height: 1.0, color: colors.edgeSoft),
-          const SizedBox(height: QurafySpacing.space4),
-          Row(
-            children: [
-              Expanded(
-                child: _SummaryStat(
-                  value: '${analytics.totalVersesRead}',
-                  label: 'ayat tuntas',
-                ),
-              ),
-              Expanded(
-                child: _SummaryStat(
-                  value: '${surahs.length}',
-                  label: 'surah disentuh',
-                ),
-              ),
-              Expanded(
-                child: _SummaryStat(value: '$activeDays', label: 'hari aktif'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Chip nama surah: latin + Arab kecil.
-class _SurahChip extends StatelessWidget {
-  final int number;
-
-  const _SurahChip({required this.number});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final surah = _surah(number);
-    if (surah == null) return const SizedBox.shrink();
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
-      decoration: BoxDecoration(
-        color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            surah.name,
-            style: typography.caption.copyWith(
-              color: colors.body,
-              fontWeight: FontWeight.w600,
-              fontSize: 11.5,
-            ),
-          ),
-          const SizedBox(width: 6.0),
-          Text(
-            surah.arabicName,
-            textDirection: TextDirection.rtl,
-            style: typography.arabic.copyWith(
-              color: colors.muted,
-              fontSize: 12.0,
-              height: 1.0,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Satu angka ringkas di ikhtisar.
-class _SummaryStat extends StatelessWidget {
-  final String value;
-  final String label;
-
-  const _SummaryStat({required this.value, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          style: typography.heading.copyWith(
-            color: colors.ink,
-            fontWeight: FontWeight.w700,
-            fontSize: 20.0,
-          ),
-        ),
-        const SizedBox(height: 1.0),
-        Text(
-          label,
-          style: typography.caption.copyWith(
-            color: colors.muted,
-            fontSize: 11.0,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Kartu bacaan satu anggota — bisa dibuka-tutup untuk melihat rinciannya.
-///
-/// Anggota tanpa consent → kartu tertutup rapat: tanpa angka, tanpa daftar.
-class _MemberReadingCard extends StatefulWidget {
-  final KhatamMemberDetail detail;
-
-  /// `true` bila penonton host — membuka gerbang consent (host melihat semua).
-  final bool viewerIsHost;
-
-  const _MemberReadingCard({required this.detail, this.viewerIsHost = false});
-
-  @override
-  State<_MemberReadingCard> createState() => _MemberReadingCardState();
-}
-
-class _MemberReadingCardState extends State<_MemberReadingCard> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final detail = widget.detail;
-    final member = detail.member;
-    final isMe = member.isMe;
-    final hidden = detail.isHidden(viewerIsHost: widget.viewerIsHost);
-    final canExpand = !hidden && detail.readings.isNotEmpty;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // ── Kepala kartu: avatar, nama, ringkas ────────────────────────
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-              onTap: canExpand
-                  ? () => setState(() => _expanded = !_expanded)
-                  : null,
-              child: Padding(
-                padding: const EdgeInsets.all(QurafySpacing.space4),
-                child: Row(
-                  children: [
-                    _InitialAvatar(member: member, isMe: isMe, hidden: hidden),
-                    const SizedBox(width: QurafySpacing.space3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  isMe ? 'Kamu' : member.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: typography.body.copyWith(
-                                    color: colors.ink,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 14.5,
-                                  ),
-                                ),
-                              ),
-                              if (member.isHost) ...[
-                                const SizedBox(width: 6.0),
-                                const _HostTag(),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 3.0),
-                          Text(
-                            _subtitle(detail),
-                            style: typography.caption.copyWith(
-                              color: hidden ? colors.faint : colors.muted,
-                              fontSize: 12.0,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: QurafySpacing.space2),
-                    if (canExpand)
-                      AnimatedRotation(
-                        turns: _expanded ? 0.25 : 0.0,
-                        duration: const Duration(milliseconds: 160),
-                        child: Icon(
-                          LucideIcons.chevronRight,
-                          size: 18.0,
-                          color: colors.faint,
-                        ),
-                      )
-                    else if (hidden)
-                      Icon(LucideIcons.eyeOff, size: 16.0, color: colors.faint)
-                    else
-                      Icon(
-                        LucideIcons.circleDashed,
-                        size: 16.0,
-                        color: colors.faint,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // ── Rincian bacaan: muncul saat dibuka ─────────────────────────
-          AnimatedCrossFade(
-            duration: const Duration(milliseconds: 180),
-            crossFadeState: _expanded
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-            firstChild: const SizedBox(width: double.infinity),
-            secondChild: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                QurafySpacing.space4,
-                0.0,
-                QurafySpacing.space4,
-                QurafySpacing.space2,
-              ),
-              child: Column(
-                children: [
-                  Container(height: 1.0, color: colors.edgeSoft),
-                  const SizedBox(height: QurafySpacing.space3),
-                  for (final reading in detail.readings)
-                    _ReadingRow(reading: reading),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _subtitle(KhatamMemberDetail detail) {
-    if (detail.isHidden(viewerIsHost: widget.viewerIsHost)) {
-      return 'Progres disembunyikan';
-    }
-    if (detail.readings.isEmpty) return 'Belum ada bacaan tercatat';
-    return '${detail.portionsDone}/${detail.readings.length} porsi tuntas · '
-        '${detail.versesRead} ayat';
   }
 }
 
@@ -1556,33 +1573,89 @@ IconData _statusIcon(KhatamReadingStatus status) {
   }
 }
 
-/// Daftar Ringkasan kontribusi — setara, tanpa peringkat.
-class _ContributionList extends StatelessWidget {
+/// Daftar **Anggota** — satu kartu per orang, menggabungkan:
+///  - ringkasan porsi (`.portionsDone` dari `contributions`, setara, tanpa
+///    peringkat), dan
+///  - rincian bacaan (dari `memberDetails`, bisa dibuka).
+///
+/// Sebelumnya dua seksi terpisah ("Bacaan per anggota" & "Ringkasan kontribusi")
+/// mengulang informasi anggota yang sama; di sini keduanya disatukan per orang
+/// supaya tak perlu menggulir dua kali untuk memahami satu anggota.
+///
+/// [contributions] dipetakan lewat **id anggota**; anggota yang hanya muncul di
+/// satu sisi tetap ditampilkan (kolom yang tidak ada cukup disembunyikan),
+/// sehingga tak ada orang yang hilang karena sumbernya tak sinkron.
+class _MemberList extends StatelessWidget {
+  final List<KhatamMemberDetail> details;
   final List<KhatamMemberContribution> contributions;
+  final int totalPortions;
+  final bool viewerIsHost;
+
+  const _MemberList({
+    required this.details,
+    required this.contributions,
+    required this.totalPortions,
+    required this.viewerIsHost,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Peta kontribusi by-member untuk digabungkan ke kartu detail.
+    final byId = {for (final c in contributions) c.member.id: c};
+
+    return Column(
+      children: [
+        for (final detail in details) ...[
+          _MemberCard(
+            detail: detail,
+            contribution: byId[detail.member.id],
+            totalPortions: totalPortions,
+            viewerIsHost: viewerIsHost,
+          ),
+          if (detail != details.last) const SizedBox(height: QurafySpacing.space3),
+        ],
+      ],
+    );
+  }
+}
+
+/// Kartu satu anggota: kepala (avatar, nama, ringkas) → bar porsi → rincian
+/// bacaan saat dibuka. Anggota tanpa consent → tanpa angka, tanpa daftar.
+class _MemberCard extends StatefulWidget {
+  final KhatamMemberDetail detail;
+
+  /// Kontribusi anggota ini (porsi). `null` bila tak ada di daftar kontribusi.
+  final KhatamMemberContribution? contribution;
+
+  /// Total porsi bersama — dasar bilah porsi.
   final int totalPortions;
 
   /// `true` bila penonton host — membuka gerbang consent.
   final bool viewerIsHost;
 
-  const _ContributionList({
-    required this.contributions,
+  const _MemberCard({
+    required this.detail,
+    required this.contribution,
     required this.totalPortions,
     this.viewerIsHost = false,
   });
 
   @override
+  State<_MemberCard> createState() => _MemberCardState();
+}
+
+class _MemberCardState extends State<_MemberCard> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
-    if (contributions.isEmpty) {
-      return Text(
-        'Belum ada anggota.',
-        style: context.typography.caption.copyWith(
-          color: colors.muted,
-          fontSize: 12.5,
-        ),
-      );
-    }
+    final typography = context.typography;
+    final detail = widget.detail;
+    final member = detail.member;
+    final isMe = member.isMe;
+    final hidden = detail.isHidden(viewerIsHost: widget.viewerIsHost);
+    final canExpand = !hidden && detail.readings.isNotEmpty;
 
     return Container(
       decoration: BoxDecoration(
@@ -1599,134 +1672,146 @@ class _ContributionList extends StatelessWidget {
       ),
       child: Column(
         children: [
-          for (var i = 0; i < contributions.length; i++) ...[
-            _ContributionRow(
-              contribution: contributions[i],
-              totalPortions: totalPortions,
-              viewerIsHost: viewerIsHost,
-            ),
-            if (i < contributions.length - 1)
-              Padding(
-                padding: const EdgeInsets.only(left: 60.0),
-                child: Divider(
-                  height: 1.0,
-                  thickness: 1.0,
-                  color: colors.edgeSoft,
+          // ── Kepala kartu: avatar, nama, ringkas ────────────────────────
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+              onTap: canExpand
+                  ? () => setState(() => _expanded = !_expanded)
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.all(QurafySpacing.space4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _InitialAvatar(
+                          member: member,
+                          isMe: isMe,
+                          hidden: hidden,
+                        ),
+                        const SizedBox(width: QurafySpacing.space3),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      isMe ? 'Kamu' : member.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: typography.body.copyWith(
+                                        color: colors.ink,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14.5,
+                                      ),
+                                    ),
+                                  ),
+                                  if (member.isHost) ...[
+                                    const SizedBox(width: 6.0),
+                                    const _HostTag(),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 3.0),
+                              Text(
+                                _subtitle(detail),
+                                style: typography.caption.copyWith(
+                                  color: hidden ? colors.faint : colors.muted,
+                                  fontSize: 12.0,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: QurafySpacing.space2),
+                        if (canExpand)
+                          AnimatedRotation(
+                            turns: _expanded ? 0.25 : 0.0,
+                            duration: const Duration(milliseconds: 160),
+                            child: Icon(
+                              LucideIcons.chevronRight,
+                              size: 18.0,
+                              color: colors.faint,
+                            ),
+                          )
+                        else if (hidden)
+                          Icon(
+                            LucideIcons.eyeOff,
+                            size: 16.0,
+                            color: colors.faint,
+                          )
+                        else
+                          Icon(
+                            LucideIcons.circleDashed,
+                            size: 16.0,
+                            color: colors.faint,
+                          ),
+                      ],
+                    ),
+                    // ── Bar porsi (bila ada) — bagian kontribusi anggota ──
+                    if (!hidden && widget.contribution != null) ...[
+                      const SizedBox(height: QurafySpacing.space3),
+                      _PortionBar(
+                        done: widget.contribution!.portionsDone,
+                        total: widget.totalPortions,
+                      ),
+                      const SizedBox(height: 5.0),
+                      Text(
+                        '${widget.contribution!.portionsDone} porsi tuntas · '
+                        '${widget.contribution!.portionsTaken} diambil',
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-          ],
+            ),
+          ),
+
+          // ── Rincian bacaan: muncul saat dibuka ─────────────────────────
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 180),
+            crossFadeState: _expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            firstChild: const SizedBox(width: double.infinity),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                QurafySpacing.space4,
+                0.0,
+                QurafySpacing.space4,
+                QurafySpacing.space2,
+              ),
+              child: Column(
+                children: [
+                  Container(height: 1.0, color: colors.edgeSoft),
+                  const SizedBox(height: QurafySpacing.space3),
+                  for (final reading in detail.readings)
+                    _ReadingRow(reading: reading),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
-}
 
-/// Satu baris kontribusi — setara, tanpa nomor urut atau peringkat.
-class _ContributionRow extends StatelessWidget {
-  final KhatamMemberContribution contribution;
-  final int totalPortions;
-
-  const _ContributionRow({
-    required this.contribution,
-    required this.totalPortions,
-    this.viewerIsHost = false,
-  });
-
-  /// `true` bila penonton host — membuka gerbang consent.
-  final bool viewerIsHost;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final member = contribution.member;
-    final visible = member.visibleProgress(viewerIsHost: viewerIsHost);
-    final isMe = member.isMe;
-    // Diri sendiri & host selalu terlihat; hanya anggota lain tanpa consent yang
-    // disembunyikan.
-    final hidden = !isMe && !viewerIsHost && !member.hasConsent;
-
-    return Padding(
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      child: Row(
-        children: [
-          _InitialAvatar(member: member, isMe: isMe, hidden: hidden),
-          const SizedBox(width: QurafySpacing.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        isMe ? 'Kamu' : member.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: typography.body.copyWith(
-                          color: colors.ink,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14.0,
-                        ),
-                      ),
-                    ),
-                    if (member.isHost) ...[
-                      const SizedBox(width: 6.0),
-                      const _HostTag(),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 6.0),
-                if (hidden)
-                  Row(
-                    children: [
-                      Icon(LucideIcons.eyeOff, size: 13.0, color: colors.faint),
-                      const SizedBox(width: 5.0),
-                      Flexible(
-                        child: Text(
-                          'Progres disembunyikan',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: typography.caption.copyWith(
-                            color: colors.faint,
-                            fontSize: 12.0,
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                else ...[
-                  _PortionBar(
-                    done: contribution.portionsDone,
-                    total: totalPortions,
-                  ),
-                  const SizedBox(height: 5.0),
-                  Text(
-                    '${contribution.portionsDone} porsi tuntas · '
-                    '${contribution.portionsTaken} diambil',
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (visible != null) ...[
-            const SizedBox(width: QurafySpacing.space3),
-            Text(
-              '$visible%',
-              style: typography.body.copyWith(
-                color: colors.accent,
-                fontWeight: FontWeight.w700,
-                fontSize: 15.0,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
+  String _subtitle(KhatamMemberDetail detail) {
+    if (detail.isHidden(viewerIsHost: widget.viewerIsHost)) {
+      return 'Progres disembunyikan';
+    }
+    if (detail.readings.isEmpty) return 'Belum ada bacaan tercatat';
+    return '${detail.portionsDone}/${detail.readings.length} porsi tuntas · '
+        '${detail.versesRead} ayat';
   }
 }
 
@@ -1824,21 +1909,207 @@ class _HostTag extends StatelessWidget {
   }
 }
 
+/// Seksi **Aktivitas mingguan** — baris judul di luar kartu (dengan panah
+/// kiri/kanan + periode minggu), lalu kartu menit grup per hari.
+///
+/// Panah berpindah minggu pada minggu-minggu yang tersedia di
+/// [KhatamGroupAnalytics.activityMinutesWeeks]. Minggu terkini jadi tampilan
+/// awal; panah dinonaktifkan di kedua ujung.
+class _WeeklyActivitySection extends StatefulWidget {
+  final KhatamGroupAnalytics analytics;
+
+  const _WeeklyActivitySection({required this.analytics});
+
+  @override
+  State<_WeeklyActivitySection> createState() => _WeeklyActivitySectionState();
+}
+
+class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
+  /// Indeks minggu yang dipilih; `-1` = minggu terkini (terakhir).
+  int _weekIndex = -1;
+
+  @override
+  Widget build(BuildContext context) {
+    final weeks = widget.analytics.activityMinutesWeeks;
+    if (weeks.isEmpty) {
+      // Tanpa data: tetap tampilkan judul seksi + kartu pesan jujur.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: const [
+          _SectionTitle(title: 'Aktivitas mingguan'),
+          SizedBox(height: QurafySpacing.space3),
+          _EmptyWeeklyActivityCard(),
+        ],
+      );
+    }
+
+    final lastIndex = weeks.length - 1;
+    final index = _weekIndex < 0 ? lastIndex : _weekIndex.clamp(0, lastIndex);
+    final week = weeks[index];
+    final canGoPrev = index > 0;
+    final canGoNext = index < lastIndex;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle(
+          title: 'Aktivitas mingguan',
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _WeekArrow(
+                icon: LucideIcons.chevronLeft,
+                enabled: canGoPrev,
+                tooltip: 'Minggu sebelumnya',
+                onTap: () => setState(() => _weekIndex = index - 1),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                _formatWeekRange(week.start, week.days.last.date),
+                style: context.typography.caption.copyWith(
+                  color: context.colors.faint,
+                  fontSize: 10.5,
+                ),
+              ),
+              const SizedBox(width: 4),
+              _WeekArrow(
+                icon: LucideIcons.chevronRight,
+                enabled: canGoNext,
+                tooltip: 'Minggu berikutnya',
+                onTap: () => setState(() => _weekIndex = index + 1),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        GroupWeeklyActivityCard(
+          analytics: widget.analytics,
+          weekIndex: index,
+        ),
+      ],
+    );
+  }
+}
+
+/// Rentang minggu singkat ala Indonesia: "7 – 13 Okt 2026" (bulan sama) atau
+/// "28 Sep – 4 Okt 2026" (lintas bulan).
+String _formatWeekRange(DateTime start, DateTime end) {
+  if (start.month == end.month && start.year == end.year) {
+    return '${start.day} – ${end.day} ${indoMonthShort(end.month)} ${end.year}';
+  }
+  return '${formatShortDate(start)} – ${formatShortDate(end)}';
+}
+
+/// Tombol panah kecil untuk navigasi minggu.
+class _WeekArrow extends StatelessWidget {
+  final IconData icon;
+  final bool enabled;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _WeekArrow({
+    required this.icon,
+    required this.enabled,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Tooltip(
+      message: tooltip,
+      child: InkResponse(
+        onTap: enabled ? onTap : null,
+        radius: 16,
+        child: Padding(
+          padding: const EdgeInsets.all(2.0),
+          child: Icon(
+            icon,
+            size: 16.0,
+            color: enabled ? colors.ink : colors.edgeSoft,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kartu pesan jujur saat belum ada menit membaca tercatat.
+class _EmptyWeeklyActivityCard extends StatelessWidget {
+  const _EmptyWeeklyActivityCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    return Container(
+      padding: const EdgeInsets.all(QurafySpacing.space4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
+      ),
+      child: Text(
+        'Belum ada catatan menit membaca.',
+        style: typography.caption.copyWith(
+          color: colors.muted,
+          fontSize: 12.5,
+        ),
+      ),
+    );
+  }
+}
+
+/// Seksi **Konsistensi grup** — kalender satu bulan yang menandai hari-hari
+/// grup punya bacaan, memakai ulang [QurafyConsistencyCalendar] personal.
+///
+/// Badge "X / Y Hari Tilawah" = hari aktif bulan itu ÷ hari yang sudah terjadi
+/// (bulan berjalan baru sampai hari ini, agar tak terkesan buruk).
+class _GroupConsistencySection extends StatelessWidget {
+  final KhatamGroupAnalytics analytics;
+
+  const _GroupConsistencySection({required this.analytics});
+
+  @override
+  Widget build(BuildContext context) {
+    final weeks = GroupConsistencyCalendar.weeks(analytics);
+
+    return QurafyConsistencyCalendar(
+      monthTitle: GroupConsistencyCalendar.monthTitle(analytics),
+      streakDays: GroupConsistencyCalendar.activeDaysInMonth(analytics),
+      targetDays: GroupConsistencyCalendar.daysElapsed(analytics),
+      weeks: weeks,
+      // Grup tak punya mode jeda → legenda "Jeda" disembunyikan.
+      showPausedLegend: false,
+    );
+  }
+}
+
 /// Judul bagian kecil, huruf kapital berspasi, dengan keterangan kanan opsional.
 class _SectionTitle extends StatelessWidget {
   final String title;
   final String? hint;
 
-  const _SectionTitle({required this.title, this.hint});
+  /// Widget kustom di ujung kanan (mis. navigasi panah + periode minggu).
+  /// Bila diisi, [hint] diabaikan.
+  final Widget? trailing;
+
+  const _SectionTitle({required this.title, this.hint, this.trailing});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
+    // Cross axis `baseline` hanya aman untuk teks. Bila ada widget kustom
+    // (panah), pakai `center` agar tak menimbulkan error baseline.
+    final useBaseline = trailing == null;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
+      crossAxisAlignment: useBaseline
+          ? CrossAxisAlignment.baseline
+          : CrossAxisAlignment.center,
+      textBaseline: useBaseline ? TextBaseline.alphabetic : null,
       children: [
         Text(
           title.toUpperCase(),
@@ -1849,7 +2120,10 @@ class _SectionTitle extends StatelessWidget {
             letterSpacing: 0.8,
           ),
         ),
-        if (hint != null) ...[
+        if (trailing != null) ...[
+          const Spacer(),
+          trailing!,
+        ] else if (hint != null) ...[
           const Spacer(),
           Flexible(
             child: Text(

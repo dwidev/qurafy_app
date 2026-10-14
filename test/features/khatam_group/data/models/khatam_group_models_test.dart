@@ -799,6 +799,19 @@ void main() {
         'averagePortionsPerDay': 1.5,
         'rangeStart': '2026-09-01',
         'rangeEnd': '2026-09-14',
+        // Kalau server mengirim menit mingguan, model memakai apa adanya —
+        // jalur ini penting: bukan seed dummy (lihat cabang di fromJson).
+        'weeklyActivity': [
+          {
+            'day': 'Sen',
+            'date': '2026-09-01',
+            'personalDurationMinutes': 12,
+            'groupDurationMinutes': 34,
+            'personalPagesRead': 1,
+            'groupPagesRead': 3,
+            'isToday': false,
+          },
+        ],
       });
 
       expect(analytics.progress.length, 2);
@@ -826,6 +839,35 @@ void main() {
       // Mencakup ayat anggota tersembunyi yang kini diteruskan apa adanya
       // (20 dari m-1 + 5 dari m-3) — klien tak lagi memaksa-nol.
       expect(analytics.totalVersesRead, 25);
+
+      // Menit dari server dipakai apa adanya (bukan seed dummy debug).
+      expect(analytics.weeklyActivity.length, 1);
+      expect(analytics.weeklyActivity.single.groupDurationMinutes, 34);
+    });
+
+    test('weeklyActivity kosong → seed dummy dipakai HANYA di debug', () {
+      // SEED SEMENTARA: selama pengembangan, payload tanpa menit diisi data
+      // dummy agar seksi "Aktivitas mingguan" terisi. Saat seed dilepas,
+      // hapus tes ini bersama `dummy_weekly_activity_seed.dart`.
+      final analytics = GroupAnalyticsModel.fromJson({
+        'progress': const [],
+        'slots': <String, dynamic>{},
+        'contributions': const [],
+        'memberDetails': const [],
+        'currentStreak': 0,
+        'longestStreak': 0,
+        'averagePortionsPerDay': 0,
+        'rangeStart': '2026-09-01',
+        'rangeEnd': '2026-09-14',
+      });
+
+      expect(analytics.weeklyActivity, isNotEmpty);
+      expect(
+        analytics.weeklyActivity.any((b) => b.groupDurationMinutes > 0),
+        isTrue,
+      );
+      // Minggu dummy-nya harus bisa ditelusuri jadi beberapa minggu.
+      expect(analytics.activityMinutesWeeks.length, greaterThan(1));
     });
   });
 
