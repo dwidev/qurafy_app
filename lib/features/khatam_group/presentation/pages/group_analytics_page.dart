@@ -1964,11 +1964,15 @@ class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
                 onTap: () => setState(() => _weekIndex = index - 1),
               ),
               const SizedBox(width: 4),
-              Text(
-                _formatWeekRange(week.start, week.days.last.date),
-                style: context.typography.caption.copyWith(
-                  color: context.colors.faint,
-                  fontSize: 10.5,
+              Flexible(
+                child: Text(
+                  _formatWeekRange(week.start, week.days.last.date),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typography.caption.copyWith(
+                    color: context.colors.faint,
+                    fontSize: 10.5,
+                  ),
                 ),
               ),
               const SizedBox(width: 4),
@@ -2111,18 +2115,22 @@ class _SectionTitle extends StatelessWidget {
           : CrossAxisAlignment.center,
       textBaseline: useBaseline ? TextBaseline.alphabetic : null,
       children: [
-        Text(
-          title.toUpperCase(),
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontWeight: FontWeight.bold,
-            fontSize: 10.0,
-            letterSpacing: 0.8,
+        Flexible(
+          child: Text(
+            title.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontWeight: FontWeight.bold,
+              fontSize: 10.0,
+              letterSpacing: 0.8,
+            ),
           ),
         ),
         if (trailing != null) ...[
           const Spacer(),
-          trailing!,
+          Flexible(child: trailing!),
         ] else if (hint != null) ...[
           const Spacer(),
           Flexible(

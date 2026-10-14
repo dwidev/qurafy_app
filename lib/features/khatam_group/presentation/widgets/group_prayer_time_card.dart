@@ -74,13 +74,17 @@ class GroupPrayerTimeCard extends StatelessWidget {
                           color: colors.muted,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          'WAKTU UTAMA',
-                          style: typo.caption.copyWith(
-                            color: colors.faint,
-                            fontSize: 10.0,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
+                        Flexible(
+                          child: Text(
+                            'WAKTU UTAMA',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: typo.caption.copyWith(
+                              color: colors.faint,
+                              fontSize: 10.0,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
                           ),
                         ),
                       ],
@@ -114,13 +118,17 @@ class GroupPrayerTimeCard extends StatelessWidget {
                             color: colors.muted,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            'SESI TERCATAT',
-                            style: typo.caption.copyWith(
-                              color: colors.faint,
-                              fontSize: 10.0,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
+                          Flexible(
+                            child: Text(
+                              'SESI TERCATAT',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: typo.caption.copyWith(
+                                color: colors.faint,
+                                fontSize: 10.0,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ],

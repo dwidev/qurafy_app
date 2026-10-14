@@ -446,9 +446,9 @@ void main() {
 
     await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
-    // Kartu membawa judulnya sendiri, jadi tak ada seksi kosong yang memakan
-    // ruang — hanya pesan jujur di dalam kartu.
-    expect(find.text('AKTIVITAS MINGGUAN'), findsNothing);
+    // Judul seksi tetap tampil (di luar kartu); kartu hanya membawa pesan
+    // jujur, bukan grafik kosong.
+    expect(find.text('AKTIVITAS MINGGUAN'), findsOneWidget);
     expect(find.text('Belum ada catatan menit membaca.'), findsOneWidget);
     // Seksi yang memang ada tetap tampil.
     expect(find.text('SEBARAN PORSI'), findsOneWidget);
@@ -492,7 +492,7 @@ void main() {
     );
   });
 
-  testWidgets('aktivitas mingguan: menit grup per hari + total + target 20', (
+  testWidgets('aktivitas mingguan: menit grup per hari + total mingguan', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 12000);
@@ -552,8 +552,8 @@ void main() {
     // Judul card (kartu sama dengan personal, versi grup).
     expect(find.text('AKTIVITAS MINGGUAN'), findsOneWidget);
 
-    // Total mingguan = 25 menit, dengan label.
-    expect(find.text('25'), findsOneWidget);
+    // Total mingguan = 25 menit, dengan label khasnya.
+    expect(find.text('25'), findsWidgets);
     expect(find.text('menit dibaca bersama'), findsOneWidget);
 
     // Label hari muncul SATU-SATUNYA untuk Senin–Minggu (7 hari), persis
@@ -564,12 +564,13 @@ void main() {
     expect(find.text('Pribadi'), findsNothing);
     expect(find.text('Grup'), findsNothing);
 
-    // Garis target 20 menit/hari.
-    expect(find.text('Target 20 mnt / hari'), findsOneWidget);
+    // Garis target 20 menit/hari sudah dihapus — kartu grup tak menetapkan
+    // target harian, jadi tak ada labelnya.
+    expect(find.textContaining('Target 20'), findsNothing);
 
-    // Tanpa panah pindah minggu (persis kartu personal).
-    expect(find.byTooltip('Minggu sebelumnya'), findsNothing);
-    expect(find.byTooltip('Minggu berikutnya'), findsNothing);
+    // Navigasi panah pindah minggu ada di baris judul (di luar kartu).
+    expect(find.byTooltip('Minggu sebelumnya'), findsOneWidget);
+    expect(find.byTooltip('Minggu berikutnya'), findsOneWidget);
   });
 
   testWidgets('aktivitas mingguan: banyak minggu → hanya minggu terkini (7 batang)', (
@@ -629,7 +630,7 @@ void main() {
     expect(dayLabelCount, 7);
 
     // Total = 35 (minggu terkini saja: 7 × 5), bukan 42 (gabungan dua minggu).
-    expect(find.text('35'), findsOneWidget);
+    expect(find.text('35'), findsWidgets);
     expect(find.text('42'), findsNothing);
     expect(find.text('menit dibaca bersama'), findsOneWidget);
   });
