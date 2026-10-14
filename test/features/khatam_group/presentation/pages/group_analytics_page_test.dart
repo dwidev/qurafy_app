@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
-import 'package:qurafy_app/features/khatam_group/domain/entities/group_weekly_activity_bar.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_analytics.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/weekly_activity_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_analytics_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart';
@@ -500,22 +500,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    GroupWeeklyActivityBar groupBar(
-      String day,
-      DateTime date,
-      int minutes, {
-      bool isToday = false,
-    }) => GroupWeeklyActivityBar(
-      day: day,
-      date: date,
-      personalDurationMinutes: 0,
-      groupDurationMinutes: minutes,
-      personalPagesRead: 0,
-      groupPagesRead: 0,
-      isToday: isToday,
-    );
+    KhatamWeeklyBar bar(String day, DateTime date, int minutes,
+            {bool isToday = false}) =>
+        KhatamWeeklyBar(
+          day: day,
+          date: date,
+          durationMinutes: minutes,
+          isToday: isToday,
+        );
 
-    // Satu minggu, menit grup: 5 + 0 + 20 + 0 + 0 + 0 + 0 = 25 menit.
+    // Satu pekan dari server, menit grup: 5 + 0 + 20 + 0 + 0 + 0 + 0 = 25.
     final repo = FakeKhatamGroupRepository()
       ..analytics = KhatamGroupAnalytics(
         progress: [
@@ -535,15 +529,19 @@ void main() {
         averagePortionsPerDay: 0,
         rangeStart: DateTime(2026, 8, 31),
         rangeEnd: DateTime(2026, 9, 6),
-        weeklyActivity: [
-          groupBar('Sen', DateTime(2026, 8, 31), 5),
-          groupBar('Sel', DateTime(2026, 9, 1), 0),
-          groupBar('Rab', DateTime(2026, 9, 2), 20),
-          groupBar('Kam', DateTime(2026, 9, 3), 0),
-          groupBar('Jum', DateTime(2026, 9, 4), 0),
-          groupBar('Sab', DateTime(2026, 9, 5), 0, isToday: true),
-          groupBar('Min', DateTime(2026, 9, 6), 0),
-        ],
+        weeklyActivity: KhatamWeeklyActivityGroup(
+          weekRange: '31 Agu – 6 Sep',
+          totalDurationMinutes: 25,
+          bars: [
+            bar('Sen', DateTime(2026, 8, 31), 5),
+            bar('Sel', DateTime(2026, 9, 1), 0),
+            bar('Rab', DateTime(2026, 9, 2), 20),
+            bar('Kam', DateTime(2026, 9, 3), 0),
+            bar('Jum', DateTime(2026, 9, 4), 0),
+            bar('Sab', DateTime(2026, 9, 5), 0, isToday: true),
+            bar('Min', DateTime(2026, 9, 6), 0),
+          ],
+        ),
       );
     registerAnalytics(repo);
 
@@ -551,6 +549,9 @@ void main() {
 
     // Judul card (kartu sama dengan personal, versi grup).
     expect(find.text('AKTIVITAS MINGGUAN'), findsOneWidget);
+
+    // Label rentang pekan dari server tampil di baris judul.
+    expect(find.text('31 Agu – 6 Sep'), findsOneWidget);
 
     // Total mingguan = 25 menit, dengan label khasnya.
     expect(find.text('25'), findsWidgets);
@@ -567,72 +568,6 @@ void main() {
     // Garis target 20 menit/hari sudah dihapus — kartu grup tak menetapkan
     // target harian, jadi tak ada labelnya.
     expect(find.textContaining('Target 20'), findsNothing);
-
-    // Navigasi panah pindah minggu ada di baris judul (di luar kartu).
-    expect(find.byTooltip('Minggu sebelumnya'), findsOneWidget);
-    expect(find.byTooltip('Minggu berikutnya'), findsOneWidget);
-  });
-
-  testWidgets('aktivitas mingguan: banyak minggu → hanya minggu terkini (7 batang)', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 12000);
-    tester.view.devicePixelRatio = 3.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    GroupWeeklyActivityBar groupBar(DateTime date, int minutes) =>
-        GroupWeeklyActivityBar(
-          day: '',
-          date: date,
-          personalDurationMinutes: 0,
-          groupDurationMinutes: minutes,
-          personalPagesRead: 0,
-          groupPagesRead: 0,
-          isToday: false,
-        );
-
-    // Dua minggu penuh: 31 Agu–6 Sep (total 7) dan 7–13 Sep (total 35).
-    // Hanya minggu TERAKHIR yang boleh tampil, dengan 7 batang Senin–Minggu.
-    final repo = FakeKhatamGroupRepository()
-      ..analytics = KhatamGroupAnalytics(
-        progress: [
-          KhatamProgressPoint(date: DateTime(2026, 9, 1), percent: 10),
-        ],
-        slots: const KhatamSlotBreakdown(
-          done: 5,
-          taken: 0,
-          scheduled: 0,
-          missed: 0,
-          open: 0,
-        ),
-        contributions: const [],
-        memberDetails: const [],
-        currentStreak: 0,
-        longestStreak: 0,
-        averagePortionsPerDay: 0,
-        rangeStart: DateTime(2026, 8, 31),
-        rangeEnd: DateTime(2026, 9, 13),
-        weeklyActivity: [
-          for (var i = 0; i < 7; i++) groupBar(DateTime(2026, 8, 31 + i), 1),
-          for (var i = 0; i < 7; i++) groupBar(DateTime(2026, 9, 7 + i), 5),
-        ],
-      );
-    registerAnalytics(repo);
-
-    await pump(tester, groupName: 'Khatam A', mode: 'estafet');
-
-    // Hanya 7 label hari (minggu terkini), tiap hari tepat satu.
-    var dayLabelCount = 0;
-    for (final day in const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']) {
-      dayLabelCount += find.text(day).evaluate().length;
-    }
-    expect(dayLabelCount, 7);
-
-    // Total = 35 (minggu terkini saja: 7 × 5), bukan 42 (gabungan dua minggu).
-    expect(find.text('35'), findsWidgets);
-    expect(find.text('42'), findsNothing);
-    expect(find.text('menit dibaca bersama'), findsOneWidget);
   });
 
   // ── Fitur 3: kalender konsistensi dari server + navigasi bulan ─────────

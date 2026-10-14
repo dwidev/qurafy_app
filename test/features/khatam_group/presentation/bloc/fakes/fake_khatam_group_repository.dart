@@ -444,7 +444,6 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
         averagePortionsPerDay: 0,
         rangeStart: DateTime(2026, 9, 1),
         rangeEnd: DateTime(2026, 9, 14),
-        weeklyActivity: const [],
       );
 
   @override

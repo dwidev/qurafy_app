@@ -2,11 +2,11 @@ import '../../domain/entities/khatam_group_analytics.dart';
 import 'dummy_weekly_activity_seed.dart';
 import 'group_calendar_model.dart';
 import 'group_member_contribution_model.dart';
-import 'group_weekly_activity_bar_model.dart';
 import 'khatam_prayer_distribution_model.dart';
 import 'member_detail_model.dart';
 import 'progress_point_model.dart';
 import 'slot_breakdown_model.dart';
+import 'weekly_activity_group_model.dart';
 
 /// DTO `GroupAnalytics` (`docs/api-contract.md` §3.20.0, §3.20.14).
 class GroupAnalyticsModel extends KhatamGroupAnalytics {
@@ -31,7 +31,7 @@ class GroupAnalyticsModel extends KhatamGroupAnalytics {
         json['contributions'] as List<dynamic>? ?? const [];
     final rawMemberDetails =
         json['memberDetails'] as List<dynamic>? ?? const [];
-    final rawWeeklyActivity = json['weeklyActivity'] as List<dynamic>? ?? const [];
+    final rawWeeklyActivity = json['weeklyActivity'] as Map<String, dynamic>?;
 
     return GroupAnalyticsModel(
       progress: rawProgress
@@ -60,20 +60,10 @@ class GroupAnalyticsModel extends KhatamGroupAnalytics {
           DateTime.tryParse(json['rangeEnd'] as String? ?? '') ??
           DateTime.now(),
       weeklyActivity: (() {
-        final parsed = rawWeeklyActivity
-            .whereType<Map<String, dynamic>>()
-            .map(GroupWeeklyActivityBarModel.fromJson)
-            .toList();
-        // SEED SEMENTARA: bila API belum mengirim menit harian, isi data dummy
-        // (hanya di debug) supaya seksi "Aktivitas mingguan" terisi.
-        // Hapus cabang ini — dan `dummy_weekly_activity_seed.dart` — begitu API
-        // menyediakan menit untuk rentang penuh.
-        if (parsed.isEmpty && useDummyWeeklyActivity) {
-          return dummyWeeklyActivity()
-              .map(GroupWeeklyActivityBarModel.fromJson)
-              .toList();
-        }
-        return parsed;
+        // `weeklyActivity` boleh absen pada payload lama — klien menampilkan
+        // pesan jujur, bukan data karangan.
+        if (rawWeeklyActivity == null || rawWeeklyActivity.isEmpty) return null;
+        return KhatamWeeklyActivityGroupModel.fromJson(rawWeeklyActivity);
       })(),
       prayerDistribution: (() {
         final raw = json['prayerDistribution'] as Map<String, dynamic>?;

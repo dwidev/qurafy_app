@@ -1,8 +1,8 @@
 import 'package:equatable/equatable.dart';
 
-import 'group_weekly_activity_bar.dart';
 import 'khatam_group_member.dart';
 import 'khatam_relay_slot.dart';
+import 'weekly_activity_group.dart';
 import '../../../quran/domain/entities/position.dart';
 
 /// Sebaran status porsi pada papan giliran (mode Estafet).
@@ -295,8 +295,9 @@ class KhatamGroupAnalytics extends Equatable {
   final DateTime rangeStart;
   final DateTime rangeEnd;
 
-  /// Batang aktivitas mingguan: durasi & halaman pribadi vs grup.
-  final List<GroupWeeklyActivityBar> weeklyActivity;
+  /// Aktivitas menit per hari pada pekan berjalan (§3.20.14
+  /// `WeeklyActivityGroup`). `null` bila server belum mengirim (payload lama).
+  final KhatamWeeklyActivityGroup? weeklyActivity;
 
   /// Sebaran jam sesi baca grup menurut waktu sholat (dari `startedAt` sesi).
   final KhatamPrayerDistribution prayerDistribution;
@@ -315,7 +316,7 @@ class KhatamGroupAnalytics extends Equatable {
     required this.averagePortionsPerDay,
     required this.rangeStart,
     required this.rangeEnd,
-    this.weeklyActivity = const [],
+    this.weeklyActivity,
     this.prayerDistribution = const KhatamPrayerDistribution(),
     this.calendar,
   });
@@ -393,58 +394,6 @@ class KhatamGroupAnalytics extends Equatable {
     }
     final list = set.toList()..sort();
     return list;
-  }
-
-  /// Irama **menit membaca grup** per minggu (Senin–Minggu), urut menaik.
-  ///
-  /// Diturunkan dari [weeklyActivity] — sumber yang sama dengan grafik personal
-  /// di panel kanan — memakai [GroupWeeklyActivityBar.groupDurationMinutes]
-  /// (menit **grup**, bukan pribadi). Tiap minggu selalu berisi 7 hari penuh
-  /// (hari tanpa data = 0) supaya batang Senin–Minggu sejajar saat dinavigasi.
-  ///
-  /// Mengembalikan daftar kosong bila [weeklyActivity] kosong; pemanggil
-  /// menampilkan pesan jujur, bukan grafik kosong.
-  ///
-  /// Catatan: saat ini sumbernya `weeklyActivity` (yang di API umumnya hanya
-  /// berisi minggu terkini). Struktur mingguan ini sengaja disiapkan agar saat
-  /// API menyediakan menit per hari untuk rentang penuh, tinggal mengisi map
-  /// [minutesByDay] tanpa mengubah tampilan.
-  List<KhatamWeeklyMinutes> get activityMinutesWeeks {
-    if (weeklyActivity.isEmpty) return const [];
-
-    // Menit grup per hari (dinormalisasi ke tengah malam).
-    final minutesByDay = <DateTime, int>{};
-    for (final bar in weeklyActivity) {
-      final day = DateTime(bar.date.year, bar.date.month, bar.date.day);
-      minutesByDay[day] =
-          (minutesByDay[day] ?? 0) + bar.groupDurationMinutes;
-    }
-
-    DateTime midnight(DateTime d) => DateTime(d.year, d.month, d.day);
-    // Senin sebagai awal minggu (DateTime.weekday: Senin = 1).
-    DateTime startOfWeek(DateTime d) {
-      final m = midnight(d);
-      return m.subtract(Duration(days: m.weekday - 1));
-    }
-
-    final days = minutesByDay.keys.toList()..sort();
-    final first = startOfWeek(days.first);
-    final last = startOfWeek(days.last);
-
-    final weeks = <KhatamWeeklyMinutes>[];
-    var cursor = first;
-    while (!cursor.isAfter(last)) {
-      final week = [
-        for (var i = 0; i < 7; i++)
-          KhatamDailyMinutes(
-            date: cursor.add(Duration(days: i)),
-            groupMinutes: minutesByDay[cursor.add(Duration(days: i))] ?? 0,
-          ),
-      ];
-      weeks.add(KhatamWeeklyMinutes(start: cursor, days: week));
-      cursor = cursor.add(const Duration(days: 7));
-    }
-    return weeks;
   }
 
   @override
@@ -649,41 +598,4 @@ class KhatamMemberRelayAnalytics extends Equatable {
     portionsTaken,
     versesRead,
   ];
-}
-
-/// Menit membaca **grup** pada satu hari — satu batang pada pola mingguan.
-class KhatamDailyMinutes extends Equatable {
-  final DateTime date;
-
-  /// Menit membaca grup pada hari itu (boleh 0 untuk hari sepi).
-  final int groupMinutes;
-
-  const KhatamDailyMinutes({required this.date, required this.groupMinutes});
-
-  @override
-  List<Object?> get props => [date, groupMinutes];
-}
-
-/// Satu minggu irama menit grup (Senin–Minggu) — satu "halaman" pada pola.
-///
-/// Selalu memuat tepat 7 [days]; hari di luar data diberi 0 agar batang tetap
-/// sejajar saat berpindah minggu lewat panah.
-class KhatamWeeklyMinutes extends Equatable {
-  /// Senin awal minggu ini (tengah malam).
-  final DateTime start;
-
-  /// Tujuh hari, Senin→Minggu.
-  final List<KhatamDailyMinutes> days;
-
-  const KhatamWeeklyMinutes({required this.start, required this.days});
-
-  /// Total menit grup pada minggu ini.
-  int get totalMinutes =>
-      days.fold<int>(0, (sum, d) => sum + d.groupMinutes);
-
-  /// Jumlah hari (0–7) yang ada menit membaca (> 0).
-  int get activeDays => days.where((d) => d.groupMinutes > 0).length;
-
-  @override
-  List<Object?> get props => [start, days];
 }

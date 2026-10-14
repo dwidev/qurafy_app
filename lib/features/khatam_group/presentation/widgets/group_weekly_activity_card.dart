@@ -4,10 +4,11 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../analytics/presentation/widgets/reading_bar_chart.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
+import '../../domain/entities/weekly_activity_group.dart';
 
 /// Kartu **aktivitas membaca mingguan grup** — menit baca grup per hari
-/// **Senin–Minggu** untuk **satu minggu** (minggu terkini), persis tata letak
-/// kartu personal "AKTIVITAS MEMBACA MINGGU INI".
+/// **Senin–Minggu** untuk **pekan berjalan**, persis tata letak kartu personal
+/// "AKTIVITAS MEMBACA MINGGU INI".
 ///
 /// Kartu ini versi **grup** dari kartu personal dan memakai widget dasar yang
 /// sama ([ReadingBarChart]) dalam mode `groupOnly`, jadi tinggi bar, lebar,
@@ -16,46 +17,24 @@ import '../../domain/entities/khatam_group_analytics.dart';
 ///  - **Tanpa lapisan pribadi** — hanya menit grup.
 ///  - **Tanpa legenda** Pribadi/Grup.
 ///  - **Tanpa garis target** — kartu grup tidak menetapkan target harian.
-///  - **Ada baris total** menit minggu ini ("45 menit dibaca bersama").
+///  - **Ada baris total** menit minggu ini.
 ///
-/// Minggu yang digambar dipilih lewat [weekIndex] (0 = minggu paling lama,
-/// bawaan = minggu terkini). Navigasi minggu (panah ‹ ›) berada **di luar**
-/// kartu, pada baris judul halaman.
-///
-/// Sumber menit: [KhatamGroupAnalytics.activityMinutesWeeks]. Bila belum ada
-/// data, ditampilkan pesan jujur, bukan kartu kosong.
+/// Sumber menit: [KhatamGroupAnalytics.weeklyActivity] (§3.20.14
+/// `WeeklyActivityGroup`). Bila server belum mengirimnya (`null`), ditampilkan
+/// pesan jujur, bukan kartu kosong.
 class GroupWeeklyActivityCard extends StatelessWidget {
-  final KhatamGroupAnalytics analytics;
+  final KhatamWeeklyActivityGroup activity;
 
-  /// Indeks minggu yang digambar. Bawaan `-1` = minggu terkini (terakhir).
-  /// Nilai di luar rentang dijepit ke minggu terdekat.
-  final int weekIndex;
-
-  const GroupWeeklyActivityCard({
-    super.key,
-    required this.analytics,
-    this.weekIndex = -1,
-  });
-
-  /// Label hari singkat dari tanggal (Senin = 1 → 'Sen').
-  static const List<String> _dayLabels = [
-    'Sen',
-    'Sel',
-    'Rab',
-    'Kam',
-    'Jum',
-    'Sab',
-    'Min',
-  ];
+  const GroupWeeklyActivityCard({super.key, required this.activity});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    final weeks = analytics.activityMinutesWeeks;
+    final bars = activity.bars;
 
-    if (weeks.isEmpty) {
+    if (bars.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(QurafySpacing.space4),
         decoration: BoxDecoration(
@@ -73,26 +52,19 @@ class GroupWeeklyActivityCard extends StatelessWidget {
       );
     }
 
-    // Satu minggu saja — Senin sampai Minggu, 7 batang, persis seperti kartu
-    // personal. Indeks dijepit ke rentang yang tersedia.
-    final index = weekIndex < 0
-        ? weeks.length - 1
-        : weekIndex.clamp(0, weeks.length - 1);
-    final week = weeks[index];
-
     // Titik grafik: hari + menit grup. `minutesRead` (pribadi) sengaja 0 karena
     // batang dirender dengan `groupOnly`.
     final points = [
-      for (final day in week.days)
+      for (final bar in bars)
         DailyReadingPoint(
-          dayLabel: _dayLabels[day.date.weekday - 1],
+          dayLabel: bar.day,
           minutesRead: 0,
-          isToday: _isToday(day.date),
+          isToday: bar.isToday,
           isTargetMet: false,
         ),
     ];
-    final groupMinutes = [for (final day in week.days) day.groupMinutes];
-    final total = week.totalMinutes;
+    final groupMinutes = [for (final bar in bars) bar.durationMinutes];
+    final total = activity.totalDurationMinutes;
 
     return ReadingBarChart(
       points: points,
@@ -104,12 +76,5 @@ class GroupWeeklyActivityCard extends StatelessWidget {
       totalMinutes: total,
       totalLabel: 'menit dibaca bersama',
     );
-  }
-
-  bool _isToday(DateTime date) {
-    final now = DateTime.now();
-    return date.year == now.year &&
-        date.month == now.month &&
-        date.day == now.day;
   }
 }

@@ -1705,30 +1705,23 @@ class _HostTag extends StatelessWidget {
   }
 }
 
-/// Seksi **Aktivitas mingguan** — baris judul di luar kartu (dengan panah
-/// kiri/kanan + periode minggu), lalu kartu menit grup per hari.
+/// Seksi **Aktivitas mingguan** — baris judul di luar kartu (dengan label
+/// rentang pekan), lalu kartu menit grup per hari.
 ///
-/// Panah berpindah minggu pada minggu-minggu yang tersedia di
-/// [KhatamGroupAnalytics.activityMinutesWeeks]. Minggu terkini jadi tampilan
-/// awal; panah dinonaktifkan di kedua ujung.
-class _WeeklyActivitySection extends StatefulWidget {
+/// Server mengirim **satu pekan berjalan** (§3.20.14 `WeeklyActivityGroup`),
+/// jadi tak ada navigasi minggu — label [KhatamWeeklyActivityGroup.weekRange]
+/// langsung dipakai di judul.
+class _WeeklyActivitySection extends StatelessWidget {
   final KhatamGroupAnalytics analytics;
 
   const _WeeklyActivitySection({required this.analytics});
 
   @override
-  State<_WeeklyActivitySection> createState() => _WeeklyActivitySectionState();
-}
-
-class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
-  /// Indeks minggu yang dipilih; `-1` = minggu terkini (terakhir).
-  int _weekIndex = -1;
-
-  @override
   Widget build(BuildContext context) {
-    final weeks = widget.analytics.activityMinutesWeeks;
-    if (weeks.isEmpty) {
-      // Tanpa data: tetap tampilkan judul seksi + kartu pesan jujur.
+    final activity = analytics.weeklyActivity;
+
+    // Tanpa data: tetap tampilkan judul seksi + kartu pesan jujur.
+    if (activity == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: const [
@@ -1739,98 +1732,24 @@ class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
       );
     }
 
-    final lastIndex = weeks.length - 1;
-    final index = _weekIndex < 0 ? lastIndex : _weekIndex.clamp(0, lastIndex);
-    final week = weeks[index];
-    final canGoPrev = index > 0;
-    final canGoNext = index < lastIndex;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionTitle(
           title: 'Aktivitas mingguan',
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _WeekArrow(
-                icon: LucideIcons.chevronLeft,
-                enabled: canGoPrev,
-                tooltip: 'Minggu sebelumnya',
-                onTap: () => setState(() => _weekIndex = index - 1),
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  _formatWeekRange(week.start, week.days.last.date),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.typography.caption.copyWith(
-                    color: context.colors.faint,
-                    fontSize: 10.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              _WeekArrow(
-                icon: LucideIcons.chevronRight,
-                enabled: canGoNext,
-                tooltip: 'Minggu berikutnya',
-                onTap: () => setState(() => _weekIndex = index + 1),
-              ),
-            ],
+          trailing: Text(
+            activity.weekRange,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.typography.caption.copyWith(
+              color: context.colors.faint,
+              fontSize: 10.5,
+            ),
           ),
         ),
         const SizedBox(height: QurafySpacing.space3),
-        GroupWeeklyActivityCard(
-          analytics: widget.analytics,
-          weekIndex: index,
-        ),
+        GroupWeeklyActivityCard(activity: activity),
       ],
-    );
-  }
-}
-
-/// Rentang minggu singkat ala Indonesia: "7 – 13 Okt 2026" (bulan sama) atau
-/// "28 Sep – 4 Okt 2026" (lintas bulan).
-String _formatWeekRange(DateTime start, DateTime end) {
-  if (start.month == end.month && start.year == end.year) {
-    return '${start.day} – ${end.day} ${indoMonthShort(end.month)} ${end.year}';
-  }
-  return '${formatShortDate(start)} – ${formatShortDate(end)}';
-}
-
-/// Tombol panah kecil untuk navigasi minggu.
-class _WeekArrow extends StatelessWidget {
-  final IconData icon;
-  final bool enabled;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  const _WeekArrow({
-    required this.icon,
-    required this.enabled,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Tooltip(
-      message: tooltip,
-      child: InkResponse(
-        onTap: enabled ? onTap : null,
-        radius: 16,
-        child: Padding(
-          padding: const EdgeInsets.all(2.0),
-          child: Icon(
-            icon,
-            size: 16.0,
-            color: enabled ? colors.ink : colors.edgeSoft,
-          ),
-        ),
-      ),
     );
   }
 }
@@ -2001,7 +1920,7 @@ class _ServerCalendarSection extends StatelessWidget {
   }
 }
 
-/// Panah navigasi bulan, meniru pola [_WeekArrow] pada aktivitas mingguan.
+/// Panah navigasi bulan pada kalender konsistensi.
 class _MonthArrow extends StatelessWidget {
   final IconData icon;
   final String tooltip;

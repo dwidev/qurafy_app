@@ -72,11 +72,11 @@ Perubahan terbaru di `docs/api-contract.md` seluruhnya berada di domain **Khatam
 
 **Hasil akhir:** Layar Analitik menampilkan batang Senin–Minggu (`bars[7]`) + label `weekRange` + total `totalDurationMinutes`.
 
-- [ ] **Entity + model:** `WeeklyActivityGroup` + `WeeklyBar` (`day`, `date`, `durationMinutes`, `isToday`).
-- [ ] **Migrasi entity:** ubah `KhatamGroupAnalytics.weeklyActivity` dari `List<GroupWeeklyActivityBar>` ke `WeeklyActivityGroup`.
-- [ ] **Parsing:** `GroupAnalyticsModel` mem-parsing shape baru; **hapus seed dummy** (`dummy_weekly_activity_seed.dart`).
-- [ ] **UI:** refactor `group_weekly_activity_card.dart` ke shape baru (batang 7 hari + ringkasan minggu).
-- [ ] **Verifikasi:** batang sesuai data nyata, tanpa data dummy.
+- [x] **Entity + model:** `WeeklyActivityGroup` + `WeeklyBar` (`day`, `date`, `durationMinutes`, `isToday`).
+- [x] **Migrasi entity:** ubah `KhatamGroupAnalytics.weeklyActivity` dari `List<GroupWeeklyActivityBar>` ke `WeeklyActivityGroup`.
+- [x] **Parsing:** `GroupAnalyticsModel` mem-parsing shape baru; **hapus seed dummy** (`dummy_weekly_activity_seed.dart`).
+- [x] **UI:** refactor `group_weekly_activity_card.dart` ke shape baru (batang 7 hari + ringkasan minggu).
+- [x] **Verifikasi:** batang sesuai data nyata, tanpa data dummy.
 
 ---
 

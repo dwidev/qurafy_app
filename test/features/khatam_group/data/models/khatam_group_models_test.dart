@@ -800,19 +800,20 @@ void main() {
         'averagePortionsPerDay': 1.5,
         'rangeStart': '2026-09-01',
         'rangeEnd': '2026-09-14',
-        // Kalau server mengirim menit mingguan, model memakai apa adanya —
-        // jalur ini penting: bukan seed dummy (lihat cabang di fromJson).
-        'weeklyActivity': [
-          {
-            'day': 'Sen',
-            'date': '2026-09-01',
-            'personalDurationMinutes': 12,
-            'groupDurationMinutes': 34,
-            'personalPagesRead': 1,
-            'groupPagesRead': 3,
-            'isToday': false,
-          },
-        ],
+        // Kalau server mengirim aktivitas mingguan, model memakai apa adanya —
+        // bentuk `WeeklyActivityGroup` (§3.20.14), bukan seed dummy.
+        'weeklyActivity': {
+          'weekRange': '7 – 13 Sep',
+          'totalDurationMinutes': 34,
+          'bars': [
+            {
+              'day': 'Sen',
+              'date': '2026-09-07',
+              'durationMinutes': 34,
+              'isToday': false,
+            },
+          ],
+        },
       });
 
       expect(analytics.progress.length, 2);
@@ -841,15 +842,15 @@ void main() {
       // (20 dari m-1 + 5 dari m-3) — klien tak lagi memaksa-nol.
       expect(analytics.totalVersesRead, 25);
 
-      // Menit dari server dipakai apa adanya (bukan seed dummy debug).
-      expect(analytics.weeklyActivity.length, 1);
-      expect(analytics.weeklyActivity.single.groupDurationMinutes, 34);
+      // Aktivitas mingguan dari server dipakai apa adanya (bukan seed dummy).
+      expect(analytics.weeklyActivity, isNotNull);
+      expect(analytics.weeklyActivity!.weekRange, '7 – 13 Sep');
+      expect(analytics.weeklyActivity!.totalDurationMinutes, 34);
+      expect(analytics.weeklyActivity!.bars, hasLength(1));
+      expect(analytics.weeklyActivity!.bars.single.durationMinutes, 34);
     });
 
-    test('weeklyActivity kosong → seed dummy dipakai HANYA di debug', () {
-      // SEED SEMENTARA: selama pengembangan, payload tanpa menit diisi data
-      // dummy agar seksi "Aktivitas mingguan" terisi. Saat seed dilepas,
-      // hapus tes ini bersama `dummy_weekly_activity_seed.dart`.
+    test('weeklyActivity absen → null (bukan seed dummy)', () {
       final analytics = GroupAnalyticsModel.fromJson({
         'progress': const [],
         'slots': <String, dynamic>{},
@@ -862,13 +863,7 @@ void main() {
         'rangeEnd': '2026-09-14',
       });
 
-      expect(analytics.weeklyActivity, isNotEmpty);
-      expect(
-        analytics.weeklyActivity.any((b) => b.groupDurationMinutes > 0),
-        isTrue,
-      );
-      // Minggu dummy-nya harus bisa ditelusuri jadi beberapa minggu.
-      expect(analytics.activityMinutesWeeks.length, greaterThan(1));
+      expect(analytics.weeklyActivity, isNull);
     });
 
     test('calendar §3.20.14 → GroupCalendar + CalendarDay dipetakan', () {
