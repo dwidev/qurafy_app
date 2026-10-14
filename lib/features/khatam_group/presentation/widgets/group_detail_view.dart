@@ -12,6 +12,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/date_formatters.dart';
+import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 
 import '../../domain/entities/khatam_group.dart';
@@ -174,25 +175,46 @@ class _GroupDetailBody extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return BlocListener<GroupDetailBloc, GroupDetailState>(
-      listenWhen: (previous, current) => current.deleted && !previous.deleted,
-      listener: (context, state) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Grup dihapus permanen.')));
-        // Penampung (mis. tab "Bareng") tahu cara kembali dengan benar: memuat
-        // ulang grup aktif sehingga layar jatuh ke keadaan kosong. Bila tak ada
-        // penampung yang menangani, barulah view navigasi sendiri.
-        if (onGroupDeleted != null) {
-          onGroupDeleted!();
-          return;
-        }
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go(AppRouter.khatamGroupListPath);
-        }
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<GroupDetailBloc, GroupDetailState>(
+          listenWhen: (previous, current) =>
+              current.deleted && !previous.deleted,
+          listener: (context, state) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Grup dihapus permanen.')),
+            );
+            // Penampung (mis. tab "Bareng") tahu cara kembali dengan benar:
+            // memuat ulang grup aktif sehingga layar jatuh ke keadaan kosong.
+            // Bila tak ada penampung yang menangani, barulah view navigasi
+            // sendiri.
+            if (onGroupDeleted != null) {
+              onGroupDeleted!();
+              return;
+            }
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRouter.khatamGroupListPath);
+            }
+          },
+        ),
+        // Hasil "bangun ulang papan" (§3.20.6b): dengarkan saat `isRegenerating`
+        // turun dari `true` → `false`, lalu baca pesan sukses/galat terbaru.
+        // Dipisah dari listener `deleted` supaya tak mencampur aksi lain yang
+        // juga memakai `message` (mis. ambil porsi, yang menampilkan snackbar
+        // manualnya sendiri).
+        BlocListener<GroupDetailBloc, GroupDetailState>(
+          listenWhen: (previous, current) =>
+              previous.isRegenerating && !current.isRegenerating,
+          listener: (context, state) {
+            final message = state.error ?? state.message;
+            if (message == null || message.isEmpty) return;
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(message)));
+          },
+        ),
+      ],
       child: BlocBuilder<GroupDetailBloc, GroupDetailState>(
         builder: (context, state) {
           // Galat lebih dulu dari memuat: setelah pemuatan gagal, `group` tetap
@@ -383,11 +405,13 @@ class _GroupDetailBody extends StatelessWidget {
                               (railSlots.isNotEmpty ||
                                   state.isLoadingOpenSlots)) ...[
                             _row(
-                              _SectionLabel(
-                                title: 'Bagian terbuka',
+                              _OpenSlotsHeader(
                                 // Jumlah = TOTAL dari server (`openRelayCount`), bukan
                                 // panjang bilah yang hanya memuat sebagian (§3.20.3).
-                                trailing: '${state.openRelayCount}',
+                                count: state.openRelayCount,
+                                isHost: group.isHost,
+                                isRegenerating: state.isRegenerating,
+                                onRegenerate: () => _confirmRegenerate(context),
                               ),
                               top: QurafySpacing.space8,
                             ),
@@ -455,7 +479,8 @@ class _GroupDetailBody extends StatelessWidget {
                               _row(
                                 _SeeAllRow(
                                   onTap: () => context.push(
-                                    '${AppRouter.khatamGroupDetailPath}/${group.id}/rotation',
+                                    '${AppRouter.khatamGroupDetailPath}/${group.id}'
+                                    '/rotation?host=${group.isHost ? 1 : 0}',
                                   ),
                                 ),
                                 top: QurafySpacing.space4,
@@ -664,6 +689,24 @@ class _GroupDetailBody extends StatelessWidget {
     final done = bloc.stream.firstWhere((s) => !s.isLoading);
     bloc.add(const RefreshGroupDetail());
     return done.then((_) {});
+  }
+
+  /// Konfirmasi "bangun ulang papan" (host, §3.20.6b) lalu kirim event.
+  ///
+  /// Pesan hasil (sukses/galat) ditampilkan lewat `BlocListener` yang menunggu
+  /// `isRegenerating` turun; di sini kita hanya meminta konfirmasi pengguna.
+  Future<void> _confirmRegenerate(BuildContext context) async {
+    final confirmed = await QfNativeConfirmDialog.show(
+      context: context,
+      title: 'Susun ulang papan?',
+      message:
+          'Seluruh bagian terbuka untuk hari esok akan dibagikan ke anggota '
+          'aktif. Bagian hari ini dan yang sudah selesai tidak berubah.',
+      confirmLabel: 'Susun ulang',
+      cancelLabel: 'Batal',
+    );
+    if (confirmed != true || !context.mounted) return;
+    context.read<GroupDetailBloc>().add(const RegenerateRelaySlotsEvent());
   }
 
   Widget _row(Widget child, {double top = 0}) => Padding(
@@ -2707,6 +2750,234 @@ class _SectionLabel extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Kepala seksi "Bagian terbuka": label + jumlah `(N)` di kiri; untuk host,
+/// tombol "Susun ulang" + ikon info di kanan, sejajar pada baris yang sama.
+///
+/// Tombol "Susun ulang" memicu konfirmasi lalu regenerate (§3.20.6b). Ikon info
+/// ("i") membuka penjelasan singkat fitur tanpa menjalankan apa pun.
+class _OpenSlotsHeader extends StatelessWidget {
+  final int count;
+  final bool isHost;
+  final bool isRegenerating;
+  final VoidCallback onRegenerate;
+
+  const _OpenSlotsHeader({
+    required this.count,
+    required this.isHost,
+    required this.isRegenerating,
+    required this.onRegenerate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+    final colors = context.colors;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'Bagian terbuka ($count)',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontWeight: FontWeight.w600,
+            fontSize: 13.0,
+          ),
+        ),
+        const SizedBox(width: QurafySpacing.space1),
+        _InfoIconButton(onTap: () => _showShareInfo(context)),
+        Spacer(),
+        if (isHost) ...[
+          const SizedBox(width: QurafySpacing.space2),
+          _RegenerateButton(
+            loading: isRegenerating,
+            onTap: isRegenerating ? null : onRegenerate,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _showShareInfo(BuildContext context) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final colors = dialogContext.colors;
+        final typography = dialogContext.typography;
+        return AlertDialog(
+          backgroundColor: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+          ),
+          title: Row(
+            children: [
+              Icon(LucideIcons.info, size: 20.0, color: colors.accent),
+              const SizedBox(width: QurafySpacing.space2),
+              Text(
+                'Bagian terbuka',
+                style: typography.heading.copyWith(
+                  color: colors.ink,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Bagian terbuka adalah porsi bacaan yang belum dipegang oleh '
+                'anggota mana pun, sehingga siapa saja bisa membantu '
+                'membacanya.',
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontSize: 14.0,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: QurafySpacing.space2),
+              Text(
+                'Bagian menjadi terbuka saat belum ada pemegangnya (misalnya '
+                'anggota keluar dari grup) atau saat porsinya terlewat dan '
+                'belum selesai dibaca sampai tenggat harinya.',
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontSize: 14.0,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: QurafySpacing.space3),
+              Text(
+                'Susun ulang',
+                style: typography.body.copyWith(
+                  color: colors.ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
+                ),
+              ),
+              const SizedBox(height: QurafySpacing.space1),
+              Text(
+                'Membagikan seluruh bagian terbuka hari esok kepada seluruh '
+                'anggota aktif, menyesuaikan jumlah porsi dengan anggota yang '
+                'masih bergabung.',
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontSize: 14.0,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(
+                'Tutup',
+                style: typography.label.copyWith(
+                  color: colors.ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14.0,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Ikon info "i" polos — membuka penjelasan fitur saat diketuk.
+class _InfoIconButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _InfoIconButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        // Target sentuh 32px, cukup untuk ikon kecil di kepala seksi.
+        child: SizedBox(
+          width: 20.0,
+          height: 20.0,
+          child: Icon(LucideIcons.info, size: 16.0, color: colors.accent),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol "Susun ulang" kecil di kepala seksi — hanya host. Menampilkan spinner
+/// mini saat [loading] (permintaan regenerate sedang berjalan).
+class _RegenerateButton extends StatelessWidget {
+  final bool loading;
+  final VoidCallback? onTap;
+
+  const _RegenerateButton({required this.loading, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return SizedBox(
+      height: 30.0,
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.accent,
+          padding: const EdgeInsets.symmetric(horizontal: 12.0),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          side: BorderSide(
+            color: colors.accent.withValues(alpha: 0.55),
+            width: 1.0,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
+          ),
+        ),
+        child: loading
+            ? SizedBox(
+                width: 14.0,
+                height: 14.0,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.0,
+                  color: colors.accent,
+                ),
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(LucideIcons.refreshCw, size: 13.0),
+                  const SizedBox(width: 5.0),
+                  Text(
+                    'Susun ulang',
+                    style: typography.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
+                      color: colors.accent,
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }

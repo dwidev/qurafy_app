@@ -48,6 +48,15 @@ class TakeRelaySlotEvent extends GroupDetailEvent {
   List<Object?> get props => [slotId];
 }
 
+/// Bangun ulang papan giliran "besok ke depan" (host) — §3.20.6b.
+///
+/// Bila ada porsi besok+ yang sedang dibaca, server menolak
+/// `409 RELAY_REGENERATE_BLOCKED`; bloc memetakannya ke pesan ramah yang
+/// menyebut jumlah porsi penghalang.
+class RegenerateRelaySlotsEvent extends GroupDetailEvent {
+  const RegenerateRelaySlotsEvent();
+}
+
 /// Muat halaman berikutnya porsi terbuka saat bilah "Bagian terbuka" digeser
 /// sampai ujung — `GET /relay-slots?status=open` (§3.20.4).
 class LoadMoreOpenRelaySlots extends GroupDetailEvent {

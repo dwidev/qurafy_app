@@ -167,6 +167,8 @@ import '../../features/khatam_group/domain/usecases/join_group_use_case.dart'
     as _i1040;
 import '../../features/khatam_group/domain/usecases/leave_group_use_case.dart'
     as _i965;
+import '../../features/khatam_group/domain/usecases/regenerate_group_relay_slots_use_case.dart'
+    as _i840;
 import '../../features/khatam_group/domain/usecases/restore_group_use_case.dart'
     as _i501;
 import '../../features/khatam_group/domain/usecases/search_group_users_use_case.dart'
@@ -971,6 +973,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i965.LeaveGroupUseCase>(
       () => _i965.LeaveGroupUseCase(gh<_i989.KhatamGroupRepository>()),
     );
+    gh.factory<_i840.RegenerateGroupRelaySlotsUseCase>(
+      () => _i840.RegenerateGroupRelaySlotsUseCase(
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
     gh.factory<_i501.RestoreGroupUseCase>(
       () => _i501.RestoreGroupUseCase(gh<_i989.KhatamGroupRepository>()),
     );
@@ -1065,6 +1072,23 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i75.GetCurrentUserUseCase>(),
       ),
     );
+    gh.factoryParam<_i221.GroupDetailBloc, String, dynamic>(
+      (param1, _) => _i221.GroupDetailBloc(
+        param1,
+        gh<_i310.GetGroupDetailUseCase>(),
+        gh<_i561.GetGroupRelaySlotsUseCase>(),
+        gh<_i538.StartGroupUseCase>(),
+        gh<_i936.TakeRelaySlotUseCase>(),
+        gh<_i840.RegenerateGroupRelaySlotsUseCase>(),
+        gh<_i860.UpdateGroupUseCase>(),
+        gh<_i873.SetGroupConsentUseCase>(),
+        gh<_i501.RestoreGroupUseCase>(),
+        gh<_i246.DeleteGroupUseCase>(),
+        gh<_i273.RelaySlotTakeNotifier>(),
+        gh<_i33.WatchGroupSessionCreatedUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
+      ),
+    );
     gh.factoryParam<_i800.ManageInviteBloc, String, dynamic>(
       (param1, _) => _i800.ManageInviteBloc(
         param1,
@@ -1105,22 +1129,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.RejectGroupInvitationUseCase>(),
       ),
     );
-    gh.factoryParam<_i221.GroupDetailBloc, String, dynamic>(
-      (param1, _) => _i221.GroupDetailBloc(
-        param1,
-        gh<_i310.GetGroupDetailUseCase>(),
-        gh<_i561.GetGroupRelaySlotsUseCase>(),
-        gh<_i538.StartGroupUseCase>(),
-        gh<_i936.TakeRelaySlotUseCase>(),
-        gh<_i860.UpdateGroupUseCase>(),
-        gh<_i873.SetGroupConsentUseCase>(),
-        gh<_i501.RestoreGroupUseCase>(),
-        gh<_i246.DeleteGroupUseCase>(),
-        gh<_i273.RelaySlotTakeNotifier>(),
-        gh<_i33.WatchGroupSessionCreatedUseCase>(),
-        gh<_i1003.WatchGroupChangedUseCase>(),
-      ),
-    );
     gh.factory<_i202.HomeBloc>(
       () => _i202.HomeBloc(
         gh<_i142.GetActiveKhatamPlanUseCase>(),
@@ -1140,14 +1148,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i120.UserSearchBloc>(
       () => _i120.UserSearchBloc(gh<_i605.SearchGroupUsersUseCase>()),
-    );
-    gh.factoryParam<_i695.GroupRotationBoardBloc, String, dynamic>(
-      (param1, _) => _i695.GroupRotationBoardBloc(
-        param1,
-        gh<_i561.GetGroupRelaySlotsUseCase>(),
-        gh<_i936.TakeRelaySlotUseCase>(),
-        gh<_i273.RelaySlotTakeNotifier>(),
-      ),
     );
     gh.factory<_i442.SplashBloc>(
       () => _i442.SplashBloc(
@@ -1176,6 +1176,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i791.ResolveDeviceTimezoneUseCase>(),
         gh<_i245.SyncDeviceTimezoneUseCase>(),
         gh<_i365.LocationOnboardingLocalDataSource>(),
+      ),
+    );
+    gh.factoryParam<_i695.GroupRotationBoardBloc, String, dynamic>(
+      (param1, _) => _i695.GroupRotationBoardBloc(
+        param1,
+        gh<_i561.GetGroupRelaySlotsUseCase>(),
+        gh<_i936.TakeRelaySlotUseCase>(),
+        gh<_i840.RegenerateGroupRelaySlotsUseCase>(),
+        gh<_i273.RelaySlotTakeNotifier>(),
       ),
     );
     return this;

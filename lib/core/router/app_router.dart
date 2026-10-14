@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -196,9 +194,15 @@ class AppRouter {
       ),
       GoRoute(
         path: '$khatamGroupDetailPath/:groupId/rotation',
-        builder: (context, state) => KhatamGroupRotationBoardPage(
-          groupId: state.pathParameters['groupId'] ?? '',
-        ),
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          return KhatamGroupRotationBoardPage(
+            groupId: state.pathParameters['groupId'] ?? '',
+            // Host dioper lewat rute (seperti layar Analitik) supaya papan tak
+            // perlu memuat Detail hanya demi tahu hak akses tombol "Susun ulang".
+            isHost: query['host'] == '1',
+          );
+        },
       ),
       GoRoute(
         path: '$khatamGroupDetailPath/:groupId/$khatamGroupAnalyticsSegment',

@@ -77,6 +77,10 @@ class GroupDetailState extends Equatable {
   /// Aksi yang sedang berjalan (start/take/rename/…).
   final bool isActionInProgress;
 
+  /// Sedang membangun ulang papan giliran (§3.20.6b). Dipakai menonaktifkan
+  /// tombol + menampilkan indikator selama permintaan berjalan.
+  final bool isRegenerating;
+
   /// Pesan sekali-pakai (mis. "Giliran diambil. Sekarang milikmu.").
   final String? message;
 
@@ -108,6 +112,7 @@ class GroupDetailState extends Equatable {
     this.bersamaAggregate,
     this.visibilityOn = true,
     this.isActionInProgress = false,
+    this.isRegenerating = false,
     this.message,
     this.error,
     this.errorCode,
@@ -160,6 +165,7 @@ class GroupDetailState extends Equatable {
     KhatamBersamaAggregate? bersamaAggregate,
     bool? visibilityOn,
     bool? isActionInProgress,
+    bool? isRegenerating,
     String? message,
     String? error,
     String? errorCode,
@@ -188,6 +194,7 @@ class GroupDetailState extends Equatable {
       bersamaAggregate: bersamaAggregate ?? this.bersamaAggregate,
       visibilityOn: visibilityOn ?? this.visibilityOn,
       isActionInProgress: isActionInProgress ?? this.isActionInProgress,
+      isRegenerating: isRegenerating ?? this.isRegenerating,
       message: clearMessage ? null : (message ?? this.message),
       error: clearError ? null : (error ?? this.error),
       errorCode: clearError ? null : (errorCode ?? this.errorCode),
@@ -215,6 +222,7 @@ class GroupDetailState extends Equatable {
     bersamaAggregate,
     visibilityOn,
     isActionInProgress,
+    isRegenerating,
     message,
     error,
     errorCode,

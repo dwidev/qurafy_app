@@ -52,6 +52,7 @@ abstract class KhatamGroupRemoteDataSource {
     bool startNow = false,
   });
   Future<KhatamRelaySlot> takeRelaySlot(String groupId, String slotId);
+  Future<GroupDetail> regenerateGroupRelaySlots(String groupId);
   Future<GroupInvite> getGroupInvite(String groupId);
   Future<GroupInvite> closeGroupInvite(String groupId);
   Future<GroupInvite> reopenGroupInvite(String groupId);
@@ -167,6 +168,16 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
     );
     final raw = response.data as Map<String, dynamic>;
     return RelaySlotModel.fromJson(raw['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<GroupDetail> regenerateGroupRelaySlots(String groupId) async {
+    // Tanpa body (§3.20.6b). Respons `data` = objek Detail terbaru (§3.20.3).
+    final response = await _client.post(
+      ApiEndpoints.groupRelaySlotRegenerate(groupId),
+    );
+    final raw = response.data as Map<String, dynamic>;
+    return GroupDetailModel.fromJson(raw['data'] as Map<String, dynamic>);
   }
 
   @override

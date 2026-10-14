@@ -108,6 +108,10 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
       _remote.takeRelaySlot(groupId, slotId);
 
   @override
+  Future<GroupDetail> regenerateGroupRelaySlots(String groupId) =>
+      _remote.regenerateGroupRelaySlots(groupId);
+
+  @override
   Future<GroupInvite> getGroupInvite(String groupId) =>
       _remote.getGroupInvite(groupId);
 

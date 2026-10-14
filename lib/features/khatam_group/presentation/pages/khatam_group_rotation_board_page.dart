@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 
 import '../../domain/entities/calendar_day.dart';
 import '../../domain/entities/khatam_relay_board.dart';
@@ -39,7 +40,14 @@ const double _dotCenterY = 9.0;
 class KhatamGroupRotationBoardPage extends StatelessWidget {
   final String groupId;
 
-  const KhatamGroupRotationBoardPage({super.key, required this.groupId});
+  /// Pemanggil adalah host — menampilkan tombol "Susun ulang" + ikon info.
+  final bool isHost;
+
+  const KhatamGroupRotationBoardPage({
+    super.key,
+    required this.groupId,
+    this.isHost = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -50,13 +58,15 @@ class KhatamGroupRotationBoardPage extends StatelessWidget {
       create: (_) =>
           GetIt.I<GroupRotationBoardBloc>(param1: groupId)
             ..add(const LoadRelaySlots()),
-      child: const _RotationBoardView(),
+      child: _RotationBoardView(isHost: isHost),
     );
   }
 }
 
 class _RotationBoardView extends StatefulWidget {
-  const _RotationBoardView();
+  final bool isHost;
+
+  const _RotationBoardView({required this.isHost});
 
   @override
   State<_RotationBoardView> createState() => _RotationBoardViewState();
@@ -100,90 +110,280 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Scaffold(
-      backgroundColor: colors.paper,
-      appBar: AppBar(
+    return BlocListener<GroupRotationBoardBloc, GroupRotationBoardState>(
+      // Hasil "susun ulang papan" (§3.20.6b): dengarkan saat `isRegenerating`
+      // turun dari `true` → `false`, lalu baca pesan sukses/galat terbaru.
+      listenWhen: (previous, current) =>
+          previous.isRegenerating && !current.isRegenerating,
+      listener: (context, state) {
+        final message = state.error ?? state.message;
+        if (message == null || message.isEmpty) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
+      },
+      child: Scaffold(
         backgroundColor: colors.paper,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(LucideIcons.chevronLeft, color: colors.ink),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          'Papan giliran',
-          style: typography.heading.copyWith(
-            color: colors.ink,
-            fontWeight: FontWeight.w600,
-            fontSize: 18.0,
+        appBar: AppBar(
+          backgroundColor: colors.paper,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(LucideIcons.chevronLeft, color: colors.ink),
+            onPressed: () => context.pop(),
           ),
-        ),
-      ),
-      body: BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
-        builder: (context, state) {
-          if (state.isLoading) {
-            return Center(
-              child: CircularProgressIndicator(color: colors.accent),
-            );
-          }
-
-          final board = KhatamRelayBoard(state.slots);
-          final days = board.groupedByDay();
-
-          return ListView(
-            controller: _scrollController,
-            // Selalu bisa digulir supaya pemicu "muat lebih" tetap terjangkau
-            // walau isi papan pendek (halaman pertama < tinggi layar).
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.only(
-              top: QurafySpacing.space4,
-              bottom: QurafySpacing.space8,
+          title: Text(
+            'Papan giliran',
+            style: typography.heading.copyWith(
+              color: colors.ink,
+              fontWeight: FontWeight.w600,
+              fontSize: 18.0,
             ),
-            children: [
-              // Ringkasan tenang di atas: jumlah porsi & yang masih terbuka.
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                child: _BoardSummary(board: board),
+          ),
+          actions: [
+            if (widget.isHost) ...[
+              IconButton(
+                icon: Icon(LucideIcons.info, size: 18.0, color: colors.faint),
+                tooltip: 'Info bagian terbuka',
+                onPressed: () => _showBoardInfo(context),
               ),
-              const SizedBox(height: QurafySpacing.space5),
-              for (var d = 0; d < days.length; d++) ...[
+              const SizedBox(width: 2.0),
+              BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
+                builder: (context, state) {
+                  final loading = state.isRegenerating;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: QurafySpacing.space3),
+                    child: Center(
+                      child: SizedBox(
+                        height: 32.0,
+                        child: OutlinedButton(
+                          onPressed: loading ? null : () => _confirmRegenerate(
+                            context,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: colors.accent,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12.0,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            side: BorderSide(
+                              color: colors.accent.withValues(alpha: 0.55),
+                              width: 1.0,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                QurafySpacing.radiusLg,
+                              ),
+                            ),
+                          ),
+                          child: loading
+                              ? SizedBox(
+                                  width: 14.0,
+                                  height: 14.0,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.0,
+                                    color: colors.accent,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      LucideIcons.refreshCw,
+                                      size: 13.0,
+                                      color: colors.accent,
+                                    ),
+                                    const SizedBox(width: 5.0),
+                                    Text(
+                                      'Susun ulang',
+                                      style: typography.body.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12.5,
+                                        color: colors.accent,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+        body: BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
+          builder: (context, state) {
+            if (state.isLoading) {
+              return Center(
+                child: CircularProgressIndicator(color: colors.accent),
+              );
+            }
+
+            final board = KhatamRelayBoard(state.slots);
+            final days = board.groupedByDay();
+
+            return ListView(
+              controller: _scrollController,
+              // Selalu bisa digulir supaya pemicu "muat lebih" tetap terjangkau
+              // walau isi papan pendek (halaman pertama < tinggi layar).
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.only(
+                top: QurafySpacing.space4,
+                bottom: QurafySpacing.space8,
+              ),
+              children: [
+                // Ringkasan tenang di atas: jumlah porsi & yang masih terbuka.
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                  child: _DayHeader(day: days[d]),
+                  child: _BoardSummary(board: board),
                 ),
-                const SizedBox(height: QurafySpacing.space2),
-                _DayTrack(
-                  slots: days[d].slots,
-                  onTake: (slot) => _take(context, slot),
-                ),
-                if (d < days.length - 1)
-                  const SizedBox(height: QurafySpacing.space5),
-              ],
-              // Penanda muat halaman berikutnya: spinner kecil yang muncul
-              // otomatis saat gulir mendekati dasar (bukan tombol/label lagi).
-              if (state.hasNextPage || state.isLoadingMore) ...[
                 const SizedBox(height: QurafySpacing.space5),
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(QurafySpacing.space2),
-                    child: SizedBox(
-                      width: 22.0,
-                      height: 22.0,
-                      child: state.isLoadingMore
-                          ? CircularProgressIndicator(
-                              color: colors.accent,
-                              strokeWidth: 2.4,
-                            )
-                          : const SizedBox.shrink(),
+                for (var d = 0; d < days.length; d++) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: _gutter),
+                    child: _DayHeader(day: days[d]),
+                  ),
+                  const SizedBox(height: QurafySpacing.space2),
+                  _DayTrack(
+                    slots: days[d].slots,
+                    onTake: (slot) => _take(context, slot),
+                  ),
+                  if (d < days.length - 1)
+                    const SizedBox(height: QurafySpacing.space5),
+                ],
+                // Penanda muat halaman berikutnya: spinner kecil yang muncul
+                // otomatis saat gulir mendekati dasar (bukan tombol/label lagi).
+                if (state.hasNextPage || state.isLoadingMore) ...[
+                  const SizedBox(height: QurafySpacing.space5),
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(QurafySpacing.space2),
+                      child: SizedBox(
+                        width: 22.0,
+                        height: 22.0,
+                        child: state.isLoadingMore
+                            ? CircularProgressIndicator(
+                                color: colors.accent,
+                                strokeWidth: 2.4,
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                     ),
                   ),
-                ),
+                ],
+                const SizedBox(height: QurafySpacing.space2),
               ],
-              const SizedBox(height: QurafySpacing.space2),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
+    );
+  }
+
+  Future<void> _confirmRegenerate(BuildContext context) async {
+    final confirmed = await QfNativeConfirmDialog.show(
+      context: context,
+      title: 'Susun ulang papan?',
+      message:
+          'Seluruh bagian terbuka untuk hari esok akan dibagikan ke anggota '
+          'aktif. Bagian hari ini dan yang sudah selesai tidak berubah.',
+      confirmLabel: 'Susun ulang',
+      cancelLabel: 'Batal',
+    );
+    if (confirmed != true || !context.mounted) return;
+    context.read<GroupRotationBoardBloc>().add(const RegenerateBoard());
+  }
+
+  Future<void> _showBoardInfo(BuildContext context) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final colors = dialogContext.colors;
+        final typography = dialogContext.typography;
+        return AlertDialog(
+          backgroundColor: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+          ),
+          title: Row(
+            children: [
+              Icon(LucideIcons.info, size: 20.0, color: colors.accent),
+              const SizedBox(width: QurafySpacing.space2),
+              Text(
+                'Bagian terbuka',
+                style: typography.heading.copyWith(
+                  color: colors.ink,
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Bagian terbuka adalah porsi bacaan yang belum dipegang oleh '
+                'anggota mana pun, sehingga siapa saja bisa membantu '
+                'membacanya.',
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontSize: 14.0,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: QurafySpacing.space2),
+              Text(
+                'Bagian menjadi terbuka saat belum ada pemegangnya (misalnya '
+                'anggota keluar dari grup) atau saat porsinya terlewat dan '
+                'belum selesai dibaca sampai tenggat harinya.',
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontSize: 14.0,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: QurafySpacing.space3),
+              Text(
+                'Susun ulang',
+                style: typography.body.copyWith(
+                  color: colors.ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
+                ),
+              ),
+              const SizedBox(height: QurafySpacing.space1),
+              Text(
+                'Membagikan seluruh bagian terbuka hari esok kepada seluruh '
+                'anggota aktif, menyesuaikan jumlah porsi dengan anggota yang '
+                'masih bergabung.',
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontSize: 14.0,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(
+                'Tutup',
+                style: typography.label.copyWith(
+                  color: colors.ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14.0,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

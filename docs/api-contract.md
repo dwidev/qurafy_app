@@ -54,6 +54,7 @@ Business rule di balik tiap endpoint (kenapa suatu validasi ada, bagaimana cara 
   - [3.20.4 `GET /groups/{groupId}/relay-slots` — Papan Giliran Penuh (berpaginasi)](#3204-get-groupsgroupidrelay-slots--papan-giliran-penuh-berpaginasi)
   - [3.20.5 `POST /groups/{groupId}/start` — Mulai Grup](#3205-post-groupsgroupidstart--mulai-grup-host-dari-lobby)
   - [3.20.6 `POST /groups/{groupId}/relay-slots/{slotId}/take` — Ambil Porsi](#3206-post-groupsgroupidrelay-slotsslotidtake--ambil-porsi)
+  - [3.20.6b `POST /groups/{groupId}/relay-slots/regenerate` — Bangun ulang papan giliran (host)](#3206b-post-groupsgroupidrelay-slotsregenerate--bangun-ulang-papan-giliran-host)
   - [3.20.7 Kelola undangan (host)](#3207-kelola-undangan-host)
   - [3.20.8 `POST /groups/join` — Gabung via Kode/Tautan](#3208-post-groupsjoin--gabung-via-kodetautan)
   - [3.20.9 `PATCH /groups/{groupId}` — Pengaturan grup (host)](#3209-patch-groupsgroupid--pengaturan-grup-host)
@@ -1717,30 +1718,32 @@ Fitur **khatam berkelompok (estafet)** — satu kelompok, satu mushaf dibagi per
 
 **Daftar endpoint:**
 
-| Method   | Path                                          | Auth tambahan     | Sukses              | Detail                                                                         |
-| -------- | --------------------------------------------- | ----------------- | ------------------- | ------------------------------------------------------------------------------ |
-| `GET`    | `/groups/me`                                  | Bearer            | `200`               | [§3.20.1](#3201-get-groupsme--grup-milikku)                                    |
-| `POST`   | `/groups`                                     | Bearer (host)     | `201`               | [§3.20.2](#3202-post-groups--buat-grup)                                        |
-| `GET`    | `/groups/{groupId}`                           | anggota           | `200`               | [§3.20.3](#3203-get-groupsgroupid--detail-grup)                                |
-| `GET`    | `/groups/{groupId}/relay-slots`               | anggota           | `200` (berpaginasi) | [§3.20.4](#3204-get-groupsgroupidrelay-slots--papan-giliran-penuh-berpaginasi) |
-| `POST`   | `/groups/{groupId}/start`                     | host              | `200`               | [§3.20.5](#3205-post-groupsgroupidstart--mulai-grup-host-dari-lobby)           |
-| `POST`   | `/groups/{groupId}/relay-slots/{slotId}/take` | anggota           | `200`               | [§3.20.6](#3206-post-groupsgroupidrelay-slotsslotidtake--ambil-porsi)          |
-| `GET`    | `/groups/{groupId}/invite`                    | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                          |
-| `POST`   | `/groups/{groupId}/invite/close`              | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                          |
-| `POST`   | `/groups/{groupId}/invite/reopen`             | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                          |
-| `POST`   | `/groups/join`                                | Bearer            | `200`               | [§3.20.8](#3208-post-groupsjoin--gabung-via-kodetautan)                        |
-| `PATCH`  | `/groups/{groupId}`                           | host              | `200`               | [§3.20.9](#3209-patch-groupsgroupid--pengaturan-grup-host)                     |
-| `PUT`    | `/groups/{groupId}/privacy`                   | anggota (diri)    | `200`               | [§3.20.10](#32010-put-groupsgroupidprivacy--privasi-consent)                   |
-| `DELETE` | `/groups/{groupId}/membership`                | anggota           | `204`               | [§3.20.11](#32011-delete-groupsgroupidmembership--keluar-grup)                 |
-| `DELETE` | `/groups/{groupId}?confirm=true`              | host              | `204`               | [§3.20.17](#32017-delete-groupsgroupid--hapus-grup-permanen-hard-delete)       |
-| `POST`   | `/groups/{groupId}/restore`                   | anggota           | `200`               | [§3.20.12](#32012-post-groupsgroupidrestore--pulihkan-grup-arsip)              |
-| `GET`    | `/groups/user-search?q=&excludeIds=`          | Bearer            | `200`               | [§3.20.13](#32013-get-groupsuser-search--cari-pengguna-undang-manual)          |
-| `GET`    | `/groups/invitations`                         | Bearer            | `200`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                      |
-| `POST`   | `/groups/{groupId}/invitations/accept`        | Bearer (diundang) | `200`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                      |
-| `POST`   | `/groups/{groupId}/invitations/reject`        | Bearer (diundang) | `204`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                      |
-| `GET`    | `/groups/{groupId}/analytics`                 | anggota           | `200`               | [§3.20.14](#32014-get-groupsgroupidanalytics--analitik-grup)                   |
-| `GET`    | `/groups/history`                             | Bearer            | `200`               | [§3.20.15](#32015-get-groupshistory--riwayat-grup-daftar)                      |
-| `GET`    | `/groups/history/{groupId}`                   | peserta grup      | `200`               | [§3.20.16](#32016-get-groupshistorygroupid--detail-riwayat-grup)               |
+| Method   | Path                                          | Auth tambahan     | Sukses              | Detail                                                                                      |
+| -------- | --------------------------------------------- | ----------------- | ------------------- | ------------------------------------------------------------------------------------------- |
+| `GET`    | `/groups/me`                                  | Bearer            | `200`               | [§3.20.1](#3201-get-groupsme--grup-milikku)                                                 |
+| `POST`   | `/groups`                                     | Bearer (host)     | `201`               | [§3.20.2](#3202-post-groups--buat-grup)                                                     |
+| `GET`    | `/groups/{groupId}`                           | anggota           | `200`               | [§3.20.3](#3203-get-groupsgroupid--detail-grup)                                             |
+| `GET`    | `/groups/{groupId}/relay-slots`               | anggota           | `200` (berpaginasi) | [§3.20.4](#3204-get-groupsgroupidrelay-slots--papan-giliran-penuh-berpaginasi)              |
+| `POST`   | `/groups/{groupId}/start`                     | host              | `200`               | [§3.20.5](#3205-post-groupsgroupidstart--mulai-grup-host-dari-lobby)                        |
+| `POST`   | `/groups/{groupId}/relay-slots/{slotId}/take` | anggota           | `200`               | [§3.20.6](#3206-post-groupsgroupidrelay-slotsslotidtake--ambil-porsi)                       |
+| `POST`   | `/groups/{groupId}/relay-slots/regenerate`    | host              | `200`               | [§3.20.6b](#3206b-post-groupsgroupidrelay-slotsregenerate--bangun-ulang-papan-giliran-host) |
+| `GET`    | `/groups/{groupId}/invite`                    | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                                       |
+| `POST`   | `/groups/{groupId}/invite/close`              | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                                       |
+| `POST`   | `/groups/{groupId}/invite/reopen`             | host              | `200`               | [§3.20.7](#3207-kelola-undangan-host)                                                       |
+| `POST`   | `/groups/join`                                | Bearer            | `200`               | [§3.20.8](#3208-post-groupsjoin--gabung-via-kodetautan)                                     |
+| `PATCH`  | `/groups/{groupId}`                           | host              | `200`               | [§3.20.9](#3209-patch-groupsgroupid--pengaturan-grup-host)                                  |
+| `PUT`    | `/groups/{groupId}/privacy`                   | anggota (diri)    | `200`               | [§3.20.10](#32010-put-groupsgroupidprivacy--privasi-consent)                                |
+| `DELETE` | `/groups/{groupId}/membership`                | anggota           | `204`               | [§3.20.11](#32011-delete-groupsgroupidmembership--keluar-grup)                              |
+| `DELETE` | `/groups/{groupId}?confirm=true`              | host              | `204`               | [§3.20.17](#32017-delete-groupsgroupid--hapus-grup-permanen-hard-delete)                    |
+| `POST`   | `/groups/{groupId}/restore`                   | anggota           | `200`               | [§3.20.12](#32012-post-groupsgroupidrestore--pulihkan-grup-arsip)                           |
+| `GET`    | `/groups/user-search?q=&excludeIds=`          | Bearer            | `200`               | [§3.20.13](#32013-get-groupsuser-search--cari-pengguna-undang-manual)                       |
+| `GET`    | `/groups/invitations`                         | Bearer            | `200`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                                   |
+| `POST`   | `/groups/{groupId}/invitations/accept`        | Bearer (diundang) | `200`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                                   |
+| `POST`   | `/groups/{groupId}/invitations/reject`        | Bearer (diundang) | `204`               | [§3.20.19](#32019-undangan-pending-diundang--terimatolak)                                   |
+| `GET`    | `/groups/{groupId}/analytics`                 | anggota           | `200`               | [§3.20.14](#32014-get-groupsgroupidanalytics--analitik-grup)                                |
+| `GET`    | `/groups/{groupId}/analytics/relay/{userId}`  | anggota           | `200`               | [§3.20.14](#32014-get-groupsgroupidanalytics--analitik-grup)                                |
+| `GET`    | `/groups/history`                             | Bearer            | `200`               | [§3.20.15](#32015-get-groupshistory--riwayat-grup-daftar)                                   |
+| `GET`    | `/groups/history/{groupId}`                   | peserta grup      | `200`               | [§3.20.16](#32016-get-groupshistorygroupid--detail-riwayat-grup)                            |
 
 > Kode error semua endpoint ini: [§3.20.18 Error register](#32018-error-register-khatam-bareng).
 
@@ -1840,18 +1843,18 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
 }
 ```
 
-| Field              | Tipe        | Nullable | Catatan                                                                                                                                                                                 |
-| ------------------ | ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`               | string      | tidak    | ID pengguna.                                                                                                                                                                            |
-| `name`             | string      | tidak    | Nama tampil.                                                                                                                                                                            |
-| `image`            | string      | **ya**   | URL foto profil (mis. foto akun Google). `null` bila pengguna belum punya foto — klien menampilkan avatar inisial. Bukan URL yang di-host layanan ini; langsung pakai di widget gambar. |
-| `isHost`           | bool        | tidak    | Host grup.                                                                                                                                                                              |
-| `isMe`             | bool        | tidak    | Anggota ini pemanggil — dipakai klien untuk "giliranmu".                                                                                                                                |
-| `membershipStatus` | string      | tidak    | `"active"` (anggota penuh) atau `"pending"` (diundang, belum Terima). Tampil di roster host; `pending` tanpa progres.                                                                   |
-| `hasConsent`       | bool        | tidak    | Visibilitas progres ke anggota lain. **Bawaan `true` (terlihat)**; anggota dapat menyembunyikan lewat Setelan Privasi setelah bergabung. Dilaporkan apa adanya, termasuk ke host.       |
-| `progressPercent`  | int (0–100) | **ya**   | **Bermakna bila `hasConsent:true` ATAU pemanggil host.** Bila `false` **dan bukan host**, server kirim `null` — **jangan `0`**.                                                         |
+| Field              | Tipe        | Nullable | Catatan                                                                                                                                                                                            |
+| ------------------ | ----------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`               | string      | tidak    | ID pengguna.                                                                                                                                                                                       |
+| `name`             | string      | tidak    | Nama tampil.                                                                                                                                                                                       |
+| `image`            | string      | **ya**   | URL foto profil (mis. foto akun Google). `null` bila pengguna belum punya foto — klien menampilkan avatar inisial. Bukan URL yang di-host layanan ini; langsung pakai di widget gambar.            |
+| `isHost`           | bool        | tidak    | Host grup.                                                                                                                                                                                         |
+| `isMe`             | bool        | tidak    | Anggota ini pemanggil — dipakai klien untuk "giliranmu".                                                                                                                                           |
+| `membershipStatus` | string      | tidak    | `"active"` (anggota penuh) atau `"pending"` (diundang, belum Terima). Tampil di roster host; `pending` tanpa progres.                                                                              |
+| `hasConsent`       | bool        | tidak    | Visibilitas progres ke anggota lain. **Bawaan `true` (terlihat)**; anggota dapat menyembunyikan lewat Setelan Privasi setelah bergabung. Dilaporkan apa adanya, termasuk ke host.                  |
+| `progressPercent`  | int (0–100) | **ya**   | **Bermakna bila `hasConsent:true` ATAU pemanggil host ATAU baris milik pemanggil sendiri (`isMe:true`).** Bila `false`, bukan host, dan bukan diri sendiri → server kirim `null` — **jangan `0`**. |
 
-> Aturan klien **non-host**: `visibleProgress = hasConsent ? progressPercent : null`; UI menampilkan **"Tersembunyi"** saat `null`.
+> Aturan klien **non-host**: `visibleProgress = (hasConsent || isMe) ? progressPercent : null`; UI menampilkan **"Tersembunyi"** saat `null`. Baris `isMe:true` tak pernah `null` untuk dirinya sendiri — server selalu mengirim progres anggota itu sendiri, apa pun pilihan privasinya. (Host menerima seluruh angka apa pun `hasConsent`-nya.)
 >
 > **Aturan host:** pemanggil host selalu menerima `progressPercent` seluruh anggota (walau `hasConsent:false`). `hasConsent` tetap `false`; host boleh menampilkan angkanya tanpa label "tersembunyi".
 >
@@ -1907,23 +1910,23 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
 > Di contoh ini porsi milik pemanggil (`isMe:true`) dan ia baru membaca s.d. ayat 40, jadi
 > `resumeFrom` menunjuk ayat 41. Porsi orang lain akan bernilai `null`.
 
-| Field            | Tipe                                                   | Nullable | Catatan                                                                                                                                                                                                                                                                       |
-| ---------------- | ------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`             | string                                                 | tidak    |                                                                                                                                                                                                                                                                               |
-| `dayNumber`      | int                                                    | tidak    | Nomor hari porsi.                                                                                                                                                                                                                                                             |
-| `date`           | string (`YYYY-MM-DD`)                                  | tidak    | Tanggal giliran porsi. **Ini yang mengikat**: porsi harus selesai sebelum `23:59:59` pada tanggal ini (TZ host).                                                                                                                                                              |
-| `timeRange`      | string                                                 | tidak    | **Perkiraan** rentang jam giliran, mis. `"05:00 – 14:00"`. **Bukan** jadwal mengikat — pemegang bebas membaca kapan saja sepanjang `date`. Lihat catatan di bawah.                                                                                                            |
-| `verseRange`     | string                                                 | tidak    | Label siap tampil, mis. `"Al-Baqarah 21 – 141"`.                                                                                                                                                                                                                              |
-| `start`          | object `VersePosition`                                 | **ya**   | `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`.                                                                                                                                                                                                      |
-| `end`            | object `VersePosition`                                 | ya       | `null` mengikuti aturan `start`.                                                                                                                                                                                                                                              |
-| `verseCount`     | int                                                    | ya       | Jumlah ayat porsi.                                                                                                                                                                                                                                                            |
-| `status`         | `"scheduled"` \| `"running"` \| `"done"` \| `"missed"` | tidak    | `scheduled` **termasuk porsi hari ini yang gilirannya berjalan**; `running` = sudah diambil/dibaca. Lihat **semantik status** di bawah. `missed` netral (bukan penilaian).                                                                                                    |
-| `member`         | object `RelaySlotMember`                               | **ya**   | Identitas pemegang — **satu-satunya tempat nama pemegang dibawa**: `{ id, name, image }`. Terisi bila consent ada ATAU pemanggil host ATAU porsi milik pemanggil (`isMe:true`); `null` saat porsi belum dipegang atau pemegangnya tersembunyi (`isHidden:true`).              |
-| `isMe`           | bool                                                   | tidak    | **`true` bila porsi ini milik pemanggil.** **Klien WAJIB memakai `isMe` untuk "giliranmu"** — jangan menyimpulkan dari `status`. Bawaan `false`.                                                                                                                              |
-| `isHidden`       | bool                                                   | tidak    | Pemegang ada tapi tanpa consent (dan bukan host) → UI "Tersembunyi". **Selalu `false` bila `isMe:true` atau host.** Bawaan `false`.                                                                                                                                           |
-| `isOpenForRelay` | bool                                                   | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". Bawaan `false`.                                                                                                                                                                                                  |
-| `isOverdue`      | bool                                                   | tidak    | Porsi sudah **lewat hari gilirannya** (`date < hari ini`, TZ host) dan belum tuntas. Porsi seperti ini **tetap milik pemegangnya** (`isMe` bisa `true`) **sekaligus** terbuka (`isOpenForRelay:true`) sampai ada yang mengambil. UI menandai "Lewat tenggat". Bawaan `false`. |
-| `resumeFrom`     | object `VersePosition`                                 | **ya**   | **Ayat berikutnya yang harus dibaca** (ujung sesi terjauh + 1) — pakai ini untuk melanjutkan sesi. **Hanya terisi bila `isMe:true`** dan porsi masih `scheduled`/`running`; `null` untuk porsi orang lain, porsi yang belum pernah dibaca, dan porsi `done`/`missed`.         |
+| Field            | Tipe                                                   | Nullable | Catatan                                                                                                                                                                                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`             | string                                                 | tidak    |                                                                                                                                                                                                                                                                                                                                   |
+| `dayNumber`      | int                                                    | tidak    | Nomor hari porsi.                                                                                                                                                                                                                                                                                                                 |
+| `date`           | string (`YYYY-MM-DD`)                                  | tidak    | Tanggal giliran porsi. **Ini yang mengikat**: porsi harus selesai sebelum `23:59:59` pada tanggal ini (TZ host).                                                                                                                                                                                                                  |
+| `timeRange`      | string                                                 | tidak    | **Perkiraan** rentang jam giliran, mis. `"05:00 – 14:00"`. **Bukan** jadwal mengikat — pemegang bebas membaca kapan saja sepanjang `date`. Lihat catatan di bawah.                                                                                                                                                                |
+| `verseRange`     | string                                                 | tidak    | Label siap tampil, mis. `"Al-Baqarah 21 – 141"`.                                                                                                                                                                                                                                                                                  |
+| `start`          | object `VersePosition`                                 | **ya**   | `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`.                                                                                                                                                                                                                                                          |
+| `end`            | object `VersePosition`                                 | ya       | `null` mengikuti aturan `start`.                                                                                                                                                                                                                                                                                                  |
+| `verseCount`     | int                                                    | ya       | Jumlah ayat porsi.                                                                                                                                                                                                                                                                                                                |
+| `status`         | `"scheduled"` \| `"running"` \| `"done"` \| `"missed"` | tidak    | `scheduled` **termasuk porsi hari ini yang gilirannya berjalan**; `running` = sudah diambil/dibaca. Lihat **semantik status** di bawah. `missed` netral (bukan penilaian).                                                                                                                                                        |
+| `member`         | object `RelaySlotMember`                               | **ya**   | Identitas pemegang — **satu-satunya tempat nama pemegang dibawa**: `{ id, name, image }`. Terisi bila consent ada ATAU pemanggil host ATAU porsi milik pemanggil (`isMe:true`) ATAU **porsi `done` yang pemegangnya sudah bukan anggota aktif**; `null` saat porsi belum dipegang atau pemegangnya tersembunyi (`isHidden:true`). |
+| `isMe`           | bool                                                   | tidak    | **`true` bila porsi ini milik pemanggil.** **Klien WAJIB memakai `isMe` untuk "giliranmu"** — jangan menyimpulkan dari `status`. Bawaan `false`.                                                                                                                                                                                  |
+| `isHidden`       | bool                                                   | tidak    | Pemegang ada tapi tanpa consent (dan bukan host) → UI "Tersembunyi". **Selalu `false` bila `isMe:true` atau host**, dan **selalu `false` untuk porsi `done` yang pemegangnya sudah bukan anggota aktif** (kontribusi historis — identitasnya tetap tampil). Bawaan `false`.                                                       |
+| `isOpenForRelay` | bool                                                   | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". Bawaan `false`.                                                                                                                                                                                                                                                      |
+| `isOverdue`      | bool                                                   | tidak    | Porsi sudah **lewat hari gilirannya** (`date < hari ini`, TZ host) dan belum tuntas. Porsi seperti ini **tetap milik pemegangnya** (`isMe` bisa `true`) **sekaligus** terbuka (`isOpenForRelay:true`) sampai ada yang mengambil. UI menandai "Lewat tenggat". Bawaan `false`.                                                     |
+| `resumeFrom`     | object `VersePosition`                                 | **ya**   | **Ayat berikutnya yang harus dibaca** (ujung sesi terjauh + 1) — pakai ini untuk melanjutkan sesi. **Hanya terisi bila `isMe:true`** dan porsi masih `scheduled`/`running`; `null` untuk porsi orang lain, porsi yang belum pernah dibaca, dan porsi `done`/`missed`.                                                             |
 
 > ### ⚠️ Semantik `status` — jangan pakai untuk "giliranmu"
 >
@@ -1972,14 +1975,17 @@ Papan **selalu urut waktu** (hari → jam).
 
 **Arti `isOpenForRelay`:** `true` = porsi **belum ada pemegang** dan boleh diambil siapa pun (server yang menetapkan; pemicunya _belum ada pemegang_, bukan porsi terlewat). Setelah diambil → `status:"running"`, `member`=pengambil, `isOpenForRelay:false`.
 
-| Keadaan                              | `member`  | `isHidden` | `isOpenForRelay` | UI                                              |
-| ------------------------------------ | --------- | ---------- | ---------------- | ----------------------------------------------- |
-| **Terbuka** (bisa diambil)           | `null`    | `false`    | **`true`**       | Zona **"Bagian terbuka"** + tombol **"Ambil"**. |
-| **Belum dipegang** (tak bisa ambil)  | `null`    | `false`    | `false`          | Label **"Belum dipegang"**, tanpa tombol.       |
-| Pemegang tersembunyi (non-host)      | `null`    | `true`     | `false`          | Label **"Tersembunyi"**.                        |
-| Ada pemegang (consent **atau** host) | identitas | `false`    | `false`          | Nama pemegang (dari `member.name`).             |
+| Keadaan                                 | `member`  | `isHidden` | `isOpenForRelay` | UI                                                           |
+| --------------------------------------- | --------- | ---------- | ---------------- | ------------------------------------------------------------ |
+| **Terbuka** (bisa diambil)              | `null`    | `false`    | **`true`**       | Zona **"Bagian terbuka"** + tombol **"Ambil"**.              |
+| **Belum dipegang** (tak bisa ambil)     | `null`    | `false`    | `false`          | Label **"Belum dipegang"**, tanpa tombol.                    |
+| Pemegang tersembunyi (non-host)         | `null`    | `true`     | `false`          | Label **"Tersembunyi"**.                                     |
+| Pemegang **sudah keluar**, porsi `done` | identitas | `false`    | `false`          | Nama pemegang (kontribusi historis; tak lagi disembunyikan). |
+| Ada pemegang (consent **atau** host)    | identitas | `false`    | `false`          | Nama pemegang (dari `member.name`).                          |
 
 > **Untuk host,** baris "Pemegang tersembunyi" tidak pernah muncul: `isHidden` selalu `false` dan `member` selalu terisi, walau pemegang belum consent.
+>
+> **Porsi `done` yang pemegangnya sudah bukan anggota aktif selalu menampilkan identitasnya, bagi siapa pun** (host maupun anggota lain). Alasannya: gerbang consent dibuat untuk melindungi _progres bacaan yang sedang berjalan_, bukan menyembunyikan _prestasi yang sudah rampung_. Pemegang yang sudah keluar juga tak lagi ada di roster, jadi consent-nya tak bisa dinilai — dan nama kontributor tetap layak dicatat. Anggota yang **masih aktif** tetap mengikuti aturan consent biasa, termasuk saat porsinya `done`.
 
 #### `RelaySlotMember` (identitas pemegang porsi)
 
@@ -1995,7 +2001,7 @@ Identitas pemegang satu porsi pada papan giliran — **satu-satunya tempat nama 
 | `name`  | string         | tidak    | Nama tampil pemegang. Untuk porsi milik pemanggil (`isMe:true`) tanpa nama, server mengirim `"Kamu"`.             |
 | `image` | string \| null | **ya**   | URL foto profil; `null` bila pengguna belum punya foto (mis. akun Google tanpa gambar) — klien tampilkan inisial. |
 
-> **Keterlihatan `member`.** Terisi saat consent ada, pemanggil host, atau porsi milik pemanggil sendiri; `null` saat porsi belum dipegang atau pemegangnya tersembunyi (`isHidden:true`). Jadi object ini **tidak** pernah membocorkan identitas pemegang yang disembunyikan `isHidden`. Gunakan `member == null && !isHidden` untuk "Belum dipegang", dan `isMe` untuk "giliranmu" — jangan menyimpulkan dari `member`.
+> **Keterlihatan `member`.** Terisi saat consent ada, pemanggil host, porsi milik pemanggil sendiri, atau porsi `done` yang pemegangnya sudah bukan anggota aktif; `null` saat porsi belum dipegang atau pemegangnya tersembunyi (`isHidden:true`). Oleh karena itu, `member == null && !isHidden` **selalu** berarti "Belum dipegang"; gunakan `isMe` untuk "giliranmu" — jangan menyimpulkan dari `member`.
 
 #### `VersePosition` (posisi surah/ayat)
 
@@ -2035,6 +2041,9 @@ Sumber tunggal layar **Analitik grup** (§3.20.14).
 | `slots`                 | `SlotBreakdown`            | tidak              | Sebaran status porsi saat ini.                                             |
 | `contributions`         | array `MemberContribution` | tidak (boleh `[]`) | Kontribusi tiap anggota — **tanpa urutan berarti** (bukan peringkat).      |
 | `memberDetails`         | array `MemberDetail`       | tidak (boleh `[]`) | Rincian "siapa membaca apa" per anggota. Urut roster, **bukan** peringkat. |
+| `prayerDistribution`    | `PrayerDistribution`       | tidak              | Distribusi durasi baca kolektif per jendela sholat (lihat sub-tabel).      |
+| `weeklyActivity`        | `WeeklyActivityGroup`      | tidak              | Aktivitas menit per hari pada pekan berjalan (Senin–Minggu).               |
+| `calendar`              | `GroupCalendar`            | tidak              | Consistency calendar bulanan (dipilih `?month=&year=`).                    |
 | `currentStreak`         | int                        | tidak              | Rentetan hari ini berturut-turut ada ≥1 porsi tuntas.                      |
 | `longestStreak`         | int                        | tidak              | Rentetan terpanjang sepanjang riwayat grup.                                |
 | `averagePortionsPerDay` | number (1 desimal)         | tidak              | Rata-rata porsi tuntas per hari. `0` bila belum ada hari berjalan.         |
@@ -2045,11 +2054,50 @@ Sumber tunggal layar **Analitik grup** (§3.20.14).
 - `ProgressPoint`: `{ date, percent }`.
 - `MemberContribution`: `{ member: GroupMember, portionsDone, portionsTaken }`.
 - `MemberDetail`: `{ member, readings: MemberReading[], portionsDone, portionsTaken, versesRead }`.
-- `MemberReading`: `{ id, verseRange, start: VersePosition|null, end: VersePosition|null, verseCount: int|null, status: done|running|scheduled|missed|open, date, timeRange }`.
+- `MemberReading`: `{ id, verseRange, start: VersePosition|null, end: VersePosition|null, verseCount: int|null, status: done|running|scheduled|missed, date, timeRange }`.
+
+**`PrayerDistribution`** — distribusi durasi baca kolektif (detik) per jendela sholat:
+
+| Field             | Tipe   | Catatan                                                 |
+| ----------------- | ------ | ------------------------------------------------------- |
+| `subuh`           | int    | Detik baca pada jendela Subuh.                          |
+| `dhuha`           | int    | Detik baca pada jendela Dhuha.                          |
+| `dzuhur`          | int    | Detik baca pada jendela Dzuhur.                         |
+| `ashar`           | int    | Detik baca pada jendela Ashar.                          |
+| `maghrib`         | int    | Detik baca pada jendela Maghrib.                        |
+| `isya`            | int    | Detik baca pada jendela Isya.                           |
+| `night`           | int    | Detik baca di luar kelima jendela (malam/tengah malam). |
+| `primeTimeWindow` | string | Label jendela dengan durasi terbanyak (mis. `"subuh"`). |
+| `totalSeconds`    | int    | Jumlah seluruh detik (kelima jendela + `night`).        |
+
+**`WeeklyActivityGroup`** — aktivitas menit per hari pada pekan berjalan (Senin–Minggu) di zona host:
+
+| Field                  | Tipe              | Catatan                                              |
+| ---------------------- | ----------------- | ---------------------------------------------------- |
+| `weekRange`            | string            | Label rentang pekan (mis. `"7 – 13 Sep"`).           |
+| `totalDurationMinutes` | int               | Total menit baca kolektif pada pekan itu.            |
+| `bars`                 | array `WeeklyBar` | 7 batang (Senin–Minggu), `durationMinutes` per hari. |
+
+- `WeeklyBar`: `{ day, date, durationMinutes, isToday }`.
+
+**`GroupCalendar`** — consistency calendar bulanan:
+
+| Field                  | Tipe                | Catatan                                   |
+| ---------------------- | ------------------- | ----------------------------------------- |
+| `month`                | int                 | Bulan (1–12).                             |
+| `year`                 | int                 | Tahun.                                    |
+| `monthLabel`           | string              | Label bulan, mis. `"Oktober 2026"`.       |
+| `totalDurationMinutes` | int                 | Total menit baca kolektif pada bulan itu. |
+| `activeDays`           | int                 | Jumlah hari dengan sesi baca > 0.         |
+| `calendar`             | array `CalendarDay` | Hari-hari dalam bulan itu.                |
+
+- `CalendarDay`: `{ date, dayNumber, status: completed|today|missed|upcoming, durationMinutes }`.
+
+> **Jendela `prayerDistribution` & `weeklyActivity`:** keduanya dihitung dari **90 hari terakhir** (hari ini + 89 hari ke belakang) di zona host — **bukan** seluruh riwayat sejak grup berdiri. Ini membatasi beban query agar tak membengkak seiring umur grup, sekaligus tetap menangkap ritme baca kolektif yang relevan. `calendar` dihitung dari bulan yang diminta (`?month=&year=`, bawaan bulan berjalan).
 
 **Field turunan (JANGAN dikirim server, dihitung klien):** `latestPercent`, `deltaPercent`, `totalVersesRead`, `surahsTouched`, `daysRemaining`, `visibleProgress`, `holderLabel`, `initials`.
 
-**Aturan consent di analytics:** bagi **anggota biasa**, anggota `hasConsent:false` **wajib** membawa `readings: []` + seluruh angka `0`/`null`, dan bacaan milik pemegang tersembunyi (`isHidden:true` di papan) **tidak** muncul di `memberDetails`. **Pengecualian host:** host melihat `readings`/angka **seluruh** anggota apa adanya (tanpa nol paksa); `hasConsent` tetap `false` bila belum consent.
+**Aturan consent di analytics:** bagi **anggota biasa**, anggota `hasConsent:false` **wajib** membawa `readings: []` + seluruh angka `0`/`null`, dan bacaan milik pemegang tersembunyi (`isHidden:true` di papan) **tidak** muncul di `memberDetails`. **Pengecualian host:** host melihat `readings`/angka **seluruh** anggota apa adanya (tanpa nol paksa); `hasConsent` tetap `false` bila belum consent. **Pengecualian diri sendiri:** anggota yang menyembunyikan progresnya **tetap** melihat `readings` + angka miliknya sendiri apa adanya di `memberDetails`/`contributions`.
 
 #### `GroupArchiveSummary` (riwayat)
 
@@ -2456,6 +2504,29 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 ---
 
+### 3.20.6b `POST /groups/{groupId}/relay-slots/regenerate` — Bangun ulang papan giliran (host)
+
+**Auth:** Bearer + **host**. Grup harus sudah berjalan (`isStarted:true`).
+
+**Semantik:** membangun ulang papan giliran untuk **besok ke depan** memakai komposisi anggota **AKTIF terkini**, sehingga porsi yang ditinggal anggota lama (yang terbuka untuk relay) dibagi ulang ke anggota yang masih ada, dan jumlah porsi per hari menyesuaikan jumlah anggota aktif. Menutup celah yang tak terpicu otomatis: rekalkulasi otomatis hanya jalan saat anggota **bertambah** (join/accept); saat anggota **berkurang** papan masa depan tetap memakai jumlah porsi/hari lama dan menyisakan porsi "terbuka menggantung".
+
+**Contoh motivasi:** grup 5 anggota → 5 porsi/hari. 2 anggota keluar; porsinya terbuka. Tanpa regenerate, hari-hari berikutnya tetap 5 porsi/hari (2 menggantung terbuka). Setelah host memanggil endpoint ini, hari-hari berikutnya menjadi **3 porsi/hari** (sesuai 3 anggota aktif) dan porsi terbuka masa depan terisi kembali.
+
+**Batas yang mengikat** (sama semangatnya dengan §3.A.4 / `BR-GROUP-10`):
+
+- Porsi **HARI INI dan lampau tidak disentuh**. Porsi terbuka di rentang itu diselesaikan lewat §3.20.6 (`take`), bukan regenerate.
+- Porsi `done` **tidak pernah disentuh** (kontribusi historis, `BR-CORE-2/3`).
+- Ayat dibagi rata tanpa celah/tumpang mulai dari ayat pertama porsi belum-tuntas besok, sampai `verse` terakhir mushaf.
+- Bila ada porsi **besok+** yang sedang dibaca (`running`), permintaan **ditolak** `409 RELAY_REGENERATE_BLOCKED` (`data.blockedSlots` memuat daftar porsi penghalang).
+
+**Request:** tanpa body.
+
+**Response `200 OK`:** `data` = objek **Detail** (§3.20.3) terbaru — `group` + `relaySlots` + `openRelayCount` + `mySlots` — supaya klien langsung menyegarkan papan tanpa panggilan tambahan.
+
+**Error:** `403 GROUP_HOST_ONLY` · `409 GROUP_NOT_STARTED` · `409 RELAY_REGENERATE_BLOCKED` · `422 GROUP_EMPTY` · `403 GROUP_NOT_MEMBER` · `404 GROUP_NOT_FOUND`.
+
+---
+
 ### 3.20.7 Kelola undangan (host)
 
 **Ambil info undangan — `GET /groups/{groupId}/invite`:**
@@ -2696,7 +2767,63 @@ Field opsional — kirim hanya yang berubah. **`mode` TIDAK boleh** ada di sini 
     "longestStreak": 11,
     "averagePortionsPerDay": 1.4,
     "rangeStart": "2026-09-05",
-    "rangeEnd": "2026-10-06"
+    "rangeEnd": "2026-10-06",
+    "prayerDistribution": {
+      "subuh": 3600,
+      "dhuha": 1200,
+      "dzuhur": 1800,
+      "ashar": 900,
+      "maghrib": 2400,
+      "isya": 3000,
+      "night": 600,
+      "primeTimeWindow": "isya",
+      "totalSeconds": 13500
+    },
+    "weeklyActivity": {
+      "weekRange": "5 – 11 Okt",
+      "totalDurationMinutes": 225,
+      "bars": [
+        {
+          "day": "Sen",
+          "date": "2026-10-05",
+          "durationMinutes": 40,
+          "isToday": false
+        },
+        {
+          "day": "Sel",
+          "date": "2026-10-06",
+          "durationMinutes": 65,
+          "isToday": true
+        }
+      ]
+    },
+    "calendar": {
+      "month": 10,
+      "year": 2026,
+      "monthLabel": "Oktober 2026",
+      "totalDurationMinutes": 840,
+      "activeDays": 6,
+      "calendar": [
+        {
+          "date": "2026-10-01",
+          "dayNumber": 1,
+          "status": "completed",
+          "durationMinutes": 30
+        },
+        {
+          "date": "2026-10-02",
+          "dayNumber": 2,
+          "status": "missed",
+          "durationMinutes": 0
+        },
+        {
+          "date": "2026-10-06",
+          "dayNumber": 6,
+          "status": "today",
+          "durationMinutes": 65
+        }
+      ]
+    }
   }
 }
 ```
@@ -2705,6 +2832,74 @@ Field opsional — kirim hanya yang berubah. **`mode` TIDAK boleh** ada di sini 
 - Anggota **tanpa consent** (dilihat anggota biasa) → `readings: []` + angka `0`; UI menampilkan ikon mata + "Progres disembunyikan".
 - **Pemegang tersembunyi** (`isHidden:true` pada papan) → bacaan itu **tidak** muncul di `memberDetails` anggota biasa.
 - **Host** → melihat `readings`/angka **seluruh** anggota, termasuk yang tanpa consent.
+
+> **Jendela distribusi & aktivitas mingguan:** `prayerDistribution` dan `weeklyActivity` dihitung dari **90 hari terakhir** (bukan seluruh riwayat grup), dan `calendar` dari bulan yang dipilih. Lihat sub-tabel `PrayerDistribution`/`WeeklyActivityGroup`/`GroupCalendar` pada kamus field (§3.20.0).
+
+**Error:** `403 GROUP_NOT_MEMBER` · `404 GROUP_NOT_FOUND`.
+
+#### `GET /groups/{groupId}/analytics/relay/{userId}` — Rincian bacaan satu anggota
+
+`GET /api/v1/khatam/groups/{groupId}/analytics/relay/{userId}`
+
+Di-hit saat kartu anggota di-tap pada layar Analitik grup (§3.20.14). Merinci porsi (relay slots) **satu anggota** — bukan seluruh papan. **Read-only.**
+
+**Auth:** Bearer + anggota grup. **Response `200 OK`:** `data` = `MemberRelayAnalytics`.
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": {
+    "member": {
+      "id": "m-1",
+      "name": "Kamu",
+      "hasConsent": true,
+      "isMe": true,
+      "progressPercent": 83,
+      "...": "..."
+    },
+    "readings": [
+      {
+        "id": "slot-3",
+        "verseRange": "Al-Baqarah 41 – 60",
+        "start": {
+          "page": 5,
+          "surah": 2,
+          "verse": 41,
+          "juz": 1,
+          "surahNameId": "Al-Baqarah",
+          "surahNameArabic": "البقرة"
+        },
+        "end": {
+          "page": 7,
+          "surah": 2,
+          "verse": 60,
+          "juz": 1,
+          "surahNameId": "Al-Baqarah",
+          "surahNameArabic": "البقرة"
+        },
+        "verseCount": 20,
+        "status": "running",
+        "date": "2026-10-06",
+        "timeRange": "05:00 – 14:00"
+      }
+    ],
+    "portionsDone": 5,
+    "portionsTaken": 6,
+    "versesRead": 100
+  }
+}
+```
+
+| Field           | Tipe                  | Catatan                                                                       |
+| --------------- | --------------------- | ----------------------------------------------------------------------------- |
+| `member`        | `GroupMember`         | Anggota yang dirinci; `progressPercent` dihitung dari porsi yang dipegangnya. |
+| `readings`      | array `MemberReading` | Porsi yang dipegang anggota itu (urut jadwal).                                |
+| `portionsDone`  | int                   | Jumlah porsi `done` miliknya.                                                 |
+| `portionsTaken` | int                   | Total porsi yang pernah/sedang dipegangnya.                                   |
+| `versesRead`    | int                   | Jumlah ayat yang dibaca (lintas surah, dihitung server).                      |
+
+> **Gerbang consent sama dengan analytics:** bagi anggota biasa, bila target `hasConsent:false` → `readings: []` + seluruh angka `0`. Pengecualian **host** dan **diri sendiri** melihat angka apa adanya.
 
 **Error:** `403 GROUP_NOT_MEMBER` · `404 GROUP_NOT_FOUND`.
 
@@ -3044,6 +3239,7 @@ Error mengikuti envelop §0 (`{"code","message"}`). Kode-kode ini **dipetakan ke
 | `RELAY_SLOT_ALREADY_TAKEN`    | 409  | Porsi sudah dipegang.                                                                                                                         |
 | `RELAY_SLOT_NOT_OPEN`         | 409  | Porsi tidak terbuka untuk relay.                                                                                                              |
 | `RELAY_SLOT_NOT_FOUND`        | 404  | Porsi (`slotId`) tak ada di grup ini.                                                                                                         |
+| `RELAY_REGENERATE_BLOCKED`    | 409  | Regenerate papan (§3.20.6b) saat ada porsi besok+ yang sedang dibaca (`running`); `data.blockedSlots` memuat daftarnya.                       |
 | `NOT_YOUR_SLOT`               | 403  | Catat sesi pada porsi milik anggota lain (§3.20.20).                                                                                          |
 | `RELAY_SLOT_ALREADY_DONE`     | 409  | Catat sesi pada porsi yang sudah tuntas.                                                                                                      |
 | `GROUP_NOT_STARTED`           | 409  | Catat sesi saat grup masih di ruang tunggu.                                                                                                   |

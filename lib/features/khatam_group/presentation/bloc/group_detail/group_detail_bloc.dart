@@ -20,6 +20,7 @@ import '../../../domain/services/relay_slot_take_notifier.dart';
 import '../../../domain/usecases/delete_group_use_case.dart';
 import '../../../domain/usecases/get_group_detail_use_case.dart';
 import '../../../domain/usecases/get_group_relay_slots_use_case.dart';
+import '../../../domain/usecases/regenerate_group_relay_slots_use_case.dart';
 import '../../../domain/usecases/restore_group_use_case.dart';
 import '../../../domain/usecases/set_group_consent_use_case.dart';
 import '../../../domain/usecases/start_group_use_case.dart';
@@ -47,6 +48,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   final GetGroupRelaySlotsUseCase _getRelaySlots;
   final StartGroupUseCase _startGroup;
   final TakeRelaySlotUseCase _takeRelaySlot;
+  final RegenerateGroupRelaySlotsUseCase _regenerateRelaySlots;
   final UpdateGroupUseCase _updateGroup;
   final SetGroupConsentUseCase _setGroupConsent;
   final RestoreGroupUseCase _restoreGroup;
@@ -72,6 +74,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     this._getRelaySlots,
     this._startGroup,
     this._takeRelaySlot,
+    this._regenerateRelaySlots,
     this._updateGroup,
     this._setGroupConsent,
     this._restoreGroup,
@@ -85,6 +88,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     on<RefreshGroupDetail>(_onRefresh);
     on<StartGroup>(_onStart);
     on<TakeRelaySlotEvent>(_onTakeRelaySlot);
+    on<RegenerateRelaySlotsEvent>(_onRegenerateRelaySlots);
     on<LoadMoreOpenRelaySlots>(_onLoadMoreOpenRelaySlots);
     on<_RelaySlotTakenElsewhere>(_onRelaySlotTakenElsewhere);
     on<_GroupSessionCreated>(_onGroupSessionCreated);
@@ -478,6 +482,79 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
       },
     );
   }
+
+  /// Bangun ulang papan giliran "besok ke depan" (§3.20.6b).
+  ///
+  /// Sukses → server mengembalikan [GroupDetail] terbaru, jadi kita bisa
+  /// memperbarui `group` + `relaySlots` + `openRelayCount` + `mySlots` sekaligus
+  /// **tanpa** `GET /groups/{id}` tambahan, lalu memuat ulang halaman pertama
+  /// "Bagian terbuka" dari nol (papan masa depan ikut berubah).
+  ///
+  /// `409 RELAY_REGENERATE_BLOCKED` dipetakan ke pesan yang menyebut jumlah
+  /// porsi penghalang (dari `data.blockedSlots`), bukan pesan server mentah.
+  Future<void> _onRegenerateRelaySlots(
+    RegenerateRelaySlotsEvent event,
+    Emitter<GroupDetailState> emit,
+  ) async {
+    emit(state.copyWith(isRegenerating: true, clearError: true));
+    final result = await _regenerateRelaySlots(groupId);
+    await result.fold(
+      (failure) async {
+        if (_isRegenerateBlocked(failure)) {
+          final count = _blockedSlotsCount(failure);
+          emit(
+            state.copyWith(
+              isRegenerating: false,
+              error: _regenerateBlockedMessage(count),
+              errorCode: failure.code,
+            ),
+          );
+          return;
+        }
+        _emitFailure(emit, failure);
+      },
+      (detail) async {
+        emit(
+          state.copyWith(
+            isRegenerating: false,
+            group: detail.group,
+            members: detail.members,
+            relaySlots: detail.relaySlots,
+            mySlot: detail.mySlot,
+            clearMySlot: detail.mySlot == null,
+            mySlots: detail.mySlots,
+            readMySlots: _pruneRetained(state.readMySlots, detail.mySlots),
+            openRelayCount: detail.openRelayCount,
+            // Papan masa depan berubah → muat ulang bilah terbuka dari nol.
+            openRelaySlots: const [],
+            openRelayPage: 0,
+            openRelayHasNextPage: true,
+            clearError: true,
+            message: 'Papan giliran dibangun ulang untuk hari-hari berikutnya.',
+          ),
+        );
+        await _loadOpenSlotsPage(emit, page: 1, initial: true);
+      },
+    );
+  }
+
+  bool _isRegenerateBlocked(Failure failure) =>
+      failure is ServerFailure && failure.code == 'RELAY_REGENERATE_BLOCKED';
+
+  /// Jumlah porsi penghalang dari `data.blockedSlots` error regenerate.
+  int _blockedSlotsCount(Failure failure) {
+    if (failure is! ServerFailure) return 0;
+    final data = failure.data;
+    if (data is! Map<String, dynamic>) return 0;
+    final blocked = data['blockedSlots'];
+    if (blocked is! List) return 0;
+    return blocked.length;
+  }
+
+  String _regenerateBlockedMessage(int count) => count <= 0
+      ? 'Papan tak bisa dibangun ulang: masih ada porsi yang sedang dibaca.'
+      : 'Papan tak bisa dibangun ulang: $count porsi berikutnya sedang '
+            'dibaca. Selesaikan dulu, lalu coba lagi.';
 
   Future<void> _onRename(
     RenameGroup event,

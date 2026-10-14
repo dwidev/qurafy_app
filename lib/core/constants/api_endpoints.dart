@@ -67,6 +67,8 @@ class ApiEndpoints {
   static String groupStart(String id) => '/api/v1/khatam/groups/$id/start';
   static String groupRelaySlotTake(String id, String slotId) =>
       '/api/v1/khatam/groups/$id/relay-slots/$slotId/take';
+  static String groupRelaySlotRegenerate(String id) =>
+      '/api/v1/khatam/groups/$id/relay-slots/regenerate';
   static String groupInvite(String id) => '/api/v1/khatam/groups/$id/invite';
   static String groupInviteClose(String id) =>
       '/api/v1/khatam/groups/$id/invite/close';
