@@ -35,6 +35,13 @@ class WeeklyComparisonCard extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.edgeSoft, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,7 +107,7 @@ class WeeklyComparisonCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: item.isPositive
                                 ? colors.accentSoft
-                                : colors.miss,
+                                : colors.edgeSoft,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -108,7 +115,7 @@ class WeeklyComparisonCard extends StatelessWidget {
                             style: typography.caption.copyWith(
                               color: item.isPositive
                                   ? colors.accent
-                                  : Colors.red,
+                                  : colors.muted,
                               fontWeight: FontWeight.bold,
                               fontSize: 10.5,
                             ),

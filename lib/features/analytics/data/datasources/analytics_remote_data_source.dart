@@ -3,14 +3,18 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/analytics_response_model.dart';
+import '../models/yearly_analytics_model.dart';
 
 abstract class AnalyticsRemoteDataSource {
   Future<AnalyticsResponseModel> getAnalytics({
     int? month,
     int? year,
+    int? weekOffset,
     int? days,
     int? recentLimit,
   });
+
+  Future<YearlyAnalyticsModel> getYearlyAnalytics(int year);
 }
 
 @LazySingleton(as: AnalyticsRemoteDataSource)
@@ -23,6 +27,7 @@ class AnalyticsRemoteDataSourceImpl implements AnalyticsRemoteDataSource {
   Future<AnalyticsResponseModel> getAnalytics({
     int? month,
     int? year,
+    int? weekOffset,
     int? days,
     int? recentLimit,
   }) async {
@@ -32,6 +37,9 @@ class AnalyticsRemoteDataSourceImpl implements AnalyticsRemoteDataSource {
     }
     if (year != null) {
       queryParams['year'] = year;
+    }
+    if (weekOffset != null) {
+      queryParams['weekOffset'] = weekOffset;
     }
     if (days != null) {
       queryParams['days'] = days;
@@ -47,5 +55,16 @@ class AnalyticsRemoteDataSourceImpl implements AnalyticsRemoteDataSource {
 
     final data = response.data['data'] as Map<String, dynamic>;
     return AnalyticsResponseModel.fromJson(data);
+  }
+
+  @override
+  Future<YearlyAnalyticsModel> getYearlyAnalytics(int year) async {
+    final response = await _dioClient.get(
+      ApiEndpoints.analyticsYearly,
+      queryParameters: {'year': year},
+    );
+
+    final data = response.data['data'] as Map<String, dynamic>;
+    return YearlyAnalyticsModel.fromJson(data);
   }
 }

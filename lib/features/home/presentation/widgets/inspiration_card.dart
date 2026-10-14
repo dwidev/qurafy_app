@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
+import 'home_card.dart';
+
+/// Kutipan ayat sebagai penutup dashboard.
+///
+/// Disajikan ringkas dan tenang sebagai penutup halaman yang teduh.
 class InspirationCard extends StatelessWidget {
   const InspirationCard({super.key});
 
@@ -10,41 +15,29 @@ class InspirationCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
+    return HomeCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'INSPIRASI HARI INI',
+            'Ar-Ra\'d: 28',
             style: typography.caption.copyWith(
-              color: colors.faint,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.8,
+              color: colors.muted,
+              fontWeight: FontWeight.w600,
+              fontSize: 11.5,
             ),
           ),
-          const SizedBox(height: QurafySpacing.space3),
+          const SizedBox(height: QurafySpacing.space2),
           Container(
             width: double.infinity,
             alignment: Alignment.centerRight,
             child: Text(
               'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
               style: typography.arabic.copyWith(
-                fontSize: 22,
+                fontSize: 20.0,
                 color: colors.ink,
+                height: 1.5,
               ),
               textAlign: TextAlign.right,
             ),
@@ -55,12 +48,9 @@ class InspirationCard extends StatelessWidget {
             style: typography.body.copyWith(
               color: colors.body,
               fontStyle: FontStyle.italic,
+              fontSize: 12.5,
+              height: 1.4,
             ),
-          ),
-          const SizedBox(height: QurafySpacing.space2),
-          Text(
-            'AR-RA\'D: 28',
-            style: typography.caption.copyWith(color: colors.faint),
           ),
         ],
       ),

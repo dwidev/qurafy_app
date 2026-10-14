@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/plan_pause.dart';
 import 'reflection_badge.dart';
 import 'reflection_history_dialog.dart';
 
@@ -26,11 +27,16 @@ class PlanTimelineList extends StatelessWidget {
   final String? currentScheduleId;
   final String? emptyMessage;
 
+  /// Seluruh riwayat jeda rencana (Mode Jeda). Hari di dalam rentang jeda
+  /// ditandai netral "Dijeda" — bukan "Terlewat", karena jeda bukan kegagalan.
+  final List<PlanPause> pauses;
+
   const PlanTimelineList({
     super.key,
     required this.schedules,
     this.currentScheduleId,
     this.emptyMessage,
+    this.pauses = const [],
   });
 
   String _formatDate(DateTime date) {
@@ -41,6 +47,8 @@ class PlanTimelineList extends StatelessWidget {
     final now = DateTime.now();
     return dt.year == now.year && dt.month == now.month && dt.day == now.day;
   }
+
+  bool _isPausedDay(DateTime date) => pauses.any((pause) => pause.covers(date));
 
   @override
   Widget build(BuildContext context) {
@@ -147,12 +155,20 @@ class PlanTimelineList extends StatelessWidget {
             schedule.status == 'today' ||
             (schedule.status == null && _isDateToday(schedule.scheduledDate));
 
+        // Bacaan yang benar-benar diselesaikan tetap "Selesai" walau harinya
+        // berada di dalam rentang jeda (Mode Jeda §9).
+        final isPausedDay =
+            !isCompleted &&
+            (schedule.status == 'paused' ||
+                _isPausedDay(schedule.scheduledDate));
+
         return _buildCompactCard(
           context: context,
           schedule: schedule,
           isToday: isToday,
           isCompleted: isCompleted,
           isMissed: isMissed,
+          isPaused: isPausedDay,
           colors: colors,
           typography: typography,
           isDark: isDark,
@@ -167,20 +183,21 @@ class PlanTimelineList extends StatelessWidget {
     required bool isToday,
     required bool isCompleted,
     required bool isMissed,
+    required bool isPaused,
     required dynamic colors,
     required dynamic typography,
     required bool isDark,
   }) {
-    final startPage = schedule.startPosition.page ?? 1;
-    final endPage = schedule.endPosition.page ?? 1;
+    final startPage = schedule.startPosition.page;
+    final endPage = schedule.endPosition.page;
     final pageCount = (endPage - startPage + 1).clamp(1, 604);
     final startJuz = schedule.startPosition.juz;
     final endJuz = schedule.endPosition.juz;
-    final juzText = (startJuz != null && endJuz != null && startJuz != endJuz)
+    final juzText = (startJuz > 0 && endJuz > 0 && startJuz != endJuz)
         ? "Juz $startJuz–$endJuz"
-        : (startJuz != null ? "Juz $startJuz" : null);
+        : (startJuz > 0 ? "Juz $startJuz" : null);
 
-    final isUpcoming = !isCompleted && !isMissed && !isToday;
+    final isUpcoming = !isCompleted && !isMissed && !isToday && !isPaused;
 
     return Container(
       decoration: BoxDecoration(
@@ -278,6 +295,7 @@ class PlanTimelineList extends StatelessWidget {
                 isToday: isToday,
                 isCompleted: isCompleted,
                 isMissed: isMissed,
+                isPaused: isPaused,
                 isUpcoming: isUpcoming,
                 colors: colors,
                 typography: typography,
@@ -368,6 +386,7 @@ class PlanTimelineList extends StatelessWidget {
     required bool isToday,
     required bool isCompleted,
     required bool isMissed,
+    required bool isPaused,
     required bool isUpcoming,
     required dynamic colors,
     required dynamic typography,
@@ -411,6 +430,32 @@ class PlanTimelineList extends StatelessWidget {
                 color: colors.accent,
                 fontSize: 10.0,
                 fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Hari jeda bukan hari gagal: label netral, tanpa warna peringatan.
+    if (isPaused) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
+        decoration: BoxDecoration(
+          color: colors.edgeSoft.withValues(alpha: isDark ? 0.6 : 0.75),
+          borderRadius: BorderRadius.circular(6.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.pause, size: 10.0, color: colors.muted),
+            const SizedBox(width: 3.5),
+            Text(
+              'Dijeda',
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 10.0,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

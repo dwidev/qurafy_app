@@ -4,11 +4,17 @@ import 'package:injectable/injectable.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 
 import '../../domain/entities/complete_schedule_result.dart';
+import '../../domain/entities/khatam_archive_detail.dart';
+import '../../domain/entities/khatam_archive_pagination.dart';
+import '../../domain/entities/khatam_archive_share_summary.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/khatam_schedules_pagination.dart';
+import '../../domain/entities/pause_result.dart';
+import '../../domain/entities/plan_created_notification.dart';
 import '../../domain/entities/reading_session.dart';
+import '../../domain/entities/resume_result.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../datasources/khatam_remote_data_source.dart';
 
@@ -71,13 +77,22 @@ class KhatamRepositoryImpl implements KhatamRepository {
   }
 
   @override
-  Future<({KhatamPlan plan, List<KhatamSchedule> schedules})> createPlan(
-    CreatePlanParams params,
-  ) async {
+  Future<
+    ({
+      KhatamPlan plan,
+      List<KhatamSchedule> schedules,
+      PlanCreatedNotification? firstPlanNotification,
+    })
+  >
+  createPlan(CreatePlanParams params) async {
     final result = await _remoteDataSource.createPlan(params);
     _cachedActivePlanId = result.plan.id;
     _planUpdatedController.add(result.plan);
-    return (plan: result.plan, schedules: result.schedules);
+    return (
+      plan: result.plan,
+      schedules: result.schedules,
+      firstPlanNotification: result.firstPlanNotification,
+    );
   }
 
   @override
@@ -136,10 +151,38 @@ class KhatamRepositoryImpl implements KhatamRepository {
   }
 
   @override
-  Future<KhatamPlan> regeneratePlan(String planId, String targetDate) async {
-    final plan = await _remoteDataSource.regeneratePlan(planId, targetDate);
+  Future<KhatamPlan> regeneratePlan(
+    String planId,
+    String targetDate,
+    String operation,
+  ) async {
+    final plan = await _remoteDataSource.regeneratePlan(
+      planId,
+      targetDate,
+      operation,
+    );
     _planUpdatedController.add(plan);
     return plan;
+  }
+
+  @override
+  Future<PauseResult> pausePlan(PausePlanParams params) async {
+    final result = await _remoteDataSource.pausePlan(params);
+    _cachedActivePlanId = result.plan.id;
+
+    // Rencana tetap `active` selama dijeda, jadi stream ini satu-satunya cara
+    // layar lain (Home) tahu keadaannya berubah. Tanpa ini, kartu bacaan di
+    // Home masih menawarkan mulai membaca padahal sedang dijeda.
+    _planUpdatedController.add(result.plan);
+    return result;
+  }
+
+  @override
+  Future<ResumeResult> resumePlan(ResumePlanParams params) async {
+    final result = await _remoteDataSource.resumePlan(params);
+    _cachedActivePlanId = result.plan.id;
+    _planUpdatedController.add(result.plan);
+    return result;
   }
 
   @override
@@ -147,6 +190,31 @@ class KhatamRepositoryImpl implements KhatamRepository {
     await _remoteDataSource.cancelPlan(planId);
     _cachedActivePlanId = null;
     _planCancelledController.add(planId);
+  }
+
+  @override
+  Future<KhatamArchivePagination> getKhatamArchives({
+    required int page,
+    int limit = 10,
+  }) {
+    return _remoteDataSource.getKhatamArchives(page: page, limit: limit);
+  }
+
+  @override
+  Future<KhatamArchiveDetail> getKhatamArchive(String planId) {
+    return _remoteDataSource.getKhatamArchive(planId);
+  }
+
+  @override
+  Future<List<int>> exportKhatamArchives() {
+    return _remoteDataSource.exportKhatamArchives();
+  }
+
+  @override
+  Future<KhatamArchiveShareSummary> getKhatamArchiveShareSummary(
+    String planId,
+  ) {
+    return _remoteDataSource.getKhatamArchiveShareSummary(planId);
   }
 
   @override

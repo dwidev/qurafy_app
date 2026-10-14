@@ -3,7 +3,16 @@ class ServerException implements Exception {
   final String? code;
   final int? statusCode;
 
-  const ServerException({required this.message, this.code, this.statusCode});
+  /// Payload `data` dari body error, untuk kode yang membawa detail tambahan
+  /// (mis. `maxGroups` pada `GROUP_HOST_LIMIT_EXCEEDED`).
+  final Object? data;
+
+  const ServerException({
+    required this.message,
+    this.code,
+    this.statusCode,
+    this.data,
+  });
 
   @override
   String toString() =>

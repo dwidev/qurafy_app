@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 
-enum CalendarDayState { completed, missed, upcoming, today }
+enum CalendarDayState { completed, missed, upcoming, today, paused }
 
 class CalendarDayData {
   final int dayNumber;
@@ -22,12 +21,72 @@ class CalendarDayData {
   });
 }
 
+/// Membangun grid mingguan (7 kolom) dari daftar hari berurutan — **satu
+/// sumber** untuk personal & grup, supaya aturan padding tak bercabang.
+///
+/// - [leadingBlanks] menyisipkan sel kosong sebelum tanggal 1, sejajar dengan
+///   kolom Senin (kolom kalender dimulai Senin).
+/// - Sel kosong ber-`dayNumber` 0 (tanpa angka), state `upcoming`.
+/// - Ekor dipad sampai kelipatan 7 agar tiap baris penuh.
+List<List<CalendarDayData>> buildCalendarWeeks({
+  required DateTime month,
+  required List<CalendarDayData> days,
+  required int leadingBlanks,
+}) {
+  final firstOfMonth = DateTime(month.year, month.month);
+
+  final cells = <CalendarDayData>[];
+
+  // Sel kosong sebelum tanggal 1.
+  for (var i = 0; i < leadingBlanks; i++) {
+    cells.add(
+      CalendarDayData(
+        dayNumber: 0,
+        date: firstOfMonth.subtract(Duration(days: leadingBlanks - i)),
+        state: CalendarDayState.upcoming,
+        isCurrentMonth: false,
+      ),
+    );
+  }
+
+  cells.addAll(days);
+
+  // Pad ekor agar tiap baris tepat 7 kolom.
+  while (cells.length % 7 != 0) {
+    final last = cells.last.date;
+    cells.add(
+      CalendarDayData(
+        dayNumber: 0,
+        date: last.add(const Duration(days: 1)),
+        state: CalendarDayState.upcoming,
+        isCurrentMonth: false,
+      ),
+    );
+  }
+
+  final weeks = <List<CalendarDayData>>[];
+  for (var i = 0; i < cells.length; i += 7) {
+    weeks.add(cells.sublist(i, i + 7));
+  }
+  return weeks;
+}
+
+/// Kolom kosong sebelum tanggal 1 bila kalender dimulai **Senin**.
+///
+/// `DateTime.weekday`: Senin = 1 … Minggu = 7. Senin → 0 kolom kosong.
+int leadingBlanksForMondayStart(DateTime firstOfMonth) =>
+    (firstOfMonth.weekday - DateTime.monday) % 7;
+
 class QurafyConsistencyCalendar extends StatelessWidget {
   final String monthTitle;
   final int streakDays;
   final int targetDays;
   final List<List<CalendarDayData>> weeks;
   final ValueChanged<DateTime>? onDayTapped;
+
+  /// Apakah legenda "Jeda" ditampilkan. Grup tak punya mode jeda, jadi legenda
+  /// itu menggantung (tak pernah muncul di grid) — set `false` di sana.
+  final bool showPausedLegend;
 
   const QurafyConsistencyCalendar({
     super.key,
@@ -36,6 +95,7 @@ class QurafyConsistencyCalendar extends StatelessWidget {
     required this.targetDays,
     required this.weeks,
     this.onDayTapped,
+    this.showPausedLegend = true,
   });
 
   @override
@@ -51,6 +111,13 @@ class QurafyConsistencyCalendar extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.edgeSoft, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,15 +126,20 @@ class QurafyConsistencyCalendar extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                monthTitle.toUpperCase(),
-                style: typography.caption.copyWith(
-                  color: colors.faint,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 10.5,
-                  letterSpacing: 0.8,
+              Expanded(
+                child: Text(
+                  monthTitle.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 10.5,
+                    letterSpacing: 0.8,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -133,31 +205,39 @@ class QurafyConsistencyCalendar extends StatelessWidget {
           Divider(color: colors.edgeSoft, height: 1),
           const SizedBox(height: 10),
 
-          // Legend: Selesai, Hari Ini, Mendatang
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          // Legend: Selesai, Hari Ini, Mendatang, Jeda
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 16,
+            runSpacing: 6,
             children: [
               _buildLegendItem(
                 color: colors.accent,
                 label: 'Selesai',
+                isFilled: true,
                 colors: colors,
                 typography: typography,
               ),
-              const SizedBox(width: 16),
               _buildLegendItem(
-                color: colors.ink,
+                color: colors.accentDeep,
                 isOutline: true,
                 label: 'Hari Ini',
                 colors: colors,
                 typography: typography,
               ),
-              const SizedBox(width: 16),
               _buildLegendItem(
                 color: colors.edge,
                 label: 'Mendatang',
                 colors: colors,
                 typography: typography,
               ),
+              if (showPausedLegend)
+                _buildLegendDot(
+                  color: colors.edge,
+                  label: 'Jeda',
+                  colors: colors,
+                  typography: typography,
+                ),
             ],
           ),
         ],
@@ -195,27 +275,18 @@ class QurafyConsistencyCalendar extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: colors.paper,
+            color: colors.accentSoft,
             shape: BoxShape.circle,
-            border: Border.all(color: colors.edgeSoft, width: 1.0),
           ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(LucideIcons.bookOpen, size: 13.5, color: colors.ink),
-              Positioned(
-                top: 4,
-                right: 4,
-                child: Container(
-                  width: 4.5,
-                  height: 4.5,
-                  decoration: BoxDecoration(
-                    color: colors.accent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
+          child: Center(
+            child: Text(
+              '${day.dayNumber}',
+              style: typography.caption.copyWith(
+                color: colors.accent,
+                fontWeight: FontWeight.bold,
+                fontSize: 12.0,
               ),
-            ],
+            ),
           ),
         );
 
@@ -224,36 +295,22 @@ class QurafyConsistencyCalendar extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: colors.paper,
+            color: day.hasActivity ? colors.accentSoft : colors.surface,
             shape: BoxShape.circle,
-            border: Border.all(color: colors.ink, width: 1.5),
+            // Hijau pekat (bukan hitam) — seragam dengan batang "grup" pada
+            // grafik aktivitas, menandai hari berjalan sebagai kehadiran,
+            // bukan garis netral.
+            border: Border.all(color: colors.accentDeep, width: 1.5),
           ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Center(
-                child: Text(
-                  '${day.dayNumber}',
-                  style: typography.caption.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colors.ink,
-                    fontSize: 12.0,
-                  ),
-                ),
+          child: Center(
+            child: Text(
+              '${day.dayNumber}',
+              style: typography.caption.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colors.accentDeep,
+                fontSize: 12.0,
               ),
-              if (day.hasActivity)
-                Positioned(
-                  bottom: 3,
-                  child: Container(
-                    width: 4,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
         );
 
@@ -288,13 +345,56 @@ class QurafyConsistencyCalendar extends StatelessWidget {
             ),
           ),
         );
+
+      case CalendarDayState.paused:
+        return SizedBox(
+          width: size,
+          height: size,
+          child: Center(
+            child: Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: colors.edge,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        );
     }
+  }
+
+  Widget _buildLegendDot({
+    required Color color,
+    required String label,
+    required dynamic colors,
+    required dynamic typography,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 11.0,
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildLegendItem({
     required Color color,
     required String label,
     bool isOutline = false,
+    bool isFilled = false,
     required dynamic colors,
     required dynamic typography,
   }) {
@@ -305,7 +405,11 @@ class QurafyConsistencyCalendar extends StatelessWidget {
           width: 8,
           height: 8,
           decoration: BoxDecoration(
-            color: isOutline ? Colors.transparent : color,
+            color: isOutline
+                ? Colors.transparent
+                : isFilled
+                ? colors.accentSoft
+                : color,
             borderRadius: BorderRadius.circular(2),
             border: isOutline ? Border.all(color: color, width: 1.5) : null,
           ),

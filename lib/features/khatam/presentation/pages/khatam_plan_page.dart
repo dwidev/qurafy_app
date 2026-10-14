@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_consistency_heatmap.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
@@ -20,9 +22,12 @@ import '../widgets/emoji_rain_animation.dart';
 import '../widgets/khatam_empty_state.dart';
 import '../widgets/khatam_progress_card.dart';
 import '../widgets/missed_schedule_banner.dart';
+import '../widgets/pause_overlay_view.dart';
+import '../widgets/pause_plan_sheet.dart';
 import '../widgets/plan_timeline_header.dart';
 import '../widgets/plan_timeline_list.dart';
 import '../widgets/recovery_plan_sheet.dart';
+import '../widgets/resume_shift_dialog.dart';
 import '../widgets/schedule_filter_sheet.dart';
 import '../widgets/schedule_timeline_skeleton.dart';
 import '../widgets/today_schedule_hero_card.dart';
@@ -39,9 +44,10 @@ class KhatamPlanPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) =>
-          getIt<KhatamPlanBloc>()..add(const LoadActivePlanOverviewEvent()),
+    // Bloc dipegang satu instance di bawah shell (lihat AppRouter) supaya tab
+    // Plan dan halaman buat plan berbagi langganan realtime yang sama.
+    return BlocProvider.value(
+      value: context.read<KhatamPlanBloc>(),
       child: _KhatamPlanPageView(
         initialShowRecovery: initialShowRecovery,
         startReadingToken: startReadingToken,
@@ -68,10 +74,18 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   String? _activeRainEmoji;
   String? _handledReadingToken;
 
+  /// Smart Recovery hanya ditawarkan sekali per kunjungan layar. Tanpa penanda
+  /// ini, setiap `KhatamPlanLoaded` baru — termasuk yang datang setelah sheet
+  /// ditutup — akan membuka ulang sheetnya.
+  bool _hasShownSmartRecovery = false;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    // Muat overview sekali saat halaman pertama dibangun. Di panggil di sini,
+    // bukan di `build`, supaya rebuild tidak memicu muat ulang berkali-kali.
+    context.read<KhatamPlanBloc>().add(const LoadActivePlanOverviewEvent());
   }
 
   @override
@@ -114,7 +128,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
       planTitle = state.plan.title;
       totalDays = state.plan.targetDays;
     }
-    AppRouter.openFocusModeSheet(
+    AppNavigator.openFocusModeSheet(
       context: context,
       schedule: targetSchedule,
       planTitle: planTitle,
@@ -144,7 +158,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
   void _showSmartRecovery(KhatamPlanState state) {
     if (!widget.initialShowRecovery) return;
+    if (_hasShownSmartRecovery) return;
     if (state is KhatamPlanLoaded) {
+      _hasShownSmartRecovery = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         RecoveryPlanSheet.show(
@@ -156,27 +172,134 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     }
   }
 
-  void _navigateToCreatePlan({String? initialName}) async {
-    final uri = initialName != null
-        ? '${AppRouter.createPlanPath}?initialName=${Uri.encodeComponent(initialName)}'
-        : AppRouter.createPlanPath;
-    final created = await context.push(uri);
-    if (created == true && mounted) {
-      context.read<KhatamPlanBloc>().add(const LoadActivePlanOverviewEvent());
+  void _navigateToCreatePlan({String? initialName}) {
+    AppNavigator.openCreatePlan(context: context, initialName: initialName);
+  }
+
+  /// Jeda yang masih berjalan belum punya `shiftDays`, jadi hanya jeda yang
+  /// sudah selesai yang dihitung sebagai pergeseran tercatat. Tanpa pemisahan
+  /// ini, jeda berjalan terhitung dua kali di pratinjau sheet.
+  int _recordedPauseShift(KhatamPlan plan) =>
+      plan.pauses.fold<int>(0, (sum, pause) => sum + pause.shiftDays);
+
+  void _showPauseSheet(
+    KhatamPlan plan, {
+    bool isExtension = false,
+  }) {
+    PausePlanSheet.show(
+      context,
+      plan: plan,
+      usedPauseCount: plan.pauses.length,
+      recordedShiftDays: _recordedPauseShift(plan),
+      isExtension: isExtension,
+      pausedUntil: isExtension ? plan.pausedUntil : null,
+      onConfirm: (endDate, reason, reasonNote) {
+        context.read<KhatamPlanBloc>().add(
+          PauseKhatamPlanEvent(
+            planId: plan.id,
+            endDate: endDate,
+            reason: reason,
+            reasonNote: reasonNote,
+          ),
+        );
+      },
+    );
+  }
+
+  void _resumePlan(KhatamPlan plan) {
+    context.read<KhatamPlanBloc>().add(ResumeKhatamPlanEvent(planId: plan.id));
+  }
+
+  /// Hasil jeda dan lanjut datang dari server, jadi dialog serta pesannya
+  /// ditampilkan setelah response diterima — bukan optimistis di sisi klien.
+  ///
+  /// Konfirmasi jeda dan lanjut kini muncul sebagai notifikasi lokal dari BLoC;
+  /// yang tersisa di sini hanya dialog "Mulai baca" (lanjut) karena membawa aksi
+  /// yang harus disentuh, dan snackbar galat yang menuntut perhatian langsung.
+  void _handlePlanActionFeedback(KhatamPlanState state) {
+    if (state is! KhatamPlanLoaded) return;
+
+    if (state.isActionInProgress) {
+      QfLoadingDialog.show(context);
+      return;
+    }
+
+    final pauseResult = state.pauseResult;
+    if (pauseResult != null) {
+      QfLoadingDialog.hide(context);
+      // Pesan jeda ditampilkan sebagai notifikasi lokal oleh BLoC, bukan
+      // snackbar di sini — pesannya tetap terlihat setelah layar berganti.
+      context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
+      return;
+    }
+
+    final resumeResult = state.resumeResult;
+    if (resumeResult != null) {
+      QfLoadingDialog.hide(context);
+      ResumeShiftDialog.show(
+        context,
+        oldTargetDate: resumeResult.oldTargetDate,
+        newTargetDate: resumeResult.newTargetDate,
+        shiftDays: resumeResult.shiftDays,
+        resumedFrom: resumeResult.resumedFrom,
+        onStartReading: () {
+          final schedule = state.currentSchedule;
+          if (schedule != null) _openFocusModeForSchedule(schedule);
+        },
+      );
+      context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
+      return;
+    }
+
+    final actionError = state.actionError;
+    if (actionError != null) {
+      QfLoadingDialog.hide(context);
+      // Sebagian besar pesan sudah dibentuk BLoC dengan nada Qurafy (mis. kuota
+      // jeda §3.13). Sisa kode diteruskan apa adanya — jangan diganti.
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(actionError)));
+      context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
     }
   }
 
+  /// Kunci tanggal yang dipakai `consistency[].date` (`YYYY-MM-DD`).
+  String _dateKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
   void _showEditPlanSheet(KhatamPlan plan, KhatamOverview? overview) {
     final khatamBloc = context.read<KhatamPlanBloc>();
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (modalContext) => BlocProvider.value(
+      builder: (_) => BlocProvider.value(
         value: khatamBloc,
         child: EditPlanSheet(plan: plan, overview: overview),
       ),
     );
+  }
+
+  /// Batalkan rencana khatam — aksi merusak, jadi selalu lewat konfirmasi.
+  ///
+  /// Dulu tombolnya tinggal di layar "Ubah target selesai"; sekarang di menu
+  /// app bar supaya aksi merusak tidak berdekatan dengan aksi menyimpan.
+  Future<void> _handleCancelPlan(KhatamPlan plan) async {
+    final confirm = await QfNativeConfirmDialog.show(
+      context: context,
+      title: 'Batalkan Target Khatam?',
+      message:
+          'Apakah Anda yakin ingin membatalkan rencana khatam ini? '
+          'Riwayat bacaan yang sudah tercatat akan tetap tersimpan.',
+      confirmLabel: 'Ya, Batalkan',
+      cancelLabel: 'Kembali',
+      isDestructive: true,
+    );
+
+    if (confirm == true && mounted) {
+      context.read<KhatamPlanBloc>().add(CancelKhatamPlanEvent(plan.id));
+    }
   }
 
   @override
@@ -194,6 +317,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
         _checkAutoStart(state);
         _showSmartRecovery(state);
+        _handlePlanActionFeedback(state);
       },
       builder: (context, state) {
         final plan = state is KhatamPlanLoaded ? state.plan : null;
@@ -222,25 +346,46 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
             : 'Hari Ini';
 
         final consistencyData = overview?.consistency ?? [];
+
+        // Hari yang jadwalnya sudah tuntas selalu hijau, walau strip dari server
+        // belum ikut bergerak: menyelesaikan bacaan mengubah state ini lebih
+        // dulu daripada response berikutnya, dan menunggu server membuat kotak
+        // hari itu terlihat belum selesai padahal sudah.
+        final completedDateKeys = <String>{
+          for (final s in overview?.schedules ?? const <KhatamSchedule>[])
+            if (s.isCompleted) _dateKey(s.scheduledDate),
+        };
+
         final heatmapDays = consistencyData.isNotEmpty
-            ? consistencyData.map((c) {
+            ? consistencyData.asMap().entries.map((entry) {
+                final i = entry.key;
+                final c = entry.value;
                 QfHeatmapDayStatus status;
-                switch (c.status) {
-                  case 'completed':
-                    status = QfHeatmapDayStatus.completed;
-                    break;
-                  case 'missed':
-                    status = QfHeatmapDayStatus.missed;
-                    break;
-                  case 'today':
-                  case 'upcoming':
-                  default:
-                    status = QfHeatmapDayStatus.upcoming;
-                    break;
+                if (completedDateKeys.contains(c.date)) {
+                  status = QfHeatmapDayStatus.completed;
+                } else {
+                  switch (c.status) {
+                    case 'completed':
+                      status = QfHeatmapDayStatus.completed;
+                      break;
+                    case 'missed':
+                      status = QfHeatmapDayStatus.missed;
+                      break;
+                    case 'paused':
+                      status = QfHeatmapDayStatus.paused;
+                      break;
+                    case 'today':
+                    case 'upcoming':
+                    default:
+                      status = QfHeatmapDayStatus.upcoming;
+                      break;
+                  }
                 }
                 return QfHeatmapDay(
                   status: status,
                   isToday: c.status == 'today',
+                  date: DateTime.tryParse(c.date),
+                  dayNumber: i + 1,
                 );
               }).toList()
             : List.generate(
@@ -250,6 +395,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                       ? QfHeatmapDayStatus.completed
                       : QfHeatmapDayStatus.upcoming,
                   isToday: i == daysDone,
+                  dayNumber: i + 1,
                 ),
               );
 
@@ -292,21 +438,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
           children: [
             Scaffold(
               appBar: AppBar(
-                actions: (hasActivePlan && !isLocked)
-                    ? [
-                        Container(
-                          margin: EdgeInsets.only(right: QurafySpacing.space3),
-                          child: IconButton(
-                            onPressed: () => _showEditPlanSheet(plan, overview),
-                            icon: Icon(
-                              LucideIcons.edit2,
-                              color: colors.body,
-                              size: QurafySpacing.space4,
-                            ),
-                          ),
-                        ),
-                      ]
-                    : null,
+                // Aksi rencana tinggal di dalam halaman, bukan di app bar:
+                // ubah target dan jeda sama-sama keputusan tentang perjalanan,
+                // bukan aksi sesering itu.
                 centerTitle: false,
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,6 +458,109 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                     ),
                   ],
                 ),
+                actions: [
+                  IconButton(
+                    onPressed: () => context.push(AppRouter.khatamArchivePath),
+                    tooltip: 'Arsip khatam',
+                    icon: Icon(
+                      LucideIcons.archive,
+                      color: colors.body,
+                      size: QurafySpacing.space4,
+                    ),
+                  ),
+                  // Aksi rencana (ubah target & jeda) jarang dipakai, jadi
+                  // dikumpulkan ke satu menu alih-alih memenuhi app bar dengan
+                  // ikon tanpa label. Ditampilkan hanya saat ada rencana aktif
+                  // yang belum dijeda — sama seperti syarat sebelumnya.
+                  if (hasActivePlan && plan.isActive && !plan.isPaused)
+                    PopupMenuButton<_PlanAction>(
+                      onSelected: (action) => switch (action) {
+                        _PlanAction.editTarget => _showEditPlanSheet(
+                          plan,
+                          overview,
+                        ),
+                        _PlanAction.pause => _showPauseSheet(
+                          plan,
+                          isExtension: plan.isPaused,
+                        ),
+                        _PlanAction.cancelTarget => _handleCancelPlan(plan),
+                      },
+                      tooltip: 'Aksi rencana',
+                      // Menu diposisikan rapat di bawah tombol, dengan lebar
+                      // ramping — bukan kotak lebar bawaan Material.
+                      offset: const Offset(0, 6),
+                      constraints: const BoxConstraints(minWidth: 232.0),
+                      icon: Icon(
+                        LucideIcons.moreVertical,
+                        color: colors.body,
+                        size: QurafySpacing.space4,
+                      ),
+                      itemBuilder: (context) => [
+                        // Judul kecil sebagai konteks — menu ini tentang
+                        // rencana mana. Tidak dapat ditekan.
+                        PopupMenuItem<_PlanAction>(
+                          enabled: false,
+                          height: 34.0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: QurafySpacing.space4,
+                          ),
+                          child: Text(
+                            'AKSI RENCANA',
+                            style: context.typography.caption.copyWith(
+                              color: context.colors.faint,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ),
+                        // Ubah target disembunyikan saat jadwal terlewat:
+                        // menggeser target sebelum penyesuaian hanya
+                        // mengacak jadwal. Sama seperti ikon edit sebelumnya.
+                        if (!isLocked)
+                          PopupMenuItem<_PlanAction>(
+                            value: _PlanAction.editTarget,
+                            height: 44.0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: QurafySpacing.space4,
+                            ),
+                            child: const _PlanMenuItem(
+                              icon: LucideIcons.edit2,
+                              label: 'Ubah target selesai',
+                            ),
+                          ),
+                        // Jeda tidak ditawarkan untuk plan `upcoming` (belum
+                        // berjalan): server menolaknya, dan menjeda rencana yang
+                        // belum dimulai memang tidak bermakna (§3.2).
+                        if (!plan.isUpcoming)
+                          PopupMenuItem<_PlanAction>(
+                            value: _PlanAction.pause,
+                            height: 44.0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: QurafySpacing.space4,
+                            ),
+                            child: const _PlanMenuItem(
+                              icon: LucideIcons.circlePause,
+                              label: 'Jeda rencana',
+                            ),
+                          ),
+                        // Aksi merusak dipisah ke dasar menu — satu-satunya
+                        // item berwarna merah, jauh dari aksi menyunting biasa.
+                        PopupMenuItem<_PlanAction>(
+                          value: _PlanAction.cancelTarget,
+                          height: 44.0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: QurafySpacing.space4,
+                          ),
+                          child: const _PlanMenuItem(
+                            icon: LucideIcons.trash2,
+                            label: 'Batalkan target khatam',
+                            isDestructive: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
               ),
               body: hasActivePlan
                   ? RefreshIndicator(
@@ -334,110 +571,180 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                           const LoadActivePlanOverviewEvent(forceRefresh: true),
                         );
                       },
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: (notification) {
-                          if (notification.metrics.pixels >=
-                              notification.metrics.maxScrollExtent - 20) {
-                            context.read<KhatamPlanBloc>().add(
-                              const LoadMoreSchedulesEvent(),
-                            );
-                          }
-                          return false;
-                        },
-                        child: SingleChildScrollView(
-                          controller: _scrollController,
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: QurafySpacing.space4,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // 1. Missed schedule banner (when locked)
-                              if (isLocked)
-                                MissedScheduleBanner(
-                                  plan: plan,
-                                  overview: overview,
-                                ),
-
-                              // 2. Progress overview card
-                              const SizedBox(height: QurafySpacing.space4),
-                              KhatamProgressCard(
-                                plan: plan,
-                                overview: overview,
-                                progressPct: progressPct,
-                                daysDone: daysDone,
-                                totalDays: totalDays,
-                                daysLeft: daysLeft,
-                                currentStreak: currentStreak,
+                      // Selama dijeda, isi halaman diganti keadaan jeda —
+                      // bukan ditumpuki banner. Tidak ada target harian yang
+                      // perlu dikejar, jadi tidak ada yang perlu ditampilkan
+                      // di belakangnya.
+                      child: plan.isPaused
+                          ? PauseOverlayView(
+                              plan: plan,
+                              overview: overview,
+                              todaySchedule: schedule,
+                              onResume: () => _resumePlan(plan),
+                              onExtend: () => _showPauseSheet(
+                                plan,
+                                isExtension: true,
                               ),
-
-                              // 3. Today schedule hero card
-                              const SizedBox(height: QurafySpacing.space4),
-                              TodayScheduleHeroCard(
-                                plan: plan,
-                                overview: overview,
-                                schedule: schedule,
-                                daysDone: daysDone,
-                                scheduleStatus: scheduleStatus,
-                                isLocked: isLocked,
-                                onOpenSchedule: _openFocusModeForSchedule,
-                              ),
-
-                              // 4. Consistency heatmap
-                              const SizedBox(height: QurafySpacing.space4),
-                              QfConsistencyHeatmap(
-                                title: 'KONSISTENSI BACAAN',
-                                subtitle: '30 Hari Terakhir',
-                                days: heatmapDays,
-                              ),
-
-                              // 5. Timeline Header & Filter
-                              const SizedBox(height: QurafySpacing.space4),
-                              PlanTimelineHeader(
-                                activeFilter: activeFilter,
-                                activeFilterLabel: activeFilterLabel,
-                                onClearFilter: () {
+                              onReadToday: schedule != null
+                                  ? () => _openFocusModeForSchedule(schedule)
+                                  : null,
+                            )
+                          : NotificationListener<ScrollNotification>(
+                              onNotification: (notification) {
+                                if (notification.metrics.pixels >=
+                                    notification.metrics.maxScrollExtent - 20) {
                                   context.read<KhatamPlanBloc>().add(
-                                    const ChangeSchedulesFilterEvent('all'),
+                                    const LoadMoreSchedulesEvent(),
                                   );
-                                },
-                                onOpenFilterMenu: () {
-                                  ScheduleFilterSheet.show(
-                                    context,
-                                    activeFilter: activeFilter,
-                                    totalCount: totalCount,
-                                    upcomingCount: upcomingCount,
-                                    completedCount: completedCount,
-                                    onFilterSelected: (newFilter) {
-                                      context.read<KhatamPlanBloc>().add(
-                                        ChangeSchedulesFilterEvent(newFilter),
-                                      );
-                                    },
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 12),
+                                }
+                                return false;
+                              },
+                              child: SingleChildScrollView(
+                                controller: _scrollController,
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: QurafySpacing.space4,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // 1. Missed schedule banner (when locked)
+                                    if (isLocked)
+                                      MissedScheduleBanner(
+                                        plan: plan,
+                                        overview: overview,
+                                      ),
 
-                              // 6. Timeline List
-                              PlanTimelineList(
-                                schedules: paginatedList,
-                                currentScheduleId: schedule?.id,
-                                emptyMessage: emptyMsg,
-                              ),
+                                    // 2. Progress overview card
+                                    const SizedBox(
+                                      height: QurafySpacing.space4,
+                                    ),
+                                    KhatamProgressCard(
+                                      plan: plan,
+                                      overview: overview,
+                                      progressPct: progressPct,
+                                      daysDone: daysDone,
+                                      totalDays: totalDays,
+                                      daysLeft: daysLeft,
+                                      currentStreak: currentStreak,
+                                    ),
 
-                              // 7. Pagination Skeleton
-                              if (isLoadingMore) ...[
-                                const SizedBox(height: 6.0),
-                                const ScheduleTimelineSkeleton(),
-                                const SizedBox(height: 6.0),
-                                const ScheduleTimelineSkeleton(),
-                              ],
-                              const SizedBox(height: QurafySpacing.space4),
-                            ],
-                          ),
-                        ),
-                      ),
+                                    // 3. Today schedule hero card
+                                    const SizedBox(
+                                      height: QurafySpacing.space4,
+                                    ),
+                                    TodayScheduleHeroCard(
+                                      plan: plan,
+                                      overview: overview,
+                                      schedule: schedule,
+                                      daysDone: daysDone,
+                                      scheduleStatus: scheduleStatus,
+                                      isLocked: isLocked,
+                                      onOpenSchedule: _openFocusModeForSchedule,
+                                      // Saat countdown plan `upcoming` habis,
+                                      // muat ulang overview supaya kartu beralih
+                                      // ke tampilan aktif tanpa buka-tutup app.
+                                      onCountdownComplete: () => context
+                                          .read<KhatamPlanBloc>()
+                                          .add(
+                                            const LoadActivePlanOverviewEvent(),
+                                          ),
+                                    ),
+
+                                    // 4. Consistency heatmap
+                                    const SizedBox(
+                                      height: QurafySpacing.space4,
+                                    ),
+                                    QfConsistencyHeatmap(
+                                      title: 'Konsistensi bacaan',
+                                      subtitle: currentStreak > 0
+                                          ? '$currentStreak hari beruntun! Jaga ritme tilawahmu'
+                                          : '30 hari terakhir',
+                                      days: heatmapDays,
+                                      streakDays: currentStreak,
+                                    ),
+
+                                    // 5. Timeline Header & Filter
+                                    const SizedBox(
+                                      height: QurafySpacing.space4,
+                                    ),
+                                    PlanTimelineHeader(
+                                      activeFilter: activeFilter,
+                                      activeFilterLabel: activeFilterLabel,
+                                      onClearFilter: () {
+                                        context.read<KhatamPlanBloc>().add(
+                                          const ChangeSchedulesFilterEvent(
+                                            'all',
+                                          ),
+                                        );
+                                      },
+                                      onOpenFilterMenu: () {
+                                        ScheduleFilterSheet.show(
+                                          context,
+                                          activeFilter: activeFilter,
+                                          totalCount: totalCount,
+                                          upcomingCount: upcomingCount,
+                                          completedCount: completedCount,
+                                          onFilterSelected: (newFilter) {
+                                            context.read<KhatamPlanBloc>().add(
+                                              ChangeSchedulesFilterEvent(
+                                                newFilter,
+                                              ),
+                                            );
+                                          },
+                                        );
+                                      },
+                                    ),
+                                    const SizedBox(height: 12),
+
+                                    // 6. Ringkasan khatam, hanya saat plan-nya sudah
+                                    // tuntas. Tanpa baris ini satu-satunya jalan ke
+                                    // layar selesai adalah lewat sesi baca terakhir,
+                                    // dan user yang menutup layar itu kehilangan
+                                    // ringkasannya untuk selamanya.
+                                    if (plan.status == 'completed') ...[
+                                      _CompletedPlanBanner(
+                                        daysDone: daysDone,
+                                        totalDays: totalDays,
+                                        percentCompleted:
+                                            (overview?.progressPercentage ??
+                                                    100)
+                                                .round(),
+                                        streakDays: currentStreak,
+                                        completedAt: plan.completedDate,
+                                        onCreateNew: () => context
+                                            .read<KhatamPlanBloc>()
+                                            .add(LoadPlanOverviewEvent()),
+                                      ),
+                                      const SizedBox(height: 12),
+                                    ],
+
+                                    // 7. Timeline List
+                                    PlanTimelineList(
+                                      schedules: paginatedList,
+                                      currentScheduleId: schedule?.id,
+                                      emptyMessage: emptyMsg,
+                                      pauses: plan.pauses,
+                                    ),
+
+                                    // 7. Pagination Skeleton
+                                    if (isLoadingMore) ...[
+                                      const SizedBox(height: 6.0),
+                                      const ScheduleTimelineSkeleton(),
+                                      const SizedBox(height: 6.0),
+                                      const ScheduleTimelineSkeleton(),
+                                    ],
+
+                                    // 8. Aksi rencana (ubah target & jeda) kini
+                                    // dikumpulkan di menu overflow app bar —
+                                    // tidak lagi diduplikasi di ujung halaman.
+                                    const SizedBox(
+                                      height: QurafySpacing.space4,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                     )
                   : KhatamEmptyState(
                       onCreatePlanPressed: () => _navigateToCreatePlan(),
@@ -459,6 +766,156 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Aksi rencana yang dikumpulkan di menu overflow app bar.
+enum _PlanAction { editTarget, pause, cancelTarget }
+
+/// Satu baris menu aksi rencana: ikon + label.
+///
+/// [isDestructive] menyalakan warna merah untuk aksi merusak (mis. batalkan
+/// target), memakai token `danger` agar konsisten di light & dark.
+class _PlanMenuItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isDestructive;
+
+  const _PlanMenuItem({
+    required this.icon,
+    required this.label,
+    this.isDestructive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final foreground = isDestructive ? colors.danger : colors.ink;
+
+    return Row(
+      children: [
+        Icon(
+          icon,
+          size: 18.0,
+          color: isDestructive ? colors.danger : colors.body,
+        ),
+        const SizedBox(width: QurafySpacing.space3),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.body.copyWith(
+              color: foreground,
+              fontSize: 14.0,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Baris pengingat bahwa plan ini sudah tuntas, dengan jalan ke layar ringkasan.
+///
+/// Warnanya netral seperti sisa halaman: pencapaian bukan peringatan, dan aturan
+/// desain hanya mengizinkan merah untuk aksi merusak.
+class _CompletedPlanBanner extends StatelessWidget {
+  final int daysDone;
+  final int totalDays;
+  final int percentCompleted;
+  final int streakDays;
+  final DateTime? completedAt;
+  final VoidCallback onCreateNew;
+
+  const _CompletedPlanBanner({
+    required this.daysDone,
+    required this.totalDays,
+    required this.percentCompleted,
+    required this.streakDays,
+    required this.completedAt,
+    required this.onCreateNew,
+  });
+
+  /// Tanggal selesainya dipakai kalau backend mengirimnya. Kalau tidak, yang
+  /// tersisa hanya panjang rencananya — dan itu lebih jujur daripada mengarang
+  /// tanggal hari ini sebagai tanggal selesai.
+  String get _subtitle {
+    final date = completedAt;
+    final headline = date == null
+        ? '$totalDays hari rencana'
+        : 'Selesai ${DateFormat('d MMMM yyyy', 'id_ID').format(date.toLocal())}';
+
+    return '$headline · $daysDone hari dibaca';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.all(QurafySpacing.space4),
+      decoration: BoxDecoration(
+        color: colors.accentSoft,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(LucideIcons.trophy, color: colors.accent, size: 20),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Khatam selesai',
+                  style: typography.body.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colors.ink,
+                    fontSize: 14.0,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _subtitle,
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 11.0,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: onCreateNew,
+            style: TextButton.styleFrom(
+              foregroundColor: colors.ink,
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space3,
+                vertical: QurafySpacing.space2,
+              ),
+              shape: RoundedRectangleBorder(
+                side: BorderSide(color: colors.edge, width: 1.0),
+                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+              ),
+            ),
+            child: Text(
+              'Mulai Khatam kembali',
+              style: typography.caption.copyWith(
+                color: colors.ink,
+                fontSize: 12.0,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

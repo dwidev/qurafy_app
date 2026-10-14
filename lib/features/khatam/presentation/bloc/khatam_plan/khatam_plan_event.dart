@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../domain/entities/complete_schedule_result.dart';
+import '../../../domain/entities/pause_reason.dart';
 import '../../../domain/entities/reading_session.dart';
 import '../../../domain/repositories/khatam_repository.dart';
 
@@ -66,14 +67,25 @@ class CreateNewKhatamPlanEvent extends KhatamPlanEvent {
 class RegenerateKhatamPlanEvent extends KhatamPlanEvent {
   final String planId;
   final String targetDate;
+  final RegenerateOperation operation;
 
   const RegenerateKhatamPlanEvent({
     required this.planId,
     required this.targetDate,
+    required this.operation,
   });
 
   @override
-  List<Object?> get props => [planId, targetDate];
+  List<Object?> get props => [planId, targetDate, operation];
+}
+
+enum RegenerateOperation {
+  smartRecovery('smart_recovery'),
+  targetChange('target_change');
+
+  final String wireValue;
+
+  const RegenerateOperation(this.wireValue);
 }
 
 class CancelKhatamPlanEvent extends KhatamPlanEvent {
@@ -83,6 +95,49 @@ class CancelKhatamPlanEvent extends KhatamPlanEvent {
 
   @override
   List<Object?> get props => [planId];
+}
+
+class PauseKhatamPlanEvent extends KhatamPlanEvent {
+  final String planId;
+
+  /// Tanggal selesai jeda, inklusif.
+  final DateTime endDate;
+
+  /// Satu id untuk seluruh percobaan aksi ini; retry memakai id yang sama.
+  final String? requestId;
+
+  /// Alasan menjeda, opsional. Dikirim ke server dan dibaca kembali dari
+  /// `plan.pauses[]`, bukan disimpan di state.
+  final PauseReason? reason;
+  final String? reasonNote;
+
+  const PauseKhatamPlanEvent({
+    required this.planId,
+    required this.endDate,
+    this.requestId,
+    this.reason,
+    this.reasonNote,
+  });
+
+  @override
+  List<Object?> get props => [planId, endDate, requestId, reason, reasonNote];
+}
+
+class ResumeKhatamPlanEvent extends KhatamPlanEvent {
+  final String planId;
+  final String? requestId;
+
+  const ResumeKhatamPlanEvent({required this.planId, this.requestId});
+
+  @override
+  List<Object?> get props => [planId, requestId];
+}
+
+class ClearPlanActionFeedbackEvent extends KhatamPlanEvent {
+  const ClearPlanActionFeedbackEvent();
+
+  @override
+  List<Object?> get props => [];
 }
 
 class PlanCancelledNotificationEvent extends KhatamPlanEvent {

@@ -86,6 +86,9 @@ class Verse extends Equatable {
   final List<TranslationItem> translations;
   final VerseAudio? audio;
   final List<WordItem> words;
+  final bool? bismillahPre;
+  final String? surahName;
+  final String? surahNameArabic;
 
   const Verse({
     required this.id,
@@ -104,6 +107,9 @@ class Verse extends Equatable {
     this.translations = const [],
     this.audio,
     this.words = const [],
+    this.bismillahPre,
+    this.surahName,
+    this.surahNameArabic,
   });
 
   int get surahNumber {
@@ -156,10 +162,12 @@ class Verse extends Equatable {
 
   ReadingPosition toReadingPosition() {
     final surah = surahNumber;
-    String? surahName;
+    String? surahNameId;
+    String? surahNameArabic;
     for (final s in quranSurahs) {
       if (s.number == surah) {
-        surahName = s.name;
+        surahNameId = s.name;
+        surahNameArabic = s.arabicName;
         break;
       }
     }
@@ -169,7 +177,8 @@ class Verse extends Equatable {
       surah: surah,
       verse: verseNumber,
       juz: juzNumber,
-      surahName: surahName,
+      surahNameId: surahNameId ?? '',
+      surahNameArabic: surahNameArabic ?? '',
     );
   }
 
@@ -191,5 +200,8 @@ class Verse extends Equatable {
     translations,
     audio,
     words,
+    bismillahPre,
+    surahName,
+    surahNameArabic,
   ];
 }

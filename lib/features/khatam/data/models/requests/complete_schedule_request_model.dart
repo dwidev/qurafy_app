@@ -26,7 +26,8 @@ class CompleteScheduleRequestModel {
         surah: params.endPosition.surah,
         verse: params.endPosition.verse,
         juz: params.endPosition.juz,
-        surahName: params.endPosition.surahName,
+        surahNameId: params.endPosition.surahNameId,
+        surahNameArabic: params.endPosition.surahNameArabic,
       ),
       endedAt: params.endedAt,
       durationSeconds: params.durationSeconds,
@@ -37,9 +38,25 @@ class CompleteScheduleRequestModel {
     );
   }
 
+  /// Mengikuti kontrak `docs/api-contract.md` §3.12: klien boleh mengirim
+  /// subset field endPosition (paling presisi `{page, surah, verse}`).
+  /// Field bernilai `0`/kosong dilewatkan; server memvalidasi terhadap
+  /// batas jadwal.
   Map<String, dynamic> toJson() {
+    final endJson = <String, dynamic>{};
+    if (endPosition.page != 0) endJson['page'] = endPosition.page;
+    if (endPosition.surah != 0) endJson['surah'] = endPosition.surah;
+    if (endPosition.verse != 0) endJson['verse'] = endPosition.verse;
+    if (endPosition.juz != 0) endJson['juz'] = endPosition.juz;
+    if (endPosition.surahNameId.isNotEmpty) {
+      endJson['surahNameId'] = endPosition.surahNameId;
+    }
+    if (endPosition.surahNameArabic.isNotEmpty) {
+      endJson['surahNameArabic'] = endPosition.surahNameArabic;
+    }
+
     return {
-      'endPosition': endPosition.toJson(),
+      'endPosition': endJson,
       'endedAt': endedAt,
       'durationSeconds': durationSeconds,
       if (requestId != null) 'requestId': requestId,

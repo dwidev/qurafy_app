@@ -1,31 +1,422 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/constants/feature_keys.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/network/error/failures.dart';
+import 'package:qurafy_app/core/usecase/usecase.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/analytics_comparison.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/analytics_data.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/analytics_speed_insight.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/analytics_summary.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/monthly_overview.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/recent_session_item.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/weekly_overview.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/yearly_analytics.dart';
+import 'package:qurafy_app/features/analytics/domain/usecases/get_analytics_use_case.dart';
+import 'package:qurafy_app/features/analytics/domain/usecases/get_yearly_analytics_use_case.dart';
+import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_bloc.dart';
+import 'package:qurafy_app/features/analytics/presentation/bloc/yearly_analytics_bloc.dart';
 import 'package:qurafy_app/features/analytics/presentation/pages/analytics_page.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/all_time_khatam_journey_card.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/analytics_hero_card.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/analytics_paywall_overlay.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/qurafy_consistency_calendar.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/reading_history_tile.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/streak_card.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/yearly_month_grid.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
+import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
+import 'package:qurafy_app/features/subscription/domain/usecases/get_entitlements_use_case.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+
+class MockGetAnalyticsUseCase extends Mock implements GetAnalyticsUseCase {}
+
+class MockGetYearlyAnalyticsUseCase extends Mock
+    implements GetYearlyAnalyticsUseCase {}
+
+class MockGetEntitlementsUseCase extends Mock
+    implements GetEntitlementsUseCase {}
 
 void main() {
+  late MockGetAnalyticsUseCase getAnalytics;
+  late MockGetYearlyAnalyticsUseCase getYearlyAnalytics;
+  late MockGetEntitlementsUseCase getEntitlements;
+
+  setUpAll(() async {
+    // Mapper riwayat memformat tanggal dengan locale id_ID.
+    await initializeDateFormatting('id_ID');
+    registerFallbackValue(const GetAnalyticsParams());
+    registerFallbackValue(const YearlyAnalyticsParams(year: 2026));
+    registerFallbackValue(NoParams());
+  });
+
+  setUp(() {
+    getAnalytics = MockGetAnalyticsUseCase();
+    when(() => getAnalytics(any()))
+        .thenAnswer((_) async => Right<Failure, AnalyticsData>(_analyticsData));
+
+    getYearlyAnalytics = MockGetYearlyAnalyticsUseCase();
+    when(() => getYearlyAnalytics(any())).thenAnswer(
+      (_) async => Right<Failure, YearlyAnalytics>(_yearlyAnalyticsData),
+    );
+
+    getEntitlements = MockGetEntitlementsUseCase();
+    when(() => getEntitlements(any())).thenAnswer(
+      (_) async => Right<Failure, Entitlement>(
+        const Entitlement(
+          tier: SubscriptionTier.pro,
+          status: SubscriptionStatus.active,
+          features: [FeatureKeys.analyticsHistory],
+        ),
+      ),
+    );
+
+    getIt.registerFactory<AnalyticsBloc>(() => AnalyticsBloc(getAnalytics));
+    getIt.registerFactory<YearlyAnalyticsBloc>(
+      () => YearlyAnalyticsBloc(getYearlyAnalytics),
+    );
+    getIt.registerFactory<EntitlementCubit>(
+      () => EntitlementCubit(getEntitlements),
+    );
+  });
+
+  tearDown(() async {
+    await getIt.reset();
+  });
+
   testWidgets('renders AnalyticsPage and switches tabs without runtime error', (
     tester,
   ) async {
+    final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+
     await tester.pumpWidget(
-      MaterialApp(theme: QurafyTheme.light, home: const AnalyticsPage()),
+      MaterialApp(
+        theme: QurafyTheme.light,
+        home: BlocProvider<EntitlementCubit>.value(
+          value: entitlementCubit,
+          child: const AnalyticsPage(),
+        ),
+      ),
     );
 
     await tester.pumpAndSettle();
 
     expect(find.text('Statistik'), findsOneWidget);
-    expect(find.text('Minggu Ini'), findsOneWidget);
-    expect(find.text('Bulan Ini'), findsOneWidget);
-    expect(find.text('Sepanjang Waktu'), findsOneWidget);
+    expect(find.text('Mingguan'), findsOneWidget);
+    expect(find.text('Bulanan'), findsOneWidget);
+    expect(find.text('Tahunan'), findsOneWidget);
+    expect(find.text('Semua'), findsOneWidget);
 
-    // Switch to Bulan Ini tab
-    await tester.tap(find.text('Bulan Ini'));
+    await tester.tap(find.text('Bulanan'));
     await tester.pumpAndSettle();
-    expect(find.text('KALENDER KONSISTENSI'), findsOneWidget);
+    expect(find.byType(QurafyConsistencyCalendar), findsOneWidget);
 
-    // Switch to Sepanjang Waktu tab
-    await tester.tap(find.text('Sepanjang Waktu'));
+    await tester.tap(find.text('Semua'));
     await tester.pumpAndSettle();
-    expect(find.text('PERJALANAN KHATAM AL-QUR\'AN'), findsOneWidget);
+    expect(find.byType(AllTimeKhatamJourneyCard), findsOneWidget);
   });
+
+  testWidgets(
+    'shows yearly hero, streak, month grid and yearly comparison on Tahunan tab',
+    (tester) async {
+      final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: BlocProvider<EntitlementCubit>.value(
+            value: entitlementCubit,
+            child: const AnalyticsPage(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Tahunan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tahun 2026'), findsOneWidget);
+      expect(find.byType(AnalyticsHeroCard), findsOneWidget);
+      expect(find.byType(StreakCard), findsOneWidget);
+      expect(find.byType(YearlyMonthGrid), findsOneWidget);
+      expect(find.text('Januari'), findsOneWidget);
+      expect(find.text('Desember'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Oktober'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Oktober'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(QurafyConsistencyCalendar), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'riwayat sesi tampil di Mingguan & Bulanan, dengan pembeda pribadi/grup',
+    (tester) async {
+      final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: BlocProvider<EntitlementCubit>.value(
+            value: entitlementCubit,
+            child: const AnalyticsPage(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Tab Mingguan: section riwayat + dua kartu (personal & grup).
+      expect(find.text('RIWAYAT SESI'), findsOneWidget);
+      expect(find.byType(ReadingHistoryTile), findsNWidgets(2));
+      expect(find.text('Target Khatam Ramadhan #1'), findsOneWidget);
+      // Judul kartu grup + badge scope-nya ("Khatam Bareng" muncul 2x).
+      expect(find.text('Khatam Bareng'), findsNWidgets(2));
+      // Badge pembeda scope: kartu personal berlabel "Pribadi".
+      expect(find.text('Pribadi'), findsWidgets);
+      // Ringkasan jumlah pada header section.
+      expect(find.text('1 Pribadi · 1 Grup'), findsOneWidget);
+
+      // Pindah ke Bulanan → section riwayat tetap ada.
+      await tester.tap(find.text('Bulanan'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('RIWAYAT SESI'));
+      await tester.pumpAndSettle();
+      expect(find.text('RIWAYAT SESI'), findsOneWidget);
+      expect(find.byType(ReadingHistoryTile), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'Free user does not hit analytics API and sees the paywall overlay',
+    (tester) async {
+      // Free: tanpa feature analyticsHistory.
+      when(() => getEntitlements(any())).thenAnswer(
+        (_) async => Right<Failure, Entitlement>(
+          const Entitlement(
+            tier: SubscriptionTier.free,
+            status: SubscriptionStatus.none,
+            features: [],
+          ),
+        ),
+      );
+
+      final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: BlocProvider<EntitlementCubit>.value(
+            value: entitlementCubit,
+            child: const AnalyticsPage(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Overlay paywall tampil, dan tidak ada request analytics sama sekali
+      // (historis = Pro, gated server `422 ANALYTICS_PRO_REQUIRED`).
+      expect(find.byType(AnalyticsPaywallOverlay), findsOneWidget);
+      verifyNever(() => getAnalytics(any()));
+      verifyNever(() => getYearlyAnalytics(any()));
+    },
+  );
 }
+
+final _analyticsData = AnalyticsData(
+  summary: const AnalyticsSummary(
+    totalReadingSeconds: 3600,
+    totalPagesRead: 12,
+    totalVersesRead: 240,
+    totalSessionsCount: 3,
+    totalKhatamCompleted: 1,
+    totalActiveDays: 4,
+    currentStreak: 2,
+    longestStreak: 5,
+  ),
+  speedInsight: const AnalyticsSpeedInsight(
+    averageMinutesPerPage: 2.5,
+    primeTimeWindow: '05:00 - 07:00',
+    timeDistribution: TimeDistribution(
+      subuh: 30,
+      dhuha: 10,
+      dzuhur: 20,
+      ashar: 15,
+      maghrib: 15,
+      isya: 5,
+      night: 5,
+    ),
+  ),
+  comparison: const AnalyticsComparison(
+    thisWeek: PeriodComparisonMetric(
+      durationSeconds: 3600,
+      pagesRead: 12,
+      sessionCount: 3,
+    ),
+    lastWeek: PeriodComparisonMetric(
+      durationSeconds: 1800,
+      pagesRead: 6,
+      sessionCount: 2,
+    ),
+    thisMonth: PeriodComparisonMetric(
+      durationSeconds: 7200,
+      pagesRead: 24,
+      sessionCount: 6,
+    ),
+    lastMonth: PeriodComparisonMetric(
+      durationSeconds: 5400,
+      pagesRead: 18,
+      sessionCount: 5,
+    ),
+  ),
+  weeklyOverview: WeeklyOverview(
+    weekRange: '1 - 7 Sep',
+    totalDurationSeconds: 3600,
+    totalPagesRead: 12,
+    dailyTargetMinutes: 15,
+    bars: [
+      WeeklyBarItem(
+        day: 'Sen',
+        date: DateTime(2026, 9, 1),
+        durationMinutes: 20,
+        pagesRead: 6,
+        isTargetMet: true,
+        isToday: false,
+      ),
+      WeeklyBarItem(
+        day: 'Sel',
+        date: DateTime(2026, 9, 2),
+        durationMinutes: 15,
+        pagesRead: 6,
+        isTargetMet: true,
+        isToday: true,
+      ),
+    ],
+  ),
+  monthlyOverview: MonthlyOverview(
+    month: 'September',
+    year: 2026,
+    monthLabel: 'September 2026',
+    totalDurationSeconds: 7200,
+    totalPagesRead: 24,
+    totalVersesRead: 480,
+    juzEstimate: 1.2,
+    completionPercentage: 40,
+    weeksBreakdown: const [
+      MonthlyWeekBreakdownItem(
+        weekNumber: 1,
+        label: 'Minggu 1',
+        pagesRead: 12,
+        durationMinutes: 60,
+        activeDays: 3,
+      ),
+    ],
+    calendar: [
+      MonthlyCalendarDayItem(
+        date: DateTime(2026, 9, 1),
+        dayNumber: 1,
+        status: 'completed',
+        durationMinutes: 30,
+        pagesRead: 6,
+      ),
+      MonthlyCalendarDayItem(
+        date: DateTime(2026, 9, 2),
+        dayNumber: 2,
+        status: 'today',
+        durationMinutes: 30,
+        pagesRead: 6,
+      ),
+    ],
+  ),
+  recentSessions: [
+    RecentSessionItem(
+      id: 's-personal',
+      scope: RecentSessionScope.personal,
+      title: 'Target Khatam Ramadhan #1',
+      dayNumber: 12,
+      startedAt: DateTime(2026, 9, 2, 6, 15),
+      endedAt: DateTime(2026, 9, 2, 7, 0),
+      durationSeconds: 2700,
+      durationMinutes: 45,
+      startPosition: const Position(
+        page: 120,
+        surah: 5,
+        verse: 82,
+        juz: 7,
+        surahNameId: "Al-Ma'idah",
+        surahNameArabic: 'المائدة',
+      ),
+      endPosition: const Position(
+        page: 130,
+        surah: 6,
+        verse: 35,
+        juz: 7,
+        surahNameId: "Al-An'am",
+        surahNameArabic: 'الأنعام',
+      ),
+      pagesRead: 10,
+      versesRead: 55,
+      isCompleted: true,
+    ),
+    RecentSessionItem(
+      id: 's-group',
+      scope: RecentSessionScope.group,
+      title: 'Khatam Bareng',
+      dayNumber: 0,
+      startedAt: DateTime(2026, 9, 1, 20, 5),
+      endedAt: DateTime(2026, 9, 1, 20, 35),
+      durationSeconds: 1800,
+      durationMinutes: 30,
+      pagesRead: 6,
+      versesRead: 46,
+      isCompleted: true,
+    ),
+  ],
+  completedPlans: const [],
+);
+
+final _yearlyAnalyticsData = YearlyAnalytics(
+  year: 2026,
+  totals: const YearlyTotals(
+    totalDurationSeconds: 86400,
+    totalPagesRead: 240,
+    totalSessionsCount: 120,
+    activeDays: 96,
+  ),
+  months: List.generate(12, (index) {
+    final monthNumber = index + 1;
+    return YearlyMonthBucket(
+      monthNumber: monthNumber,
+      month: _monthNames[index],
+      isAvailable: monthNumber <= 10,
+      totalDurationSeconds: 3600,
+      totalPagesRead: 20,
+      totalSessionsCount: 5,
+      activeDays: 4,
+    );
+  }),
+);
+
+const _monthNames = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];

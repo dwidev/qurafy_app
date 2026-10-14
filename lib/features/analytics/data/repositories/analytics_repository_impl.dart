@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 
 import '../../domain/entities/analytics_data.dart';
+import '../../domain/entities/yearly_analytics.dart';
 import '../../domain/repositories/analytics_repository.dart';
 import '../datasources/analytics_remote_data_source.dart';
 
@@ -14,14 +15,21 @@ class AnalyticsRepositoryImpl implements AnalyticsRepository {
   Future<AnalyticsData> getAnalytics({
     int? month,
     int? year,
+    int? weekOffset,
     int? days,
     int? recentLimit,
   }) async {
     return _remoteDataSource.getAnalytics(
       month: month,
       year: year,
+      weekOffset: weekOffset,
       days: days,
       recentLimit: recentLimit,
     );
+  }
+
+  @override
+  Future<YearlyAnalytics> getYearlyAnalytics(int year) async {
+    return _remoteDataSource.getYearlyAnalytics(year);
   }
 }

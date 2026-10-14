@@ -131,6 +131,13 @@ class KhatamOverviewModel extends KhatamOverview {
         )
         .toList();
 
+    // 7. Halaman terbaca (§3.5). Backend tidak mengirim `readPages` langsung,
+    // jadi dihitung dari posisi baca terakhir jadwal hari ini; bila belum ada,
+    // dari `endPosition` jadwal terakhir yang tuntas — sama seperti yang dipakai
+    // `EditPlanSheet`.
+    final totalPages = 604;
+    final readPages = _resolveReadPages(todaySchedule, schedules);
+
     return KhatamOverviewModel(
       plan: plan,
       todaySchedule: todaySchedule,
@@ -143,8 +150,8 @@ class KhatamOverviewModel extends KhatamOverview {
       missedDays: missedDaysCount,
       remainingDays: remainingDays,
       currentDay: currentDay,
-      totalPages: 604,
-      readPages: 0,
+      totalPages: totalPages,
+      readPages: readPages,
       progressPercentage: progressPct,
       status: plan?.status ?? 'active',
       streakDays: streakDays,
@@ -183,4 +190,26 @@ class KhatamOverviewModel extends KhatamOverview {
           .toList(),
     };
   }
+}
+
+/// Halaman terbaca untuk kartu progres. Backend tidak menyediakan `readPages`
+/// langsung pada response overview, jadi diturunkan dari posisi baca jadwal:
+/// posisi baca terakhir jadwal hari ini, atau `endPosition` jadwal tuntas yang
+/// paling akhir sebagai fallback.
+int _resolveReadPages(
+  KhatamScheduleModel? todaySchedule,
+  List<KhatamSchedule> schedules,
+) {
+  final todayPos = todaySchedule?.lastReadPosition;
+  if (todayPos != null && todayPos.page > 0) {
+    return todayPos.page;
+  }
+
+  for (final schedule in schedules.reversed) {
+    if (schedule.isCompleted && schedule.endPosition.page > 0) {
+      return schedule.endPosition.page;
+    }
+  }
+
+  return 0;
 }

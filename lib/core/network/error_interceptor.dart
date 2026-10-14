@@ -24,6 +24,10 @@ class ErrorInterceptor extends Interceptor {
         code = responseData['code'] as String?;
       }
 
+      final data = responseData is Map<String, dynamic>
+          ? responseData['data']
+          : null;
+
       if (statusCode == 401) {
         return handler.reject(
           err.copyWith(
@@ -38,6 +42,7 @@ class ErrorInterceptor extends Interceptor {
             statusCode: statusCode,
             message: message,
             code: code,
+            data: data,
           ),
         ),
       );

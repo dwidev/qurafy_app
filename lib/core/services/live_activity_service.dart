@@ -4,13 +4,28 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
 
+/// Bridge ke Live Activity native: `ActivityKit` di iOS, notifikasi persisten
+/// di Android.
+///
+/// Dua platform memakai channel yang sama (`com.qurafy.app/live_activity`) dan
+/// method yang sama, jadi pemanggilnya (`PhysicalTimerShell`) tidak perlu tahu
+/// sedang berjalan di platform mana. Yang berbeda hanya bentuk visualnya:
+/// `LiveActivityManager.swift` menggambar kartu Lock Screen lewat ActivityKit,
+/// `LiveActivityManager.kt` memasang notifikasi yang muncul di lock screen
+/// Android.
+///
+/// Setiap kegagalan ditelan dan dicatat lewat `debugPrint`: Live Activity adalah
+/// penanda best-effort, bukan bagian dari alur sesi. Sesi baca tetap harus
+/// berjalan walau kartunya gagal muncul.
 @lazySingleton
 class LiveActivityService {
   static const MethodChannel _channel = MethodChannel(
     'com.qurafy.app/live_activity',
   );
 
-  bool get _isIos => Platform.isIOS;
+  /// Platform yang punya padanan Live Activity. Selain keduanya (desktop, web)
+  /// service ini menjadi tanpa efek.
+  bool get _isSupported => Platform.isIOS || Platform.isAndroid;
 
   bool isStart = false;
 
@@ -24,7 +39,7 @@ class LiveActivityService {
     required String endSurahName,
     required int endVerse,
   }) async {
-    if (!_isIos || isStart) return;
+    if (!_isSupported || isStart) return;
 
     try {
       debugPrint(
@@ -50,7 +65,7 @@ class LiveActivityService {
     required int elapsedSeconds,
     String targetTitle = '',
   }) async {
-    if (!_isIos && !isStart) return;
+    if (!_isSupported || !isStart) return;
 
     try {
       await _channel.invokeMethod('pauseTimer', {
@@ -68,7 +83,7 @@ class LiveActivityService {
     required int newStartTimeMillis,
     String targetTitle = '',
   }) async {
-    if (!_isIos && isStart) return;
+    if (!_isSupported || isStart) return;
 
     try {
       await _channel.invokeMethod('resumeTimer', {
@@ -83,7 +98,7 @@ class LiveActivityService {
   }
 
   Future<void> endPhysicalTimer() async {
-    if (!_isIos && !isStart) return;
+    if (!_isSupported || !isStart) return;
 
     try {
       await _channel.invokeMethod('endTimer');

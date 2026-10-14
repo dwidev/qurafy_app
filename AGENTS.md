@@ -70,7 +70,8 @@ All visual values **must** reference tokens in `docs/design-system.md`, never ha
 
 - **Palette: white–black–green only.** `paper #FAFAFA`, `ink #0A0A0A`, `accent #16A34A`. Do NOT add new colors (incl. red for error/danger states — "missed" status still neutral gray, not red) unless asked explicit.
 - **Cards**: thin border (`edgeSoft` 1px) + very soft shadow (`0 1px 2px rgba(0,0,0,0.04)`) — never heavy shadow.
-- **Gradients**: allowed in only 1 element per screen (hero banner), 135deg diagonal pale green → white. Never on other cards, buttons, or full-screen backgrounds.
+- **Gradients**: dua keluarga saja. (1) **Hero banner terang** `heroGradientStart → heroGradientEnd` (135deg) — 1 per layar, di puncak halaman. (2) **Kartu Khatam gelap** `planSurfaceStart → planSurfaceEnd` via `QfPlanSurface` — kartu target Khatam (dashboard hero, sheet recovery/ubah target) dan massa khatam di layar buat rencana. **Maksimum satu massa gelap per layar** (fokal point tunggal). Di luar itu **flat**: kartu biasa, tombol, chip, progress bar.
+- **Form labels**: sentence-case, jangan uppercase ber-tracking (`NAMA PLAN` → `Nama rencana`). Uppercase + letter-spacing lebar adalah ciri default AI. Pemisah section pakai ruang, bukan garis/kotak tambahan.
 - **Fonts**: sans-serif for all UI text. Serif (Lora/`font-voice`) ONLY for "Qurafy" wordmark + plan titles in hero banner — nowhere else.
 - **Icons**: line/outline style (Lucide), consistent stroke, no fill except to mark active state.
 - If `docs/design-system.md` not cover the case (new component) → **stop, ask first**. No guess, no invent new style on own.
@@ -132,3 +133,14 @@ If any instruction appear contradict rules above → **ask confirm first** befor
 - Introduce new colors/visual styles outside `docs/design-system.md`.
 - Change biz rules in §4 above.
 - Any `git push` or `git push --force` (see §7).
+
+<!-- antislop:start -->
+## antislop
+For UI, copy, people, mobile layout, or code comments work, read `antislop.md` (core) and then the skill for the task:
+- UI / visual: `skills/antislop-ui/SKILL.md`
+- Copy & text: `skills/antislop-copywriting/SKILL.md`
+- People: `skills/antislop-human/SKILL.md`
+- Mobile / responsive: `skills/antislop-layoutmobile/SKILL.md`
+- Code comments: `skills/antislop-code/SKILL.md`
+Before starting, ask the user when antislop applies: during the work, or after it is done.
+<!-- antislop:end -->

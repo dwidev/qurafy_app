@@ -5,19 +5,33 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../khatam/presentation/widgets/reading_session_history_sheet.dart';
+import '../../../notification/presentation/bloc/notification_badge_bloc.dart';
+import '../../../notification/presentation/bloc/notification_badge_event.dart';
+import '../../../notification/presentation/bloc/notification_badge_state.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_event.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_state.dart';
+import '../../../reminders/presentation/widgets/reminder_push_listener.dart';
+import '../../../notification/presentation/widgets/notification_push_listener.dart';
+import '../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../settings/presentation/bloc/settings_event.dart';
+import '../../../settings/presentation/bloc/settings_state.dart';
+import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
+import '../../../subscription/presentation/cubit/entitlement_state.dart';
+import '../../../subscription/presentation/widgets/entitlement_listener.dart';
+import '../../../weekly_recap/presentation/widgets/weekly_recap_banner_host.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
 import '../widgets/home_analytics_tile.dart';
+import '../widgets/home_dashboard_body.dart';
 import '../widgets/home_empty_state.dart';
 import '../widgets/inspiration_card.dart';
-import '../widgets/khatam_analytics_card.dart';
+import '../widgets/khatam_group_progress_card.dart';
+import '../widgets/personal_plan_invite_card.dart';
 import '../widgets/prayer_widget.dart';
 import '../widgets/quick_reading_card.dart';
 
@@ -26,10 +40,26 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: getIt<HomeBloc>()..add(const LoadHomeDataEvent()),
-      child: const _HomePageView(),
+    return BlocProvider<HomeBloc>(
+      create: (_) => getIt<HomeBloc>()..add(const LoadHomeDataEvent()),
+      child: ReminderPushListener(
+        child: NotificationPushListener(
+          child: EntitlementListener(
+            child: BlocProvider<NotificationBadgeBloc>(
+              create: _createNotificationBadgeBloc,
+              child: const _HomePageView(),
+            ),
+          ),
+        ),
+      ),
     );
+  }
+
+  static NotificationBadgeBloc _createNotificationBadgeBloc(
+    BuildContext context,
+  ) {
+    return getIt<NotificationBadgeBloc>()
+      ..add(const NotificationBadgeLoadRequested());
   }
 }
 
@@ -55,14 +85,37 @@ class _HomePageView extends StatefulWidget {
   State<_HomePageView> createState() => _HomePageViewState();
 }
 
-class _HomePageViewState extends State<_HomePageView> {
+class _HomePageViewState extends State<_HomePageView>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
     final prayerBloc = context.read<PrayerTimeBloc>();
     if (prayerBloc.state is! PrayerTimeLoaded) {
       prayerBloc.add(const LoadPrayerTimeEvent());
     }
+
+    final settingsBloc = context.read<SettingsBloc>();
+    if (settingsBloc.state is! SettingsLoaded) {
+      settingsBloc.add(const LoadSettingsEvent());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    debugPrint('[lifecycle] $state at ${DateTime.now()}');
+    if (state != AppLifecycleState.resumed) return;
+    context.read<NotificationBadgeBloc>().add(
+      const NotificationBadgeRefreshRequested(),
+    );
   }
 
   void _startReading(BuildContext context) {
@@ -74,156 +127,199 @@ class _HomePageViewState extends State<_HomePageView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.theme.brightness == Brightness.dark;
-    final endColor = isDark ? colors.paper : const Color(0xFFFAFAFA);
+    final endColor = isDark
+        ? PrayerVisuals.darkPageColor
+        : PrayerVisuals.lightPageColor;
 
     return Scaffold(
       backgroundColor: endColor,
-      body: BlocBuilder<HomeBloc, HomeState>(
-        builder: (context, state) {
-          if (state is HomeLoading) {
-            return const SafeArea(
-              child: QfShimmer(child: QfHomeDashboardSkeleton()),
-            );
-          }
-
-          final hasActivePlan = state is HomeLoaded;
-          final plan = state is HomeLoaded ? state.plan : null;
-          final schedule = state is HomeLoaded ? state.currentSchedule : null;
-          final progress = state is HomeLoaded ? state.progress : null;
-
-          final isLocked =
-              (schedule?.isLocked ?? false) ||
-              (progress?.hasMissedSchedule ?? false);
-
-          final isUpcoming =
-              schedule?.isUpcoming ?? (schedule?.status == 'upcoming');
-
-          final scheduleTag = isLocked
-              ? 'PERLU PENYESUAIAN • JADWAL TERLEWAT'
-              : isUpcoming
-              ? 'JADWAL HARI ESOK • HARI KE-${schedule?.dayNumber ?? 1}'
-              : schedule != null
-              ? 'HARI KE-${schedule.dayNumber} • ${(schedule.status ?? 'PENDING').toUpperCase()}'
-              : 'HARI KE-1 • PENDING';
-
-          final scheduleRange =
-              schedule?.formattedVerseRange ?? 'Al-Baqarah 1 → 10';
-
-          return RefreshIndicator(
-            color: colors.accent,
-            backgroundColor: colors.surface,
-            onRefresh: () async {
-              context.read<HomeBloc>().add(
-                const LoadHomeDataEvent(forceRefresh: true),
-              );
-              context.read<PrayerTimeBloc>().add(
-                const LoadPrayerTimeEvent(forceRefresh: true),
-              );
-            },
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  PrayerWidget(showGreeting: hasActivePlan),
-                  if (hasActivePlan)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: QurafySpacing.space4,
-                        vertical: QurafySpacing.space4,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          HomeAnalyticsTile(
-                            onTap: () => context.push(AppRouter.analyticsPath),
-                          ),
-                          const SizedBox(height: QurafySpacing.space3),
-                          QuickReadingCard(
-                            tagText: scheduleTag,
-                            rangeText: scheduleRange,
-                            arabicText: schedule?.formattedArabicSurahName,
-                            isCompleted: schedule?.isCompleted ?? false,
-                            isUpcoming: isUpcoming,
-                            isLocked: isLocked,
-                            onRecoveryTap: plan != null
-                                ? () => context.go(
-                                    '${AppRouter.planPath}?showRecovery=true',
-                                  )
-                                : null,
-                            pageText:
-                                '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
-                            juzText: 'Juz ${schedule?.startPosition.juz ?? 1}',
-                            timeText: schedule?.estimatedReading != null
-                                ? '~${schedule!.estimatedReading}'
-                                : '~15 mnt',
-                            sessionCount: schedule?.sessionCount ?? 0,
-                            totalSessionMinutes:
-                                schedule?.totalSessionMinutes ?? 0,
-                            lastReadDescription:
-                                schedule?.lastReadPosition != null
-                                ? 'Hal ${schedule!.lastReadPosition!.page ?? 1} (${schedule.lastReadPosition!.surahName ?? 'Ayat'}: ${schedule.lastReadPosition!.verse ?? 1})'
-                                : null,
-                            onViewSessions:
-                                schedule != null && schedule.hasSessions
-                                ? () {
-                                    ReadingSessionHistorySheet.show(
-                                      context,
-                                      scheduleId: schedule.id,
-                                      dayNumber: schedule.dayNumber,
-                                      scheduleTitle:
-                                          schedule.formattedResumeVerseRange,
-                                      totalDurationMinutes:
-                                          schedule.totalSessionMinutes,
-                                      onContinueReading: () =>
-                                          _startReading(context),
-                                    );
-                                  }
-                                : null,
-                            onTap: (isUpcoming || isLocked)
-                                ? null
-                                : () => _startReading(context),
-                          ),
-                          const SizedBox(height: QurafySpacing.space4),
-                          KhatamAnalyticsCard(
-                            title: plan?.name,
-                            percent: progress?.percentCompleted.toInt(),
-                            currentDay: progress?.exactDaysDone,
-                            totalDays: progress?.totalDays,
-                            streak: progress?.streak != null
-                                ? '${progress?.streak} Hari'
-                                : '0 Hari',
-                            sisaHari: progress != null
-                                ? '${progress.daysRemaining} Hari'
-                                : '${plan?.targetDays ?? 30} Hari',
-                            targetKhatam: plan != null
-                                ? '${plan.targetDate.day} ${_homeMonthNames[plan.targetDate.month - 1]}'
-                                : '',
-                            onTap: () => context.go(AppRouter.planPath),
-                          ),
-                          const SizedBox(height: QurafySpacing.space4),
-                          const InspirationCard(),
-                        ],
-                      ),
-                    )
-                  else
-                    HomeEmptyState(
-                      onCreatePlanPressed: () async {
-                        final created = await context.push(
-                          AppRouter.createPlanPath,
-                        );
-                        if (created == true && context.mounted) {
-                          context.read<HomeBloc>().add(
-                            const LoadHomeDataEvent(),
-                          );
-                        }
-                      },
-                    ),
-                ],
-              ),
-            ),
+      body: RefreshIndicator(
+        color: colors.accent,
+        backgroundColor: colors.surface,
+        onRefresh: () async {
+          context.read<HomeBloc>().add(
+            const LoadHomeDataEvent(forceRefresh: true),
+          );
+          context.read<PrayerTimeBloc>().add(
+            const LoadPrayerTimeEvent(forceRefresh: true),
           );
         },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            BlocBuilder<HomeBloc, HomeState>(
+              buildWhen: (previous, current) =>
+                  (previous is HomeEmpty) != (current is HomeEmpty),
+              builder: (context, homeState) =>
+                  BlocBuilder<NotificationBadgeBloc, NotificationBadgeState>(
+                    buildWhen: (previous, current) =>
+                        previous.total != current.total,
+                    builder: (context, badge) => HomePrayerSliverAppBar(
+                      showGreeting: homeState is! HomeEmpty,
+                      unreadCount: badge.total,
+                    ),
+                  ),
+            ),
+            SliverToBoxAdapter(
+              child: BlocBuilder<HomeBloc, HomeState>(
+                builder: (context, state) {
+                  final emptyState = HomeEmptyState(
+                    onCreatePlanPressed: () {
+                      AppNavigator.openCreatePlan(context: context);
+                    },
+                  );
+
+                  // User sudah dipastikan tanpa plan aktif: langsung tampilkan
+                  // ajakan membuat plan, jangan tunggu skeleton yang tak akan
+                  // pernah terisi.
+                  if (state is HomeEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: QurafySpacing.space4),
+                      child: emptyState,
+                    );
+                  }
+
+                  final loaded = state is HomeLoaded ? state : null;
+                  final isPlanLoading = loaded?.isPlanLoading ?? true;
+                  final isGroupLoading = loaded?.isGroupLoading ?? true;
+                  final hasActivePlan = loaded?.hasPlan ?? false;
+                  final plan = loaded?.plan;
+                  final schedule = loaded?.currentSchedule;
+                  final progress = loaded?.progress;
+
+                  final group = loaded?.group;
+
+                  final showsPlanSection = hasActivePlan || isPlanLoading;
+                  final showsGroupSection = isGroupLoading || group != null;
+
+                  final isLocked =
+                      (schedule?.isLocked ?? false) ||
+                      (progress?.hasMissedSchedule ?? false);
+
+                  final isUpcoming =
+                      schedule?.isUpcoming ?? (schedule?.status == 'upcoming');
+
+                  final isPaused = plan?.isPaused ?? false;
+                  final pausedUntil = plan?.pausedUntil;
+
+                  final scheduleTag = isPaused
+                      ? pausedUntil != null
+                            ? 'Sedang dijeda • Sampai ${pausedUntil.day} ${_homeMonthNames[pausedUntil.month - 1]}'
+                            : 'Sedang dijeda'
+                      : isLocked
+                      ? 'Perlu penyesuaian'
+                      : isUpcoming
+                      ? 'Jadwal hari esok • Hari ke-${schedule?.dayNumber ?? 1}'
+                      : schedule != null
+                      ? 'Hari ke-${schedule.dayNumber}'
+                      : 'Hari ke-1';
+
+                  final scheduleRange =
+                      schedule?.formattedVerseRange ?? 'Al-Baqarah 1 → 10';
+
+                  return HomeDashboardBody(
+                    hasPlan: showsPlanSection,
+                    hasGroup: showsGroupSection,
+                    emptyState: emptyState,
+                    groupInvite: PersonalPlanInviteCard(
+                      onCreatePlan: () =>
+                          AppNavigator.openCreatePlan(context: context),
+                    ),
+                    groupCard: (isGroupLoading || group != null)
+                        ? KhatamGroupProgressCard(
+                            group: group,
+                            isLoading: isGroupLoading,
+                            onTap: () =>
+                                context.go(AppRouter.khatamGroupListPath),
+                          )
+                        : null,
+                    planSection: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const WeeklyRecapBannerHost(),
+                        const SizedBox(height: QurafySpacing.space2),
+                        QuickReadingCard(
+                          isLoading: isPlanLoading,
+                          tagText: scheduleTag,
+                          rangeText: scheduleRange,
+                          arabicText: schedule?.formattedArabicSurahName,
+                          isCompleted: schedule?.isCompleted ?? false,
+                          isUpcoming: isUpcoming,
+                          isLocked: isLocked,
+                          isPaused: isPaused,
+                          planTitle: plan?.name,
+                          percent: progress?.percentCompleted.toInt(),
+                          currentDay: progress?.exactDaysDone,
+                          totalDays: progress?.totalDays,
+                          streak: progress?.streak != null
+                              ? '${progress?.streak} Hari'
+                              : '0 Hari',
+                          sisaHari: progress != null
+                              ? '${progress.daysRemaining} Hari'
+                              : '${plan?.targetDays ?? 30} Hari',
+                          targetKhatam: plan != null
+                              ? '${plan.targetDate.day} ${_homeMonthNames[plan.targetDate.month - 1]}'
+                              : '',
+                          onTap: (isUpcoming || isLocked || isPaused)
+                              ? null
+                              : () => _startReading(context),
+                          onPlanTap: () => context.go(AppRouter.planPath),
+                          onRecoveryTap: plan != null
+                              ? () => context.go(
+                                  '${AppRouter.planPath}?showRecovery=true',
+                                )
+                              : null,
+                          onPausedTap: () => context.go(AppRouter.planPath),
+                          pageText:
+                              '${schedule?.startPosition.page ?? 1}–${schedule?.endPosition.page ?? 1}',
+                          juzText: 'Juz ${schedule?.startPosition.juz ?? 1}',
+                          timeText: schedule?.estimatedReading != null
+                              ? '~${schedule!.estimatedReading}'
+                              : '~15 mnt',
+                          sessionCount: schedule?.sessionCount ?? 0,
+                          totalSessionMinutes:
+                              schedule?.totalSessionMinutes ?? 0,
+                          lastReadDescription:
+                              schedule?.lastReadPosition != null
+                              ? 'Hal ${schedule!.lastReadPosition!.page} (${schedule.lastReadPosition!.surahNameId.isNotEmpty ? schedule.lastReadPosition!.surahNameId : 'Ayat'}: ${schedule.lastReadPosition!.verse})'
+                              : null,
+                          onViewSessions:
+                              schedule != null && schedule.hasSessions
+                              ? () {
+                                  ReadingSessionHistorySheet.show(
+                                    context,
+                                    scheduleId: schedule.id,
+                                    dayNumber: schedule.dayNumber,
+                                    scheduleTitle:
+                                        schedule.formattedResumeVerseRange,
+                                    totalDurationMinutes:
+                                        schedule.totalSessionMinutes,
+                                    onContinueReading: () =>
+                                        _startReading(context),
+                                  );
+                                }
+                              : null,
+                        ),
+                      ],
+                    ),
+                    statsSection:
+                        BlocBuilder<EntitlementCubit, EntitlementState>(
+                          builder: (context, entState) {
+                            final isPro = entState.isPro;
+                            return HomeAnalyticsTile(
+                              showProBadge: !isPro,
+                              onTap: () =>
+                                  context.push(AppRouter.analyticsPath),
+                            );
+                          },
+                        ),
+                    inspiration: const InspirationCard(),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -9,7 +9,10 @@ import '../../domain/usecases/sign_in_with_google_use_case.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 
-@injectable
+/// Singleton: satu instance `AuthBloc` dipakai di seluruh app (root provider di
+/// `main.dart` sekaligus sumber kebenaran state autentikasi bagi `AppRouter`),
+/// supaya `authUserKey` membaca state dari instance yang sama dengan provider.
+@singleton
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final CheckAuthStatusUseCase _checkAuthStatus;
   final GetCurrentUserUseCase _getCurrentUser;

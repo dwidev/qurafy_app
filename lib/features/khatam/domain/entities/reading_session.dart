@@ -1,13 +1,13 @@
 import 'package:equatable/equatable.dart';
 
-import 'reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 class ReadingSession extends Equatable {
   final String id;
   final String scheduleId;
   final int sessionNumber;
-  final ReadingPosition startPosition;
-  final ReadingPosition endPosition;
+  final Position startPosition;
+  final Position endPosition;
   final DateTime startedAt;
   final DateTime endedAt;
   final int durationSeconds;
@@ -41,7 +41,7 @@ class ReadingSession extends Equatable {
 class SessionSummary extends Equatable {
   final int sessionCount;
   final int totalDurationSeconds;
-  final ReadingPosition? lastReadPosition;
+  final Position? lastReadPosition;
 
   const SessionSummary({
     required this.sessionCount,

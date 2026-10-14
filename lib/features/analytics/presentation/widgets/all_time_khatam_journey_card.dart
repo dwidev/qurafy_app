@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
 
 class CompletedPlanRecord {
+  final String id;
   final String title;
   final String durationText;
   final String finishedDate;
   final int totalMinutes;
 
   const CompletedPlanRecord({
+    required this.id,
     required this.title,
     required this.durationText,
     required this.finishedDate,
@@ -48,6 +52,13 @@ class AllTimeKhatamJourneyCard extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
         border: Border.all(color: colors.edgeSoft, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,63 +199,68 @@ class AllTimeKhatamJourneyCard extends StatelessWidget {
                   ? '$hours Jam'
                   : '${plan.totalMinutes} mnt';
 
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: colors.paper,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.edgeSoft, width: 1),
+              return InkWell(
+                onTap: () => context.push(
+                  '${AppRouter.khatamArchivePath}/${Uri.encodeComponent(plan.id)}',
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: colors.surface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: colors.edgeSoft, width: 1),
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colors.paper,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.edgeSoft, width: 1),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: colors.edgeSoft, width: 1),
+                        ),
+                        child: Icon(
+                          LucideIcons.award,
+                          size: 17,
+                          color: colors.accent,
+                        ),
                       ),
-                      child: Icon(
-                        LucideIcons.award,
-                        size: 17,
-                        color: colors.accent,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            plan.title,
-                            style: typography.body.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: colors.ink,
-                              fontSize: 13.0,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              plan.title,
+                              style: typography.body.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: colors.ink,
+                                fontSize: 13.0,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Selesai ${plan.finishedDate} • ${plan.durationText}',
-                            style: typography.caption.copyWith(
-                              color: colors.muted,
-                              fontSize: 11.0,
+                            const SizedBox(height: 2),
+                            Text(
+                              'Selesai ${plan.finishedDate} • ${plan.durationText}',
+                              style: typography.caption.copyWith(
+                                color: colors.muted,
+                                fontSize: 11.0,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    Text(
-                      durationDisplay,
-                      style: typography.body.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colors.ink,
-                        fontSize: 12.5,
+                      Text(
+                        durationDisplay,
+                        style: typography.body.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: colors.ink,
+                          fontSize: 12.5,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             }),

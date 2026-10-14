@@ -3,6 +3,8 @@ import 'package:equatable/equatable.dart';
 import '../../../domain/entities/khatam_overview.dart';
 import '../../../domain/entities/khatam_plan.dart';
 import '../../../domain/entities/khatam_schedule.dart';
+import '../../../domain/entities/pause_result.dart';
+import '../../../domain/entities/resume_result.dart';
 
 abstract class KhatamPlanState extends Equatable {
   const KhatamPlanState();
@@ -33,6 +35,13 @@ class KhatamPlanLoaded extends KhatamPlanState {
   final bool hasNextPage;
   final bool isLoadingMoreSchedules;
 
+  /// Hasil aksi Mode Jeda. Sekali pakai: listener menampilkan dialog/snackbar
+  /// lalu mengirim `ClearPlanActionFeedbackEvent`.
+  final PauseResult? pauseResult;
+  final ResumeResult? resumeResult;
+  final bool isActionInProgress;
+  final String? actionError;
+
   const KhatamPlanLoaded({
     required this.plan,
     this.currentSchedule,
@@ -42,6 +51,10 @@ class KhatamPlanLoaded extends KhatamPlanState {
     this.currentPage = 1,
     this.hasNextPage = false,
     this.isLoadingMoreSchedules = false,
+    this.pauseResult,
+    this.resumeResult,
+    this.isActionInProgress = false,
+    this.actionError,
   });
 
   KhatamPlanLoaded copyWith({
@@ -53,6 +66,11 @@ class KhatamPlanLoaded extends KhatamPlanState {
     int? currentPage,
     bool? hasNextPage,
     bool? isLoadingMoreSchedules,
+    PauseResult? pauseResult,
+    ResumeResult? resumeResult,
+    bool? isActionInProgress,
+    String? actionError,
+    bool clearActionFeedback = false,
   }) {
     return KhatamPlanLoaded(
       plan: plan ?? this.plan,
@@ -64,6 +82,16 @@ class KhatamPlanLoaded extends KhatamPlanState {
       hasNextPage: hasNextPage ?? this.hasNextPage,
       isLoadingMoreSchedules:
           isLoadingMoreSchedules ?? this.isLoadingMoreSchedules,
+      pauseResult: clearActionFeedback
+          ? null
+          : (pauseResult ?? this.pauseResult),
+      resumeResult: clearActionFeedback
+          ? null
+          : (resumeResult ?? this.resumeResult),
+      isActionInProgress: isActionInProgress ?? this.isActionInProgress,
+      actionError: clearActionFeedback
+          ? null
+          : (actionError ?? this.actionError),
     );
   }
 
@@ -77,6 +105,10 @@ class KhatamPlanLoaded extends KhatamPlanState {
     currentPage,
     hasNextPage,
     isLoadingMoreSchedules,
+    pauseResult,
+    resumeResult,
+    isActionInProgress,
+    actionError,
   ];
 }
 

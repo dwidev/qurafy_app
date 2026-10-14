@@ -53,6 +53,7 @@ class QfDestructiveButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               if (isLoading)
                 const SizedBox(
@@ -67,14 +68,20 @@ class QfDestructiveButton extends StatelessWidget {
                 Icon(icon, size: 18, color: destructiveColor),
                 const SizedBox(width: 8),
               ],
-              Text(
-                label,
-                style: typography.body.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: isEnabled
-                      ? destructiveColor
-                      : destructiveColor.withValues(alpha: 0.5),
-                  fontSize: 14.5,
+              // Label boleh panjang: `Flexible` + ellipsis menjaga tombol tetap
+              // di dalam lebar sempit, bukan meluber ke kanan.
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.body.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: isEnabled
+                        ? destructiveColor
+                        : destructiveColor.withValues(alpha: 0.5),
+                    fontSize: 14.5,
+                  ),
                 ),
               ),
             ],

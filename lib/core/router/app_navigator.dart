@@ -1,0 +1,383 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
+
+import '../../features/khatam/domain/entities/khatam_schedule.dart';
+import '../../features/read/presentation/widgets/focus_mode_sheet.dart';
+import 'app_router.dart';
+
+/// Helper navigasi tingkat aplikasi yang membangun URL & membuka sheet.
+///
+/// Dipisah dari [AppRouter] supaya berkas router hanya berisi **path + definisi
+/// `router`**, sementara penyusunan query panjang dan alur "mulai membaca"
+/// (focus-mode sheet → reader/timer) tinggal di sini.
+///
+/// Semua method statis; tidak ada instance.
+class AppNavigator {
+  AppNavigator._();
+
+  /// Membuka layar baca untuk [schedule] — mode fisik ([PhysicalTimerPage])
+  /// atau mode app ([KhatamReaderPage]) — dengan posisi resume bila ada.
+  static Future<String?> navigateToReading({
+    required BuildContext context,
+    required KhatamSchedule schedule,
+    required bool isPhysical,
+    required bool isFocusMode,
+    String? planTitle,
+    int? totalDays,
+  }) {
+    final resumePos = schedule.resumePosition;
+    final resumeTitle = schedule.formattedResumeVerseRange;
+
+    if (isPhysical) {
+      final startSurah = resumePos.surah != 0
+          ? resumePos.surah
+          : (schedule.startPosition.surah != 0
+                ? schedule.startPosition.surah
+                : 1);
+      final startVerse = resumePos.verse != 0
+          ? resumePos.verse
+          : (schedule.startPosition.verse != 0
+                ? schedule.startPosition.verse
+                : 1);
+      final endSurah = schedule.endPosition.surah != 0
+          ? schedule.endPosition.surah
+          : startSurah;
+      final endVerse = schedule.endPosition.verse != 0
+          ? schedule.endPosition.verse
+          : startVerse;
+      final endPage = schedule.endPosition.page != 0
+          ? schedule.endPosition.page
+          : 1;
+      // Halaman/juz awal wajib ikut dikirim: `startPosition.page`/`juz` = 0
+      // ditolak backend pada POST reading-session.
+      final startPage = resumePos.page != 0
+          ? resumePos.page
+          : (schedule.startPosition.page != 0
+                ? schedule.startPosition.page
+                : endPage);
+      final juz = resumePos.juz != 0
+          ? resumePos.juz
+          : (schedule.startPosition.juz != 0
+                ? schedule.startPosition.juz
+                : (schedule.endPosition.juz != 0
+                      ? schedule.endPosition.juz
+                      : 1));
+      final dayNumber = schedule.dayNumber;
+      final tDays = totalDays ?? 30;
+      final pTitle = planTitle ?? 'Target Khatam';
+      final scheduleQuery =
+          '&scheduleId=${schedule.id}'
+          '&startSurah=$startSurah'
+          '&startVerse=$startVerse'
+          '&startPage=$startPage'
+          '&endSurah=$endSurah'
+          '&endVerse=$endVerse'
+          '&endPage=$endPage'
+          '&juz=$juz'
+          '&dayNumber=$dayNumber'
+          '&totalDays=$tDays'
+          '&planTitle=${Uri.encodeComponent(pTitle)}'
+          '&targetTitle=${Uri.encodeComponent(resumeTitle)}';
+      return context.push<String>(
+        '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
+      );
+    } else {
+      final startSurah = resumePos.surah != 0
+          ? resumePos.surah
+          : (schedule.startPosition.surah != 0
+                ? schedule.startPosition.surah
+                : 1);
+      final startVerse = resumePos.verse != 0
+          ? resumePos.verse
+          : (schedule.startPosition.verse != 0
+                ? schedule.startPosition.verse
+                : 1);
+      final startPage = resumePos.page != 0
+          ? resumePos.page
+          : (schedule.startPosition.page != 0
+                ? schedule.startPosition.page
+                : 1);
+      final endSurah = schedule.endPosition.surah != 0
+          ? schedule.endPosition.surah
+          : startSurah;
+      final endVerse = schedule.endPosition.verse != 0
+          ? schedule.endPosition.verse
+          : startVerse;
+      final endPage = schedule.endPosition.page != 0
+          ? schedule.endPosition.page
+          : startPage;
+      final scheduleQuery =
+          '&scheduleId=${schedule.id}'
+          '&startSurah=$startSurah'
+          '&startVerse=$startVerse'
+          '&startPage=$startPage'
+          '&endSurah=$endSurah'
+          '&endVerse=$endVerse'
+          '&endPage=$endPage'
+          '&title=${Uri.encodeComponent(schedule.formattedVerseRange)}'
+          '&sessionCount=${schedule.sessionCount}'
+          // Judul plan ikut dikirim supaya layar khatam selesai bisa menyebut
+          // plan yang tuntas, siapa pun yang menuntaskannya.
+          '&planTitle=${Uri.encodeComponent(planTitle ?? 'Target Khatam')}';
+      return context.push<String>(
+        '${AppRouter.khatamReaderPath}?focus=$isFocusMode$scheduleQuery',
+      );
+    }
+  }
+
+  /// URL pembaca Khatam Bareng (grup) — memakai rute [AppRouter.khatamReaderPath]
+  /// yang sama dengan pembaca individual, tetapi mengirimkan bendera
+  /// `isGroup=true` beserta `groupId`/`slotId` agar halaman tahu bahwa
+  /// penyimpanan sesi harus ditujukan ke endpoint grup, bukan endpoint jadwal
+  /// individual.
+  ///
+  /// `resumeSurah`/`resumeVerse`/`resumePage`/`resumeJuz` mengirim **posisi
+  /// lanjutan sesi** pemanggil (`RelaySlot.resumeFrom`, §3.20.0). Bila ada,
+  /// posisi awal pembaca memakai resume alih-alih awal porsi, sehingga shell
+  /// auto-scroll ke ayat berikutnya yang belum dibaca. Rentang ayat tetap
+  /// dimuat dari server lewat `groupId`+`slotId`, jadi resume tidak mengubah
+  /// cakupan porsi.
+  ///
+  /// Pemanggil cukup `context.push(AppNavigator.groupReaderUrl(...))`.
+  static String groupReaderUrl({
+    required String groupId,
+    required String slotId,
+    required String title,
+    required int startSurah,
+    required int startVerse,
+    required int endSurah,
+    required int endVerse,
+    bool focusMode = false,
+    int? resumeSurah,
+    int? resumeVerse,
+    int? resumePage,
+    int? resumeJuz,
+    int? startPage,
+  }) {
+    final effectiveStartSurah = resumeSurah ?? startSurah;
+    final effectiveStartVerse = resumeVerse ?? startVerse;
+    final resumeQuery = resumeSurah != null && resumeVerse != null
+        ? '&resumeSurah=$resumeSurah'
+              '&resumeVerse=$resumeVerse'
+              '&resumePage=${resumePage ?? startPage ?? 1}'
+              '${resumeJuz != null ? '&resumeJuz=$resumeJuz' : ''}'
+        : '';
+    return '${AppRouter.khatamReaderPath}'
+        '?isGroup=true'
+        '&groupId=$groupId'
+        '&slotId=$slotId'
+        '&title=${Uri.encodeComponent(title)}'
+        '&startSurah=$effectiveStartSurah'
+        '&startVerse=$effectiveStartVerse'
+        '&startPage=${resumePage ?? startPage ?? 1}'
+        '&endSurah=$endSurah'
+        '&endVerse=$endVerse'
+        '&focus=$focusMode'
+        '$resumeQuery';
+  }
+
+  /// Membuka [FocusModeSheet] untuk porsi baca grup (Khatam Bareng).
+  ///
+  /// Mirip dengan [openFocusModeSheet] untuk jadwal personal, tetapi tidak
+  /// menampilkan label "HARI KE-" (tidak relevan untuk grup) dan mengarahkan
+  /// user ke `GroupReaderPage` (mode app) atau `GroupPhysicalTimerPage`
+  /// (mode fisik).
+  static void openGroupFocusModeSheet({
+    required BuildContext context,
+    required String groupId,
+    required String slotId,
+    required String title,
+    required int startSurah,
+    required int startVerse,
+    required int endSurah,
+    required int endVerse,
+    int? endPage,
+    int? startPage,
+    int? resumeSurah,
+    int? resumeVerse,
+    int? resumePage,
+    int? resumeJuz,
+  }) {
+    final hasResume = resumeSurah != null && resumeVerse != null;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => FocusModeSheet(
+        dayNumber: null,
+        targetTitle: title,
+        estimatedReading: null,
+        isResume: hasResume,
+        onStart: (isPhysical, isFocusMode) {
+          if (isPhysical) {
+            _navigateToGroupPhysicalTimer(
+              context: context,
+              groupId: groupId,
+              slotId: slotId,
+              title: title,
+              startSurah: startSurah,
+              startVerse: startVerse,
+              endSurah: endSurah,
+              endVerse: endVerse,
+              endPage: endPage,
+              startPage: startPage,
+              juz: resumeJuz,
+              isFocusMode: isFocusMode,
+            );
+          } else {
+            context.push(
+              groupReaderUrl(
+                groupId: groupId,
+                slotId: slotId,
+                title: title,
+                startSurah: startSurah,
+                startVerse: startVerse,
+                endSurah: endSurah,
+                endVerse: endVerse,
+                startPage: startPage,
+                resumeSurah: resumeSurah,
+                resumeVerse: resumeVerse,
+                resumePage: resumePage,
+                resumeJuz: resumeJuz,
+                focusMode: isFocusMode,
+              ),
+            );
+          }
+        },
+      ),
+    );
+  }
+
+  /// Navigasi ke `GroupPhysicalTimerPage` (mode fisik) dengan konfigurasi grup.
+  static void _navigateToGroupPhysicalTimer({
+    required BuildContext context,
+    required String groupId,
+    required String slotId,
+    required String title,
+    required int startSurah,
+    required int startVerse,
+    required int endSurah,
+    required int endVerse,
+    int? endPage,
+    int? startPage,
+    int? juz,
+    required bool isFocusMode,
+  }) {
+    // Mode fisik sengaja **tidak** memakai posisi resume: `PhysicalTimerParams`
+    // mensyaratkan `start <= end` dan timer mengukur durasi bacaan dari awal
+    // porsi. Yang mengikuti posisi lanjutan adalah mode app (reader page).
+    //
+    // Policy & listener grup tidak lagi dikirim lewat `extra`: host page grup
+    // membangunnya sendiri dari `groupId`/`slotId`, sama seperti `GroupReaderPage`.
+    context.push(
+      '${AppRouter.physicalTimerPath}?focus=$isFocusMode'
+      '&isGroup=true'
+      '&groupId=$groupId'
+      '&slotId=$slotId'
+      '&scheduleId=$slotId'
+      '&startSurah=$startSurah'
+      '&startVerse=$startVerse'
+      '&startPage=${startPage ?? endPage ?? 1}'
+      '&endSurah=$endSurah'
+      '&endVerse=$endVerse'
+      '&endPage=${endPage ?? 1}'
+      '&juz=${juz ?? 1}'
+      '&dayNumber=1'
+      '&totalDays=1'
+      '&planTitle=${Uri.encodeComponent(title)}'
+      '&targetTitle=${Uri.encodeComponent(title)}',
+    );
+  }
+
+  /// Membuka layar khatam selesai.
+  ///
+  /// Angkanya dikirim sebagai query, sama seperti rute lain, dan bukan lewat
+  /// `extra`: `extra` hilang begitu rute disusun ulang dari URL, sedangkan
+  /// halaman ini harus tetap bisa dibuka kembali dengan angkanya utuh.
+  ///
+  /// [replace] dipakai saat layar ini menggantikan sesi baca yang baru selesai —
+  /// user tidak perlu kembali ke sesi yang sudah tuntas.
+  static Future<void> openKhatamCompletion({
+    required BuildContext context,
+    required int daysDone,
+    required int totalDays,
+    required int percentCompleted,
+    required int streakDays,
+    DateTime? completedAt,
+    String? planTitle,
+    bool replace = false,
+  }) {
+    final completed = (completedAt ?? DateTime.now()).toIso8601String();
+    final query =
+        '?daysDone=$daysDone'
+        '&totalDays=$totalDays'
+        '&percent=$percentCompleted'
+        '&streak=$streakDays'
+        '&completedAt=${Uri.encodeComponent(completed)}'
+        '${planTitle == null ? '' : '&planTitle=${Uri.encodeComponent(planTitle)}'}';
+
+    final location = '${AppRouter.khatamCompletionPath}$query';
+
+    // `pushReplacement` di go_router 14 mengembalikan `void`, jadi yang bisa
+    // ditunggu hanya jalur `push`. Pemanggil yang menggantikan sesi baca tidak
+    // menunggu apa pun dari layar ini.
+    if (replace) {
+      context.pushReplacement(location);
+      return Future<void>.value();
+    }
+
+    return context.push<void>(location);
+  }
+
+  /// Membuka [FocusModeSheet] untuk jadwal personal.
+  static void openFocusModeSheet({
+    required BuildContext context,
+    required KhatamSchedule schedule,
+    String? planTitle,
+    int? totalDays,
+    void Function(String? emoji)? onFinished,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => FocusModeSheet(
+        dayNumber: schedule.dayNumber,
+        targetTitle: schedule.formattedResumeVerseRange,
+        estimatedReading: schedule.estimatedReading,
+        isResume: schedule.hasSessions,
+        onStart: (isPhysical, isFocusMode) {
+          navigateToReading(
+            context: context,
+            schedule: schedule,
+            isPhysical: isPhysical,
+            isFocusMode: isFocusMode,
+            planTitle: planTitle,
+            totalDays: totalDays,
+          ).then((emoji) {
+            onFinished?.call(emoji);
+          });
+        },
+      ),
+    );
+  }
+
+  /// Membuka halaman buat plan.
+  ///
+  /// Selalu dipanggil dari layar di bawah shell (dashboard, halaman plan) yang
+  /// menyediakan [KhatamPlanBloc], jadi bloc itu dipakai bersama lewat `extra`
+  /// tanpa kepemilikan berpindah.
+  static Future<T?> openCreatePlan<T>({
+    required BuildContext context,
+    String? initialName,
+  }) {
+    final bloc = context.read<KhatamPlanBloc>();
+
+    final query = initialName == null
+        ? ''
+        : '?initialName=${Uri.encodeComponent(initialName)}';
+    return context.push<T>('${AppRouter.createPlanPath}$query', extra: bloc);
+  }
+}

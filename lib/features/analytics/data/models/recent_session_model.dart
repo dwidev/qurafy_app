@@ -1,9 +1,10 @@
-import '../../../khatam/data/models/reading_position_model.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/recent_session_item.dart';
 
 class RecentSessionModel extends RecentSessionItem {
   const RecentSessionModel({
     required super.id,
+    super.scope,
     super.planId,
     super.scheduleId,
     required super.title,
@@ -22,6 +23,7 @@ class RecentSessionModel extends RecentSessionItem {
   factory RecentSessionModel.fromJson(Map<String, dynamic> json) {
     return RecentSessionModel(
       id: json['id'] as String,
+      scope: RecentSessionScope.fromWire(json['scope']),
       planId: json['planId'] as String?,
       scheduleId: json['scheduleId'] as String?,
       title: json['title'] as String? ?? 'Sesi Tilawah',
@@ -33,12 +35,12 @@ class RecentSessionModel extends RecentSessionItem {
       durationSeconds: json['durationSeconds'] as int? ?? 0,
       durationMinutes: json['durationMinutes'] as int? ?? 0,
       startPosition: json['startPosition'] != null
-          ? ReadingPositionModel.fromJson(
+          ? Position.fromJson(
               json['startPosition'] as Map<String, dynamic>,
             )
           : null,
       endPosition: json['endPosition'] != null
-          ? ReadingPositionModel.fromJson(
+          ? Position.fromJson(
               json['endPosition'] as Map<String, dynamic>,
             )
           : null,
@@ -51,6 +53,7 @@ class RecentSessionModel extends RecentSessionItem {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'scope': scope.wire,
       'planId': planId,
       'scheduleId': scheduleId,
       'title': title,
@@ -59,12 +62,8 @@ class RecentSessionModel extends RecentSessionItem {
       'endedAt': endedAt?.toIso8601String(),
       'durationSeconds': durationSeconds,
       'durationMinutes': durationMinutes,
-      'startPosition': startPosition != null
-          ? (startPosition as ReadingPositionModel).toJson()
-          : null,
-      'endPosition': endPosition != null
-          ? (endPosition as ReadingPositionModel).toJson()
-          : null,
+      'startPosition': startPosition?.toJson(),
+      'endPosition': endPosition?.toJson(),
       'pagesRead': pagesRead,
       'versesRead': versesRead,
       'isCompleted': isCompleted,

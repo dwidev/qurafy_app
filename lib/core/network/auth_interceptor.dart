@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import '../../features/auth/data/models/auth_token_model.dart';
@@ -7,9 +9,35 @@ import '../storage/secure_storage_service.dart';
 import 'basic_auth_interceptor.dart';
 import 'timezone_interceptor.dart';
 
-class AuthInterceptor extends QueuedInterceptor {
+/// Menambahkan header Authorization, dan menangani 401 dengan refresh token
+/// secara *single-flight*.
+///
+/// Catatan penting soal antrian: kelas ini SENGAJA bukan [QueuedInterceptor].
+/// `QueuedInterceptor` men-serialisasi `onError` (handler berikutnya baru jalan
+/// setelah handler sebelumnya memanggil next/resolve/reject). Karena refresh
+/// di-`await` di dalam `onError`, serialisasi itu terjadi LEBIH DULU sebelum
+/// gerbang single-flight sempat melihat request kedua — sehingga setiap request
+/// yang kena 401 akan me-refresh sendiri-sendiri (thundering herd). Dengan
+/// [Interceptor] biasa, semua `onError` berjalan konkuren dan berbagi gerbang
+/// [Completer] yang sama, sehingga `/auth/refresh` dijamin hanya dihit sekali.
+class AuthInterceptor extends Interceptor {
   final SecureStorageService _storageService;
+
+  /// Dio terpisah untuk menembak `/auth/refresh` DAN untuk retry request yang
+  /// gagal.
+  ///
+  /// Dio ini TIDAK memakai AuthInterceptor ini, sehingga request retry/refresh
+  /// tidak akan masuk kembali ke interceptor ini (mencegah rekursi tak
+  /// berujung).
   final Dio _tokenDio;
+
+  /// Gerbang single-flight refresh token.
+  ///
+  /// Selama refresh berjalan, field ini berisi [Completer] yang belum selesai.
+  /// Request lain yang butuh refresh akan menunggu future Completer ini alih-
+  /// alih menembak `/auth/refresh` sendiri. Di-reset ke `null` setelah selesai
+  /// agar refresh berikutnya bisa berjalan lagi.
+  Completer<String?>? _refreshGate;
 
   AuthInterceptor(
     this._storageService,
@@ -42,6 +70,9 @@ class AuthInterceptor extends QueuedInterceptor {
         options.path == ApiEndpoints.authRefresh;
 
     if (!isAuthRoute) {
+      final gate = _refreshGate;
+      await gate?.future;
+
       final token = await _storageService.getAccessToken();
       if (token != null && token.isNotEmpty) {
         options.headers['Authorization'] = 'Bearer $token';
@@ -56,54 +87,110 @@ class AuthInterceptor extends QueuedInterceptor {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    if (err.response?.statusCode == 401) {
-      final isAuthRefresh = err.requestOptions.path == ApiEndpoints.authRefresh;
-      if (!isAuthRefresh) {
-        final refreshToken = await _storageService.getRefreshToken();
-        if (refreshToken != null && refreshToken.isNotEmpty) {
-          try {
-            final refreshResponse = await _tokenDio.post(
-              ApiEndpoints.authRefresh,
-              data: {'refreshToken': refreshToken},
-            );
-
-            if (refreshResponse.statusCode == 200 &&
-                refreshResponse.data != null) {
-              final raw = refreshResponse.data;
-              final Map<String, dynamic> payload = (raw is Map<String, dynamic>)
-                  ? raw
-                  : <String, dynamic>{};
-
-              final tokenModel = AuthTokenModel.fromJson(payload);
-
-              if (tokenModel.accessToken.isNotEmpty) {
-                await _storageService.saveTokens(
-                  accessToken: tokenModel.accessToken,
-                  refreshToken: tokenModel.refreshToken.isNotEmpty
-                      ? tokenModel.refreshToken
-                      : refreshToken,
-                  expiresIn: tokenModel.expiresIn,
-                );
-
-                final requestOptions = err.requestOptions;
-                requestOptions.headers['Authorization'] =
-                    'Bearer ${tokenModel.accessToken}';
-
-                final retryResponse = await _tokenDio.fetch(requestOptions);
-                return handler.resolve(retryResponse);
-              }
-            }
-          } catch (_) {
-            await _storageService.clearTokens();
-            return handler.next(err);
-          }
-        } else {
-          await _storageService.clearTokens();
-          return handler.next(err);
-        }
-      }
+    if (err.response?.statusCode != 401) {
+      return handler.next(err);
     }
 
-    return handler.next(err);
+    if (err.requestOptions.path == ApiEndpoints.authRefresh) {
+      return handler.next(err);
+    }
+
+    final newAccessToken = await _refreshAccessToken();
+
+    if (newAccessToken == null || newAccessToken.isEmpty) {
+      return handler.next(err);
+    }
+
+    final requestOptions = err.requestOptions;
+    requestOptions.headers['Authorization'] = 'Bearer $newAccessToken';
+
+    try {
+      final retryResponse = await _tokenDio.fetch(requestOptions);
+      return handler.resolve(retryResponse);
+    } on DioException catch (retryErr) {
+      return handler.next(retryErr);
+    }
+  }
+
+  /// Mengembalikan access token baru, atau `null` bila refresh gagal.
+  ///
+  /// Gerbang single-flight: pemanggil pertama memasang [Completer] dan yang
+  /// benar-benar menembak `/auth/refresh`; pemanggil berikutnya yang datang
+  /// saat gerbang masih terpasang cukup menunggu future gerbang yang sama.
+  Future<String?> _refreshAccessToken() {
+    final existing = _refreshGate;
+    if (existing != null) {
+      return existing.future;
+    }
+
+    final gate = Completer<String?>();
+    _refreshGate = gate;
+
+    _performRefresh().then(
+      (token) {
+        if (identical(_refreshGate, gate)) {
+          _refreshGate = null;
+        }
+
+        if (!gate.isCompleted) {
+          gate.complete(token);
+        }
+      },
+      onError: (Object _) {
+        if (identical(_refreshGate, gate)) {
+          _refreshGate = null;
+        }
+
+        if (!gate.isCompleted) {
+          gate.complete(null);
+        }
+      },
+    );
+
+    return gate.future;
+  }
+
+  Future<String?> _performRefresh() async {
+    final refreshToken = await _storageService.getRefreshToken();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await _storageService.clearTokens();
+      return null;
+    }
+
+    try {
+      final refreshResponse = await _tokenDio.post(
+        ApiEndpoints.authRefresh,
+        data: {'refreshToken': refreshToken},
+      );
+
+      if (refreshResponse.statusCode != 200 || refreshResponse.data == null) {
+        await _storageService.clearTokens();
+        return null;
+      }
+
+      final raw = refreshResponse.data;
+      final Map<String, dynamic> payload = (raw is Map<String, dynamic>)
+          ? raw
+          : <String, dynamic>{};
+
+      final tokenModel = AuthTokenModel.fromJson(payload);
+      if (tokenModel.accessToken.isEmpty) {
+        await _storageService.clearTokens();
+        return null;
+      }
+
+      await _storageService.saveTokens(
+        accessToken: tokenModel.accessToken,
+        refreshToken: tokenModel.refreshToken.isNotEmpty
+            ? tokenModel.refreshToken
+            : refreshToken,
+        expiresIn: tokenModel.expiresIn,
+      );
+
+      return tokenModel.accessToken;
+    } catch (_) {
+      await _storageService.clearTokens();
+      return null;
+    }
   }
 }

@@ -7,12 +7,19 @@ import 'package:qurafy_app/core/widgets/buttons/qf_destructive_button.dart';
 class ProfileCard extends StatelessWidget {
   final String name;
   final String email;
+
+  /// URL foto profil (`User.image`, §1.1) atau `null` bila pengguna belum
+  /// punya foto — saat itu yang tampil adalah inisial nama. Foto gagal dimuat
+  /// pun jatuh ke inisial, bukan kotak kosong.
+  final String? photo;
+
   final VoidCallback? onTap;
 
   const ProfileCard({
     super.key,
     required this.name,
     required this.email,
+    this.photo,
     this.onTap,
   });
 
@@ -40,25 +47,7 @@ class ProfileCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // User Avatar (Black square/circle with serif 'F')
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFF0A0A0A),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: Text(
-                  name.isNotEmpty ? name[0] : 'U',
-                  style: typography.fontVoice.copyWith(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
+            _ProfileAvatar(name: name, photo: photo),
             const SizedBox(width: 16),
             // User Details
             Expanded(
@@ -88,6 +77,59 @@ class ProfileCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Avatar kotak kartu profil: foto bila ada, kalau tidak inisial nama.
+///
+/// Kliping di induk dan gambar diregangkan penuh — bukan `alignment` + `Image`
+/// berukuran intrinsik, yang membuat foto berhenti di tengah dan menyisakan
+/// celah di tepi kotak.
+class _ProfileAvatar extends StatelessWidget {
+  final String name;
+  final String? photo;
+
+  const _ProfileAvatar({required this.name, this.photo});
+
+  static const double _size = 48.0;
+  static const BorderRadius _radius = BorderRadius.all(Radius.circular(12));
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final url = photo?.trim();
+    final hasPhoto = url != null && url.isNotEmpty;
+
+    return ClipRRect(
+      borderRadius: _radius,
+      child: Container(
+        width: _size,
+        height: _size,
+        alignment: hasPhoto ? null : Alignment.center,
+        color: const Color(0xFF0A0A0A),
+        child: hasPhoto
+            ? SizedBox.expand(
+                child: Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      _initials(typography, colors),
+                ),
+              )
+            : _initials(typography, colors),
+      ),
+    );
+  }
+
+  Widget _initials(QurafyTypography typography, QurafyColors colors) => Text(
+    name.isNotEmpty ? name[0] : 'U',
+    style: typography.fontVoice.copyWith(
+      color: Colors.white,
+      fontSize: 22,
+      fontWeight: FontWeight.bold,
+    ),
+  );
 }
 
 class SettingsGroup extends StatelessWidget {

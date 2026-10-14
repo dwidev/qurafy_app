@@ -28,6 +28,8 @@ Phase 5: User Settings Feature (Theme, Font, Reader Mode)
 Phase 6: Code Generation, Testing & Quality Assurance
    │
 Phase 7: Native Platform Flavors Setup (Android & iOS UAT / PROD + Firebase per Flavor) [COMPLETED]
+   │
+Phase 8: Subscription & Qurafy Pro — Entitlement, Gate Engine, IAP (dari docs/subscription-feature.md)
 ```
 
 ---
@@ -125,13 +127,50 @@ Membangun infrastruktur bersama di `lib/core/`:
 ### Phase 6: Code Generation, Testing & Quality Assurance
 - [x] DI graph registration via `build_runner`.
 - [x] Unit test domain logic: `test/features/khatam/domain/khatam_business_rules_test.dart`.
-- [ ] BLoC stream tests via `bloc_test`.
 - [x] Lint & Format check: `dart format .` & `flutter analyze`.
+
+> **Catatan 2026-09-28:** butir BLoC stream tests dihapus dari daftar ini atas permintaan user — dikerjakan belakangan, bukan bagian dari penyelesaian fase ini.
 
 ### Phase 7: Native Platform Flavors Setup (Android & iOS) [COMPLETED]
 - [x] Android Flavors: `uat` dan `prod` di `android/app/build.gradle.kts`.
 - [x] iOS Schemes & Build Configurations: `Debug-uat`, `Release-uat`, `Debug-prod`, `Release-prod`.
 - [x] Pemisahan `google-services.json` dan `GoogleService-Info.plist` per environment flavor.
+
+### Phase 8: Subscription & Qurafy Pro (sumber: `docs/subscription-feature.md`)
+
+#### Phase 8.1: Fondasi Entitlement & Client-Side Gate Engine
+- **Domain Layer (`features/subscription/domain/`):**
+  - [ ] Entities: `Entitlement` (`tier`, `status`, `expiresAt`, `cancelAtPeriodEnd`, `features`), `hasFeature(key)` / `isPro`
+  - [ ] Repository Contract: `SubscriptionRepository` (`getEntitlements()`, `refresh()`)
+  - [ ] UseCase: `GetEntitlementsUseCase` (override `processCall`, return `Future<T>`)
+- **Data Layer (`features/subscription/data/`):**
+  - [ ] Models: `EntitlementsModel` (+ `SubscriptionTier` / `SubscriptionStatus` enum, `freeDefault` fallback, parsing field `data.*`, `expiresAt`, `cancelAtPeriodEnd`, `features`)
+  - [ ] Constants: `FeatureKeys` di `core/constants/feature_keys.dart` (`analytics_history`, `archive_export`, `archive_share`, `reminder_weekend`, `reminder_behind`, `reminder_custom_send_hour`, `unlimited_pause`, `group_khatam_host`, `weekly_recap`, `background_audio`, `share_card_styles`, `pro_badge`, `priority_feature_review`) — tanpa `unlimited_recovery` (Smart Recovery gratis untuk semua, `api-contract.md` §3.6/§9.1.1)
+  - [ ] DataSource: `SubscriptionRemoteDataSource` (`GET /api/v1/me/entitlements`) — pure HTTP I/O, tanpa cache/stream
+  - [ ] Repository Impl: `SubscriptionRepositoryImpl` (@LazySingleton(as: SubscriptionRepository))
+- **Presentation Layer (`features/subscription/presentation/`):**
+  - [ ] Global `EntitlementCubit/Bloc` di root app — refresh saat: login/token refresh sukses, app resume dari background, restore/checkout selesai
+  - [ ] UI reusable: `ProBadge`, `ProGateModal` / `PaywallBottomSheet` (tanpa copy ancaman kehilangan data — MR-21), `ProFeatureWrapper` (gembok jika `hasFeature(key)` false)
+- **Core:**
+  - [ ] Dio error interceptor tangkap 422 Pro sentinels (`ANALYTICS_PRO_REQUIRED`, `ARCHIVE_EXPORT_PRO_REQUIRED`, `ARCHIVE_SHARE_PRO_REQUIRED`, `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`, `WEEKLY_RECAP_PRO_REQUIRED`, `GROUP_KHATAM_HOST_PRO_REQUIRED`) → picu `PaywallBottomSheet` kontekstual, tanpa crash/error teknis mentah
+
+#### Phase 8.2: Penyesuaian Fitur Eksisting (Server-Gated Enhancements)
+- [x] **Smart Recovery** (`POST /plans/:id/regenerate`): kirim field `operation` (`smart_recovery` vs `target_change`); **gratis tanpa kuota untuk semua paket** — tidak ada gating Free/Pro (`api-contract.md` §3.6). `smartRecoveryCount`/`lastSmartRecoveryAt` hanya telemetri. Mode Jeda Free = 5 hari/jeda, 2x/rencana, total 10 hari (§3.13)
+- [x] **Mode Jeda** (`/plans/:id/pause`): kuota Free 5 hari/jeda, 2x/rencana, total pergeseran 10 hari; Pro tanpa kuota produk
+- [ ] **Arsip Khatam**: list & detail tetap Free; tombol Ekspor CSV (`GET /plans/archive/export`) berikon Pro → `ProGateModal` + tangani `422 ARCHIVE_EXPORT_PRO_REQUIRED`; Share Summary (`GET /plans/:id/archive/share`) hanya jika `hasFeature(archiveShare)`
+- [ ] **Pengingat** (`/reminders`): `sendHourIsCustom` → Free pakai jam default server, ubah jam picu paywall Pro; kunci toggle `weekend` & `behind` untuk Free via `availableInTier`/`requiresPro`; `quietHours` tetap Free & Pro
+- [ ] **Analytics retrospektif** (`GET /api/v1/analytics`): dashboard home/active plan tetap Free; tab riwayat Free tampilkan _Paywall Placeholder View_ (bukan layar kosong/error 422)
+
+#### Phase 8.3: Fitur Baru — Analytics Tahunan & Rekap Mingguan (Pro)
+- [ ] **Yearly Analytics** (`GET /api/v1/analytics/yearly?year=YYYY` + header `X-Timezone` IANA): year picker tanpa tahun depan; parse `totals` + array `months` tepat 12 elemen; `isAvailable == false` → kartu abu-abu upcoming, metrik `null` bukan 0/missed
+- [ ] **Weekly Recap banner** (`GET /api/v1/recaps/weekly?weekStart=Senin`): fetch Senin pagi waktu lokal jika `hasFeature(weeklyRecap)`; render status harian (`completed`/`paused`/`missed`/`today`/`upcoming`); `isEmpty` → banner ramah; simpan `weekStart` dilihat di SharedPreferences agar tidak spam
+
+#### Phase 8.4: Integrasi Store & Pembelian (IAP)
+- [ ] Tambah dependency IAP (di luar tech-stack saat ini — perlu konfirmasi §8 AGENTS.md): Google Play Billing + StoreKit (atau RevenueCat)
+- [ ] Layar Paywall / katalog 3 paket (Tahunan best value + trial 7 hari, Bulanan, Lifetime founder) — 1 screen = 1 file + `GoRoute`
+- [ ] Alur beli: IAP native → receipt/webhook ke backend → `entitlementCubit.refresh()` → `GET /me/entitlements` → akses Pro seketika
+- [ ] Tombol Restore Purchases di paywall + pengaturan akun → `restorePurchases()` lalu refresh entitlements
+- [ ] Garis merah MR: mushaf/audio/qari tidak dipaywall; downgrade tidak hapus catatan & tidak paksa resume pause; recap mingguan tanpa leaderboard/pembanding
 
 ---
 

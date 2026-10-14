@@ -6,6 +6,7 @@ import '../models/quran_metadata_model.dart';
 import '../models/reciter_model.dart';
 import '../models/schedule_verses_model.dart';
 import '../models/surah_model.dart';
+import '../../../khatam_group/data/models/group_relay_slot_verses_model.dart';
 import '../models/verse_model.dart';
 import '../models/verse_page_model.dart';
 
@@ -21,6 +22,11 @@ abstract class QuranRemoteDataSource {
   Future<List<VerseModel>> getJuzVerses(int juzNumber, {int? recitationId});
   Future<ScheduleVersesModel> getScheduleVerses(
     String scheduleId, {
+    int? recitationId,
+  });
+  Future<GroupRelaySlotVersesModel> getRelaySlotVerses(
+    String groupId,
+    String slotId, {
     int? recitationId,
   });
 }
@@ -122,5 +128,25 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
 
     final raw = response.data as Map<String, dynamic>;
     return ScheduleVersesModel.fromJson(raw['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<GroupRelaySlotVersesModel> getRelaySlotVerses(
+    String groupId,
+    String slotId, {
+    int? recitationId,
+  }) async {
+    final query = <String, dynamic>{};
+    if (recitationId != null) {
+      query['audio'] = recitationId;
+    }
+
+    final response = await _client.get(
+      ApiEndpoints.quranGroupRelaySlotVerses(groupId, slotId),
+      queryParameters: query.isNotEmpty ? query : null,
+    );
+
+    final raw = response.data as Map<String, dynamic>;
+    return GroupRelaySlotVersesModel.fromJson(raw['data'] as Map<String, dynamic>);
   }
 }

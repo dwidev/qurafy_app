@@ -9,6 +9,7 @@ import '../../domain/entities/surah.dart';
 import '../../domain/entities/verse.dart';
 import '../../domain/entities/verse_page.dart';
 import '../../domain/repositories/quran_repository.dart';
+import '../../../khatam_group/domain/entities/group_relay_slot_verses.dart';
 import '../datasources/quran_remote_data_source.dart';
 
 @LazySingleton(as: QuranRepository)
@@ -55,6 +56,45 @@ class QuranRepositoryImpl implements QuranRepository {
   }
 
   @override
+  Future<List<Verse>> getChapterVerseRange(
+    int chapterNumber, {
+    required int startVerse,
+    required int endVerse,
+    int? recitationId,
+  }) async {
+    final collected = <Verse>[];
+    var page = 1;
+    var reachedEnd = false;
+
+    // Muat halaman berturut-turut hingga ayat `endVerse` terjangkau. Berhenti
+    // lebih awal supaya tidak memuat seluruh surah untuk rentang kecil.
+    while (!reachedEnd) {
+      final versePage = await _remoteDataSource.getChapterVerses(
+        chapterNumber,
+        page: page,
+        recitationId: recitationId,
+      );
+
+      for (final verse in versePage.verses) {
+        if (verse.verseNumber >= startVerse && verse.verseNumber <= endVerse) {
+          collected.add(verse);
+        }
+        if (verse.verseNumber >= endVerse) {
+          reachedEnd = true;
+        }
+      }
+
+      // Tidak ada halaman berikutnya → berhenti walau `endVerse` belum ketemu.
+      if (!versePage.hasNextPage) break;
+      page++;
+    }
+
+    // Kembalikan dalam urutan asli mushaf.
+    collected.sort((a, b) => a.verseNumber.compareTo(b.verseNumber));
+    return collected;
+  }
+
+  @override
   Future<List<Verse>> getJuzVerses(int juzNumber, {int? recitationId}) {
     return _remoteDataSource.getJuzVerses(
       juzNumber,
@@ -69,6 +109,19 @@ class QuranRepositoryImpl implements QuranRepository {
   }) {
     return _remoteDataSource.getScheduleVerses(
       scheduleId,
+      recitationId: recitationId,
+    );
+  }
+
+  @override
+  Future<GroupRelaySlotVerses> getRelaySlotVerses(
+    String groupId,
+    String slotId, {
+    int? recitationId,
+  }) {
+    return _remoteDataSource.getRelaySlotVerses(
+      groupId,
+      slotId,
       recitationId: recitationId,
     );
   }

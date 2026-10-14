@@ -38,8 +38,11 @@ Diadaptasi dari `layout.css` Tadabbur, dengan satu perubahan sengaja: light mode
 | `chart`             | Warna grafik progress khatam                           | `#16A34A`                  | `#22C55E`        |
 | `heroGradientStart` | Titik awal gradasi hero banner                         | `#ECFDF5`                  | `#052E14`        |
 | `heroGradientEnd`   | Titik akhir gradasi hero banner (menyatu ke `surface`) | `#FFFFFF`                  | `#0A0A0A`        |
+| `planSurfaceStart`  | Titik awal kartu gelap Khatam (kiri-atas)              | `#26292B`                  | `#222222`        |
+| `planSurfaceEnd`    | Titik akhir kartu gelap Khatam (kanan-bawah)           | `#0D0F10`                  | `#121212`        |
+| `planSurfaceBorder` | Border tipis di atas kartu gelap Khatam                | putih 10%                  | `edge` 60%       |
 
-> **Gradient dipakai sangat terbatas** — hanya untuk satu elemen per layar: **hero banner** di puncak halaman (lihat §7.7). Gradient tidak pernah dipakai di card biasa, button, chip, atau progress bar — semua elemen itu tetap flat sesuai §5. Ini menjaga gradasi tetap terasa sebagai "aksen satu tempat", bukan gaya berulang yang membuat UI ramai.
+> **Gradient dipakai terbatas** — dua keluarga saja: (1) **hero banner terang** `heroGradientStart → heroGradientEnd` di puncak halaman (lihat §7.7), (2) **kartu Khatam gelap** `planSurfaceStart → planSurfaceEnd`, khusus untuk kartu target di dashboard Khatam dan bottom sheet aksi (jadwal hari ini, recovery, ubah target) — lihat §9.5. Di luar keduanya, elemen tetap flat sesuai §5: kartu biasa, tombol, chip, dan progress bar tidak pakai gradient. Layar form (mis. buat rencana) tetap flat; ringkasan pakai kartu terang, bukan gelap.
 
 > **Catatan implementasi Flutter:** definisikan sebagai `ThemeExtension<QurafyColors>` agar dapat diakses via `Theme.of(context).extension<QurafyColors>()`, sama seperti `@theme inline` di Tailwind — satu sumber token, dipakai di seluruh widget tanpa hardcode hex.
 
@@ -115,6 +118,8 @@ Skala 4px, konsisten dengan pola Tailwind di repo referensi (`gap-1`, `py-6`, `p
 | `radius-md`   | 6     | tombol, input, chip        |
 | `radius-lg`   | 8–12  | card, highlight ayat aktif |
 | `radius-pill` | 999   | badge status, avatar       |
+
+> **Varian kontrol form khatam (`CreatePlanPage`).** Sejak revisi "soft controls", kontrol form khatam tidak lagi memakai satu resep `radius-md` + border `edge` yang seragam — itu terasa kaku. Pemetaan yang dipakai sekarang: field teks & date field = radius **12** dengan latar **`surface` putih + border tipis `edge`** saat idle (border `accent` saat fokus); latar field **tidak boleh abu `edgeSoft`** karena terbaca seperti field ter-disable. Kontrol kecil (stepper +/-) = radius **10**; chip/pill pilihan cepat (durasi khatam) = **`radius-pill`** penuh. Tab pilihan titik awal bacaan memakai pola **indikator meluncur** yang sama dengan `AnalyticsPeriodTabs` / `_SmoothSliderTabs`: satu bar pill `edgeSoft` dengan blok `surface` yang bergeser halus lewat `AnimatedAlign` (260ms, `easeInOutCubic`), bukan tiga kotak terpisah. Aksen (`accent`/`accentSoft`) hanya muncul di state aktif atau di ikon kalender.
 
 ---
 
@@ -289,11 +294,107 @@ List `PlanSchedule` per hari (Plan Detail screen). Item: `day_number`, tanggal, 
 
 Bottom sheet konfirmasi saat regenerate/ubah target date. Mengikuti pola `motion-slide`, isi penjelasan singkat "riwayat bacaanmu tidak akan hilang" (menegaskan Rule §5.7 PRD secara visual, bukan cuma copy teknis).
 
+### 9.4a `EditPlanSheet` ("Sesuaikan Rencana")
+
+Bottom sheet ubah durasi / susun ulang target khatam. Dipakai gaya yang sama dengan §9.6:
+
+- **Satu massa gelap.** Kartu status target (`QfPlanSurface`) jadi satu-satunya fokal point: baris "Progres baca" + badge pill hijau, "$N/$M hari", "Bacaan terakhir" + posisi terakhir, satu kotak penjelasan lembut, lalu divider halus, lalu baris "Estimasi selesai" & "Target harian". Tombol CTA hitam diletakkan di luar kartu (dipisah ruang), bukan massa gelap kedua.
+- **Tanpa label uppercase ber-tracking.** Semua label sentence-case (`Progres baca`, `Bacaan terakhir`, `Target waktu baru`, `Estimasi selesai`, `Target harian`). Sudah tidak ada `letterSpacing` dekoratif.
+- **Chip durasi berbentuk pill.** Preset (30/60/90/180 hari) dan "Pilih tanggal" memakai `radius-pill`; terpilih = `accentSoft` + border `accent` + teks `accent` (bukan blok hitam seperti sebelumnya).
+- **Tanpa kartu putih kedua.** Estimasi dulu punya kartu putih terpisah yang menduplikasi data — kini menyatu di kartu gelap.
+- Header: judul + subtitle + tombol tutup bundar (`edgeSoft`). `Column` judul dibungkus `Expanded` agar subtitle panjang tidak overflow.
+- CTA utama ("Simpan & Susun Ulang Jadwal") tinggi 52, radius 14, teks 15 — selaras tombol `Buat Rencana Khatam`. Tombol sekunder tetap `QfDestructiveButton` (netral, lihat §7.5).
+
+### 9.4b `PausePlanSheet` ("Jeda rencana" / "Perpanjang jeda")
+
+Bottom sheet jeda rencana. Nada copy: "berhenti sebentar, bukan berhenti" — tidak menyalahkan pengguna, tidak menawarkan apa pun yang menghapus bacaan.
+
+- **Field tanggal**: satu baris **putih + border `edge` tipis** (radius 12) — ikon kalender dalam kotak `edgeSoft` kecil beraksen, tanggal besar + rentang ("6 Sep → 8 Sep · 3 hari") sebagai subteks di dalam field yang sama (bukan baris terpisah di luar). Latar field tidak boleh abu `edgeSoft` polos karena terbaca seperti ter-disable. Untuk paket Gratis, di bawah field ada hint kecil `faint`: "Paket Gratis maksimal 5 hari per jeda." (Pro tanpa hint, batasnya tanggal target).
+- **Kuota per paket**: baris kuota beda per tier — Gratis "Sisa jeda di paketmu: N dari 2", Pro "Jeda tanpa batas di paket Pro" (ikon `sparkles` accent). Peringatan kuota habis hanya muncul untuk Gratis.
+- **Chip alasan**: pill penuh, terpilih = `accentSoft` + ikon & teks `accent`. Menekan pilihan yang sama membatalkan alasan (semua opsional).
+- **Textarea alasan** (muncul untuk "Lainnya"): putih + border `edge` tipis, fokus `accent`. Radius 12.
+- **Ringkasan efek jeda**: kotak `edgeSoft` berisi daftar ringkas (ikon + satu baris), **bukan dinding teks**. Baris yang benar-benar mengubah keadaan (target bergeser) diberi aksen: ikon `accent` + teks lebih tebal — satu-satunya titik terang di daftar.
+- **Info kuota** (`_buildQuotaLine`) dibungkus `Expanded` agar tidak overflow; peringatan kuota habis memakai latar `edgeSoft` lembut (bukan kartu putih ber-border).
+- Sebutan label section (`Sampai kapan?`, `Alasan menjeda`) sentence-case, `ink`, weight 600, fontSize 14 — sama dengan `_buildFieldLabel` di §9.6.
+
+### 9.5 `QfPlanSurface` (kartu gelap Khatam)
+
+Primitif `lib/core/widgets/cards/qf_plan_surface.dart` — permukaan gelap bergradasi yang jadi penanda kartu target Khatam:
+
+- Background: `linear-gradient(135deg, planSurfaceStart → planSurfaceEnd)`, border tipis `planSurfaceBorder`, shadow `rgba(0,0,0,0.12)` blur 16 offset (0,4). Radius default 20.
+- Dipakai di: kartu jadwal hari ini (dashboard), ringkasan recovery sheet, kartu status target di edit sheet, dan massa khatam di layar buat rencana (lihat §9.6).
+- Aturan: satu massa gelap per layar. Jika gelap muncul dua kali, tidak ada lagi fokal point.
+
+### 9.6 Layar Buat Rencana (massa khatam)
+
+Layar buat/ubah rencana menaruh kontrol (nama, rentang tanggal, titik awal bacaan) di area **terang** yang tenang: latar `paper`, field `surface`, label sentence-case (bukan uppercase ber-tracking), pemisah section berupa ruang. Di bawahnya, satu **massa gelap** `QfPlanSurface` menutup halaman sebagai ringkasan murni: jumlah hari, rentang tanggal, metrik per hari/halaman/juz, ditutup tombol `Buat Rencana Khatam` (putih solid). Tanggal selesai diletakkan tepat setelah tanggal mulai supaya terbaca sebagai satu rentang, dengan pill durasi (30/60/90/180 hari, Atur sendiri) tepat di bawahnya. Aturan: kontrol di terang, hasil di gelap; maksimum satu massa gelap per layar.
+
 ---
 
 ## 10. Ikonografi
 
 Mengikuti gaya `Icon.svelte` Tadabbur: **line icon, stroke tipis (~1.5px), tanpa fill**, konsisten di seluruh nav dan action button. Ikon solid/filled hanya dipakai untuk menandai state _aktif_ (mis. ikon home terisi saat berada di tab Home).
+
+---
+
+## 11. Paywall & Upgrade Surfaces
+
+Komponen ini muncul saat fitur Pro diakses oleh pengguna Free. **Dilarang** menampilkan kata-kata ancaman kehilangan data (MR-21: "Teks mushaf, terjemahan, dan audio qari tetap gratis" wajib tampil). Desain mengikuti **calm editorial minimal**, dial ENERGY 1 / RHYTHM 1 / MOTION 1.
+
+### 11.1 Prinsip Visual Paywall
+
+| Prinsip                  | Aturan                                                                  |
+| ------------------------ | ----------------------------------------------------------------------- |
+| **Flat, no gradient**    | Gradient hanya untuk Hero Banner (§7.7). Paywall flat surface + border. |
+| **One accent**           | Hijau hanya pada wordmark "PRO" dan CTA utama. Ikon benefit muted.      |
+| **Editorial left-align** | Header "Qurafy PRO" rata kiri (Lora/serif wordmark), bukan center.      |
+| **List not cards**       | Benefit = bordered list dengan divider, bukan mosaic card/grid.         |
+| **Radius hierarchy**     | 24 modal → 16 list container → 12 button (dari skala spacing).          |
+| **Copy plain Indonesian**| No buzzwords, no em dash (R-02), MR-21 trust note wajib di bawah CTA.   |
+
+### 11.2 Bottom Sheet Paywall (`QfPaywallBottomSheet`)
+
+Dipakai untuk aksi terisolasi (Ekspor/Share arsip, recovery, custom reminder, dll).
+
+**Struktur:**
+1. Drag handle (center, 32×4dp, `edge`)
+2. Header: "Qurafy" (Lora 14sp semi) + "PRO" (caption 10sp accent, letter-space 0.8)
+3. Headline: "Jadwal berubah, khatam tetap jalan" (heading 20sp bold, letter-space -0.3)
+4. Sub-copy: "Fitur ini bagian dari Qurafy Pro. Bacaan Al-Quran dan rencana khatam aktif tetap bisa dipakai seperti biasa." (body 13sp muted)
+5. Benefit list: container border `edgeSoft`, radius 16, 3 baris + divider
+   - Ikon 18sp `muted` + title label 13sp semi + subtitle caption 12sp muted
+   - Ikon: `chartColumn` (analytics), `refreshCw` (recovery loop), `share2` (share)
+6. CTA primary: FilledButton full-width 48dp, `accent` bg, radius 12, label 14sp bold "Lihat Paket Pro"
+7. Secondary: TextButton "Nanti saja" (muted)
+8. Trust note: "Teks mushaf, terjemahan, dan audio qari tetap gratis" (caption 11sp muted, center)
+
+### 11.3 Full-Screen Overlay Paywall (`AnalyticsPaywallOverlay`)
+
+Dipakai untuk layar penuh yang terkunci (Analytics retrospektif, Phase 3 Yearly/Weekly).
+
+**Struktur visual sama** dengan bottom sheet, perbedaan:
+- Masuk lewat blur + scrim fade-in (σ=10, delay ~650ms setelah konten dummy selesai animasi)
+- Close button (✕ circle, surface+edge) top-right → pop halaman (bukan dismiss sheet)
+- Tap-backdrop ditahan saat overlay tampil
+- Blur dihapus sebelum pop supaya tidak mengikuti transisi keluar
+
+### 11.4 Wrapper Intercept (`QfProFeatureWrapper`)
+
+Komponen pembungkus tombol fitur Pro untuk tier Free.
+
+**Perilaku:**
+- Pro: render child normal, `onPressed` jalan
+- Free + not loading: `AbsorbPointer(child)` + `Positioned.fill GestureDetector` → `QfPaywallBottomSheet.show()`; `onPressed` **tidak** dipanggil
+- Free + `isLoading==true`: bypass gate, render child normal (loading state shown)
+
+**Gaya visual tombol Free:** tetap enabled, badge "PRO" di sudut kanan atas (via `QfProBadge`), tidak di-disable flat — user _melihat_ kenapa tidak bisa disentuh (reading boundary terlihat, prinsip §1.6).
+
+### 11.5 Pro Badge (`QfProBadge`)
+
+Label kecil "PRO" di dekat elemen terkunci.
+- Ukuran default 12sp, optional `size` prop
+- Background `accentSoft`, teks `accent`, radius pill
+- Dipakai di: profil, samping tombol fitur, header layar Pro-only
 
 ---
 

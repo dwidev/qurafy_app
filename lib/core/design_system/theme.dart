@@ -46,6 +46,20 @@ class QurafyTheme {
         thickness: 1.0,
         space: 1.0,
       ),
+      // Menu bawaan Flutter (elevasi 8 + sudut tajam) keluar dari bahasa visual
+      // aplikasi yang flat. Disamakan: permukaan `surface`, sudut membulat,
+      // garis tepi tipis, tanpa elevasi.
+      popupMenuTheme: PopupMenuThemeData(
+        color: colors.surface,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: colors.edgeSoft, width: 1.0),
+          borderRadius: BorderRadius.circular(14.0),
+        ),
+        textStyle: typography.body.copyWith(color: colors.ink),
+      ),
     );
   }
 
@@ -87,6 +101,19 @@ class QurafyTheme {
         color: colors.edgeSoft,
         thickness: 1.0,
         space: 1.0,
+      ),
+      // Lihat catatan pada varian light — menu popup disamakan dengan bahasa
+      // visual flat aplikasi.
+      popupMenuTheme: PopupMenuThemeData(
+        color: colors.surface,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: colors.edgeSoft, width: 1.0),
+          borderRadius: BorderRadius.circular(14.0),
+        ),
+        textStyle: typography.body.copyWith(color: colors.ink),
       ),
     );
   }

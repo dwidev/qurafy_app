@@ -1,57 +1,47 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
-import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
-import 'package:qurafy_app/features/khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/reading_session_controller.dart';
 
-class MockTodayScheduleBloc extends Mock implements TodayScheduleBloc {}
+const _alFatihahStart = ReadingPosition(
+  page: 1,
+  surah: 1,
+  verse: 1,
+  juz: 1,
+  surahNameId: 'Al-Fatihah',
+  surahNameArabic: 'الفاتحة',
+);
+
+const _alFatihahV2 = ReadingPosition(
+  page: 1,
+  surah: 1,
+  verse: 2,
+  juz: 1,
+  surahNameId: 'Al-Fatihah',
+  surahNameArabic: 'الفاتحة',
+);
+
+const _alFatihahV5 = ReadingPosition(
+  page: 1,
+  surah: 1,
+  verse: 5,
+  juz: 1,
+  surahNameId: 'Al-Fatihah',
+  surahNameArabic: 'الفاتحة',
+);
 
 void main() {
-  setUpAll(() {
-    registerFallbackValue(
-      CreateReadingSessionParams(
-        scheduleId: 'sch-1',
-        startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
-        endPosition: const ReadingPosition(page: 1, surah: 1, verse: 5),
-        startedAt: DateTime.now(),
-        endedAt: DateTime.now(),
-        durationSeconds: 100,
-      ),
-    );
-    registerFallbackValue(
-      SaveReadingSessionEvent(
-        CreateReadingSessionParams(
-          scheduleId: 'sch-1',
-          startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
-          endPosition: const ReadingPosition(page: 1, surah: 1, verse: 5),
-          startedAt: DateTime.now(),
-          endedAt: DateTime.now(),
-          durationSeconds: 100,
-        ),
-      ),
-    );
-  });
-
   group('ReadingSessionController Validations', () {
-    late MockTodayScheduleBloc mockBloc;
-
-    setUp(() {
-      mockBloc = MockTodayScheduleBloc();
-    });
-
     test('isEligibleToSave is false when position stays on the same verse', () {
       final controller = ReadingSessionController(
-        todayScheduleBloc: mockBloc,
+        onSave: _noopSave,
         scheduleId: 'sch-1',
-        startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
+        startPosition: _alFatihahStart,
         initialSessionCount: 5,
       );
 
       // Same verse, progress fraction > 0.05
       controller.updatePosition(
-        const ReadingPosition(page: 1, surah: 1, verse: 1),
+        _alFatihahStart,
         0.5,
       );
 
@@ -63,14 +53,14 @@ void main() {
       'isEligibleToSave is true when position advances to a different verse',
       () {
         final controller = ReadingSessionController(
-          todayScheduleBloc: mockBloc,
+          onSave: _noopSave,
           scheduleId: 'sch-1',
-          startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
+          startPosition: _alFatihahStart,
           initialSessionCount: 5,
         );
 
         controller.updatePosition(
-          const ReadingPosition(page: 1, surah: 1, verse: 2),
+          _alFatihahV2,
           0.1,
         );
 
@@ -80,46 +70,72 @@ void main() {
     );
 
     test('allows save when sessionCount < 30 and verse changed', () {
+      final calls = <_SaveCall>[];
       final controller = ReadingSessionController(
-        todayScheduleBloc: mockBloc,
+        onSave: ({required startPosition, required endPosition, required startedAt, required endedAt, required durationSeconds}) {
+          calls.add(_SaveCall(startPosition, endPosition, startedAt, endedAt, durationSeconds));
+          return Future<void>.value();
+        },
         scheduleId: 'sch-1',
-        startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
+        startPosition: _alFatihahStart,
         initialSessionCount: 29,
       );
 
       expect(controller.isSessionLimitReached, isFalse);
       controller.updatePosition(
-        const ReadingPosition(page: 1, surah: 1, verse: 5),
+        _alFatihahV5,
         0.1,
       );
       expect(controller.isEligibleToSave, isTrue);
 
       controller.saveSilently(force: true);
 
-      verify(() => mockBloc.add(any<SaveReadingSessionEvent>())).called(1);
+      expect(calls, hasLength(1));
       expect(controller.sessionCount, 30);
       expect(controller.isSessionLimitReached, isTrue);
     });
 
     test('blocks save when sessionCount reaches 30', () {
+      final calls = <_SaveCall>[];
       final controller = ReadingSessionController(
-        todayScheduleBloc: mockBloc,
+        onSave: ({required startPosition, required endPosition, required startedAt, required endedAt, required durationSeconds}) {
+          calls.add(_SaveCall(startPosition, endPosition, startedAt, endedAt, durationSeconds));
+          return Future<void>.value();
+        },
         scheduleId: 'sch-1',
-        startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
+        startPosition: _alFatihahStart,
         initialSessionCount: 30,
       );
 
       expect(controller.isSessionLimitReached, isTrue);
       controller.updatePosition(
-        const ReadingPosition(page: 1, surah: 1, verse: 5),
+        _alFatihahV5,
         0.1,
       );
       expect(controller.isEligibleToSave, isFalse);
 
       controller.saveSilently(force: true);
 
-      verifyNever(() => mockBloc.add(any<SaveReadingSessionEvent>()));
+      expect(calls, isEmpty);
       expect(controller.sessionCount, 30);
     });
   });
 }
+
+class _SaveCall {
+  final ReadingPosition startPosition;
+  final ReadingPosition endPosition;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final int durationSeconds;
+
+  _SaveCall(this.startPosition, this.endPosition, this.startedAt, this.endedAt, this.durationSeconds);
+}
+
+Future<void> _noopSave({
+  required ReadingPosition startPosition,
+  required ReadingPosition endPosition,
+  required DateTime startedAt,
+  required DateTime endedAt,
+  required int durationSeconds,
+}) async {}

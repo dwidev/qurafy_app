@@ -1,144 +1,116 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 
+import '../di/injection.dart';
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
-import '../../features/khatam/domain/entities/khatam_schedule.dart';
 import '../../features/khatam/domain/entities/reading_position.dart';
 import '../../features/khatam/presentation/pages/create_plan_page.dart';
+import '../../features/khatam/presentation/pages/khatam_archive_detail_page.dart';
+import '../../features/khatam/presentation/pages/khatam_archive_page.dart';
+import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
+import '../../features/khatam_group/presentation/pages/group_analytics_page.dart';
+import '../../features/khatam_group/presentation/pages/group_member_analytics_page.dart';
+import '../../features/khatam_group/presentation/pages/group_history_detail_page.dart';
+import '../../features/khatam_group/presentation/pages/group_history_page.dart';
+import '../../features/khatam_group/presentation/pages/group_physical_timer_page.dart';
+import '../../features/khatam_group/presentation/pages/group_reader_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_detail_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_home_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_manage_invite_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_privacy_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_rotation_board_page.dart';
+import '../../features/khatam_group/presentation/pages/khatam_group_settings_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/notification/presentation/pages/notification_settings_page.dart';
+import '../../features/onboarding/presentation/pages/location_permission_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
+import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
-import '../../features/read/presentation/widgets/focus_mode_sheet.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
+import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../monitoring/alice_service.dart';
 import 'params/physical_route_params.dart';
 
 class AppRouter {
   AppRouter._();
+  static String _lastUserId = '';
+
+  static String get authUserKey {
+    final state = getIt<AuthBloc>().state;
+    if (state is Authenticated) {
+      _lastUserId = state.user.id;
+      return state.user.id;
+    }
+
+    return _lastUserId;
+  }
 
   static const String splashPath = '/';
   static const String loginPath = '/login';
   static const String notificationPath = '/notifications';
   static const String notificationSettingsPath = '/settings/notifications';
   static const String analyticsPath = '/analytics';
+  static const String weeklyRecapPath = '/recaps/weekly';
   static const String bookmarksPath = '/bookmarks';
   static const String dashboardPath = '/home/dashboard';
   static const String planPath = '/home/plan';
   static const String surahPath = '/home/surah';
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
+
+  /// Halaman izin akses lokasi (sebelum masuk dashboard).
+  static const String locationPermissionPath = '/onboarding/location';
+
+  /// Tab daftar Khatam Bareng (bagian dari shell bottom bar).
+  static const String khatamGroupListPath = '/home/groups';
+
+  /// Basis path detail grup. Layar turunan menambahkan segmennya sendiri, mis.
+  /// `'$khatamGroupDetailPath/<id>/rotation'`.
+  static const String khatamGroupDetailPath = '/khatam/groups';
+
+  /// Riwayat grup: daftar grup lampau, dan detail satu grup riwayat.
+  ///
+  /// Sengaja **bukan** di bawah `/khatam/groups/...` supaya tak pernah bentrok
+  /// dengan rute berparam `:groupId` di sana.
+  static const String khatamGroupHistoryPath = '/khatam/history/groups';
+
+  /// Analitik satu grup (`/khatam/groups/<id>/analytics`).
+  static const String khatamGroupAnalyticsSegment = 'analytics';
   static const String createPlanPath = '/khatam/create';
+  static const String khatamCompletionPath = '/khatam/completed';
+  static const String khatamArchivePath = '/khatam/archive';
   static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
-
-  static Future<String?> navigateToReading({
-    required BuildContext context,
-    required KhatamSchedule schedule,
-    required bool isPhysical,
-    required bool isFocusMode,
-    String? planTitle,
-    int? totalDays,
-  }) {
-    final resumePos = schedule.resumePosition;
-    final resumeTitle = schedule.formattedResumeVerseRange;
-
-    if (isPhysical) {
-      final startSurah = resumePos.surah ?? schedule.startPosition.surah ?? 1;
-      final startVerse = resumePos.verse ?? schedule.startPosition.verse ?? 1;
-      final endSurah = schedule.endPosition.surah ?? startSurah;
-      final endVerse = schedule.endPosition.verse ?? startVerse;
-      final endPage = schedule.endPosition.page ?? 1;
-      final dayNumber = schedule.dayNumber;
-      final tDays = totalDays ?? 30;
-      final pTitle = planTitle ?? 'Target Khatam';
-      final scheduleQuery =
-          '&scheduleId=${schedule.id}'
-          '&startSurah=$startSurah'
-          '&startVerse=$startVerse'
-          '&endSurah=$endSurah'
-          '&endVerse=$endVerse'
-          '&endPage=$endPage'
-          '&dayNumber=$dayNumber'
-          '&totalDays=$tDays'
-          '&planTitle=${Uri.encodeComponent(pTitle)}'
-          '&targetTitle=${Uri.encodeComponent(resumeTitle)}';
-      return context.push<String>(
-        '$physicalTimerPath?focus=$isFocusMode$scheduleQuery',
-      );
-    } else {
-      final startSurah = resumePos.surah ?? schedule.startPosition.surah ?? 1;
-      final startVerse = resumePos.verse ?? schedule.startPosition.verse ?? 1;
-      final startPage = resumePos.page ?? schedule.startPosition.page ?? 1;
-      final endSurah = schedule.endPosition.surah ?? startSurah;
-      final endVerse = schedule.endPosition.verse ?? startVerse;
-      final endPage = schedule.endPosition.page ?? startPage;
-      final scheduleQuery =
-          '&scheduleId=${schedule.id}'
-          '&startSurah=$startSurah'
-          '&startVerse=$startVerse'
-          '&startPage=$startPage'
-          '&endSurah=$endSurah'
-          '&endVerse=$endVerse'
-          '&endPage=$endPage'
-          '&title=${Uri.encodeComponent(schedule.formattedVerseRange)}'
-          '&sessionCount=${schedule.sessionCount}';
-      return context.push<String>(
-        '$khatamReaderPath?focus=$isFocusMode$scheduleQuery',
-      );
-    }
-  }
-
-  static void openFocusModeSheet({
-    required BuildContext context,
-    required KhatamSchedule schedule,
-    String? planTitle,
-    int? totalDays,
-    void Function(String? emoji)? onFinished,
-  }) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => FocusModeSheet(
-        dayNumber: schedule.dayNumber,
-        targetTitle: schedule.formattedResumeVerseRange,
-        estimatedReading: schedule.estimatedReading,
-        isResume: schedule.hasSessions,
-        onStart: (isPhysical, isFocusMode) {
-          navigateToReading(
-            context: context,
-            schedule: schedule,
-            isPhysical: isPhysical,
-            isFocusMode: isFocusMode,
-            planTitle: planTitle,
-            totalDays: totalDays,
-          ).then((emoji) {
-            onFinished?.call(emoji);
-          });
-        },
-      ),
-    );
-  }
+  static const String subscriptionPlansPath = '/subscription/plans';
 
   static final GoRouter router = GoRouter(
     navigatorKey: navigatorKey,
     initialLocation: splashPath,
+
     routes: [
       GoRoute(
         path: splashPath,
         builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: locationPermissionPath,
+        builder: (context, state) =>
+            LocationPermissionPage(onDone: () => context.go(dashboardPath)),
       ),
       GoRoute(path: loginPath, builder: (context, state) => const LoginPage()),
       GoRoute(
@@ -152,6 +124,12 @@ class AppRouter {
       GoRoute(
         path: analyticsPath,
         builder: (context, state) => const AnalyticsPage(),
+      ),
+      GoRoute(
+        path: weeklyRecapPath,
+        builder: (context, state) => WeeklyRecapDetailPage(
+          weekStart: state.uri.queryParameters['weekStart'],
+        ),
       ),
       GoRoute(
         path: bookmarksPath,
@@ -178,7 +156,134 @@ class AppRouter {
         path: createPlanPath,
         builder: (context, state) {
           final initialName = state.uri.queryParameters['initialName'];
-          return CreatePlanPage(initialName: initialName);
+          final khatamPlanBloc = state.extra as KhatamPlanBloc;
+
+          return CreatePlanPage(
+            initialName: initialName,
+            khatamPlanBloc: khatamPlanBloc,
+          );
+        },
+      ),
+      GoRoute(
+        path: khatamArchivePath,
+        builder: (context, state) => const KhatamArchivePage(),
+      ),
+      GoRoute(
+        path: '$khatamArchivePath/:planId',
+        builder: (context, state) => KhatamArchiveDetailPage(
+          planId: state.pathParameters['planId'] ?? '',
+        ),
+      ),
+      // Layar turunan Khatam Bareng. Tab "Bareng" berada di dalam shell di
+      // bawah dan langsung menampilkan grup pengguna; rute ini hanya untuk
+      // membuka satu grup lewat tautan langsung.
+      GoRoute(
+        path: khatamGroupHistoryPath,
+        builder: (context, state) => const GroupHistoryPage(),
+      ),
+      GoRoute(
+        path: '$khatamGroupHistoryPath/:groupId',
+        builder: (context, state) => GroupHistoryDetailPage(
+          groupId: state.pathParameters['groupId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId',
+        builder: (context, state) => KhatamGroupDetailPage(
+          groupId: state.pathParameters['groupId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId/rotation',
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          return KhatamGroupRotationBoardPage(
+            groupId: state.pathParameters['groupId'] ?? '',
+            // Host dioper lewat rute (seperti layar Analitik) supaya papan tak
+            // perlu memuat Detail hanya demi tahu hak akses tombol "Susun ulang".
+            isHost: query['host'] == '1',
+          );
+        },
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId/$khatamGroupAnalyticsSegment',
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          return GroupAnalyticsPage(
+            groupId: state.pathParameters['groupId'] ?? '',
+            // Identitas grup dioper lewat rute supaya layar ini tak perlu memuat
+            // Detail (`GET /groups/{id}`) hanya demi kepala halaman — payload
+            // analitik (§3.20.14) tak membawa nama/mode/jumlah anggota.
+            groupName: query['groupName'],
+            mode: query['mode'],
+            memberCount: int.tryParse(query['members'] ?? ''),
+            viewerIsHost: query['host'] == '1',
+          );
+        },
+      ),
+      GoRoute(
+        path:
+            '$khatamGroupDetailPath/:groupId/$khatamGroupAnalyticsSegment'
+            '/member/:userId',
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          return GroupMemberAnalyticsPage(
+            groupId: state.pathParameters['groupId'] ?? '',
+            userId: state.pathParameters['userId'] ?? '',
+            memberName: query['name'],
+            viewerIsHost: query['host'] == '1',
+          );
+        },
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId/invite',
+        builder: (context, state) => KhatamGroupManageInvitePage(
+          groupId: state.pathParameters['groupId'] ?? '',
+          // Nama grup dioper lewat rute supaya layar ini tak perlu memuat
+          // Detail (`GET /groups/{id}`) hanya demi satu string.
+          groupName: state.uri.queryParameters['groupName'],
+        ),
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId/settings',
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          return KhatamGroupSettingsPage(
+            groupId: state.pathParameters['groupId'] ?? '',
+            // Nama & tanggal target dioper lewat rute supaya layar ini tak perlu
+            // memuat Detail (`GET /groups/{id}`) hanya demi dua field ini.
+            groupName: query['groupName'],
+            targetDate: query['targetDate'],
+          );
+        },
+      ),
+      GoRoute(
+        path: '$khatamGroupDetailPath/:groupId/privacy',
+        builder: (context, state) => KhatamGroupPrivacyPage(
+          groupId: state.pathParameters['groupId'] ?? '',
+          // Visibilitas pemanggil dioper lewat rute supaya layar ini tak perlu
+          // memuat Detail (`GET /groups/{id}`) hanya demi satu boolean. Bawaan
+          // `true` (terlihat) selaras kontrak §3.20.0.
+          visibilityOn: state.uri.queryParameters['visibility'] != '0',
+        ),
+      ),
+      GoRoute(
+        path: khatamCompletionPath,
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+
+          return KhatamCompletionPage(
+            planTitle: query['planTitle'],
+            daysDone: int.tryParse(query['daysDone'] ?? '') ?? 0,
+            totalDays: int.tryParse(query['totalDays'] ?? '') ?? 0,
+            percentCompleted: int.tryParse(query['percent'] ?? '') ?? 0,
+            streakDays: int.tryParse(query['streak'] ?? '') ?? 0,
+            // Tanggal yang tidak terbaca jatuh ke waktu sekarang: lebih baik
+            // layarnya tetap tampil dengan tanggal hari ini daripada gagal
+            // dibuka karena satu parameter.
+            completedAt:
+                DateTime.tryParse(query['completedAt'] ?? '') ?? DateTime.now(),
+          );
         },
       ),
       GoRoute(
@@ -187,6 +292,9 @@ class AppRouter {
           final title = state.uri.queryParameters['title'] ?? '';
           final scheduleId = state.uri.queryParameters['scheduleId'];
           final isFocus = state.uri.queryParameters['focus'] == 'true';
+          final isGroup = state.uri.queryParameters['isGroup'] == 'true';
+          final groupId = state.uri.queryParameters['groupId'];
+          final slotId = state.uri.queryParameters['slotId'];
           final startSurah =
               int.tryParse(state.uri.queryParameters['startSurah'] ?? '') ?? 1;
           final startVerse =
@@ -195,6 +303,23 @@ class AppRouter {
               int.tryParse(state.uri.queryParameters['startPage'] ?? '') ?? 1;
           final startJuz = int.tryParse(
             state.uri.queryParameters['startJuz'] ?? '',
+          );
+
+          // Posisi lanjutan sesi grup (`RelaySlot.resumeFrom`, §3.20.0). Bila
+          // ada, pembaca grup membuka & auto-scroll di sini, bukan di awal
+          // porsi. Rentang ayat tetap dimuat dari server, jadi resume tidak
+          // mempersempit porsi.
+          final resumeSurah = int.tryParse(
+            state.uri.queryParameters['resumeSurah'] ?? '',
+          );
+          final resumeVerse = int.tryParse(
+            state.uri.queryParameters['resumeVerse'] ?? '',
+          );
+          final resumePage = int.tryParse(
+            state.uri.queryParameters['resumePage'] ?? '',
+          );
+          final resumeJuz = int.tryParse(
+            state.uri.queryParameters['resumeJuz'] ?? '',
           );
 
           final endSurah = int.tryParse(
@@ -210,30 +335,71 @@ class AppRouter {
               int.tryParse(state.uri.queryParameters['sessionCount'] ?? '') ??
               0;
 
-          final schedule = scheduleId;
-          if (schedule == null) {
+          final startPosition = ReadingPosition(
+            page: startPage,
+            surah: startSurah,
+            verse: startVerse,
+            juz: startJuz ?? 0,
+            surahNameId: '',
+            surahNameArabic: '',
+          );
+          final endPosition =
+              (endPage != null || endSurah != null || endVerse != null)
+              ? ReadingPosition(
+                  page: endPage ?? startPage,
+                  surah: endSurah ?? startSurah,
+                  verse: endVerse ?? startVerse,
+                  juz: startJuz ?? 0,
+                  surahNameId: '',
+                  surahNameArabic: '',
+                )
+              : null;
+
+          // Group sessions resolve to the dedicated [GroupReaderPage], which
+          // targets GroupReadingSessionBloc and loads verses from a slot range.
+          if (isGroup) {
+            if (groupId == null || slotId == null) {
+              throw MissingPluginException('Missing group/slot ids');
+            }
+            // Posisi awal grup memakai `resumeFrom` bila ada; kalau tidak,
+            // jatuh ke awal porsi (`startPosition`). Shell akan auto-scroll ke
+            // ayat ini lewat `_findInitialVerseIndex`.
+            final hasResume = resumeSurah != null && resumeVerse != null;
+            final groupStartPosition = hasResume
+                ? ReadingPosition(
+                    page: resumePage ?? startPage,
+                    surah: resumeSurah,
+                    verse: resumeVerse,
+                    juz: resumeJuz ?? startJuz ?? 0,
+                    surahNameId: '',
+                    surahNameArabic: '',
+                  )
+                : startPosition;
+            return GroupReaderPage(
+              title: title,
+              groupId: groupId,
+              slotId: slotId,
+              initialFocusMode: isFocus,
+              startPosition: groupStartPosition,
+              endPosition: endPosition,
+              hasResume: hasResume,
+            );
+          }
+
+          // Sesi individual tetap wajib scheduleId.
+          if (scheduleId == null) {
             throw MissingPluginException("Missing Schedule id");
           }
 
           return KhatamReaderPage(
             title: title,
-            scheduleId: schedule,
+            scheduleId: scheduleId,
             initialSessionCount: sessionCount,
             initialFocusMode: isFocus,
-            startPosition: ReadingPosition(
-              page: startPage,
-              surah: startSurah,
-              verse: startVerse,
-              juz: startJuz,
-            ),
-            endPosition:
-                (endPage != null || endSurah != null || endVerse != null)
-                ? ReadingPosition(
-                    page: endPage ?? startPage,
-                    surah: endSurah ?? startSurah,
-                    verse: endVerse ?? startVerse,
-                  )
-                : null,
+            planTitle: state.uri.queryParameters['planTitle'],
+            isGroupSession: false,
+            startPosition: startPosition,
+            endPosition: endPosition,
           );
         },
       ),
@@ -242,26 +408,54 @@ class AppRouter {
         builder: (context, state) => const ReaderPreferencesPage(),
       ),
       GoRoute(
+        path: subscriptionPlansPath,
+        builder: (context, state) => const SubscriptionPlansPage(),
+      ),
+      GoRoute(
         path: physicalTimerPath,
         builder: (context, state) {
           final params = PhysicalTimerParams.tryParse(
             state.uri.queryParameters,
           )!;
 
+          // Grup (Khatam Bareng) memakai host page tersendiri yang menargetkan
+          // GroupReadingSessionBloc; personal memakai PhysicalTimerPage default.
+          final isGroup = state.uri.queryParameters['isGroup'] == 'true';
+          final groupId = state.uri.queryParameters['groupId'];
+          final slotId = state.uri.queryParameters['slotId'];
+
+          if (isGroup) {
+            if (groupId == null || slotId == null) {
+              throw MissingPluginException('Missing group/slot ids');
+            }
+
+            return GroupPhysicalTimerPage(
+              groupId: groupId,
+              slotId: slotId,
+              title: params.planTitle,
+              isFocusMode: params.isFocus,
+              session: params.toSession(),
+            );
+          }
+
           return PhysicalTimerPage(params: params);
         },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          return HomeScreen(
-            currentIndex: navigationShell.currentIndex,
-            onTabSelected: (index) {
-              navigationShell.goBranch(
-                index,
-                initialLocation: index == navigationShell.currentIndex,
-              );
-            },
-            child: navigationShell,
+          return BlocProvider(
+            key: ValueKey('khatam_plan_bloc_${AppRouter.authUserKey}'),
+            create: (_) => getIt<KhatamPlanBloc>(),
+            child: HomeScreen(
+              currentIndex: navigationShell.currentIndex,
+              onTabSelected: (index) {
+                navigationShell.goBranch(
+                  index,
+                  initialLocation: index == navigationShell.currentIndex,
+                );
+              },
+              child: navigationShell,
+            ),
           );
         },
         branches: [
@@ -269,8 +463,10 @@ class AppRouter {
             routes: [
               GoRoute(
                 path: dashboardPath,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: HomePage()),
+                pageBuilder: (context, state) => NoTransitionPage(
+                  key: ValueKey('dashboard_${AppRouter.authUserKey}'),
+                  child: const HomePage(),
+                ),
               ),
             ],
           ),
@@ -300,6 +496,19 @@ class AppRouter {
                 path: surahPath,
                 pageBuilder: (context, state) =>
                     const NoTransitionPage(child: SurahPage()),
+              ),
+            ],
+          ),
+          // Urutan branch harus sama persis dengan urutan item bottom bar
+          // (`HomeScreen`): 0 Home, 1 Plan, 2 Surah, 3 Bareng, 4 Settings.
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: khatamGroupListPath,
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  key: ValueKey('khatam_group_home'),
+                  child: KhatamGroupHomePage(),
+                ),
               ),
             ],
           ),

@@ -26,7 +26,11 @@ import '../../features/analytics/domain/repositories/analytics_repository.dart'
     as _i1044;
 import '../../features/analytics/domain/usecases/get_analytics_use_case.dart'
     as _i237;
+import '../../features/analytics/domain/usecases/get_yearly_analytics_use_case.dart'
+    as _i373;
 import '../../features/analytics/presentation/bloc/analytics_bloc.dart' as _i70;
+import '../../features/analytics/presentation/bloc/yearly_analytics_bloc.dart'
+    as _i608;
 import '../../features/auth/data/datasources/auth_local_data_source.dart'
     as _i852;
 import '../../features/auth/data/datasources/auth_remote_data_source.dart'
@@ -44,6 +48,30 @@ import '../../features/auth/domain/usecases/logout_use_case.dart' as _i711;
 import '../../features/auth/domain/usecases/sign_in_with_google_use_case.dart'
     as _i1014;
 import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
+import '../../features/focus_lock/data/datasources/focus_lock_local_data_source.dart'
+    as _i695;
+import '../../features/focus_lock/data/repositories/focus_lock_repository_impl.dart'
+    as _i62;
+import '../../features/focus_lock/domain/repositories/focus_lock_repository.dart'
+    as _i732;
+import '../../features/focus_lock/domain/usecases/apply_focus_lock_use_case.dart'
+    as _i303;
+import '../../features/focus_lock/domain/usecases/get_focus_lock_config_use_case.dart'
+    as _i1034;
+import '../../features/focus_lock/domain/usecases/get_focus_lock_status_use_case.dart'
+    as _i42;
+import '../../features/focus_lock/domain/usecases/open_focus_lock_permission_settings_use_case.dart'
+    as _i261;
+import '../../features/focus_lock/domain/usecases/pick_focus_lock_apps_use_case.dart'
+    as _i363;
+import '../../features/focus_lock/domain/usecases/reconcile_focus_lock_use_case.dart'
+    as _i360;
+import '../../features/focus_lock/domain/usecases/release_focus_lock_use_case.dart'
+    as _i701;
+import '../../features/focus_lock/domain/usecases/request_focus_lock_auth_use_case.dart'
+    as _i84;
+import '../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart'
+    as _i839;
 import '../../features/home/presentation/bloc/home_bloc.dart' as _i202;
 import '../../features/khatam/data/datasources/khatam_remote_data_source.dart'
     as _i208;
@@ -51,6 +79,8 @@ import '../../features/khatam/data/repositories/khatam_repository_impl.dart'
     as _i361;
 import '../../features/khatam/domain/repositories/khatam_repository.dart'
     as _i652;
+import '../../features/khatam/domain/services/khatam_notification_center.dart'
+    as _i637;
 import '../../features/khatam/domain/usecases/cancel_plan_use_case.dart'
     as _i89;
 import '../../features/khatam/domain/usecases/complete_schedule_use_case.dart'
@@ -61,8 +91,16 @@ import '../../features/khatam/domain/usecases/create_reading_session_use_case.da
     as _i448;
 import '../../features/khatam/domain/usecases/decrypt_reflection_use_case.dart'
     as _i998;
+import '../../features/khatam/domain/usecases/export_khatam_archives_use_case.dart'
+    as _i523;
 import '../../features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart'
     as _i142;
+import '../../features/khatam/domain/usecases/get_khatam_archive_share_summary_use_case.dart'
+    as _i795;
+import '../../features/khatam/domain/usecases/get_khatam_archive_use_case.dart'
+    as _i1032;
+import '../../features/khatam/domain/usecases/get_khatam_archives_use_case.dart'
+    as _i95;
 import '../../features/khatam/domain/usecases/get_plan_overview_use_case.dart'
     as _i519;
 import '../../features/khatam/domain/usecases/get_plan_schedules_use_case.dart'
@@ -71,8 +109,12 @@ import '../../features/khatam/domain/usecases/get_schedule_sessions_use_case.dar
     as _i247;
 import '../../features/khatam/domain/usecases/get_today_schedule_use_case.dart'
     as _i927;
+import '../../features/khatam/domain/usecases/pause_plan_use_case.dart'
+    as _i850;
 import '../../features/khatam/domain/usecases/regenerate_plan_use_case.dart'
     as _i214;
+import '../../features/khatam/domain/usecases/resume_plan_use_case.dart'
+    as _i373;
 import '../../features/khatam/domain/usecases/watch_plan_cancelled_use_case.dart'
     as _i329;
 import '../../features/khatam/domain/usecases/watch_plan_updated_use_case.dart'
@@ -81,17 +123,144 @@ import '../../features/khatam/domain/usecases/watch_schedule_completed_use_case.
     as _i969;
 import '../../features/khatam/domain/usecases/watch_session_created_use_case.dart'
     as _i550;
+import '../../features/khatam/presentation/bloc/khatam_archive/khatam_archive_bloc.dart'
+    as _i850;
 import '../../features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart'
     as _i828;
 import '../../features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart'
     as _i78;
+import '../../features/khatam/presentation/services/khatam_archive_file_service.dart'
+    as _i353;
+import '../../features/khatam_group/data/datasources/khatam_group_remote_data_source.dart'
+    as _i402;
+import '../../features/khatam_group/data/repositories/khatam_group_repository_impl.dart'
+    as _i57;
+import '../../features/khatam_group/domain/repositories/khatam_group_repository.dart'
+    as _i989;
+import '../../features/khatam_group/domain/services/relay_slot_take_notifier.dart'
+    as _i273;
+import '../../features/khatam_group/domain/usecases/create_group_reading_session_use_case.dart'
+    as _i300;
+import '../../features/khatam_group/domain/usecases/create_group_use_case.dart'
+    as _i292;
+import '../../features/khatam_group/domain/usecases/delete_group_use_case.dart'
+    as _i246;
+import '../../features/khatam_group/domain/usecases/get_group_analytics_use_case.dart'
+    as _i678;
+import '../../features/khatam_group/domain/usecases/get_group_detail_use_case.dart'
+    as _i310;
+import '../../features/khatam_group/domain/usecases/get_group_reading_sessions_use_case.dart'
+    as _i449;
+import '../../features/khatam_group/domain/usecases/get_group_relay_slot_verses_use_case.dart'
+    as _i782;
+import '../../features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart'
+    as _i561;
+import '../../features/khatam_group/domain/usecases/get_member_relay_analytics_use_case.dart'
+    as _i789;
+import '../../features/khatam_group/domain/usecases/get_my_group_use_case.dart'
+    as _i315;
+import '../../features/khatam_group/domain/usecases/group_history_use_cases.dart'
+    as _i637;
+import '../../features/khatam_group/domain/usecases/group_invitation_use_cases.dart'
+    as _i796;
+import '../../features/khatam_group/domain/usecases/group_invite_use_cases.dart'
+    as _i182;
+import '../../features/khatam_group/domain/usecases/join_group_use_case.dart'
+    as _i1040;
+import '../../features/khatam_group/domain/usecases/leave_group_use_case.dart'
+    as _i965;
+import '../../features/khatam_group/domain/usecases/regenerate_group_relay_slots_use_case.dart'
+    as _i840;
+import '../../features/khatam_group/domain/usecases/restore_group_use_case.dart'
+    as _i501;
+import '../../features/khatam_group/domain/usecases/search_group_users_use_case.dart'
+    as _i605;
+import '../../features/khatam_group/domain/usecases/set_group_consent_use_case.dart'
+    as _i873;
+import '../../features/khatam_group/domain/usecases/start_group_use_case.dart'
+    as _i538;
+import '../../features/khatam_group/domain/usecases/take_relay_slot_use_case.dart'
+    as _i936;
+import '../../features/khatam_group/domain/usecases/update_group_use_case.dart'
+    as _i860;
+import '../../features/khatam_group/domain/usecases/watch_group_changed_use_case.dart'
+    as _i1003;
+import '../../features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart'
+    as _i33;
+import '../../features/khatam_group/presentation/bloc/analytics/group_analytics_bloc.dart'
+    as _i245;
+import '../../features/khatam_group/presentation/bloc/group_detail/group_detail_bloc.dart'
+    as _i221;
+import '../../features/khatam_group/presentation/bloc/group_privacy/group_privacy_bloc.dart'
+    as _i632;
+import '../../features/khatam_group/presentation/bloc/group_reading_session/group_reading_session_bloc.dart'
+    as _i216;
+import '../../features/khatam_group/presentation/bloc/group_settings/group_settings_bloc.dart'
+    as _i415;
+import '../../features/khatam_group/presentation/bloc/history/group_history_bloc.dart'
+    as _i708;
+import '../../features/khatam_group/presentation/bloc/invitations/group_invitations_bloc.dart'
+    as _i419;
+import '../../features/khatam_group/presentation/bloc/manage_invite/manage_invite_bloc.dart'
+    as _i800;
+import '../../features/khatam_group/presentation/bloc/member_analytics/group_member_analytics_bloc.dart'
+    as _i70;
+import '../../features/khatam_group/presentation/bloc/my_group/my_group_bloc.dart'
+    as _i588;
+import '../../features/khatam_group/presentation/bloc/rotation_board/group_rotation_board_bloc.dart'
+    as _i695;
+import '../../features/khatam_group/presentation/bloc/user_search/user_search_bloc.dart'
+    as _i120;
+import '../../features/notification/data/datasources/notification_remote_data_source.dart'
+    as _i906;
+import '../../features/notification/data/repositories/notification_repository_impl.dart'
+    as _i407;
+import '../../features/notification/domain/repositories/notification_repository.dart'
+    as _i630;
+import '../../features/notification/domain/usecases/get_notification_preferences_use_case.dart'
+    as _i913;
+import '../../features/notification/domain/usecases/get_notifications_use_case.dart'
+    as _i483;
+import '../../features/notification/domain/usecases/get_unread_count_use_case.dart'
+    as _i646;
+import '../../features/notification/domain/usecases/mark_all_read_use_case.dart'
+    as _i973;
+import '../../features/notification/domain/usecases/mark_notification_read_use_case.dart'
+    as _i739;
+import '../../features/notification/domain/usecases/update_notification_preferences_use_case.dart'
+    as _i187;
+import '../../features/notification/presentation/bloc/notification_badge_bloc.dart'
+    as _i82;
+import '../../features/notification/presentation/bloc/notification_list_bloc.dart'
+    as _i856;
+import '../../features/notification/presentation/bloc/notification_preferences_bloc.dart'
+    as _i1050;
+import '../../features/notification/presentation/bloc/notification_push_bloc.dart'
+    as _i414;
+import '../../features/onboarding/data/datasources/location_onboarding_local_data_source.dart'
+    as _i365;
+import '../../features/onboarding/data/datasources/user_timezone_remote_data_source.dart'
+    as _i689;
+import '../../features/onboarding/data/repositories/user_timezone_repository_impl.dart'
+    as _i1046;
+import '../../features/onboarding/domain/repositories/user_timezone_repository.dart'
+    as _i377;
+import '../../features/onboarding/domain/usecases/resolve_device_timezone_use_case.dart'
+    as _i791;
+import '../../features/onboarding/domain/usecases/should_show_location_permission_use_case.dart'
+    as _i645;
+import '../../features/onboarding/domain/usecases/sync_device_timezone_use_case.dart'
+    as _i245;
+import '../../features/onboarding/domain/usecases/update_user_timezone_use_case.dart'
+    as _i556;
+import '../../features/onboarding/presentation/cubit/location_permission_cubit.dart'
+    as _i418;
+import '../../features/onboarding/presentation/cubit/onboarding_gate_cubit.dart'
+    as _i981;
 import '../../features/prayer_time/data/datasources/prayer_time_local_data_source.dart'
     as _i912;
 import '../../features/prayer_time/data/repositories/prayer_time_repository_impl.dart'
     as _i414;
-import '../../features/read/data/datasources/focus_session_local_data_source.dart'
-    as _i777;
-import '../services/live_activity_service.dart' as _i888;
 import '../../features/prayer_time/domain/repositories/prayer_time_repository.dart'
     as _i568;
 import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart'
@@ -124,6 +293,34 @@ import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
     as _i136;
 import '../../features/quran/presentation/bloc/surah_list/surah_list_bloc.dart'
     as _i930;
+import '../../features/read/data/datasources/focus_session_local_data_source.dart'
+    as _i667;
+import '../../features/reminders/data/datasources/reminder_remote_data_source.dart'
+    as _i194;
+import '../../features/reminders/data/repositories/reminder_repository_impl.dart'
+    as _i946;
+import '../../features/reminders/domain/repositories/reminder_repository.dart'
+    as _i488;
+import '../../features/reminders/domain/usecases/disable_reminders_use_case.dart'
+    as _i329;
+import '../../features/reminders/domain/usecases/get_reminders_use_case.dart'
+    as _i19;
+import '../../features/reminders/domain/usecases/read_cached_reminders_use_case.dart'
+    as _i403;
+import '../../features/reminders/domain/usecases/record_reminder_opened_use_case.dart'
+    as _i684;
+import '../../features/reminders/domain/usecases/register_device_use_case.dart'
+    as _i471;
+import '../../features/reminders/domain/usecases/unregister_device_use_case.dart'
+    as _i234;
+import '../../features/reminders/domain/usecases/update_reminders_use_case.dart'
+    as _i688;
+import '../../features/reminders/domain/usecases/watch_reminders_use_case.dart'
+    as _i728;
+import '../../features/reminders/presentation/bloc/reminder_push_bloc.dart'
+    as _i140;
+import '../../features/reminders/presentation/bloc/reminder_settings_bloc.dart'
+    as _i201;
 import '../../features/saved_verses/data/datasources/saved_verses_remote_data_source.dart'
     as _i567;
 import '../../features/saved_verses/data/repositories/saved_verses_repository_impl.dart'
@@ -160,10 +357,39 @@ import '../../features/settings/presentation/bloc/reciters/reciters_cubit.dart'
     as _i672;
 import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
 import '../../features/splash/presentation/bloc/splash_bloc.dart' as _i442;
+import '../../features/subscription/data/datasources/subscription_remote_data_source.dart'
+    as _i663;
+import '../../features/subscription/data/repositories/subscription_repository_impl.dart'
+    as _i331;
+import '../../features/subscription/domain/repositories/subscription_repository.dart'
+    as _i185;
+import '../../features/subscription/domain/usecases/get_entitlements_use_case.dart'
+    as _i346;
+import '../../features/subscription/presentation/cubit/entitlement_cubit.dart'
+    as _i157;
+import '../../features/weekly_recap/data/datasources/weekly_recap_local_data_source.dart'
+    as _i857;
+import '../../features/weekly_recap/data/datasources/weekly_recap_remote_data_source.dart'
+    as _i896;
+import '../../features/weekly_recap/data/repositories/weekly_recap_repository_impl.dart'
+    as _i938;
+import '../../features/weekly_recap/domain/repositories/weekly_recap_repository.dart'
+    as _i96;
+import '../../features/weekly_recap/domain/usecases/get_weekly_recap_use_case.dart'
+    as _i397;
+import '../../features/weekly_recap/presentation/cubit/weekly_recap_cubit.dart'
+    as _i639;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../security/reflection_cipher_service.dart' as _i590;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
+import '../services/base_push_notification_service.dart' as _i845;
+import '../services/focus_lock_service.dart' as _i900;
+import '../services/live_activity_service.dart' as _i1053;
+import '../services/reminder_notification_presenter.dart' as _i829;
+import '../services/reminder_push_notification_service.dart' as _i774;
+import '../services/system_notification_presenter.dart' as _i569;
+import '../services/system_push_notification_service.dart' as _i491;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
 
@@ -179,6 +405,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => registerModule.sharedPreferences,
       preResolve: true,
     );
+    gh.factory<_i791.ResolveDeviceTimezoneUseCase>(
+      () => const _i791.ResolveDeviceTimezoneUseCase(),
+    );
     gh.lazySingleton<_i361.Dio>(() => registerModule.dio);
     gh.lazySingleton<_i558.FlutterSecureStorage>(
       () => registerModule.secureStorage,
@@ -190,8 +419,58 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i715.QuranAudioPlayerService(),
       dispose: (i) => i.dispose(),
     );
+    gh.lazySingleton<_i845.BasePushNotificationService>(
+      () => _i845.BasePushNotificationService(),
+    );
+    gh.lazySingleton<_i900.FocusLockService>(() => _i900.FocusLockService());
+    gh.lazySingleton<_i1053.LiveActivityService>(
+      () => _i1053.LiveActivityService(),
+    );
+    gh.lazySingleton<_i829.ReminderNotificationPresenter>(
+      () => _i829.ReminderNotificationPresenter(),
+    );
+    gh.lazySingleton<_i774.ReminderPushNotificationService>(
+      () => _i774.ReminderPushNotificationService(),
+    );
+    gh.lazySingleton<_i569.SystemNotificationPresenter>(
+      () => _i569.SystemNotificationPresenter(),
+    );
+    gh.lazySingleton<_i491.SystemPushNotificationService>(
+      () => _i491.SystemPushNotificationService(),
+    );
+    gh.lazySingleton<_i353.KhatamArchiveFileService>(
+      () => _i353.KhatamArchiveFileService(),
+    );
+    gh.lazySingleton<_i273.RelaySlotTakeNotifier>(
+      () => _i273.RelaySlotTakeNotifier(),
+    );
+    gh.lazySingleton<_i637.KhatamNotificationCenter>(
+      () => _i637.KhatamNotificationCenter(
+        gh<_i569.SystemNotificationPresenter>(),
+      ),
+    );
+    gh.lazySingleton<_i695.FocusLockLocalDataSource>(
+      () => _i695.FocusLockLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
+    gh.lazySingleton<_i365.LocationOnboardingLocalDataSource>(
+      () => _i365.LocationOnboardingLocalDataSource(
+        gh<_i460.SharedPreferences>(),
+      ),
+    );
+    gh.lazySingleton<_i667.FocusSessionLocalDataSource>(
+      () => _i667.FocusSessionLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
+    gh.lazySingleton<_i857.WeeklyRecapLocalDataSource>(
+      () => _i857.WeeklyRecapLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
     gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
       () => _i912.PrayerTimeLocalDataSourceImpl(),
+    );
+    gh.lazySingleton<_i732.FocusLockRepository>(
+      () => _i62.FocusLockRepositoryImpl(
+        gh<_i695.FocusLockLocalDataSource>(),
+        gh<_i900.FocusLockService>(),
+      ),
     );
     gh.lazySingleton<_i692.FirebaseAuthRemoteDataSource>(
       () => _i692.FirebaseAuthRemoteDataSourceImpl(
@@ -207,6 +486,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(),
         gh<_i666.SecureStorageService>(),
         gh<_i630.AliceService>(),
+      ),
+    );
+    gh.factory<_i645.ShouldShowLocationPermissionUseCase>(
+      () => _i645.ShouldShowLocationPermissionUseCase(
+        gh<_i365.LocationOnboardingLocalDataSource>(),
       ),
     );
     gh.lazySingleton<_i965.AnalyticsRemoteDataSource>(
@@ -225,6 +509,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i107.AuthRemoteDataSource>(
       () => _i107.AuthRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i906.NotificationRemoteDataSource>(
+      () => _i906.NotificationRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.factory<_i175.GetPrayerScheduleUseCase>(
       () => _i175.GetPrayerScheduleUseCase(gh<_i568.PrayerTimeRepository>()),
     );
@@ -237,24 +524,62 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferences>(),
       ),
     );
-    gh.lazySingleton<_i777.FocusSessionLocalDataSource>(
-      () => _i777.FocusSessionLocalDataSource(gh<_i460.SharedPreferences>()),
-    );
-    gh.lazySingleton<_i888.LiveActivityService>(
-      () => _i888.LiveActivityService(),
-    );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
       () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i630.NotificationRepository>(
+      () => _i407.NotificationRepositoryImpl(
+        gh<_i906.NotificationRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i913.GetNotificationPreferencesUseCase>(
+      () => _i913.GetNotificationPreferencesUseCase(
+        gh<_i630.NotificationRepository>(),
+      ),
+    );
+    gh.factory<_i483.GetNotificationsUseCase>(
+      () => _i483.GetNotificationsUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i646.GetUnreadCountUseCase>(
+      () => _i646.GetUnreadCountUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i973.MarkAllReadUseCase>(
+      () => _i973.MarkAllReadUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i739.MarkNotificationReadUseCase>(
+      () =>
+          _i739.MarkNotificationReadUseCase(gh<_i630.NotificationRepository>()),
+    );
+    gh.factory<_i187.UpdateNotificationPreferencesUseCase>(
+      () => _i187.UpdateNotificationPreferencesUseCase(
+        gh<_i630.NotificationRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i194.ReminderRemoteDataSource>(
+      () => _i194.ReminderRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i414.NotificationPushBloc>(
+      () => _i414.NotificationPushBloc(
+        gh<_i491.SystemPushNotificationService>(),
+        gh<_i569.SystemNotificationPresenter>(),
+        gh<_i739.MarkNotificationReadUseCase>(),
+        gh<_i187.UpdateNotificationPreferencesUseCase>(),
+      ),
+    );
+    gh.lazySingleton<_i488.ReminderRepository>(
+      () => _i946.ReminderRepositoryImpl(gh<_i194.ReminderRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i689.UserTimezoneRemoteDataSource>(
+      () => _i689.UserTimezoneRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
     gh.factory<_i806.PrayerTimeBloc>(
       () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
     );
-    gh.lazySingleton<_i787.AuthRepository>(
-      () => _i153.AuthRepositoryImpl(
-        gh<_i692.FirebaseAuthRemoteDataSource>(),
-        gh<_i107.AuthRemoteDataSource>(),
-        gh<_i852.AuthLocalDataSource>(),
-      ),
+    gh.lazySingleton<_i896.WeeklyRecapRemoteDataSource>(
+      () => _i896.WeeklyRecapRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i663.SubscriptionRemoteDataSource>(
+      () => _i663.SubscriptionRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
     gh.lazySingleton<_i590.ReflectionCipherService>(
       () => _i590.ReflectionCipherServiceImpl(gh<_i666.SecureStorageService>()),
@@ -264,14 +589,123 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i567.SavedVersesRemoteDataSource>(),
       ),
     );
+    gh.factory<_i329.DisableRemindersUseCase>(
+      () => _i329.DisableRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i19.GetRemindersUseCase>(
+      () => _i19.GetRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i403.ReadCachedRemindersUseCase>(
+      () => _i403.ReadCachedRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i684.RecordReminderOpenedUseCase>(
+      () => _i684.RecordReminderOpenedUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i471.RegisterDeviceUseCase>(
+      () => _i471.RegisterDeviceUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i234.UnregisterDeviceUseCase>(
+      () => _i234.UnregisterDeviceUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i688.UpdateRemindersUseCase>(
+      () => _i688.UpdateRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i728.WatchRemindersUseCase>(
+      () => _i728.WatchRemindersUseCase(gh<_i488.ReminderRepository>()),
+    );
+    gh.factory<_i856.NotificationListBloc>(
+      () => _i856.NotificationListBloc(
+        gh<_i483.GetNotificationsUseCase>(),
+        gh<_i739.MarkNotificationReadUseCase>(),
+        gh<_i973.MarkAllReadUseCase>(),
+      ),
+    );
+    gh.factory<_i303.ApplyFocusLockUseCase>(
+      () => _i303.ApplyFocusLockUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i1034.GetFocusLockConfigUseCase>(
+      () => _i1034.GetFocusLockConfigUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i42.GetFocusLockStatusUseCase>(
+      () => _i42.GetFocusLockStatusUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i261.OpenFocusLockPermissionSettingsUseCase>(
+      () => _i261.OpenFocusLockPermissionSettingsUseCase(
+        gh<_i732.FocusLockRepository>(),
+      ),
+    );
+    gh.factory<_i363.PickFocusLockAppsUseCase>(
+      () => _i363.PickFocusLockAppsUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i360.ReconcileFocusLockUseCase>(
+      () => _i360.ReconcileFocusLockUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i701.ReleaseFocusLockUseCase>(
+      () => _i701.ReleaseFocusLockUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.factory<_i84.RequestFocusLockAuthUseCase>(
+      () => _i84.RequestFocusLockAuthUseCase(gh<_i732.FocusLockRepository>()),
+    );
+    gh.lazySingleton<_i96.WeeklyRecapRepository>(
+      () => _i938.WeeklyRecapRepositoryImpl(
+        gh<_i896.WeeklyRecapRemoteDataSource>(),
+        gh<_i857.WeeklyRecapLocalDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i402.KhatamGroupRemoteDataSource>(
+      () => _i402.KhatamGroupRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i704.QuranRemoteDataSource>(
       () => _i704.QuranRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
     gh.lazySingleton<_i674.SettingsRepository>(
       () => _i955.SettingsRepositoryImpl(gh<_i188.SettingsRemoteDataSource>()),
     );
+    gh.factory<_i140.ReminderPushBloc>(
+      () => _i140.ReminderPushBloc(
+        gh<_i471.RegisterDeviceUseCase>(),
+        gh<_i684.RecordReminderOpenedUseCase>(),
+        gh<_i329.DisableRemindersUseCase>(),
+        gh<_i774.ReminderPushNotificationService>(),
+        gh<_i829.ReminderNotificationPresenter>(),
+      ),
+    );
+    gh.factory<_i1050.NotificationPreferencesBloc>(
+      () => _i1050.NotificationPreferencesBloc(
+        gh<_i913.GetNotificationPreferencesUseCase>(),
+        gh<_i187.UpdateNotificationPreferencesUseCase>(),
+      ),
+    );
+    gh.factory<_i839.FocusLockBloc>(
+      () => _i839.FocusLockBloc(
+        gh<_i1034.GetFocusLockConfigUseCase>(),
+        gh<_i42.GetFocusLockStatusUseCase>(),
+        gh<_i363.PickFocusLockAppsUseCase>(),
+        gh<_i303.ApplyFocusLockUseCase>(),
+        gh<_i701.ReleaseFocusLockUseCase>(),
+        gh<_i360.ReconcileFocusLockUseCase>(),
+        gh<_i261.OpenFocusLockPermissionSettingsUseCase>(),
+      ),
+    );
+    gh.factory<_i981.OnboardingGateCubit>(
+      () => _i981.OnboardingGateCubit(
+        gh<_i645.ShouldShowLocationPermissionUseCase>(),
+        gh<_i365.LocationOnboardingLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i82.NotificationBadgeBloc>(
+      () => _i82.NotificationBadgeBloc(
+        gh<_i646.GetUnreadCountUseCase>(),
+        gh<_i630.NotificationRepository>(),
+      ),
+    );
     gh.factory<_i998.DecryptReflectionUseCase>(
       () => _i998.DecryptReflectionUseCase(gh<_i590.ReflectionCipherService>()),
+    );
+    gh.lazySingleton<_i185.SubscriptionRepository>(
+      () => _i331.SubscriptionRepositoryImpl(
+        gh<_i663.SubscriptionRemoteDataSource>(),
+      ),
     );
     gh.lazySingleton<_i652.KhatamRepository>(
       () => _i361.KhatamRepositoryImpl(gh<_i208.KhatamRemoteDataSource>()),
@@ -303,6 +737,26 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i903.UpdateBookmarkNoteUseCase>(
       () => _i903.UpdateBookmarkNoteUseCase(gh<_i542.SavedVersesRepository>()),
     );
+    gh.lazySingleton<_i989.KhatamGroupRepository>(
+      () => _i57.KhatamGroupRepositoryImpl(
+        gh<_i402.KhatamGroupRemoteDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i787.AuthRepository>(
+      () => _i153.AuthRepositoryImpl(
+        gh<_i692.FirebaseAuthRemoteDataSource>(),
+        gh<_i107.AuthRemoteDataSource>(),
+        gh<_i852.AuthLocalDataSource>(),
+        gh<_i488.ReminderRepository>(),
+        gh<_i630.NotificationRepository>(),
+        gh<_i845.BasePushNotificationService>(),
+      ),
+    );
+    gh.lazySingleton<_i377.UserTimezoneRepository>(
+      () => _i1046.UserTimezoneRepositoryImpl(
+        gh<_i689.UserTimezoneRemoteDataSource>(),
+      ),
+    );
     gh.factory<_i1064.GetSettingsUseCase>(
       () => _i1064.GetSettingsUseCase(gh<_i674.SettingsRepository>()),
     );
@@ -324,13 +778,28 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i932.UpdateSettingsUseCase>(),
       ),
     );
+    gh.factory<_i201.ReminderSettingsBloc>(
+      () => _i201.ReminderSettingsBloc(
+        gh<_i19.GetRemindersUseCase>(),
+        gh<_i688.UpdateRemindersUseCase>(),
+        gh<_i403.ReadCachedRemindersUseCase>(),
+        gh<_i728.WatchRemindersUseCase>(),
+      ),
+    );
+    gh.factory<_i397.GetWeeklyRecapUseCase>(
+      () => _i397.GetWeeklyRecapUseCase(
+        gh<_i96.WeeklyRecapRepository>(),
+        gh<_i590.ReflectionCipherService>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
     gh.factory<_i711.LogoutUseCase>(
       () => _i711.LogoutUseCase(
         gh<_i787.AuthRepository>(),
         gh<_i652.KhatamRepository>(),
       ),
     );
-    gh.factory<_i797.AuthBloc>(
+    gh.singleton<_i797.AuthBloc>(
       () => _i797.AuthBloc(
         gh<_i489.CheckAuthStatusUseCase>(),
         gh<_i75.GetCurrentUserUseCase>(),
@@ -347,8 +816,22 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i448.CreateReadingSessionUseCase>(
       () => _i448.CreateReadingSessionUseCase(gh<_i652.KhatamRepository>()),
     );
+    gh.factory<_i523.ExportKhatamArchivesUseCase>(
+      () => _i523.ExportKhatamArchivesUseCase(gh<_i652.KhatamRepository>()),
+    );
     gh.factory<_i142.GetActiveKhatamPlanUseCase>(
       () => _i142.GetActiveKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i795.GetKhatamArchiveShareSummaryUseCase>(
+      () => _i795.GetKhatamArchiveShareSummaryUseCase(
+        gh<_i652.KhatamRepository>(),
+      ),
+    );
+    gh.factory<_i1032.GetKhatamArchiveUseCase>(
+      () => _i1032.GetKhatamArchiveUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i95.GetKhatamArchivesUseCase>(
+      () => _i95.GetKhatamArchivesUseCase(gh<_i652.KhatamRepository>()),
     );
     gh.factory<_i519.GetPlanOverviewUseCase>(
       () => _i519.GetPlanOverviewUseCase(gh<_i652.KhatamRepository>()),
@@ -362,8 +845,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i927.GetTodayScheduleUseCase>(
       () => _i927.GetTodayScheduleUseCase(gh<_i652.KhatamRepository>()),
     );
+    gh.factory<_i850.PausePlanUseCase>(
+      () => _i850.PausePlanUseCase(gh<_i652.KhatamRepository>()),
+    );
     gh.factory<_i214.RegeneratePlanUseCase>(
       () => _i214.RegeneratePlanUseCase(gh<_i652.KhatamRepository>()),
+    );
+    gh.factory<_i373.ResumePlanUseCase>(
+      () => _i373.ResumePlanUseCase(gh<_i652.KhatamRepository>()),
     );
     gh.factory<_i329.WatchPlanCancelledUseCase>(
       () => _i329.WatchPlanCancelledUseCase(gh<_i652.KhatamRepository>()),
@@ -380,6 +869,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i498.QuranRepository>(
       () => _i82.QuranRepositoryImpl(gh<_i704.QuranRemoteDataSource>()),
     );
+    gh.factory<_i782.GetGroupRelaySlotVersesUseCase>(
+      () => _i782.GetGroupRelaySlotVersesUseCase(gh<_i498.QuranRepository>()),
+    );
+    gh.factory<_i346.GetEntitlementsUseCase>(
+      () => _i346.GetEntitlementsUseCase(gh<_i185.SubscriptionRepository>()),
+    );
     gh.factory<_i885.SavedVersesBloc>(
       () => _i885.SavedVersesBloc(
         gh<_i918.GetSavedVersesUseCase>(),
@@ -393,6 +888,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i237.GetAnalyticsUseCase>(
       () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
+    );
+    gh.factory<_i373.GetYearlyAnalyticsUseCase>(
+      () => _i373.GetYearlyAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
+    );
+    gh.factory<_i157.EntitlementCubit>(
+      () => _i157.EntitlementCubit(gh<_i346.GetEntitlementsUseCase>()),
     );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),
@@ -415,11 +916,142 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i1018.GetScheduleVersesUseCase>(
       () => _i1018.GetScheduleVersesUseCase(gh<_i498.QuranRepository>()),
     );
+    gh.factory<_i300.CreateGroupReadingSessionUseCase>(
+      () => _i300.CreateGroupReadingSessionUseCase(
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
+    gh.factory<_i292.CreateGroupUseCase>(
+      () => _i292.CreateGroupUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i246.DeleteGroupUseCase>(
+      () => _i246.DeleteGroupUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i678.GetGroupAnalyticsUseCase>(
+      () => _i678.GetGroupAnalyticsUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i310.GetGroupDetailUseCase>(
+      () => _i310.GetGroupDetailUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i449.GetGroupReadingSessionsUseCase>(
+      () => _i449.GetGroupReadingSessionsUseCase(
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
+    gh.factory<_i561.GetGroupRelaySlotsUseCase>(
+      () => _i561.GetGroupRelaySlotsUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i789.GetMemberRelayAnalyticsUseCase>(
+      () => _i789.GetMemberRelayAnalyticsUseCase(
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
+    gh.factory<_i315.GetMyGroupUseCase>(
+      () => _i315.GetMyGroupUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i637.GetGroupHistoryUseCase>(
+      () => _i637.GetGroupHistoryUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i637.GetGroupHistoryDetailUseCase>(
+      () =>
+          _i637.GetGroupHistoryDetailUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i796.GetMyInvitationsUseCase>(
+      () => _i796.GetMyInvitationsUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i796.AcceptGroupInvitationUseCase>(
+      () =>
+          _i796.AcceptGroupInvitationUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i796.RejectGroupInvitationUseCase>(
+      () =>
+          _i796.RejectGroupInvitationUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i182.GetGroupInviteUseCase>(
+      () => _i182.GetGroupInviteUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i182.CloseGroupInviteUseCase>(
+      () => _i182.CloseGroupInviteUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i182.ReopenGroupInviteUseCase>(
+      () => _i182.ReopenGroupInviteUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i1040.JoinGroupUseCase>(
+      () => _i1040.JoinGroupUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i965.LeaveGroupUseCase>(
+      () => _i965.LeaveGroupUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i840.RegenerateGroupRelaySlotsUseCase>(
+      () => _i840.RegenerateGroupRelaySlotsUseCase(
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
+    gh.factory<_i501.RestoreGroupUseCase>(
+      () => _i501.RestoreGroupUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i605.SearchGroupUsersUseCase>(
+      () => _i605.SearchGroupUsersUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i873.SetGroupConsentUseCase>(
+      () => _i873.SetGroupConsentUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i538.StartGroupUseCase>(
+      () => _i538.StartGroupUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i936.TakeRelaySlotUseCase>(
+      () => _i936.TakeRelaySlotUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i860.UpdateGroupUseCase>(
+      () => _i860.UpdateGroupUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i1003.WatchGroupChangedUseCase>(
+      () => _i1003.WatchGroupChangedUseCase(gh<_i989.KhatamGroupRepository>()),
+    );
+    gh.factory<_i33.WatchGroupSessionCreatedUseCase>(
+      () => _i33.WatchGroupSessionCreatedUseCase(
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
+    gh.factory<_i608.YearlyAnalyticsBloc>(
+      () => _i608.YearlyAnalyticsBloc(gh<_i373.GetYearlyAnalyticsUseCase>()),
+    );
     gh.factory<_i136.ReaderBloc>(
       () => _i136.ReaderBloc(
         gh<_i387.GetChapterVersesUseCase>(),
         gh<_i484.GetJuzVersesUseCase>(),
         gh<_i1018.GetScheduleVersesUseCase>(),
+        gh<_i782.GetGroupRelaySlotVersesUseCase>(),
+      ),
+    );
+    gh.factory<_i588.MyGroupBloc>(
+      () => _i588.MyGroupBloc(
+        gh<_i315.GetMyGroupUseCase>(),
+        gh<_i292.CreateGroupUseCase>(),
+        gh<_i1040.JoinGroupUseCase>(),
+        gh<_i965.LeaveGroupUseCase>(),
+      ),
+    );
+    gh.factory<_i639.WeeklyRecapCubit>(
+      () => _i639.WeeklyRecapCubit(
+        gh<_i397.GetWeeklyRecapUseCase>(),
+        gh<_i96.WeeklyRecapRepository>(),
+      ),
+    );
+    gh.factory<_i850.KhatamArchiveBloc>(
+      () => _i850.KhatamArchiveBloc(
+        gh<_i95.GetKhatamArchivesUseCase>(),
+        gh<_i1032.GetKhatamArchiveUseCase>(),
+        gh<_i523.ExportKhatamArchivesUseCase>(),
+        gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
+      ),
+    );
+    gh.factory<_i556.UpdateUserTimezoneUseCase>(
+      () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
+    );
+    gh.factory<_i216.GroupReadingSessionBloc>(
+      () => _i216.GroupReadingSessionBloc(
+        gh<_i300.CreateGroupReadingSessionUseCase>(),
       ),
     );
     gh.factory<_i828.KhatamPlanBloc>(
@@ -428,27 +1060,67 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i162.GetPlanSchedulesUseCase>(),
         gh<_i396.CreateKhatamPlanUseCase>(),
         gh<_i214.RegeneratePlanUseCase>(),
+        gh<_i850.PausePlanUseCase>(),
+        gh<_i373.ResumePlanUseCase>(),
         gh<_i89.CancelPlanUseCase>(),
         gh<_i969.WatchScheduleCompletedUseCase>(),
         gh<_i329.WatchPlanCancelledUseCase>(),
         gh<_i644.WatchPlanUpdatedUseCase>(),
         gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i569.SystemNotificationPresenter>(),
+        gh<_i637.KhatamNotificationCenter>(),
       ),
     );
-    gh.factory<_i202.HomeBloc>(
-      () => _i202.HomeBloc(
-        gh<_i142.GetActiveKhatamPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-      ),
+    gh.factory<_i708.GroupHistoryBloc>(
+      () => _i708.GroupHistoryBloc(gh<_i637.GetGroupHistoryUseCase>()),
     );
     gh.factory<_i476.CompleteScheduleUseCase>(
       () => _i476.CompleteScheduleUseCase(
         gh<_i652.KhatamRepository>(),
         gh<_i590.ReflectionCipherService>(),
         gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
+    gh.factoryParam<_i221.GroupDetailBloc, String, dynamic>(
+      (param1, _) => _i221.GroupDetailBloc(
+        param1,
+        gh<_i310.GetGroupDetailUseCase>(),
+        gh<_i561.GetGroupRelaySlotsUseCase>(),
+        gh<_i538.StartGroupUseCase>(),
+        gh<_i936.TakeRelaySlotUseCase>(),
+        gh<_i840.RegenerateGroupRelaySlotsUseCase>(),
+        gh<_i860.UpdateGroupUseCase>(),
+        gh<_i873.SetGroupConsentUseCase>(),
+        gh<_i501.RestoreGroupUseCase>(),
+        gh<_i246.DeleteGroupUseCase>(),
+        gh<_i273.RelaySlotTakeNotifier>(),
+        gh<_i33.WatchGroupSessionCreatedUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
+      ),
+    );
+    gh.factoryParam<
+      _i70.GroupMemberAnalyticsBloc,
+      _i70.GroupMemberAnalyticsParams,
+      dynamic
+    >(
+      (param, _) => _i70.GroupMemberAnalyticsBloc(
+        param,
+        gh<_i789.GetMemberRelayAnalyticsUseCase>(),
+      ),
+    );
+    gh.factoryParam<_i800.ManageInviteBloc, String, dynamic>(
+      (param1, _) => _i800.ManageInviteBloc(
+        param1,
+        gh<_i182.GetGroupInviteUseCase>(),
+        gh<_i182.CloseGroupInviteUseCase>(),
+        gh<_i182.ReopenGroupInviteUseCase>(),
+      ),
+    );
+    gh.factoryParam<_i245.GroupAnalyticsBloc, String, dynamic>(
+      (param1, _) => _i245.GroupAnalyticsBloc(
+        param1,
+        gh<_i678.GetGroupAnalyticsUseCase>(),
+        gh<_i33.WatchGroupSessionCreatedUseCase>(),
       ),
     );
     gh.factory<_i78.TodayScheduleBloc>(
@@ -461,11 +1133,52 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i70.AnalyticsBloc>(
       () => _i70.AnalyticsBloc(gh<_i237.GetAnalyticsUseCase>()),
     );
+    gh.factoryParam<_i632.GroupPrivacyBloc, String, dynamic>(
+      (param1, _) =>
+          _i632.GroupPrivacyBloc(param1, gh<_i873.SetGroupConsentUseCase>()),
+    );
+    gh.factoryParam<_i415.GroupSettingsBloc, String, dynamic>(
+      (param1, _) =>
+          _i415.GroupSettingsBloc(param1, gh<_i860.UpdateGroupUseCase>()),
+    );
+    gh.factory<_i419.GroupInvitationsBloc>(
+      () => _i419.GroupInvitationsBloc(
+        gh<_i796.GetMyInvitationsUseCase>(),
+        gh<_i796.AcceptGroupInvitationUseCase>(),
+        gh<_i796.RejectGroupInvitationUseCase>(),
+      ),
+    );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i315.GetMyGroupUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
+      ),
+    );
+    gh.factoryParam<_i708.GroupHistoryDetailBloc, String, dynamic>(
+      (param1, _) => _i708.GroupHistoryDetailBloc(
+        param1,
+        gh<_i637.GetGroupHistoryDetailUseCase>(),
+      ),
+    );
+    gh.factory<_i120.UserSearchBloc>(
+      () => _i120.UserSearchBloc(gh<_i605.SearchGroupUsersUseCase>()),
+    );
     gh.factory<_i442.SplashBloc>(
       () => _i442.SplashBloc(
         gh<_i126.GetQuranMetadataUseCase>(),
         gh<_i489.CheckAuthStatusUseCase>(),
         gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
+    gh.factory<_i245.SyncDeviceTimezoneUseCase>(
+      () => _i245.SyncDeviceTimezoneUseCase(
+        gh<_i791.ResolveDeviceTimezoneUseCase>(),
+        gh<_i556.UpdateUserTimezoneUseCase>(),
       ),
     );
     gh.factory<_i930.SurahListBloc>(
@@ -476,6 +1189,22 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i672.RecitersCubit>(
       () => _i672.RecitersCubit(gh<_i703.GetRecitationsUseCase>()),
+    );
+    gh.factory<_i418.LocationPermissionCubit>(
+      () => _i418.LocationPermissionCubit(
+        gh<_i791.ResolveDeviceTimezoneUseCase>(),
+        gh<_i245.SyncDeviceTimezoneUseCase>(),
+        gh<_i365.LocationOnboardingLocalDataSource>(),
+      ),
+    );
+    gh.factoryParam<_i695.GroupRotationBoardBloc, String, dynamic>(
+      (param1, _) => _i695.GroupRotationBoardBloc(
+        param1,
+        gh<_i561.GetGroupRelaySlotsUseCase>(),
+        gh<_i936.TakeRelaySlotUseCase>(),
+        gh<_i840.RegenerateGroupRelaySlotsUseCase>(),
+        gh<_i273.RelaySlotTakeNotifier>(),
+      ),
     );
     return this;
   }

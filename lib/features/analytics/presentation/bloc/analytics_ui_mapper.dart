@@ -1,9 +1,12 @@
 import 'package:intl/intl.dart';
 
 import '../../domain/entities/analytics_data.dart';
+import '../../domain/entities/recent_session_item.dart';
+import '../../domain/entities/yearly_analytics.dart';
 import '../widgets/all_time_khatam_journey_card.dart';
 import '../widgets/analytics_hero_card.dart';
 import '../widgets/monthly_breakdown_card.dart';
+import '../widgets/monthly_comparison_card.dart';
 import '../widgets/qurafy_consistency_calendar.dart';
 import '../widgets/reading_bar_chart.dart';
 import '../widgets/reading_history_tile.dart';
@@ -68,8 +71,18 @@ class AnalyticsUiMapper {
             dayLabel: bar.day,
             minutesRead: bar.durationMinutes,
             isToday: bar.isToday,
+            isTargetMet: bar.isTargetMet,
           ),
         )
+        .toList();
+  }
+
+  /// Menit baca **grup** per hari, paralel dengan [mapWeeklyChart]. Default 0
+  /// bila backend belum mengirim segmen grup — aman untuk [ReadingBarChart]
+  /// yang mengabaikan nilai 0.
+  static List<int> mapWeeklyGroupMinutes(AnalyticsData data) {
+    return data.weeklyOverview.bars
+        .map((bar) => bar.groupDurationMinutes)
         .toList();
   }
 
@@ -120,8 +133,8 @@ class AnalyticsUiMapper {
 
       String pagesOrVerses;
       if (session.startPosition != null && session.endPosition != null) {
-        final startP = session.startPosition!.page ?? 0;
-        final endP = session.endPosition!.page ?? 0;
+        final startP = session.startPosition!.page;
+        final endP = session.endPosition!.page;
         pagesOrVerses = startP == endP ? 'Hal $startP' : 'Hal $startP - $endP';
       } else if (session.pagesRead > 0) {
         pagesOrVerses = '${session.pagesRead} Halaman';
@@ -135,8 +148,26 @@ class AnalyticsUiMapper {
         durationMinutes: session.durationMinutes,
         pagesOrVerses: pagesOrVerses,
         isCompleted: session.isCompleted,
+        scope: session.scope,
+        positionRange: _formatPositionRange(session),
       );
     }).toList();
+  }
+
+  /// Rentang posisi ringkas, mis. "Al-Ma'idah 5:82 → Al-An'am 6:35". Null bila
+  /// salah satu posisi tidak tersedia.
+  static String? _formatPositionRange(RecentSessionItem session) {
+    final start = session.startPosition;
+    final end = session.endPosition;
+    if (start == null && end == null) return null;
+
+    final startText = start != null
+        ? '${start.surahNameId} ${start.surah}:${start.verse}'
+        : '—';
+    final endText = end != null
+        ? '${end.surahNameId} ${end.surah}:${end.verse}'
+        : '—';
+    return '$startText → $endText';
   }
 
   // --- MONTHLY MAPPERS ---
@@ -192,22 +223,11 @@ class AnalyticsUiMapper {
     if (calendarDays.isEmpty) return [];
 
     final firstDate = calendarDays.first.date;
-    final leadDays = (firstDate.weekday - DateTime.monday) % 7;
 
-    final allDays = <CalendarDayData>[];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
 
-    for (int i = 0; i < leadDays; i++) {
-      allDays.add(
-        CalendarDayData(
-          dayNumber: 0,
-          date: firstDate.subtract(Duration(days: leadDays - i)),
-          state: CalendarDayState.missed,
-          isCurrentMonth: false,
-          hasActivity: false,
-        ),
-      );
-    }
-
+    final days = <CalendarDayData>[];
     for (final calItem in calendarDays) {
       CalendarDayState state;
       switch (calItem.status) {
@@ -220,13 +240,30 @@ class AnalyticsUiMapper {
         case 'upcoming':
           state = CalendarDayState.upcoming;
           break;
+        case 'paused':
+          state = CalendarDayState.paused;
+          break;
         case 'missed':
         default:
           state = CalendarDayState.missed;
           break;
       }
 
-      allDays.add(
+      // "Hari ini" ditentukan **tanggal nyata**, bukan hanya sinyal server.
+      // API kadang tak mengirim status `'today'` (data dummy pun tidak), dan
+      // tanpa ini lingkaran "hari ini" tak pernah muncul. Tetap hormati
+      // `paused` (jeda) & `upcoming` (belum lewat) dari server.
+      final isToday =
+          calItem.date.year == today.year &&
+          calItem.date.month == today.month &&
+          calItem.date.day == today.day;
+      if (isToday &&
+          state != CalendarDayState.paused &&
+          state != CalendarDayState.upcoming) {
+        state = CalendarDayState.today;
+      }
+
+      days.add(
         CalendarDayData(
           dayNumber: calItem.dayNumber,
           date: calItem.date,
@@ -237,26 +274,13 @@ class AnalyticsUiMapper {
       );
     }
 
-    final weeks = <List<CalendarDayData>>[];
-    for (int i = 0; i < allDays.length; i += 7) {
-      final end = (i + 7 > allDays.length) ? allDays.length : i + 7;
-      final week = allDays.sublist(i, end);
-      while (week.length < 7) {
-        final lastDay = week.last.date;
-        week.add(
-          CalendarDayData(
-            dayNumber: 0,
-            date: lastDay.add(const Duration(days: 1)),
-            state: CalendarDayState.upcoming,
-            isCurrentMonth: false,
-            hasActivity: false,
-          ),
-        );
-      }
-      weeks.add(week);
-    }
-
-    return weeks;
+    // Grid dibangun oleh helper bersama (dipakai juga kalender grup), agar
+    // aturan kolom & padding cuma ada di satu tempat.
+    return buildCalendarWeeks(
+      month: firstDate,
+      days: days,
+      leadingBlanks: leadingBlanksForMondayStart(firstDate),
+    );
   }
 
   static List<MonthWeekStat> mapMonthlyBreakdown(AnalyticsData data) {
@@ -272,6 +296,150 @@ class AnalyticsUiMapper {
             : 0.0,
       );
     }).toList();
+  }
+
+  static List<MonthlyMetricComparison> mapMonthlyComparison(
+    AnalyticsData data,
+  ) {
+    final thisMonth = data.comparison.thisMonth;
+    final lastMonth = data.comparison.lastMonth;
+
+    final thisDurationText = _formatDurationAdaptive(thisMonth.durationSeconds);
+    final lastDurationText = _formatDurationAdaptive(lastMonth.durationSeconds);
+    final deltaSeconds = thisMonth.durationSeconds - lastMonth.durationSeconds;
+    final deltaDurationText = _formatDeltaDurationAdaptive(deltaSeconds);
+
+    final deltaPages = thisMonth.pagesRead - lastMonth.pagesRead;
+    final deltaPagesText = '${deltaPages >= 0 ? '+' : ''}$deltaPages hal';
+
+    final deltaSessions = thisMonth.sessionCount - lastMonth.sessionCount;
+    final deltaSessionsText =
+        '${deltaSessions >= 0 ? '+' : ''}$deltaSessions sesi';
+
+    return [
+      MonthlyMetricComparison(
+        label: 'Durasi',
+        thisMonthValue: thisDurationText,
+        lastMonthValue: lastDurationText,
+        deltaText: deltaDurationText,
+        isPositive: deltaSeconds >= 0,
+      ),
+      MonthlyMetricComparison(
+        label: 'Halaman',
+        thisMonthValue: '${thisMonth.pagesRead} Hal',
+        lastMonthValue: '${lastMonth.pagesRead} Hal',
+        deltaText: deltaPagesText,
+        isPositive: deltaPages >= 0,
+      ),
+      MonthlyMetricComparison(
+        label: 'Sesi',
+        thisMonthValue: '${thisMonth.sessionCount} Sesi',
+        lastMonthValue: '${lastMonth.sessionCount} Sesi',
+        deltaText: deltaSessionsText,
+        isPositive: deltaSessions >= 0,
+      ),
+    ];
+  }
+
+  // --- YEARLY MAPPERS ---
+
+  static AnalyticsHeroCardData mapYearlyHero(
+    YearlyAnalytics yearly, {
+    YearlyAnalytics? previousYear,
+  }) {
+    final totals = yearly.totals;
+    final primaryHours = (totals.totalDurationSeconds / 3600.0).toStringAsFixed(
+      1,
+    );
+
+    String? percentageDeltaText;
+    bool isPositiveDelta = true;
+
+    if (previousYear != null && previousYear.totals.totalDurationSeconds > 0) {
+      final delta =
+          ((totals.totalDurationSeconds -
+                  previousYear.totals.totalDurationSeconds) /
+              previousYear.totals.totalDurationSeconds) *
+          100;
+      isPositiveDelta = delta >= 0;
+      percentageDeltaText =
+          '${isPositiveDelta ? '+' : ''}${delta.toStringAsFixed(0)}%';
+    }
+
+    final availableMonths = yearly.months.where((m) => m.isAvailable).length;
+
+    return AnalyticsHeroCardData(
+      dateRange: 'Tahun ${yearly.year}',
+      primaryValue: primaryHours,
+      primaryUnit: 'Jam',
+      subtitle: '${totals.activeDays} hari aktif dalam setahun',
+      percentageDeltaText: percentageDeltaText,
+      isPositiveDelta: isPositiveDelta,
+      metrics: [
+        AnalyticsMetricItem(
+          label: 'Halaman',
+          value: '${_formatNumber(totals.totalPagesRead)} Hal',
+        ),
+        AnalyticsMetricItem(
+          label: 'Sesi',
+          value: '${_formatNumber(totals.totalSessionsCount)} Sesi',
+        ),
+        AnalyticsMetricItem(
+          label: 'Bulan Aktif',
+          value: '$availableMonths Bln',
+        ),
+      ],
+    );
+  }
+
+  static List<MonthlyMetricComparison> mapYearlyComparison(
+    YearlyAnalytics current,
+    YearlyAnalytics previous,
+  ) {
+    final thisTotals = current.totals;
+    final lastTotals = previous.totals;
+
+    final thisDurationText = _formatDurationAdaptive(
+      thisTotals.totalDurationSeconds,
+    );
+    final lastDurationText = _formatDurationAdaptive(
+      lastTotals.totalDurationSeconds,
+    );
+    final deltaSeconds =
+        thisTotals.totalDurationSeconds - lastTotals.totalDurationSeconds;
+    final deltaDurationText = _formatDeltaDurationAdaptive(deltaSeconds);
+
+    final deltaPages = thisTotals.totalPagesRead - lastTotals.totalPagesRead;
+    final deltaPagesText = '${deltaPages >= 0 ? '+' : ''}$deltaPages hal';
+
+    final deltaSessions =
+        thisTotals.totalSessionsCount - lastTotals.totalSessionsCount;
+    final deltaSessionsText =
+        '${deltaSessions >= 0 ? '+' : ''}$deltaSessions sesi';
+
+    return [
+      MonthlyMetricComparison(
+        label: 'Durasi',
+        thisMonthValue: thisDurationText,
+        lastMonthValue: lastDurationText,
+        deltaText: deltaDurationText,
+        isPositive: deltaSeconds >= 0,
+      ),
+      MonthlyMetricComparison(
+        label: 'Halaman',
+        thisMonthValue: '${thisTotals.totalPagesRead} Hal',
+        lastMonthValue: '${lastTotals.totalPagesRead} Hal',
+        deltaText: deltaPagesText,
+        isPositive: deltaPages >= 0,
+      ),
+      MonthlyMetricComparison(
+        label: 'Sesi',
+        thisMonthValue: '${thisTotals.totalSessionsCount} Sesi',
+        lastMonthValue: '${lastTotals.totalSessionsCount} Sesi',
+        deltaText: deltaSessionsText,
+        isPositive: deltaSessions >= 0,
+      ),
+    ];
   }
 
   // --- ALL-TIME MAPPERS ---
@@ -307,6 +475,7 @@ class AnalyticsUiMapper {
   static List<CompletedPlanRecord> mapCompletedPlans(AnalyticsData data) {
     return data.completedPlans.map((plan) {
       return CompletedPlanRecord(
+        id: plan.id,
         title: plan.title,
         durationText: '${plan.totalDays} Hari',
         finishedDate: DateFormat(

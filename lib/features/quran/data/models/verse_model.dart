@@ -131,6 +131,9 @@ class VerseModel extends Verse {
     super.translations = const [],
     super.audio,
     super.words = const [],
+    super.bismillahPre,
+    super.surahName,
+    super.surahNameArabic,
   });
 
   factory VerseModel.fromJson(Map<String, dynamic> json) {
@@ -145,6 +148,9 @@ class VerseModel extends Verse {
     final textImlaeiSimple = json['textImlaeiSimple'] as String?;
     final qpcUthmaniHafs = json['qpcUthmaniHafs'] as String?;
     final transliteration = json['transliteration'] as String?;
+    final bismillahPre = json['bismillahPre'] as bool?;
+    final surahName = json['surahName'] as String?;
+    final surahNameArabic = json['surahNameArabic'] as String?;
 
     final pageNumber = json['pageNumber'] as int? ?? 1;
     final juzNumber = json['juzNumber'] as int? ?? 1;
@@ -195,6 +201,9 @@ class VerseModel extends Verse {
       translations: parsedTranslations,
       audio: parsedAudio,
       words: parsedWords,
+      bismillahPre: bismillahPre,
+      surahName: surahName,
+      surahNameArabic: surahNameArabic,
     );
   }
 
@@ -211,6 +220,9 @@ class VerseModel extends Verse {
       if (textImlaeiSimple != null) 'textImlaeiSimple': textImlaeiSimple,
       if (qpcUthmaniHafs != null) 'qpcUthmaniHafs': qpcUthmaniHafs,
       if (transliteration != null) 'transliteration': transliteration,
+      if (bismillahPre != null) 'bismillahPre': bismillahPre,
+      if (surahName != null) 'surahName': surahName,
+      if (surahNameArabic != null) 'surahNameArabic': surahNameArabic,
       'pageNumber': pageNumber,
       'juzNumber': juzNumber,
       'translations': translations

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
@@ -8,74 +9,123 @@ import 'prayer_time_model.dart';
 
 class DashboardHeader extends StatelessWidget {
   final PrayerType activeTime;
-  final bool isDarkBg;
   final String? locationName;
   final String? previewInfo;
   final PrayerSchedule? schedule;
 
+  /// Jumlah pemberitahuan yang belum dibaca. Nol berarti lencananya tidak
+  /// digambar sama sekali — bukan digambar kosong.
+  final int unreadCount;
+
+  /// Sapaan pengguna yang tampil di bawah lokasi saat app bar ter-scroll / menyusut.
+  final String? collapsedGreeting;
+
+  /// Opasitas sapaan mini saat transisi scroll.
+  final double collapsedGreetingOpacity;
+
   const DashboardHeader({
     super.key,
     required this.activeTime,
-    required this.isDarkBg,
     this.locationName,
     this.previewInfo,
     this.schedule,
+    this.unreadCount = 0,
+    this.collapsedGreeting,
+    this.collapsedGreetingOpacity = 0.0,
   });
+
+  /// Reset status peringatan untuk keperluan testing.
+  @visibleForTesting
+  static void resetAlertState() {
+    _NotificationBellButtonState.resetLastAlertedCount();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
-    final headerTextColor = isDarkBg
-        ? colors.ink
-        : !isDark
-        ? colors.body
-        : colors.edge;
+    final headerTextColor = isDark ? Colors.white : colors.body;
     final info = prayerDisplayData[activeTime]!;
     final formattedTime =
         schedule?.getFormattedTime(activeTime) ?? info.fallbackTime;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2.0),
-              child: Icon(LucideIcons.mapPin, size: 16, color: headerTextColor),
-            ),
-            const SizedBox(width: 4),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  locationName ?? 'Jakarta, ID',
-                  style: typography.caption.copyWith(
-                    color: headerTextColor,
-                    fontWeight: FontWeight.w500,
-                  ),
+        Flexible(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1.0),
+                child: Icon(
+                  LucideIcons.mapPin,
+                  size: 16.0,
+                  color: headerTextColor,
                 ),
-                if (previewInfo != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    previewInfo!,
-                    style: typography.caption.copyWith(
-                      color: headerTextColor.withValues(alpha: 0.8),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      locationName ?? 'Aktifkan lokasi anda',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(
+                        color: headerTextColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.0,
+                      ),
                     ),
-                  ),
-                ],
-              ],
-            ),
-          ],
+                    if (collapsedGreeting != null &&
+                        collapsedGreetingOpacity > 0.0) ...[
+                      const SizedBox(height: 1),
+                      Opacity(
+                        opacity: collapsedGreetingOpacity,
+                        child: Text(
+                          collapsedGreeting!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: typography.caption.copyWith(
+                            color: headerTextColor.withValues(alpha: 0.85),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ] else if (previewInfo != null) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        previewInfo!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.caption.copyWith(
+                          color: headerTextColor.withValues(alpha: 0.8),
+                          fontSize: 10.0,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
+        const SizedBox(width: 8),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10.0,
+                vertical: 6.0,
+              ),
               decoration: BoxDecoration(
                 color: isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
                 borderRadius: BorderRadius.circular(100),
@@ -89,63 +139,208 @@ class DashboardHeader extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(info.icon, size: 12, color: colors.accent),
-                  const SizedBox(width: 4),
+                  Icon(info.icon, size: 13.0, color: colors.accent),
+                  const SizedBox(width: 5),
                   Text(
                     '${info.label} $formattedTime',
                     style: typography.caption.copyWith(
                       color: colors.body,
                       fontWeight: FontWeight.bold,
-                      fontSize: 10,
+                      fontSize: 11.0,
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            GestureDetector(
+            _NotificationBellButton(
+              unreadCount: unreadCount,
+              isDark: isDark,
               onTap: () => context.push(AppRouter.notificationPath),
-              child: Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 2,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(
-                      LucideIcons.bell,
-                      size: 15,
-                      color: isDark ? colors.ink : colors.body,
-                    ),
-                    Positioned(
-                      top: 7,
-                      right: 7,
-                      child: Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Tombol lonceng notifikasi dengan animasi goyang (shake) dan haptic saat data unread tiba.
+class _NotificationBellButton extends StatefulWidget {
+  final int unreadCount;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _NotificationBellButton({
+    required this.unreadCount,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  State<_NotificationBellButton> createState() =>
+      _NotificationBellButtonState();
+}
+
+class _NotificationBellButtonState extends State<_NotificationBellButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _shakeAnimation;
+  late final Animation<double> _badgeScaleAnimation;
+
+  /// Melacak unreadCount terakhir yang sudah diperingatkan (animasi + haptic).
+  /// Memastikan animasi hanya berputar SEKALI saat halaman pertama kali memuat data unread,
+  /// dan tidak akan pernah bergetar lagi saat sliver di-scroll bolak-balik.
+  static int? _lastAlertedCount;
+
+  @visibleForTesting
+  static void resetLastAlertedCount() {
+    _lastAlertedCount = null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+
+    // Getar horizontal tajam (±7px) yang langsung terlihat jelas di layar
+    _shakeAnimation = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: -7.0), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: -7.0, end: 7.0), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 7.0, end: -5.0), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -5.0, end: 5.0), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 5.0, end: -3.0), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -3.0, end: 3.0), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 3.0, end: 0.0), weight: 1),
+    ]).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+    _badgeScaleAnimation = Tween<double>(begin: 0.2, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack),
+      ),
+    );
+
+    if (widget.unreadCount > 0 && _lastAlertedCount != widget.unreadCount) {
+      _lastAlertedCount = widget.unreadCount;
+      _triggerShakeAndHaptic();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _NotificationBellButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.unreadCount > 0 && _lastAlertedCount != widget.unreadCount) {
+      _lastAlertedCount = widget.unreadCount;
+      _triggerShakeAndHaptic();
+    } else if (widget.unreadCount == 0) {
+      _lastAlertedCount = 0;
+    }
+  }
+
+  void _triggerShakeAndHaptic() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        _controller.forward(from: 0.0);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          return Transform.translate(
+            offset: Offset(_shakeAnimation.value, 0.0),
+            child: child,
+          );
+        },
+        child: Container(
+          width: 38.0,
+          height: 38.0,
+          decoration: BoxDecoration(
+            color: widget.isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 2,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Icon(
+                LucideIcons.bell,
+                size: 20.0,
+                color: widget.isDark ? colors.ink : colors.body,
+              ),
+              if (widget.unreadCount > 0)
+                Positioned(
+                  top: -2.0,
+                  right: -2.0,
+                  child: AnimatedBuilder(
+                    animation: _badgeScaleAnimation,
+                    builder: (context, child) {
+                      return Transform.scale(
+                        scale: _controller.isAnimating
+                            ? _badgeScaleAnimation.value
+                            : 1.0,
+                        alignment: Alignment.center,
+                        child: child,
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4.5),
+                      constraints: const BoxConstraints(minWidth: 16.0),
+                      height: 16.0,
+                      decoration: BoxDecoration(
+                        color: colors.danger,
+                        borderRadius: BorderRadius.circular(100),
+                        border: Border.all(
+                          color: widget.isDark ? colors.paper : Colors.white,
+                          width: 1.5,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        widget.unreadCount > 99
+                            ? '99+'
+                            : '${widget.unreadCount}',
+                        style: typography.caption.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 9.0,
+                          height: 1.0,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -10,6 +10,9 @@ class ApiEndpoints {
   static const String authRefresh = '/api/v1/auth/refresh';
   static const String authLogout = '/api/v1/auth/logout';
 
+  // Entitlement & Subscription
+  static const String entitlements = '/api/v1/me/entitlements';
+
   // Quran Proxy
   static const String quranMetadata = '/api/v1/quran/metadata';
   static const String quranChapters = '/api/v1/quran/chapters';
@@ -19,10 +22,18 @@ class ApiEndpoints {
   static String quranJuzVerses(int juz) => '/api/v1/quran/juz/$juz/verses';
   static String quranScheduleVerses(String id) =>
       '/api/v1/quran/schedules/$id/verses';
+  static String quranGroupRelaySlotVerses(String groupId, String slotId) =>
+      '/api/v1/quran/groups/$groupId/relay-slots/$slotId/verses';
   static const String readProgress = '/api/v1/read/progress';
 
   // Khatam Tracker
   static const String khatamPlans = '/api/v1/tracker/khatam/plans';
+  static const String khatamArchiveExport =
+      '/api/v1/tracker/khatam/plans/archive/export';
+  static String khatamArchive(String id) =>
+      '/api/v1/tracker/khatam/plans/$id/archive';
+  static String khatamArchiveShare(String id) =>
+      '/api/v1/tracker/khatam/plans/$id/archive/share';
   static const String khatamActivePlan = '/api/v1/tracker/khatam/plans/active';
   static String khatamPlanDetail(String id) =>
       '/api/v1/tracker/khatam/plans/$id';
@@ -32,6 +43,10 @@ class ApiEndpoints {
       '/api/v1/tracker/khatam/plans/$id/regenerate';
   static String khatamPlanCancel(String id) =>
       '/api/v1/tracker/khatam/plans/$id/cancel';
+  static String khatamPlanPause(String id) =>
+      '/api/v1/tracker/khatam/plans/$id/pause';
+  static String khatamPlanResume(String id) =>
+      '/api/v1/tracker/khatam/plans/$id/resume';
   static const String khatamToday = '/api/v1/tracker/khatam/today';
   static String khatamPlanSchedules(String id) =>
       '/api/v1/tracker/khatam/plans/$id/schedules';
@@ -40,8 +55,56 @@ class ApiEndpoints {
   static String khatamScheduleComplete(String id) =>
       '/api/v1/tracker/khatam/schedules/$id/complete';
 
+  // Khatam Groups (Khatam Bareng) — `docs/api-contract.md` §3.20
+  static const String groupsMe = '/api/v1/khatam/groups/me';
+  static const String groups = '/api/v1/khatam/groups';
+  static const String groupsJoin = '/api/v1/khatam/groups/join';
+  static const String groupsUserSearch = '/api/v1/khatam/groups/user-search';
+  static const String groupsHistory = '/api/v1/khatam/groups/history';
+  static String groupDetail(String id) => '/api/v1/khatam/groups/$id';
+  static String groupRelaySlots(String id) =>
+      '/api/v1/khatam/groups/$id/relay-slots';
+  static String groupStart(String id) => '/api/v1/khatam/groups/$id/start';
+  static String groupRelaySlotTake(String id, String slotId) =>
+      '/api/v1/khatam/groups/$id/relay-slots/$slotId/take';
+  static String groupRelaySlotRegenerate(String id) =>
+      '/api/v1/khatam/groups/$id/relay-slots/regenerate';
+  static String groupInvite(String id) => '/api/v1/khatam/groups/$id/invite';
+  static String groupInviteClose(String id) =>
+      '/api/v1/khatam/groups/$id/invite/close';
+  static String groupInviteReopen(String id) =>
+      '/api/v1/khatam/groups/$id/invite/reopen';
+  static String groupUpdate(String id) => '/api/v1/khatam/groups/$id';
+  static String groupDelete(String id) => '/api/v1/khatam/groups/$id';
+  static String groupPrivacy(String id) => '/api/v1/khatam/groups/$id/privacy';
+  static String groupMembership(String id) =>
+      '/api/v1/khatam/groups/$id/membership';
+  static String groupRestore(String id) => '/api/v1/khatam/groups/$id/restore';
+  static String groupAnalytics(String id) =>
+      '/api/v1/khatam/groups/$id/analytics';
+  static String groupMemberRelayAnalytics(String id, String userId) =>
+      '/api/v1/khatam/groups/$id/analytics/relay/$userId';
+  static String groupHistoryDetail(String id) =>
+      '/api/v1/khatam/groups/history/$id';
+  static String groupSessions(String id) =>
+      '/api/v1/khatam/groups/$id/sessions';
+  // Undangan pending (§3.20.19). `invitations` (literal) terdaftar sebelum
+  // `/{groupId}` di server, jadi tak perlu URL-encoding.
+  static String get groupInvitations => '/api/v1/khatam/groups/invitations';
+  static String groupInvitationAccept(String id) =>
+      '/api/v1/khatam/groups/$id/invitations/accept';
+  static String groupInvitationReject(String id) =>
+      '/api/v1/khatam/groups/$id/invitations/reject';
+
   // User Settings
   static const String userSettings = '/api/v1/settings';
+  static const String userTimezone = '/api/v1/me/timezone';
+
+  // Reminders
+  static const String reminders = '/api/v1/reminders';
+  static const String remindersDisable = '/api/v1/reminders/disable';
+  static const String remindersDevices = '/api/v1/reminders/devices';
+  static String reminderOpened(String id) => '/api/v1/reminders/$id/opened';
 
   // Saved Verses & Bookmarks
   static const String savedVerses = '/api/v1/saved-verses';
@@ -52,6 +115,19 @@ class ApiEndpoints {
   static String savedVerseDetail(String id) => '/api/v1/saved-verses/$id';
   static const String savedVersesStatus = '/api/v1/saved-verses/status';
 
+  // Notifications
+  static const String notifications = '/api/v1/notifications';
+  static const String notificationsUnreadCount =
+      '/api/v1/notifications/unread-count';
+  static const String notificationsReadAll = '/api/v1/notifications/read-all';
+  static const String notificationPreferences =
+      '/api/v1/notifications/preferences';
+  static String notification(String id) => '/api/v1/notifications/$id';
+
   // Analytics
   static const String analytics = '/api/v1/analytics';
+  static const String analyticsYearly = '/api/v1/analytics/yearly';
+
+  // Weekly Recap
+  static const String weeklyRecap = '/api/v1/recaps/weekly';
 }

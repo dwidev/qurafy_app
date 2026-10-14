@@ -11,8 +11,22 @@ void main() {
       id: 'ses-1',
       scheduleId: 'sch-1',
       sessionNumber: 1,
-      startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
-      endPosition: const ReadingPosition(page: 2, surah: 2, verse: 10),
+      startPosition: const ReadingPosition(
+        page: 1,
+        surah: 1,
+        verse: 1,
+        juz: 1,
+        surahNameId: 'Al-Fatihah',
+        surahNameArabic: 'الفاتحة',
+      ),
+      endPosition: const ReadingPosition(
+        page: 2,
+        surah: 2,
+        verse: 10,
+        juz: 1,
+        surahNameId: 'Al-Baqarah',
+        surahNameArabic: 'البقرة',
+      ),
       startedAt: now.subtract(const Duration(minutes: 10)),
       endedAt: now,
       durationSeconds: 600,
@@ -26,7 +40,14 @@ void main() {
       const summary = SessionSummary(
         sessionCount: 2,
         totalDurationSeconds: 1080,
-        lastReadPosition: ReadingPosition(page: 4, surah: 2, verse: 25),
+        lastReadPosition: ReadingPosition(
+          page: 4,
+          surah: 2,
+          verse: 25,
+          juz: 1,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
+        ),
       );
 
       expect(summary.sessionCount, 2);
@@ -44,13 +65,17 @@ void main() {
           page: 1,
           surah: 1,
           verse: 1,
-          surahName: 'Al-Fatihah',
+          juz: 1,
+          surahNameId: 'Al-Fatihah',
+          surahNameArabic: 'الفاتحة',
         ),
         endPosition: const ReadingPosition(
           page: 8,
           surah: 2,
           verse: 56,
-          surahName: 'Al-Baqarah',
+          juz: 1,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
         ),
       );
 
@@ -60,15 +85,19 @@ void main() {
         'Al-Fatihah 1 → Al-Baqarah 56',
       );
 
+      // `sessionSummary` di `copyWith` bertipe `ValueGetter`: ringkasannya
+      // dibangun saat dipakai, bukan saat argumennya disusun.
       final scheduleWithSessions = scheduleWithoutSessions.copyWith(
-        sessionSummary: const SessionSummary(
+        sessionSummary: () => const SessionSummary(
           sessionCount: 2,
           totalDurationSeconds: 1080,
           lastReadPosition: ReadingPosition(
             page: 4,
             surah: 2,
             verse: 25,
-            surahName: 'Al-Baqarah',
+            juz: 1,
+            surahNameId: 'Al-Baqarah',
+            surahNameArabic: 'البقرة',
           ),
         ),
       );
@@ -88,8 +117,22 @@ void main() {
       planId: 'p-1',
       dayNumber: 1,
       scheduledDate: DateTime(2026, 9, 6),
-      startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
-      endPosition: const ReadingPosition(page: 10, surah: 2, verse: 62),
+      startPosition: const ReadingPosition(
+        page: 1,
+        surah: 1,
+        verse: 1,
+        juz: 1,
+        surahNameId: 'Al-Fatihah',
+        surahNameArabic: 'الفاتحة',
+      ),
+      endPosition: const ReadingPosition(
+        page: 10,
+        surah: 2,
+        verse: 62,
+        juz: 1,
+        surahNameId: 'Al-Baqarah',
+        surahNameArabic: 'البقرة',
+      ),
       status: 'today',
     );
 
@@ -97,8 +140,22 @@ void main() {
       id: 'ses-1',
       scheduleId: 'sch-1',
       sessionNumber: 1,
-      startPosition: const ReadingPosition(page: 1, surah: 1, verse: 1),
-      endPosition: const ReadingPosition(page: 3, surah: 2, verse: 15),
+      startPosition: const ReadingPosition(
+        page: 1,
+        surah: 1,
+        verse: 1,
+        juz: 1,
+        surahNameId: 'Al-Fatihah',
+        surahNameArabic: 'الفاتحة',
+      ),
+      endPosition: const ReadingPosition(
+        page: 3,
+        surah: 2,
+        verse: 15,
+        juz: 1,
+        surahNameId: 'Al-Baqarah',
+        surahNameArabic: 'البقرة',
+      ),
       startedAt: DateTime.now().subtract(const Duration(minutes: 5)),
       endedAt: DateTime.now(),
       durationSeconds: 300,
@@ -122,8 +179,22 @@ void main() {
         id: 'ses-2',
         scheduleId: 'sch-other',
         sessionNumber: 1,
-        startPosition: const ReadingPosition(page: 1),
-        endPosition: const ReadingPosition(page: 2),
+        startPosition: const ReadingPosition(
+          page: 1,
+          surah: 1,
+          verse: 1,
+          juz: 1,
+          surahNameId: 'Al-Fatihah',
+          surahNameArabic: 'الفاتحة',
+        ),
+        endPosition: const ReadingPosition(
+          page: 2,
+          surah: 2,
+          verse: 10,
+          juz: 1,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
+        ),
         startedAt: DateTime.now(),
         endedAt: DateTime.now(),
         durationSeconds: 100,

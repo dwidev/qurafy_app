@@ -258,3 +258,80 @@ Hubungkan method service ke lifecycle yang sudah ada di `PhysicalTimerPage`:
 3. Tekan **Mulai Membaca** di Mushaf Fisik.
 4. Swipe app ke Home Screen → **Dynamic Island otomatis menciut dan menampilkan timer**.
 5. Kunci layar (`Cmd + L`) → **Lock Screen Live Activity otomatis muncul** dengan timer yang terus bertambah.
+
+---
+
+## 6. Phase 3: Android Live Activity (Notifikasi Persisten)
+
+iOS memakai ActivityKit; Android tidak punya padanannya. Yang tersedia, dan
+dipakai di sini, adalah **notifikasi persisten** yang muncul di lock screen
+dengan timer berjalan — pola yang sama dengan Strava. Dari sisi Dart keduanya
+satu pintu: `LiveActivityService` memanggil MethodChannel
+`com.qurafy.app/live_activity` dengan method `startTimer`, `pauseTimer`,
+`resumeTimer`, `endTimer`, persis seperti sisi iOS.
+
+### A. Kenapa notifikasi, bukan widget
+
+| Kandidat | Alasan tidak dipakai |
+|---|---|
+| Widget home screen (`AppWidgetProvider`) | Tidak terikat sesi: tidak muncul/hilang otomatis saat start/pause/end, dan tidak bisa menampilkan timer berjalan tanpa pembaruan berkala dari aplikasi. |
+| Notifikasi biasa non-ongoing | Bisa di-swipe dan disapu sistem saat aplikasi di belakang — justru saat kartu paling dibutuhkan (layar terkunci). |
+| **Notifikasi persisten + foreground service** | Muncul di lock screen, bertahan selama sesi, tidak bisa di-swipe. Ini yang dipakai. |
+
+### B. Timer tanpa update tiap detik
+
+Sisi iOS memakai `Text(timerInterval:)` yang menghitung di System Clock. Padanan
+Android-nya `Notification.Builder.setUsesChronometer(true)` + `setWhen(epochMillis)`:
+sistem yang menambah angkanya sendiri, jadi tidak ada update notifikasi per detik
+dan tidak ada baterai yang terbakar. Saat dijeda, acuan waktu hilang, jadi durasi
+beku ditulis apa adanya lewat `setSubText`.
+
+### C. Live Updates (padanan Dynamic Island)
+
+Android 16 (API 36) bisa mempromosikan notifikasi berjalan menjadi chip "Live
+Updates" di status bar lewat `setRequestPromotedOngoing(true)`. SDK stabil yang
+dipakai proyek ini belum mengekspos method itu di stub — hanya SDK preview yang
+punya — jadi pemanggilannya lewat refleksi dengan guard, bukan dengan menaikkan
+`compileSdk`. Di perangkat yang tidak mendukung, hasilnya notifikasi persisten
+biasa.
+
+### D. Tampilan
+
+Struktur mengikuti `LockScreenLiveActivityView` iOS: judul plan (`planTitle`) dan
+badge hari (`dayInfo`) di baris yang selalu terlihat, timer di baris kanan, dan
+target `surah → ayat` masuk ke `BigTextStyle` yang muncul saat kartu ditarik.
+Aturan visibilitas `PUBLIC` dipakai supaya isinya tetap terbaca di lock screen
+tanpa membuka kunci.
+
+### E. File
+
+```
+android/app/src/main/kotlin/id/qurafy/app/liveactivity/ReadingTimerAttributes.kt   # model + salinan iOS
+android/app/src/main/kotlin/id/qurafy/app/liveactivity/ReadingTimerNotification.kt # builder notifikasi
+android/app/src/main/kotlin/id/qurafy/app/liveactivity/LiveActivityManager.kt      # state sesi
+android/app/src/main/kotlin/id/qurafy/app/liveactivity/LiveActivityService.kt      # foreground service
+android/app/src/main/kotlin/id/qurafy/app/liveactivity/LiveActivityChannel.kt      # MethodChannel
+android/app/src/main/res/drawable/ic_reading_timer.xml                             # ikon mushaf
+android/app/src/main/kotlin/id/qurafy/app/MainActivity.kt                          # UBAH: registrasi channel
+android/app/src/main/AndroidManifest.xml                                           # UBAH: deklarasi service
+lib/core/services/live_activity_service.dart                                       # UBAH: jalur Android
+```
+
+Tidak ada izin baru: `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, dan
+`FOREGROUND_SERVICE_SPECIAL_USE` sudah ada untuk fitur lain. Tipe service
+`specialUse` dipakai karena tidak ada kategori yang cocok untuk kartu status sesi
+baca.
+
+### F. Testing di Device Android
+
+1. `flutter run --flavor uat -d <device-id>`
+2. Tekan **Mulai Membaca** di Mushaf Fisik → kartu timer muncul.
+3. Kunci layar → kartu tetap terlihat, timer bertambah.
+4. Buka notifikasi shade → kartu ada, tidak bisa di-swipe.
+5. Pause di aplikasi → kartu berubah ke durasi beku.
+6. Selesaikan / tekan Batal → kartu hilang, service berhenti.
+
+Yang perlu diperhatikan saat menguji: sebagian vendor (Xiaomi, Oppo, Vivo)
+menyembunyikan notifikasi lock screen secara default dan perlu diaktifkan user di
+Pengaturan vendor. Itu batas platform, bukan bug aplikasi.
+

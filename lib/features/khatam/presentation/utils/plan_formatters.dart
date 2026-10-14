@@ -1,0 +1,83 @@
+/// Formatter & konstanta bersama untuk layar-layar rencana khatam.
+///
+/// Sebelumnya daftar nama bulan disalin di 4 berkas dan preset durasi di 3
+/// berkas; keduanya disatukan di sini supaya ejaan dan nilainya tidak lagi
+/// berbeda antar layar ("Agt" vs "Agu" pernah muncul bersamaan).
+library;
+
+const List<String> indoMonthNames = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+const List<String> indoMonthShortNames = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+/// Preset durasi rencana yang ditawarkan sebagai chip di layar buat/ubah target.
+const List<int> planDurationPresets = [30, 60, 90, 180];
+
+String indoMonthName(int month) => indoMonthNames[(month - 1).clamp(0, 11)];
+
+String indoMonthShort(int month) =>
+    indoMonthShortNames[(month - 1).clamp(0, 11)];
+
+/// `6 September 2026`
+String formatLongDate(DateTime dt) =>
+    '${dt.day} ${indoMonthName(dt.month)} ${dt.year}';
+
+/// `6 Sep 2026`
+String formatShortDate(DateTime dt) =>
+    '${dt.day} ${indoMonthShort(dt.month)} ${dt.year}';
+
+/// `2026-09-06` — format yang dipakai body request API.
+String formatIsoDate(DateTime dt) {
+  final y = dt.year.toString().padLeft(4, '0');
+  final m = dt.month.toString().padLeft(2, '0');
+  final d = dt.day.toString().padLeft(2, '0');
+  return '$y-$m-$d';
+}
+
+/// Jumlah hari inklusif antara [start] dan [end].
+///
+/// Rencana 6 Sep → 6 Okt dihitung 31 hari, bukan 30: hari mulai dan hari
+/// selesai dua-duanya hari membaca. Perhitungan lama (`add(Duration(days: 29))`)
+/// membuat rentang 30 hari terlihat sebagai 29.
+int inclusiveDayCount(DateTime start, DateTime end) {
+  final a = DateTime(start.year, start.month, start.day);
+  final b = DateTime(end.year, end.month, end.day);
+  return b.difference(a).inDays + 1;
+}
+
+/// Tanggal target dari [start] untuk rencana berdurasi [days] hari.
+DateTime targetDateForDays(DateTime start, int days) =>
+    DateTime(start.year, start.month, start.day).add(Duration(days: days - 1));
+
+bool isSameDate(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+DateTime todayDate() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}

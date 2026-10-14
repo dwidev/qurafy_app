@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/khatam_schedule.dart';
-import '../../domain/entities/reading_position.dart';
 import '../../domain/entities/reading_session.dart';
 import '../../domain/entities/schedule_reflection.dart';
 import 'schedule_reflection_model.dart';
@@ -21,6 +21,8 @@ class KhatamScheduleModel extends KhatamSchedule {
     super.estimatedReading,
     super.isLocked = false,
     super.lockReason,
+    super.isPaused = false,
+    super.pausedUntil,
     super.sessionSummary,
     super.sessions,
     super.reflection,
@@ -32,13 +34,15 @@ class KhatamScheduleModel extends KhatamSchedule {
     String? planId,
     int? dayNumber,
     DateTime? scheduledDate,
-    ReadingPosition? startPosition,
-    ReadingPosition? endPosition,
+    Position? startPosition,
+    Position? endPosition,
     String? status,
     int? verseCount,
     String? estimatedReading,
     bool? isLocked,
     String? lockReason,
+    bool? isPaused,
+    DateTime? pausedUntil,
     ValueGetter? sessionSummary,
     List<ReadingSession>? sessions,
     ScheduleReflection? reflection,
@@ -57,7 +61,8 @@ class KhatamScheduleModel extends KhatamSchedule {
                       surah: startPosition.surah,
                       verse: startPosition.verse,
                       juz: startPosition.juz,
-                      surahName: startPosition.surahName,
+                      surahNameId: startPosition.surahNameId,
+                      surahNameArabic: startPosition.surahNameArabic,
                     )
                   : this.startPosition)
               as ReadingPositionModel,
@@ -70,7 +75,8 @@ class KhatamScheduleModel extends KhatamSchedule {
                       surah: endPosition.surah,
                       verse: endPosition.verse,
                       juz: endPosition.juz,
-                      surahName: endPosition.surahName,
+                      surahNameId: endPosition.surahNameId,
+                      surahNameArabic: endPosition.surahNameArabic,
                     )
                   : this.endPosition)
               as ReadingPositionModel,
@@ -79,6 +85,8 @@ class KhatamScheduleModel extends KhatamSchedule {
       estimatedReading: estimatedReading ?? this.estimatedReading,
       isLocked: isLocked ?? this.isLocked,
       lockReason: lockReason ?? this.lockReason,
+      isPaused: isPaused ?? this.isPaused,
+      pausedUntil: pausedUntil ?? this.pausedUntil,
       sessionSummary: sessionSummary != null
           ? sessionSummary()
           : this.sessionSummary,
@@ -92,13 +100,13 @@ class KhatamScheduleModel extends KhatamSchedule {
         ? ReadingPositionModel.fromJson(
             json['startPosition'] as Map<String, dynamic>,
           )
-        : const ReadingPositionModel(page: 1);
+        : const ReadingPositionModel.onlyPage(1);
 
     final endPos = json['endPosition'] is Map<String, dynamic>
         ? ReadingPositionModel.fromJson(
             json['endPosition'] as Map<String, dynamic>,
           )
-        : const ReadingPositionModel(page: 1);
+        : const ReadingPositionModel.onlyPage(1);
 
     final dateStr =
         json['scheduledDate'] as String? ?? DateTime.now().toIso8601String();
@@ -133,6 +141,10 @@ class KhatamScheduleModel extends KhatamSchedule {
       estimatedReading: json['estimatedReading'] as String?,
       isLocked: json['isLocked'] as bool? ?? false,
       lockReason: json['lockReason'] as String?,
+      isPaused: json['isPaused'] as bool? ?? false,
+      pausedUntil: json['pausedUntil'] != null
+          ? DateTime.tryParse(json['pausedUntil'] as String)
+          : null,
       sessionSummary: sessionSummary,
       sessions: sessions,
       reflection: reflection,
@@ -152,6 +164,8 @@ class KhatamScheduleModel extends KhatamSchedule {
       if (estimatedReading != null) 'estimatedReading': estimatedReading,
       'isLocked': isLocked,
       if (lockReason != null) 'lockReason': lockReason,
+      'isPaused': isPaused,
+      if (pausedUntil != null) 'pausedUntil': pausedUntil!.toIso8601String(),
       if (sessionSummary != null)
         'sessionSummary': (sessionSummary as SessionSummaryModel).toJson(),
       if (sessions.isNotEmpty)

@@ -22,6 +22,7 @@ import UserNotifications
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     setupLiveActivityChannel(with: engineBridge.applicationRegistrar.messenger())
+    setupFocusLockChannel(with: engineBridge.applicationRegistrar.messenger())
   }
 
   private func setupLiveActivityChannel(with binaryMessenger: FlutterBinaryMessenger) {

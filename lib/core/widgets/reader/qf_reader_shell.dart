@@ -1,0 +1,912 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:scroll_to_index/scroll_to_index.dart';
+
+import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
+import '../../../features/focus_lock/presentation/bloc/focus_lock_event.dart';
+import '../../../features/quran/domain/entities/position.dart';
+import '../../../features/khatam/presentation/pages/khatam_reader_header_delegate.dart';
+import '../../../features/khatam/presentation/pages/khatam_reader_scroll_tracker.dart';
+import '../../../features/khatam/presentation/pages/reading_session_controller.dart';
+import '../../../features/quran/presentation/pages/quran_reader_header_delegate.dart';
+import '../../../features/quran/domain/entities/schedule_verses.dart';
+import '../../../features/quran/domain/entities/verse.dart';
+import '../../../features/quran/domain/utils/surah_bismillah_helper.dart';
+import '../../../features/quran/presentation/bloc/audio/quran_audio_cubit.dart';
+import '../../../features/quran/presentation/bloc/audio/quran_audio_state.dart';
+import '../../../features/quran/presentation/bloc/reader/reader_bloc.dart';
+import '../../../features/quran/presentation/bloc/reader/reader_state.dart';
+import '../../../features/read/presentation/widgets/finish_target_button.dart';
+import '../../../features/read/presentation/widgets/ready_to_read_sheet.dart';
+import '../../../features/read/presentation/widgets/schedule_boundary_lock.dart';
+import '../../../features/saved_verses/presentation/bloc/saved_verses_bloc.dart';
+import '../../../features/saved_verses/presentation/bloc/saved_verses_event.dart';
+import '../../../features/saved_verses/presentation/bloc/saved_verses_state.dart';
+import '../../../features/saved_verses/presentation/widgets/add_bookmark_note_sheet.dart';
+import '../../../features/settings/presentation/bloc/settings_bloc.dart';
+import '../../../features/settings/presentation/bloc/settings_state.dart';
+import '../../design_system/spacing.dart';
+import '../../di/injection.dart';
+import '../../extensions/context_extension.dart';
+import '../../reader/reader_completion_policy.dart';
+import '../../reader/reader_save_policy.dart';
+import '../../reader/reader_verse_source.dart';
+import '../../reader/reading_session_start_time.dart';
+import '../../reader/save_context.dart';
+import '../../router/app_router.dart';
+import '../qf_verse_card.dart';
+import 'qf_audio_player_bar.dart';
+import 'qf_surah_bismillah_header.dart';
+import 'qf_verse_list_view.dart';
+
+/// Reusable Quran reader shell.
+///
+/// Hosts ([KhatamReaderPage], [GroupReaderPage], [QuranReaderPage], ...) supply
+/// a [ReaderVerseSource] describing how verses are loaded and — optionally — a
+/// [ReadingSessionController], [ReaderSavePolicy], [ReaderCompletionPolicy],
+/// and [FocusLockBloc] describing the per-feature behaviour around that data.
+///
+/// The shell owns the **UI only**: it builds the collapsing header, the verse
+/// list, the timer/finish button, the "ready to read" sheet, scroll tracking,
+/// lifecycle save, and back handling. It never imports any feature-specific
+/// BLoC (TodayScheduleBloc, GroupReadingSessionBloc, ...) or repository.
+class QfReaderShell extends StatefulWidget {
+  final ReaderVerseSource verseSource;
+
+  /// Fallback title used before [ReaderBloc] emits [ReaderLoaded].
+  final String title;
+
+  /// Position to resume / scroll to once verses are loaded.
+  final Position startPosition;
+
+  /// `true` bila sesi ini **melanjutkan** bacaan yang sudah ada (mis. porsi grup
+  /// dengan `resumeFrom`, §3.20.0). Mengubah judul & tombol "ready to read"
+  /// sheet dari "Siap Membaca?" menjadi "Lanjutkan Sesi Membaca?".
+  ///
+  /// Ditentukan host dari fakta sesi (ada titik resume), bukan ditebak dari
+  /// posisi ayat — supaya porsi yang kebetulan mulai di ayat pertama tidak
+  /// salah dilabeli, dan resume yang jatuh di ayat pertama tetap benar.
+  final bool isResuming;
+
+  /// Optional boundary (e.g. the schedule's end position). Currently only
+  /// informational; reserved for future boundary enforcement.
+  final Position? endPosition;
+
+  /// Whether focus-lock should engage once the session starts. When `false`
+  /// (or when [focusLockBloc] is `null`) the shield is never touched.
+  final bool initialFocusMode;
+/// `null` => free reader (no timer, no save, no finish button, no ready
+  /// sheet). Non-null => full khatam-style session.
+  final ReadingSessionController? session;
+
+  /// Called on app pause / back / finish. `null` => nothing is persisted.
+  final ReaderSavePolicy? savePolicy;
+
+  /// Run after a save completes (e.g. FeelAfterReadOverlay). `null` => no
+  /// completion flow.
+  final ReaderCompletionPolicy? completionPolicy;
+
+  /// Owns focus-lock dispatch. `null` => focus lock is a no-op.
+  final FocusLockBloc? focusLockBloc;
+
+  /// Custom back handler. When `null`, the shell calls `context.pop()`.
+  final VoidCallback? onBack;
+
+  /// Whether to enable audio features: the floating [QfAudioPlayerBar],
+  /// per-verse play buttons, scroll-physics lock while playing, and auto-scroll
+  /// to the active verse. Defaults to `false` so khatam/group hosts are
+  /// unaffected.
+  final bool enableAudio;
+
+  /// Optional play/pause-all toggle rendered in the header. When `null` (and
+  /// [enableAudio] is `false`) the button is hidden. The host is responsible
+  /// for wiring the callback to [QuranAudioCubit].
+  final VoidCallback? onPlayAllPressed;
+
+  const QfReaderShell({
+    super.key,
+    required this.verseSource,
+    required this.title,
+    this.startPosition = const Position(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
+    this.isResuming = false,
+    this.endPosition,
+    this.initialFocusMode = false,
+    this.session,
+    this.savePolicy,
+    this.completionPolicy,
+    this.focusLockBloc,
+    this.onBack,
+    this.enableAudio = false,
+    this.onPlayAllPressed,
+  });
+
+  @override
+  State<QfReaderShell> createState() => _QfReaderShellState();
+}
+
+class _QfReaderShellState extends State<QfReaderShell>
+    with WidgetsBindingObserver {
+  late final AutoScrollController _scrollController;
+  late final Map<String, GlobalKey> _verseKeys;
+  late final VerseScrollOptions _scrollOptions;
+  late final VerseScrollTracker _scrollTracker;
+
+  late bool _isFocusMode;
+
+  /// Shield is only engaged for focus sessions. Prevents dispatching a release
+  /// for a session that never locked anything in the first place.
+  bool _focusLockApplied = false;
+
+  bool _hasShownReadySheet = false;
+  bool _hasAutoScrolled = false;
+
+  /// Jam dinding saat layar ini hidup. Dipakai sebagai batas bawah jam mulai
+  /// sesi: sesi tak mungkin dimulai sebelum halamannya ada, jadi bila jam
+  /// perangkat mundur dan rekonstruksi `now - durasi` tergelincir ke belakang,
+  /// ia ditarik maju ke sini (`docs/api-contract.md` §3.20.20).
+  late final DateTime _openedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _isFocusMode = widget.initialFocusMode;
+    _openedAt = DateTime.now();
+
+    _scrollController = AutoScrollController();
+    _verseKeys = {};
+    _scrollOptions = VerseScrollOptions(verseKeys: _verseKeys);
+    _scrollTracker = VerseScrollTracker(options: _scrollOptions);
+
+    widget.session?.addListener(_onSessionChanged);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    // Reading sessions end when this page is disposed — via the back button or
+    // after the finish target. Releasing the shield here avoids duplicating
+    // the release on every exit path.
+    _releaseFocusLock();
+    WidgetsBinding.instance.removeObserver(this);
+    widget.session?.removeListener(_onSessionChanged);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onSessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  // -------------------------------------------------------------------------
+  // Lifecycle / save
+  // -------------------------------------------------------------------------
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      widget.session?.saveSilently();
+      _saveViaPolicy();
+    } else if (state == AppLifecycleState.resumed) {
+      // Shield survives force-quit and reboot, so its state is reconciled
+      // against the session that is still running when the app returns.
+      widget.focusLockBloc?.add(
+        FocusLockReconcileRequested(hasActiveSession: _focusLockApplied),
+      );
+    }
+  }
+
+  Future<void> _saveViaPolicy() async {
+    final session = widget.session;
+    final policy = widget.savePolicy;
+    if (session == null || policy == null) return;
+    await policy.save(_buildSaveContext(session));
+  }
+
+  SaveContext _buildSaveContext(ReadingSessionController session) {
+    return ReadingSessionStartTime.build(
+      now: DateTime.now(),
+      secondsElapsed: session.secondsElapsed,
+      earliestPossible: _openedAt,
+      assemble: (startedAt, endedAt) => SaveContext(
+        start: session.startPosition,
+        end: session.currentPosition,
+        startedAt: startedAt,
+        endedAt: endedAt,
+        durationSeconds: session.secondsElapsed,
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Focus lock
+  // -------------------------------------------------------------------------
+
+  /// Engages the shield only for focus sessions. Non-focus sessions never lock
+  /// other apps.
+  void _applyFocusLock() {
+    if (!_isFocusMode || _focusLockApplied) return;
+    _focusLockApplied = true;
+    widget.focusLockBloc?.add(const FocusLockApplyRequested());
+  }
+
+  void _releaseFocusLock() {
+    if (!_focusLockApplied) return;
+    _focusLockApplied = false;
+    widget.focusLockBloc?.add(const FocusLockReleaseRequested());
+  }
+
+  // -------------------------------------------------------------------------
+  // Scroll tracking
+  // -------------------------------------------------------------------------
+
+  void _onScrollNotification(List<Verse> verses) {
+    final session = widget.session;
+    if (verses.isEmpty || session == null || !session.isStarted) return;
+
+    final statusBarHeight = MediaQuery.paddingOf(context).top;
+    final headerHeight = statusBarHeight + kToolbarHeight + 8;
+
+    final result = _scrollTracker.evaluate(
+      context: context,
+      verses: verses,
+      currentPosition: session.currentPosition,
+      progressFraction: session.progressFraction,
+      headerHeight: headerHeight,
+    );
+
+    if (result != null) {
+      session.updatePosition(result.position, result.progress);
+    }
+  }
+
+  /// Fetches more verses once the user approaches the bottom of the list.
+  void _maybeLoadMore(ReaderLoaded state) {
+    final event = widget.verseSource.buildLoadMoreEvent(state);
+    if (event == null) return;
+    if (state.isLoadingMore || !state.hasNextPage) return;
+    context.read<ReaderBloc>().add(event);
+  }
+
+  // -------------------------------------------------------------------------
+  // Auto-scroll to the initial / resume position
+  // -------------------------------------------------------------------------
+
+  void _maybeAutoScrollToStart(List<Verse> verses) {
+    if (_hasAutoScrolled) return;
+    final targetIndex = _findInitialVerseIndex(verses, widget.startPosition);
+    if (targetIndex <= 0) return;
+    _hasAutoScrolled = true;
+    _scrollToInitialVerse(verses, targetIndex);
+  }
+
+  void _scrollToVerseKey(String verseKey) {
+    final key = _verseKeys[verseKey];
+    if (key?.currentContext != null) {
+      Scrollable.ensureVisible(
+        key!.currentContext!,
+        duration: Duration.zero,
+        alignment: 0.15,
+      );
+    }
+  }
+
+  void _scrollToInitialVerse(List<Verse> verses, int targetIndex) {
+    if (verses.isEmpty || targetIndex <= 0) return;
+
+    void performScroll() {
+      if (!mounted) return;
+      _scrollOptions.isAutoScrolling = true;
+
+      void finishAutoScroll() {
+        if (!mounted) return;
+        final activeVerse = verses[targetIndex];
+        widget.session?.updatePosition(
+          activeVerse.toReadingPosition(),
+          widget.session?.progressFraction ?? 0.0,
+        );
+        _scrollOptions.isAutoScrolling = false;
+        _scrollTracker.reset();
+      }
+
+      _scrollController
+          .scrollToIndex(
+            targetIndex,
+            preferPosition: AutoScrollPosition.begin,
+            duration: const Duration(milliseconds: 400),
+          )
+          .then((_) => finishAutoScroll())
+          .catchError((_) => finishAutoScroll());
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      performScroll();
+    });
+  }
+
+  /// Finds the index in [verses] that best matches [startPosition].
+  ///
+  /// Falls through several strategies in order of precision:
+  /// 1. exact surah + verse match
+  /// 2. same surah, first verse >= target verse
+  /// 3. first verse of the next surah >= target surah
+  /// 4. first verse overall >= target verse
+  /// 5. index 0
+  int _findInitialVerseIndex(
+    List<Verse> verses,
+    Position startPosition,
+  ) {
+    if (verses.isEmpty) return 0;
+
+    final targetSurah = startPosition.surah;
+    final targetVerse = startPosition.verse;
+
+    if (targetSurah > 0 && targetVerse > 0) {
+      final exactIndex = verses.indexWhere(
+        (v) => v.surahNumber == targetSurah && v.verseNumber == targetVerse,
+      );
+      if (exactIndex != -1) return exactIndex;
+
+      final surahVerseIndex = verses.indexWhere(
+        (v) => v.surahNumber == targetSurah && v.verseNumber >= targetVerse,
+      );
+      if (surahVerseIndex != -1) return surahVerseIndex;
+
+      final surahIndex = verses.indexWhere((v) => v.surahNumber >= targetSurah);
+      if (surahIndex != -1) return surahIndex;
+    }
+
+    final verseIndex = verses.indexWhere((v) => v.verseNumber >= targetVerse);
+    if (verseIndex != -1) return verseIndex;
+
+    return 0;
+  }
+
+  // -------------------------------------------------------------------------
+  // Ready-to-read sheet (session only)
+  // -------------------------------------------------------------------------
+
+  void _checkAndShowReadySheet(BuildContext context, ReaderLoaded state) {
+    final session = widget.session;
+    if (session == null || _hasShownReadySheet) return;
+    if (state.verses.isEmpty) return;
+
+    _hasShownReadySheet = true;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      final verses = state.verses;
+      final last = verses.last;
+      final targetIndex = _findInitialVerseIndex(verses, widget.startPosition);
+      // Host yang tahu pasti apakah ini sesi lanjutan (mis. porsi grup dengan
+      // `resumeFrom`). Bila host tidak menyatakannya, jatuh ke deteksi lama
+      // (posisi awal di ayat > pertama) agar sesi personal tetap sama.
+      final isResume = widget.isResuming || targetIndex > 0;
+      final validIndex = targetIndex >= 0 ? targetIndex : 0;
+      final remainingCount = verses.length - validIndex;
+
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        isDismissible: false,
+        enableDrag: false,
+        builder: (_) => ReadyToReadSheet(
+          title: state.title,
+          totalVerses: verses.length,
+          isKhatamMode: true,
+          isResume: isResume,
+          startVerse: widget.startPosition.verse,
+          endVerse: last.verseNumber,
+          remainingVerses: remainingCount,
+          onStart: () => _onReadyToStart(verses, validIndex),
+        ),
+      );
+    });
+  }
+
+  void _onReadyToStart(List<Verse> verses, int validIndex) {
+    final activeVerse = verses[validIndex];
+    final initialPosition = activeVerse.toReadingPosition();
+    final initialProgress = ((validIndex + 1) / verses.length).clamp(0.0, 1.0);
+
+    widget.session?.start(initialPosition, initialProgress);
+    _scrollOptions.isStarted = true;
+    _scrollTracker.reset();
+    _scrollToInitialVerse(verses, validIndex);
+    _applyFocusLock();
+  }
+
+  // -------------------------------------------------------------------------
+  // Finish target / back navigation
+  // -------------------------------------------------------------------------
+
+  Future<void> _onFinishTargetPressed(
+    BuildContext context,
+    List<Verse> verses,
+  ) async {
+    final session = widget.session;
+    if (session == null) return;
+
+    // Persist before completion so the saved snapshot reflects the session.
+    session.saveSilently(force: true);
+    await _saveViaPolicy();
+    if (!mounted) return;
+
+    if (!context.mounted) return;
+
+    final policy = widget.completionPolicy;
+    if (policy != null) {
+      await policy.complete(context, _buildSaveContext(session), null);
+    }
+  }
+
+  Future<void> _onBack() async {
+    // Bila host menyediakan callback [onBack], host yang bertanggung jawab
+    // penuh atas flow keluar — termasuk dialog konfirmasi, save, dan pop.
+    // Shell tidak boleh menyimpan lebih dulu karena host mungkin membatalkan.
+    if (widget.onBack != null) {
+      widget.onBack!();
+      return;
+    }
+
+    // Default: save silently lalu pop.
+    widget.session?.saveSilently();
+    await _saveViaPolicy();
+    if (!mounted) return;
+
+    context.pop();
+  }
+
+  // -------------------------------------------------------------------------
+  // Saved-verse interactions
+  // -------------------------------------------------------------------------
+
+  void _onFavoriteVerse(BuildContext context, Verse verse) {
+    final surahNum = verse.surahNumber > 0
+        ? verse.surahNumber
+        : widget.startPosition.surah;
+    context.read<SavedVersesBloc>().add(
+      ToggleFavoriteVerseEvent(
+        surahNumber: surahNum,
+        verseNumber: verse.verseNumber,
+      ),
+    );
+  }
+
+  void _onBookmarkVerse(
+    BuildContext context,
+    Verse verse,
+    SavedVersesState savedState,
+  ) {
+    final surahNum = verse.surahNumber > 0
+        ? verse.surahNumber
+        : widget.startPosition.surah;
+    final isBookmarked = savedState.currentSurahBookmarks.contains(
+      verse.verseNumber,
+    );
+
+    if (isBookmarked) {
+      context.read<SavedVersesBloc>().add(
+        RemoveBookmarkVerseEvent(
+          surahNumber: surahNum,
+          verseNumber: verse.verseNumber,
+        ),
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bookmark berhasil dihapus'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } else {
+      AddBookmarkNoteSheet.show(
+        context,
+        surahNumber: surahNum,
+        surahName: widget.verseSource.title,
+        verseNumber: verse.verseNumber,
+        onSave: (note) {
+          context.read<SavedVersesBloc>().add(
+            CreateBookmarkVerseEvent(
+              surahNumber: surahNum,
+              verseNumber: verse.verseNumber,
+              note: note,
+            ),
+          );
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Bookmark berhasil disimpan'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        },
+      );
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Build
+  // -------------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<ReaderBloc>(
+          create: (_) =>
+              getIt<ReaderBloc>()..add(widget.verseSource.buildLoadEvent()),
+        ),
+        BlocProvider<SavedVersesBloc>(
+          create: (_) => getIt<SavedVersesBloc>()
+            ..add(LoadSurahSavedStatusEvent(widget.startPosition.surah)),
+        ),
+        BlocProvider<QuranAudioCubit>.value(value: getIt<QuranAudioCubit>()),
+      ],
+      child: Builder(builder: (blocContext) => _buildView(blocContext)),
+    );
+  }
+
+  Widget _buildView(BuildContext blocContext) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final statusBarHeight = MediaQuery.paddingOf(context).top;
+
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<ReaderBloc, ReaderState>(
+          listener: (context, state) {
+            if (state is ReaderLoaded && state.verses.isNotEmpty) {
+              _maybeAutoScrollToStart(state.verses);
+              _checkAndShowReadySheet(blocContext, state);
+            }
+          },
+        ),
+      ],
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          _onBack();
+        },
+        child: Scaffold(
+          backgroundColor: colors.paper,
+          body: SafeArea(
+            top: false,
+            child: _isFocusMode
+                ? Column(
+                    children: [
+                      Container(
+                        color: colors.accent,
+                        padding: EdgeInsets.only(
+                          top: statusBarHeight + 6,
+                          bottom: 8,
+                        ),
+                        width: double.infinity,
+                        child: Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                LucideIcons.lock,
+                                color: colors.onAccent,
+                                size: 14,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'FOCUS MODE ACTIVE',
+                                style: typography.caption.copyWith(
+                                  color: colors.onAccent,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.0,
+                                  fontSize: 10.0,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Expanded(child: _buildReaderContent(blocContext)),
+                    ],
+                  )
+                : _buildReaderContent(blocContext),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReaderContent(BuildContext blocContext) {
+    final statusBarHeight = MediaQuery.paddingOf(context).top;
+
+    return BlocBuilder<ReaderBloc, ReaderState>(
+      builder: (context, state) {
+        final title = (state is ReaderLoaded) ? state.title : widget.title;
+        final verses = (state is ReaderLoaded) ? state.verses : <Verse>[];
+        final nextVerse = (state is ReaderLoaded) ? state.nextVerse : null;
+        final totalCount = verses.isNotEmpty ? verses.length : 30;
+        final session = widget.session;
+        final currentVerse = session?.currentPosition.verse ?? 1;
+        final progressFraction =
+            session?.progressFraction.clamp(0.0, 1.0) ?? 0.0;
+        final isLoading = state is ReaderLoading;
+        final isLoadingMore = state is ReaderLoaded && state.isLoadingMore;
+        final errorMessage = (state is ReaderError) ? state.message : null;
+
+        if (!widget.enableAudio) {
+          return _buildScrollContent(
+            blocContext,
+            context,
+            state: state,
+            title: title,
+            verses: verses,
+            nextVerse: nextVerse,
+            totalCount: totalCount,
+            currentVerse: currentVerse,
+            progressFraction: progressFraction,
+            isLoading: isLoading,
+            isLoadingMore: isLoadingMore,
+            errorMessage: errorMessage,
+            statusBarHeight: statusBarHeight,
+            session: session,
+            hasActiveAudio: false,
+            activeVerseKey: null,
+            activeWordPosition: null,
+            isPlaying: false,
+            onPlayVerse: null,
+            onPlayAllPressed: widget.onPlayAllPressed,
+            physics: null,
+          );
+        }
+
+        // Audio-enabled path: react to active-verse changes and lock scroll
+        // physics while audio is playing.
+        return BlocConsumer<QuranAudioCubit, QuranAudioState>(
+          listenWhen: (previous, current) =>
+              previous.activeVerse?.verseKey != current.activeVerse?.verseKey,
+          listener: (context, audioState) {
+            final activeVerse = audioState.activeVerse;
+            if (activeVerse != null) {
+              _scrollToVerseKey(activeVerse.verseKey);
+            }
+          },
+          builder: (context, audioState) {
+            final activeVerseKey = audioState.activeVerse?.verseKey;
+            final activeWordPos = audioState.activeWordPosition;
+            final isPlaying = audioState.isPlaying;
+            final hasActiveAudio = audioState.hasActiveAudio;
+            final audioCubit = context.read<QuranAudioCubit>();
+
+            return _buildScrollContent(
+              blocContext,
+              context,
+              state: state,
+              title: title,
+              verses: verses,
+              nextVerse: nextVerse,
+              totalCount: totalCount,
+              currentVerse: currentVerse,
+              progressFraction: progressFraction,
+              isLoading: isLoading,
+              isLoadingMore: isLoadingMore,
+              errorMessage: errorMessage,
+              statusBarHeight: statusBarHeight,
+              session: session,
+              hasActiveAudio: hasActiveAudio,
+              activeVerseKey: activeVerseKey,
+              activeWordPosition: activeWordPos,
+              isPlaying: isPlaying,
+              onPlayVerse: verses.isEmpty
+                  ? null
+                  : (v) {
+                      if (activeVerseKey == v.verseKey &&
+                          audioState.isPlaying) {
+                        audioCubit.pause();
+                      } else {
+                        final targetIndex = verses.indexOf(v);
+                        audioCubit.playVerses(
+                          verses,
+                          initialIndex: targetIndex >= 0 ? targetIndex : 0,
+                        );
+                      }
+                    },
+              physics: hasActiveAudio
+                  ? const NeverScrollableScrollPhysics()
+                  : const AlwaysScrollableScrollPhysics(),
+              onPlayAllPressed: widget.onPlayAllPressed,
+              audioBar: hasActiveAudio
+                  ? Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: MediaQuery.of(context).padding.bottom,
+                      child: QfAudioPlayerBar(
+                        title:
+                            'QS. $title : Ayat ${audioState.activeVerse!.verseNumber}',
+                        subtitle: 'Murottal Al-Qur\'an',
+                        isPlaying: audioState.isPlaying,
+                        isBuffering: audioState.isBuffering,
+                        position: audioState.position,
+                        duration: audioState.duration,
+                        onPlayPause: () => audioCubit.togglePlayPause(),
+                        onPrevious: () => audioCubit.previous(),
+                        onNext: () => audioCubit.next(),
+                        onClose: () => audioCubit.stop(),
+                      ),
+                    )
+                  : null,
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildScrollContent(
+    BuildContext blocContext,
+    BuildContext context, {
+    required ReaderState state,
+    required String title,
+    required List<Verse> verses,
+    required NextVerse? nextVerse,
+    required int totalCount,
+    required int currentVerse,
+    required double progressFraction,
+    required bool isLoading,
+    required bool isLoadingMore,
+    required String? errorMessage,
+    required double statusBarHeight,
+    required ReadingSessionController? session,
+    required bool hasActiveAudio,
+    required String? activeVerseKey,
+    required int? activeWordPosition,
+    required bool isPlaying,
+    required ValueChanged<Verse>? onPlayVerse,
+    required ScrollPhysics? physics,
+    VoidCallback? onPlayAllPressed,
+    Widget? audioBar,
+  }) {
+    final footerSpacing = hasActiveAudio ? 90.0 : 48.0;
+
+    return Stack(
+      children: [
+        NotificationListener<ScrollNotification>(
+          onNotification: (scrollInfo) {
+            _onScrollNotification(verses);
+            if (scrollInfo is ScrollUpdateNotification &&
+                state is ReaderLoaded) {
+              final metrics = scrollInfo.metrics;
+              final prefetchThreshold = metrics.viewportDimension * 2.5;
+              if (metrics.extentAfter < prefetchThreshold) {
+                _maybeLoadMore(state);
+              }
+            }
+            return false;
+          },
+          child: CustomScrollView(
+            controller: _scrollController,
+            physics: physics,
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: (session != null)
+                    ? KhatamReaderHeaderDelegate(
+                        surahName: title,
+                        isFocusMode: _isFocusMode,
+                        statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
+                        timerText: session.formattedTimer,
+                        currentVerseNumber: currentVerse,
+                        totalVersesCount: totalCount,
+                        progressFraction: progressFraction,
+                        onBackPressed: _onBack,
+                        onSettingsPressed: () {
+                          context.push(AppRouter.readerPreferencesPath);
+                        },
+                        onPlayAllPressed: onPlayAllPressed,
+                        isPlayingAll: isPlaying,
+                      )
+                    : QuranReaderHeaderDelegate(
+                        surahName: title,
+                        statusBarHeight:
+                            _isFocusMode ? 8 : statusBarHeight,
+                        onBackPressed: _onBack,
+                        onPlayAllPressed: onPlayAllPressed,
+                        isPlayingAll: isPlaying,
+                      ),
+              ),
+              BlocBuilder<SettingsBloc, SettingsState>(
+                builder: (context, settingsState) {
+                  final settings = (settingsState is SettingsLoaded)
+                      ? settingsState.settings
+                      : null;
+                  final fontFamily = settings?.arabicFontFamily;
+                  final fontSize = settings?.arabicFontSize;
+                  final showTranslation = settings?.showTranslation ?? true;
+                  final showTransliteration =
+                      settings?.showTransliteration ?? false;
+
+                  return BlocBuilder<SavedVersesBloc, SavedVersesState>(
+                    builder: (context, savedState) {
+                      return QfVerseListView(
+                        verses: verses,
+                        isLoading: isLoading,
+                        errorMessage: errorMessage,
+                        verseKeyMap: _verseKeys,
+                        arabicFontFamily: fontFamily,
+                        arabicFontSize: fontSize,
+                        showTranslation: showTranslation,
+                        showTransliteration: showTransliteration,
+                        autoScrollController: _scrollController,
+                        showSurahBismillahHeader: true,
+                        isLoadingMore: isLoadingMore,
+                        activeVerseKey: activeVerseKey,
+                        activeWordPosition: activeWordPosition,
+                        isAudioPlaying: isPlaying,
+                        onPlayVerse: onPlayVerse,
+                        favoriteVerseNumbers: savedState.currentSurahFavorites,
+                        bookmarkedVerseNumbers:
+                            savedState.currentSurahBookmarks,
+                        onFavoriteVerse: (v) => _onFavoriteVerse(context, v),
+                        onBookmarkVerse: (v) =>
+                            _onBookmarkVerse(context, v, savedState),
+                        onRetry: () {
+                          context.read<ReaderBloc>().add(
+                            widget.verseSource.buildLoadEvent(),
+                          );
+                        },
+                        footerWidgets: [
+                          if (nextVerse != null) ...[
+                            const SizedBox(height: QurafySpacing.space4),
+                            if (SurahBismillahHelper.shouldShowBismillahForNextVerse(
+                              verses,
+                              nextVerse,
+                            ))
+                              QfSurahBismillahHeader(
+                                surahName: nextVerse.surahName,
+                                surahNameArabic: nextVerse.surahNameArabic,
+                                showBismillah: true,
+                                arabicFontFamily: fontFamily,
+                                arabicFontSize: fontSize,
+                              ),
+                            ScheduleBoundaryLock(
+                              isLocked: true,
+                              child: QfVerseCard(
+                                verseNumber: '${nextVerse.verse}',
+                                arabicText: nextVerse.textUthmani,
+                                translation: nextVerse.translation ?? '',
+                                isInteractive: false,
+                                showBottomBorder: false,
+                              ),
+                            ),
+                          ],
+                          if (session != null) ...[
+                            const SizedBox(height: QurafySpacing.space4),
+                            FinishTargetButton(
+                              onPressed: () =>
+                                  _onFinishTargetPressed(blocContext, verses),
+                            ),
+                          ],
+                          SizedBox(height: footerSpacing),
+                        ],
+                      );
+                    },
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        ...audioBar != null ? [audioBar] : [],
+      ],
+    );
+  }
+}

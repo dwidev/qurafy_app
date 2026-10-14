@@ -2,32 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/buttons/qf_destructive_button.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
-import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/reading_position.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
+import '../utils/plan_formatters.dart';
 
-const List<String> _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agt',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
+/// Bottom sheet ramping "Ubah target selesai".
+///
+/// Muatannya cuma satu keputusan — pilih tenggat baru — jadi bentuknya sengaja
+/// tipis: judul + satu baris konteks, chips tanggal, satu baris ringkasan, CTA.
+/// Tidak ada kartu ringkasan terpisah agar di layar tinggi tidak menyisakan
+/// ruang kosong; konteks progres cukup satu baris di bawah judul.
 class EditPlanSheet extends StatefulWidget {
   final KhatamPlan plan;
   final KhatamOverview? overview;
@@ -44,16 +36,14 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
   int _targetDays = 30;
   int? _selectedPresetDays = 30;
 
-  bool _isCanceling = false;
   bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
+    final today = todayDate();
     _startDate = today;
+
     final initialTarget = widget.plan.targetDate;
     if (initialTarget.isAfter(today)) {
       _targetDate = DateTime(
@@ -61,16 +51,14 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
         initialTarget.month,
         initialTarget.day,
       );
-      _targetDays = _targetDate.difference(_startDate).inDays + 1;
-      if ([30, 60, 90, 180].contains(_targetDays)) {
-        _selectedPresetDays = _targetDays;
-      } else {
-        _selectedPresetDays = null;
-      }
+      _targetDays = inclusiveDayCount(_startDate, _targetDate);
+      _selectedPresetDays = planDurationPresets.contains(_targetDays)
+          ? _targetDays
+          : null;
     } else {
       _targetDays = 30;
       _selectedPresetDays = 30;
-      _targetDate = _startDate.add(const Duration(days: 29));
+      _targetDate = targetDateForDays(_startDate, 30);
     }
   }
 
@@ -78,13 +66,12 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
     setState(() {
       _selectedPresetDays = days;
       _targetDays = days;
-      _targetDate = _startDate.add(Duration(days: days - 1));
+      _targetDate = targetDateForDays(_startDate, days);
     });
   }
 
   Future<void> _pickCustomTargetDate() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final today = todayDate();
     final minDate = _startDate.isAfter(today) ? _startDate : today;
     final firstAllowed = minDate.add(const Duration(days: 1));
     final initial = _targetDate.isAfter(firstAllowed)
@@ -99,66 +86,37 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
     );
 
     if (picked != null) {
-      final days = picked.difference(_startDate).inDays + 1;
+      final days = inclusiveDayCount(_startDate, picked);
       setState(() {
         _targetDate = picked;
         _targetDays = days;
-        if ([30, 60, 90, 180].contains(days)) {
-          _selectedPresetDays = days;
-        } else {
-          _selectedPresetDays = null;
-        }
+        _selectedPresetDays = planDurationPresets.contains(days) ? days : null;
       });
     }
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
-  }
+  String _formatDate(DateTime date) => formatShortDate(date);
 
-  Future<void> _handleSaveRegenerate() async {
+  void _handleSaveRegenerate() {
     setState(() {
       _isSubmitting = true;
     });
 
-    final targetDateStr =
-        '${_targetDate.year}-${_targetDate.month.toString().padLeft(2, '0')}-${_targetDate.day.toString().padLeft(2, '0')}';
-
     context.read<KhatamPlanBloc>().add(
       RegenerateKhatamPlanEvent(
         planId: widget.plan.id,
-        targetDate: targetDateStr,
+        targetDate: formatIsoDate(_targetDate),
+        operation: RegenerateOperation.targetChange,
       ),
     );
-  }
-
-  Future<void> _handleCancelPlan() async {
-    final confirm = await QfNativeConfirmDialog.show(
-      context: context,
-      title: 'Batalkan Target Khatam?',
-      message: 'Apakah Anda yakin ingin membatalkan rencana khatam ini? Riwayat bacaan yang sudah tercatat akan tetap tersimpan.',
-      confirmLabel: 'Ya, Batalkan',
-      cancelLabel: 'Kembali',
-      isDestructive: true,
-    );
-
-    if (confirm == true && mounted) {
-      setState(() {
-        _isCanceling = true;
-      });
-      context.read<KhatamPlanBloc>().add(CancelKhatamPlanEvent(widget.plan.id));
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     final completedDays = widget.overview?.completedDays ?? 0;
-    final totalDays = widget.overview?.totalDays ?? 30;
-    final currentDay = widget.overview?.currentDay ?? 1;
 
     final todaySchedule = widget.overview?.todaySchedule;
     final lastReadPos = todaySchedule?.lastReadPosition;
@@ -182,477 +140,294 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
         ? (remainingPages / _targetDays).ceil()
         : remainingPages;
 
-    String? lastPositionText;
-    if (lastActivePosition != null) {
-      final surah = lastActivePosition.surahName;
-      lastPositionText = '$surah ayat ${lastActivePosition.verse ?? 1}';
-    }
-
-    final progressText = completedDays > 0
-        ? '$completedDays hari selesai'
-        : 'Hari ke-$currentDay';
+    // Satu baris konteks: seberapa jauh perjalanan sudah berjalan.
+    final progressPct = widget.overview?.progressPercentage.round() ?? 0;
+    final contextLine = completedDays > 0
+        ? 'Hari $completedDays selesai · $progressPct%'
+        : 'Belum ada hari yang selesai';
 
     return BlocListener<KhatamPlanBloc, KhatamPlanState>(
       listener: (context, state) {
         if (state is KhatamPlanLoading) {
-          if (_isSubmitting || _isCanceling) {
+          if (_isSubmitting) {
             QfLoadingDialog.show(context);
           }
         } else if (state is KhatamPlanLoaded || state is KhatamPlanEmpty) {
-          if (_isSubmitting || _isCanceling) {
+          if (_isSubmitting) {
             _isSubmitting = false;
-            _isCanceling = false;
             QfLoadingDialog.hide(context);
             Navigator.of(context).pop();
           }
         } else if (state is KhatamPlanError) {
-          if (_isSubmitting || _isCanceling) {
+          if (_isSubmitting) {
             _isSubmitting = false;
-            _isCanceling = false;
             QfLoadingDialog.hide(context);
             ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(content: Text(state.message)));
           }
         }
       },
-      child: Container(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag handle
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: colors.edge,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-
-              // Header Row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Material(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Sesuaikan Rencana',
-                        style: typography.heading.copyWith(
-                          color: colors.ink,
-                          fontSize: 18.0,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Ubah durasi atau atur ulang target khatam',
-                        style: typography.caption.copyWith(color: colors.muted),
-                      ),
-                    ],
-                  ),
-                  InkWell(
-                    onTap: () => Navigator.of(context).pop(),
-                    borderRadius: BorderRadius.circular(20),
+                  // Drag handle
+                  Center(
                     child: Container(
-                      padding: const EdgeInsets.all(8),
+                      width: 36,
+                      height: 4,
                       decoration: BoxDecoration(
-                        color: colors.edgeSoft,
-                        shape: BoxShape.circle,
+                        color: colors.edge,
+                        borderRadius: BorderRadius.circular(2),
                       ),
-                      child: Icon(LucideIcons.x, color: colors.ink, size: 16),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 18),
+                  const SizedBox(height: QurafySpacing.space4),
 
-              // Status Target Saat Ini Card (Modern Gradient Card)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDark
-                        ? const [Color(0xFF26292E), Color(0xFF141517)]
-                        : const [Color(0xFF2A2D33), Color(0xFF111315)],
-                  ),
-                  border: Border.all(
-                    color: isDark
-                        ? colors.edge.withValues(alpha: 0.7)
-                        : Colors.white.withValues(alpha: 0.12),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
+                  Text(
+                    'Ubah target selesai',
+                    style: typography.heading.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 20.0,
+                      letterSpacing: -0.3,
                     ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'STATUS TARGET SAAT INI',
-                          style: typography.caption.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white.withValues(alpha: 0.6),
-                            fontSize: 10.5,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.accent.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: colors.accent.withValues(alpha: 0.4),
-                              width: 1,
-                            ),
-                          ),
-                          child: Text(
-                            progressText,
+                  ),
+                  const SizedBox(height: 4.0),
+                  Text(
+                    'Pilih tenggat baru. Sisa jadwal harianmu disusun ulang '
+                    'mengikuti tanggal ini; bacaan yang sudah selesai tetap utuh.',
+                    style: typography.body.copyWith(
+                      color: colors.muted,
+                      fontSize: 13.0,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: QurafySpacing.space5),
+
+                  // Isi yang bisa menggulir bila layar pendek — judul di atas
+                  // dan CTA di bawah tetap di tempatnya, jadi tak ada overflow
+                  // dan tombol selalu terjangkau.
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Label kelompok isian — sama seperti `_FieldLabel` di
+                          // form Khatam Bareng, bukan chip hijau bergaya lain.
+                          Text(
+                            'TENGGAT BARU',
                             style: typography.caption.copyWith(
-                              color: colors.accent,
-                              fontWeight: FontWeight.bold,
+                              color: colors.faint,
                               fontSize: 11.0,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          const SizedBox(height: QurafySpacing.space3),
+
+                          // Pilihan tenggat. Terpilih ditandai border gelap +
+                          // centang — netral, bukan hijau — agar satu bahasa
+                          // dengan form Khatam Bareng.
+                          Wrap(
+                            spacing: QurafySpacing.space2,
+                            runSpacing: QurafySpacing.space2,
                             children: [
-                              Text(
-                                'PROGRESS BACA',
-                                style: typography.caption.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.5),
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.5,
+                              for (final days in planDurationPresets)
+                                _TargetChip(
+                                  label: '$days hari',
+                                  isSelected: _selectedPresetDays == days,
+                                  onTap: () => _onPresetDaysChanged(days),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '$completedDays/$totalDays hari',
-                                style: typography.body.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  fontSize: 14.0,
-                                ),
+                              _TargetChip(
+                                label: _selectedPresetDays == null
+                                    ? _formatDate(_targetDate)
+                                    : 'Pilih tanggal',
+                                icon: LucideIcons.calendar,
+                                isSelected: _selectedPresetDays == null,
+                                onTap: _pickCustomTargetDate,
                               ),
                             ],
                           ),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 32,
-                          color: Colors.white.withValues(alpha: 0.15),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 16),
+                          const SizedBox(height: QurafySpacing.space5),
+
+                          // Ringkasan label–nilai: konsekuensi dari pilihan di
+                          // atas. Bentuknya sama seperti `_ConfirmRow` di form
+                          // Khatam Bareng.
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: QurafySpacing.space4,
+                              vertical: QurafySpacing.space3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.edgeSoft,
+                              borderRadius: BorderRadius.circular(12.0),
+                            ),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'BACAAN TERAKHIR',
-                                  style: typography.caption.copyWith(
-                                    color: Colors.white.withValues(alpha: 0.5),
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.5,
-                                  ),
+                                _SummaryRow(
+                                  label: 'Progres',
+                                  value: contextLine,
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  lastPositionText ?? 'Belum mulai',
-                                  style: typography.body.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: colors.accent,
-                                    fontSize: 14.0,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                const SizedBox(height: QurafySpacing.space3),
+                                _SummaryRow(
+                                  label: 'Target harian',
+                                  value: '≈ $estPagesPerDay halaman',
+                                ),
+                                const SizedBox(height: QurafySpacing.space3),
+                                _SummaryRow(
+                                  label: 'Selesai',
+                                  value: _formatDate(_targetDate),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        lastPositionText != null
-                            ? 'Susun ulang jadwal akan menghitung sisa halaman mulai dari $lastPositionText. Riwayat target yang sudah selesai tetap aman.'
-                            : 'Sisa jadwal harian akan dikalkulasi ulang menyesuaikan target tanggal selesai yang baru.',
-                        style: typography.caption.copyWith(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          height: 1.4,
-                          fontSize: 12.0,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Section Label: Target Waktu Baru
-              Text(
-                'TARGET WAKTU BARU',
-                style: typography.caption.copyWith(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                  fontSize: 11.0,
-                  color: colors.faint,
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Duration Preset Chips
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _buildPresetChip(30, '30 Hari', colors, typography),
-                  _buildPresetChip(60, '60 Hari', colors, typography),
-                  _buildPresetChip(90, '90 Hari', colors, typography),
-                  _buildPresetChip(180, '180 Hari', colors, typography),
-                  _buildCustomChip(colors, typography),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Target Summary Card (Clean & Warm)
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.edgeSoft, width: 1.0),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ESTIMASI SELESAI',
-                            style: typography.caption.copyWith(
-                              color: colors.muted,
-                              fontSize: 10.0,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _formatDate(_targetDate),
-                            style: typography.body.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: colors.ink,
-                              fontSize: 14.5,
-                            ),
-                          ),
+                          const SizedBox(height: QurafySpacing.space5),
                         ],
                       ),
                     ),
-                    Container(width: 1, height: 36, color: colors.edgeSoft),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'TARGET HARIAN',
-                              style: typography.caption.copyWith(
-                                color: colors.muted,
-                                fontSize: 10.0,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '~$estPagesPerDay hal / hari',
-                              style: typography.body.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: colors.accent,
-                                fontSize: 14.0,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Action Buttons: Modern Primary + Destructive
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: _isSubmitting || _isCanceling
-                      ? null
-                      : _handleSaveRegenerate,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.ink,
-                    foregroundColor: colors.paper,
-                    disabledBackgroundColor: colors.edgeSoft,
-                    disabledForegroundColor: colors.faint,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    elevation: 0,
                   ),
-                  child: _isSubmitting
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              colors.paper,
-                            ),
-                          ),
-                        )
-                      : Text(
-                          'Simpan & Susun Ulang Jadwal',
-                          style: typography.body.copyWith(
-                            color: colors.paper,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14.5,
-                          ),
-                        ),
-                ),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: QfButton(
+                      onPressed: _isSubmitting ? null : _handleSaveRegenerate,
+                      variant: QfButtonVariant.dark,
+                      size: QfButtonSize.lg,
+                      label: 'Simpan & susun ulang jadwal',
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              QfDestructiveButton(
-                label: 'Batalkan Target Khatam',
-                icon: LucideIcons.trash2,
-                isLoading: _isCanceling,
-                onPressed: _isSubmitting || _isCanceling
-                    ? null
-                    : _handleCancelPlan,
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildPresetChip(
-    int days,
-    String label,
-    QurafyColors colors,
-    QurafyTypography typography,
-  ) {
-    final isSelected = _selectedPresetDays == days;
+/// Chip durasi/tanggal target — pil lembut, sama seperti form Khatam Bareng.
+class _TargetChip extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _TargetChip({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
     return InkWell(
-      onTap: () => _onPresetDaysChanged(days),
-      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space3,
+          vertical: QurafySpacing.space2,
+        ),
         decoration: BoxDecoration(
-          color: isSelected ? colors.ink : colors.surface,
-          borderRadius: BorderRadius.circular(12),
+          // Netral: terpilih = border gelap tipis, bukan blok hijau. Bahasa ini
+          // sama dengan `_ModeOption` di form Khatam Bareng.
+          color: colors.paper,
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
           border: Border.all(
             color: isSelected ? colors.ink : colors.edge,
-            width: 1.0,
-          ),
-        ),
-        child: Text(
-          label,
-          style: typography.body.copyWith(
-            color: isSelected ? colors.paper : colors.body,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            fontSize: 13.0,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCustomChip(QurafyColors colors, QurafyTypography typography) {
-    final isSelected = _selectedPresetDays == null;
-    return InkWell(
-      onTap: _pickCustomTargetDate,
-      borderRadius: BorderRadius.circular(12),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.ink : colors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? colors.ink : colors.edge,
-            width: 1.0,
+            width: isSelected ? 1.5 : 1.0,
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              LucideIcons.calendar,
-              size: 14,
-              color: isSelected ? colors.paper : colors.muted,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              isSelected ? _formatDate(_targetDate) : 'Pilih Tanggal',
-              style: typography.body.copyWith(
-                color: isSelected ? colors.paper : colors.body,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 13.0,
+            if (isSelected) ...[
+              Icon(LucideIcons.check, size: 13.5, color: colors.ink),
+              const SizedBox(width: 5.0),
+            ] else if (icon != null) ...[
+              Icon(icon, size: 13.5, color: colors.muted),
+              const SizedBox(width: 5.0),
+            ],
+            // Label boleh panjang (nama tanggal custom) — dibatasi lalu dipotong
+            // ellipsis agar tidak meluber di layar sempit.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 160.0),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.caption.copyWith(
+                  color: colors.ink,
+                  fontSize: 12.0,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Baris ringkasan label–nilai (label muted kiri, nilai tegas kanan) — pola
+/// yang sama dengan `_ConfirmRow` di form Khatam Bareng.
+class _SummaryRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _SummaryRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 12.5,
+            ),
+          ),
+        ),
+        const SizedBox(width: QurafySpacing.space3),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.body.copyWith(
+              color: colors.ink,
+              fontSize: 13.0,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

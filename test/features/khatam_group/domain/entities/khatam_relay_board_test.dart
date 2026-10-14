@@ -1,0 +1,272 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_board.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/verse_position.dart';
+
+/// Slot pada [date] dengan berbagai keadaan pemegang.
+KhatamRelaySlot _slot({
+  required String id,
+  required DateTime date,
+  RelayStatus status = RelayStatus.scheduled,
+  String? holder,
+  bool isMe = false,
+  bool hidden = false,
+  bool open = false,
+}) => KhatamRelaySlot(
+  id: id,
+  dayNumber: 1,
+  date: date,
+  timeRange: '05:00 – 14:00',
+  verseRange: 'Al-Baqarah 41 – 60',
+  status: status,
+  member: holder == null ? null : RelaySlotMember(id: 'u-$holder', name: holder),
+  isMe: isMe,
+  isHidden: hidden,
+  isOpenForRelay: open,
+);
+
+void main() {
+  final now = DateTime(2026, 10, 6, 20, 0); // "hari ini"
+
+  group('KhatamRelayBoard.todaySlotForOthers', () {
+    test('porsi terbuka HARI INI (belum dipegang) → dikembalikan', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'open', date: now, open: true),
+      ]);
+
+      expect(board.todaySlotForOthers(now: now)?.id, 'open');
+    });
+
+    test('porsi HARI INI dipegang orang lain → dikembalikan', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'other', date: now, holder: 'Fajar'),
+      ]);
+
+      expect(board.todaySlotForOthers(now: now)?.id, 'other');
+    });
+
+    test('porsi HARI INI milikku → diabaikan (ditangani myTodaySlot)', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'mine', date: now, holder: 'Kamu', isMe: true),
+      ]);
+
+      expect(board.todaySlotForOthers(now: now), isNull);
+    });
+
+    test('porsi BESOK → diabaikan', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'tomorrow', date: now.add(const Duration(days: 1)), open: true),
+      ]);
+
+      expect(board.todaySlotForOthers(now: now), isNull);
+    });
+
+    test('porsi HARI INI berstatus taken (bukan milikku) → diabaikan', () {
+      final board = KhatamRelayBoard([
+        _slot(
+          id: 'taken',
+          date: now,
+          status: RelayStatus.taken,
+          holder: 'Fajar',
+        ),
+      ]);
+
+      expect(board.todaySlotForOthers(now: now), isNull);
+    });
+
+    test('terbuka diprioritaskan atas yang dipegang orang lain', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'other', date: now, holder: 'Fajar'),
+        _slot(id: 'open', date: now, open: true),
+      ]);
+
+      expect(board.todaySlotForOthers(now: now)?.id, 'open');
+    });
+
+    test('pemegang tersembunyi tidak diklaim sebagai milikku → dikembalikan', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'hidden', date: now, hidden: true),
+      ]);
+
+      expect(board.todaySlotForOthers(now: now)?.id, 'hidden');
+    });
+
+    test('tak ada porsi hari ini → null', () {
+      expect(const KhatamRelayBoard.empty().todaySlotForOthers(now: now), isNull);
+    });
+  });
+
+  group('KhatamRelayBoard.upcomingReads / listedUpcoming', () {
+    test('porsi belum selesai (scheduled/taken) HARI INI & setelahnya', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'today-scheduled', date: now),
+        _slot(
+          id: 'today-taken',
+          date: now,
+          status: RelayStatus.taken,
+        ),
+        _slot(
+          id: 'tomorrow',
+          date: now.add(const Duration(days: 1)),
+        ),
+        _slot(
+          id: 'dayafter',
+          date: now.add(const Duration(days: 2)),
+        ),
+        _slot(
+          id: 'past',
+          date: now.subtract(const Duration(days: 1)),
+        ),
+      ]);
+
+      final ids = board.upcomingReads(now: now).map((s) => s.id).toList();
+      expect(ids, ['today-scheduled', 'today-taken', 'tomorrow', 'dayafter']);
+    });
+
+    test('porsi selesai (done) & terlewat (missed) tidak termasuk', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'done', date: now, status: RelayStatus.done),
+        _slot(id: 'missed', date: now, status: RelayStatus.missed),
+        _slot(id: 'scheduled', date: now),
+      ]);
+
+      final ids = board.upcomingReads(now: now).map((s) => s.id).toList();
+      expect(ids, ['scheduled']);
+    });
+
+    test('milik anggota lain ikut masuk (bukan hanya giliranku)', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'other', date: now, holder: 'Fajar'),
+      ]);
+
+      final ids = board.upcomingReads(now: now).map((s) => s.id).toList();
+      expect(ids, ['other']);
+    });
+
+    test('porsi terbuka disembunyikan dari deret, tetap ada di angka', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'held', date: now, holder: 'Fajar'),
+        _slot(id: 'open', date: now, open: true),
+      ]);
+
+      final listed = board.listedUpcoming(now: now).map((s) => s.id).toList();
+      expect(listed, ['held']);
+      expect(board.upcomingReads(now: now).length, 2);
+    });
+  });
+
+  group('KhatamRelayBoard agregat', () {
+    test('total, openCount, doneCount', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'a', date: now, open: true),
+        _slot(id: 'b', date: now, status: RelayStatus.done),
+        _slot(id: 'c', date: now, status: RelayStatus.done),
+      ]);
+
+      expect(board.total, 3);
+      expect(board.openCount, 1);
+      expect(board.doneCount, 2);
+    });
+
+    test('groupedByDay mengelompokkan per hari, urut kemunculan', () {
+      final board = KhatamRelayBoard([
+        _slot(id: 'd1-a', date: now),
+        _slot(id: 'd1-b', date: now.add(const Duration(hours: 3))),
+        _slot(id: 'd2', date: now.add(const Duration(days: 1))),
+      ]);
+
+      final days = board.groupedByDay();
+      expect(days.length, 2);
+      expect(days.first.slots.map((s) => s.id), ['d1-a', 'd1-b']);
+      expect(days.last.slots.map((s) => s.id), ['d2']);
+    });
+  });
+
+  group('KhatamRelaySlot aturan hari & label', () {
+    test('isToday / isTomorrow abaikan jam', () {
+      final slot = _slot(id: 's', date: DateTime(2026, 10, 6, 5));
+
+      expect(slot.isToday(now: now), isTrue);
+      expect(slot.isTomorrow(now: now), isFalse);
+      expect(
+        slot.isTomorrow(now: DateTime(2026, 10, 5, 23)),
+        isTrue,
+      );
+    });
+
+    test('readActionLabel per status', () {
+      expect(
+        _slot(id: 's', date: now, status: RelayStatus.scheduled).readActionLabel,
+        'Mulai baca',
+      );
+      expect(
+        _slot(id: 's', date: now, status: RelayStatus.taken).readActionLabel,
+        'Lanjut baca',
+      );
+      expect(
+        _slot(id: 's', date: now, status: RelayStatus.missed).readActionLabel,
+        'Baca sekarang',
+      );
+      expect(
+        _slot(id: 's', date: now, status: RelayStatus.done).readActionLabel,
+        'Baca lagi hari ini',
+      );
+    });
+
+    test('isScheduled/isTaken/isDone/isMissed sesuai status', () {
+      expect(
+        _slot(id: 's', date: now, status: RelayStatus.scheduled).isScheduled,
+        isTrue,
+      );
+      expect(
+        _slot(id: 's', date: now, status: RelayStatus.taken).isTaken,
+        isTrue,
+      );
+      expect(
+        _slot(id: 's', date: now, status: RelayStatus.done).isDone,
+        isTrue,
+      );
+      expect(
+        _slot(id: 's', date: now, status: RelayStatus.missed).isMissed,
+        isTrue,
+      );
+    });
+
+    test('hasResume mengikuti resumeFrom (§3.20.0)', () {
+      final slot = _slot(id: 's', date: now, status: RelayStatus.taken)
+          .copyWith(
+            resumeFrom: const VersePosition(
+              surah: 2,
+              verse: 41,
+              surahNameId: 'Al-Baqarah',
+              surahNameArabic: 'البقرة',
+              juz: 1,
+              page: 7,
+            ),
+          );
+
+      expect(slot.hasResume, isTrue);
+      expect(slot.resumeFrom?.verse, 41);
+      expect(_slot(id: 's', date: now).hasResume, isFalse);
+    });
+
+    test('copyWith mempertahankan resumeFrom bila tidak diubah', () {
+      final base = _slot(id: 's', date: now).copyWith(
+        resumeFrom: const VersePosition(
+          surah: 2,
+          verse: 41,
+          surahNameId: 'Al-Baqarah',
+          surahNameArabic: 'البقرة',
+          juz: 1,
+          page: 5,
+        ),
+      );
+
+      final updated = base.copyWith(status: RelayStatus.done);
+
+      expect(updated.status, RelayStatus.done);
+      expect(updated.resumeFrom?.verse, 41);
+    });
+  });
+}

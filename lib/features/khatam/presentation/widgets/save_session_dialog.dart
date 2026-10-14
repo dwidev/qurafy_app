@@ -24,7 +24,7 @@ class SaveSessionDialog {
     final isEligibleToSave = session.isEligibleToSave;
     final isLimitReached = session.isSessionLimitReached;
     final secondsElapsed = session.secondsElapsed;
-    final currentVerse = session.currentPosition.verse ?? 1;
+    final currentVerse = session.currentPosition.verse;
 
     final save = await showDialog<bool>(
       context: context,

@@ -1,5 +1,7 @@
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/khatam_plan.dart';
-import '../../domain/entities/reading_position.dart';
+import '../../domain/entities/plan_pause.dart';
+import 'plan_pause_model.dart';
 import 'reading_position_model.dart';
 
 class KhatamPlanModel extends KhatamPlan {
@@ -13,6 +15,12 @@ class KhatamPlanModel extends KhatamPlan {
     required super.targetDate,
     required super.status,
     super.completedDate,
+    super.isPaused = false,
+    super.pausedUntil,
+    super.pauses = const [],
+    super.isFullKhatam,
+    super.smartRecoveryCount = 0,
+    super.lastSmartRecoveryAt,
   });
 
   @override
@@ -20,16 +28,23 @@ class KhatamPlanModel extends KhatamPlan {
     String? id,
     String? userId,
     String? name,
-    ReadingPosition? startPosition,
+    Position? startPosition,
     String? startSource,
     DateTime? startDate,
     DateTime? targetDate,
     String? status,
     DateTime? completedDate,
+    bool? isPaused,
+    DateTime? pausedUntil,
+    List<PlanPause>? pauses,
     int? targetDays,
     int? currentDay,
     int? totalPages,
     int? readPages,
+    bool? isFullKhatam,
+    int? smartRecoveryCount,
+    DateTime? lastSmartRecoveryAt,
+    bool clearLastSmartRecoveryAt = false,
   }) {
     return KhatamPlanModel(
       id: id ?? this.id,
@@ -44,7 +59,8 @@ class KhatamPlanModel extends KhatamPlan {
                       surah: startPosition.surah,
                       verse: startPosition.verse,
                       juz: startPosition.juz,
-                      surahName: startPosition.surahName,
+                      surahNameId: startPosition.surahNameId,
+                      surahNameArabic: startPosition.surahNameArabic,
                     )
                   : this.startPosition)
               as ReadingPositionModel,
@@ -53,6 +69,14 @@ class KhatamPlanModel extends KhatamPlan {
       targetDate: targetDate ?? this.targetDate,
       status: status ?? this.status,
       completedDate: completedDate ?? this.completedDate,
+      isPaused: isPaused ?? this.isPaused,
+      pausedUntil: pausedUntil ?? this.pausedUntil,
+      pauses: pauses ?? this.pauses,
+      isFullKhatam: isFullKhatam ?? this.isFullKhatam,
+      smartRecoveryCount: smartRecoveryCount ?? this.smartRecoveryCount,
+      lastSmartRecoveryAt: clearLastSmartRecoveryAt
+          ? null
+          : (lastSmartRecoveryAt ?? this.lastSmartRecoveryAt),
     );
   }
 
@@ -68,6 +92,9 @@ class KhatamPlanModel extends KhatamPlan {
         json['targetDate'] as String? ??
         DateTime.now().add(const Duration(days: 30)).toIso8601String();
     final completedDateStr = json['completedDate'] as String?;
+    final pausedUntilStr = json['pausedUntil'] as String?;
+    final lastSmartRecoveryAtStr = json['lastSmartRecoveryAt'] as String?;
+    final pausesRaw = json['pauses'] as List<dynamic>? ?? const [];
 
     return KhatamPlanModel(
       id: json['id'] as String? ?? '',
@@ -83,6 +110,19 @@ class KhatamPlanModel extends KhatamPlan {
       completedDate: completedDateStr != null
           ? DateTime.tryParse(completedDateStr)
           : null,
+      isPaused: json['isPaused'] as bool? ?? false,
+      pausedUntil: pausedUntilStr != null
+          ? DateTime.tryParse(pausedUntilStr)
+          : null,
+      pauses: pausesRaw
+          .whereType<Map<String, dynamic>>()
+          .map(PlanPauseModel.fromJson)
+          .toList(),
+      isFullKhatam: json['isFullKhatam'] as bool?,
+      smartRecoveryCount: json['smartRecoveryCount'] as int? ?? 0,
+      lastSmartRecoveryAt: lastSmartRecoveryAtStr != null
+          ? DateTime.tryParse(lastSmartRecoveryAtStr)
+          : null,
     );
   }
 
@@ -95,7 +135,8 @@ class KhatamPlanModel extends KhatamPlan {
             surah: startPosition.surah,
             verse: startPosition.verse,
             juz: startPosition.juz,
-            surahName: startPosition.surahName,
+            surahNameId: startPosition.surahNameId,
+            surahNameArabic: startPosition.surahNameArabic,
           );
 
     return {
@@ -108,6 +149,22 @@ class KhatamPlanModel extends KhatamPlan {
       'targetDate': targetDate.toIso8601String(),
       'status': status,
       if (completed != null) 'completedDate': completed.toIso8601String(),
+      'isPaused': isPaused,
+      if (pausedUntil != null) 'pausedUntil': pausedUntil!.toIso8601String(),
+      'pauses': pauses
+          .map(
+            (pause) => pause is PlanPauseModel
+                ? pause.toJson()
+                : PlanPauseModel(
+                    sequence: pause.sequence,
+                    startDate: pause.startDate,
+                    endDate: pause.endDate,
+                    shiftDays: pause.shiftDays,
+                    reasonCode: pause.reasonCode,
+                    reasonNote: pause.reasonNote,
+                  ).toJson(),
+          )
+          .toList(),
     };
   }
 }

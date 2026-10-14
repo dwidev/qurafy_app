@@ -1,0 +1,243 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../../core/design_system/spacing.dart';
+import '../../../../core/extensions/context_extension.dart';
+import '../../../home/presentation/widgets/home_card.dart';
+import '../../domain/entities/weekly_recap.dart';
+
+/// Kartu rekap pekan lalu di Home — laporan kecil yang tampil sekali sepekan.
+///
+/// ## Sederhana dan bersih
+///
+/// Kartu ini sengaja **tidak** memakai gradien, chip, tombol, atau deretan
+/// statistik. Ia hanya menyampaikan satu hal: pekan lalu kamu membaca sekian
+/// menit, dan inilah bentuk harinya. Semua sisanya sengaja dibiarkan keluar —
+/// nama plan, rentang surah, perbandingan target, jumlah halaman — karena
+/// rekap lengkapnya ada di halaman detail, satu ketukan jauhnya. Kartu yang
+/// menampilkan semuanya sekaligus tidak lagi jadi ringkasan; ia jadi halaman
+/// yang diperkecil.
+///
+/// Memakai [HomeCard] agar menyatu dengan kartu-kartu dashboard lainnya: putih,
+/// garis tepi tipis, tanpa bayangan. Rekap tidak perlu berteriak untuk dibaca.
+///
+/// Seluruh kartu dapat diketuk untuk membuka detail — tidak ada tombol
+/// terpisah. Badan yang bisa diketuk sudah cukup sebagai janji; menambahkan
+/// tombol di bawahnya hanya mengulang hal yang sama dengan bobot lebih.
+///
+/// Banner hanya untuk **laporan berisi**: ia dirender hanya saat
+/// [WeeklyRecap.isEmpty] bernilai `false` (lihat [WeeklyRecapBannerHost]).
+/// Pekan tanpa aktivitas tidak menampilkan wadah kosong berisi ajakan.
+class WeeklyRecapBanner extends StatelessWidget {
+  final WeeklyRecap recap;
+  final VoidCallback onDismiss;
+  final VoidCallback onTapDetail;
+
+  const WeeklyRecapBanner({
+    super.key,
+    required this.recap,
+    required this.onDismiss,
+    required this.onTapDetail,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return HomeCard(
+      onTap: onTapDetail,
+      padding: const EdgeInsets.all(QurafySpacing.space4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Label + tutup ────────────────────────────────────────────
+          Row(
+            children: [
+              Icon(LucideIcons.calendarCheck, size: 13, color: colors.accent),
+              const SizedBox(width: QurafySpacing.space2),
+              Expanded(
+                child: Text(
+                  'Rekap pekan lalu',
+                  style: typography.caption.copyWith(
+                    color: colors.accent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              // Tutup kecil dan redup: ia jalan keluar, bukan aksi. Ukurannya
+              // di bawah ikon lain supaya tidak menarik mata lebih dulu
+              // daripada isi laporannya.
+              GestureDetector(
+                onTap: onDismiss,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.all(QurafySpacing.space1),
+                  child: Icon(LucideIcons.x, size: 14, color: colors.faint),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '${recap.totalDurationMinutes}',
+                style: typography.heading.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.ink,
+                  fontSize: 22.0,
+                  letterSpacing: -0.3,
+                  height: 1.0,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  'menit baca \u00b7 ${recap.weekLabel}',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 12.5,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Icon(LucideIcons.chevronRight, size: 16, color: colors.faint),
+            ],
+          ),
+          const SizedBox(height: QurafySpacing.space4),
+
+          // ── Bentuk pekan: 7 batang ───────────────────────────────────
+          _DayBars(days: recap.dailyBreakdown),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tujuh batang **padat**, satu per hari pekan itu.
+///
+/// Tinggi batang mewakili menit bacanya; warna mewakili keadaannya. Ia
+/// menggantikan deretan kotak + nama hari: tanpa label, bentuk pekan tetap
+/// terbaca — hari mana yang penuh, mana yang kosong — dan kartunya jadi jauh
+/// lebih tenang. Nama hari sudah ada di halaman detail.
+///
+/// ## Padat, bukan ramping
+///
+/// Tiap batang **mengisi** sepertujuh lebar kartu (lewat `Expanded`), hanya
+/// dipisah celah tipis 4px. Versi ramping sebelumnya menyisakan terlalu
+/// banyak udara di antara batang sehingga grafiknya terbaca sebagai titik-titik,
+/// bukan sebagai kolom yang menopang cerita pekan. Bentuk padat ini membuat
+/// ketujuh hari terlihat sebagai satu blok yang utuh, tanpa kehilangan
+/// batas antar harinya.
+///
+/// Skala tinggi dimulai dari 6px (bukan nol) supaya hari yang kosong
+/// tetap terlihat sebagai batang pendek — yang kosong justru bagian dari cerita
+/// pekan itu.
+///
+/// ## Warna: gradasi yang mengalir, tapi dipudarkan
+///
+/// Ketujuh batang **bukan** tujuh warna yang dihitung satu per satu. Seluruh
+/// baris dibungkus **satu** [ShaderMask] berisi gradien horizontal; tiap batang
+/// lalu mengambil warna gradien itu di posisinya. Hasilnya gradasi yang
+/// **mengalir mulus** dari kiri ke kanan, seperti satu bilah yang dipotong-potong
+/// — bukan deret blok warna yang berubah di batas tiap hari.
+///
+/// Rentang warnanya sengaja **pendek dan pudar**. Versi pertama memakai gradien
+/// bilah progres apa adanya (`#22C55E → #15803D`): dua hijau yang kontrasnya
+/// lebar, sehingga tujuh batang besar terbaca sebagai balok hijau yang menyala —
+/// justru menambah keramaian di kartu yang seharusnya tenang. Di sini gradiennya
+/// tetap satu keluarga hijau `accent`, tetapi ditarik ke arah permukaan kartu
+/// (alpha 0.40 → 0.72) sehingga ia **menyatu dengan putihnya**, bukan menimpa
+/// putihnya. Gradasi tetap terasa; yang hilang hanya teriakannya.
+///
+/// Karena shader-nya global, hari **tanpa bacaan** pun ikut gradasi dan bukan
+/// abu: hanya **tinggi** batangnya yang membedakan, dan itu tepat — pekan
+/// dengan jeda di tengah tetap terbaca sebagai satu rentang yang mengalir,
+/// dengan satu batang pendek di tengahnya.
+class _DayBars extends StatelessWidget {
+  final List<WeeklyDayBreakdown> days;
+
+  const _DayBars({required this.days});
+
+  /// Celah tipis antar batang. Cukup untuk memisahkan hari, cukup kecil untuk
+  /// membuat ketujuhnya terbaca sebagai satu blok.
+  static const double _gap = 4.0;
+
+  static const double _minHeight = 6.0;
+  static const double _maxHeight = 34.0;
+
+  /// Ujung-ujung gradasi, sebagai alpha di atas permukaan kartu. Angkanya
+  /// rendah dengan sengaja: makin pudar, makin menyatu dengan putih.
+  static const double _alphaStart = 0.40;
+  static const double _alphaEnd = 0.72;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    final maxMinutes = days.fold<int>(
+      0,
+      (max, d) => d.durationMinutes > max ? d.durationMinutes : max,
+    );
+
+    // Gradien satu keluarga `accent`, dari yang paling pudar ke yang sedikit
+    // lebih pekat — bukan dari hijau cerah ke hijau gelap.
+    final gradient = LinearGradient(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      colors: [
+        colors.accent.withValues(alpha: _alphaStart),
+        colors.accent.withValues(alpha: _alphaEnd),
+      ],
+    );
+
+    final bars = SizedBox(
+      height: _maxHeight,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < days.length; i++) ...[
+            if (i > 0) const SizedBox(width: _gap),
+            // Tiap batang merebut porsi lebar yang sama: itulah yang membuat
+            // grafiknya padat dan rata, bukan deret titik di tengah ruang.
+            Expanded(child: _bar(days[i], maxMinutes)),
+          ],
+        ],
+      ),
+    );
+
+    // ShaderMask mewarnai **seluruh baris sekaligus**: warna tiap batang jatuh
+    // dari posisinya di gradien, bukan dihitung sendiri-sendiri. Di bawahnya
+    // batang cukup digambar opaque (putih), shader yang menentukan warnanya.
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (bounds) => gradient.createShader(
+        Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+      ),
+      child: bars,
+    );
+  }
+
+  Widget _bar(WeeklyDayBreakdown day, int maxMinutes) {
+    final double height = maxMinutes == 0
+        ? _minHeight
+        : _minHeight +
+              (_maxHeight - _minHeight) * (day.durationMinutes / maxMinutes);
+
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        // Warna placeholder; ShaderMask di atasnya yang menggantinya dengan
+        // potongan gradien di posisi batang ini.
+        color: Colors.white,
+        // Sudut membulat kecil saja: batang padat dengan ujung terlalu bulat
+        // terbaca sebagai pil, bukan sebagai kolom.
+        borderRadius: BorderRadius.circular(3),
+      ),
+    );
+  }
+}

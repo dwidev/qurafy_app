@@ -224,8 +224,8 @@ class DayActivitySheet extends StatelessWidget {
                     String pagesOrVerses;
                     if (session.startPosition != null &&
                         session.endPosition != null) {
-                      final startP = session.startPosition!.page ?? 0;
-                      final endP = session.endPosition!.page ?? 0;
+                      final startP = session.startPosition!.page;
+                      final endP = session.endPosition!.page;
                       pagesOrVerses = startP == endP
                           ? 'Hal $startP'
                           : 'Hal $startP - $endP';
@@ -244,6 +244,8 @@ class DayActivitySheet extends StatelessWidget {
                         durationMinutes: durationMins,
                         pagesOrVerses: pagesOrVerses,
                         isCompleted: session.isCompleted,
+                        scope: session.scope,
+                        positionRange: _positionRange(session),
                       ),
                     );
                   }),
@@ -253,6 +255,20 @@ class DayActivitySheet extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Rentang posisi ringkas dari sebuah sesi, mis. "Al-Baqarah 2:142 → 2:176".
+  String? _positionRange(RecentSessionItem session) {
+    final start = session.startPosition;
+    final end = session.endPosition;
+    if (start == null && end == null) return null;
+    final startText = start != null
+        ? '${start.surahNameId} ${start.surah}:${start.verse}'
+        : '—';
+    final endText = end != null
+        ? '${end.surahNameId} ${end.surah}:${end.verse}'
+        : '—';
+    return '$startText → $endText';
   }
 
   Widget _buildStatTile({

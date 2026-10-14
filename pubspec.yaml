@@ -20,6 +20,13 @@ dependencies:
   firebase_auth: ^5.3.1
   google_sign_in: ^6.2.1
   firebase_crashlytics: ^4.1.3
+  # Lini 15.x adalah yang cocok dengan firebase_core 3.x; 16.x menuntut
+  # firebase_core ^4.14.0 sehingga menyeret seluruh stack Firebase naik.
+  firebase_messaging: ^15.2.10
+
+  # Notifikasi lokal: tombol aksi ("Matikan pengingat") hanya bisa dipasang
+  # pada notifikasi yang dirender aplikasi sendiri.
+  flutter_local_notifications: ^19.0.0
 
   # Network Monitoring & Permissions
   flutter_alice: ^2.0.1
@@ -49,9 +56,13 @@ dependencies:
   geolocator: ^14.0.2
   geocoding: ^5.0.0
   intl: ^0.20.3
+  path_provider: ^2.1.6
+  share_plus: ^13.3.0
   flutter_timezone: ^5.1.0
   just_audio: ^0.10.6
   scroll_to_index: ^3.0.1
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.0.1
 
 dev_dependencies:
   flutter_test:
@@ -74,6 +85,7 @@ flutter:
 
   assets:
     - assets/
+    - assets/images/
 
   fonts:
     - family: KFGQPC Uthmanic Hafs

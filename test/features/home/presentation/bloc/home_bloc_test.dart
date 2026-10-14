@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
+import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_bloc.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_event.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_state.dart';
@@ -19,6 +20,10 @@ import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_cancelled_
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_updated_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_schedule_completed_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_session_created_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/group_changed_event.dart';
+import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/get_my_group_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_changed_use_case.dart';
 
 class MockGetActiveKhatamPlanUseCase extends Mock
     implements GetActiveKhatamPlanUseCase {}
@@ -35,25 +40,41 @@ class MockWatchPlanUpdatedUseCase extends Mock
 class MockWatchSessionCreatedUseCase extends Mock
     implements WatchSessionCreatedUseCase {}
 
+class MockGetMyGroupUseCase extends Mock implements GetMyGroupUseCase {}
+
+class MockWatchGroupChangedUseCase extends Mock
+    implements WatchGroupChangedUseCase {}
+
 void main() {
+  setUpAll(() {
+    registerFallbackValue(const NoParams());
+  });
+
   late MockGetActiveKhatamPlanUseCase mockGetActivePlan;
   late MockWatchScheduleCompletedUseCase mockWatchScheduleCompleted;
   late MockWatchPlanCancelledUseCase mockWatchPlanCancelled;
   late MockWatchPlanUpdatedUseCase mockWatchPlanUpdated;
   late MockWatchSessionCreatedUseCase mockWatchSessionCreated;
+  late MockGetMyGroupUseCase mockGetMyGroup;
+  late MockWatchGroupChangedUseCase mockWatchGroupChanged;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
   late StreamController<KhatamPlan> planUpdatedStreamController;
   late StreamController<ReadingSession> sessionCreatedStreamController;
+  late StreamController<GroupChangedEvent> groupChangedStreamController;
+  late Completer<Either<Failure, KhatamGroup?>> deferredGroup;
   late HomeBloc homeBloc;
 
   setUp(() {
+    deferredGroup = Completer<Either<Failure, KhatamGroup?>>();
     mockGetActivePlan = MockGetActiveKhatamPlanUseCase();
     mockWatchScheduleCompleted = MockWatchScheduleCompletedUseCase();
     mockWatchPlanCancelled = MockWatchPlanCancelledUseCase();
     mockWatchPlanUpdated = MockWatchPlanUpdatedUseCase();
     mockWatchSessionCreated = MockWatchSessionCreatedUseCase();
+    mockGetMyGroup = MockGetMyGroupUseCase();
+    mockWatchGroupChanged = MockWatchGroupChangedUseCase();
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -61,6 +82,8 @@ void main() {
     planUpdatedStreamController = StreamController<KhatamPlan>.broadcast();
     sessionCreatedStreamController =
         StreamController<ReadingSession>.broadcast();
+    groupChangedStreamController =
+        StreamController<GroupChangedEvent>.broadcast();
 
     when(() => mockWatchScheduleCompleted())
         .thenAnswer((_) => scheduleStreamController.stream);
@@ -70,6 +93,11 @@ void main() {
         .thenAnswer((_) => planUpdatedStreamController.stream);
     when(() => mockWatchSessionCreated())
         .thenAnswer((_) => sessionCreatedStreamController.stream);
+    when(() => mockWatchGroupChanged())
+        .thenAnswer((_) => groupChangedStreamController.stream);
+
+    when(() => mockGetMyGroup(any()))
+        .thenAnswer((_) async => const Right(null));
 
     homeBloc = HomeBloc(
       mockGetActivePlan,
@@ -77,6 +105,8 @@ void main() {
       mockWatchPlanCancelled,
       mockWatchPlanUpdated,
       mockWatchSessionCreated,
+      mockGetMyGroup,
+      mockWatchGroupChanged,
     );
   });
 
@@ -86,13 +116,30 @@ void main() {
     planCancelledStreamController.close();
     planUpdatedStreamController.close();
     sessionCreatedStreamController.close();
+    groupChangedStreamController.close();
   });
+
+  final testGroup = KhatamGroup(
+    id: 'grp-1',
+    name: 'Khatam Keluarga',
+    mode: KhatamGroupMode.estafet,
+    targetDate: DateTime(2026, 10, 6),
+    memberCount: 6,
+    collectiveProgressPercent: 42,
+  );
 
   final testPlan = KhatamPlan(
     id: 'plan-1',
     userId: 'user-1',
     name: 'Khatam Ramadhan',
-    startPosition: const ReadingPosition(page: 1),
+    startPosition: const ReadingPosition(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
     startDate: DateTime(2026, 9, 6),
     targetDate: DateTime(2026, 10, 6),
     status: 'active',
@@ -103,9 +150,39 @@ void main() {
     planId: 'plan-1',
     dayNumber: 1,
     scheduledDate: DateTime(2026, 9, 6),
-    startPosition: const ReadingPosition(page: 1),
-    endPosition: const ReadingPosition(page: 20),
+    startPosition: const ReadingPosition(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
+    endPosition: const ReadingPosition(
+      page: 20,
+      surah: 2,
+      verse: 141,
+      juz: 1,
+      surahNameId: 'Al-Baqarah',
+      surahNameArabic: 'البقرة',
+    ),
     status: 'today',
+  );
+
+  final refreshedSchedule = testSchedule.copyWith(
+    status: 'completed',
+    sessionSummary: () => const SessionSummary(
+      sessionCount: 1,
+      totalDurationSeconds: 0,
+      lastReadPosition: ReadingPosition(
+        page: 20,
+        surah: 2,
+        verse: 141,
+        juz: 1,
+        surahNameId: 'Al-Baqarah',
+        surahNameArabic: 'البقرة',
+      ),
+    ),
   );
 
   const testProgress = KhatamProgress(
@@ -123,7 +200,7 @@ void main() {
     });
 
     blocTest<HomeBloc, HomeState>(
-      'emits [HomeLoading, HomeLoaded] when active plan exists',
+      'emits plan dulu sebagai HomeLoaded(group masih memuat) saat plan ada',
       build: () {
         when(() => mockGetActivePlan(false)).thenAnswer(
           (_) async => Right((
@@ -132,28 +209,157 @@ void main() {
             progress: null,
           )),
         );
+        final groupCompleter = Completer<Either<Failure, KhatamGroup?>>();
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) => groupCompleter.future);
+
+        addTearDown(() {
+          if (!groupCompleter.isCompleted) {
+            groupCompleter.complete(const Right(null));
+          }
+        });
         return homeBloc;
       },
-      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
+      act: (bloc) async {
+        bloc.add(const LoadHomeDataEvent());
+        await Future<void>.delayed(Duration.zero);
+      },
       expect: () => [
         const HomeLoading(),
         HomeLoaded(
           plan: testPlan,
           currentSchedule: testSchedule,
           progress: null,
+          isPlanLoading: false,
+          isGroupLoading: true,
         ),
+      ],
+      wait: const Duration(milliseconds: 50),
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'akhirnya memuat penuh saat plan & grup keduanya selesai',
+      build: () {
+        when(() => mockGetActivePlan(false)).thenAnswer(
+          (_) async => Right((
+            plan: testPlan,
+            currentSchedule: testSchedule,
+            progress: null,
+          )),
+        );
+        // Grup tetap lambat: plan selesai lebih dulu, jadi kartu plan tampil
+        // duluan sambil kerangka grup menyusul — keduanya paralel.
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) => deferredGroup.future);
+        addTearDown(() {
+          if (!deferredGroup.isCompleted) {
+            deferredGroup.complete(const Right(null));
+          }
+        });
+        return homeBloc;
+      },
+      act: (bloc) async {
+        bloc.add(const LoadHomeDataEvent());
+        await Future<void>.delayed(Duration.zero);
+        deferredGroup.complete(const Right(null));
+      },
+      expect: () => [
+        const HomeLoading(),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          isPlanLoading: false,
+          isGroupLoading: true,
+        ),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          isPlanLoading: false,
+          isGroupLoading: false,
+        ),
+      ],
+      wait: const Duration(milliseconds: 50),
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'plan & grup dua-duanya kosong → HomeEmpty',
+      build: () {
+        when(() => mockGetActivePlan(false))
+            .thenAnswer((_) async => const Right(null));
+        // Grup dijawab kosong seketika (lihat setUp): plan & grup sama-sama
+        // kosong, jadi empty state memang pantas muncul.
+        return homeBloc;
+      },
+      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
+      // Paralel: plan kosong selesai lebih dulu → `HomeLoaded` tanpa plan
+      // dengan kerangka grup, baru `HomeEmpty` setelah grup terjawab kosong.
+      expect: () => [
+        const HomeLoading(),
+        const HomeLoaded(isPlanLoading: false, isGroupLoading: true),
+        const HomeEmpty(),
       ],
     );
 
     blocTest<HomeBloc, HomeState>(
-      'emits [HomeLoading, HomeEmpty] when no active plan exists',
+      'plan kosong & grup lambat: plan section tampil paralel, bukan menunggu grup',
       build: () {
         when(() => mockGetActivePlan(false))
             .thenAnswer((_) async => const Right(null));
+        // Konsep paralel: plan kosong selesai lebih dulu, grup belum. Yang
+        // keluar adalah `HomeLoaded` tanpa plan + kerangka grup — bukan
+        // ditahan. `HomeEmpty` baru muncul setelah grup terjawab kosong.
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) => deferredGroup.future);
+
+        addTearDown(() {
+          if (!deferredGroup.isCompleted) {
+            deferredGroup.complete(const Right(null));
+          }
+        });
         return homeBloc;
       },
-      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
-      expect: () => [const HomeLoading(), const HomeEmpty()],
+      act: (bloc) async {
+        bloc.add(const LoadHomeDataEvent());
+        // Biarkan future plan selesai lebih dulu, sementara grup belum.
+        await Future<void>.delayed(Duration.zero);
+        deferredGroup.complete(const Right(null));
+      },
+      expect: () => [
+        const HomeLoading(),
+        const HomeLoaded(isPlanLoading: false, isGroupLoading: true),
+        const HomeEmpty(),
+      ],
+      wait: const Duration(milliseconds: 50),
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'plan kosong tapi grup ADA & grup lambat: kartu grup tetap muncul, tanpa empty state',
+      build: () {
+        when(() => mockGetActivePlan(false))
+            .thenAnswer((_) async => const Right(null));
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) => deferredGroup.future);
+
+        addTearDown(() {
+          if (!deferredGroup.isCompleted) {
+            deferredGroup.complete(Right(testGroup));
+          }
+        });
+        return homeBloc;
+      },
+      act: (bloc) async {
+        bloc.add(const LoadHomeDataEvent());
+        await Future<void>.delayed(Duration.zero);
+        deferredGroup.complete(Right(testGroup));
+      },
+      expect: () => [
+        const HomeLoading(),
+        const HomeLoaded(isPlanLoading: false, isGroupLoading: true),
+        HomeLoaded(group: testGroup, isPlanLoading: false),
+      ],
+      wait: const Duration(milliseconds: 50),
     );
 
     blocTest<HomeBloc, HomeState>(
@@ -175,7 +381,16 @@ void main() {
         currentSchedule: testSchedule,
         progress: null,
       ),
-      build: () => homeBloc,
+      build: () {
+        when(() => mockGetActivePlan(true)).thenAnswer(
+          (_) async => Right((
+            plan: testPlan,
+            currentSchedule: refreshedSchedule,
+            progress: testProgress,
+          )),
+        );
+        return homeBloc;
+      },
       act: (bloc) {
         scheduleStreamController.add(
           const CompleteScheduleResult(
@@ -187,19 +402,27 @@ void main() {
         );
       },
       expect: () => [
+        // Selesai membaca hanya menyegarkan plan (bukan grup), jadi kerangka
+        // plan ditandai "sedang dimuat" dulu sambil membawa data lama.
         HomeLoaded(
           plan: testPlan,
-          currentSchedule: testSchedule.copyWith(
-            status: 'completed',
-            sessionSummary: const SessionSummary(
-              sessionCount: 1,
-              totalDurationSeconds: 0,
-              lastReadPosition: ReadingPosition(page: 20),
-            ),
-          ),
+          currentSchedule: testSchedule,
+          progress: null,
+          isPlanLoading: true,
+          isGroupLoading: false,
+        ),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: refreshedSchedule,
           progress: testProgress,
+          isPlanLoading: false,
+          isGroupLoading: false,
         ),
       ],
+      verify: (bloc) {
+        // Selesai membaca tidak boleh memanggil `groups/me` (getMyGroup).
+        verifyNever(() => mockGetMyGroup(any()));
+      },
     );
 
     blocTest<HomeBloc, HomeState>(
@@ -214,6 +437,169 @@ void main() {
         planCancelledStreamController.add('plan-1');
       },
       expect: () => [const HomeEmpty()],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'load awal membawa data grup sungguhan',
+      build: () {
+        when(() => mockGetActivePlan(false)).thenAnswer(
+          (_) async => Right((
+            plan: testPlan,
+            currentSchedule: testSchedule,
+            progress: null,
+          )),
+        );
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) async => Right(testGroup));
+        return homeBloc;
+      },
+      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
+      expect: () => [
+        const HomeLoading(),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          isPlanLoading: false,
+          isGroupLoading: true,
+        ),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          group: testGroup,
+        ),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'kegagalan grup tidak menjatuhkan dashboard — grup jadi null',
+      build: () {
+        when(() => mockGetActivePlan(false)).thenAnswer(
+          (_) async => Right((
+            plan: testPlan,
+            currentSchedule: testSchedule,
+            progress: null,
+          )),
+        );
+        when(() => mockGetMyGroup(any())).thenAnswer(
+          (_) async => const Left(ServerFailure(message: 'Group Error')),
+        );
+        return homeBloc;
+      },
+      act: (bloc) => bloc.add(const LoadHomeDataEvent()),
+      expect: () => [
+        const HomeLoading(),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          isPlanLoading: false,
+          isGroupLoading: true,
+        ),
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          group: null,
+        ),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'kabar perubahan grup menyegarkan grup TANPA mengubah plan/jadwal',
+      seed: () => HomeLoaded(
+        plan: testPlan,
+        currentSchedule: testSchedule,
+        progress: testProgress,
+      ),
+      build: () {
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) async => Right(testGroup));
+        return homeBloc;
+      },
+      act: (bloc) {
+        groupChangedStreamController.add(
+          const GroupChangedEvent(
+            kind: GroupChangeKind.progressChanged,
+            groupId: 'grp-1',
+            collectiveProgressPercent: 55,
+          ),
+        );
+      },
+      expect: () => [
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: testProgress,
+          group: testGroup,
+        ),
+      ],
+      verify: (bloc) {
+        final state = bloc.state as HomeLoaded;
+        expect(state.plan, testPlan);
+        expect(state.currentSchedule, testSchedule);
+        expect(state.progress, testProgress);
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'kabar keluar grup mengosongkan grup di kartu',
+      seed: () => HomeLoaded(
+        plan: testPlan,
+        currentSchedule: testSchedule,
+        progress: null,
+        group: testGroup,
+      ),
+      build: () {
+        when(() => mockGetMyGroup(any()))
+            .thenAnswer((_) async => const Right(null));
+        return homeBloc;
+      },
+      act: (bloc) {
+        groupChangedStreamController.add(
+          const GroupChangedEvent(kind: GroupChangeKind.left, groupId: 'grp-1'),
+        );
+      },
+      expect: () => [
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: null,
+          group: null,
+        ),
+      ],
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'kabar gabung grup memakai grup dari event TANPA memanggil groups/me',
+      seed: () => HomeLoaded(
+        plan: testPlan,
+        currentSchedule: testSchedule,
+        progress: testProgress,
+      ),
+      build: () => homeBloc,
+      act: (bloc) {
+        groupChangedStreamController.add(
+          GroupChangedEvent(
+            kind: GroupChangeKind.joined,
+            groupId: testGroup.id,
+            group: testGroup,
+          ),
+        );
+      },
+      expect: () => [
+        HomeLoaded(
+          plan: testPlan,
+          currentSchedule: testSchedule,
+          progress: testProgress,
+          group: testGroup,
+        ),
+      ],
+      verify: (bloc) {
+        // Gabung sudah membawa grup lengkap dari server — tak boleh fetch ulang.
+        verifyNever(() => mockGetMyGroup(any()));
+      },
     );
   });
 }

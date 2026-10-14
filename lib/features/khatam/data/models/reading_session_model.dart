@@ -27,12 +27,12 @@ class ReadingSessionModel extends ReadingSession {
           ? ReadingPositionModel.fromJson(
               json['startPosition'] as Map<String, dynamic>,
             )
-          : const ReadingPositionModel(),
+          : const ReadingPositionModel.empty(),
       endPosition: json['endPosition'] is Map<String, dynamic>
           ? ReadingPositionModel.fromJson(
               json['endPosition'] as Map<String, dynamic>,
             )
-          : const ReadingPositionModel(),
+          : const ReadingPositionModel.empty(),
       startedAt:
           DateTime.tryParse(json['startedAt'] as String? ?? '') ??
           DateTime.now(),

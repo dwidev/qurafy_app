@@ -3,13 +3,19 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../../core/network/error/failures.dart';
+import '../../../../../core/services/system_notification_presenter.dart';
 import '../../../domain/entities/khatam_overview.dart';
 import '../../../domain/entities/khatam_schedule.dart';
+import '../../../domain/repositories/khatam_repository.dart';
+import '../../../domain/services/khatam_notification_center.dart';
 import '../../../domain/usecases/cancel_plan_use_case.dart';
 import '../../../domain/usecases/create_khatam_plan_use_case.dart';
 import '../../../domain/usecases/get_plan_overview_use_case.dart';
 import '../../../domain/usecases/get_plan_schedules_use_case.dart';
+import '../../../domain/usecases/pause_plan_use_case.dart';
 import '../../../domain/usecases/regenerate_plan_use_case.dart';
+import '../../../domain/usecases/resume_plan_use_case.dart';
 import '../../../domain/usecases/watch_plan_cancelled_use_case.dart';
 import '../../../domain/usecases/watch_plan_updated_use_case.dart';
 import '../../../domain/usecases/watch_schedule_completed_use_case.dart';
@@ -23,11 +29,15 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   final GetPlanSchedulesUseCase _getPlanSchedules;
   final CreateKhatamPlanUseCase _createPlan;
   final RegeneratePlanUseCase _regeneratePlan;
+  final PausePlanUseCase _pausePlan;
+  final ResumePlanUseCase _resumePlan;
   final CancelPlanUseCase _cancelPlan;
   final WatchScheduleCompletedUseCase _watchScheduleCompleted;
   final WatchPlanCancelledUseCase _watchPlanCancelled;
   final WatchPlanUpdatedUseCase _watchPlanUpdated;
   final WatchSessionCreatedUseCase _watchSessionCreated;
+  final SystemNotificationPresenter _notificationPresenter;
+  final KhatamNotificationCenter _notificationCenter;
 
   StreamSubscription? _scheduleSubscription;
   StreamSubscription? _planCancelledSubscription;
@@ -39,11 +49,15 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     this._getPlanSchedules,
     this._createPlan,
     this._regeneratePlan,
+    this._pausePlan,
+    this._resumePlan,
     this._cancelPlan,
     this._watchScheduleCompleted,
     this._watchPlanCancelled,
     this._watchPlanUpdated,
     this._watchSessionCreated,
+    this._notificationPresenter,
+    this._notificationCenter,
   ) : super(const KhatamPlanInitial()) {
     on<LoadActivePlanOverviewEvent>(_onLoadActivePlanOverview);
     on<LoadPlanOverviewEvent>(_onLoadPlanOverview);
@@ -52,6 +66,9 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     on<ApplyScheduleCompletedEvent>(_onApplyScheduleCompleted);
     on<CreateNewKhatamPlanEvent>(_onCreateNewPlan);
     on<RegenerateKhatamPlanEvent>(_onRegeneratePlan);
+    on<PauseKhatamPlanEvent>(_onPausePlan);
+    on<ResumeKhatamPlanEvent>(_onResumePlan);
+    on<ClearPlanActionFeedbackEvent>(_onClearPlanActionFeedback);
     on<CancelKhatamPlanEvent>(_onCancelPlan);
     on<PlanCancelledNotificationEvent>(_onPlanCancelledNotification);
     on<ApplyScheduleSessionCreatedEvent>(_onApplyScheduleSessionCreated);
@@ -354,33 +371,17 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     await result.fold(
       (failure) async => emit(KhatamPlanError(failure.message)),
       (data) async {
-        final overviewResult = await _getPlanOverview(data.plan.id);
-        overviewResult.fold(
-          (failure) => emit(
-            KhatamPlanLoaded(
-              plan: data.plan,
-              currentSchedule: data.schedules.isNotEmpty
-                  ? data.schedules.first
-                  : null,
-            ),
-          ),
-          (overview) => emit(
-            KhatamPlanLoaded(
-              plan: overview.plan ?? data.plan,
-              currentSchedule:
-                  overview.todaySchedule ??
-                  (data.schedules.isNotEmpty ? data.schedules.first : null),
-              overview: overview,
-              paginatedSchedules: overview.schedules.isNotEmpty
-                  ? overview.schedules.take(10).toList()
-                  : data.schedules.take(10).toList(),
-              hasNextPage:
-                  (overview.schedules.isNotEmpty
-                      ? overview.schedules.length
-                      : data.schedules.length) >
-                  10,
-            ),
-          ),
+        // `firstPlanNotification` hanya hadir saat ini plan pertama pengguna;
+        // ketiadaannya berarti tidak ada notifikasi yang perlu dimunculkan.
+        // Teksnya dipakai apa adanya dari server (`BR-NOTIF-3`).
+        final notification = data.firstPlanNotification;
+        if (notification == null) return;
+
+        await _notificationPresenter.show(
+          title: notification.title,
+          body: notification.body,
+          category: notification.category,
+          notificationId: notification.notificationId,
         );
       },
     );
@@ -392,10 +393,134 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   ) async {
     emit(const KhatamPlanLoading());
     final result = await _regeneratePlan(
-      RegeneratePlanParams(planId: event.planId, targetDate: event.targetDate),
+      RegeneratePlanParams(
+        planId: event.planId,
+        targetDate: event.targetDate,
+        operation: event.operation.wireValue,
+      ),
     );
 
-    result.fold((failure) => emit(KhatamPlanError(failure.message)), (plan) {});
+    // Smart Recovery bebas untuk semua paket — tidak ada lagi penolakan kuota
+    // (`docs/api-contract.md` §3.6). Counter/lastSmartRecoveryAt tetap dikirim
+    // server sebagai telemetri saja, bukan dasar gating.
+    await result.fold(
+      (failure) async => emit(KhatamPlanError(failure.message)),
+      (plan) async {
+        await _notificationCenter.smartRecoveryApplied(
+          newTargetDate: plan.targetDate,
+        );
+      },
+    );
+  }
+
+  /// Jeda tidak memuat overview: responsnya cukup membawa `plan`, dan overview
+  /// terbaru menyusul lewat kabar `onPlanUpdated` (satu-satunya pemuatan, agar
+  /// tak ada dua hit untuk aksi yang sama).
+  Future<void> _onPausePlan(
+    PauseKhatamPlanEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) async {
+    final current = state;
+    if (current is! KhatamPlanLoaded) return;
+
+    emit(current.copyWith(isActionInProgress: true, clearActionFeedback: true));
+
+    final result = await _pausePlan(
+      PausePlanParams(
+        planId: event.planId,
+        endDate: event.endDate,
+        reason: event.reason,
+        reasonNote: event.reasonNote,
+        requestId: event.requestId,
+      ),
+    );
+
+    await result.fold(
+      (failure) async =>
+          emit(current.copyWith(actionError: _pauseErrorMessage(failure))),
+      (pause) async {
+        emit(
+          current.copyWith(
+            plan: pause.plan,
+            isActionInProgress: false,
+            pauseResult: pause,
+          ),
+        );
+
+        await _notificationCenter.planPaused(
+          projectedTargetDate: pause.projectedTargetDate,
+        );
+      },
+    );
+  }
+
+  /// Pesan penolakan kuota jeda (§3.13) yang menenangkan, bukan menghakimi.
+  ///
+  /// Nada: mengakui pengguna butuh jeda, lalu menawarkan langkah berikutnya —
+  /// tanpa kata "gagal", "dilarang", atau ancaman kehilangan bacaan. Angka
+  /// batas **tidak** di-hardcode di sini: sheet sudah menampilkannya dari
+  /// `/me/entitlements` → `limits`, sedangkan pesan server turut menyebut
+  /// nilainya. Kode lain jatuh ke pesan server apa adanya.
+  String _pauseErrorMessage(Failure failure) {
+    return switch (failure.code) {
+      'PAUSE_DURATION_EXCEEDED' =>
+        'Satu kali jeda paketmu sudah mencapai batas maksimalnya. Pilih '
+            'tanggal yang lebih dekat, atau lanjut jeda setelah ini.',
+      'PAUSE_COUNT_EXCEEDED' =>
+        'Kuota jeda rencana ini sudah terpakai penuh. Jeda bacaanmu tetap '
+            'aman — setelah jeda ini selesai, rencana lanjut seperti biasa.',
+      'PAUSE_TOTAL_SHIFT_EXCEEDED' =>
+        'Tanggal target rencana ini sudah bergeser sejauh yang bisa paketmu '
+            'tampung. Kamu bisa menyesuaikan jadwal lewat Smart Recovery.',
+      _ => failure.message,
+    };
+  }
+
+  Future<void> _onResumePlan(
+    ResumeKhatamPlanEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) async {
+    final current = state;
+    if (current is! KhatamPlanLoaded) return;
+
+    emit(current.copyWith(isActionInProgress: true, clearActionFeedback: true));
+
+    final result = await _resumePlan(
+      ResumePlanParams(planId: event.planId, requestId: event.requestId),
+    );
+
+    await result.fold(
+      (failure) async => emit(
+        current.copyWith(
+          isActionInProgress: false,
+          actionError: failure.message,
+        ),
+      ),
+      (resume) async {
+        emit(
+          current.copyWith(
+            plan: resume.plan,
+            isActionInProgress: false,
+            resumeResult: resume,
+          ),
+        );
+
+        await _notificationCenter.planResumed(
+          newTargetDate: resume.newTargetDate,
+          shiftDays: resume.shiftDays,
+        );
+      },
+    );
+  }
+
+  void _onClearPlanActionFeedback(
+    ClearPlanActionFeedbackEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) {
+    final current = state;
+    if (current is! KhatamPlanLoaded) return;
+
+    emit(current.copyWith(clearActionFeedback: true));
   }
 
   Future<void> _onCancelPlan(
