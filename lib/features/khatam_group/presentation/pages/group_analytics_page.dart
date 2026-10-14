@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -11,6 +9,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
+import '../../../../core/widgets/period_navigator_header.dart';
 
 import '../../../analytics/presentation/widgets/qurafy_consistency_calendar.dart';
 import '../../domain/entities/khatam_group.dart';
@@ -1851,28 +1850,45 @@ class _ServerCalendarSection extends StatefulWidget {
 }
 
 class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
-  /// Jeda antar-tap panah bulan — tap cepat dibatalkan & dijadwalkan ulang,
-  /// jadi hanya bulan terakhir yang diminta (anti spam request). Sama dengan
-  /// debounce pemilih periode di analitik personal (400ms).
-  static const Duration _debounceDelay = Duration(milliseconds: 400);
-
-  Timer? _debounce;
+  /// Bulan yang sedang dipilih/ditampilkan (1–12) — state **lokal** supaya
+  /// label bulan langsung bergeser setiap tap, tanpa menunggu respons server.
+  /// Berbeda dari [widget.calendar] yang baru berubah setelah request selesai.
+  late int _month;
+  late int _year;
 
   @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _month = widget.calendar.month;
+    _year = widget.calendar.year;
   }
 
-  /// Jadwalkan pindah bulan dengan debounce (batalkan tap sebelumnya).
-  void _goToMonth(int month, int year) {
-    _debounce?.cancel();
-    _debounce = Timer(_debounceDelay, () {
-      if (!mounted) return;
-      context.read<GroupAnalyticsBloc>().add(
-            ChangeAnalyticsMonth(month: month, year: year),
-          );
+  @override
+  void didUpdateWidget(covariant _ServerCalendarSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Sinkronkan ke bulan terbaru dari server begitu payload baru tiba
+    // (identitas objek berubah). Abaikan perubahan lain (mis. isLoading).
+    if (oldWidget.calendar != widget.calendar) {
+      _month = widget.calendar.month;
+      _year = widget.calendar.year;
+    }
+  }
+
+  /// Geser label bulan lokal seketika (tanpa request) — dipanggil saat panah
+  /// ditekan, sebelum debounce selesai.
+  void _applyMonth(int month, int year) {
+    setState(() {
+      _month = month;
+      _year = year;
     });
+  }
+
+  /// Minta bulan [month]/[year] ke server — dipanggil oleh [PeriodNavigatorHeader]
+  /// setelah debounce (hanya tap terakhir yang menembak API).
+  void _requestMonth(int month, int year) {
+    context.read<GroupAnalyticsBloc>().add(
+          ChangeAnalyticsMonth(month: month, year: year),
+        );
   }
 
   @override
@@ -1886,49 +1902,33 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
     // Batas atas = bulan berjalan; tak boleh maju ke masa depan.
     final now = DateTime.now();
     final isCurrentMonth =
-        calendar.year == now.year && calendar.month == now.month;
+        _year == now.year && _month == now.month;
+    final monthLabel = '${indoMonthName(_month)} $_year';
+
+    final prev = _shiftMonth(_month, _year, -1);
+    final next = _shiftMonth(_month, _year, 1);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Navigasi bulan ──────────────────────────────────────────────
-        Row(
-          children: [
-            _MonthArrow(
-              icon: LucideIcons.chevronLeft,
-              tooltip: 'Bulan sebelumnya',
-              enabled: !widget.isLoading,
-              onTap: () {
-                final prev = _shiftMonth(calendar.month, calendar.year, -1);
-                _goToMonth(prev.$1, prev.$2);
-              },
-            ),
-            const SizedBox(width: QurafySpacing.space2),
-            Expanded(
-              child: Text(
-                calendar.monthLabel,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
-                ),
-              ),
-            ),
-            const SizedBox(width: QurafySpacing.space2),
-            _MonthArrow(
-              icon: LucideIcons.chevronRight,
-              tooltip: 'Bulan berikutnya',
-              // Nonaktif saat sudah di bulan berjalan (atau sedang memuat).
-              enabled: !widget.isLoading && !isCurrentMonth,
-              onTap: () {
-                final next = _shiftMonth(calendar.month, calendar.year, 1);
-                _goToMonth(next.$1, next.$2);
-              },
-            ),
-          ],
+        // ── Navigasi bulan (reusable, debounce internal) ────────────────
+        PeriodNavigatorHeader(
+          label: monthLabel,
+          previousTooltip: 'Bulan sebelumnya',
+          nextTooltip: 'Bulan berikutnya',
+          isNextDisabled: widget.isLoading || isCurrentMonth,
+          onPreviousTap: widget.isLoading
+              ? null
+              : () => _applyMonth(prev.$1, prev.$2),
+          onPrevious: widget.isLoading
+              ? null
+              : () => _requestMonth(prev.$1, prev.$2),
+          onNextTap: (widget.isLoading || isCurrentMonth)
+              ? null
+              : () => _applyMonth(next.$1, next.$2),
+          onNext: (widget.isLoading || isCurrentMonth)
+              ? null
+              : () => _requestMonth(next.$1, next.$2),
         ),
         const SizedBox(height: QurafySpacing.space3),
         // Indikator tipis saat memuat bulan tetangga — tak me-reload halaman.
@@ -1943,11 +1943,11 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               QurafyConsistencyCalendar(
-                monthTitle: calendar.monthLabel,
+                monthTitle: monthLabel,
                 streakDays: calendar.activeDays,
                 targetDays: GroupConsistencyCalendar.daysElapsedFor(
-                  calendar.month,
-                  calendar.year,
+                  _month,
+                  _year,
                 ),
                 weeks: weeks,
                 showPausedLegend: false,
@@ -1982,44 +1982,6 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
       y += 1;
     }
     return (m, y);
-  }
-}
-
-/// Panah navigasi bulan pada kalender konsistensi.
-class _MonthArrow extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-
-  /// Bila `false`, panah diredupkan dan tak merespons tap.
-  final bool enabled;
-  final VoidCallback onTap;
-
-  const _MonthArrow({
-    required this.icon,
-    required this.tooltip,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
-        onTap: enabled ? onTap : null,
-        child: Padding(
-          padding: const EdgeInsets.all(4.0),
-          child: Icon(
-            icon,
-            size: 18.0,
-            color: enabled ? colors.muted : colors.edgeSoft,
-          ),
-        ),
-      ),
-    );
   }
 }
 

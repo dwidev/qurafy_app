@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +9,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/date_period_tabs.dart';
+import '../../../../core/widgets/period_navigator_header.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/analytics_data.dart';
@@ -33,7 +32,6 @@ import '../widgets/day_activity_sheet.dart';
 import '../widgets/monthly_breakdown_card.dart';
 import '../widgets/monthly_comparison_card.dart';
 import '../widgets/monthly_progress_card.dart';
-import '../widgets/period_navigator_header.dart';
 import '../widgets/qurafy_consistency_calendar.dart';
 import '../widgets/reading_bar_chart.dart';
 import '../widgets/reading_history_tile.dart';
@@ -73,8 +71,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   int _selectedMonth = DateTime.now().month;
   int _monthYear = DateTime.now().year;
   late final YearlyAnalyticsBloc _yearlyBloc;
-  Timer? _periodDebounceTimer;
-  static const _debounceDelay = Duration(milliseconds: 400);
 
   /// Sekali saja: hindari dispatch berulang tiap kali entitlement berubah.
   bool _didRequestLoad = false;
@@ -104,7 +100,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
 
   @override
   void dispose() {
-    _periodDebounceTimer?.cancel();
     _yearlyBloc.close();
     super.dispose();
   }
@@ -336,10 +331,14 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           builder: (ctx) {
             final weekStart = startOfWeek(DateTime.now())
                 .subtract(Duration(days: _weekOffset * 7));
+            final prevWeek = _weekOffset + 1;
+            final nextWeek = _weekOffset - 1;
             return PeriodNavigatorHeader(
               label: weekRangeLabel(weekStart),
-              onPrevious: () => _changeWeek(ctx, _weekOffset + 1),
-              onNext: () => _changeWeek(ctx, _weekOffset - 1),
+              onPreviousTap: () => _applyWeek(prevWeek),
+              onPrevious: () => _requestWeek(ctx, prevWeek),
+              onNextTap: () => _applyWeek(nextWeek),
+              onNext: () => _requestWeek(ctx, nextWeek),
               isNextDisabled: _weekOffset <= 0,
             );
           },
@@ -403,15 +402,25 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
       children: [
         PeriodNavigatorHeader(
           label: monthYearLabel(_selectedMonth, _monthYear),
+          onPreviousTap: () {
+            final prevMonth = _selectedMonth == 1 ? 12 : _selectedMonth - 1;
+            final prevYear = _selectedMonth == 1 ? _monthYear - 1 : _monthYear;
+            _applyMonth(prevMonth, prevYear);
+          },
           onPrevious: () {
             final prevMonth = _selectedMonth == 1 ? 12 : _selectedMonth - 1;
             final prevYear = _selectedMonth == 1 ? _monthYear - 1 : _monthYear;
-            _changeMonth(context, prevMonth, prevYear);
+            _requestMonth(context, prevMonth, prevYear);
+          },
+          onNextTap: () {
+            final nextMonth = _selectedMonth == 12 ? 1 : _selectedMonth + 1;
+            final nextYear = _selectedMonth == 12 ? _monthYear + 1 : _monthYear;
+            _applyMonth(nextMonth, nextYear);
           },
           onNext: () {
             final nextMonth = _selectedMonth == 12 ? 1 : _selectedMonth + 1;
             final nextYear = _selectedMonth == 12 ? _monthYear + 1 : _monthYear;
-            _changeMonth(context, nextMonth, nextYear);
+            _requestMonth(context, nextMonth, nextYear);
           },
           isNextDisabled:
               _monthYear == DateTime.now().year &&
@@ -600,10 +609,14 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
               children: [
                 PeriodNavigatorHeader(
                   label: 'Tahun $_selectedYear',
-                  onPrevious: _selectedYear > 2000
-                      ? () => _changeYear(context, _selectedYear - 1)
+                  onPreviousTap: _selectedYear > 2000
+                      ? () => _applyYear(_selectedYear - 1)
                       : null,
-                  onNext: () => _changeYear(context, _selectedYear + 1),
+                  onPrevious: _selectedYear > 2000
+                      ? () => _requestYear(_selectedYear - 1)
+                      : null,
+                  onNextTap: () => _applyYear(_selectedYear + 1),
+                  onNext: () => _requestYear(_selectedYear + 1),
                   isNextDisabled: _selectedYear >= currentYear,
                 ),
                 AnalyticsHeroCard(
@@ -647,34 +660,32 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     );
   }
 
-  void _changeYear(BuildContext context, int year) {
-    setState(() => _selectedYear = year);
-    _periodDebounceTimer?.cancel();
-    _periodDebounceTimer = Timer(_debounceDelay, () {
+  // ── Navigasi periode ─────────────────────────────────────────────────────
+  // Debounce kini ditangani oleh [PeriodNavigatorHeader] (widget global). Di
+  // sini hanya dua pasang fungsi: `_apply*` (geser label seketika) dan
+  // `_request*` (panggil API — dipanggil widget setelah debounce berhenti).
+
+  void _applyYear(int year) => setState(() => _selectedYear = year);
+  void _requestYear(int year) =>
       _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: year));
-    });
-  }
 
-  void _changeWeek(BuildContext context, int weekOffset) {
+  void _applyWeek(int weekOffset) => setState(() => _weekOffset = weekOffset);
+  void _requestWeek(BuildContext context, int weekOffset) {
     if (weekOffset < 0) return;
-    final bloc = context.read<AnalyticsBloc>();
-    setState(() => _weekOffset = weekOffset);
-    _periodDebounceTimer?.cancel();
-    _periodDebounceTimer = Timer(_debounceDelay, () {
-      bloc.add(LoadAnalyticsEvent(weekOffset: weekOffset));
-    });
+    context.read<AnalyticsBloc>().add(LoadAnalyticsEvent(weekOffset: weekOffset));
   }
 
-  void _changeMonth(BuildContext context, int month, int year) {
-    final bloc = context.read<AnalyticsBloc>();
+  void _applyMonth(int month, int year) {
     setState(() {
       _selectedMonth = month;
       _monthYear = year;
     });
-    _periodDebounceTimer?.cancel();
-    _periodDebounceTimer = Timer(_debounceDelay, () {
-      bloc.add(LoadAnalyticsEvent(month: month, year: year));
-    });
+  }
+
+  void _requestMonth(BuildContext context, int month, int year) {
+    context.read<AnalyticsBloc>().add(
+          LoadAnalyticsEvent(month: month, year: year),
+        );
   }
 
   Widget _buildSectionTitle(String title, dynamic colors, dynamic typography) {
