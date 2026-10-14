@@ -10,6 +10,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/date_period_tabs.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/analytics_data.dart';
@@ -27,7 +28,6 @@ import '../widgets/all_time_khatam_journey_card.dart';
 import '../widgets/analytics_empty_state.dart';
 import '../widgets/analytics_hero_card.dart';
 import '../widgets/analytics_paywall_overlay.dart';
-import '../widgets/analytics_period_tabs.dart';
 import '../widgets/analytics_skeleton.dart';
 import '../widgets/day_activity_sheet.dart';
 import '../widgets/monthly_breakdown_card.dart';
@@ -67,7 +67,7 @@ class _AnalyticsView extends StatefulWidget {
 }
 
 class _AnalyticsViewState extends State<_AnalyticsView> {
-  AnalyticsPeriod _selectedPeriod = AnalyticsPeriod.week;
+  DatePeriod _selectedPeriod = DatePeriod.week;
   int _selectedYear = DateTime.now().year;
   int _weekOffset = 0;
   int _selectedMonth = DateTime.now().month;
@@ -254,24 +254,24 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                                   Builder(
                                     builder: (context) {
                                       switch (_selectedPeriod) {
-                                        case AnalyticsPeriod.week:
+                                        case DatePeriod.week:
                                           return _buildWeeklyView(
                                             data,
                                             colors,
                                             typography,
                                           );
-                                        case AnalyticsPeriod.month:
+                                        case DatePeriod.month:
                                           return _buildMonthlyView(
                                             data,
                                             colors,
                                             typography,
                                           );
-                                        case AnalyticsPeriod.yearly:
+                                        case DatePeriod.yearly:
                                           return _buildYearlyView(
                                             context,
                                             data,
                                           );
-                                        case AnalyticsPeriod.allTime:
+                                        case DatePeriod.allTime:
                                           return _buildAllTimeView(
                                             data,
                                             colors,
@@ -304,11 +304,11 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   /// ditolak server (`422 ANALYTICS_PRO_REQUIRED`) dan sia-sia. Tab tetap
   /// tampil agar paywall overlay tetap punya konteks, tetapi tidak memuat apa pun.
   Widget _buildPeriodSelector({required bool canLoadHistorical}) {
-    return AnalyticsPeriodTabs(
+    return DatePeriodTabs(
       selectedPeriod: _selectedPeriod,
       onPeriodChanged: (period) {
         if (canLoadHistorical &&
-            period == AnalyticsPeriod.yearly &&
+            period == DatePeriod.yearly &&
             _yearlyBloc.state is YearlyAnalyticsInitial) {
           _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: _selectedYear));
         }
@@ -633,7 +633,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                     setState(() {
                       _selectedMonth = month.monthNumber;
                       _monthYear = _selectedYear;
-                      _selectedPeriod = AnalyticsPeriod.month;
+                      _selectedPeriod = DatePeriod.month;
                     });
                   },
                 ),

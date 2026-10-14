@@ -706,7 +706,7 @@ void main() {
     // Ketuk panah berikutnya, lalu maju melewati debounce agar permintaan
     // bulan berikutnya terkirim (fetch masih menggantung di analyticsGate).
     await tester.tap(find.byTooltip('Bulan berikutnya'));
-    await tester.pump(const Duration(milliseconds: 300)); // debounce fires
+    await tester.pump(const Duration(milliseconds: 500)); // debounce (400ms) fires
     await tester.pump(); // frame untuk merender state isCalendarLoading
 
     // Hanya indikator kalender yang tampil — bukan spinner halaman penuh.

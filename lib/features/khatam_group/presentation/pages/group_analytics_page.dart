@@ -1852,8 +1852,9 @@ class _ServerCalendarSection extends StatefulWidget {
 
 class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
   /// Jeda antar-tap panah bulan — tap cepat dibatalkan & dijadwalkan ulang,
-  /// jadi hanya bulan terakhir yang diminta (anti spam request).
-  static const Duration _debounceDelay = Duration(milliseconds: 250);
+  /// jadi hanya bulan terakhir yang diminta (anti spam request). Sama dengan
+  /// debounce pemilih periode di analitik personal (400ms).
+  static const Duration _debounceDelay = Duration(milliseconds: 400);
 
   Timer? _debounce;
 

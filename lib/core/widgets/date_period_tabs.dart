@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/extensions/context_extension.dart';
+import '../design_system/spacing.dart';
+import '../extensions/context_extension.dart';
 
-enum AnalyticsPeriod { week, month, yearly, allTime }
+/// Periode tanggal yang dipilih pada pemilih rentang waktu (mingguan / bulanan /
+/// tahunan / semua).
+enum DatePeriod { week, month, yearly, allTime }
 
-class AnalyticsPeriodTabs extends StatelessWidget {
-  final AnalyticsPeriod selectedPeriod;
-  final ValueChanged<AnalyticsPeriod> onPeriodChanged;
+/// Pemilih periode tanggal reusable: kapsul dengan segmen "Mingguan / Bulanan /
+/// Tahunan / Semua", indikator meluncur halus mengikuti pilihan aktif.
+///
+/// Tidak terikat fitur apa pun — dipakai oleh layar analitik personal maupun
+/// grup untuk mengganti granularitas rentang waktu.
+class DatePeriodTabs extends StatelessWidget {
+  final DatePeriod selectedPeriod;
+  final ValueChanged<DatePeriod> onPeriodChanged;
 
-  const AnalyticsPeriodTabs({
+  const DatePeriodTabs({
     super.key,
     required this.selectedPeriod,
     required this.onPeriodChanged,
@@ -17,10 +24,10 @@ class AnalyticsPeriodTabs extends StatelessWidget {
 
   static const _labels = ['Mingguan', 'Bulanan', 'Tahunan', 'Semua'];
   static const _periods = [
-    AnalyticsPeriod.week,
-    AnalyticsPeriod.month,
-    AnalyticsPeriod.yearly,
-    AnalyticsPeriod.allTime,
+    DatePeriod.week,
+    DatePeriod.month,
+    DatePeriod.yearly,
+    DatePeriod.allTime,
   ];
 
   @override
