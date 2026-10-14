@@ -18,6 +18,7 @@ import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
 import '../../features/khatam_group/presentation/pages/group_analytics_page.dart';
+import '../../features/khatam_group/presentation/pages/group_member_analytics_page.dart';
 import '../../features/khatam_group/presentation/pages/group_history_detail_page.dart';
 import '../../features/khatam_group/presentation/pages/group_history_page.dart';
 import '../../features/khatam_group/presentation/pages/group_physical_timer_page.dart';
@@ -216,6 +217,20 @@ class AppRouter {
             groupName: query['groupName'],
             mode: query['mode'],
             memberCount: int.tryParse(query['members'] ?? ''),
+            viewerIsHost: query['host'] == '1',
+          );
+        },
+      ),
+      GoRoute(
+        path:
+            '$khatamGroupDetailPath/:groupId/$khatamGroupAnalyticsSegment'
+            '/member/:userId',
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          return GroupMemberAnalyticsPage(
+            groupId: state.pathParameters['groupId'] ?? '',
+            userId: state.pathParameters['userId'] ?? '',
+            memberName: query['name'],
             viewerIsHost: query['host'] == '1',
           );
         },

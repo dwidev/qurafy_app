@@ -263,6 +263,17 @@ abstract class KhatamGroupRepository {
   /// `GET /groups/{id}/analytics` — analitik grup.
   Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId);
 
+  /// `GET /groups/{id}/analytics/relay/{userId}` — rincian bacaan satu anggota.
+  ///
+  /// Read-only; dipanggil saat kartu anggota di-tap di layar Analitik
+  /// (§3.20.14). Gerbang consent ditentukan server: anggota biasa melihat
+  /// `readings: []` + angka 0 bila target tanpa consent, kecuali host/diri
+  /// sendiri.
+  Future<KhatamMemberRelayAnalytics> getMemberRelayAnalytics(
+    String groupId,
+    String userId,
+  );
+
   /// `GET /groups/history` — riwayat grup (daftar).
   Future<List<KhatamGroupArchiveSummary>> getGroupHistory();
 

@@ -212,6 +212,12 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
       _remote.getGroupAnalytics(groupId);
 
   @override
+  Future<KhatamMemberRelayAnalytics> getMemberRelayAnalytics(
+    String groupId,
+    String userId,
+  ) => _remote.getMemberRelayAnalytics(groupId, userId);
+
+  @override
   Future<List<KhatamGroupArchiveSummary>> getGroupHistory() =>
       _remote.getGroupHistory();
 

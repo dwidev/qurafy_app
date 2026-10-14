@@ -155,6 +155,8 @@ import '../../features/khatam_group/domain/usecases/get_group_relay_slot_verses_
     as _i782;
 import '../../features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart'
     as _i561;
+import '../../features/khatam_group/domain/usecases/get_member_relay_analytics_use_case.dart'
+    as _i789;
 import '../../features/khatam_group/domain/usecases/get_my_group_use_case.dart'
     as _i315;
 import '../../features/khatam_group/domain/usecases/group_history_use_cases.dart'
@@ -201,6 +203,8 @@ import '../../features/khatam_group/presentation/bloc/invitations/group_invitati
     as _i419;
 import '../../features/khatam_group/presentation/bloc/manage_invite/manage_invite_bloc.dart'
     as _i800;
+import '../../features/khatam_group/presentation/bloc/member_analytics/group_member_analytics_bloc.dart'
+    as _i70;
 import '../../features/khatam_group/presentation/bloc/my_group/my_group_bloc.dart'
     as _i588;
 import '../../features/khatam_group/presentation/bloc/rotation_board/group_rotation_board_bloc.dart'
@@ -937,6 +941,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i561.GetGroupRelaySlotsUseCase>(
       () => _i561.GetGroupRelaySlotsUseCase(gh<_i989.KhatamGroupRepository>()),
     );
+    gh.factory<_i789.GetMemberRelayAnalyticsUseCase>(
+      () => _i789.GetMemberRelayAnalyticsUseCase(
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
     gh.factory<_i315.GetMyGroupUseCase>(
       () => _i315.GetMyGroupUseCase(gh<_i989.KhatamGroupRepository>()),
     );
@@ -1087,6 +1096,16 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i273.RelaySlotTakeNotifier>(),
         gh<_i33.WatchGroupSessionCreatedUseCase>(),
         gh<_i1003.WatchGroupChangedUseCase>(),
+      ),
+    );
+    gh.factoryParam<
+      _i70.GroupMemberAnalyticsBloc,
+      _i70.GroupMemberAnalyticsParams,
+      dynamic
+    >(
+      (param, _) => _i70.GroupMemberAnalyticsBloc(
+        param,
+        gh<_i789.GetMemberRelayAnalyticsUseCase>(),
       ),
     );
     gh.factoryParam<_i800.ManageInviteBloc, String, dynamic>(

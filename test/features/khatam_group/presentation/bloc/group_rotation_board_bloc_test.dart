@@ -3,6 +3,7 @@ import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 import 'package:qurafy_app/features/khatam_group/domain/services/relay_slot_take_notifier.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/regenerate_group_relay_slots_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/take_relay_slot_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/rotation_board/group_rotation_board_bloc.dart';
 
@@ -16,6 +17,7 @@ GroupRotationBoardBloc buildBloc(
   groupId,
   GetGroupRelaySlotsUseCase(repo),
   TakeRelaySlotUseCase(repo),
+  RegenerateGroupRelaySlotsUseCase(repo),
   notifier ?? RelaySlotTakeNotifier(),
 );
 

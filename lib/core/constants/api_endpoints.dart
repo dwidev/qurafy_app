@@ -82,6 +82,8 @@ class ApiEndpoints {
   static String groupRestore(String id) => '/api/v1/khatam/groups/$id/restore';
   static String groupAnalytics(String id) =>
       '/api/v1/khatam/groups/$id/analytics';
+  static String groupMemberRelayAnalytics(String id, String userId) =>
+      '/api/v1/khatam/groups/$id/analytics/relay/$userId';
   static String groupHistoryDetail(String id) =>
       '/api/v1/khatam/groups/history/$id';
   static String groupSessions(String id) =>

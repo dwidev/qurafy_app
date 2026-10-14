@@ -4,9 +4,9 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 
@@ -85,6 +85,7 @@ class GroupAnalyticsPage extends StatelessWidget {
           GetIt.I<GroupAnalyticsBloc>(param1: groupId)
             ..add(const LoadGroupAnalytics()),
       child: _GroupAnalyticsView(
+        groupId: groupId,
         groupName: groupName,
         mode: mode,
         memberCount: memberCount,
@@ -95,12 +96,14 @@ class GroupAnalyticsPage extends StatelessWidget {
 }
 
 class _GroupAnalyticsView extends StatelessWidget {
+  final String groupId;
   final String? groupName;
   final String? mode;
   final int? memberCount;
   final bool viewerIsHost;
 
   const _GroupAnalyticsView({
+    required this.groupId,
     required this.groupName,
     required this.mode,
     required this.memberCount,
@@ -140,6 +143,7 @@ class _GroupAnalyticsView extends StatelessWidget {
             );
           }
           return _AnalyticsBody(
+            groupId: groupId,
             groupName: groupName,
             mode: mode,
             memberCount: memberCount,
@@ -153,6 +157,7 @@ class _GroupAnalyticsView extends StatelessWidget {
 }
 
 class _AnalyticsBody extends StatelessWidget {
+  final String groupId;
   final String? groupName;
   final String? mode;
   final int? memberCount;
@@ -160,6 +165,7 @@ class _AnalyticsBody extends StatelessWidget {
   final KhatamGroupAnalytics analytics;
 
   const _AnalyticsBody({
+    required this.groupId,
     required this.groupName,
     required this.mode,
     required this.memberCount,
@@ -269,6 +275,7 @@ class _AnalyticsBody extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space3),
           _MemberList(
+            groupId: groupId,
             details: analytics.memberDetails,
             contributions: analytics.contributions,
             totalPortions: analytics.slots.total,
@@ -1398,181 +1405,6 @@ class _LegendRow extends StatelessWidget {
   }
 }
 
-/// Satu baris bacaan: status, rentang ayat (latin + Arab), waktu & jumlah ayat.
-class _ReadingRow extends StatelessWidget {
-  final KhatamReadingDetail reading;
-
-  const _ReadingRow({required this.reading});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final status = _statusStyle(reading.status, colors);
-    final arabic = _surahArabic(reading.start?.surah);
-    final meta = _metaLine(reading);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: QurafySpacing.space3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Ikon status kecil — konsisten dengan kartu riwayat sesi.
-          Padding(
-            padding: const EdgeInsets.only(top: 2.0),
-            child: Container(
-              width: 22.0,
-              height: 22.0,
-              decoration: BoxDecoration(
-                color: status.color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-              ),
-              child: Icon(
-                _statusIcon(reading.status),
-                size: 13.0,
-                color: status.color == colors.edge ? colors.muted : status.color,
-              ),
-            ),
-          ),
-          const SizedBox(width: QurafySpacing.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        reading.verseRange,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: typography.body.copyWith(
-                          color: colors.ink,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13.0,
-                        ),
-                      ),
-                    ),
-                    if (arabic != null) ...[
-                      const SizedBox(width: 8.0),
-                      Text(
-                        arabic,
-                        textDirection: TextDirection.rtl,
-                        style: typography.arabic.copyWith(
-                          color: colors.muted,
-                          fontSize: 13.5,
-                          height: 1.0,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 3.0),
-                Row(
-                  children: [
-                    _StatusPill(label: status.label, color: status.color),
-                    if (meta.isNotEmpty) ...[
-                      const SizedBox(width: 8.0),
-                      Expanded(
-                        child: Text(
-                          meta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: typography.caption.copyWith(
-                            color: colors.faint,
-                            fontSize: 11.0,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// "20 ayat · hal. 3 · Juz 1 · 05:00 – 14:00 · 1 hari lalu" — hanya bagian yang tersedia.
-  String _metaLine(KhatamReadingDetail r) {
-    final parts = <String>[];
-    if (r.verseCount != null) parts.add('${r.verseCount} ayat');
-    if (r.page != null) parts.add('hal. ${r.page}');
-    if (r.juz != null) parts.add('Juz ${r.juz}');
-    if (r.timeRange.isNotEmpty) parts.add(r.timeRange);
-    parts.add(formatRelativeDay(r.date));
-    return parts.join(' · ');
-  }
-}
-
-/// Pil status bacaan kecil.
-class _StatusPill extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _StatusPill({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.0),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
-      ),
-      child: Text(
-        label,
-        style: typography.caption.copyWith(
-          color: color == colors.edge ? colors.muted : color,
-          fontWeight: FontWeight.w700,
-          fontSize: 9.5,
-          letterSpacing: 0.2,
-        ),
-      ),
-    );
-  }
-}
-
-/// Warna & label untuk status bacaan. Semua netral-aksen — tak ada merah.
-({Color color, String label}) _statusStyle(
-  KhatamReadingStatus status,
-  QurafyColors colors,
-) {
-  switch (status) {
-    case KhatamReadingStatus.done:
-      return (color: colors.accent, label: status.label);
-    case KhatamReadingStatus.running:
-      return (color: colors.accent.withValues(alpha: 0.6), label: status.label);
-    case KhatamReadingStatus.open:
-      return (color: colors.edge, label: status.label);
-    case KhatamReadingStatus.scheduled:
-      return (color: colors.edge, label: status.label);
-    case KhatamReadingStatus.missed:
-      return (color: colors.faint, label: status.label);
-  }
-}
-
-/// Ikon kecil per status bacaan, sejalan dengan [_StatusPill].
-IconData _statusIcon(KhatamReadingStatus status) {
-  switch (status) {
-    case KhatamReadingStatus.done:
-      return LucideIcons.checkCheck;
-    case KhatamReadingStatus.running:
-      return LucideIcons.loader;
-    case KhatamReadingStatus.scheduled:
-      return LucideIcons.calendarClock;
-    case KhatamReadingStatus.missed:
-      return LucideIcons.minus;
-    case KhatamReadingStatus.open:
-      return LucideIcons.circle;
-  }
-}
-
 /// Daftar **Anggota** — satu kartu per orang, menggabungkan:
 ///  - ringkasan porsi (`.portionsDone` dari `contributions`, setara, tanpa
 ///    peringkat), dan
@@ -1586,12 +1418,14 @@ IconData _statusIcon(KhatamReadingStatus status) {
 /// satu sisi tetap ditampilkan (kolom yang tidak ada cukup disembunyikan),
 /// sehingga tak ada orang yang hilang karena sumbernya tak sinkron.
 class _MemberList extends StatelessWidget {
+  final String groupId;
   final List<KhatamMemberDetail> details;
   final List<KhatamMemberContribution> contributions;
   final int totalPortions;
   final bool viewerIsHost;
 
   const _MemberList({
+    required this.groupId,
     required this.details,
     required this.contributions,
     required this.totalPortions,
@@ -1607,6 +1441,7 @@ class _MemberList extends StatelessWidget {
       children: [
         for (final detail in details) ...[
           _MemberCard(
+            groupId: groupId,
             detail: detail,
             contribution: byId[detail.member.id],
             totalPortions: totalPortions,
@@ -1619,9 +1454,11 @@ class _MemberList extends StatelessWidget {
   }
 }
 
-/// Kartu satu anggota: kepala (avatar, nama, ringkas) → bar porsi → rincian
-/// bacaan saat dibuka. Anggota tanpa consent → tanpa angka, tanpa daftar.
-class _MemberCard extends StatefulWidget {
+/// Kartu satu anggota: kepala (avatar, nama, ringkas) → bar porsi. Mengetuk
+/// kartu membuka layar **rincian bacaan** anggota itu (§3.20.14). Anggota tanpa
+/// consent → tanpa angka, tanpa daftar.
+class _MemberCard extends StatelessWidget {
+  final String groupId;
   final KhatamMemberDetail detail;
 
   /// Kontribusi anggota ini (porsi). `null` bila tak ada di daftar kontribusi.
@@ -1634,6 +1471,7 @@ class _MemberCard extends StatefulWidget {
   final bool viewerIsHost;
 
   const _MemberCard({
+    required this.groupId,
     required this.detail,
     required this.contribution,
     required this.totalPortions,
@@ -1641,21 +1479,12 @@ class _MemberCard extends StatefulWidget {
   });
 
   @override
-  State<_MemberCard> createState() => _MemberCardState();
-}
-
-class _MemberCardState extends State<_MemberCard> {
-  bool _expanded = false;
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final detail = widget.detail;
     final member = detail.member;
     final isMe = member.isMe;
-    final hidden = detail.isHidden(viewerIsHost: widget.viewerIsHost);
-    final canExpand = !hidden && detail.readings.isNotEmpty;
+    final hidden = detail.isHidden(viewerIsHost: viewerIsHost);
 
     return Container(
       decoration: BoxDecoration(
@@ -1670,143 +1499,110 @@ class _MemberCardState extends State<_MemberCard> {
           ),
         ],
       ),
-      child: Column(
-        children: [
-          // ── Kepala kartu: avatar, nama, ringkas ────────────────────────
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-              onTap: canExpand
-                  ? () => setState(() => _expanded = !_expanded)
-                  : null,
-              child: Padding(
-                padding: const EdgeInsets.all(QurafySpacing.space4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+          onTap: () => _openDetail(context),
+          child: Padding(
+            padding: const EdgeInsets.all(QurafySpacing.space4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        _InitialAvatar(
-                          member: member,
-                          isMe: isMe,
-                          hidden: hidden,
-                        ),
-                        const SizedBox(width: QurafySpacing.space3),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    _InitialAvatar(
+                      member: member,
+                      isMe: isMe,
+                      hidden: hidden,
+                    ),
+                    const SizedBox(width: QurafySpacing.space3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      isMe ? 'Kamu' : member.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: typography.body.copyWith(
-                                        color: colors.ink,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14.5,
-                                      ),
-                                    ),
+                              Flexible(
+                                child: Text(
+                                  isMe ? 'Kamu' : member.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: typography.body.copyWith(
+                                    color: colors.ink,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14.5,
                                   ),
-                                  if (member.isHost) ...[
-                                    const SizedBox(width: 6.0),
-                                    const _HostTag(),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 3.0),
-                              Text(
-                                _subtitle(detail),
-                                style: typography.caption.copyWith(
-                                  color: hidden ? colors.faint : colors.muted,
-                                  fontSize: 12.0,
                                 ),
                               ),
+                              if (member.isHost) ...[
+                                const SizedBox(width: 6.0),
+                                const _HostTag(),
+                              ],
                             ],
                           ),
-                        ),
-                        const SizedBox(width: QurafySpacing.space2),
-                        if (canExpand)
-                          AnimatedRotation(
-                            turns: _expanded ? 0.25 : 0.0,
-                            duration: const Duration(milliseconds: 160),
-                            child: Icon(
-                              LucideIcons.chevronRight,
-                              size: 18.0,
-                              color: colors.faint,
+                          const SizedBox(height: 3.0),
+                          Text(
+                            _subtitle(detail),
+                            style: typography.caption.copyWith(
+                              color: hidden ? colors.faint : colors.muted,
+                              fontSize: 12.0,
                             ),
-                          )
-                        else if (hidden)
-                          Icon(
-                            LucideIcons.eyeOff,
-                            size: 16.0,
-                            color: colors.faint,
-                          )
-                        else
-                          Icon(
-                            LucideIcons.circleDashed,
-                            size: 16.0,
-                            color: colors.faint,
                           ),
-                      ],
+                        ],
+                      ),
                     ),
-                    // ── Bar porsi (bila ada) — bagian kontribusi anggota ──
-                    if (!hidden && widget.contribution != null) ...[
-                      const SizedBox(height: QurafySpacing.space3),
-                      _PortionBar(
-                        done: widget.contribution!.portionsDone,
-                        total: widget.totalPortions,
+                    const SizedBox(width: QurafySpacing.space2),
+                    if (hidden)
+                      Icon(
+                        LucideIcons.eyeOff,
+                        size: 16.0,
+                        color: colors.faint,
+                      )
+                    else
+                      Icon(
+                        LucideIcons.chevronRight,
+                        size: 18.0,
+                        color: colors.faint,
                       ),
-                      const SizedBox(height: 5.0),
-                      Text(
-                        '${widget.contribution!.portionsDone} porsi tuntas · '
-                        '${widget.contribution!.portionsTaken} diambil',
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
-              ),
-            ),
-          ),
-
-          // ── Rincian bacaan: muncul saat dibuka ─────────────────────────
-          AnimatedCrossFade(
-            duration: const Duration(milliseconds: 180),
-            crossFadeState: _expanded
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-            firstChild: const SizedBox(width: double.infinity),
-            secondChild: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                QurafySpacing.space4,
-                0.0,
-                QurafySpacing.space4,
-                QurafySpacing.space2,
-              ),
-              child: Column(
-                children: [
-                  Container(height: 1.0, color: colors.edgeSoft),
+                // ── Bar porsi (bila ada) — bagian kontribusi anggota ──
+                if (!hidden && contribution != null) ...[
                   const SizedBox(height: QurafySpacing.space3),
-                  for (final reading in detail.readings)
-                    _ReadingRow(reading: reading),
+                  _PortionBar(
+                    done: contribution!.portionsDone,
+                    total: totalPortions,
+                  ),
+                  const SizedBox(height: 5.0),
+                  Text(
+                    '${contribution!.portionsDone} porsi tuntas · '
+                    '${contribution!.portionsTaken} diambil',
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 11.5,
+                    ),
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
+  void _openDetail(BuildContext context) {
+    final name = Uri.encodeComponent(detail.member.name);
+    context.push(
+      '${AppRouter.khatamGroupDetailPath}/$groupId/'
+      '${AppRouter.khatamGroupAnalyticsSegment}/member/${detail.member.id}'
+      '?host=${viewerIsHost ? 1 : 0}&name=$name',
+    );
+  }
+
   String _subtitle(KhatamMemberDetail detail) {
-    if (detail.isHidden(viewerIsHost: widget.viewerIsHost)) {
+    if (detail.isHidden(viewerIsHost: viewerIsHost)) {
       return 'Progres disembunyikan';
     }
     if (detail.readings.isEmpty) return 'Belum ada bacaan tercatat';
@@ -2151,14 +1947,3 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Model surah dari nomor, atau `null` bila di luar jangkauan.
-SurahModel? _surah(int number) {
-  if (number < 1 || number > quranSurahs.length) return null;
-  return quranSurahs[number - 1];
-}
-
-/// Nama surah Arab dari nomor, bila valid.
-String? _surahArabic(int? number) {
-  if (number == null) return null;
-  return _surah(number)?.arabicName;
-}

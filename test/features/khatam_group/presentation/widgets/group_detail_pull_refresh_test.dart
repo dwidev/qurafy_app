@@ -10,6 +10,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_relay
 import 'package:qurafy_app/features/khatam_group/domain/usecases/restore_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/set_group_consent_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/start_group_use_case.dart';
+import 'package:qurafy_app/features/khatam_group/domain/usecases/regenerate_group_relay_slots_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/take_relay_slot_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/update_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_changed_use_case.dart';
@@ -25,6 +26,7 @@ GroupDetailBloc _buildBloc(FakeKhatamGroupRepository repo) => GroupDetailBloc(
   GetGroupRelaySlotsUseCase(repo),
   StartGroupUseCase(repo),
   TakeRelaySlotUseCase(repo),
+  RegenerateGroupRelaySlotsUseCase(repo),
   UpdateGroupUseCase(repo),
   SetGroupConsentUseCase(repo),
   RestoreGroupUseCase(repo),

@@ -104,6 +104,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   JoinGroupResult? joinResult;
   List<GroupUser> userSearch = const [];
   KhatamGroupAnalytics? analytics;
+  KhatamMemberRelayAnalytics? memberRelayAnalytics;
   List<KhatamGroupArchiveSummary> history = const [];
   GroupHistoryDetail? historyDetail;
 
@@ -117,6 +118,12 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   String? lastRejectedGroupId;
 
   Object? takeSlotError;
+
+  /// Galat yang dilempar `regenerateGroupRelaySlots` (§3.20.6b).
+  Object? regenerateError;
+
+  /// Galat yang dilempar `getMemberRelayAnalytics` (§3.20.14).
+  Object? memberRelayAnalyticsError;
 
   /// Porsi yang dikembalikan `takeRelaySlot` (§3.20.6). Bila `null`, dipakai
   /// `sampleSlot(id: slotId, open: false)`.
@@ -186,16 +193,17 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   Future<GroupDetail> getGroupDetail(String groupId) async {
     getDetailCalls++;
     if (getDetailError != null) throw getDetailError!;
-    return detail ??
-        GroupDetail(
-          group: sampleGroup(id: groupId),
-          members: const [sampleMember],
-          relaySlots: [sampleSlot()],
-          // Cocokkan kontrak §3.20.3: `mySlot` selalu hadir (di sini terisi).
-          mySlot: sampleSlot(),
-          openRelayCount: 0,
-        );
+    return detail ?? _defaultDetail(groupId);
   }
+
+  GroupDetail _defaultDetail(String groupId) => GroupDetail(
+    group: sampleGroup(id: groupId),
+    members: const [sampleMember],
+    relaySlots: [sampleSlot()],
+    // Cocokkan kontrak §3.20.3: `mySlot` selalu hadir (di sini terisi).
+    mySlot: sampleSlot(),
+    openRelayCount: 0,
+  );
 
   @override
   Future<RelaySlotPage> getGroupRelaySlots(
@@ -252,6 +260,28 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
     takeSlotCalls++;
     if (takeSlotError != null) throw takeSlotError!;
     return takeSlotResult ?? sampleSlot(id: slotId, open: false);
+  }
+
+  @override
+  Future<GroupDetail> regenerateGroupRelaySlots(String groupId) async {
+    if (regenerateError != null) throw regenerateError!;
+    return detail ?? _defaultDetail(groupId);
+  }
+
+  @override
+  Future<KhatamMemberRelayAnalytics> getMemberRelayAnalytics(
+    String groupId,
+    String userId,
+  ) async {
+    if (memberRelayAnalyticsError != null) throw memberRelayAnalyticsError!;
+    return memberRelayAnalytics ??
+        KhatamMemberRelayAnalytics(
+          member: sampleMember,
+          readings: const [],
+          portionsDone: 0,
+          portionsTaken: 0,
+          versesRead: 0,
+        );
   }
 
   @override

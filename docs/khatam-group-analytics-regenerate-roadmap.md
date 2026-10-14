@@ -44,10 +44,10 @@ Perubahan terbaru di `docs/api-contract.md` seluruhnya berada di domain **Khatam
 
 **Hasil akhir:** Mengetuk kartu anggota di layar Analitik membuka detail porsi yang dipegang anggota itu (readings + kontribusi), dengan aturan consent yang benar.
 
-- [ ] **Endpoint + data:** tambah `ApiEndpoints.groupAnalyticsRelay`, entity + model `MemberRelayAnalytics`, method datasource + repository + impl.
-- [ ] **Use case + bloc:** `GetGroupMemberRelayAnalyticsUseCase` + bloc detail anggota.
-- [ ] **UI:** navigasi dari kartu anggota di `group_analytics_page.dart` → layar detail; render `readings`, `portionsDone`, `portionsTaken`, `versesRead`.
-- [ ] **Privasi:** terapkan consent (anggota tanpa consent → `readings: []` + angka 0 bagi non-host; host & diri sendiri melihat apa adanya).
+- [x] **Endpoint + data:** tambah `ApiEndpoints.groupMemberRelayAnalytics`, entity + model `KhatamMemberRelayAnalytics`/`MemberRelayAnalyticsModel`, method datasource + repository + impl.
+- [x] **Use case + bloc:** `GetMemberRelayAnalyticsUseCase` + `GroupMemberAnalyticsBloc`.
+- [x] **UI:** navigasi dari kartu anggota di `group_analytics_page.dart` → layar `GroupMemberAnalyticsPage`; render `readings`, `portionsDone`, `portionsTaken`, `versesRead`.
+- [x] **Privasi:** terapkan consent (anggota tanpa consent → `readings: []` + angka 0 bagi non-host; host & diri sendiri melihat apa adanya).
 - [ ] **Verifikasi:** tap kartu menampilkan data benar; anggota tersembunyi tak bocor ke non-host.
 
 ---

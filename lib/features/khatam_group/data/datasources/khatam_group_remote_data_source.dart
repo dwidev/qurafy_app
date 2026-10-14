@@ -22,6 +22,7 @@ import '../models/group_invite_model.dart';
 import '../models/group_model.dart';
 import '../models/group_session_created_result_model.dart';
 import '../models/group_user_model.dart';
+import '../models/member_relay_analytics_model.dart';
 import '../models/khatam_group_reading_session_model.dart';
 import '../models/relay_slot_model.dart';
 import '../models/relay_slot_page_model.dart';
@@ -70,6 +71,10 @@ abstract class KhatamGroupRemoteDataSource {
   Future<KhatamGroup> acceptGroupInvitation(String groupId);
   Future<void> rejectGroupInvitation(String groupId);
   Future<KhatamGroupAnalytics> getGroupAnalytics(String groupId);
+  Future<KhatamMemberRelayAnalytics> getMemberRelayAnalytics(
+    String groupId,
+    String userId,
+  );
   Future<List<KhatamGroupArchiveSummary>> getGroupHistory();
   Future<GroupHistoryDetail> getGroupHistoryDetail(String groupId);
   Future<GroupSessionCreatedResult> createGroupReadingSession(
@@ -283,6 +288,20 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
     final response = await _client.get(ApiEndpoints.groupAnalytics(groupId));
     final raw = response.data as Map<String, dynamic>;
     return GroupAnalyticsModel.fromJson(raw['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<KhatamMemberRelayAnalytics> getMemberRelayAnalytics(
+    String groupId,
+    String userId,
+  ) async {
+    final response = await _client.get(
+      ApiEndpoints.groupMemberRelayAnalytics(groupId, userId),
+    );
+    final raw = response.data as Map<String, dynamic>;
+    return MemberRelayAnalyticsModel.fromJson(
+      raw['data'] as Map<String, dynamic>,
+    );
   }
 
   @override

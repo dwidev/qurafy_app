@@ -486,6 +486,52 @@ class KhatamMemberDetail extends Equatable {
   ];
 }
 
+/// Rincian bacaan satu anggota (`GET /groups/{id}/analytics/relay/{userId}`).
+///
+/// Serupa bentuknya dengan [KhatamMemberDetail] — anggota + daftar bacaan +
+/// angka kontribusi — tetapi dipanggil terpisah saat kartu anggota di-tap di
+/// layar Analitik (§3.20.14). Endpoint ini merinci porsi **satu** anggota,
+/// bukan seluruh papan.
+class KhatamMemberRelayAnalytics extends Equatable {
+  final KhatamGroupMember member;
+
+  /// Porsi yang dipegang anggota itu, urut jadwal. Kosong bila tersembunyi.
+  final List<KhatamReadingDetail> readings;
+
+  /// Jumlah porsi `done` miliknya (0 bila tersembunyi).
+  final int portionsDone;
+
+  /// Total porsi yang pernah/sedang dipegangnya (0 bila tersembunyi).
+  final int portionsTaken;
+
+  /// Jumlah ayat yang dibaca (0 bila tersembunyi).
+  final int versesRead;
+
+  const KhatamMemberRelayAnalytics({
+    required this.member,
+    required this.readings,
+    required this.portionsDone,
+    required this.portionsTaken,
+    required this.versesRead,
+  });
+
+  /// `true` bila rincian harus tampil "Tersembunyi" bagi penonton ini.
+  ///
+  /// Gerbang consent sama dengan analitik grup: host & diri sendiri melihat
+  /// angka apa adanya; anggota biasa melihat kosong bila target tanpa consent.
+  bool isHidden({bool viewerIsHost = false}) =>
+      !member.isMe && !viewerIsHost && !member.hasConsent;
+
+  @override
+  List<Object?> get props => [
+    member,
+    readings,
+    portionsDone,
+    portionsTaken,
+    versesRead,
+  ];
+}
+
 /// Menit membaca **grup** pada satu hari — satu batang pada pola mingguan.
 class KhatamDailyMinutes extends Equatable {
   final DateTime date;
