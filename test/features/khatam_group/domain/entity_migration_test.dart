@@ -95,7 +95,7 @@ void main() {
     });
 
     test('RelayStatus.fromWire memetakan nilai wire & jatuh ke scheduled', () {
-      expect(RelayStatus.fromWire('running'), RelayStatus.running);
+      expect(RelayStatus.fromWire('taken'), RelayStatus.taken);
       expect(RelayStatus.fromWire('done'), RelayStatus.done);
       expect(RelayStatus.fromWire('missed'), RelayStatus.missed);
       expect(RelayStatus.fromWire('scheduled'), RelayStatus.scheduled);
@@ -138,7 +138,7 @@ void main() {
           progress: const [],
           slots: const KhatamSlotBreakdown(
             done: 0,
-            running: 0,
+            taken: 0,
             scheduled: 0,
             missed: 0,
             open: 0,
@@ -240,7 +240,7 @@ void main() {
           progress: const [],
           slots: const KhatamSlotBreakdown(
             done: 0,
-            running: 0,
+            taken: 0,
             scheduled: 0,
             missed: 0,
             open: 0,
@@ -281,7 +281,7 @@ void main() {
         detail('b', [
           reading(
             DateTime(2026, 9, 1),
-            status: KhatamReadingStatus.running,
+            status: KhatamReadingStatus.taken,
             id: 'b1',
           ),
         ]),

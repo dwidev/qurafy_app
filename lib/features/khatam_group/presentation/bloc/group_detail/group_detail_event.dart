@@ -49,10 +49,6 @@ class TakeRelaySlotEvent extends GroupDetailEvent {
 }
 
 /// Bangun ulang papan giliran "besok ke depan" (host) — §3.20.6b.
-///
-/// Bila ada porsi besok+ yang sedang dibaca, server menolak
-/// `409 RELAY_REGENERATE_BLOCKED`; bloc memetakannya ke pesan ramah yang
-/// menyebut jumlah porsi penghalang.
 class RegenerateRelaySlotsEvent extends GroupDetailEvent {
   const RegenerateRelaySlotsEvent();
 }

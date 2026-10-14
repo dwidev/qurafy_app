@@ -62,12 +62,12 @@ void main() {
       expect(board.todaySlotForOthers(now: now), isNull);
     });
 
-    test('porsi HARI INI berstatus running (bukan milikku) → diabaikan', () {
+    test('porsi HARI INI berstatus taken (bukan milikku) → diabaikan', () {
       final board = KhatamRelayBoard([
         _slot(
-          id: 'running',
+          id: 'taken',
           date: now,
-          status: RelayStatus.running,
+          status: RelayStatus.taken,
           holder: 'Fajar',
         ),
       ]);
@@ -98,13 +98,13 @@ void main() {
   });
 
   group('KhatamRelayBoard.upcomingReads / listedUpcoming', () {
-    test('porsi belum selesai (scheduled/running) HARI INI & setelahnya', () {
+    test('porsi belum selesai (scheduled/taken) HARI INI & setelahnya', () {
       final board = KhatamRelayBoard([
         _slot(id: 'today-scheduled', date: now),
         _slot(
-          id: 'today-running',
+          id: 'today-taken',
           date: now,
-          status: RelayStatus.running,
+          status: RelayStatus.taken,
         ),
         _slot(
           id: 'tomorrow',
@@ -121,7 +121,7 @@ void main() {
       ]);
 
       final ids = board.upcomingReads(now: now).map((s) => s.id).toList();
-      expect(ids, ['today-scheduled', 'today-running', 'tomorrow', 'dayafter']);
+      expect(ids, ['today-scheduled', 'today-taken', 'tomorrow', 'dayafter']);
     });
 
     test('porsi selesai (done) & terlewat (missed) tidak termasuk', () {
@@ -201,7 +201,7 @@ void main() {
         'Mulai baca',
       );
       expect(
-        _slot(id: 's', date: now, status: RelayStatus.running).readActionLabel,
+        _slot(id: 's', date: now, status: RelayStatus.taken).readActionLabel,
         'Lanjut baca',
       );
       expect(
@@ -214,13 +214,13 @@ void main() {
       );
     });
 
-    test('isScheduled/isRunning/isDone/isMissed sesuai status', () {
+    test('isScheduled/isTaken/isDone/isMissed sesuai status', () {
       expect(
         _slot(id: 's', date: now, status: RelayStatus.scheduled).isScheduled,
         isTrue,
       );
       expect(
-        _slot(id: 's', date: now, status: RelayStatus.running).isRunning,
+        _slot(id: 's', date: now, status: RelayStatus.taken).isTaken,
         isTrue,
       );
       expect(
@@ -234,7 +234,7 @@ void main() {
     });
 
     test('hasResume mengikuti resumeFrom (§3.20.0)', () {
-      final slot = _slot(id: 's', date: now, status: RelayStatus.running)
+      final slot = _slot(id: 's', date: now, status: RelayStatus.taken)
           .copyWith(
             resumeFrom: const VersePosition(
               surah: 2,

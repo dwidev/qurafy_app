@@ -526,8 +526,8 @@ void main() {
       bloc.add(const LoadGroupDetail());
       await _settle();
 
-      // Menyimpan sesi baca sepotong: status tetap `running`, bukan `done`.
-      await _emitSession(repo, slot.copyWith(status: RelayStatus.running));
+      // Menyimpan sesi baca sepotong: status tetap `taken`, bukan `done`.
+      await _emitSession(repo, slot.copyWith(status: RelayStatus.taken));
       await _settle();
 
       final state = bloc.state;

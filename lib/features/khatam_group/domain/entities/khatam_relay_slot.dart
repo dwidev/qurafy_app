@@ -14,7 +14,7 @@ import '../../../quran/domain/entities/position.dart';
 /// (`docs/api-contract.md` §3.20.0).
 enum RelayStatus {
   scheduled('Terjadwal'),
-  running('Sedang berjalan'),
+  taken('Diambil'),
   done('Selesai'),
   missed('Terlewat');
 
@@ -26,8 +26,8 @@ enum RelayStatus {
   /// [RelayStatus.scheduled] agar satu nilai baru tak menjatuhkan papan.
   static RelayStatus fromWire(String? value) {
     switch (value) {
-      case 'running':
-        return RelayStatus.running;
+      case 'taken':
+        return RelayStatus.taken;
       case 'done':
         return RelayStatus.done;
       case 'missed':
@@ -81,7 +81,7 @@ class KhatamRelaySlot extends Equatable {
   ///
   /// Ini satu-satunya sumber kebenaran untuk "giliranmu" — **jangan**
   /// menyimpulkannya dari [status]. Sejak §3.20.0 `status` `scheduled`
-  /// **termasuk** porsi hari ini yang gilirannya sedang berjalan; `running`
+  /// **termasuk** porsi hari ini yang gilirannya sedang berjalan; `taken`
   /// justru berarti porsi sudah diambil/dibaca. Menyimpulkan "giliranmu" dari
   /// `status` membuat porsi `scheduled` hari ini hilang dari layar.
   final bool isMe;
@@ -98,7 +98,7 @@ class KhatamRelaySlot extends Equatable {
   /// **Ayat berikutnya yang belum dibaca** — ujung sesi terjauh + 1
   /// (`docs/api-contract.md` §3.20.0).
   ///
-  /// Hanya terisi bila [isMe] `true` dan porsi masih `scheduled`/`running`;
+  /// Hanya terisi bila [isMe] `true` dan porsi masih `scheduled`/`taken`;
   /// `null` untuk porsi orang lain, porsi yang belum pernah dibaca, dan porsi
   /// `done`/`missed`. Dipakai reader grup untuk membuka & auto-scroll ke posisi
   /// lanjutan sesi pemanggil.
@@ -142,7 +142,7 @@ class KhatamRelaySlot extends Equatable {
   bool get isMine => isMe;
 
   bool get isScheduled => status == RelayStatus.scheduled;
-  bool get isRunning => status == RelayStatus.running;
+  bool get isTaken => status == RelayStatus.taken;
   bool get isDone => status == RelayStatus.done;
   bool get isMissed => status == RelayStatus.missed;
 
@@ -166,12 +166,12 @@ class KhatamRelaySlot extends Equatable {
   /// Bahasa baca singkat untuk tombol aksi porsi milik pemanggil.
   ///
   /// `scheduled` = giliran hari ini yang belum diambil → "Mulai baca";
-  /// `running` = sudah diambil → "Lanjut baca"; `done` → "Baca lagi hari ini";
+  /// `taken` = sudah diambil → "Lanjut baca"; `done` → "Baca lagi hari ini";
   /// `missed` → "Baca sekarang". Semua status **boleh dibaca** — [status]
   /// bukan gerbang untuk menyembunyikan tombol baca.
   String get readActionLabel {
     switch (status) {
-      case RelayStatus.running:
+      case RelayStatus.taken:
         return 'Lanjut baca';
       case RelayStatus.done:
         return 'Baca lagi hari ini';

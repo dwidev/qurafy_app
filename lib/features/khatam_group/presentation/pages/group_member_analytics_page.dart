@@ -596,7 +596,7 @@ class _ErrorView extends StatelessWidget {
   switch (status) {
     case KhatamReadingStatus.done:
       return (color: colors.accent, label: status.label);
-    case KhatamReadingStatus.running:
+    case KhatamReadingStatus.taken:
       return (color: colors.accent.withValues(alpha: 0.6), label: status.label);
     case KhatamReadingStatus.open:
       return (color: colors.edge, label: status.label);
@@ -612,7 +612,7 @@ IconData _statusIcon(KhatamReadingStatus status) {
   switch (status) {
     case KhatamReadingStatus.done:
       return LucideIcons.checkCheck;
-    case KhatamReadingStatus.running:
+    case KhatamReadingStatus.taken:
       return LucideIcons.loader;
     case KhatamReadingStatus.scheduled:
       return LucideIcons.calendarClock;

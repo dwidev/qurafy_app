@@ -4,7 +4,7 @@ import '../../domain/entities/khatam_group_analytics.dart';
 class SlotBreakdownModel extends KhatamSlotBreakdown {
   const SlotBreakdownModel({
     required super.done,
-    required super.running,
+    required super.taken,
     required super.scheduled,
     required super.missed,
     required super.open,
@@ -13,7 +13,7 @@ class SlotBreakdownModel extends KhatamSlotBreakdown {
   factory SlotBreakdownModel.fromJson(Map<String, dynamic> json) {
     return SlotBreakdownModel(
       done: json['done'] as int? ?? 0,
-      running: json['running'] as int? ?? 0,
+      taken: json['taken'] as int? ?? 0,
       scheduled: json['scheduled'] as int? ?? 0,
       missed: json['missed'] as int? ?? 0,
       open: json['open'] as int? ?? 0,

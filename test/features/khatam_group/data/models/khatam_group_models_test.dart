@@ -75,7 +75,7 @@ const Map<String, dynamic> _relaySlotJson = {
     'page': 7,
   },
   'verseCount': 20,
-  'status': 'running',
+  'status': 'taken',
   'member': {'id': 'u-3', 'name': 'Kamu', 'image': 'https://cdn.example/u-3.png'},
   'isHidden': false,
   'isOpenForRelay': false,
@@ -258,7 +258,7 @@ void main() {
       expect(slot.start?.verse, 41);
       expect(slot.end?.verse, 60);
       expect(slot.verseCount, 20);
-      expect(slot.status, RelayStatus.running);
+      expect(slot.status, RelayStatus.taken);
       expect(slot.holderLabel, 'Kamu');
       expect(slot.member?.id, 'u-3');
       expect(slot.member?.image, 'https://cdn.example/u-3.png');
@@ -717,7 +717,7 @@ void main() {
         ],
         'slots': {
           'done': 3,
-          'running': 1,
+          'taken': 1,
           'scheduled': 2,
           'missed': 0,
           'open': 1,

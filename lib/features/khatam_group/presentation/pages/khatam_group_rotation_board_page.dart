@@ -702,11 +702,11 @@ class _RailSegment extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDone = status == RelayStatus.done;
-    final isRunning = status == RelayStatus.running;
+    final isTaken = status == RelayStatus.taken;
     final isMissed = status == RelayStatus.missed;
-    final filled = isDone || isRunning || isMissed;
+    final filled = isDone || isTaken || isMissed;
 
-    final dotColor = isDone || isRunning
+    final dotColor = isDone || isTaken
         ? colors.accent
         : isMissed
         ? colors.faint

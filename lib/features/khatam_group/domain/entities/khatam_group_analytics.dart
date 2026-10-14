@@ -10,26 +10,26 @@ import '../../../quran/domain/entities/position.dart';
 /// Angka-arahan, bukan peringkat: hanya menghitung berapa porsi di tiap status.
 class KhatamSlotBreakdown extends Equatable {
   final int done;
-  final int running;
+  final int taken;
   final int scheduled;
   final int missed;
   final int open;
 
   const KhatamSlotBreakdown({
     required this.done,
-    required this.running,
+    required this.taken,
     required this.scheduled,
     required this.missed,
     required this.open,
   });
 
-  int get total => done + running + scheduled + missed + open;
+  int get total => done + taken + scheduled + missed + open;
 
   /// Bagian dari total, 0–1. Nol bila [total] nol (menghindari bagi nol).
   double ratio(int count) => total == 0 ? 0 : count / total;
 
   @override
-  List<Object?> get props => [done, running, scheduled, missed, open];
+  List<Object?> get props => [done, taken, scheduled, missed, open];
 }
 
 /// Satu titik pada grafik progres kolektif (per hari).
@@ -108,6 +108,14 @@ class KhatamPrayerDistribution extends Equatable {
   /// Aktivitas setelah Isya sampai jelang Subuh.
   final int night;
 
+  /// Total detik baca kolektif (kelima jendela + `night`) — dikirim server
+  /// (§3.20.14 `totalSeconds`). `0` bila server belum mengirim.
+  final int totalSeconds;
+
+  /// Label jendela dengan durasi terbanyak, dikirim server (§3.20.14
+  /// `primeTimeWindow`, mis. `"subuh"`). String kosong bila belum ada.
+  final String primeTimeWindow;
+
   const KhatamPrayerDistribution({
     this.subuh = 0,
     this.dhuha = 0,
@@ -116,6 +124,8 @@ class KhatamPrayerDistribution extends Equatable {
     this.maghrib = 0,
     this.isya = 0,
     this.night = 0,
+    this.totalSeconds = 0,
+    this.primeTimeWindow = '',
   });
 
   /// Total sesi yang tercatat (penyebut untuk persentase).
@@ -147,7 +157,17 @@ class KhatamPrayerDistribution extends Equatable {
   int percentOf(int count) => total == 0 ? 0 : (count * 100 / total).floor();
 
   @override
-  List<Object?> get props => [subuh, dhuha, dzuhur, ashar, maghrib, isya, night];
+  List<Object?> get props => [
+    subuh,
+    dhuha,
+    dzuhur,
+    ashar,
+    maghrib,
+    isya,
+    night,
+    totalSeconds,
+    primeTimeWindow,
+  ];
 }
 
 /// Status satu hari pada kalender konsistensi grup (§3.20.0 `CalendarDay`).
@@ -448,7 +468,7 @@ class KhatamGroupAnalytics extends Equatable {
 /// [KhatamRelaySlot], jadi istilahnya konsisten dengan papan giliran.
 enum KhatamReadingStatus {
   done('Selesai'),
-  running('Berjalan'),
+  taken('Diambil'),
   scheduled('Terjadwal'),
   missed('Terlewat'),
   open('Terbuka');
@@ -463,8 +483,8 @@ enum KhatamReadingStatus {
     switch (value) {
       case 'done':
         return KhatamReadingStatus.done;
-      case 'running':
-        return KhatamReadingStatus.running;
+      case 'taken':
+        return KhatamReadingStatus.taken;
       case 'missed':
         return KhatamReadingStatus.missed;
       case 'open':

@@ -10,7 +10,7 @@ class GetGroupRelaySlotsParams extends Equatable {
   final int page;
   final int limit;
 
-  /// `scheduled` | `running` | `done` | `missed` | `open` | `all`.
+  /// `scheduled` | `taken` | `done` | `missed` | `open` | `all`.
   final String status;
 
   /// `YYYY-MM-DD`, lompat ke satu hari tertentu.

@@ -209,9 +209,9 @@ abstract class KhatamGroupRepository {
   /// `POST /groups/{id}/relay-slots/regenerate` — bangun ulang papan (host).
   ///
   /// Menyusun ulang papan "besok ke depan" memakai anggota aktif terkini;
-  /// porsi hari ini/lampau dan porsi `done` tak disentuh. Mengembalikan
-  /// [GroupDetail] terbaru (§3.20.3). Bila ada porsi besok+ yang sedang dibaca,
-  /// server menolak `409 RELAY_REGENERATE_BLOCKED` (`data.blockedSlots`).
+  /// porsi hari ini/lampau dan porsi `done` tak disentuh, sedangkan porsi
+  /// besok+ berstatus `taken` ikut dibangun ulang. Mengembalikan [GroupDetail]
+  /// terbaru (§3.20.3).
   Future<GroupDetail> regenerateGroupRelaySlots(String groupId);
 
   /// `GET /groups/{id}/invite` — info undangan (host).

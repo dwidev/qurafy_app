@@ -43,7 +43,7 @@ void main() {
         ],
         slots: const KhatamSlotBreakdown(
           done: 0,
-          running: 0,
+          taken: 0,
           scheduled: 0,
           missed: 0,
           open: 0,
@@ -140,7 +140,7 @@ void main() {
     KhatamReadingDetail(
       id: 'r-2',
       verseRange: 'Al-Baqarah 11 – 20',
-      status: KhatamReadingStatus.running,
+      status: KhatamReadingStatus.taken,
       date: DateTime(2026, 9, 2),
     ),
   ];
@@ -155,7 +155,7 @@ void main() {
     ],
     slots: const KhatamSlotBreakdown(
       done: 0,
-      running: 0,
+      taken: 0,
       scheduled: 0,
       missed: 0,
       open: 0,
@@ -193,7 +193,7 @@ void main() {
     ],
     slots: const KhatamSlotBreakdown(
       done: 0,
-      running: 0,
+      taken: 0,
       scheduled: 0,
       missed: 0,
       open: 0,
@@ -395,7 +395,7 @@ void main() {
         progress: base.progress,
         slots: const KhatamSlotBreakdown(
           done: 3,
-          running: 1,
+          taken: 1,
           scheduled: 0,
           missed: 0,
           open: 0,
@@ -469,7 +469,7 @@ void main() {
         ],
         slots: const KhatamSlotBreakdown(
           done: 3,
-          running: 1,
+          taken: 1,
           scheduled: 0,
           missed: 0,
           open: 0,
@@ -523,7 +523,7 @@ void main() {
         ],
         slots: const KhatamSlotBreakdown(
           done: 5,
-          running: 0,
+          taken: 0,
           scheduled: 0,
           missed: 0,
           open: 0,
@@ -601,7 +601,7 @@ void main() {
         ],
         slots: const KhatamSlotBreakdown(
           done: 5,
-          running: 0,
+          taken: 0,
           scheduled: 0,
           missed: 0,
           open: 0,
@@ -642,7 +642,7 @@ void main() {
     progress: const [],
     slots: const KhatamSlotBreakdown(
       done: 0,
-      running: 0,
+      taken: 0,
       scheduled: 0,
       missed: 0,
       open: 0,

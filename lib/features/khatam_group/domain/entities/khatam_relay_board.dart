@@ -24,7 +24,7 @@ class KhatamRelayDay extends Equatable {
 /// Prinsip yang dipegang (`docs/api-contract.md` §3.20.0):
 /// - **"Giliranmu" ditentukan [KhatamRelaySlot.isMe], bukan `status`.** Porsi
 ///   `scheduled` hari ini justru giliran yang harus segera dibaca.
-/// - `running` berarti porsi sudah diambil/dibaca, bukan "sedang giliran".
+/// - `taken` berarti porsi sudah diambil/dibaca, bukan "sedang giliran".
 /// - `timeRange` hanya perkiraan; yang mengikat adalah `date`.
 class KhatamRelayBoard extends Equatable {
   /// Porsi yang sudah disatukan ([relaySlots] ∪ [openRelaySlots]) sesuai
@@ -54,7 +54,7 @@ class KhatamRelayBoard extends Equatable {
   /// Porsi **belum selesai yang akan dibaca** pada/ setelah hari ini — dasar
   /// deret "Giliran berikutnya".
   ///
-  /// Mencakup porsi `scheduled` **dan** `running` (sedang/sudah diambil tapi
+  /// Mencakup porsi `scheduled` **dan** `taken` (sedang/sudah diambil tapi
   /// belum tuntas) dari **hari ini ke depan**, milik siapa pun — termasuk
   /// giliran anggota lain, karena deret ini menunjukkan apa yang akan dibaca
   /// berikutnya, bukan hanya giliran pemanggil. Urut apa adanya (papan sudah
@@ -68,7 +68,7 @@ class KhatamRelayBoard extends Equatable {
     return slots
         .where(
           (s) =>
-              (s.isScheduled || s.isRunning) &&
+              (s.isScheduled || s.isTaken) &&
               !dateOnly(s.date).isBefore(today),
         )
         .toList();

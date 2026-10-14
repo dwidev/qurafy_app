@@ -489,9 +489,6 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   /// memperbarui `group` + `relaySlots` + `openRelayCount` + `mySlots` sekaligus
   /// **tanpa** `GET /groups/{id}` tambahan, lalu memuat ulang halaman pertama
   /// "Bagian terbuka" dari nol (papan masa depan ikut berubah).
-  ///
-  /// `409 RELAY_REGENERATE_BLOCKED` dipetakan ke pesan yang menyebut jumlah
-  /// porsi penghalang (dari `data.blockedSlots`), bukan pesan server mentah.
   Future<void> _onRegenerateRelaySlots(
     RegenerateRelaySlotsEvent event,
     Emitter<GroupDetailState> emit,
@@ -499,20 +496,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     emit(state.copyWith(isRegenerating: true, clearError: true));
     final result = await _regenerateRelaySlots(groupId);
     await result.fold(
-      (failure) async {
-        if (_isRegenerateBlocked(failure)) {
-          final count = _blockedSlotsCount(failure);
-          emit(
-            state.copyWith(
-              isRegenerating: false,
-              error: _regenerateBlockedMessage(count),
-              errorCode: failure.code,
-            ),
-          );
-          return;
-        }
-        _emitFailure(emit, failure);
-      },
+      (failure) async => _emitFailure(emit, failure),
       (detail) async {
         emit(
           state.copyWith(
@@ -537,24 +521,6 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
       },
     );
   }
-
-  bool _isRegenerateBlocked(Failure failure) =>
-      failure is ServerFailure && failure.code == 'RELAY_REGENERATE_BLOCKED';
-
-  /// Jumlah porsi penghalang dari `data.blockedSlots` error regenerate.
-  int _blockedSlotsCount(Failure failure) {
-    if (failure is! ServerFailure) return 0;
-    final data = failure.data;
-    if (data is! Map<String, dynamic>) return 0;
-    final blocked = data['blockedSlots'];
-    if (blocked is! List) return 0;
-    return blocked.length;
-  }
-
-  String _regenerateBlockedMessage(int count) => count <= 0
-      ? 'Papan tak bisa dibangun ulang: masih ada porsi yang sedang dibaca.'
-      : 'Papan tak bisa dibangun ulang: $count porsi berikutnya sedang '
-            'dibaca. Selesaikan dulu, lalu coba lagi.';
 
   Future<void> _onRename(
     RenameGroup event,

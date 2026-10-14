@@ -38,9 +38,9 @@ import 'my_turn_deck.dart';
 ///
 /// Zona "giliranmu" ditentukan `RelaySlot.isMe` (`docs/api-contract.md`
 /// §3.20.0) — **bukan** `status`, yang sejak §3.20.0 memakai `scheduled` untuk
-/// giliran hari ini yang belum diambil dan `running` untuk yang sudah diambil:
+/// giliran hari ini yang belum diambil dan `taken` untuk yang sudah diambil:
 ///  - porsi HARI INI milikku (`isMe:true`), apa pun statusnya → blok + tombol
-///    baca ("Mulai baca" saat `scheduled`, "Lanjut baca" saat `running`, dst.);
+///    baca ("Mulai baca" saat `scheduled`, "Lanjut baca" saat `taken`, dst.);
 ///  - porsi hari ini bukan milikku → kartu terbuka/anggota lain;
 ///  - tak ada porsi hari ini untukku → kartu tenang.
 ///
@@ -1434,7 +1434,7 @@ class _MyTurnBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     // Semua keadaan diambil dari entity porsi — view tak menyimpulkan sendiri.
     final isDone = slot.isDone;
-    final isRunning = slot.isRunning;
+    final isTaken = slot.isTaken;
     final isMissed = slot.isMissed;
     final isScheduled = slot.isScheduled;
     final isToday = slot.isToday();
@@ -1445,7 +1445,7 @@ class _MyTurnBlock extends StatelessWidget {
     final String label;
     if (isDone) {
       label = 'Selesai hari ini · Alhamdulillah';
-    } else if (isRunning) {
+    } else if (isTaken) {
       label = 'Giliranmu berjalan';
     } else if (isMissed) {
       label = 'Terlewat — giliranmu';
@@ -1470,7 +1470,7 @@ class _MyTurnBlock extends StatelessWidget {
 
     // Bobot kartu: berjalan atau giliran hari ini = aktif; masih scheduled dan
     // bukan hari ini = biasa (tetap tanpa gerbang).
-    final isActive = (isRunning || (isScheduled && isToday)) && !isDone;
+    final isActive = (isTaken || (isScheduled && isToday)) && !isDone;
     final tone = isActive ? _BlockTone.active : _BlockTone.plain;
 
     // Semua kartu gelap, jadi teks selalu memakai tinta terang.

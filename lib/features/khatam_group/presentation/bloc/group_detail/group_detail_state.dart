@@ -139,7 +139,7 @@ class GroupDetailState extends Equatable {
   }
 
   /// `true` bila tumpukan punya kartu **dan** semuanya sudah selesai dibaca
-  /// (`done`). Porsi `missed`/`scheduled`/`running` membuat ini `false` — masih
+  /// (`done`). Porsi `missed`/`scheduled`/`taken` membuat ini `false` — masih
   /// ada yang perlu dibaca, jadi dek tetap tampil.
   bool get allMyTurnsRead {
     final slots = myTurnDeckSlots;

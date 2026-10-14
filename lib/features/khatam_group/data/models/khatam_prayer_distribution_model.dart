@@ -14,6 +14,8 @@ class KhatamPrayerDistributionModel extends KhatamPrayerDistribution {
     super.maghrib,
     super.isya,
     super.night,
+    super.totalSeconds,
+    super.primeTimeWindow,
   });
 
   factory KhatamPrayerDistributionModel.fromJson(Map<String, dynamic> json) {
@@ -25,6 +27,8 @@ class KhatamPrayerDistributionModel extends KhatamPrayerDistribution {
       maghrib: json['maghrib'] as int? ?? 0,
       isya: json['isya'] as int? ?? 0,
       night: json['night'] as int? ?? 0,
+      totalSeconds: json['totalSeconds'] as int? ?? 0,
+      primeTimeWindow: json['primeTimeWindow'] as String? ?? '',
     );
   }
 
@@ -36,5 +40,7 @@ class KhatamPrayerDistributionModel extends KhatamPrayerDistribution {
     'maghrib': maghrib,
     'isya': isya,
     'night': night,
+    'totalSeconds': totalSeconds,
+    'primeTimeWindow': primeTimeWindow,
   };
 }

@@ -54,7 +54,7 @@ KhatamRelaySlot sampleSlot({
   date: date ?? DateTime(2026, 9, 13),
   timeRange: '05:00 – 14:00',
   verseRange: 'Al-Baqarah 41 – 60',
-  status: RelayStatus.running,
+  status: RelayStatus.taken,
   member: open ? null : const RelaySlotMember(id: 'u-1', name: 'Kamu'),
   isOpenForRelay: open,
 );
@@ -432,7 +432,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
         progress: const [],
         slots: const KhatamSlotBreakdown(
           done: 0,
-          running: 0,
+          taken: 0,
           scheduled: 0,
           missed: 0,
           open: 0,

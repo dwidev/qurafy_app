@@ -22,7 +22,7 @@ void main() {
         progress: const [],
         slots: const KhatamSlotBreakdown(
           done: 0,
-          running: 0,
+          taken: 0,
           scheduled: 0,
           missed: 0,
           open: 0,

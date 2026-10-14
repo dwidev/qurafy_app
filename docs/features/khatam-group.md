@@ -77,7 +77,7 @@ Satu pengguna **hanya mengikuti satu grup aktif** (bukan daftar banyak grup). UI
 | `start`          | object `VersePosition`                                 | **ya**   | Posisi awal porsi (lihat §2.3.1). `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`. |
 | `end`            | object `VersePosition`                                 | ya       | Posisi akhir porsi. `null` mengikuti aturan `start`.                                                       |
 | `verseCount`     | int                                                    | ya       | Jumlah ayat porsi.                                                                                         |
-| `status`         | `"scheduled"` \| `"running"` \| `"done"` \| `"missed"` | tidak    | `missed` netral.                                                                                           |
+| `status`         | `"scheduled"` \| `"taken"` \| `"done"` \| `"missed"` | tidak    | `missed` netral.                                                                                           |
 | `holderName`     | string                                                 | **ya**   | Nama pemegang bila consent ada. `null` + `isHidden:false` = "Belum dipegang".                              |
 | `isHidden`       | bool                                                   | tidak    | Pemegang ada tapi tanpa consent → UI tampil "Tersembunyi". Default `false`.                                |
 | `isOpenForRelay` | bool                                                   | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". Default `false`. Lihat aturan di bawah.       |
@@ -114,7 +114,7 @@ Jangan tertukar dua hal berikut:
 
 **Pemicu:** porsi menjadi terbuka karena **belum ada pemegang** — bukan karena porsi terlewat. (Porsi `missed` tetap netral, tak otomatis jadi terbuka.)
 
-**Setelah diambil:** porsi **langsung jadi milik pengambil** — `status: "running"`, `holderName` = pengambil, `isOpenForRelay: false`. State papan & Detail diperbarui dari respons `take` **tanpa memuat ulang**; bila gilirannya jatuh hari ini/lewat tenggat, porsi langsung masuk "Giliranku". Lihat §3.6.
+**Setelah diambil:** porsi **langsung jadi milik pengambil** — `status: "taken"`, `holderName` = pengambil, `isOpenForRelay: false`. State papan & Detail diperbarui dari respons `take` **tanpa memuat ulang**; bila gilirannya jatuh hari ini/lewat tenggat, porsi langsung masuk "Giliranku". Lihat §3.6.
 
 **Di UI:** di layar Detail, porsi terbuka dikirim terpisah sebagai `openRelaySlots` (§3.3) dan tampil di bilah **"Bagian terbuka"** — selalu terlihat selama ada porsi terbuka (apa pun keadaan giliran pengguna). Papan giliran penuh (semua hari) diambil dari endpoint berpaginasi §3.4.
 
@@ -145,7 +145,7 @@ Angka-arahan, bukan penilaian. Total = jumlah kelimanya.
 | Field       | Tipe | Catatan                                   |
 | ----------- | ---- | ----------------------------------------- |
 | `done`      | int  | Porsi tuntas.                             |
-| `running`   | int  | Porsi sedang berjalan.                    |
+| `taken`     | int  | Porsi sudah diambil/dibaca.               |
 | `scheduled` | int  | Porsi terjadwal (belum tiba waktunya).    |
 | `missed`    | int  | Porsi terlewat — **netral**, bukan merah. |
 | `open`      | int  | Porsi terbuka (belum ada pemegang, §2.3). |
@@ -180,7 +180,7 @@ Angka-arahan, bukan penilaian. Total = jumlah kelimanya.
 | `start`               | object `VersePosition` | **ya**   | Posisi awal bacaan (§2.3.1) — membawa nomor surah, ayat, `surahNameId`, `surahNameArabic`, juz, halaman. |
 | `end`                 | object `VersePosition` | ya       | Posisi akhir bacaan. Bila `start.surah != end.surah`, rentang menyeberang surah.                         |
 | `verseCount`          | int                    | ya       | Jumlah ayat porsi.                                                                                       |
-| `status`              | string                 | tidak    | `"done"` \| `"running"` \| `"scheduled"` \| `"missed"` \| `"open"`. Terminologi sama dengan `RelaySlot`. |
+| `status`              | string                 | tidak    | `"done"` \| `"taken"` \| `"scheduled"` \| `"missed"` \| `"open"`. Terminologi sama dengan `RelaySlot`. |
 | `date`                | string (ISO-8601 date) | tidak    | Tanggal bacaan.                                                                                          |
 | `timeRange`           | string                 | tidak    | Slot jam, mis. `"05:00 – 14:00"`. Boleh `""` bila tak ada slot.                                          |
 
@@ -341,7 +341,7 @@ Semua endpoint di bawah **Protected** (`Authorization: Bearer <accessToken>`), p
           "page": 7
         },
         "verseCount": 20,
-        "status": "running",
+        "status": "taken",
         "holderName": "Kamu",
         "isHidden": false,
         "isOpenForRelay": false
@@ -393,7 +393,7 @@ Dipakai layar **Papan Giliran** (`khatam_group_rotation_board_page`). Ini sumber
 | -------- | ------- | --------------------------------------------------------------------------------------------------- |
 | `page`   | `1`     | Halaman (1-based).                                                                                  |
 | `limit`  | `20`    | Jumlah per halaman. Maks ditentukan backend (mis. 100).                                             |
-| `status` | `all`   | Filter opsional: `scheduled` \| `running` \| `done` \| `missed` \| `open` (porsi terbuka) \| `all`. |
+| `status` | `all`   | Filter opsional: `scheduled` \| `taken` \| `done` \| `missed` \| `open` (porsi terbuka) \| `all`. |
 | `date`   | —       | Opsional, `YYYY-MM-DD`, untuk lompat ke satu hari tertentu.                                         |
 
 **Response `200`** — mengikuti envelope paginasi `api-contract.md` §0: `data` = **array** `RelaySlot` (urut waktu), plus key sibling `pagination`:
@@ -439,7 +439,7 @@ Dipakai layar **Papan Giliran** (`khatam_group_rotation_board_page`). Ini sumber
 
 **Semantik:** porsi **langsung menjadi milik pemanggil** — tak ada langkah konfirmasi kedua. Harus **atomik**: bila dua anggota menekan "Ambil" hampir bersamaan, tepat satu yang berhasil, yang lain menerima `409 RELAY_SLOT_ALREADY_TAKEN`.
 
-**Response `200`:** `data` = `RelaySlot` setelah diambil (`status: "running"`, `holderName` = pemanggil, `isOpenForRelay: false`).
+**Response `200`:** `data` = `RelaySlot` setelah diambil (`status: "taken"`, `holderName` = pemanggil, `isOpenForRelay: false`).
 
 > Klien memperbarui state lokal dari respons `take` (ganti baris porsi di papan, pindahkan ke "Giliranku" bila gilirannya jatuh hari ini/lewat tenggat) **tanpa memuat ulang** daftar, lalu menampilkan snackbar netral _"Giliran diambil. Sekarang milikmu."_ Pada `409 RELAY_SLOT_ALREADY_TAKEN`, pemegang barunya tak diketahui, sehingga satu-satunya cara akurat adalah memuat ulang.
 
@@ -609,7 +609,7 @@ Dipakai layar **Analitik grup** (`group_analytics_page`) — dibuka dari Detail 
     ],
     "slots": {
       "done": 18,
-      "running": 2,
+          "taken": 2,
       "scheduled": 9,
       "missed": 3,
       "open": 2
@@ -658,7 +658,7 @@ Dipakai layar **Analitik grup** (`group_analytics_page`) — dibuka dari Detail 
               "page": 7
             },
             "verseCount": 20,
-            "status": "running",
+            "status": "taken",
             "date": "2026-10-06",
             "timeRange": "05:00 – 14:00"
           }
@@ -877,7 +877,7 @@ Format envelope error mengikuti `api-contract.md` §0.
 - [ ] Papan giliran penuh lewat `GET .../relay-slots` berpaginasi (`page`/`limit`), envelope `pagination` sesuai `api-contract.md` §0.
 - [ ] Ruang tunggu (`isStarted:false`) → tak ada porsi/progres berjalan.
 - [ ] Mode selain `estafet` ditolak `422 GROUP_MODE_UNSUPPORTED` untuk sementara.
-- [ ] "Bagian terbuka": `isOpenForRelay: true` hanya saat porsi **belum ada pemegang**; ambil → langsung `running` milik pengambil & atomik.
+- [ ] "Bagian terbuka": `isOpenForRelay: true` hanya saat porsi **belum ada pemegang**; ambil → langsung `taken` milik pengambil & atomik.
 - [ ] Stop undangan **tidak** mengubah `isStarted` (grup tetap jalan).
 - [ ] `GET /groups/{id}/analytics` mengembalikan `GroupAnalytics` lengkap (§2.4): `progress` urut menaik, `slots` jumlahkan benar, `rangeStart`/`rangeEnd` konsisten.
 - [ ] Analitik: anggota tanpa consent → `readings: []` + `portionsDone`/`portionsTaken`/`versesRead` = `0` (bukan angka karangan).

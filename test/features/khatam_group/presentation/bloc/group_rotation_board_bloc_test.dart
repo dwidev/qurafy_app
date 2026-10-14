@@ -141,13 +141,13 @@ void main() {
                   'Giliran diambil. Sekarang milikmu.',
                 )
                 // Respons `take` (§3.20.6) menggantikan baris lama di tempat:
-                // porsi tak lagi terbuka, status jadi `running`.
+                // porsi tak lagi terbuka, status jadi `taken`.
                 .having(
                   (s) => s.slots.single.isOpenForRelay,
                   'tak lagi terbuka',
                   false,
                 )
-                .having((s) => s.slots.single.isRunning, 'jadi berjalan', true),
+                .having((s) => s.slots.single.isTaken, 'jadi diambil', true),
           ),
         );
         expect(

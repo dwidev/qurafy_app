@@ -1216,8 +1216,8 @@ class _SlotBreakdown extends StatelessWidget {
       return 'Seluruh porsi sudah dituntaskan.';
     }
     final remaining = total - b.done;
-    if (b.running > 0) {
-      return '$pct% tuntas — ${b.running} porsi sedang berjalan, '
+    if (b.taken > 0) {
+      return '$pct% tuntas — ${b.taken} porsi sedang berjalan, '
           '$remaining lagi menunggu.';
     }
     return '$pct% tuntas — $remaining porsi lagi menunggu giliran.';
@@ -1233,7 +1233,7 @@ class _SlotBreakdown extends StatelessWidget {
       _LegendItem('Selesai', breakdown.done, colors.accent),
       _LegendItem(
         'Berjalan',
-        breakdown.running,
+        breakdown.taken,
         colors.accent.withValues(alpha: 0.55),
       ),
       _LegendItem(

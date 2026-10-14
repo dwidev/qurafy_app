@@ -201,7 +201,6 @@ class GroupRotationBoardBloc
   /// Bangun ulang papan "besok ke depan" (§3.20.6b).
   ///
   /// Sukses → muat ulang papan dari halaman 1 (papan masa depan berubah).
-  /// `409 RELAY_REGENERATE_BLOCKED` dipetakan ke pesan jumlah porsi penghalang.
   Future<void> _onRegenerate(
     RegenerateBoard event,
     Emitter<GroupRotationBoardState> emit,
@@ -210,17 +209,6 @@ class GroupRotationBoardBloc
     final result = await _regenerateRelaySlots(groupId);
     await result.fold(
       (failure) async {
-        if (_isRegenerateBlocked(failure)) {
-          final count = _blockedSlotsCount(failure);
-          emit(
-            state.copyWith(
-              isRegenerating: false,
-              error: _regenerateBlockedMessage(count),
-              errorCode: failure.code,
-            ),
-          );
-          return;
-        }
         emit(
           state.copyWith(
             isRegenerating: false,
@@ -242,24 +230,6 @@ class GroupRotationBoardBloc
       },
     );
   }
-
-  bool _isRegenerateBlocked(Failure failure) =>
-      failure is ServerFailure && failure.code == 'RELAY_REGENERATE_BLOCKED';
-
-  /// Jumlah porsi penghalang dari `data.blockedSlots` error regenerate.
-  int _blockedSlotsCount(Failure failure) {
-    if (failure is! ServerFailure) return 0;
-    final data = failure.data;
-    if (data is! Map<String, dynamic>) return 0;
-    final blocked = data['blockedSlots'];
-    if (blocked is! List) return 0;
-    return blocked.length;
-  }
-
-  String _regenerateBlockedMessage(int count) => count <= 0
-      ? 'Papan tak bisa dibangun ulang: masih ada porsi yang sedang dibaca.'
-      : 'Papan tak bisa dibangun ulang: $count porsi berikutnya sedang '
-            'dibaca. Selesaikan dulu, lalu coba lagi.';
 
   void _onClearMessage(
     ClearBoardMessage event,
