@@ -1440,6 +1440,7 @@ class _MyTurnBlock extends StatelessWidget {
     final isScheduled = slot.isScheduled;
     final isToday = slot.isToday();
     final isTomorrow = slot.isTomorrow();
+    final isPast = slot.isPast();
 
     // Label status menyebut keadaan sebenarnya — jangan mengaku "berjalan"
     // padahal porsi masih terjadwal, atau sebaliknya.
@@ -1527,12 +1528,16 @@ class _MyTurnBlock extends StatelessWidget {
 
           // ── Perkiraan giliran + tenggat mengikat. ───────────────────────
           // `timeRange` = perkiraan urutan; yang mengikat adalah `date`
-          // (selesai sebelum 24:00 hari itu).
+          // (selesai sebelum 24:00 hari itu). Untuk porsi yang harinya sudah
+          // lewat (missed), tenggat itu tak lagi relevan — tampilkan tanggal
+          // saja tanpa "Selesai sebelum 24:00" yang keliru.
           const SizedBox(height: 10.0),
           _MetaLine(
             parts: [
               'Perkiraan giliran $startTime–$endTime',
-              'Selesai sebelum 24:00 · ${formatShortDate(slot.date)}',
+              isPast
+                  ? 'Hari ${slot.dayNumber} · ${formatShortDate(slot.date)}'
+                  : 'Selesai sebelum 24:00 · ${formatShortDate(slot.date)}',
             ],
             onDark: onDark,
           ),

@@ -163,6 +163,13 @@ class KhatamRelaySlot extends Equatable {
     return isSameCalendarDay(date, tomorrow);
   }
 
+  /// Porsi jatuh pada hari **sebelum** hari ini (tenggatnya sudah lewat),
+  /// menurut [now]. Berlawanan dengan [isToday] & [isTomorrow].
+  bool isPast({DateTime? now}) {
+    final today = dateOnly(now ?? DateTime.now());
+    return dateOnly(date).isBefore(today);
+  }
+
   /// Bahasa baca singkat untuk tombol aksi porsi milik pemanggil.
   ///
   /// `scheduled` = giliran hari ini yang belum diambil → "Mulai baca";
