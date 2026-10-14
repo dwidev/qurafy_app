@@ -11,6 +11,7 @@ import '../../../../core/router/app_router.dart';
 import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../bloc/history/group_history_bloc.dart';
 import '../widgets/group_history_card.dart';
+import '../widgets/group_history_skeleton.dart';
 
 /// Layar **Riwayat grup** — daftar grup lampau yang pernah diikuti pengguna.
 ///
@@ -72,9 +73,7 @@ class _GroupHistoryPageState extends State<GroupHistoryPage> {
         child: BlocBuilder<GroupHistoryBloc, GroupHistoryState>(
           builder: (context, state) {
             if (state.isLoading && state.summaries.isEmpty) {
-              return Center(
-                child: CircularProgressIndicator(color: colors.accent),
-              );
+              return const GroupHistoryListSkeleton();
             }
 
             final all = state.summaries;

@@ -549,11 +549,12 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         builder: (context, state) {
           if (state is YearlyAnalyticsLoading ||
               state is YearlyAnalyticsInitial) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(QurafySpacing.space6),
-                child: CircularProgressIndicator(),
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space4,
+                vertical: QurafySpacing.space2,
               ),
+              child: const AnalyticsSkeleton(),
             );
           }
 

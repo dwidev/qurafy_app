@@ -14,6 +14,7 @@ import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../../domain/entities/khatam_group_member.dart';
 import '../bloc/history/group_history_bloc.dart';
+import '../widgets/group_history_skeleton.dart';
 
 /// Layar **Detail riwayat grup** — perjalanan satu grup lampau.
 ///
@@ -67,9 +68,7 @@ class _HistoryDetailView extends StatelessWidget {
           final group = state.group;
           final summary = state.summary;
           if (state.isLoading || group == null || summary == null) {
-            return Center(
-              child: CircularProgressIndicator(color: colors.accent),
-            );
+            return const GroupHistoryDetailSkeleton();
           }
           return _HistoryBody(
             group: group,
