@@ -6,19 +6,20 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 
-/// Kartu **waktu tilawah grup** — sebaran jam sesi baca grup menurut waktu
-/// sholat (Subuh … Malam), versi grup dari kartu "Distribusi waktu tilawah"
-/// di Analitik personal.
+/// Kartu **waktu tilawah grup** — sebaran durasi baca kolektif (detik) menurut
+/// waktu sholat (Subuh … Malam), versi grup dari kartu "Distribusi waktu
+/// tilawah" di Analitik personal.
 ///
-/// Sumber: [KhatamGroupAnalytics.prayerDistribution] — jumlah **sesi baca grup**
-/// yang dimulai pada tiap ember (dihitung server dari `startedAt` sesi asli).
-/// Karena itu kartu ini menggambarkan **kebiasaan baca nyata**, bukan
-/// `timeRange` papan giliran yang cuma perkiraan urutan (`§3.20.0`).
+/// Sumber: [KhatamGroupAnalytics.prayerDistribution] — total **detik** baca
+/// grup pada tiap ember (dihitung server dari `startedAt` sesi asli). Karena
+/// itu kartu ini menggambarkan **kebiasaan baca nyata**, bukan `timeRange`
+/// papan giliran yang cuma perkiraan urutan (`§3.20.0`).
 ///
-/// Baris ember tertinggi disorot, dan "waktu utama" disebut di kepala kartu —
-/// supaya grup tahu **kapan mereka paling sering berkumpul membaca**.
+/// "Waktu utama" disebut di kepala kartu (dari `primeTimeWindow` server), dan
+/// baris ember tertinggi disorot — supaya grup tahu **kapan mereka paling
+/// sering berkumpul membaca**.
 ///
-/// Bila belum ada sesi bertimestamp ([KhatamPrayerDistribution.isEmpty]),
+/// Bila belum ada detik baca bertimestamp ([KhatamPrayerDistribution.isEmpty]),
 /// ditampilkan pesan jujur, bukan grafik kosong.
 class GroupPrayerTimeCard extends StatelessWidget {
   final KhatamPrayerDistribution distribution;
@@ -42,6 +43,7 @@ class GroupPrayerTimeCard extends StatelessWidget {
 
     final total = distribution.total;
     final peak = distribution.peak;
+    final primeTimeLabel = distribution.primeTimeLabel;
 
     return Container(
       padding: QurafySpacing.all4,
@@ -91,11 +93,15 @@ class GroupPrayerTimeCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      peak != null ? peak.label : 'Belum cukup sesi',
+                      primeTimeLabel.isNotEmpty
+                          ? primeTimeLabel
+                          : 'Belum cukup sesi',
                       style: typo.body.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: peak != null ? colors.ink : colors.muted,
-                        fontSize: peak != null ? 14.0 : 12.5,
+                        color: primeTimeLabel.isNotEmpty
+                            ? colors.ink
+                            : colors.muted,
+                        fontSize: primeTimeLabel.isNotEmpty ? 14.0 : 12.5,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -120,7 +126,7 @@ class GroupPrayerTimeCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'SESI TERCATAT',
+                              'DURASI BACA',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: typo.caption.copyWith(
@@ -135,7 +141,7 @@ class GroupPrayerTimeCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        total > 0 ? '$total sesi' : '—',
+                        total > 0 ? _formatMinutes(total) : '—',
                         style: typo.body.copyWith(
                           fontWeight: FontWeight.bold,
                           color: total > 0 ? colors.ink : colors.muted,
@@ -187,6 +193,14 @@ class GroupPrayerTimeCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Format detik → label menit yang enak dibaca, mis. `"42 menit"` (dibulatkan
+  /// ke atas bila ada sisa detik agar tak menampilkan "0 menit" untuk durasi
+  /// singkat).
+  static String _formatMinutes(int totalSeconds) {
+    final minutes = (totalSeconds / 60).ceil();
+    return '$minutes menit';
   }
 
   Widget _buildRow({

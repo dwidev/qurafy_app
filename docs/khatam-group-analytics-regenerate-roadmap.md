@@ -86,10 +86,10 @@ Perubahan terbaru di `docs/api-contract.md` seluruhnya berada di domain **Khatam
 
 **Hasil akhir:** Kartu "Waktu tilawah grup" menampilkan **detik** per jendela sholat + label `primeTimeWindow` + `totalSeconds`.
 
-- [ ] **Entity + model:** ubah `KhatamPrayerDistribution` ke satuan **detik** + tambah `primeTimeWindow` + `totalSeconds`.
-- [ ] **Parsing:** `KhatamPrayerDistributionModel` + `GroupAnalyticsModel` mem-parsing field baru; hapus `dummyPrayerDistribution()`.
-- [ ] **UI:** perbarui `group_prayer_time_card.dart` (tampilkan durasi detik + label jendela utama).
-- [ ] **Verifikasi:** angka detik & `primeTimeWindow` sesuai wire, bukan hitungan sesi.
+- [x] **Entity + model:** ubah `KhatamPrayerDistribution` ke satuan **detik** + tambah `primeTimeWindow` + `totalSeconds`.
+- [x] **Parsing:** `KhatamPrayerDistributionModel` + `GroupAnalyticsModel` mem-parsing field baru; hapus `dummyPrayerDistribution()`.
+- [x] **UI:** perbarui `group_prayer_time_card.dart` (tampilkan durasi detik + label jendela utama).
+- [x] **Verifikasi:** angka detik & `primeTimeWindow` sesuai wire, bukan hitungan sesi.
 
 ---
 
@@ -130,7 +130,7 @@ Perubahan terbaru di `docs/api-contract.md` seluruhnya berada di domain **Khatam
 
 ## QA Akhir & Commit
 
-- [ ] **Hapus seluruh seed dummy** (`dummy_weekly_activity_seed.dart` + pemanggilan).
+- [x] **Hapus seluruh seed dummy** (`dummy_weekly_activity_seed.dart` + pemanggilan).
 - [ ] **Test:** perbarui/tambah unit test untuk semua fitur di atas (parsing wire + logika privasi).
 - [ ] **Integrasi:** verifikasi end-to-end terhadap backend (pastikan endpoint `regenerate` & `analytics/relay/{userId}` sudah deploy).
 - [ ] **Lint:** `flutter analyze` bersih.

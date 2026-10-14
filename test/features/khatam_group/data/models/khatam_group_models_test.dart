@@ -945,6 +945,57 @@ void main() {
 
       expect(analytics.calendar, isNull);
     });
+
+    test('prayerDistribution §3.20.14 → detik + totalSeconds + primeTimeWindow', () {
+      final analytics = GroupAnalyticsModel.fromJson({
+        'progress': const [],
+        'slots': <String, dynamic>{},
+        'contributions': const [],
+        'memberDetails': const [],
+        'currentStreak': 0,
+        'longestStreak': 0,
+        'averagePortionsPerDay': 0,
+        'rangeStart': '2026-10-01',
+        'rangeEnd': '2026-10-31',
+        'prayerDistribution': {
+          'subuh': 840,
+          'dhuha': 120,
+          'dzuhur': 360,
+          'ashar': 300,
+          'maghrib': 480,
+          'isya': 720,
+          'night': 180,
+          'totalSeconds': 3000,
+          'primeTimeWindow': 'subuh',
+        },
+      });
+
+      final d = analytics.prayerDistribution;
+      expect(d.subuh, 840);
+      expect(d.totalSeconds, 3000);
+      expect(d.primeTimeWindow, 'subuh');
+      // `total` mengikuti `totalSeconds` dari server, bukan jumlah ember.
+      expect(d.total, 3000);
+      expect(d.primeTimeLabel, 'Subuh');
+      expect(d.isEmpty, isFalse);
+    });
+
+    test('prayerDistribution absen → semua nol (belum ada sesi)', () {
+      final analytics = GroupAnalyticsModel.fromJson({
+        'progress': const [],
+        'slots': <String, dynamic>{},
+        'contributions': const [],
+        'memberDetails': const [],
+        'currentStreak': 0,
+        'longestStreak': 0,
+        'averagePortionsPerDay': 0,
+        'rangeStart': '2026-10-01',
+        'rangeEnd': '2026-10-31',
+      });
+
+      expect(analytics.prayerDistribution.isEmpty, isTrue);
+      expect(analytics.prayerDistribution.totalSeconds, 0);
+    });
   });
 
   group('GroupSessionCreatedResultModel.fromJson — §3.20.20', () {

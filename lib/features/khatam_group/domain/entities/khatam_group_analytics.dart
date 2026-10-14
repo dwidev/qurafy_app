@@ -88,15 +88,16 @@ class KhatamMemberContribution extends Equatable {
   List<Object?> get props => [member, portionsDone, portionsTaken];
 }
 
-/// Sebaran **jam sesi baca grup** menurut waktu sholat.
+/// Sebaran **durasi baca kolektif (detik)** menurut waktu sholat (§3.20.14
+/// `PrayerDistribution`).
 ///
-/// Angka tiap ember = berapa banyak **sesi baca grup** yang *dimulai* pada
-/// rentang itu (dihitung server dari `startedAt` sesi asli, §3.20.20) — bukan
-/// dari `timeRange` papan giliran yang cuma perkiraan urutan (lihat catatan
-/// `§3.20.0 RelaySlot`).
+/// Angka tiap ember = total **detik** baca grup pada jendela itu (dihitung
+/// server dari `startedAt` sesi asli, §3.20.20) — bukan dari `timeRange` papan
+/// giliran yang cuma perkiraan urutan (lihat catatan `§3.20.0 RelaySlot`).
 ///
-/// Semua 0 berarti belum ada sesi bertimestamp; pemanggil menampilkan pesan
-/// jujur, bukan grafik kosong.
+/// `totalSeconds` = jumlah seluruh detik; `primeTimeWindow` = label jendela
+/// terbanyak dari server. Bila `totalSeconds` 0, berarti belum ada sesi
+/// bertimestamp; pemanggil menampilkan pesan jujur, bukan grafik kosong.
 class KhatamPrayerDistribution extends Equatable {
   final int subuh;
   final int dhuha;
@@ -128,13 +129,36 @@ class KhatamPrayerDistribution extends Equatable {
     this.primeTimeWindow = '',
   });
 
-  /// Total sesi yang tercatat (penyebut untuk persentase).
-  int get total => subuh + dhuha + dzuhur + ashar + maghrib + isya + night;
+  /// Total detik yang tercatat (penyebut untuk persentase), dari server.
+  int get total => totalSeconds;
 
-  /// `true` bila belum ada satu pun sesi bertimestamp.
-  bool get isEmpty => total == 0;
+  /// `true` bila belum ada satu pun detik baca bertimestamp.
+  bool get isEmpty => totalSeconds == 0;
 
-  /// Ember dengan sesi terbanyak, atau `null` bila kosong.
+  /// Label jendela utama ([primeTimeWindow]) dalam bahasa Indonesia; string
+  /// kosong bila server belum mengirim atau nilainya tak dikenal.
+  String get primeTimeLabel {
+    switch (primeTimeWindow) {
+      case 'subuh':
+        return 'Subuh';
+      case 'dhuha':
+        return 'Dhuha';
+      case 'dzuhur':
+        return 'Dzuhur';
+      case 'ashar':
+        return 'Ashar';
+      case 'maghrib':
+        return 'Maghrib';
+      case 'isya':
+        return 'Isya';
+      case 'night':
+        return 'Malam';
+      default:
+        return '';
+    }
+  }
+
+  /// Ember dengan detik terbanyak, atau `null` bila kosong.
   ({String label, int count})? get peak {
     if (isEmpty) return null;
     final entries = <({String label, int count})>[
@@ -153,7 +177,8 @@ class KhatamPrayerDistribution extends Equatable {
     return best;
   }
 
-  /// Persentase 0–100 (dibulatkan ke bawah) untuk ember [count].
+  /// Persentase 0–100 (dibulatkan ke bawah) untuk ember [count] terhadap
+  /// [totalSeconds].
   int percentOf(int count) => total == 0 ? 0 : (count * 100 / total).floor();
 
   @override

@@ -1,5 +1,4 @@
 import '../../domain/entities/khatam_group_analytics.dart';
-import 'dummy_weekly_activity_seed.dart';
 import 'group_calendar_model.dart';
 import 'group_member_contribution_model.dart';
 import 'khatam_prayer_distribution_model.dart';
@@ -65,19 +64,9 @@ class GroupAnalyticsModel extends KhatamGroupAnalytics {
         if (rawWeeklyActivity == null || rawWeeklyActivity.isEmpty) return null;
         return KhatamWeeklyActivityGroupModel.fromJson(rawWeeklyActivity);
       })(),
-      prayerDistribution: (() {
-        final raw = json['prayerDistribution'] as Map<String, dynamic>?;
-        // SEED SEMENTARA: API belum mengirim sebaran jam sesi; isi dummy
-        // (hanya di debug) agar kartu "Waktu tilawah grup" terisi.
-        // Hapus cabang ini — dan `dummyPrayerDistribution()` — begitu API
-        // mengirim `prayerDistribution`.
-        if ((raw == null || raw.isEmpty) && useDummyWeeklyActivity) {
-          return KhatamPrayerDistributionModel.fromJson(
-            dummyPrayerDistribution(),
-          );
-        }
-        return KhatamPrayerDistributionModel.fromJson(raw ?? const {});
-      })(),
+      prayerDistribution: KhatamPrayerDistributionModel.fromJson(
+        json['prayerDistribution'] as Map<String, dynamic>? ?? const {},
+      ),
       calendar: (() {
         final raw = json['calendar'] as Map<String, dynamic>?;
         // `calendar` boleh absen pada payload lama — klien jatuh ke kalender
