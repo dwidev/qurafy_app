@@ -1893,7 +1893,6 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
     "image": "https://cdn.example/u-3.png"
   },
   "isMe": true,
-  "isHidden": false,
   "isOpenForRelay": false,
   "isOverdue": false,
   "resumeFrom": {
@@ -1910,23 +1909,22 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
 > Di contoh ini porsi milik pemanggil (`isMe:true`) dan ia baru membaca s.d. ayat 40, jadi
 > `resumeFrom` menunjuk ayat 41. Porsi orang lain akan bernilai `null`.
 
-| Field            | Tipe                                                 | Nullable | Catatan                                                                                                                                                                                                                                                                                                                           |
-| ---------------- | ---------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`             | string                                               | tidak    |                                                                                                                                                                                                                                                                                                                                   |
-| `dayNumber`      | int                                                  | tidak    | Nomor hari porsi.                                                                                                                                                                                                                                                                                                                 |
-| `date`           | string (`YYYY-MM-DD`)                                | tidak    | Tanggal giliran porsi. **Ini yang mengikat**: porsi harus selesai sebelum `23:59:59` pada tanggal ini (TZ host).                                                                                                                                                                                                                  |
-| `timeRange`      | string                                               | tidak    | **Perkiraan** rentang jam giliran, mis. `"05:00 – 14:00"`. **Bukan** jadwal mengikat — pemegang bebas membaca kapan saja sepanjang `date`. Lihat catatan di bawah.                                                                                                                                                                |
-| `verseRange`     | string                                               | tidak    | Label siap tampil, mis. `"Al-Baqarah 21 – 141"`.                                                                                                                                                                                                                                                                                  |
-| `start`          | object `VersePosition`                               | **ya**   | `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`.                                                                                                                                                                                                                                                          |
-| `end`            | object `VersePosition`                               | ya       | `null` mengikuti aturan `start`.                                                                                                                                                                                                                                                                                                  |
-| `verseCount`     | int                                                  | ya       | Jumlah ayat porsi.                                                                                                                                                                                                                                                                                                                |
-| `status`         | `"scheduled"` \| `"taken"` \| `"done"` \| `"missed"` | tidak    | `scheduled` **termasuk porsi hari ini yang gilirannya berjalan**; `taken` = sudah diambil/dibaca. Lihat **semantik status** di bawah. `missed` netral (bukan penilaian).                                                                                                                                                          |
-| `member`         | object `RelaySlotMember`                             | **ya**   | Identitas pemegang — **satu-satunya tempat nama pemegang dibawa**: `{ id, name, image }`. Terisi bila consent ada ATAU pemanggil host ATAU porsi milik pemanggil (`isMe:true`) ATAU **porsi `done` yang pemegangnya sudah bukan anggota aktif**; `null` saat porsi belum dipegang atau pemegangnya tersembunyi (`isHidden:true`). |
-| `isMe`           | bool                                                 | tidak    | **`true` bila porsi ini milik pemanggil.** **Klien WAJIB memakai `isMe` untuk "giliranmu"** — jangan menyimpulkan dari `status`. Bawaan `false`.                                                                                                                                                                                  |
-| `isHidden`       | bool                                                 | tidak    | Pemegang ada tapi tanpa consent (dan bukan host) → UI "Tersembunyi". **Selalu `false` bila `isMe:true` atau host**, dan **selalu `false` untuk porsi `done` yang pemegangnya sudah bukan anggota aktif** (kontribusi historis — identitasnya tetap tampil). Bawaan `false`.                                                       |
-| `isOpenForRelay` | bool                                                 | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". Bawaan `false`.                                                                                                                                                                                                                                                      |
-| `isOverdue`      | bool                                                 | tidak    | Porsi sudah **lewat hari gilirannya** (`date < hari ini`, TZ host) dan belum tuntas. Porsi seperti ini **tetap milik pemegangnya** (`isMe` bisa `true`) **sekaligus** terbuka (`isOpenForRelay:true`) sampai ada yang mengambil. UI menandai "Lewat tenggat". Bawaan `false`.                                                     |
-| `resumeFrom`     | object `VersePosition`                               | **ya**   | **Ayat berikutnya yang harus dibaca** (ujung sesi terjauh + 1) — pakai ini untuk melanjutkan sesi. **Hanya terisi bila `isMe:true`** dan porsi masih `scheduled`/`taken`; `null` untuk porsi orang lain, porsi yang belum pernah dibaca, dan porsi `done`/`missed`.                                                               |
+| Field            | Tipe                                                 | Nullable | Catatan                                                                                                                                                                                                                                                                                           |
+| ---------------- | ---------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`             | string                                               | tidak    |                                                                                                                                                                                                                                                                                                   |
+| `dayNumber`      | int                                                  | tidak    | Nomor hari porsi.                                                                                                                                                                                                                                                                                 |
+| `date`           | string (`YYYY-MM-DD`)                                | tidak    | Tanggal giliran porsi. **Ini yang mengikat**: porsi harus selesai sebelum `23:59:59` pada tanggal ini (TZ host).                                                                                                                                                                                  |
+| `timeRange`      | string                                               | tidak    | **Perkiraan** rentang jam giliran, mis. `"05:00 – 14:00"`. **Bukan** jadwal mengikat — pemegang bebas membaca kapan saja sepanjang `date`. Lihat catatan di bawah.                                                                                                                                |
+| `verseRange`     | string                                               | tidak    | Label siap tampil, mis. `"Al-Baqarah 21 – 141"`.                                                                                                                                                                                                                                                  |
+| `start`          | object `VersePosition`                               | **ya**   | `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`.                                                                                                                                                                                                                          |
+| `end`            | object `VersePosition`                               | ya       | `null` mengikuti aturan `start`.                                                                                                                                                                                                                                                                  |
+| `verseCount`     | int                                                  | ya       | Jumlah ayat porsi.                                                                                                                                                                                                                                                                                |
+| `status`         | `"scheduled"` \| `"taken"` \| `"done"` \| `"missed"` | tidak    | `scheduled` **termasuk porsi hari ini yang gilirannya berjalan**; `taken` = sudah diambil/dibaca. Lihat **semantik status** di bawah. `missed` netral (bukan penilaian).                                                                                                                          |
+| `member`         | object `RelaySlotMember`                             | **ya**   | Identitas pemegang — **satu-satunya tempat nama pemegang dibawa**: `{ id, name, image }`. Terisi begitu porsi punya pemegang, untuk **siapa pun** yang memandang (host maupun anggota biasa); `null` **hanya** saat porsi belum dipegang. Papan giliran tidak menegakkan consent privasi progres. |
+| `isMe`           | bool                                                 | tidak    | **`true` bila porsi ini milik pemanggil.** **Klien WAJIB memakai `isMe` untuk "giliranmu"** — jangan menyimpulkan dari `status`. Bawaan `false`.                                                                                                                                                  |
+| `isOpenForRelay` | bool                                                 | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". Bawaan `false`.                                                                                                                                                                                                                      |
+| `isOverdue`      | bool                                                 | tidak    | Porsi sudah **lewat hari gilirannya** (`date < hari ini`, TZ host) dan belum tuntas. Porsi seperti ini **tetap milik pemegangnya** (`isMe` bisa `true`) **sekaligus** terbuka (`isOpenForRelay:true`) sampai ada yang mengambil. UI menandai "Lewat tenggat". Bawaan `false`.                     |
+| `resumeFrom`     | object `VersePosition`                               | **ya**   | **Ayat berikutnya yang harus dibaca** (ujung sesi terjauh + 1) — pakai ini untuk melanjutkan sesi. **Hanya terisi bila `isMe:true`** dan porsi masih `scheduled`/`taken`; `null` untuk porsi orang lain, porsi yang belum pernah dibaca, dan porsi `done`/`missed`.                               |
 
 > ### ⚠️ Semantik `status` — jangan pakai untuk "giliranmu"
 >
@@ -1955,7 +1953,9 @@ Papan **selalu urut waktu** (hari → jam).
 > | **Porsi orang lain** (`isMe:false`)                                            | `null` — selalu, walau mereka sudah membaca                |
 >
 > **Mengapa hanya porsi sendiri:** `resumeFrom` mengungkap _seberapa jauh_ seseorang sudah
-> membaca. Membagikannya ke anggota lain akan membocorkan progres melewati `isHidden`.
+> membaca. Papan giliran sendiri hanya membawa _siapa_ memegang porsi, bukan progresnya;
+> `resumeFrom` akan membocorkan angka progres yang tetap dijaga consent di endpoint lain
+> (analytics, riwayat sesi).
 >
 > **`resumeFrom` = ujung sesi TERJAUH + 1**, bukan sesi terakhir + 1 — definisi ini sama
 > persis dengan aturan kelanjutan yang ditegakkan `POST …/sessions`. Jadi bila klien
@@ -1975,17 +1975,13 @@ Papan **selalu urut waktu** (hari → jam).
 
 **Arti `isOpenForRelay`:** `true` = porsi **belum ada pemegang** dan boleh diambil siapa pun (server yang menetapkan; pemicunya _belum ada pemegang_, bukan porsi terlewat). Setelah diambil → `status:"taken"`, `member`=pengambil, `isOpenForRelay:false`.
 
-| Keadaan                                 | `member`  | `isHidden` | `isOpenForRelay` | UI                                                           |
-| --------------------------------------- | --------- | ---------- | ---------------- | ------------------------------------------------------------ |
-| **Terbuka** (bisa diambil)              | `null`    | `false`    | **`true`**       | Zona **"Bagian terbuka"** + tombol **"Ambil"**.              |
-| **Belum dipegang** (tak bisa ambil)     | `null`    | `false`    | `false`          | Label **"Belum dipegang"**, tanpa tombol.                    |
-| Pemegang tersembunyi (non-host)         | `null`    | `true`     | `false`          | Label **"Tersembunyi"**.                                     |
-| Pemegang **sudah keluar**, porsi `done` | identitas | `false`    | `false`          | Nama pemegang (kontribusi historis; tak lagi disembunyikan). |
-| Ada pemegang (consent **atau** host)    | identitas | `false`    | `false`          | Nama pemegang (dari `member.name`).                          |
+| Keadaan                             | `member`  | `isOpenForRelay` | UI                                              |
+| ----------------------------------- | --------- | ---------------- | ----------------------------------------------- |
+| **Terbuka** (bisa diambil)          | `null`    | **`true`**       | Zona **"Bagian terbuka"** + tombol **"Ambil"**. |
+| **Belum dipegang** (tak bisa ambil) | `null`    | `false`          | Label **"Belum dipegang"**, tanpa tombol.       |
+| Ada pemegang                        | identitas | `false`          | Nama pemegang (dari `member.name`).             |
 
-> **Untuk host,** baris "Pemegang tersembunyi" tidak pernah muncul: `isHidden` selalu `false` dan `member` selalu terisi, walau pemegang belum consent.
->
-> **Porsi `done` yang pemegangnya sudah bukan anggota aktif selalu menampilkan identitasnya, bagi siapa pun** (host maupun anggota lain). Alasannya: gerbang consent dibuat untuk melindungi _progres bacaan yang sedang berjalan_, bukan menyembunyikan _prestasi yang sudah rampung_. Pemegang yang sudah keluar juga tak lagi ada di roster, jadi consent-nya tak bisa dinilai — dan nama kontributor tetap layak dicatat. Anggota yang **masih aktif** tetap mengikuti aturan consent biasa, termasuk saat porsinya `done`.
+> **Papan giliran tidak menyembunyikan identitas pemegang.** Nama pemegang selalu tampil (host maupun anggota biasa). Gerbang `consent` (setelan privasi anggota) tetap berlaku di **angka progres** — `progressPercent` di roster, `GET /groups/{groupId}/analytics`, dan riwayat sesi — bukan di papan giliran. Jadi `member == null` selalu berarti **"Belum dipegang"**.
 
 #### `RelaySlotMember` (identitas pemegang porsi)
 
@@ -2001,7 +1997,7 @@ Identitas pemegang satu porsi pada papan giliran — **satu-satunya tempat nama 
 | `name`  | string         | tidak    | Nama tampil pemegang. Untuk porsi milik pemanggil (`isMe:true`) tanpa nama, server mengirim `"Kamu"`.             |
 | `image` | string \| null | **ya**   | URL foto profil; `null` bila pengguna belum punya foto (mis. akun Google tanpa gambar) — klien tampilkan inisial. |
 
-> **Keterlihatan `member`.** Terisi saat consent ada, pemanggil host, porsi milik pemanggil sendiri, atau porsi `done` yang pemegangnya sudah bukan anggota aktif; `null` saat porsi belum dipegang atau pemegangnya tersembunyi (`isHidden:true`). Oleh karena itu, `member == null && !isHidden` **selalu** berarti "Belum dipegang"; gunakan `isMe` untuk "giliranmu" — jangan menyimpulkan dari `member`.
+> **Keterlihatan `member`.** Terisi begitu porsi punya pemegang — untuk siapa pun (host maupun anggota biasa); `null` **hanya** saat porsi belum dipegang. Papan giliran tidak menegakkan consent privasi progres. Jadi `member == null` **selalu** berarti "Belum dipegang"; gunakan `isMe` untuk "giliranmu" — jangan menyimpulkan dari `member`.
 
 #### `VersePosition` (posisi surah/ayat)
 
@@ -2097,7 +2093,7 @@ Sumber tunggal layar **Analitik grup** (§3.20.14).
 
 **Field turunan (JANGAN dikirim server, dihitung klien):** `latestPercent`, `deltaPercent`, `totalVersesRead`, `surahsTouched`, `daysRemaining`, `visibleProgress`, `holderLabel`, `initials`.
 
-**Aturan consent di analytics:** bagi **anggota biasa**, anggota `hasConsent:false` **wajib** membawa `readings: []` + seluruh angka `0`/`null`, dan bacaan milik pemegang tersembunyi (`isHidden:true` di papan) **tidak** muncul di `memberDetails`. **Pengecualian host:** host melihat `readings`/angka **seluruh** anggota apa adanya (tanpa nol paksa); `hasConsent` tetap `false` bila belum consent. **Pengecualian diri sendiri:** anggota yang menyembunyikan progresnya **tetap** melihat `readings` + angka miliknya sendiri apa adanya di `memberDetails`/`contributions`.
+**Aturan consent di analytics:** bagi **anggota biasa**, anggota `hasConsent:false` **wajib** membawa `readings: []` + seluruh angka `0`/`null`, dan bacaan mereka tidak muncul di `memberDetails`. **Pengecualian host:** host melihat `readings`/angka **seluruh** anggota apa adanya (tanpa nol paksa); `hasConsent` tetap `false` bila belum consent. **Pengecualian diri sendiri:** anggota yang menyembunyikan progresnya **tetap** melihat `readings` + angka miliknya sendiri apa adanya di `memberDetails`/`contributions`. Gerbang consent ini berlaku di **angka progres**; papan giliran (`relaySlots`/`relay-slots`) **tidak** bergerbang consent dan selalu menampilkan nama pemegang.
 
 #### `GroupArchiveSummary` (riwayat)
 
@@ -2266,7 +2262,6 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
         "status": "taken",
         "member": { "id": "u-1", "name": "Kamu", "image": null },
         "isMe": true,
-        "isHidden": false,
         "isOpenForRelay": false,
         "resumeFrom": {
           "page": 7,
@@ -2306,7 +2301,6 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
         "status": "taken",
         "member": { "id": "u-1", "name": "Kamu", "image": null },
         "isMe": true,
-        "isHidden": false,
         "isOpenForRelay": false,
         "resumeFrom": {
           "page": 3,
@@ -2343,7 +2337,6 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
         "status": "taken",
         "member": { "id": "u-1", "name": "Kamu", "image": null },
         "isMe": true,
-        "isHidden": false,
         "isOpenForRelay": false,
         "resumeFrom": {
           "page": 7,
@@ -2403,14 +2396,18 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Query:**
 
-| Param    | Default | Catatan                                                                                                                                                                                                                                                                                        |
-| -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page`   | `1`     | Halaman (1-based).                                                                                                                                                                                                                                                                             |
-| `limit`  | `20`    | Jumlah per halaman; maksimum 50. Dijepit ke 50 bila lebih.                                                                                                                                                                                                                                     |
-| `status` | `all`   | Filter opsional: `scheduled` \| `taken` \| `done` \| `missed` \| `open` \| `all`. `open` = porsi terbuka untuk relay (`openForRelay:true` & tanpa pemegang); difilter **di query** sehingga satu halaman berisi porsi terbuka saja dan `pagination.totalItems` hanya menghitung porsi terbuka. |
-| `date`   | —       | Opsional, `YYYY-MM-DD`, lompat ke satu hari tertentu.                                                                                                                                                                                                                                          |
+| Param    | Default  | Catatan                                                                                                                                                                                                                                                                       |
+| -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`   | `1`      | Halaman (1-based).                                                                                                                                                                                                                                                            |
+| `limit`  | `20`     | Jumlah per halaman; maksimum 50. Dijepit ke 50 bila lebih.                                                                                                                                                                                                                    |
+| `status` | `all`    | Filter opsional: `scheduled` \| `taken` \| `done` \| `missed` \| `open` \| `all`. `open` = porsi terbuka untuk relay (`openForRelay:true`); difilter **di query** sehingga satu halaman berisi porsi terbuka saja dan `pagination.totalItems` hanya menghitung porsi terbuka. |
+| `date`   | —        | Opsional. `YYYY-MM-DD` = satu hari tertentu, atau **`today`** = hari ini menurut **zona host grup** (server yang resolve; klien tak perlu tahu TZ grup).                                                                                                                      |
+| `mine`   | `false`  | `true` = hanya giliran yang **masih dipegang pemanggil** (`assigneeId` = pemanggil). Porsi yang sudah di-relay/dilepas ke orang lain **tidak** ikut.                                                                                                                          |
+| `sort`   | `oldest` | `oldest` = terlama → terbaru (urutan bawaan). `newest` = terbaru → terlama.                                                                                                                                                                                                   |
 
-**Response `200 OK`** — envelope paginasi (§0): `data` = **array** `RelaySlot` (urut waktu), plus key sibling `pagination`:
+> **Semua filter bisa digabung (AND).** Mis. `?date=today&mine=true&sort=newest` = giliran hari ini milik pemanggil, terbaru dulu. Tanpa param apa pun, respons **persis** seperti sebelumnya (seluruh papan, terlama → terbaru).
+
+**Response `200 OK`** — envelope paginasi (§0): `data` = **array** `RelaySlot` (urut waktu), plus key sibling `pagination` **dan `summary`**:
 
 ```json
 {
@@ -2425,13 +2422,22 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
     "totalItems": 63,
     "totalPages": 4,
     "hasNextPage": true
-  }
+  },
+  "summary": { "totalSlots": 63, "doneSlots": 20, "openSlots": 7 }
 }
 ```
 
+| Field `summary` | Tipe | Catatan                                          |
+| --------------- | ---- | ------------------------------------------------ |
+| `totalSlots`    | int  | **Seluruh** porsi grup (semua status).           |
+| `doneSlots`     | int  | Porsi berstatus `done`.                          |
+| `openSlots`     | int  | Porsi terbuka untuk relay (`openForRelay:true`). |
+
+> **`summary` dihitung di query agregat atas SELURUH grup** — **tidak** mengikuti filter `status`/`date`/`mine`/`sort` maupun halaman. Header papan giliran ("20 bagian · 20 selesai") memakainya supaya angkanya benar walau klien hanya memegang satu halaman. Key ini **hanya** muncul di endpoint ini; endpoint berpaginasi lain tak berubah.
+
 > **`timeRange` di papan ini = perkiraan urutan, bukan jadwal.** Lihat catatan lengkap di §3.20.0 `RelaySlot`. Deadline porsi tetap **sebelum `23:59:59` pada `date`**.
 
-**Error:** `400 INVALID_REQUEST` (`date` bukan `YYYY-MM-DD`, atau `status` di luar daftar) · `403 GROUP_NOT_MEMBER`.
+**Error:** `400 INVALID_REQUEST` (`date` bukan `YYYY-MM-DD`/`today`, `status` di luar daftar, `mine` bukan boolean, `sort` di luar `oldest|newest`) · `403 GROUP_NOT_MEMBER`.
 
 ---
 
@@ -2514,6 +2520,7 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Batas yang mengikat** (sama semangatnya dengan §3.A.4 / `BR-GROUP-10`):
 
+- **No-op bila tak ada porsi terbuka besok+.** Regenerate hanya relevan saat ada porsi menggantung terbuka di masa depan (karena komposisi berubah); tanpa itu, papan sudah sesuai dan endpoint langsung mengembalikan Detail tanpa membangun ulang apa pun.
 - Porsi **HARI INI dan lampau tidak disentuh**. Porsi terbuka di rentang itu diselesaikan lewat §3.20.6 (`take`), bukan regenerate.
 - Porsi `done` **tidak pernah disentuh** (kontribusi historis, `BR-CORE-2/3`).
 - Porsi **besok+** berstatus `taken` (sudah diambil, belum tentu dibaca) **ikut dibangun ulang** — slot masa depan belum punya bacaan berjalan, jadi mengambilnya kembali tidak merampas apa pun.
@@ -2824,8 +2831,9 @@ Field opsional — kirim hanya yang berubah. **`mode` TIDAK boleh** ada di sini 
 
 - Anggota **ber-consent** → `readings` berisi porsi yang benar-benar dipegangnya (minimal 1); UI **tidak** menampilkan kartu kosong.
 - Anggota **tanpa consent** (dilihat anggota biasa) → `readings: []` + angka `0`; UI menampilkan ikon mata + "Progres disembunyikan".
-- **Pemegang tersembunyi** (`isHidden:true` pada papan) → bacaan itu **tidak** muncul di `memberDetails` anggota biasa.
 - **Host** → melihat `readings`/angka **seluruh** anggota, termasuk yang tanpa consent.
+
+> Papan giliran (`relaySlots`/`relay-slots`) **bukan** bagian gerbang consent ini: ia selalu menampilkan nama pemegang porsi. Yang dijaga consent adalah **angka progres** di analytics/roster/riwayat.
 
 > **Jendela distribusi & aktivitas mingguan:** `prayerDistribution` dan `weeklyActivity` dihitung dari **90 hari terakhir** (bukan seluruh riwayat grup), dan `calendar` dari bulan yang dipilih. Lihat sub-tabel `PrayerDistribution`/`WeeklyActivityGroup`/`GroupCalendar` pada kamus field (§3.20.0).
 
