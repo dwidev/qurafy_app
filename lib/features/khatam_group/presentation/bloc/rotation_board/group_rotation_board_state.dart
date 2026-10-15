@@ -17,6 +17,12 @@ class GroupRotationBoardState extends Equatable {
   /// Tanggal lompatan aktif (`YYYY-MM-DD`), bila ada.
   final String? date;
 
+  /// `true` = hanya giliran pemanggil (`mine` §3.20.4).
+  final bool mine;
+
+  /// Urutan aktif: `oldest` (terlama → terbaru) | `newest` (terbaru → terlama).
+  final String sort;
+
   /// Sedang membangun ulang papan giliran (§3.20.6b). Dipakai menonaktifkan
   /// tombol + menampilkan indikator selama permintaan berjalan.
   final bool isRegenerating;
@@ -39,6 +45,8 @@ class GroupRotationBoardState extends Equatable {
     this.hasNextPage = false,
     this.status = 'all',
     this.date,
+    this.mine = false,
+    this.sort = 'oldest',
     this.isRegenerating = false,
     this.message,
     this.error,
@@ -55,6 +63,8 @@ class GroupRotationBoardState extends Equatable {
     String? status,
     String? date,
     bool clearDate = false,
+    bool? mine,
+    String? sort,
     bool? isRegenerating,
     String? message,
     String? error,
@@ -71,6 +81,8 @@ class GroupRotationBoardState extends Equatable {
       hasNextPage: hasNextPage ?? this.hasNextPage,
       status: status ?? this.status,
       date: clearDate ? null : (date ?? this.date),
+      mine: mine ?? this.mine,
+      sort: sort ?? this.sort,
       isRegenerating: isRegenerating ?? this.isRegenerating,
       message: clearMessage ? null : (message ?? this.message),
       error: clearError ? null : (error ?? this.error),
@@ -93,6 +105,8 @@ class GroupRotationBoardState extends Equatable {
     hasNextPage,
     status,
     date,
+    mine,
+    sort,
     isRegenerating,
     message,
     error,

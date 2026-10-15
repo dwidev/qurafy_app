@@ -185,6 +185,8 @@ abstract class KhatamGroupRepository {
     int limit = 20,
     String status = 'all',
     String? date,
+    bool mine = false,
+    String sort = 'oldest',
   });
 
   /// `POST /groups/{id}/start` — mulai grup (host).

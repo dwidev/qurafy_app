@@ -15,7 +15,6 @@ import '../../../domain/entities/khatam_relay_board.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
 import '../../bloc/rotation_board/group_rotation_board_bloc.dart';
 import '../../widgets/group_member_avatar.dart';
-import '../../widgets/group_regenerate_button.dart';
 import '../../widgets/open_relay_info.dart';
 
 /// Gutter kiri–kanan seluruh halaman. Lega supaya baris timeline tidak menempel
@@ -141,43 +140,23 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
             ),
           ),
           actions: [
-            if (widget.isHost) ...[
-              BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
-                builder: (context, state) {
-                  // Tanpa bagian terbuka, menyusun ulang tak ada gunanya —
-                  // tombol tidak perlu ditampilkan sama sekali.
-                  if (state.hasOpenRelaySlots) {
-                    return const SizedBox.shrink();
-                  }
-                  return Row(
-                    children: [
-                      IconButton(
-                        icon: Icon(
-                          LucideIcons.info,
-                          size: 18.0,
-                          color: colors.faint,
-                        ),
-                        tooltip: 'Info bagian terbuka',
-                        onPressed: () => showOpenRelayInfo(context),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          right: QurafySpacing.space3,
-                          left: 2.0,
-                        ),
-                        child: Center(
-                          child: RegenerateButton(
-                            loading: state.isRegenerating,
-                            height: 32.0,
-                            onTap: () => _confirmRegenerate(context),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
+            BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
+              builder: (context, state) {
+                return _BoardMenu(
+                  isHost: widget.isHost,
+                  isRegenerating: state.isRegenerating,
+                  canRegenerate: state.hasOpenRelaySlots,
+                  filter: _BoardFilter(
+                    isToday: state.date == 'today',
+                    isMine: state.mine,
+                    sort: state.sort,
+                  ),
+                  onFilter: (filter) => _applyFilter(context, filter),
+                  onInfo: () => showOpenRelayInfo(context),
+                  onRegenerate: () => _confirmRegenerate(context),
+                );
+              },
+            ),
           ],
         ),
         body: BlocBuilder<GroupRotationBoardBloc, GroupRotationBoardState>(
@@ -266,6 +245,438 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
   void _take(BuildContext context, KhatamRelaySlot slot) {
     context.read<GroupRotationBoardBloc>().add(TakeRelaySlotFromBoard(slot.id));
     QfSnackBar.success(context, 'Giliran diambil. Sekarang milikmu.');
+  }
+
+  /// Terapkan satu pilihan filter dan muat ulang papan dari halaman 1.
+  ///
+  /// `today`/`mine` adalah toggle; `terbaru`/`terlama` memilih satu urutan.
+  void _applyFilter(BuildContext context, _BoardFilter filter) {
+    context.read<GroupRotationBoardBloc>().add(
+      LoadRelaySlots(
+        date: filter.isToday ? 'today' : null,
+        mine: filter.isMine,
+        sort: filter.sort,
+      ),
+    );
+  }
+}
+
+/// Pilihan filter papan giliran — nilai yang dipilih pengguna dari menu.
+class _BoardFilter {
+  final bool isToday;
+  final bool isMine;
+  final String sort;
+
+  const _BoardFilter({
+    required this.isToday,
+    required this.isMine,
+    required this.sort,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      other is _BoardFilter &&
+      other.isToday == isToday &&
+      other.isMine == isMine &&
+      other.sort == sort;
+
+  @override
+  int get hashCode => Object.hash(isToday, isMine, sort);
+}
+
+/// Menu "papan giliran" di app bar — filter multi-pilih yang diterapkan lewat
+/// tombol ceklis, meniru pola "Aksi rencana" di layar Khatam personal.
+///
+/// Alur: pengguna mencentang pilihan (draft, belum ter-apply) → menekan ceklis
+/// untuk menerapkan. Setelah ter-apply, ikon menjadi close (reset); bila pilihan
+/// diubah lagi, ikon kembali menjadi ceklis. Menutup menu tanpa menekan ceklis
+/// (tap di luar) otomatis menerapkan draft yang sedang dicentang.
+class _BoardMenu extends StatefulWidget {
+  final bool isHost;
+  final bool isRegenerating;
+  final bool canRegenerate;
+  final _BoardFilter filter;
+  final ValueChanged<_BoardFilter> onFilter;
+  final VoidCallback onInfo;
+  final VoidCallback onRegenerate;
+
+  const _BoardMenu({
+    required this.isHost,
+    required this.isRegenerating,
+    required this.canRegenerate,
+    required this.filter,
+    required this.onFilter,
+    required this.onInfo,
+    required this.onRegenerate,
+  });
+
+  @override
+  State<_BoardMenu> createState() => _BoardMenuState();
+}
+
+class _BoardMenuState extends State<_BoardMenu> {
+  /// Pilihan yang sedang dicentang, belum tentu diterapkan.
+  late _BoardFilter _draft;
+
+  @override
+  void initState() {
+    super.initState();
+    _draft = widget.filter;
+  }
+
+  @override
+  void didUpdateWidget(_BoardMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.filter != widget.filter) _draft = widget.filter;
+  }
+
+  void _setDraft(_BoardFilter draft, void Function(VoidCallback) refresh) {
+    setState(() => _draft = draft);
+    refresh(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return PopupMenuButton<_BoardMenuResult>(
+      onSelected: (result) {
+        switch (result) {
+          case _BoardMenuResult.apply:
+            widget.onFilter(_draft);
+          case _BoardMenuResult.reset:
+            widget.onFilter(
+              const _BoardFilter(
+                isToday: false,
+                isMine: false,
+                sort: 'oldest',
+              ),
+            );
+          case _BoardMenuResult.info:
+            widget.onInfo();
+          case _BoardMenuResult.regenerate:
+            widget.onRegenerate();
+        }
+      },
+      // Menu ditutup tanpa memilih ceklis/aksi (tap di luar / back) → terapkan
+      // draft yang sedang dicentang bila ada perubahan.
+      onCanceled: () {
+        if (_draft != widget.filter) widget.onFilter(_draft);
+      },
+      tooltip: 'Filter & aksi papan',
+      offset: const Offset(0, 6),
+      constraints: const BoxConstraints(minWidth: 252.0),
+      icon: Icon(
+        LucideIcons.slidersHorizontal,
+        color: colors.body,
+        size: QurafySpacing.space4,
+      ),
+      itemBuilder: (context) => [
+        PopupMenuItem<_BoardMenuResult>(
+          enabled: false,
+          padding: EdgeInsets.zero,
+          child: StatefulBuilder(
+            builder: (context, setMenuState) {
+              final dirty = _draft != widget.filter;
+              final hasActiveFilter =
+                  widget.filter.isToday ||
+                  widget.filter.isMine ||
+                  widget.filter.sort != 'oldest';
+
+              return _BoardMenuPanel(
+                isHost: widget.isHost,
+                isRegenerating: widget.isRegenerating,
+                canRegenerate: widget.canRegenerate,
+                draft: _draft,
+                dirty: dirty,
+                hasActiveFilter: hasActiveFilter,
+                onToggleToday: () => _setDraft(
+                  _BoardFilter(
+                    isToday: !_draft.isToday,
+                    isMine: _draft.isMine,
+                    sort: _draft.sort,
+                  ),
+                  setMenuState,
+                ),
+                onToggleMine: () => _setDraft(
+                  _BoardFilter(
+                    isToday: _draft.isToday,
+                    isMine: !_draft.isMine,
+                    sort: _draft.sort,
+                  ),
+                  setMenuState,
+                ),
+                onSetSort: (sort) => _setDraft(
+                  _BoardFilter(
+                    isToday: _draft.isToday,
+                    isMine: _draft.isMine,
+                    sort: sort,
+                  ),
+                  setMenuState,
+                ),
+                onApply: () =>
+                    Navigator.pop(context, _BoardMenuResult.apply),
+                onReset: () =>
+                    Navigator.pop(context, _BoardMenuResult.reset),
+                onInfo: () => Navigator.pop(context, _BoardMenuResult.info),
+                onRegenerate: () =>
+                    Navigator.pop(context, _BoardMenuResult.regenerate),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Hasil aksi pada panel filter — dipakai menutup menu dan memicu `onSelected`.
+enum _BoardMenuResult { apply, reset, info, regenerate }
+
+/// Panel isi menu filter: header (judul + ikon ceklis/close), pilihan hari ini &
+/// milik saya, urutan, lalu aksi host.
+class _BoardMenuPanel extends StatelessWidget {
+  final bool isHost;
+  final bool isRegenerating;
+  final bool canRegenerate;
+  final _BoardFilter draft;
+  final bool dirty;
+  final bool hasActiveFilter;
+  final VoidCallback onToggleToday;
+  final VoidCallback onToggleMine;
+  final ValueChanged<String> onSetSort;
+  final VoidCallback onApply;
+  final VoidCallback onReset;
+  final VoidCallback onInfo;
+  final VoidCallback onRegenerate;
+
+  const _BoardMenuPanel({
+    required this.isHost,
+    required this.isRegenerating,
+    required this.canRegenerate,
+    required this.draft,
+    required this.dirty,
+    required this.hasActiveFilter,
+    required this.onToggleToday,
+    required this.onToggleMine,
+    required this.onSetSort,
+    required this.onApply,
+    required this.onReset,
+    required this.onInfo,
+    required this.onRegenerate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    // Ikon pojok kanan header: ceklis (terapkan, hijau) saat ada perubahan
+    // draft; close (reset, merah) saat tak ada perubahan namun ada filter aktif.
+    final headerIcon = dirty ? LucideIcons.check : LucideIcons.x;
+    final headerIconColor = dirty ? colors.accent : colors.danger;
+    final headerBulletColor = dirty
+        ? colors.accent.withValues(alpha: 0.12)
+        : colors.danger.withValues(alpha: 0.12);
+    final VoidCallback? headerAction = dirty
+        ? onApply
+        : (hasActiveFilter ? onReset : null);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Header: judul + ikon ceklis/close di pojok kanan.
+        InkWell(
+          onTap: headerAction,
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              QurafySpacing.space4,
+              12.0,
+              QurafySpacing.space3,
+              8.0,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'PAPAN GILIRAN',
+                    style: typography.caption.copyWith(
+                      color: colors.faint,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                // Ikon pojok kanan hanya muncul bila relevan: ceklis (terapkan)
+                // saat draft berubah, atau silang (reset) saat ada filter aktif.
+                // Tanpa filter & tanpa perubahan → kosong, agar tak membingungkan.
+                if (headerAction != null)
+                  Container(
+                    padding: const EdgeInsets.all(6.0),
+                    decoration: BoxDecoration(
+                      color: headerBulletColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      headerIcon,
+                      size: 13.0,
+                      color: headerIconColor,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        _ToggleItem(
+          icon: LucideIcons.calendarDays,
+          label: 'Hari ini',
+          checked: draft.isToday,
+          onTap: onToggleToday,
+        ),
+        _ToggleItem(
+          icon: LucideIcons.userRound,
+          label: 'Milik saya',
+          checked: draft.isMine,
+          onTap: onToggleMine,
+        ),
+        const Divider(height: 1.0),
+        _ToggleItem(
+          icon: LucideIcons.arrowUpWideNarrow,
+          label: 'Dari awal',
+          checked: draft.sort == 'oldest',
+          onTap: () => onSetSort('oldest'),
+        ),
+        _ToggleItem(
+          icon: LucideIcons.arrowDownWideNarrow,
+          label: 'Dari akhir',
+          checked: draft.sort == 'newest',
+          onTap: () => onSetSort('newest'),
+        ),
+        if (isHost) ...[
+          const Divider(height: 1.0),
+          _ActionItem(
+            icon: LucideIcons.info,
+            label: 'Info bagian terbuka',
+            onTap: onInfo,
+          ),
+          if (canRegenerate)
+            _ActionItem(
+              icon: LucideIcons.refreshCw,
+              label: isRegenerating ? 'Menyusun ulang…' : 'Susun ulang',
+              enabled: !isRegenerating,
+              onTap: onRegenerate,
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Baris pilihan yang bisa dicentang (toggle) — tidak menutup menu.
+class _ToggleItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool checked;
+  final VoidCallback onTap;
+
+  const _ToggleItem({
+    required this.icon,
+    required this.label,
+    required this.checked,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space4,
+          vertical: 12.0,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18.0, color: colors.body),
+            const SizedBox(width: QurafySpacing.space3),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.body.copyWith(
+                  color: colors.ink,
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            if (checked)
+              Icon(LucideIcons.check, size: 16.0, color: colors.accent),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Baris aksi (bukan toggle) yang menutup menu saat dipilih.
+class _ActionItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _ActionItem({
+    required this.icon,
+    required this.label,
+    this.enabled = true,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space4,
+          vertical: 12.0,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 18.0,
+              color: enabled ? colors.body : colors.faint,
+            ),
+            const SizedBox(width: QurafySpacing.space3),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.body.copyWith(
+                  color: enabled ? colors.ink : colors.faint,
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
