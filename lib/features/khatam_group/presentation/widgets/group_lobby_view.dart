@@ -29,9 +29,6 @@ class GroupLobbyView extends StatefulWidget {
   /// Id grup — dipakai untuk membaca detail & kelola undangan.
   final String groupId;
 
-  /// Dipanggil saat host menekan Start, setelah bloc menandai grup berjalan.
-  final VoidCallback? onStarted;
-
   /// **Notifikasi** bahwa host membatalkan grup (hapus permanen) dari lobby —
   /// penghapusan sendiri dilakukan view lewat `GroupDetailBloc`, callback ini
   /// memberitahu penampung supaya bereaksi (keluar dari ruang tunggu).
@@ -43,7 +40,6 @@ class GroupLobbyView extends StatefulWidget {
   const GroupLobbyView({
     super.key,
     required this.groupId,
-    this.onStarted,
     this.onGroupRemoved,
     this.headerLeading,
   });
@@ -169,7 +165,6 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
               ? state.error
               : null,
           isStarting: state.isActionInProgress,
-          onStarted: widget.onStarted,
           onCancelGroup: _cancelGroup,
           headerLeading: widget.headerLeading,
           onRefresh: _refresh,
@@ -195,7 +190,6 @@ class _LobbyBody extends StatelessWidget {
   /// Start sedang berjalan (mencegah ketukan ganda).
   final bool isStarting;
 
-  final VoidCallback? onStarted;
   final Widget? headerLeading;
 
   /// Membatalkan (hapus permanen) grup — host saja.
@@ -210,7 +204,6 @@ class _LobbyBody extends StatelessWidget {
     this.startError,
     this.startLockedError,
     this.isStarting = false,
-    this.onStarted,
     this.onCancelGroup,
     this.headerLeading,
     this.onRefresh,
@@ -355,7 +348,6 @@ class _LobbyBody extends StatelessWidget {
                           context.read<GroupDetailBloc>().add(
                             const StartGroup(startNow: true),
                           );
-                          onStarted?.call();
                         },
                       )
                     : _StartBlock(
@@ -371,7 +363,6 @@ class _LobbyBody extends StatelessWidget {
                           context.read<GroupDetailBloc>().add(
                             const StartGroup(),
                           );
-                          onStarted?.call();
                         },
                       ),
               ),

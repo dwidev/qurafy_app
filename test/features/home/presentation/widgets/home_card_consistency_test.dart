@@ -4,7 +4,6 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/home_analytics_tile.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/home_card.dart';
-import 'package:qurafy_app/features/home/presentation/widgets/khatam_analytics_card.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/khatam_group_progress_card.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/inspiration_card.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/personal_plan_invite_card.dart';
@@ -46,14 +45,6 @@ void main() {
 
   testWidgets('PersonalPlanInviteCard memakai HomeCard', (tester) async {
     await pump(tester, const PersonalPlanInviteCard());
-    expect(find.byType(HomeCard), findsOneWidget);
-  });
-
-  testWidgets('KhatamAnalyticsCard memakai HomeCard', (tester) async {
-    await pump(
-      tester,
-      const KhatamAnalyticsCard(title: 'Khatam Ramadhan', percent: 40),
-    );
     expect(find.byType(HomeCard), findsOneWidget);
   });
 

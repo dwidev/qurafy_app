@@ -25,9 +25,8 @@ import 'home_card.dart';
 /// bukan peringkat antar-anggota (`docs/khatam-group-ui.md` §2.10). Karena itu
 /// tak ada nama anggota yang ditonjolkan — hanya tumpukan avatar sebagai wajah.
 ///
-/// CATATAN SEMENTARA: untuk sekarang kartu ini **belum membaca data grup**
-/// (data menyusul). Pemanggil mengirim [group] `null`/dummy dulu; begitu
-/// `MyGroupBloc` disediakan di Home, cukup sambungkan `BlocBuilder` di sini.
+/// Data grup dibaca lewat `HomeBloc` (`GetMyGroupUseCase`); `home_page.dart`
+/// mengoper [group] dan [isLoading] hasilnya ke kartu ini.
 class KhatamGroupProgressCard extends StatelessWidget {
   /// Grup milik pengguna, atau `null` bila belum ikut grup.
   final KhatamGroup? group;

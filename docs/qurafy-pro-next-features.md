@@ -29,7 +29,7 @@ Status dalam tabel merujuk kode/dokumen repository yang ditinjau, bukan penilaia
 
 | Fitur | Tier sasaran | Status saat ini | Bukti di repo | Gap utama / catatan |
 | --- | --- | --- | --- | --- |
-| Progress active plan | Free | **Tersedia** | `lib/features/home/`, `lib/features/khatam/`; `lib/features/home/presentation/widgets/khatam_analytics_card.dart` | Jaga agar pengguna dapat melihat bacaan aktual, target berikutnya, dan status rencana tanpa membuka Analytics berbayar. |
+| Progress active plan | Free | **Tersedia** | `lib/features/home/`, `lib/features/khatam/`; `lib/features/home/presentation/widgets/home_analytics_tile.dart`, `quick_reading_card.dart` | Jaga agar pengguna dapat melihat bacaan aktual, target berikutnya, dan status rencana tanpa membuka Analytics berbayar. |
 | Analytics weekly/monthly | Pro | **Tersedia; tier belum diterapkan** | `lib/features/analytics/presentation/pages/analytics_page.dart`, `lib/features/analytics/presentation/bloc/analytics_ui_mapper.dart`, `lib/features/analytics/domain/`, `docs/api-contract.md` §8 | Policy Pro sudah disepakati. Perlu entitlement gating server dan UI/paywall; preview Free dan endpoint historical analytics perlu konsisten dengan active-plan progress yang tetap terbuka. |
 | Analytics yearly | Pro | **Target backend/API; belum ada UI** | `docs/api-contract.md` §8.2 target `GET /api/v1/analytics/yearly?year=:year`; tab `year` belum ada pada `analytics_page.dart` | Tahun kalender (`year`), timezone `X-Timezone`, 12 bucket bulanan; bulan masa depan `isAvailable:false` dengan metrics `null`. Perlu backend aggregation/enforcement dan UI/mobile parser. All-time bukan yearly. |
 | Smart Recovery / regenerate | Free penuh (semua paket) | **Tersedia; tanpa gating** | `lib/features/khatam/presentation/widgets/recovery_plan_sheet.dart`, `lib/features/khatam/domain/usecases/regenerate_plan_use_case.dart`, `docs/smart-recovery.md`, `docs/flutter-smart-recovery-plan.md` | Keputusan terbaru: Smart Recovery gratis tanpa kuota untuk semua paket (`docs/api-contract.md` §3.6). `operation` wajib; counter hanya telemetri. Tidak ada gating tier. |
@@ -130,7 +130,7 @@ Mulai desain produk/backend sebelum UI. Tentukan:
 - `docs/qurafy-subscription-strategy.md` — sumber policy bisnis Free/Pro; roadmap ini bukan wire-contract source.
 - `docs/prd-mvp.md` — positioning Qurafy sebagai workflow khatam dan status subscription sebagai non-goal MVP awal.
 - `lib/features/analytics/presentation/pages/analytics_page.dart` — tab weekly, monthly, all-time yang sudah ada; tidak tampak yearly tab.
-- `lib/features/home/presentation/widgets/khatam_analytics_card.dart` dan feature `lib/features/khatam/` — progress active plan.
+- `lib/features/home/presentation/widgets/home_analytics_tile.dart`, `quick_reading_card.dart` dan feature `lib/features/khatam/` — progress active plan.
 - `lib/features/khatam/presentation/widgets/recovery_plan_sheet.dart`, `lib/features/khatam/domain/usecases/regenerate_plan_use_case.dart`, `docs/smart-recovery.md` — alur recovery/regenerate yang sudah ada.
 - `lib/features/khatam/presentation/widgets/pause_plan_sheet.dart`, `lib/features/khatam/domain/usecases/pause_plan_use_case.dart`, `docs/mode-jeda.md` — implementasi dasar jeda dan kuota tier saat ini.
 - `lib/features/reminders/`, `docs/reminders.md`, `docs/api-contract.md` §4 — pengingat, pilihan jam kirim, quiet hours, dan jenis weekend/behind.

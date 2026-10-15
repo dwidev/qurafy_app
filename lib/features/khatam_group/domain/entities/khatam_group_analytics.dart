@@ -296,7 +296,7 @@ class KhatamGroupCalendar extends Equatable {
   ];
 }
 
-/// Data analitik satu grup (dummy).
+/// Data analitik satu grup.
 ///
 /// Seluruh angka di sini bersifat **kolektif atau pribadi-tanpa-banding**:
 /// tak ada peringkat, tak ada daftar penunggak, dan angka anggota tanpa

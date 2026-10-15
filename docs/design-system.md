@@ -290,10 +290,6 @@ Overlay/state pada halaman Reader ketika user scroll melewati batas hari (§5.4 
 
 List `PlanSchedule` per hari (Plan Detail screen). Item: `day_number`, tanggal, range halaman, status chip (`completed` = `accentSoft` + ikon centang; `missed` = warna netral `muted` dengan ikon jam, **bukan warna merah/error** — missed day bukan kesalahan sistem, jadi tidak diberi visual "danger").
 
-### 9.4 `RegenerateConfirmSheet`
-
-Bottom sheet konfirmasi saat regenerate/ubah target date. Mengikuti pola `motion-slide`, isi penjelasan singkat "riwayat bacaanmu tidak akan hilang" (menegaskan Rule §5.7 PRD secara visual, bukan cuma copy teknis).
-
 ### 9.4a `EditPlanSheet` ("Sesuaikan Rencana")
 
 Bottom sheet ubah durasi / susun ulang target khatam. Dipakai gaya yang sama dengan §9.6:

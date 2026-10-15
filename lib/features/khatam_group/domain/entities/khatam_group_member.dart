@@ -28,7 +28,7 @@ enum GroupMemberStatus {
   }
 }
 
-/// Anggota satu kelompok Khatam Bareng (dummy).
+/// Anggota satu kelompok Khatam Bareng.
 ///
 /// Anggota tanpa consent **tidak** menampilkan angka apa pun — bukan `0`, bukan
 /// progres palsu. UI wajib menyembunyikannya di balik label "Tersembunyi"
