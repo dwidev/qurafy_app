@@ -9,7 +9,7 @@ import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
-import '../../domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
@@ -122,7 +122,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
     final todaySchedule = widget.overview?.todaySchedule;
     final lastReadPos = todaySchedule?.lastReadPosition;
 
-    ReadingPosition? lastActivePosition = lastReadPos;
+    Position? lastActivePosition = lastReadPos;
     if (lastActivePosition == null &&
         completedDays > 0 &&
         widget.overview?.schedules.isNotEmpty == true) {

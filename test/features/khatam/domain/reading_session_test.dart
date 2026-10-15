@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 
 void main() {
@@ -11,7 +11,7 @@ void main() {
       id: 'ses-1',
       scheduleId: 'sch-1',
       sessionNumber: 1,
-      startPosition: const ReadingPosition(
+      startPosition: const Position(
         page: 1,
         surah: 1,
         verse: 1,
@@ -19,7 +19,7 @@ void main() {
         surahNameId: 'Al-Fatihah',
         surahNameArabic: 'الفاتحة',
       ),
-      endPosition: const ReadingPosition(
+      endPosition: const Position(
         page: 2,
         surah: 2,
         verse: 10,
@@ -40,7 +40,7 @@ void main() {
       const summary = SessionSummary(
         sessionCount: 2,
         totalDurationSeconds: 1080,
-        lastReadPosition: ReadingPosition(
+        lastReadPosition: Position(
           page: 4,
           surah: 2,
           verse: 25,
@@ -61,7 +61,7 @@ void main() {
         planId: 'p-1',
         dayNumber: 1,
         scheduledDate: DateTime(2026, 9, 6),
-        startPosition: const ReadingPosition(
+        startPosition: const Position(
           page: 1,
           surah: 1,
           verse: 1,
@@ -69,7 +69,7 @@ void main() {
           surahNameId: 'Al-Fatihah',
           surahNameArabic: 'الفاتحة',
         ),
-        endPosition: const ReadingPosition(
+        endPosition: const Position(
           page: 8,
           surah: 2,
           verse: 56,
@@ -91,7 +91,7 @@ void main() {
         sessionSummary: () => const SessionSummary(
           sessionCount: 2,
           totalDurationSeconds: 1080,
-          lastReadPosition: ReadingPosition(
+          lastReadPosition: Position(
             page: 4,
             surah: 2,
             verse: 25,
@@ -117,7 +117,7 @@ void main() {
       planId: 'p-1',
       dayNumber: 1,
       scheduledDate: DateTime(2026, 9, 6),
-      startPosition: const ReadingPosition(
+      startPosition: const Position(
         page: 1,
         surah: 1,
         verse: 1,
@@ -125,7 +125,7 @@ void main() {
         surahNameId: 'Al-Fatihah',
         surahNameArabic: 'الفاتحة',
       ),
-      endPosition: const ReadingPosition(
+      endPosition: const Position(
         page: 10,
         surah: 2,
         verse: 62,
@@ -140,7 +140,7 @@ void main() {
       id: 'ses-1',
       scheduleId: 'sch-1',
       sessionNumber: 1,
-      startPosition: const ReadingPosition(
+      startPosition: const Position(
         page: 1,
         surah: 1,
         verse: 1,
@@ -148,7 +148,7 @@ void main() {
         surahNameId: 'Al-Fatihah',
         surahNameArabic: 'الفاتحة',
       ),
-      endPosition: const ReadingPosition(
+      endPosition: const Position(
         page: 3,
         surah: 2,
         verse: 15,
@@ -179,7 +179,7 @@ void main() {
         id: 'ses-2',
         scheduleId: 'sch-other',
         sessionNumber: 1,
-        startPosition: const ReadingPosition(
+        startPosition: const Position(
           page: 1,
           surah: 1,
           verse: 1,
@@ -187,7 +187,7 @@ void main() {
           surahNameId: 'Al-Fatihah',
           surahNameArabic: 'الفاتحة',
         ),
-        endPosition: const ReadingPosition(
+        endPosition: const Position(
           page: 2,
           surah: 2,
           verse: 10,

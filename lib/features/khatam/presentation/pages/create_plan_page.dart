@@ -11,7 +11,7 @@ import '../../../../core/widgets/inputs/qf_surah_inline_picker.dart';
 import '../../../../core/widgets/nav/qf_tab_bar.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
-import '../../domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../../domain/utils/khatam_plan_calculator.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
@@ -304,10 +304,10 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     final startDateStr = formatIsoDate(_startDate);
     final targetDateStr = formatIsoDate(_targetDate);
 
-    ReadingPosition startPos;
+    Position startPos;
     switch (_startMode) {
       case StartMode.juz:
-        startPos = ReadingPosition(
+        startPos = Position(
           juz: _selectedJuz,
           page: 0,
           surah: 0,
@@ -317,7 +317,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
         );
         break;
       case StartMode.surahAyat:
-        startPos = ReadingPosition(
+        startPos = Position(
           surah: _selectedSurah,
           verse: _selectedVerse,
           page: 0,
@@ -327,7 +327,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
         );
         break;
       case StartMode.halaman:
-        startPos = ReadingPosition(
+        startPos = Position(
           page: _selectedPage,
           surah: 0,
           verse: 0,

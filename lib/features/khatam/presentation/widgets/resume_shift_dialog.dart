@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
-import '../../domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 const List<String> _monthNames = [
   'Jan',
@@ -31,7 +31,7 @@ class ResumeShiftDialog extends StatelessWidget {
   final DateTime oldTargetDate;
   final DateTime newTargetDate;
   final int shiftDays;
-  final ReadingPosition? resumedFrom;
+  final Position? resumedFrom;
   final VoidCallback onStartReading;
 
   const ResumeShiftDialog({
@@ -49,7 +49,7 @@ class ResumeShiftDialog extends StatelessWidget {
     required DateTime newTargetDate,
     required int shiftDays,
     required VoidCallback onStartReading,
-    ReadingPosition? resumedFrom,
+    Position? resumedFrom,
   }) {
     return showDialog(
       context: context,

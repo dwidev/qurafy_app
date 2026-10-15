@@ -5,7 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../domain/entities/khatam_archive_day.dart';
-import '../../domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 class KhatamArchiveDayCard extends StatelessWidget {
   const KhatamArchiveDayCard({super.key, required this.day});
@@ -105,7 +105,7 @@ class KhatamArchiveDayCard extends StatelessWidget {
     );
   }
 
-  String _positionRange(ReadingPosition start, ReadingPosition? end) {
+  String _positionRange(Position start, Position? end) {
     final startPage = start.page > 0 ? 'Hal. ${start.page}' : '—';
     final endPage = (end?.page ?? 0) > 0 ? 'Hal. ${end!.page}' : '—';
     return '$startPage – $endPage';
@@ -211,7 +211,7 @@ class _ArchiveSessionRow extends StatelessWidget {
     );
   }
 
-  String _formatPosition(ReadingPosition position) {
+  String _formatPosition(Position position) {
     final segments = <String>[];
     if (position.page > 0) segments.add('Hal. ${position.page}');
     final surahId = position.surahNameId;

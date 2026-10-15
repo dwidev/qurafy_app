@@ -4,7 +4,7 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart'
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 
 void main() {
@@ -14,7 +14,7 @@ void main() {
       planId: 'plan-1',
       dayNumber: 1,
       scheduledDate: DateTime(2026, 9, 6),
-      startPosition: const ReadingPosition(
+      startPosition: const Position(
         page: 1,
         surah: 1,
         verse: 1,
@@ -22,7 +22,7 @@ void main() {
         surahNameId: 'Al-Fatihah',
         surahNameArabic: 'الفاتحة',
       ),
-      endPosition: const ReadingPosition(
+      endPosition: const Position(
         page: 10,
         surah: 2,
         verse: 62,
@@ -38,7 +38,7 @@ void main() {
       planId: 'plan-1',
       dayNumber: 2,
       scheduledDate: DateTime(2026, 9, 7),
-      startPosition: const ReadingPosition(
+      startPosition: const Position(
         page: 11,
         surah: 2,
         verse: 63,
@@ -46,7 +46,7 @@ void main() {
         surahNameId: 'Al-Baqarah',
         surahNameArabic: 'البقرة',
       ),
-      endPosition: const ReadingPosition(
+      endPosition: const Position(
         page: 20,
         surah: 2,
         verse: 141,
@@ -60,7 +60,7 @@ void main() {
       id: 'plan-1',
       userId: 'user-1',
       name: 'Ramadhan',
-      startPosition: const ReadingPosition(
+      startPosition: const Position(
         page: 1,
         surah: 1,
         verse: 1,
@@ -99,7 +99,7 @@ void main() {
           id: 'ses-1',
           scheduleId: 'sch-1',
           sessionNumber: 1,
-          startPosition: const ReadingPosition(
+          startPosition: const Position(
             page: 1,
             surah: 1,
             verse: 1,
@@ -107,7 +107,7 @@ void main() {
             surahNameId: 'Al-Fatihah',
             surahNameArabic: 'الفاتحة',
           ),
-          endPosition: const ReadingPosition(
+          endPosition: const Position(
             page: 3,
             surah: 2,
             verse: 10,

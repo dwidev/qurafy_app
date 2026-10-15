@@ -10,7 +10,7 @@ import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
-import '../../features/khatam/domain/entities/reading_position.dart';
+import '../../features/quran/domain/entities/position.dart';
 import '../../features/khatam/presentation/pages/create_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_archive_detail_page.dart';
 import '../../features/khatam/presentation/pages/khatam_archive_page.dart';
@@ -339,7 +339,7 @@ class AppRouter {
               int.tryParse(state.uri.queryParameters['sessionCount'] ?? '') ??
               0;
 
-          final startPosition = ReadingPosition(
+          final startPosition = Position(
             page: startPage,
             surah: startSurah,
             verse: startVerse,
@@ -349,7 +349,7 @@ class AppRouter {
           );
           final endPosition =
               (endPage != null || endSurah != null || endVerse != null)
-              ? ReadingPosition(
+              ? Position(
                   page: endPage ?? startPage,
                   surah: endSurah ?? startSurah,
                   verse: endVerse ?? startVerse,
@@ -370,7 +370,7 @@ class AppRouter {
             // ayat ini lewat `_findInitialVerseIndex`.
             final hasResume = resumeSurah != null && resumeVerse != null;
             final groupStartPosition = hasResume
-                ? ReadingPosition(
+                ? Position(
                     page: resumePage ?? startPage,
                     surah: resumeSurah,
                     verse: resumeVerse,

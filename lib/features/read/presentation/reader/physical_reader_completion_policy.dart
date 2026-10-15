@@ -7,7 +7,7 @@ import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../khatam/domain/entities/complete_schedule_result.dart';
-import '../../../khatam/domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
@@ -76,7 +76,7 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
           CompleteTodayScheduleEvent(
             CompleteScheduleWithReflectionParams(
               scheduleId: params.scheduleId,
-              endPosition: ReadingPosition(
+              endPosition: Position(
                 page: params.endPage,
                 surah: params.endSurah,
                 verse: params.endVerse,

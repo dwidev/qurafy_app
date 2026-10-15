@@ -10,7 +10,7 @@ import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
-import '../../domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
@@ -158,7 +158,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
   }
 
   /// Posisi bacaan terakhir yang benar-benar tercatat.
-  ReadingPosition? get _lastReadPosition {
+  Position? get _lastReadPosition {
     final fromToday = widget.overview?.todaySchedule?.lastReadPosition;
     if (fromToday != null) return fromToday;
 

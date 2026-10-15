@@ -11,7 +11,7 @@ import '../entities/khatam_schedules_pagination.dart';
 import '../entities/pause_reason.dart';
 import '../entities/pause_result.dart';
 import '../entities/plan_created_notification.dart';
-import '../entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../entities/reading_session.dart';
 import '../entities/resume_result.dart';
 import '../entities/schedule_reflection.dart';
@@ -20,7 +20,7 @@ class CreatePlanParams {
   final String name;
   final String startDate; // YYYY-MM-DD
   final String targetDate; // YYYY-MM-DD
-  final ReadingPosition startPosition;
+  final Position startPosition;
   final String startSource;
 
   const CreatePlanParams({
@@ -34,7 +34,7 @@ class CreatePlanParams {
 
 class CompleteScheduleParams {
   final String scheduleId;
-  final ReadingPosition endPosition;
+  final Position endPosition;
   final String endedAt; // ISO 8601
   final int durationSeconds;
   final String? requestId;
@@ -52,8 +52,8 @@ class CompleteScheduleParams {
 
 class CreateReadingSessionParams {
   final String scheduleId;
-  final ReadingPosition startPosition;
-  final ReadingPosition endPosition;
+  final Position startPosition;
+  final Position endPosition;
   final DateTime startedAt;
   final DateTime endedAt;
   final int durationSeconds;

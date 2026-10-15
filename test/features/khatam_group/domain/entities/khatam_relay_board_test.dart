@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_board.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
-import 'package:qurafy_app/features/khatam_group/domain/entities/verse_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
 /// Slot pada [date] dengan berbagai keadaan pemegang.
 KhatamRelaySlot _slot({
@@ -236,7 +236,7 @@ void main() {
     test('hasResume mengikuti resumeFrom (§3.20.0)', () {
       final slot = _slot(id: 's', date: now, status: RelayStatus.taken)
           .copyWith(
-            resumeFrom: const VersePosition(
+            resumeFrom: const Position(
               surah: 2,
               verse: 41,
               surahNameId: 'Al-Baqarah',
@@ -253,7 +253,7 @@ void main() {
 
     test('copyWith mempertahankan resumeFrom bila tidak diubah', () {
       final base = _slot(id: 's', date: now).copyWith(
-        resumeFrom: const VersePosition(
+        resumeFrom: const Position(
           surah: 2,
           verse: 41,
           surahNameId: 'Al-Baqarah',

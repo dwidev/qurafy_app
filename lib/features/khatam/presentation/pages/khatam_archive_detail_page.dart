@@ -11,7 +11,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
-import '../../domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../bloc/khatam_archive/khatam_archive_bloc.dart';
 import '../bloc/khatam_archive/khatam_archive_event.dart';
 import '../bloc/khatam_archive/khatam_archive_state.dart';
@@ -525,7 +525,7 @@ String _formatDuration(int hours, int minutes) {
   return '$hours jam $minutes menit';
 }
 
-String _formatPosition(ReadingPosition position) {
+String _formatPosition(Position position) {
   final segments = <String>[];
   if (position.page > 0) segments.add('Halaman ${position.page}');
   final surahNameId = position.surahNameId;

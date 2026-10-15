@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../quran/domain/entities/verse.dart';
-import '../../domain/entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 
 /// Mutable options / flags consumed by [VerseScrollTracker] on every scroll
 /// evaluation. Kept as plain read/write fields (no callback contract) so the
@@ -25,14 +25,14 @@ class VerseScrollOptions {
 }
 
 /// Result of a successful [VerseScrollTracker.evaluate] call.
-typedef VerseScrollResult = ({ReadingPosition position, double progress});
+typedef VerseScrollResult = ({Position position, double progress});
 
 /// Determines which verse is currently "active" (i.e. sitting just below the
 /// header) as the user scrolls, and computes the reading progress fraction.
 ///
 /// Scrolling back up never regresses the active verse or progress — once the
 /// user has reached a given verse index, scrolling upward to re-read earlier
-/// verses will not update [ReadingPosition] or progress again until they
+/// verses will not update [Position] or progress again until they
 /// scroll past that same index going forward.
 class VerseScrollTracker {
   VerseScrollTracker({required this.options});
@@ -49,12 +49,12 @@ class VerseScrollTracker {
   }
 
   /// Evaluates the current scroll position and returns the new
-  /// [ReadingPosition] + progress fraction if an update should be applied,
+  /// [Position] + progress fraction if an update should be applied,
   /// or `null` if nothing should change (including the "scrolled up" case).
   VerseScrollResult? evaluate({
     required BuildContext context,
     required List<Verse> verses,
-    required ReadingPosition currentPosition,
+    required Position currentPosition,
     required double progressFraction,
     required double headerHeight,
   }) {

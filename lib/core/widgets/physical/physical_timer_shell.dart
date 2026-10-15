@@ -13,7 +13,7 @@ import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_event.dart';
-import '../../../features/khatam/domain/entities/reading_position.dart';
+import '../../../features/quran/domain/entities/position.dart';
 import '../../../features/read/data/datasources/focus_session_local_data_source.dart';
 import '../../../features/read/domain/entities/focus_session.dart';
 import '../../services/live_activity_service.dart';
@@ -358,7 +358,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
       secondsElapsed: _secondsElapsed,
       earliestPossible: _openedAt,
       assemble: (startedAt, endedAt) => SaveContext(
-        start: ReadingPosition(
+        start: Position(
           surah: _s.startSurah,
           verse: _s.startVerse,
           page: _s.startPage,
@@ -366,7 +366,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
           surahNameId: _s.startSurahNameId,
           surahNameArabic: _s.startSurahNameArabic,
         ),
-        end: ReadingPosition(
+        end: Position(
           page: _s.endPage,
           surah: _s.endSurah,
           verse: _s.endVerse,

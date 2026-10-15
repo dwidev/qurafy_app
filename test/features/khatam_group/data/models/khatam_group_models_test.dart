@@ -17,7 +17,7 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_ar
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
 
-/// Fixture persis dari `docs/api-contract.md` §3.20.0 — `VersePosition`.
+/// Fixture persis dari `docs/api-contract.md` §3.20.0 — `Position`.
 const Map<String, dynamic> _versePositionJson = {
   'surah': 2,
   'verse': 41,
@@ -246,7 +246,7 @@ void main() {
   });
 
   group('RelaySlotModel.fromJson', () {
-    test('start/end menjadi VersePosition terstruktur', () {
+    test('start/end menjadi Position terstruktur', () {
       final slot = RelaySlotModel.fromJson(_relaySlotJson);
 
       expect(slot.id, 'slot-3');
