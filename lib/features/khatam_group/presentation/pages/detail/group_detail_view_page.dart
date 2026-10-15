@@ -55,15 +55,22 @@ import '../../widgets/detail/group_detail_upcoming.dart';
 class GroupDetailView extends StatelessWidget {
   final String groupId;
 
-  /// Dipanggil saat pengguna keluar grup, agar penampung bisa pindah ke
-  /// keadaan kosong.
+  /// **Aksi** keluar grup — dipicu saat pengguna mengonfirmasi dialog "Keluar".
+  ///
+  /// View tidak mengurus keanggotaan sendiri: pemanggil yang mengeksekusi
+  /// (mis. `MyGroupBloc.add(LeaveGroupEvent())`). `null` menyembunyikan gerbang
+  /// keluar (dipakai untuk host, yang tak boleh keluar).
   final VoidCallback? onLeaveGroup;
 
-  /// Dipanggil setelah host **menghapus permanen** grup dan server
-  /// mengonfirmasi. Penampung memakainya untuk kembali ke tab "Bareng" (mis.
-  /// memuat ulang grup aktif sehingga layar jatuh ke keadaan kosong). Bila
-  /// `null`, view mencoba navigasi sendiri (pop, atau ke tab "Bareng").
-  final VoidCallback? onGroupDeleted;
+  /// **Notifikasi** bahwa grup sudah **terhapus permanen** dan server
+  /// mengonfirmasi. Bukan aksi: penghapusan sendiri dilakukan view lewat
+  /// `GroupDetailBloc` (bloc yang ia miliki), lalu callback ini memberitahu
+  /// pemanggil supaya bereaksi — memuat ulang grup aktif (tab "Bareng") atau
+  /// bernavigasi (rute tautan langsung).
+  ///
+  /// Selalu dipanggil; pemanggil **wajib** menyediakannya, karena view tidak
+  /// lagi menavigasi sendiri setelah penghapusan.
+  final VoidCallback? onGroupRemoved;
 
   /// Tombol opsional di kiri judul grup — mis. tombol "kembali" pada rute
   /// tautan langsung.
@@ -78,7 +85,7 @@ class GroupDetailView extends StatelessWidget {
     super.key,
     required this.groupId,
     this.onLeaveGroup,
-    this.onGroupDeleted,
+    this.onGroupRemoved,
     this.headerLeading,
     this.provideCubit = true,
   });
@@ -87,7 +94,7 @@ class GroupDetailView extends StatelessWidget {
   Widget build(BuildContext context) {
     final body = _GroupDetailBody(
       onLeaveGroup: onLeaveGroup,
-      onGroupDeleted: onGroupDeleted,
+      onGroupRemoved: onGroupRemoved,
       headerLeading: headerLeading,
     );
     if (!provideCubit) {
@@ -104,12 +111,12 @@ class GroupDetailView extends StatelessWidget {
 
 class _GroupDetailBody extends StatelessWidget {
   final VoidCallback? onLeaveGroup;
-  final VoidCallback? onGroupDeleted;
+  final VoidCallback? onGroupRemoved;
   final Widget? headerLeading;
 
   const _GroupDetailBody({
     this.onLeaveGroup,
-    this.onGroupDeleted,
+    this.onGroupRemoved,
     this.headerLeading,
   });
 
@@ -181,15 +188,9 @@ class _GroupDetailBody extends StatelessWidget {
               current.deleted && !previous.deleted,
           listener: (context, state) {
             QfSnackBar.success(context, 'Grup dihapus permanen.');
-            if (onGroupDeleted != null) {
-              onGroupDeleted!();
-              return;
-            }
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRouter.khatamGroupListPath);
-            }
+            // Notifikasi ke pemanggil — ia yang tahu harus ke mana (muat ulang
+            // tab "Bareng" atau navigasi). View tidak menavigasi sendiri.
+            onGroupRemoved?.call();
           },
         ),
         // Hasil "bangun ulang papan" (§3.20.6b): dengarkan saat `isRegenerating`

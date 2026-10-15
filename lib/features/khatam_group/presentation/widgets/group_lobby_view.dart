@@ -32,9 +32,10 @@ class GroupLobbyView extends StatefulWidget {
   /// Dipanggil saat host menekan Start, setelah bloc menandai grup berjalan.
   final VoidCallback? onStarted;
 
-  /// Dipanggil saat host **membatalkan** grup (hapus permanen) dari lobby, agar
-  /// penampung bisa keluar dari ruang tunggu.
-  final VoidCallback? onGroupDeleted;
+  /// **Notifikasi** bahwa host membatalkan grup (hapus permanen) dari lobby —
+  /// penghapusan sendiri dilakukan view lewat `GroupDetailBloc`, callback ini
+  /// memberitahu penampung supaya bereaksi (keluar dari ruang tunggu).
+  final VoidCallback? onGroupRemoved;
 
   /// Tombol opsional di kiri judul — mis. "kembali" pada rute tautan langsung.
   final Widget? headerLeading;
@@ -43,7 +44,7 @@ class GroupLobbyView extends StatefulWidget {
     super.key,
     required this.groupId,
     this.onStarted,
-    this.onGroupDeleted,
+    this.onGroupRemoved,
     this.headerLeading,
   });
 
@@ -148,7 +149,7 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
       listener: (context, state) {
         // Grup dibatalkan → keluar dari lobby lewat penampung.
         if (state.deleted) {
-          if (widget.onGroupDeleted != null) widget.onGroupDeleted!();
+          if (widget.onGroupRemoved != null) widget.onGroupRemoved!();
           return;
         }
         _maybeShowPendingDialog(state);

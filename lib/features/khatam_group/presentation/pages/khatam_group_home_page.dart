@@ -123,7 +123,7 @@ class _KhatamGroupHomeView extends StatelessWidget {
           onLeaveGroup: group.isHost
               ? null
               : () => context.read<MyGroupBloc>().add(const LeaveGroupEvent()),
-          onGroupDeleted: () =>
+          onGroupRemoved: () =>
               context.read<MyGroupBloc>().add(const LoadMyGroup()),
           // Grup hilang saat tahap memuat ulang (host menghapus / dikeluarkan)
           // → muat ulang keadaan; blok akan mengosongkan bila server bilang
@@ -185,9 +185,9 @@ class _GroupHome extends StatelessWidget {
   /// tanpa aksi — diteruskan apa adanya ke [KhatamGroupStage].
   final VoidCallback? onLeaveGroup;
 
-  /// Dipanggil setelah host menghapus grup — memuat ulang grup aktif agar tab
-  /// kembali ke keadaan "belum punya grup".
-  final VoidCallback onGroupDeleted;
+  /// **Notifikasi** setelah host menghapus grup — memuat ulang grup aktif agar
+  /// tab kembali ke keadaan "belum punya grup".
+  final VoidCallback onGroupRemoved;
 
   /// Dipanggil saat tahap menemukan grup sudah tak ada (`404`/`403`
   /// grup-hilang) — sama tujuannya: muat ulang agar tab kembali ke keadaan
@@ -197,7 +197,7 @@ class _GroupHome extends StatelessWidget {
   const _GroupHome({
     required this.group,
     required this.onLeaveGroup,
-    required this.onGroupDeleted,
+    required this.onGroupRemoved,
     required this.onGroupGone,
   });
 
@@ -211,7 +211,7 @@ class _GroupHome extends StatelessWidget {
         groupId: group.id,
         group: group,
         onLeaveGroup: onLeaveGroup,
-        onGroupDeleted: onGroupDeleted,
+        onGroupRemoved: onGroupRemoved,
         onGroupGone: onGroupGone,
       ),
     );

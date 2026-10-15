@@ -29,7 +29,7 @@ class KhatamGroupDetailPage extends StatelessWidget {
         groupId: groupId,
         // Setelah host menghapus grup, rute tautan langsung tak punya tujuan
         // untuk kembali — arahkan ke tab "Bareng" (tampilan tanpa grup).
-        onGroupDeleted: () => context.go(AppRouter.khatamGroupListPath),
+        onGroupRemoved: () => context.go(AppRouter.khatamGroupListPath),
         // Grup hilang saat dimuat (dihapus host / dikeluarkan) → sama: kembali
         // ke tab "Bareng" alih-alih menyangkut di tahap lama.
         onGroupGone: () => context.go(AppRouter.khatamGroupListPath),
