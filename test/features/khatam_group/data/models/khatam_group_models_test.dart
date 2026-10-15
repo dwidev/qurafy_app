@@ -77,7 +77,6 @@ const Map<String, dynamic> _relaySlotJson = {
   'verseCount': 20,
   'status': 'taken',
   'member': {'id': 'u-3', 'name': 'Kamu', 'image': 'https://cdn.example/u-3.png'},
-  'isHidden': false,
   'isOpenForRelay': false,
 };
 
@@ -273,7 +272,6 @@ void main() {
         'verseRange': 'An-Nas 1 – 6',
         'status': 'scheduled',
         'member': null,
-        'isHidden': false,
         'isOpenForRelay': false,
       });
       expect(slot.start, isNull);
@@ -292,7 +290,7 @@ void main() {
       expect(slot.holderLabel, 'Belum dipegang');
     });
 
-    test('member absen/null → null (belum dipegang / tersembunyi)', () {
+    test('member absen/null → null (belum dipegang)', () {
       final noMember = RelaySlotModel.fromJson({
         ..._relaySlotJson,
         'member': null,

@@ -518,9 +518,7 @@ class _TimelineRow extends StatelessWidget {
                         RelaySlotAvatar(member: holder, size: 18.0)
                       else
                         Icon(
-                          slot.isHidden
-                              ? LucideIcons.eyeOff
-                              : LucideIcons.userRound,
+                          LucideIcons.userRound,
                           size: 13.0,
                           color: colors.faint,
                         ),

@@ -70,10 +70,7 @@ class UpcomingSlotRow extends StatelessWidget {
           if (holder != null)
             RelaySlotAvatar(member: holder, size: 38.0)
           else
-            PlaceholderAvatar(
-              icon: slot.isHidden ? LucideIcons.eyeOff : LucideIcons.userRound,
-              size: 38.0,
-            ),
+            PlaceholderAvatar(icon: LucideIcons.userRound, size: 38.0),
           const SizedBox(width: QurafySpacing.space3),
           Expanded(
             child: Column(
@@ -92,9 +89,7 @@ class UpcomingSlotRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 3.0),
                 Text(
-                  slot.isHidden
-                      ? 'Pemegang tersembunyi · $dateLabel'
-                      : '${slot.holderLabel} · $dateLabel',
+                  '${slot.holderLabel} · $dateLabel',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(

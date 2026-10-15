@@ -56,10 +56,9 @@ void main() {
     });
   });
 
-  group('KhatamRelaySlot.holderLabel — empat keadaan', () {
+  group('KhatamRelaySlot.holderLabel — keadaan pemegang', () {
     KhatamRelaySlot slotWith({
       String? holder,
-      bool isHidden = false,
       bool isOpenForRelay = false,
       RelayStatus status = RelayStatus.scheduled,
     }) => KhatamRelaySlot(
@@ -72,7 +71,6 @@ void main() {
       end: _pos(2, 40, 'Al-Baqarah'),
       status: status,
       member: holder == null ? null : RelaySlotMember(id: 'u-1', name: holder),
-      isHidden: isHidden,
       isOpenForRelay: isOpenForRelay,
     );
 
@@ -84,20 +82,14 @@ void main() {
       expect(slotWith().holderLabel, 'Belum dipegang');
     });
 
-    test('tersembunyi → "Tersembunyi" (tak bocorkan nama)', () {
-      expect(
-        slotWith(holder: 'Aisyah', isHidden: true).holderLabel,
-        'Tersembunyi',
-      );
-    });
-
     test('terbuka untuk relay → tetap "Belum dipegang"', () {
       expect(slotWith(isOpenForRelay: true).holderLabel, 'Belum dipegang');
     });
 
     test('porsi done dengan pemegang (anggota keluar) → nama tetap tampil', () {
       // §3.20.0: porsi `done` yang pemegangnya sudah keluar selalu menampilkan
-      // identitas kontributornya (host & non-host), bukan "Tersembunyi".
+      // identitas kontributornya (host & non-host). Papan giliran tidak
+      // menyembunyikan identitas pemegang.
       expect(
         slotWith(holder: 'Aisyah', status: RelayStatus.done).holderLabel,
         'Aisyah',

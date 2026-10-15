@@ -11,7 +11,6 @@ KhatamRelaySlot _slot({
   RelayStatus status = RelayStatus.scheduled,
   String? holder,
   bool isMe = false,
-  bool hidden = false,
   bool open = false,
 }) => KhatamRelaySlot(
   id: id,
@@ -22,7 +21,6 @@ KhatamRelaySlot _slot({
   status: status,
   member: holder == null ? null : RelaySlotMember(id: 'u-$holder', name: holder),
   isMe: isMe,
-  isHidden: hidden,
   isOpenForRelay: open,
 );
 
@@ -84,12 +82,12 @@ void main() {
       expect(board.todaySlotForOthers(now: now)?.id, 'open');
     });
 
-    test('pemegang tersembunyi tidak diklaim sebagai milikku → dikembalikan', () {
+    test('porsi HARI INI belum dipegang (member null) → tetap dikembalikan', () {
       final board = KhatamRelayBoard([
-        _slot(id: 'hidden', date: now, hidden: true),
+        _slot(id: 'unheld', date: now),
       ]);
 
-      expect(board.todaySlotForOthers(now: now)?.id, 'hidden');
+      expect(board.todaySlotForOthers(now: now)?.id, 'unheld');
     });
 
     test('tak ada porsi hari ini → null', () {
