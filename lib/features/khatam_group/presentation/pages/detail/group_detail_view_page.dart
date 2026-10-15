@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -53,8 +52,6 @@ import '../../widgets/detail/group_detail_upcoming.dart';
 /// Yang tidak pernah tampil: peringkat, daftar penunggak, dan angka anggota
 /// tanpa consent (label "Tersembunyi") — lihat `docs/khatam-group-ui.md` §2.
 class GroupDetailView extends StatelessWidget {
-  final String groupId;
-
   /// **Aksi** keluar grup — dipicu saat pengguna mengonfirmasi dialog "Keluar".
   ///
   /// View tidak mengurus keanggotaan sendiri: pemanggil yang mengeksekusi
@@ -63,8 +60,8 @@ class GroupDetailView extends StatelessWidget {
   final VoidCallback? onLeaveGroup;
 
   /// **Notifikasi** bahwa grup sudah **terhapus permanen** dan server
-  /// mengonfirmasi. Bukan aksi: penghapusan sendiri dilakukan view lewat
-  /// `GroupDetailBloc` (bloc yang ia miliki), lalu callback ini memberitahu
+  /// mengonfirmasi. Bukan aksi: penghapusan sendiri dilakukan lewat
+  /// `GroupDetailBloc` (disediakan pemanggil), lalu callback ini memberitahu
   /// pemanggil supaya bereaksi — memuat ulang grup aktif (tab "Bareng") atau
   /// bernavigasi (rute tautan langsung).
   ///
@@ -76,37 +73,19 @@ class GroupDetailView extends StatelessWidget {
   /// tautan langsung.
   final Widget? headerLeading;
 
-  /// Bila `false`, view memakai `GroupDetailBloc` yang sudah disediakan
-  /// pemanggil (mis. oleh [KhatamGroupStage] yang berpindah antara lobby dan
-  /// detail). Bila `true` (bawaan), view membuat bloc-nya sendiri.
-  final bool provideCubit;
-
   const GroupDetailView({
     super.key,
-    required this.groupId,
     this.onLeaveGroup,
     this.onGroupRemoved,
     this.headerLeading,
-    this.provideCubit = true,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final body = _GroupDetailBody(
-      onLeaveGroup: onLeaveGroup,
-      onGroupRemoved: onGroupRemoved,
-      headerLeading: headerLeading,
-    );
-    if (!provideCubit) {
-      return body;
-    }
-    return BlocProvider(
-      create: (_) =>
-          GetIt.I<GroupDetailBloc>(param1: groupId)
-            ..add(const LoadGroupDetail()),
-      child: body,
-    );
-  }
+  Widget build(BuildContext context) => _GroupDetailBody(
+    onLeaveGroup: onLeaveGroup,
+    onGroupRemoved: onGroupRemoved,
+    headerLeading: headerLeading,
+  );
 }
 
 class _GroupDetailBody extends StatelessWidget {

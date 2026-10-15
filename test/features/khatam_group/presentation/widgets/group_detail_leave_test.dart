@@ -43,8 +43,6 @@ Widget _wrap(GroupDetailBloc bloc, {required VoidCallback onLeaveGroup}) {
       value: bloc,
       child: Scaffold(
         body: GroupDetailView(
-          groupId: 'grp-1',
-          provideCubit: false,
           onLeaveGroup: onLeaveGroup,
         ),
       ),

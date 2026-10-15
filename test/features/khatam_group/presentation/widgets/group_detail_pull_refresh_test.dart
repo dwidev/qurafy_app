@@ -46,7 +46,7 @@ void main() {
         home: BlocProvider<GroupDetailBloc>.value(
           value: bloc,
           child: const Scaffold(
-            body: GroupDetailView(groupId: 'grp-1', provideCubit: false),
+            body: GroupDetailView(),
           ),
         ),
       ),

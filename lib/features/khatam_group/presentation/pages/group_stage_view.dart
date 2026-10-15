@@ -84,8 +84,6 @@ class KhatamGroupStage extends StatelessWidget {
           // [GroupDetailView], yang menangani kerangka memuat & layar galat.
           if (current == null) {
             return GroupDetailView(
-              groupId: groupId,
-              provideCubit: false,
               onLeaveGroup: onLeaveGroup,
               onGroupRemoved: onGroupRemoved,
               headerLeading: headerLeading,
@@ -100,8 +98,6 @@ class KhatamGroupStage extends StatelessWidget {
             );
           }
           return GroupDetailView(
-            groupId: groupId,
-            provideCubit: false,
             onLeaveGroup: onLeaveGroup,
             onGroupRemoved: onGroupRemoved,
             headerLeading: headerLeading,
