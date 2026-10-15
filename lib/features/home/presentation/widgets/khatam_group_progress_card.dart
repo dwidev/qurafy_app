@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 
@@ -289,7 +290,7 @@ class _LoadedGroupCard extends StatelessWidget {
           const SizedBox(height: 10),
           _FooterRow(
             members: group.members,
-            targetLabel: _deadlineLabel(group.targetDate),
+            targetLabel: 'Target ${formatShortDate(group.targetDate)}',
             isHost: group.viewerIsHost,
           ),
         ],
@@ -459,29 +460,6 @@ class _FooterRow extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Nama bulan Indonesia singkat, sejajar dengan format di halaman grup lain.
-const List<String> _indonesianMonths = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
-/// `"Target 4 Nov 2026"`.
-String _deadlineLabel(DateTime targetDate) {
-  final date =
-      '${targetDate.day} ${_indonesianMonths[targetDate.month - 1]} ${targetDate.year}';
-  return 'Target $date';
 }
 
 /// Badge mode grup (Estafet / Khatam Bersama).

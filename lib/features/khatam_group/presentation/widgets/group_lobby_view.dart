@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
@@ -450,7 +451,7 @@ class _Header extends StatelessWidget {
                   Flexible(
                     child: Text(
                       '${group.mode.label} · target '
-                      '${_formatDate(group.targetDate)}',
+                      '${formatShortDate(group.targetDate)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(
@@ -1389,7 +1390,7 @@ class _ScheduledStartCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3.0),
                     Text(
-                      _formatDate(startDate),
+                      formatShortDate(startDate),
                       style: typography.heading.copyWith(
                         color: colors.ink,
                         fontSize: 16.0,
@@ -1493,7 +1494,7 @@ class _ScheduledLockedNotice extends StatelessWidget {
                 const SizedBox(height: 2.0),
                 Text(
                   '$message Grup akan mulai sendiri pada '
-                  '${_formatDate(startDate)}.',
+                  '${formatShortDate(startDate)}.',
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,
@@ -1857,7 +1858,7 @@ class _MemberHeroState extends State<_MemberHero>
           SizedBox(height: compact ? 8.0 : QurafySpacing.space3),
           Text(
             group.startsInFuture
-                ? 'Grup mulai ${_formatDate(group.startDate!)}'
+                ? 'Grup mulai ${formatShortDate(group.startDate!)}'
                 : 'Menunggu host memulai grup',
             textAlign: TextAlign.center,
             style: typography.body.copyWith(
@@ -2129,27 +2130,9 @@ class _LobbyLoading extends StatelessWidget {
   }
 }
 
-const _indonesianMonths = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
-String _formatDate(DateTime date) =>
-    '${date.day} ${_indonesianMonths[date.month - 1]} ${date.year}';
-
 /// "4 Nov 2026 · 21 hari lagi", atau "Hari ini" bila tinggal nol.
 String _deadline(DateTime targetDate, int days) =>
-    days == 0 ? 'Hari ini' : '${_formatDate(targetDate)} · $days hari lagi';
+    days == 0 ? 'Hari ini' : '${formatShortDate(targetDate)} · $days hari lagi';
 
 /// Popup saat Start ditolak karena masih ada anggota pending (§3.20.5).
 ///
