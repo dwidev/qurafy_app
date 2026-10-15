@@ -1417,15 +1417,13 @@ class _ScheduledStartCard extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space3),
         // Jalan keluar: start paksa lebih awal. Bila server belum mengizinkan,
         // [errorMessage] menjelaskan kenapa (grup terkunci jadwal).
-        SizedBox(
-          width: double.infinity,
-          child: QfButton(
-            onPressed: isStarting ? null : onStart,
-            variant: QfButtonVariant.secondary,
-            size: QfButtonSize.lg,
-            icon: LucideIcons.play,
-            label: isStarting ? 'Memulai…' : 'Mulai sekarang juga',
-          ),
+        QfButton(
+          onPressed: isStarting ? null : onStart,
+          variant: QfButtonVariant.secondary,
+          size: QfButtonSize.lg,
+          icon: LucideIcons.play,
+          label: isStarting ? 'Memulai…' : 'Mulai sekarang juga',
+          expand: true,
         ),
         if (errorMessage != null) ...[
           const SizedBox(height: QurafySpacing.space3),
@@ -1547,15 +1545,13 @@ class _StartBlock extends StatelessWidget {
 
     return Column(
       children: [
-        SizedBox(
-          width: double.infinity,
-          child: QfButton(
-            onPressed: (isStarting || !canStart) ? null : onStart,
-            variant: QfButtonVariant.dark,
-            size: QfButtonSize.lg,
-            icon: LucideIcons.play,
-            label: isStarting ? 'Memulai…' : 'Mulai grup sekarang',
-          ),
+        QfButton(
+          onPressed: (isStarting || !canStart) ? null : onStart,
+          variant: QfButtonVariant.dark,
+          size: QfButtonSize.lg,
+          icon: LucideIcons.play,
+          label: isStarting ? 'Memulai…' : 'Mulai grup sekarang',
+          expand: true,
         ),
         const SizedBox(height: QurafySpacing.space3),
         // Satu komponen catatan lembut untuk semua keadaan — konsisten.

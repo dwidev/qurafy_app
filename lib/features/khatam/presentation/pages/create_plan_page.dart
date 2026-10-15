@@ -668,18 +668,16 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             ),
 
             const SizedBox(height: QurafySpacing.space6),
-            SizedBox(
-              width: double.infinity,
-              child: QfButton(
-                // Tombol mati sampai nama plan diisi — tanpa nama, tidak ada
-                // yang bisa dikirim.
-                onPressed: _isSubmitting || _nameController.text.trim().isEmpty
-                    ? null
-                    : _handleSubmitPlan,
-                variant: QfButtonVariant.dark,
-                size: QfButtonSize.lg,
-                label: _isSubmitting ? 'Menyimpan…' : 'Buat Rencana Khatam',
-              ),
+            QfButton(
+              // Tombol mati sampai nama plan diisi — tanpa nama, tidak ada
+              // yang bisa dikirim.
+              onPressed: _isSubmitting || _nameController.text.trim().isEmpty
+                  ? null
+                  : _handleSubmitPlan,
+              variant: QfButtonVariant.dark,
+              size: QfButtonSize.lg,
+              label: _isSubmitting ? 'Menyimpan…' : 'Buat Rencana Khatam',
+              expand: true,
             ),
           ],
         ),

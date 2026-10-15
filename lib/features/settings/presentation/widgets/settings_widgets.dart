@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_destructive_button.dart';
+import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 
 class ProfileCard extends StatelessWidget {
   final String name;
@@ -15,12 +16,21 @@ class ProfileCard extends StatelessWidget {
 
   final VoidCallback? onTap;
 
+  /// Status langganan Pro — menentukan baris Pro di bawah: badge "PRO" aktif
+  /// atau ajakan "Upgrade ke Pro".
+  final bool isPro;
+
+  /// Aksi untuk membuka halaman paket langganan.
+  final VoidCallback? onUpgradeTap;
+
   const ProfileCard({
     super.key,
     required this.name,
     required this.email,
     this.photo,
     this.onTap,
+    this.isPro = false,
+    this.onUpgradeTap,
   });
 
   @override
@@ -28,52 +38,125 @@ class ProfileCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(QurafySpacing.space4),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colors.edgeSoft, width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 4,
-              offset: const Offset(0, 1),
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.edgeSoft, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Identitas pengguna
+          Padding(
+            padding: const EdgeInsets.all(QurafySpacing.space4),
+            child: Row(
+              children: [
+                _ProfileAvatar(name: name, photo: photo),
+                const SizedBox(width: 16),
+                // User Details
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: typography.body.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: colors.ink,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        email,
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Row(
-          children: [
-            _ProfileAvatar(name: name, photo: photo),
-            const SizedBox(width: 16),
-            // User Details
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+
+          // Baris Pro — satu kesatuan yang bisa di-tap, tanpa tombol tempelan.
+          Divider(height: 1, thickness: 1, color: colors.edgeSoft),
+          InkWell(
+            onTap: onUpgradeTap,
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(20),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space4,
+                vertical: QurafySpacing.space3 + 1,
+              ),
+              child: Row(
                 children: [
-                  Text(
-                    name,
-                    style: typography.body.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colors.ink,
-                      fontSize: 16,
+                  Container(
+                    width: 36.0,
+                    height: 36.0,
+                    decoration: BoxDecoration(
+                      color: colors.accentSoft,
+                      borderRadius: BorderRadius.circular(10.0),
+                    ),
+                    child: Icon(
+                      LucideIcons.crown,
+                      size: 17.0,
+                      color: colors.accent,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    email,
-                    style: typography.caption.copyWith(color: colors.muted),
+                  const SizedBox(width: QurafySpacing.space3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isPro)
+                          const QfQurafyProWordmark(
+                            fontSize: 14.0,
+                            badgeSize: 9.0,
+                          )
+                        else
+                          Text(
+                            'Upgrade ke Pro',
+                            style: typography.body.copyWith(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14.0,
+                              color: colors.ink,
+                            ),
+                          ),
+                        const SizedBox(height: 2.0),
+                        Text(
+                          isPro
+                              ? 'Paket Qurafy Pro aktif'
+                              : 'Buka analitik & jeda tanpa kuota',
+                          style: typography.caption.copyWith(
+                            fontSize: 11.5,
+                            color: colors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 18,
+                    color: colors.faint,
                   ),
                 ],
               ),
             ),
-            // Arrow Right
-            Icon(LucideIcons.chevronRight, color: colors.muted, size: 18),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -153,7 +236,7 @@ class SettingsGroup extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.edgeSoft, width: 1),
         boxShadow: [
           BoxShadow(
@@ -196,15 +279,24 @@ class SettingsItem extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: QurafySpacing.space4,
-          vertical: QurafySpacing.space3,
+          vertical: QurafySpacing.space3 + 1,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, size: 18, color: colors.ink),
-                const SizedBox(width: 12),
+                // Ikon dalam badge lembut — lebih modern daripada ikon polos.
+                Container(
+                  width: 36.0,
+                  height: 36.0,
+                  decoration: BoxDecoration(
+                    color: colors.edgeSoft,
+                    borderRadius: BorderRadius.circular(10.0),
+                  ),
+                  child: Icon(icon, size: 18.0, color: colors.ink),
+                ),
+                const SizedBox(width: QurafySpacing.space3),
                 Expanded(
                   child: Text(
                     title,
@@ -223,12 +315,16 @@ class SettingsItem extends StatelessWidget {
                       fontSize: 13,
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2),
                 ],
                 if (trailingWidget != null)
                   trailingWidget!
                 else if (onTap != null)
-                  Icon(LucideIcons.chevronRight, size: 16, color: colors.muted),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 16,
+                    color: colors.faint,
+                  ),
               ],
             ),
             if (bottomWidget != null) ...[

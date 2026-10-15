@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 
 import 'prayer_time_model.dart';
 
@@ -30,37 +31,52 @@ class PrayerTimesStrip extends StatelessWidget {
               schedule?.getFormattedTime(time) ?? info.fallbackTime;
           final isActive = active == time;
 
-          final bg = isActive
-              ? (isDark ? Colors.white : Colors.black)
-              : colors.surface;
+          // Tombol aktif memakai gradasi elegant: gelap khas Qurafy di mode
+          // terang, putih lembut di mode gelap — keduanya kontras dengan
+          // gradient langit di belakangnya.
+          final Gradient? activeGradient = isActive
+              ? (isDark
+                    ? const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFFFFFFF), Color(0xFFE4E7EB)],
+                      )
+                    : kQfDarkGradient)
+              : null;
           final textColor = isActive
               ? (isDark ? Colors.black : Colors.white)
               : colors.body;
           final subtitleColor = isActive
               ? (isDark ? Colors.black54 : Colors.white.withValues(alpha: 0.7))
               : colors.muted;
-          final border = isActive
-              ? BorderSide.none
-              : BorderSide(color: colors.edgeSoft, width: 1);
 
           return GestureDetector(
             onTap: () => onTimeSelected(time),
             child: Container(
               margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 3),
               decoration: BoxDecoration(
-                color: bg,
+                color: isActive ? null : colors.surface,
+                gradient: activeGradient,
                 borderRadius: BorderRadius.circular(12),
-                border: border != BorderSide.none
-                    ? Border.fromBorderSide(border)
-                    : null,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 1,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
+                border: isActive
+                    ? null
+                    : Border.all(color: colors.edgeSoft, width: 1),
+                boxShadow: isActive
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.16),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.02),
+                          blurRadius: 1,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

@@ -38,26 +38,15 @@ IconData notificationCategoryIcon(NotificationCategory category) {
   }
 }
 
-/// Satu baris pemberitahuan yang dapat dibentangkan.
-///
-/// ## Kenapa tanpa latar dan tanpa garis
-///
-/// Yang belum dibaca ditandai oleh **satu** isyarat: titik merah di baris
-/// keterangan. Sebelumnya ada empat sekaligus — latar hijau, titik merah, judul
-/// tebal, dan ikon yang lebih gelap — untuk satu informasi. Latar yang terpotong
-/// per baris juga membuat daftar bergaris-garis seperti zebra yang salah.
-///
-/// Garis pemisah antar-baris dibuang dengan alasan yang sama: garis abu-abu tipis
-/// di atas permukaan berwarna terbaca sebagai kotor, bukan sebagai batas. Jarak
-/// vertikal yang lapang sudah cukup memisahkan baris, dan satu elemen lebih
-/// sedikit di layar berarti satu hal lebih sedikit yang bersaing dengan isinya.
+/// Satu kartu pemberitahuan yang dapat dibentangkan.
 ///
 /// ## Susunan
 ///
-/// Judul di kiri, titik merah di kanan sejajar dengannya, isi di bawah judul,
-/// lalu satu baris keterangan berisi ikon kategori dan waktu. Titiknya sengaja
-/// tidak ikut turun ke baris keterangan: ia penanda "belum dibaca", dan
-/// pembacanya sedang melihat judulnya, bukan keterangannya.
+/// Badge ikon kategori di kiri, lalu judul, isi, dan keterangan waktu di
+/// kanannya. Yang belum dibaca ditandai oleh **satu** isyarat: titik hijau
+/// kecil sejajar judul (bukan merah — merah dikhususkan untuk aksi merusak).
+/// Kartu memakai permukaan putih `surface` dengan border `edgeSoft` tipis dan
+/// bayangan lembut — seragam untuk read maupun unread.
 ///
 /// Membentangkan ([isExpanded]) menampilkan isi penuh tanpa batas baris, dan
 /// menyingkap tombol aksi yang menuju tujuan pemberitahuan itu. Tombolnya
@@ -142,135 +131,122 @@ class NotificationItemCard extends StatelessWidget {
     final isRead = item.isRead;
     final target = item.target;
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        // Jarak antar-baris. Ini satu angka saja, tidak ditambah padding
-        // vertikal di dalam baris: menjumlahkan keduanya adalah yang dulu
-        // membuat jaraknya membengkak jadi 40px padahal angkanya tidak diubah
-        // siapa pun. Padding bawah di sini adalah **seluruh** jarak yang
-        // memisahkan satu pemberitahuan dari berikutnya, dan padding atas di
-        // [Padding] di bawah adalah seluruh napas antara tepi atas baris dan
-        // judulnya — keduanya tidak saling menambah.
-        //
-        // Baris terakhir sebuah kelompok diberi jarak lebih besar: itu
-        // satu-satunya penanda struktur yang tersisa setelah garis pemisah
-        // dibuang, selain judul kelompoknya sendiri.
-        padding: EdgeInsets.only(
-          bottom: isLast ? QurafySpacing.space6 : QurafySpacing.space3,
-        ),
-        child: DecoratedBox(
-          // Latar hijau tipis menandai baris yang belum dibaca
-          // ([QurafyColors.accentFaint], 6% accent). Warnanya sengaja pucat
-          // supaya bekerja sebagai isyarat yang terasa, bukan sorotan yang
-          // berteriak: daftar ini bisa punya banyak baris belum dibaca sekaligus,
-          // dan sederet latar hijau pekat akan melelahkan mata.
-          //
-          // Latarnya utuh selebar baris, bukan mengikuti tinggi teks: itulah yang
-          // membuat batas antara satu pemberitahuan dan berikutnya terbaca tanpa
-          // perlu garis pemisah.
-          decoration: BoxDecoration(
-            color: isRead ? null : colors.accentFaint,
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-          ),
-          child: Padding(
-            // Napas di dalam baris: atas dan bawah, ditambah tepi kiri-kanan.
-            // Tanpa bagian vertikalnya judul akan menempel ke baris sebelumnya,
-            // dan baris terakhir menempel ke baris berikutnya.
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space4,
-              vertical: QurafySpacing.space3,
+    return Padding(
+      padding: EdgeInsets.only(
+        left: QurafySpacing.space4,
+        right: QurafySpacing.space4,
+        bottom: isLast ? QurafySpacing.space6 : QurafySpacing.space2,
+      ),
+      child: DecoratedBox(
+        // Bayangan dan border ditaruh di sini (di luar `Material`), supaya
+        // shadow benar-benar tergambar dan tidak terpotong oleh `InkWell`.
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: colors.edgeSoft, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        item.title,
-                        style: typography.body.copyWith(
-                          fontWeight: isRead
-                              ? FontWeight.w400
-                              : FontWeight.w600,
-                          color: isRead ? colors.body : colors.ink,
-                          fontSize: 14.5,
-                          height: 1.35,
-                        ),
-                        maxLines: isExpanded ? null : 2,
-                        overflow: isExpanded
-                            ? TextOverflow.visible
-                            : TextOverflow.ellipsis,
-                      ),
+          ],
+        ),
+        child: Material(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.all(QurafySpacing.space4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Badge ikon kategori — penanda visual yang tenang, bukan
+                  // warna penuh pada seluruh kartu.
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: colors.accentSoft,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-
-                    // Titik belum dibaca menempel di tepi kanan, sejajar judulnya.
-                    // Judul yang terpotong karena berebut ruang tidak jadi masalah:
-                    // yang dibutuhkan dari baris ini hanya "belum dibaca", bukan
-                    // seluruh kalimatnya, dan kalimatnya bisa dibentangkan.
-                    //
-                    // Titiknya berhenti di situ — penanda, bukan lencana angka,
-                    // karena menghitung "berapa yang terlewat" dilarang
-                    // `BR-NOTIF-3`.
-                    if (!isRead) ...[
-                      const SizedBox(width: QurafySpacing.space3),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 5),
-                        child: Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: colors.danger,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: QurafySpacing.space1),
-                Text(
-                  item.body,
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 13.0,
-                    height: 1.5,
+                    child: Icon(
+                      notificationCategoryIcon(item.category),
+                      size: 18,
+                      color: colors.accent,
+                    ),
                   ),
-                  // Terbentang berarti seluruh kalimat pemberitahuan terlihat;
-                  // itulah gunanya membentangkan.
-                  maxLines: isExpanded ? null : 2,
-                  overflow: isExpanded
-                      ? TextOverflow.visible
-                      : TextOverflow.ellipsis,
-                ),
+                  const SizedBox(width: QurafySpacing.space3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item.title,
+                                style: typography.body.copyWith(
+                                  fontWeight: isRead
+                                      ? FontWeight.w500
+                                      : FontWeight.w600,
+                                  color: isRead ? colors.body : colors.ink,
+                                  fontSize: 14.0,
+                                  height: 1.35,
+                                ),
+                                maxLines: isExpanded ? null : 2,
+                                overflow: isExpanded
+                                    ? TextOverflow.visible
+                                    : TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (!isRead) ...[
+                              const SizedBox(width: QurafySpacing.space2),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: colors.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: QurafySpacing.space1),
+                        Text(
+                          item.body,
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.5,
+                            height: 1.5,
+                          ),
+                          maxLines: isExpanded ? null : 2,
+                          overflow: isExpanded
+                              ? TextOverflow.visible
+                              : TextOverflow.ellipsis,
+                        ),
 
-                // Aksi hanya muncul setelah dibentangkan, dan hanya bila ada tujuan.
-                // Urutannya di bawah isi: pengguna membaca dulu, baru ditawari
-                // pekerjaan.
-                //
-                // Jarak atasnya lebih kecil daripada [QurafySpacing.space3] karena
-                // tombolnya sudah membawa padding vertikalnya sendiri; memakai space3
-                // penuh akan menghasilkan celah dua kali lipat dan memutus tombolnya
-                // dari isi yang dijelaskannya.
-                if (isExpanded && target != null) ...[
-                  const SizedBox(height: QurafySpacing.space2),
-                  _ActionButton(
-                    label: _actionLabel(target),
-                    onPressed: onAction,
+                        if (isExpanded && target != null) ...[
+                          const SizedBox(height: QurafySpacing.space2),
+                          _ActionButton(
+                            label: _actionLabel(target),
+                            onPressed: onAction,
+                          ),
+                        ],
+
+                        const SizedBox(height: QurafySpacing.space3),
+                        _MetaRow(time: _formatTimeAgo(item.createdAt)),
+                      ],
+                    ),
                   ),
                 ],
-
-                // Baris keterangan dipisahkan lebih tegas daripada judul dan isi:
-                // ia bukan lanjutan kalimatnya, melainkan keterangan tentang
-                // kalimat itu, dan jarak yang lebih besar membuat batas itu terasa
-                // tanpa perlu garis atau warna.
-                const SizedBox(height: QurafySpacing.space3),
-                _MetaRow(
-                  icon: notificationCategoryIcon(item.category),
-                  time: _formatTimeAgo(item.createdAt),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -279,37 +255,21 @@ class NotificationItemCard extends StatelessWidget {
   }
 }
 
-/// Baris keterangan di bawah isi: ikon kategori dan waktu.
-///
-/// Keduanya kecil dan berwarna redup dengan sengaja — ini keterangan tentang
-/// pemberitahuan, bukan isinya, dan tidak boleh menyaingi judul. Titik belum
-/// dibaca tidak di sini: ia menempel di tepi kanan, sejajar judulnya.
+/// Keterangan waktu di bawah isi — redup dan kecil, tidak menyaingi judul.
+/// Ikon kategori tidak lagi di sini: ia sudah diwakili badge ikon di kiri kartu.
 class _MetaRow extends StatelessWidget {
-  final IconData icon;
   final String time;
 
-  const _MetaRow({required this.icon, required this.time});
+  const _MetaRow({required this.time});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Row(
-      children: [
-        // Ikonnya sedikit lebih gelap daripada waktunya: ia yang membawa
-        // kategori, sedangkan waktu cuma keterangan tambahan. Di warna `faint`
-        // yang sama dengan waktunya, ikonnya tenggelam sampai tak terbaca.
-        Icon(icon, size: 13, color: colors.muted),
-        const SizedBox(width: QurafySpacing.space2),
-        Text(
-          time,
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 11.5,
-          ),
-        ),
-      ],
+    return Text(
+      time,
+      style: typography.caption.copyWith(color: colors.faint, fontSize: 11.5),
     );
   }
 }

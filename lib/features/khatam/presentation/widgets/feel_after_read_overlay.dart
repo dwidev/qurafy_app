@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
+import '../../../../core/design_system/theme.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 
 class FeelingItem {
   final String id;
@@ -153,168 +155,175 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
 
     return Material(
       color: Colors.transparent,
-      child: Stack(
-        children: [
-          // Dismiss tap detector
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                if (!_isSubmitted) {
-                  Navigator.of(context).pop();
-                }
-              },
+      // Overlay ini berdasar gelap — paksa tema gelap supaya `QfButton`
+      // (dan token warna lain) konsisten dengan latar gelapnya.
+      child: Theme(
+        data: QurafyTheme.dark,
+        child: Stack(
+          children: [
+            // Dismiss tap detector
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (!_isSubmitted) {
+                    Navigator.of(context).pop();
+                  }
+                },
+              ),
             ),
-          ),
 
-          // Main Floating Responsive Card anchored to center-top
-          SafeArea(
-            child: Align(
-              alignment: const Alignment(0.0, -0.15),
-              child: SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.fromLTRB(
-                  QurafySpacing.space4,
-                  QurafySpacing.space2,
-                  QurafySpacing.space4,
-                  QurafySpacing.space3 + bottomInset,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 380),
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Top Navigation Bar (Fixed height, absolute zero layout jump)
-                        SizedBox(
-                          height: 36.0,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              // Smooth Fade & Scale Back Button
-                              AnimatedOpacity(
-                                opacity: _currentPage == 1 ? 1.0 : 0.0,
-                                duration: const Duration(milliseconds: 220),
-                                curve: Curves.easeOutCubic,
-                                child: AnimatedScale(
-                                  scale: _currentPage == 1 ? 1.0 : 0.85,
+            // Main Floating Responsive Card anchored to center-top
+            SafeArea(
+              child: Align(
+                alignment: const Alignment(0.0, -0.15),
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.fromLTRB(
+                    QurafySpacing.space4,
+                    QurafySpacing.space2,
+                    QurafySpacing.space4,
+                    QurafySpacing.space3 + bottomInset,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Top Navigation Bar (Fixed height, absolute zero layout jump)
+                          SizedBox(
+                            height: 36.0,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                // Smooth Fade & Scale Back Button
+                                AnimatedOpacity(
+                                  opacity: _currentPage == 1 ? 1.0 : 0.0,
                                   duration: const Duration(milliseconds: 220),
                                   curve: Curves.easeOutCubic,
-                                  child: IgnorePointer(
-                                    ignoring: _currentPage != 1,
-                                    child: GestureDetector(
-                                      onTap: _goToPreviousPage,
-                                      child: Container(
-                                        width: 34.0,
-                                        height: 34.0,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.12,
+                                  child: AnimatedScale(
+                                    scale: _currentPage == 1 ? 1.0 : 0.85,
+                                    duration: const Duration(milliseconds: 220),
+                                    curve: Curves.easeOutCubic,
+                                    child: IgnorePointer(
+                                      ignoring: _currentPage != 1,
+                                      child: GestureDetector(
+                                        onTap: _goToPreviousPage,
+                                        child: Container(
+                                          width: 34.0,
+                                          height: 34.0,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.12,
+                                            ),
+                                            shape: BoxShape.circle,
                                           ),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Center(
-                                          child: Icon(
-                                            LucideIcons.arrowLeft,
-                                            size: 18.0,
-                                            color: Colors.white70,
+                                          child: const Center(
+                                            child: Icon(
+                                              LucideIcons.arrowLeft,
+                                              size: 18.0,
+                                              color: Colors.white70,
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
 
-                              // Stationary Close Button
-                              GestureDetector(
-                                onTap: () {
-                                  if (!_isSubmitted) {
-                                    Navigator.of(context).pop();
-                                  }
-                                },
-                                child: Container(
-                                  width: 34.0,
-                                  height: 34.0,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.12),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Center(
-                                    child: Icon(
-                                      LucideIcons.x,
-                                      size: 18.0,
-                                      color: Colors.white70,
+                                // Stationary Close Button
+                                GestureDetector(
+                                  onTap: () {
+                                    if (!_isSubmitted) {
+                                      Navigator.of(context).pop();
+                                    }
+                                  },
+                                  child: Container(
+                                    width: 34.0,
+                                    height: 34.0,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Center(
+                                      child: Icon(
+                                        LucideIcons.x,
+                                        size: 18.0,
+                                        color: Colors.white70,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 8.0),
+                          const SizedBox(height: 8.0),
 
-                        // Smooth Animated Switcher with TopCenter Alignment
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 300),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          layoutBuilder:
-                              (
-                                Widget? currentChild,
-                                List<Widget> previousChildren,
-                              ) {
-                                return Stack(
-                                  alignment: Alignment.topCenter,
-                                  children: <Widget>[
-                                    ...previousChildren,
-                                    ?currentChild,
-                                  ],
-                                );
-                              },
-                          transitionBuilder:
-                              (Widget child, Animation<double> animation) {
-                                final isStepTwo =
-                                    child.key == const ValueKey('step_two');
-                                final offset = Tween<Offset>(
-                                  begin: isStepTwo
-                                      ? const Offset(0.12, 0.0)
-                                      : const Offset(-0.12, 0.0),
-                                  end: Offset.zero,
-                                ).animate(animation);
+                          // Smooth Animated Switcher with TopCenter Alignment
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 300),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            layoutBuilder:
+                                (
+                                  Widget? currentChild,
+                                  List<Widget> previousChildren,
+                                ) {
+                                  return Stack(
+                                    alignment: Alignment.topCenter,
+                                    children: <Widget>[
+                                      ...previousChildren,
+                                      ?currentChild,
+                                    ],
+                                  );
+                                },
+                            transitionBuilder:
+                                (Widget child, Animation<double> animation) {
+                                  final isStepTwo =
+                                      child.key == const ValueKey('step_two');
+                                  final offset = Tween<Offset>(
+                                    begin: isStepTwo
+                                        ? const Offset(0.12, 0.0)
+                                        : const Offset(-0.12, 0.0),
+                                    end: Offset.zero,
+                                  ).animate(animation);
 
-                                return FadeTransition(
-                                  opacity: animation,
-                                  child: SlideTransition(
-                                    position: offset,
-                                    child: child,
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: SlideTransition(
+                                      position: offset,
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                            child: _currentPage == 0
+                                ? _buildStepOneFeelings(
+                                    context,
+                                    key: const ValueKey('step_one'),
+                                  )
+                                : _buildStepTwoReflection(
+                                    context,
+                                    key: const ValueKey('step_two'),
                                   ),
-                                );
-                              },
-                          child: _currentPage == 0
-                              ? _buildStepOneFeelings(
-                                  context,
-                                  key: const ValueKey('step_one'),
-                                )
-                              : _buildStepTwoReflection(
-                                  context,
-                                  key: const ValueKey('step_two'),
-                                ),
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -640,40 +649,20 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
         const SizedBox(height: 16.0),
 
         // Actions: Simpan & Selesai OR Lewati
-        SizedBox(
-          width: double.infinity,
-          height: 46.0,
-          child: ElevatedButton(
-            onPressed: () => _submit(includeReflection: true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF16A34A),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.0),
-              ),
-              elevation: 0,
-            ),
-            child: const Text(
-              'Simpan & Selesai',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
-            ),
-          ),
+        QfButton(
+          onPressed: () => _submit(includeReflection: true),
+          variant: QfButtonVariant.primary,
+          size: QfButtonSize.lg,
+          expand: true,
+          label: 'Simpan & Selesai',
         ),
         const SizedBox(height: 6.0),
         Center(
-          child: TextButton(
+          child: QfButton(
             onPressed: () => _submit(includeReflection: false),
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.white.withValues(alpha: 0.65),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 6.0,
-              ),
-            ),
-            child: const Text(
-              'Lewati Catatan',
-              style: TextStyle(fontSize: 12.0, fontWeight: FontWeight.w500),
-            ),
+            variant: QfButtonVariant.ghost,
+            size: QfButtonSize.md,
+            label: 'Lewati Catatan',
           ),
         ),
       ],

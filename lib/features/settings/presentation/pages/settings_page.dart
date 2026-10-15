@@ -10,7 +10,6 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
-import '../../../../core/widgets/qf_pro_badge.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
@@ -286,22 +285,16 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       ),
                       const SizedBox(height: QurafySpacing.space4),
 
-                      // 2. Profile Card
-                      ProfileCard(
-                        name: userName,
-                        email: userEmail,
-                        photo: userPhoto,
-                        onTap: () {},
-                      ),
-                      const SizedBox(height: QurafySpacing.space4),
-
-                      // 2b. Qurafy Pro — kebijakan: penempatan natural, bukan
-                      // pop-up. Satu tile di Settings sudah cukup.
+                      // 2. Profile Card (termasuk baris Qurafy Pro — satu
+                      // kartu utuh, bukan dua tile terpisah).
                       BlocBuilder<EntitlementCubit, EntitlementState>(
                         builder: (context, entState) {
-                          return _ProEntryCard(
+                          return ProfileCard(
+                            name: userName,
+                            email: userEmail,
+                            photo: userPhoto,
                             isPro: entState.isPro,
-                            onTap: () {
+                            onUpgradeTap: () {
                               context.push(AppRouter.subscriptionPlansPath);
                             },
                           );
@@ -311,11 +304,11 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
 
                       // 3. Aktivitas & Pengingat
                       Text(
-                        'AKTIVITAS & SIMPANAN',
+                        'Aktivitas & Simpanan',
                         style: typography.caption.copyWith(
-                          color: colors.faint,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
+                          color: colors.muted,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
                         ),
                       ),
                       const SizedBox(height: QurafySpacing.space2),
@@ -351,11 +344,11 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
 
                       // 4. Preferensi Baca
                       Text(
-                        'PREFERENSI BACA',
+                        'Preferensi Baca',
                         style: typography.caption.copyWith(
-                          color: colors.faint,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
+                          color: colors.muted,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
                         ),
                       ),
                       const SizedBox(height: QurafySpacing.space2),
@@ -384,11 +377,11 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
 
                       // 4. Lainnya Group
                       Text(
-                        'LAINNYA',
+                        'Lainnya',
                         style: typography.caption.copyWith(
-                          color: colors.faint,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
+                          color: colors.muted,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
                         ),
                       ),
                       const SizedBox(height: QurafySpacing.space2),
@@ -425,100 +418,6 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
           },
         );
       },
-    );
-  }
-}
-
-class _ProEntryCard extends StatelessWidget {
-  final bool isPro;
-  final VoidCallback onTap;
-
-  const _ProEntryCard({required this.isPro, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typo = context.typography;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(QurafySpacing.space3 + 2),
-      child: Row(
-        children: [
-          Container(
-            width: 44.0,
-            height: 44.0,
-            decoration: BoxDecoration(
-              color: colors.accentSoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(LucideIcons.crown, size: 20.0, color: colors.accent),
-          ),
-          const SizedBox(width: QurafySpacing.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isPro)
-                  const QfQurafyProWordmark(fontSize: 14.5, badgeSize: 10.0)
-                else
-                  Text(
-                    'Upgrade ke Pro',
-                    style: typo.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14.5,
-                      color: colors.ink,
-                    ),
-                  ),
-                const SizedBox(height: 2.0),
-                Text(
-                  isPro
-                      ? 'Paket Qurafy Pro aktif'
-                      : 'Buka analitik & jeda tanpa kuota',
-                  style: typo.caption.copyWith(
-                    fontSize: 12.0,
-                    color: colors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: QurafySpacing.space2),
-          GestureDetector(
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14.0,
-                vertical: 8.0,
-              ),
-              decoration: BoxDecoration(
-                color: colors.ink,
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-              ),
-              child: Text(
-                isPro ? 'Detail' : 'Lihat Paket',
-                style: typo.label.copyWith(
-                  fontSize: 12.0,
-                  fontWeight: FontWeight.w600,
-                  color: colors.paper,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

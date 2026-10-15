@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../domain/entities/reading_session.dart';
 import '../../domain/usecases/get_schedule_sessions_use_case.dart';
 
@@ -305,29 +306,17 @@ class _ReadingSessionHistorySheetState
             const SizedBox(height: 16),
 
             // Action Button
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  if (widget.onContinueReading != null) {
-                    widget.onContinueReading!();
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colors.ink,
-                  foregroundColor: colors.paper,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'Lanjutkan Membaca',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.0),
-                ),
-              ),
+            QfButton(
+              onPressed: () {
+                Navigator.pop(context);
+                if (widget.onContinueReading != null) {
+                  widget.onContinueReading!();
+                }
+              },
+              variant: QfButtonVariant.dark,
+              size: QfButtonSize.lg,
+              label: 'Lanjutkan Membaca',
+              expand: true,
             ),
           ],
         ),

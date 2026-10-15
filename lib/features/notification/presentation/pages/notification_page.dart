@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
+import 'package:qurafy_app/core/widgets/nav/qf_tab_bar.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 
@@ -28,7 +30,7 @@ import '../widgets/notification_navigation.dart';
 /// tidak ada di sini karena keduanya bukan penyaring — ia tetap tampil di tab
 /// "Semua" dengan ikonnya sendiri.
 const Map<NotificationCategory, String> _categoryLabels = {
-  NotificationCategory.reminder: 'Rencana Khatam',
+  NotificationCategory.reminder: 'Khatam',
   NotificationCategory.pencapaian: 'Pencapaian',
   NotificationCategory.hikmah: 'Hikmah',
 };
@@ -66,9 +68,9 @@ _DateBucket _bucketOf(DateTime dt) {
 String _bucketLabel(_DateBucket bucket, DateTime sample) {
   switch (bucket) {
     case _DateBucket.today:
-      return 'HARI INI';
+      return 'Hari Ini';
     case _DateBucket.yesterday:
-      return 'KEMARIN';
+      return 'Kemarin';
     case _DateBucket.earlier:
       const months = [
         'Januari',
@@ -87,8 +89,7 @@ String _bucketLabel(_DateBucket bucket, DateTime sample) {
       // Juga dalam waktu lokal: pembaca melihat tanggal yang ia alami, bukan
       // tanggal UTC yang bisa berbeda satu hari dari kalender di tangannya.
       final local = sample.toLocal();
-      return '${local.day} ${months[local.month - 1]} ${local.year}'
-          .toUpperCase();
+      return '${local.day} ${months[local.month - 1]} ${local.year}';
   }
 }
 
@@ -206,11 +207,14 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: colors.paper,
+      // Latar `#FAFAFA` (seragam dengan halaman Pengaturan) supaya kartu putih
+      // di atasnya terbaca terangkat. Mode gelap tetap memakai `paper`.
+      backgroundColor: isDark ? colors.paper : const Color(0xFFFAFAFA),
       appBar: AppBar(
-        backgroundColor: colors.paper,
+        backgroundColor: isDark ? colors.paper : const Color(0xFFFAFAFA),
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -292,29 +296,27 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
   }
 
   Widget _filterBar(QurafyColors colors, QurafyTypography typography) {
-    final tabs = <Widget>[
-      _filterTab('Semua', null, colors, typography),
+    // Daftar penyaring datar: "Semua" + tiap kategori yang bisa difilter.
+    // Urutannya menentukan indeks tab pada [QfTabBar].
+    final categories = <NotificationCategory?>[
+      null,
+      ...NotificationCategory.filterable,
+    ];
+    final labels = [
+      'Semua',
       for (final category in NotificationCategory.filterable)
-        _filterTab(_categoryLabels[category]!, category, colors, typography),
+        _categoryLabels[category]!,
     ];
 
     return Container(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 1)),
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space4,
+        vertical: QurafySpacing.space3,
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-          // Tiap tab sudah membawa padding horizontalnya sendiri
-          // ([QurafySpacing.space3]); sisanya di sini supaya tepi **teks** tab
-          // pertama jatuh tepat di garis tepi yang sama dengan judul dan kartu
-          // di bawahnya. Tanpa pengurangan ini, teksnya akan menjorok masuk.
-          horizontal: QurafySpacing.space5 - QurafySpacing.space3,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [for (final tab in tabs) tab],
-        ),
+      child: QfTabBar(
+        labels: labels,
+        selectedIndex: categories.indexOf(_category),
+        onChanged: (index) => _selectCategory(categories[index]),
       ),
     );
   }
@@ -343,13 +345,11 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: QurafySpacing.space4),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colors.ink,
-                  foregroundColor: colors.paper,
-                ),
+              QfButton(
+                variant: QfButtonVariant.dark,
+                size: QfButtonSize.md,
+                label: 'Coba Lagi',
                 onPressed: _reload,
-                child: const Text('Coba Lagi'),
               ),
             ],
           ),
@@ -429,37 +429,27 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
     );
   }
 
-  /// Judul kelompok tanggal. Jarak atasnya jauh lebih besar daripada jarak
-  /// antar-baris supaya batas kelompok terasa tanpa perlu garis pemisah.
-  ///
-  /// Tanpa garis di mana pun, inilah satu-satunya penanda struktur yang tersisa
-  /// di layar ini — karena itu jaraknya yang lapang, bukan hiasannya.
+  /// Judul kelompok tanggal. Title case, redup, tanpa huruf besar semua —
+  /// label yang tenang, bukan papan petunjuk.
   Widget _sectionHeader(
     String label,
     QurafyColors colors,
     QurafyTypography typography,
   ) {
     return Padding(
-      // Ruang atas jauh lebih besar daripada ruang bawah: jarak antar-kelompok
-      // yang lebar inilah yang menggantikan batas visual seperti garis atau
-      // kotak.
-      //
-      // Ruang bawahnya bukan sekadar penyetel rasa: baris pertama tidak lagi
-      // membawa padding atasnya sendiri, jadi jarak inilah yang memisahkan
-      // judul kelompok dari baris pertamanya.
       padding: EdgeInsets.only(
-        left: QurafySpacing.space5,
-        right: QurafySpacing.space5,
-        top: QurafySpacing.space6,
-        bottom: QurafySpacing.space4,
+        left: QurafySpacing.space4,
+        right: QurafySpacing.space4,
+        top: QurafySpacing.space5,
+        bottom: QurafySpacing.space3,
       ),
       child: Text(
         label,
         style: typography.caption.copyWith(
-          color: colors.faint,
-          fontWeight: FontWeight.w500,
-          fontSize: 11.0,
-          letterSpacing: 1.1,
+          color: colors.muted,
+          fontWeight: FontWeight.w600,
+          fontSize: 12.0,
+          letterSpacing: 0.2,
         ),
       ),
     );
@@ -482,8 +472,8 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
               ),
               child: Icon(
                 hasFilter ? LucideIcons.filterX : LucideIcons.bellOff,
-                size: 26,
-                color: colors.faint,
+                size: 24,
+                color: colors.muted,
               ),
             ),
             const SizedBox(height: QurafySpacing.space4),
@@ -518,58 +508,6 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
                 child: const Text('Lihat Semua'),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Tab penyaring berbasis teks, bukan chip berkotak.
-  ///
-  /// Yang aktif ditandai oleh warna, berat huruf, dan garis bawah tipis; yang
-  /// tidak aktif diam. Tidak ada latar atau border — penyaring adalah soal
-  /// tipografi, bukan kartu kecil.
-  Widget _filterTab(
-    String label,
-    NotificationCategory? category,
-    QurafyColors colors,
-    QurafyTypography typography,
-  ) {
-    final isSelected = _category == category;
-    return InkWell(
-      onTap: () => _selectCategory(category),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space3),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: QurafySpacing.space3,
-              ),
-              child: AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 160),
-                curve: Curves.easeOut,
-                style: typography.label.copyWith(
-                  color: isSelected ? colors.ink : colors.faint,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  fontSize: 13.0,
-                ),
-                child: Text(label),
-              ),
-            ),
-            // Garis bawah selebar teks tab. Saat tidak aktif ia bening, bukan
-            // hilang — supaya tinggi tab tetap dan labelnya tidak bergeser saat
-            // pilihan berpindah.
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOut,
-              height: 2,
-              decoration: BoxDecoration(
-                color: isSelected ? colors.ink : Colors.transparent,
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-              ),
-            ),
           ],
         ),
       ),

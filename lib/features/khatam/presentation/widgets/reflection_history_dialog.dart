@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../auth/domain/usecases/get_current_user_use_case.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/schedule_reflection.dart';
@@ -231,24 +232,12 @@ class _ReflectionHistoryDialogState extends State<ReflectionHistoryDialog> {
               ),
 
             const SizedBox(height: 16.0),
-            SizedBox(
-              width: double.infinity,
-              height: 42.0,
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colors.ink,
-                  foregroundColor: colors.paper,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10.0),
-                  ),
-                  elevation: 0,
-                ),
-                child: const Text(
-                  'Tutup',
-                  style: TextStyle(fontSize: 13.0, fontWeight: FontWeight.bold),
-                ),
-              ),
+            QfButton(
+              onPressed: () => Navigator.of(context).pop(),
+              variant: QfButtonVariant.dark,
+              size: QfButtonSize.md,
+              label: 'Tutup',
+              expand: true,
             ),
           ],
         ),

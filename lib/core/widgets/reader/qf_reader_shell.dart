@@ -578,26 +578,35 @@ class _QfReaderShellState extends State<QfReaderShell>
                 ? Column(
                     children: [
                       Container(
-                        color: colors.accent,
                         padding: EdgeInsets.only(
                           top: statusBarHeight + 6,
                           bottom: 8,
                         ),
                         width: double.infinity,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              Color(0xFF22C55E),
+                              Color(0xFF15803D),
+                            ],
+                          ),
+                        ),
                         child: Center(
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
                                 LucideIcons.lock,
-                                color: colors.onAccent,
+                                color: Colors.white,
                                 size: 14,
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 'FOCUS MODE ACTIVE',
                                 style: typography.caption.copyWith(
-                                  color: colors.onAccent,
+                                  color: Colors.white,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: 1.0,
                                   fontSize: 10.0,

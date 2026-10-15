@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/qf_progress_bar.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 
@@ -587,38 +588,63 @@ class _PrimaryButton extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
+    // Default (tanpa backgroundColor) = aksi utama gelap bergradasi elegant.
+    final isDark = backgroundColor == null;
     final bg = backgroundColor ?? colors.ink;
     final fg = foregroundColor ?? colors.paper;
 
+    final button = ElevatedButton(
+      onPressed: onPressed,
+      clipBehavior: Clip.antiAlias,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: isDark ? Colors.transparent : bg,
+        foregroundColor: fg,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+          side: borderSide ?? BorderSide.none,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: fg),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: typography.caption.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w600,
+              fontSize: 11.5,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!isDark) {
+      return SizedBox(height: 32, child: button);
+    }
+
     return SizedBox(
       height: 32,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: bg,
-          foregroundColor: fg,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-            side: borderSide ?? BorderSide.none,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 12, color: fg),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: typography.caption.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w600,
-                fontSize: 11.5,
-              ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: kQfDarkGradient,
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+          border: Border.all(color: colors.planSurfaceBorder, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 12,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
+        child: button,
       ),
     );
   }

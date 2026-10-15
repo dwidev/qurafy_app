@@ -7,6 +7,7 @@ import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
+import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
@@ -201,15 +202,13 @@ class _ErrorView extends StatelessWidget {
               style: typography.body.copyWith(color: colors.muted),
             ),
             const SizedBox(height: QurafySpacing.space4),
-            ElevatedButton(
+            QfButton(
+              variant: QfButtonVariant.dark,
+              size: QfButtonSize.md,
+              label: 'Coba Lagi',
               onPressed: () => context.read<ReminderSettingsBloc>().add(
                 const RemindersLoadRequested(),
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colors.ink,
-                foregroundColor: colors.paper,
-              ),
-              child: const Text('Coba Lagi'),
             ),
           ],
         ),

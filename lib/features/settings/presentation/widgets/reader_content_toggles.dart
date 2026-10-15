@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 class ReaderContentToggles extends StatelessWidget {
   final bool showTranslation;
@@ -21,12 +22,9 @@ class ReaderContentToggles extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-      ),
+    return QfSurfaceCard(
+      radius: 16,
+      shadow: const [],
       child: Column(
         children: [
           _ReaderToggleItem(

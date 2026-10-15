@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../widgets/emoji_rain_animation.dart';
 
 /// Layar khatam selesai: satu-satunya tempat seluruh perjalanan plan ditutup.
@@ -382,31 +383,12 @@ class _NewPlanButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: colors.ink,
-          foregroundColor: colors.paper,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: Text(
-          'Mulai Plan Baru',
-          style: typography.body.copyWith(
-            color: colors.paper,
-            fontSize: 15.0,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
+    return QfButton(
+      onPressed: onPressed,
+      variant: QfButtonVariant.dark,
+      size: QfButtonSize.lg,
+      label: 'Mulai Plan Baru',
+      expand: true,
     );
   }
 }

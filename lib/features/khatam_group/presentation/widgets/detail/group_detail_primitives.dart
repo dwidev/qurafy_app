@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/data/quran_data.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/widgets/buttons/qf_button.dart';
 
 import '../../../domain/entities/khatam_relay_slot.dart';
 
@@ -532,36 +533,87 @@ class ReadButton extends StatelessWidget {
     // Alhamdulillah"), jadi ruang bawah cukup dibiarkan tenang.
     if (isDone) return const SizedBox.shrink();
 
-    final bg = onDark ? Colors.white : colors.ink;
     final fg = onDark ? const Color(0xFF111315) : colors.paper;
+
+    // Varian gelap (default) memakai gradasi elegant; varian `onDark` dibalik
+    // terang supaya tetap terlihat di atas kartu gelap.
+    if (onDark) {
+      return SizedBox(
+        width: double.infinity,
+        height: 48.0,
+        child: FilledButton(
+          onPressed: onRead,
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: fg,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(LucideIcons.bookOpen, size: 17.0, color: fg),
+              const SizedBox(width: 9.0),
+              Text(
+                label,
+                style: typography.body.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15.0,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return SizedBox(
       width: double.infinity,
       height: 48.0,
-      child: FilledButton(
-        onPressed: onRead,
-        style: FilledButton.styleFrom(
-          backgroundColor: bg,
-          foregroundColor: fg,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(LucideIcons.bookOpen, size: 17.0, color: fg),
-            const SizedBox(width: 9.0),
-            Text(
-              label,
-              style: typography.body.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w600,
-                fontSize: 15.0,
-              ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: kQfDarkGradient,
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
+          border: Border.all(color: colors.planSurfaceBorder, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
             ),
           ],
+        ),
+        child: FilledButton(
+          onPressed: onRead,
+          clipBehavior: Clip.antiAlias,
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            foregroundColor: fg,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
+            ),
+            shadowColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(LucideIcons.bookOpen, size: 17.0, color: fg),
+              const SizedBox(width: 9.0),
+              Text(
+                label,
+                style: typography.body.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15.0,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -7,6 +7,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../saved_verses/domain/entities/saved_verse.dart';
@@ -141,17 +142,15 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colors.ink,
-                        foregroundColor: colors.paper,
-                      ),
+                    QfButton(
+                      variant: QfButtonVariant.dark,
+                      size: QfButtonSize.md,
+                      label: 'Coba Lagi',
                       onPressed: () {
                         context.read<SavedVersesBloc>().add(
                           const LoadSavedVersesEvent(forceRefresh: true),
                         );
                       },
-                      child: const Text('Coba Lagi'),
                     ),
                   ],
                 ),

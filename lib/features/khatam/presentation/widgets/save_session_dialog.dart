@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../pages/reading_session_controller.dart';
 
 /// Confirmation dialog shown when the user tries to leave the reader.
@@ -193,33 +194,9 @@ class SaveSessionDialog {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: ElevatedButton(
+                child: _SaveExitButton(
+                  isPrimary: isEligibleToSave && !isLimitReached,
                   onPressed: () => Navigator.pop(dialogContext, true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: (isEligibleToSave && !isLimitReached)
-                        ? colors.ink
-                        : colors.surface,
-                    foregroundColor: (isEligibleToSave && !isLimitReached)
-                        ? colors.paper
-                        : colors.ink,
-                    side: (isEligibleToSave && !isLimitReached)
-                        ? null
-                        : BorderSide(color: colors.edgeSoft),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
-                  child: Text(
-                    (isEligibleToSave && !isLimitReached)
-                        ? 'Simpan & Keluar'
-                        : 'Keluar',
-                    style: const TextStyle(
-                      fontSize: 13.0,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -229,5 +206,62 @@ class SaveSessionDialog {
     );
 
     return save ?? false;
+  }
+}
+
+/// Tombol "Simpan & Keluar" / "Keluar": latar gelap bergradasi elegant saat
+/// menjadi aksi utama (sesi layak disimpan), atau surface ber-border saat
+/// aksi sekunder.
+class _SaveExitButton extends StatelessWidget {
+  final bool isPrimary;
+  final VoidCallback onPressed;
+
+  const _SaveExitButton({required this.isPrimary, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    final button = ElevatedButton(
+      onPressed: onPressed,
+      clipBehavior: Clip.antiAlias,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: isPrimary ? Colors.transparent : colors.surface,
+        foregroundColor: isPrimary ? colors.paper : colors.ink,
+        side: isPrimary ? null : BorderSide(color: colors.edgeSoft),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+      ),
+      child: Text(
+        isPrimary ? 'Simpan & Keluar' : 'Keluar',
+        style: const TextStyle(
+          fontSize: 13.0,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+
+    if (!isPrimary) return button;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: kQfDarkGradient,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colors.planSurfaceBorder, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: button,
+    );
   }
 }

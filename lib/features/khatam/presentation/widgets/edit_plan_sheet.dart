@@ -300,14 +300,12 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                     ),
                   ),
 
-                  SizedBox(
-                    width: double.infinity,
-                    child: QfButton(
-                      onPressed: _isSubmitting ? null : _handleSaveRegenerate,
-                      variant: QfButtonVariant.dark,
-                      size: QfButtonSize.lg,
-                      label: 'Simpan & susun ulang jadwal',
-                    ),
+                  QfButton(
+                    onPressed: _isSubmitting ? null : _handleSaveRegenerate,
+                    variant: QfButtonVariant.dark,
+                    size: QfButtonSize.lg,
+                    label: 'Simpan & susun ulang jadwal',
+                    expand: true,
                   ),
                 ],
               ),

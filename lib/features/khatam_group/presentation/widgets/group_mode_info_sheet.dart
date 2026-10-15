@@ -134,14 +134,12 @@ class GroupModeInfoSheet extends StatelessWidget {
               ),
 
               const SizedBox(height: QurafySpacing.space6),
-              SizedBox(
-                width: double.infinity,
-                child: QfButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  variant: QfButtonVariant.secondary,
-                  size: QfButtonSize.lg,
-                  label: 'Mengerti',
-                ),
+              QfButton(
+                onPressed: () => Navigator.of(context).pop(),
+                variant: QfButtonVariant.secondary,
+                size: QfButtonSize.lg,
+                label: 'Mengerti',
+                expand: true,
               ),
               const SizedBox(height: QurafySpacing.space2),
             ],

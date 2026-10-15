@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/widgets/buttons/qf_button.dart';
 
 /// Dialog konfirmasi hapus grup dengan gerbang mengetik "hapus".
 class DeleteGroupDialog extends StatefulWidget {
@@ -499,39 +500,12 @@ class DetailError extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: QurafySpacing.space5),
-              FilledButton(
+              QfButton(
                 onPressed: onRetry,
-                style: FilledButton.styleFrom(
-                  backgroundColor: colors.ink,
-                  foregroundColor: colors.paper,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: QurafySpacing.space5,
-                    vertical: QurafySpacing.space3,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      LucideIcons.rotateCcw,
-                      size: 17.0,
-                      color: colors.paper,
-                    ),
-                    const SizedBox(width: 9.0),
-                    Text(
-                      'Coba lagi',
-                      style: typography.body.copyWith(
-                        color: colors.paper,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15.0,
-                      ),
-                    ),
-                  ],
-                ),
+                variant: QfButtonVariant.dark,
+                size: QfButtonSize.md,
+                icon: LucideIcons.rotateCcw,
+                label: 'Coba lagi',
               ),
             ],
           ),

@@ -205,17 +205,15 @@ class ResumeShiftDialog extends StatelessWidget {
 
             const SizedBox(height: QurafySpacing.space6),
 
-            SizedBox(
-              width: double.infinity,
-              child: QfButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  onStartReading();
-                },
-                variant: QfButtonVariant.primary,
-                size: QfButtonSize.lg,
-                label: 'Mulai baca',
-              ),
+            QfButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                onStartReading();
+              },
+              variant: QfButtonVariant.primary,
+              size: QfButtonSize.lg,
+              label: 'Mulai baca',
+              expand: true,
             ),
           ],
         ),

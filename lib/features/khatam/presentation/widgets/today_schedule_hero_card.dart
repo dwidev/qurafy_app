@@ -60,7 +60,6 @@ class TodayScheduleHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final typography = context.typography;
 
     // Plan `upcoming` belum punya jadwal hari ini — jangan tampilkan
@@ -316,105 +315,88 @@ class TodayScheduleHeroCard extends StatelessWidget {
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            height: 50,
             child: isLocked
-                ? ElevatedButton(
-                    onPressed: () => RecoveryPlanSheet.show(
-                      context,
-                      plan: plan,
-                      overview: overview,
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                ? SizedBox(
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: () => RecoveryPlanSheet.show(
+                        context,
+                        plan: plan,
+                        overview: overview,
                       ),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          LucideIcons.refreshCw,
-                          size: 16,
-                          color: Colors.black,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Sesuaikan Jadwal',
-                          style: TextStyle(
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            LucideIcons.refreshCw,
+                            size: 16,
                             color: Colors.black,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14.5,
                           ),
-                        ),
-                      ],
+                          SizedBox(width: 8),
+                          Text(
+                            'Sesuaikan Jadwal',
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   )
                 : (schedule != null && schedule!.isCompleted)
-                ? Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: colors.accent.withValues(alpha: 0.25),
-                        width: 1,
+                ? // Status selesai: teks di tengah dengan ikon check kecil.
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        LucideIcons.check,
+                        size: 16,
+                        color: Colors.white,
                       ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              LucideIcons.checkCircle2,
-                              size: 17,
-                              color: colors.accent,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Target Hari Ini Selesai',
-                              style: typography.body.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14.0,
-                              ),
-                            ),
-                          ],
+                      const SizedBox(width: 6),
+                      Text(
+                        'Target hari ini selesai',
+                        style: typography.body.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14.0,
                         ),
-                        Text(
-                          'Alhamdulillah',
-                          style: typography.caption.copyWith(
-                            color: colors.accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12.0,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   )
-                : ElevatedButton(
-                    onPressed: schedule != null
-                        ? () => onOpenSchedule?.call(schedule!)
-                        : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                : SizedBox(
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: schedule != null
+                          ? () => onOpenSchedule?.call(schedule!)
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      (schedule != null && schedule!.hasSessions)
-                          ? 'Lanjutkan Membaca'
-                          : 'Mulai Membaca',
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14.5,
+                      child: Text(
+                        (schedule != null && schedule!.hasSessions)
+                            ? 'Lanjutkan Membaca'
+                            : 'Mulai Membaca',
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14.5,
+                        ),
                       ),
                     ),
                   ),

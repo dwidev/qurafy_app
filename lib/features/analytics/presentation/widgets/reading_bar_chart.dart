@@ -148,8 +148,9 @@ class _ReadingBarChartState extends State<ReadingBarChart>
 
   /// Menit yang **ditampilkan** pada batang ke-i: menit grup saja bila
   /// [ReadingBarChart.groupOnly], selain itu pribadi + grup.
-  int _displayAt(int i) =>
-      widget.groupOnly ? _groupAt(i) : widget.points[i].minutesRead + _groupAt(i);
+  int _displayAt(int i) => widget.groupOnly
+      ? _groupAt(i)
+      : widget.points[i].minutesRead + _groupAt(i);
 
   @override
   void dispose() {
