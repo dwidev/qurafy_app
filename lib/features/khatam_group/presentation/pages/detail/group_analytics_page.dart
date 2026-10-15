@@ -336,11 +336,15 @@ class _MetaChip extends StatelessWidget {
 /// Panel **Ringkasan** — kesimpulan dalam bahasa manusia dulu, lalu tiga angka
 /// kunci yang cakupannya **dinyatakan jelas** supaya tak tertukar.
 ///
-/// Sebelumnya blok ini menampilkan "3,9rb ayat tuntas dibaca" tanpa menjelaskan
-/// bahwa itu **jumlah seluruh anggota** — sehingga mudah disalahpahami sebagai
-/// angka satu orang. Sekarang tiap angka punya label yang menyebut cakupannya
-/// ("ayat dibaca bersama", "porsi tuntas"), dan kalimat utama menyebut subjek
-/// dengan gamblang ("Grup sudah menuntaskan X%").
+/// Angka pertama dulu "ayat dibaca bersama". Diganti menjadi **menit dibaca
+/// bersama**: total ayat mushaf tetap 6.236, jadi angka ayat tak pernah benar-
+/// benar menerangkan usaha grup — sementara menit melakukannya, dan sejalan
+/// dengan kartu "menit dibaca bersama" di halaman ini.
+///
+/// Tiap angka tetap menyebut cakupannya ("menit dibaca bersama", "porsi
+/// tuntas"), dan kalimat utama menyebut subjek dengan gamblang ("Grup sudah
+/// menuntaskan X%"), agar angka kolektif tak disalahpahami sebagai milik satu
+/// orang.
 class _SummaryPanel extends StatelessWidget {
   final KhatamGroupAnalytics analytics;
 
@@ -463,9 +467,9 @@ class _SummaryPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: _HeroStat(
-                  icon: LucideIcons.bookOpen,
-                  value: _compact(analytics.totalVersesRead),
-                  unit: 'ayat',
+                  icon: LucideIcons.clock,
+                  value: _totalMinutes(analytics),
+                  unit: 'menit',
                   label: 'dibaca bersama',
                   valueColor: onDark,
                   labelColor: onDarkSoft,
@@ -555,6 +559,18 @@ class _SummaryPanel extends StatelessWidget {
     }
     return 'Grup naik $delta poin sejak $since, kini ${a.latestPercent}%.';
   }
+
+  /// Total menit baca kolektif sepanjang rentang analitik, siap tampil.
+  ///
+  /// Diambil dari `prayerDistribution.totalSeconds` (jumlah detik seluruh sesi
+  /// grup, dikirim server) lalu dibulatkan ke menit terdekat. Ini menggantikan
+  /// hitungan "ayat dibaca bersama": total ayat mushaf selalu 6.236, jadi angka
+  /// ayat tak pernah benar-benar menggambarkan seberapa banyak grup berusaha.
+  /// Menit mengukur usaha itu, dan sejalan dengan kartu "menit dibaca bersama"
+  /// di halaman yang sama. Nilai besar diringkas ([_compact]) agar muat satu
+  /// baris — grup yang rajin bisa menembus ribuan menit.
+  static String _totalMinutes(KhatamGroupAnalytics a) =>
+      _compact((a.prayerDistribution.totalSeconds / 60).round());
 
   /// Ringkas angka besar (mis. 1.240 → "1,2rb") agar muat di satu baris.
   static String _compact(int n) {

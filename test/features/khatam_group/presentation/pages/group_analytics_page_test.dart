@@ -182,6 +182,9 @@ void main() {
     averagePortionsPerDay: 0,
     rangeStart: DateTime(2026, 9, 1),
     rangeEnd: DateTime(2026, 9, 3),
+    // 2.700 detik = 45 menit baca kolektif — mengisi stat "menit dibaca
+    // bersama" di panel ringkasan.
+    prayerDistribution: const KhatamPrayerDistribution(totalSeconds: 2700),
   );
 
   /// Grup yang **baru mulai** (puncak 6%, hanya ~4 hari) — persis seperti
@@ -377,9 +380,15 @@ void main() {
     await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
     expect(find.text('RINGKASAN GRUP'), findsOneWidget);
-    // Label menyebut bahwa angka ayat adalah gabungan seluruh anggota.
+    // Label menyebut bahwa angka itu gabungan seluruh anggota.
     expect(find.text('dibaca bersama'), findsOneWidget);
     expect(find.text('kemajuan grup'), findsOneWidget);
+
+    // Angka pertama adalah menit baca kolektif (2.700 detik → 45), bukan
+    // hitungan ayat yang nilainya tetap 6.236 apa pun yang grup lakukan.
+    expect(find.text('45'), findsOneWidget);
+    expect(find.text('menit'), findsOneWidget);
+    expect(find.text('ayat'), findsNothing);
   });
 
   testWidgets('anggota digabung: satu kartu memuat porsi & bacaan', (
