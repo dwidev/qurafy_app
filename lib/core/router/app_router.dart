@@ -156,10 +156,14 @@ class AppRouter {
         path: createPlanPath,
         builder: (context, state) {
           final initialName = state.uri.queryParameters['initialName'];
+          final initialDurationDays = int.tryParse(
+            state.uri.queryParameters['durationDays'] ?? '',
+          );
           final khatamPlanBloc = state.extra as KhatamPlanBloc;
 
           return CreatePlanPage(
             initialName: initialName,
+            initialDurationDays: initialDurationDays,
             khatamPlanBloc: khatamPlanBloc,
           );
         },

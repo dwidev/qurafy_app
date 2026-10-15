@@ -173,8 +173,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     }
   }
 
-  void _navigateToCreatePlan({String? initialName}) {
-    AppNavigator.openCreatePlan(context: context, initialName: initialName);
+  void _navigateToCreatePlan({String? initialName, int? durationDays}) {
+    AppNavigator.openCreatePlan(
+      context: context,
+      initialName: initialName,
+      durationDays: durationDays,
+    );
   }
 
   /// Jeda yang masih berjalan belum punya `shiftDays`, jadi hanya jeda yang
@@ -748,6 +752,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                     )
                   : KhatamEmptyState(
                       onCreatePlanPressed: () => _navigateToCreatePlan(),
+                      // Template: satu ketukan langsung membuka form dengan
+                      // nama & durasi terisi. Titik awal tetap Juz 1 — template
+                      // hanya membedakan tempo.
+                      onTemplateSelected: (template) => _navigateToCreatePlan(
+                        initialName: template.suggestedName,
+                        durationDays: template.durationDays,
+                      ),
                     ),
             ),
             if (_activeRainEmoji != null && _activeRainEmoji!.isNotEmpty)

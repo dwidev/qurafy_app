@@ -33,6 +33,11 @@ const Color _errorFill = Color(0xFFFEF2F2);
 class CreatePlanPage extends StatelessWidget {
   final String? initialName;
 
+  /// Durasi (hari) yang mengisi awal tanggal target — dioper saat pengguna
+  /// memilih **template** di layar kosong. `null` berarti tak ada template:
+  /// form memakai durasi bawaan.
+  final int? initialDurationDays;
+
   /// Bloc milik pemanggil, dikirim lewat `extra` oleh
   /// [AppNavigator.openCreatePlan].
   ///
@@ -46,21 +51,26 @@ class CreatePlanPage extends StatelessWidget {
     super.key,
     required this.khatamPlanBloc,
     this.initialName,
+    this.initialDurationDays,
   });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: khatamPlanBloc,
-      child: _CreatePlanPageView(initialName: initialName),
+      child: _CreatePlanPageView(
+        initialName: initialName,
+        initialDurationDays: initialDurationDays,
+      ),
     );
   }
 }
 
 class _CreatePlanPageView extends StatefulWidget {
   final String? initialName;
+  final int? initialDurationDays;
 
-  const _CreatePlanPageView({this.initialName});
+  const _CreatePlanPageView({this.initialName, this.initialDurationDays});
 
   @override
   State<_CreatePlanPageView> createState() => _CreatePlanPageViewState();
@@ -103,6 +113,20 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     // Tidak ada pill durasi yang terpilih saat halaman dibuka; user memilih
     // sendiri. _targetDays tetap terisi sebagai nilai internal untuk ringkasan.
     _selectedPresetDays = null;
+
+    // Template dari layar kosong (bila ada) menetapkan durasi awal. Logikanya
+    // sengaja sama persis dengan `_pickTargetDate`: durasi yang bukan preset
+    // (mis. template 45/365 hari) tidak memilih pill mana pun, melainkan jatuh
+    // ke "Atur sendiri" — supaya tidak ada pill yang tampak terpilih padahal
+    // angkanya berbeda.
+    final initialDuration = widget.initialDurationDays;
+    if (initialDuration != null) {
+      final days = initialDuration.clamp(1, 3650);
+      _targetDays = days;
+      _targetDate = targetDateForDays(_startDate, days);
+      _selectedPresetDays = planDurationPresets.contains(days) ? days : null;
+    }
+
     _startMode = StartMode.juz;
     _selectedJuz = 1;
 
