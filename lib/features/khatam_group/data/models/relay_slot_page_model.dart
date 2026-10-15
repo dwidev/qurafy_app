@@ -12,9 +12,10 @@ class RelaySlotPageModel extends RelaySlotPage {
     required super.totalItems,
     required super.totalPages,
     required super.hasNextPage,
+    super.summary,
   });
 
-  /// Diparsing dari envelope lengkap (`data` + `pagination`).
+  /// Diparsing dari envelope lengkap (`data` + `pagination` + `summary`).
   factory RelaySlotPageModel.fromJson(Map<String, dynamic> json) {
     final rawData = json['data'] as List<dynamic>? ?? const [];
     final slots = rawData
@@ -23,6 +24,7 @@ class RelaySlotPageModel extends RelaySlotPage {
         .toList();
 
     final pagination = json['pagination'] as Map<String, dynamic>? ?? const {};
+    final summary = json['summary'] as Map<String, dynamic>?;
 
     return RelaySlotPageModel(
       slots: slots,
@@ -31,6 +33,13 @@ class RelaySlotPageModel extends RelaySlotPage {
       totalItems: pagination['totalItems'] as int? ?? slots.length,
       totalPages: pagination['totalPages'] as int? ?? 1,
       hasNextPage: pagination['hasNextPage'] as bool? ?? false,
+      summary: summary == null
+          ? null
+          : RelaySlotSummary(
+              totalSlots: summary['totalSlots'] as int? ?? 0,
+              doneSlots: summary['doneSlots'] as int? ?? 0,
+              openSlots: summary['openSlots'] as int? ?? 0,
+            ),
     );
   }
 }

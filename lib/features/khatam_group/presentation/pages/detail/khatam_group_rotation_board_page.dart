@@ -13,6 +13,7 @@ import '../../../../../core/widgets/qf_snack_bar.dart';
 import '../../../domain/entities/calendar_day.dart';
 import '../../../domain/entities/khatam_relay_board.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
+import '../../../domain/repositories/khatam_group_repository.dart';
 import '../../bloc/rotation_board/group_rotation_board_bloc.dart';
 import '../../widgets/group_member_avatar.dart';
 import '../../widgets/open_relay_info.dart';
@@ -183,7 +184,10 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
                 // Ringkasan tenang di atas: jumlah porsi & yang masih terbuka.
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                  child: _BoardSummary(board: board),
+                  child: _BoardSummary(
+                    board: board,
+                    summary: state.summary,
+                  ),
                 ),
                 const SizedBox(height: QurafySpacing.space5),
                 for (var d = 0; d < days.length; d++) ...[
@@ -684,18 +688,27 @@ class _ActionItem extends StatelessWidget {
 class _BoardSummary extends StatelessWidget {
   final KhatamRelayBoard board;
 
-  const _BoardSummary({required this.board});
+  /// Ringkasan agregat dari backend (§3.20.4 `summary`) — dipakai bila ada,
+  /// supaya angka benar walau klien hanya memuat satu halaman. Bila `null`,
+  /// fallback ke hitungan dari daftar yang sudah dimuat.
+  final RelaySlotSummary? summary;
+
+  const _BoardSummary({required this.board, this.summary});
 
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
     final colors = context.colors;
 
+    final total = summary?.totalSlots ?? board.total;
+    final done = summary?.doneSlots ?? board.doneCount;
+    final open = summary?.openSlots ?? board.openCount;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${board.total} bagian · ${board.doneCount} selesai',
+          '$total bagian · $done selesai',
           style: typography.heading.copyWith(
             color: colors.ink,
             fontWeight: FontWeight.w700,
@@ -705,9 +718,9 @@ class _BoardSummary extends StatelessWidget {
         ),
         const SizedBox(height: 4.0),
         Text(
-          board.openCount == 0
+          open == 0
               ? 'Semua bagian sudah ada pemegangnya.'
-              : '${board.openCount} bagian masih terbuka untuk diambil.',
+              : '$open bagian masih terbuka untuk diambil.',
           style: typography.body.copyWith(
             color: colors.muted,
             fontSize: 13.0,

@@ -82,6 +82,7 @@ class GroupRotationBoardBloc
           page: page.page,
           totalPages: page.totalPages,
           hasNextPage: page.hasNextPage,
+          summary: page.summary,
           clearError: true,
         ),
       ),
@@ -121,6 +122,7 @@ class GroupRotationBoardBloc
           page: page.page,
           totalPages: page.totalPages,
           hasNextPage: page.hasNextPage,
+          summary: page.summary,
         ),
       ),
     );

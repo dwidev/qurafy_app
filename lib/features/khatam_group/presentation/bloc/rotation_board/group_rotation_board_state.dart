@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../domain/entities/khatam_relay_slot.dart';
+import '../../../domain/repositories/khatam_group_repository.dart';
 
 /// Keadaan papan giliran penuh.
 class GroupRotationBoardState extends Equatable {
@@ -22,6 +23,10 @@ class GroupRotationBoardState extends Equatable {
 
   /// Urutan aktif: `oldest` (terlama → terbaru) | `newest` (terbaru → terlama).
   final String sort;
+
+  /// Ringkasan agregat seluruh grup (§3.20.4 `summary`) — header papan
+  /// ("20 bagian · 20 selesai") memakainya; `null` bila belum tersedia.
+  final RelaySlotSummary? summary;
 
   /// Sedang membangun ulang papan giliran (§3.20.6b). Dipakai menonaktifkan
   /// tombol + menampilkan indikator selama permintaan berjalan.
@@ -47,6 +52,7 @@ class GroupRotationBoardState extends Equatable {
     this.date,
     this.mine = false,
     this.sort = 'oldest',
+    this.summary,
     this.isRegenerating = false,
     this.message,
     this.error,
@@ -65,6 +71,7 @@ class GroupRotationBoardState extends Equatable {
     bool clearDate = false,
     bool? mine,
     String? sort,
+    RelaySlotSummary? summary,
     bool? isRegenerating,
     String? message,
     String? error,
@@ -83,6 +90,7 @@ class GroupRotationBoardState extends Equatable {
       date: clearDate ? null : (date ?? this.date),
       mine: mine ?? this.mine,
       sort: sort ?? this.sort,
+      summary: summary ?? this.summary,
       isRegenerating: isRegenerating ?? this.isRegenerating,
       message: clearMessage ? null : (message ?? this.message),
       error: clearError ? null : (error ?? this.error),
@@ -107,6 +115,7 @@ class GroupRotationBoardState extends Equatable {
     date,
     mine,
     sort,
+    summary,
     isRegenerating,
     message,
     error,
