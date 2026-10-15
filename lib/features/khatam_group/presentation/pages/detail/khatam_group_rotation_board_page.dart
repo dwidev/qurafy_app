@@ -28,7 +28,6 @@ const double _railWidth = 1.5;
 const double _railX = 5.5;
 
 const double _dotSize = 11.0;
-const double _dotRadius = _dotSize / 2;
 
 /// Jarak pusat titik dari tepi atas baris — titik pertama sebuah grup dimulai
 /// dari sini, dan garis rel berhenti tepat di ketinggian ini juga.
@@ -349,6 +348,9 @@ class _DayHeader extends StatelessWidget {
     }
     final dateLabel = '${date.day} ${_months[date.month - 1]}';
 
+    // Hari dianggap "tuntas" bila seluruh porsinya berstatus `done`.
+    final allDone = day.slots.isNotEmpty && day.slots.every((s) => s.isDone);
+
     return Row(
       children: [
         Text(
@@ -367,15 +369,51 @@ class _DayHeader extends StatelessWidget {
             fontSize: 12.5,
           ),
         ),
+        if (allDone) ...[const SizedBox(width: 8.0), _DayCompleteBadge()],
         const Spacer(),
-        Text(
-          '${day.slots.length} bagian',
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 12.0,
+        if (!allDone)
+          Text(
+            '${day.slots.length} bagian',
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontSize: 12.0,
+            ),
           ),
-        ),
       ],
+    );
+  }
+}
+
+/// Badge hijau lembut yang menandai satu hari sudah tuntas seluruhnya — semua
+/// porsi berstatus `done`. Ditaruh tepat di samping nama hari & tanggal sebagai
+/// penanda ringkas, bukan teks bercampur di ujung kanan baris.
+class _DayCompleteBadge extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+    final colors = context.colors;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+      decoration: BoxDecoration(
+        color: colors.accentSoft,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(LucideIcons.check, size: 12.0, color: colors.accent),
+          const SizedBox(width: 4.0),
+          Text(
+            'Tuntas',
+            style: typography.caption.copyWith(
+              color: colors.accent,
+              fontWeight: FontWeight.w600,
+              fontSize: 11.5,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -471,24 +509,30 @@ class _TimelineRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 2.0),
                   // Baris 1: jam + (khusus) label "milikku" · nama surah Arab.
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        startTime,
-                        style: typography.body.copyWith(
-                          color: colors.ink,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13.0,
+                  // Tingginya dikunci tepat 2 × _dotCenterY dan isinya di-center
+                  // vertikal, sehingga pusat teks jam **selalu** segaris dengan
+                  // pusat titik status di rel — tak tergantung metric font.
+                  SizedBox(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          startTime,
+                          style: typography.body.copyWith(
+                            color: colors.ink,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13.0,
+                          ),
                         ),
-                      ),
-                      if (_isMine) ...[const SizedBox(width: 8.0), _MineChip()],
-                      const Spacer(),
-                      _BoardArabicSurah(surah: slot.start?.surah),
-                    ],
+                        if (_isMine) ...[
+                          const SizedBox(width: 8.0),
+                          _MineChip(),
+                        ],
+                        const Spacer(),
+                        _BoardArabicSurah(surah: slot.start?.surah),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 5.0),
                   // Baris 2: rentang bacaan (tegas).
@@ -534,7 +578,6 @@ class _TimelineRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      _StatusLabel(status: slot.status),
                     ],
                   ),
                   if (onTake != null) ...[
@@ -574,20 +617,12 @@ class _RailSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDone = status == RelayStatus.done;
-    final isTaken = status == RelayStatus.taken;
-    final isMissed = status == RelayStatus.missed;
-    final filled = isDone || isTaken || isMissed;
-
-    final dotColor = isDone || isTaken
-        ? colors.accent
-        : isMissed
-        ? colors.faint
-        : colors.edge;
 
     return Stack(
+      // Titik berikon (16px) lebih lebar dari sumbu rel (_railX 5.5), sehingga
+      // tepinya sedikit keluar kotak Stack — jangan dipotong.
+      clipBehavior: Clip.none,
       children: [
-        // Garis atas: dari tepi atas baris turun ke pusat titik.
         if (!isOnly && showAbove)
           Positioned(
             top: 0,
@@ -605,20 +640,93 @@ class _RailSegment extends StatelessWidget {
             child: Container(width: _railWidth, color: colors.edgeSoft),
           ),
         // Titik status, dipusatkan di _railX.
-        Positioned(
-          top: _dotCenterY - _dotRadius,
-          left: _railX - _dotRadius,
-          child: Container(
-            width: _dotSize,
-            height: _dotSize,
-            decoration: BoxDecoration(
-              color: filled ? dotColor : Colors.transparent,
-              shape: BoxShape.circle,
-              border: filled ? null : Border.all(color: dotColor, width: 1.5),
-            ),
-          ),
-        ),
+        _StatusDot(status: status),
       ],
+    );
+  }
+}
+
+/// Titik status pada rel waktu.
+///
+/// - `done` → lingkaran **gradien hijau** + ikon checklist (penanda selesai).
+/// - `missed` → lingkaran **abu-abu** + ikon jam (penanda terlewat/lampau).
+/// - `taken` → titik hijau solid (sedang berjalan / sudah diambil).
+/// - `scheduled` → titik kosong bergaris (belum terjadi).
+class _StatusDot extends StatelessWidget {
+  final RelayStatus status;
+
+  const _StatusDot({required this.status});
+
+  /// Ukuran titik berikon (done/missed) — cukup lega agar ikon di dalamnya
+  /// tidak terpotong, tetap ramping di rel.
+  static const double _markedSize = 16.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    switch (status) {
+      case RelayStatus.done:
+        return _marked(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [colors.chart, colors.accentDeep],
+          ),
+          icon: LucideIcons.check,
+        );
+      case RelayStatus.missed:
+        return _marked(color: colors.faint, icon: LucideIcons.clock);
+      case RelayStatus.taken:
+        return _plain(filled: true, color: colors.accent);
+      case RelayStatus.scheduled:
+        return _plain(filled: false, color: colors.edge);
+    }
+  }
+
+  /// Titik berikon: lingkaran terisi (gradien atau warna datar) + ikon putih.
+  Widget _marked({
+    LinearGradient? gradient,
+    Color? color,
+    required IconData icon,
+  }) {
+    return _centered(
+      _markedSize,
+      Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: gradient,
+          color: color,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 10.0, color: Colors.white),
+      ),
+    );
+  }
+
+  /// Titik polos (tanpa ikon): terisi warna atau kosong bergaris.
+  Widget _plain({required bool filled, required Color color}) {
+    return _centered(
+      _dotSize,
+      Container(
+        decoration: BoxDecoration(
+          color: filled ? color : Colors.transparent,
+          shape: BoxShape.circle,
+          border: filled ? null : Border.all(color: color, width: 1.5),
+        ),
+      ),
+    );
+  }
+
+  /// Menempatkan [child] (berukuran [size]) dengan pusat tepat di `_railX` &
+  /// `_dotCenterY`.
+  Widget _centered(double size, Widget child) {
+    return Positioned(
+      top: _dotCenterY - size / 2,
+      left: _railX - size / 2,
+      width: size,
+      height: size,
+      child: child,
     );
   }
 }
@@ -643,33 +751,6 @@ class _MineChip extends StatelessWidget {
           fontWeight: FontWeight.w600,
           fontSize: 10.5,
         ),
-      ),
-    );
-  }
-}
-
-/// Label status tenang di kanan baris. "Selesai" satu-satunya beraksen.
-class _StatusLabel extends StatelessWidget {
-  final RelayStatus status;
-
-  const _StatusLabel({required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    // Terjadwal tidak perlu label — jamnya sudah cukup. Berjalan & selesai
-    // pantas ditandai; terlewat tenang.
-    if (status == RelayStatus.scheduled) return const SizedBox.shrink();
-
-    final isDone = status == RelayStatus.done;
-    return Text(
-      status.label,
-      style: typography.caption.copyWith(
-        color: isDone ? colors.accent : colors.faint,
-        fontSize: 11.5,
-        fontWeight: isDone ? FontWeight.w600 : FontWeight.w500,
       ),
     );
   }
