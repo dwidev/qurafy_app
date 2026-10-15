@@ -111,7 +111,6 @@ class _HomePageViewState extends State<_HomePageView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    debugPrint('[lifecycle] $state at ${DateTime.now()}');
     if (state != AppLifecycleState.resumed) return;
     context.read<NotificationBadgeBloc>().add(
       const NotificationBadgeRefreshRequested(),
