@@ -7,6 +7,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../../core/widgets/quran_marquee.dart';
@@ -260,52 +261,85 @@ class _AuthButton extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    final Color bg;
-    final BorderSide border;
-    final Color textColor;
-    final Widget icon;
+    final Widget content = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        isGoogle
+            ? Image.asset('assets/google.png', width: 22, height: 22)
+            : const Icon(Icons.apple, size: 22, color: Colors.white),
+        const SizedBox(width: QurafySpacing.space3),
+        Text(
+          label,
+          style: typography.body.copyWith(
+            fontWeight: FontWeight.w600,
+            color: isGoogle ? colors.ink : Colors.white,
+            letterSpacing: -0.1,
+          ),
+        ),
+      ],
+    );
 
+    // Google tetap tombol terang berbingkai; Apple pakai gradasi hitam halus.
     if (isGoogle) {
-      bg = colors.surface;
-      border = BorderSide(color: colors.edge, width: 1.2);
-      textColor = colors.ink;
-      icon = Image.asset('assets/google.png', width: 22, height: 22);
-    } else {
-      bg = const Color(0xFF000000);
-      border = BorderSide.none;
-      textColor = Colors.white;
-      icon = const Icon(Icons.apple, size: 22, color: Colors.white);
+      return ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: colors.surface,
+          foregroundColor: colors.ink,
+          elevation: 0,
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
+            side: BorderSide(color: colors.edge, width: 1.2),
+          ),
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
+        ),
+        child: content,
+      );
     }
 
-    return ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: bg,
-        foregroundColor: textColor,
-        elevation: 0,
-        minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
-          side: border,
-        ),
-        shadowColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          icon,
-          const SizedBox(width: QurafySpacing.space3),
-          Text(
-            label,
-            style: typography.body.copyWith(
-              fontWeight: FontWeight.w600,
-              color: textColor,
-              letterSpacing: -0.1,
-            ),
+    // Apple: gradasi hitam halus.
+    //
+    // Susunannya sengaja begini supaya ripple menutupi **seluruh** tombol,
+    // termasuk tepi atas–bawah:
+    //  • Tinggi 52 dipasang di `SizedBox` yang membungkus `Material`, jadi area
+    //    ripple (dan clip membulatnya) persis setinggi tombol.
+    //  • Gradasi digambar oleh `Ink` setinggi penuh, lalu `InkWell` mengisi
+    //    seluruh kotak itu — splash tidak "menyusut" mengikuti teks.
+    //  • Bayangan dibuat sendiri lewat `DecoratedBox` luar; `elevation: 0`
+    //    supaya Material tak menambah inset yang membuat splash tak full.
+    final radius = BorderRadius.circular(QurafySpacing.radiusLg);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.22),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: Material(
+            color: Colors.transparent,
+            child: Ink(
+              decoration: const BoxDecoration(gradient: kQfDarkGradient),
+              child: InkWell(
+                onTap: onPressed,
+                splashColor: Colors.white.withValues(alpha: 0.10),
+                highlightColor: Colors.white.withValues(alpha: 0.05),
+                child: content,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -171,12 +171,13 @@ class QfButton extends StatelessWidget {
         elevation: 0,
         minimumSize: expand ? Size.fromHeight(height) : Size(0, height),
         padding: EdgeInsets.symmetric(horizontal: paddingHorizontal),
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: border,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: radius, side: border),
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
+        // Tinggi tombol harus sama dengan tinggi area ripple. Dengan
+        // `padded` (default M3), tap target dinaikkan ke 48 dan lebih tinggi
+        // dari `height`, sehingga splash tak menyentuh tepi atas–bawah.
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
       child: buttonContent,
     );
@@ -184,7 +185,7 @@ class QfButton extends StatelessWidget {
     // Varian gelap memakai gradasi sebagai latar; tombol di atasnya transparan.
     // Border tipis + bayangan halus menyamai kartu gradasi hitam (QfPlanSurface).
     if (gradient == null) return button;
-    return DecoratedBox(
+    final gradientButton = DecoratedBox(
       decoration: BoxDecoration(
         gradient: gradient,
         borderRadius: radius,
@@ -203,5 +204,12 @@ class QfButton extends StatelessWidget {
       ),
       child: button,
     );
+
+    // `expand` wajib dipaksa lebar penuh di sini: `DecoratedBox` tidak
+    // merentangkan anaknya, jadi tanpa ini gradasi & area ripple hanya selebar
+    // konten meski `minimumSize` meminta `infinity`.
+    return expand
+        ? SizedBox(width: double.infinity, child: gradientButton)
+        : gradientButton;
   }
 }
