@@ -131,7 +131,7 @@ class GroupPrayerTimeCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        total > 0 ? _formatMinutes(total) : '—',
+                        total > 0 ? _formatMinutes(distribution) : '—',
                         style: typo.body.copyWith(
                           fontWeight: FontWeight.bold,
                           color: total > 0 ? colors.ink : colors.muted,
@@ -185,12 +185,13 @@ class GroupPrayerTimeCard extends StatelessWidget {
     );
   }
 
-  /// Format detik → label menit yang enak dibaca, mis. `"42 menit"` (dibulatkan
-  /// ke atas bila ada sisa detik agar tak menampilkan "0 menit" untuk durasi
-  /// singkat).
-  static String _formatMinutes(int totalSeconds) {
-    final minutes = (totalSeconds / 60).ceil();
-    return '$minutes menit';
+  /// Label durasi baca siap tampil, mis. `"42 menit"`.
+  ///
+  /// Memakai `distribution.totalMinutes` **dari server** (§3.20.14) — jangan
+  /// hitung sendiri dari `totalSeconds`, agar "Durasi baca" konsisten dengan
+  /// bar aktivitas mingguan (keduanya lewat `timeutil.SecondsToMinutes`).
+  static String _formatMinutes(KhatamPrayerDistribution distribution) {
+    return '${distribution.totalMinutes} menit';
   }
 
   Widget _buildRow({

@@ -76,7 +76,11 @@ const Map<String, dynamic> _relaySlotJson = {
   },
   'verseCount': 20,
   'status': 'taken',
-  'member': {'id': 'u-3', 'name': 'Kamu', 'image': 'https://cdn.example/u-3.png'},
+  'member': {
+    'id': 'u-3',
+    'name': 'Kamu',
+    'image': 'https://cdn.example/u-3.png',
+  },
   'isOpenForRelay': false,
 };
 
@@ -298,9 +302,9 @@ void main() {
       expect(noMember.member, isNull);
       expect(noMember.holderLabel, 'Belum dipegang');
 
-      final missing = RelaySlotModel.fromJson({
-        ..._relaySlotJson,
-      }..remove('member'));
+      final missing = RelaySlotModel.fromJson(
+        {..._relaySlotJson}..remove('member'),
+      );
       expect(missing.member, isNull);
     });
 
@@ -482,20 +486,23 @@ void main() {
       expect(absent.mySlot, isNull);
     });
 
-    test('mySlots array → dipetakan berurutan, sumber tumpukan "Giliranku"', () {
-      final detail = GroupDetailModel.fromJson({
-        'group': _groupJson,
-        'relaySlots': const [],
-        'mySlots': [
-          _relaySlotJson,
-          {..._relaySlotJson, 'id': 'slot-4'},
-        ],
-      });
+    test(
+      'mySlots array → dipetakan berurutan, sumber tumpukan "Giliranku"',
+      () {
+        final detail = GroupDetailModel.fromJson({
+          'group': _groupJson,
+          'relaySlots': const [],
+          'mySlots': [
+            _relaySlotJson,
+            {..._relaySlotJson, 'id': 'slot-4'},
+          ],
+        });
 
-      expect(detail.mySlots.length, 2);
-      expect(detail.mySlots.first.id, 'slot-3');
-      expect(detail.mySlots.last.id, 'slot-4');
-    });
+        expect(detail.mySlots.length, 2);
+        expect(detail.mySlots.first.id, 'slot-3');
+        expect(detail.mySlots.last.id, 'slot-4');
+      },
+    );
 
     test('mySlots absen → daftar kosong, bukan crash', () {
       final detail = GroupDetailModel.fromJson({
@@ -674,7 +681,10 @@ void main() {
         hasConsent: true,
       );
 
-      expect(member.toJson()['image'], 'https://lh3.googleusercontent.com/a/abc');
+      expect(
+        member.toJson()['image'],
+        'https://lh3.googleusercontent.com/a/abc',
+      );
     });
 
     test('Group membawa image tiap anggotanya lewat toJson', () {
@@ -974,6 +984,7 @@ void main() {
           'isya': 720,
           'night': 180,
           'totalSeconds': 3000,
+          'totalMinutes': 50,
           'primeTimeWindow': 'subuh',
         },
       });
@@ -981,6 +992,8 @@ void main() {
       final d = analytics.prayerDistribution;
       expect(d.subuh, 840);
       expect(d.totalSeconds, 3000);
+      // `totalMinutes` dari server dipakai apa adanya (sumber tampilan menit).
+      expect(d.totalMinutes, 50);
       expect(d.primeTimeWindow, 'subuh');
       // `total` mengikuti `totalSeconds` dari server, bukan jumlah ember.
       expect(d.total, 3000);
@@ -988,37 +1001,86 @@ void main() {
       expect(d.isEmpty, isFalse);
     });
 
-    test('prayerDistribution primeTimeWindow label penuh → tampil apa adanya', () {
-      final analytics = GroupAnalyticsModel.fromJson({
-        'progress': const [],
-        'slots': <String, dynamic>{},
-        'contributions': const [],
-        'memberDetails': const [],
-        'currentStreak': 0,
-        'longestStreak': 0,
-        'averagePortionsPerDay': 0,
-        'rangeStart': '2026-10-01',
-        'rangeEnd': '2026-10-31',
-        'prayerDistribution': {
-          'subuh': 0,
-          'dhuha': 1729,
-          'dzuhur': 531,
-          'ashar': 699,
-          'maghrib': 164,
-          'isya': 63,
-          'night': 0,
-          'primeTimeWindow': 'Dhuha / Pagi',
-          'totalSeconds': 3186,
-        },
-      });
+    test(
+      'prayerDistribution tanpa totalMinutes → fallback SecondsToMinutes',
+      () {
+        final analytics = GroupAnalyticsModel.fromJson({
+          'progress': const [],
+          'slots': <String, dynamic>{},
+          'contributions': const [],
+          'memberDetails': const [],
+          'currentStreak': 0,
+          'longestStreak': 0,
+          'averagePortionsPerDay': 0,
+          'rangeStart': '2026-10-01',
+          'rangeEnd': '2026-10-31',
+          'prayerDistribution': {
+            // 202 detik → 3,37 menit → dibulatkan terdekat jadi 3 menit.
+            'ashar': 202,
+            'totalSeconds': 202,
+          },
+        });
 
-      final d = analytics.prayerDistribution;
-      expect(d.totalSeconds, 3186);
-      expect(d.primeTimeWindow, 'Dhuha / Pagi');
-      // Label penuh dari server dipakai langsung (bukan "Belum cukup sesi").
-      expect(d.primeTimeLabel, 'Dhuha / Pagi');
-      expect(d.isEmpty, isFalse);
-    });
+        // Payload lama tak punya `totalMinutes`: klien menghitungnya dengan aturan
+        // yang sama seperti `timeutil.SecondsToMinutes` server.
+        expect(analytics.prayerDistribution.totalMinutes, 3);
+      },
+    );
+
+    test(
+      'prayerDistribution tanpa totalMinutes → lantai 1 menit > 0 detik',
+      () {
+        final analytics = GroupAnalyticsModel.fromJson({
+          'progress': const [],
+          'slots': <String, dynamic>{},
+          'contributions': const [],
+          'memberDetails': const [],
+          'currentStreak': 0,
+          'longestStreak': 0,
+          'averagePortionsPerDay': 0,
+          'rangeStart': '2026-10-01',
+          'rangeEnd': '2026-10-31',
+          'prayerDistribution': {'ashar': 20, 'totalSeconds': 20},
+        });
+
+        expect(analytics.prayerDistribution.totalMinutes, 1);
+      },
+    );
+
+    test(
+      'prayerDistribution primeTimeWindow label penuh → tampil apa adanya',
+      () {
+        final analytics = GroupAnalyticsModel.fromJson({
+          'progress': const [],
+          'slots': <String, dynamic>{},
+          'contributions': const [],
+          'memberDetails': const [],
+          'currentStreak': 0,
+          'longestStreak': 0,
+          'averagePortionsPerDay': 0,
+          'rangeStart': '2026-10-01',
+          'rangeEnd': '2026-10-31',
+          'prayerDistribution': {
+            'subuh': 0,
+            'dhuha': 1729,
+            'dzuhur': 531,
+            'ashar': 699,
+            'maghrib': 164,
+            'isya': 63,
+            'night': 0,
+            'primeTimeWindow': 'Dhuha / Pagi',
+            'totalSeconds': 3186,
+          },
+        });
+
+        final d = analytics.prayerDistribution;
+        expect(d.totalSeconds, 3186);
+        expect(d.primeTimeWindow, 'Dhuha / Pagi');
+        // Label penuh dari server dipakai langsung (bukan "Belum cukup sesi").
+        expect(d.primeTimeLabel, 'Dhuha / Pagi');
+        expect(d.isEmpty, isFalse);
+      },
+    );
 
     test('prayerDistribution absen → semua nol (belum ada sesi)', () {
       final analytics = GroupAnalyticsModel.fromJson({
@@ -1050,20 +1112,23 @@ void main() {
       'durationSeconds': 600,
     };
 
-    test('membaca session, slot, kolektif, & progres pribadi (myProgressPercent)', () {
-      final model = GroupSessionCreatedResultModel.fromJson({
-        'session': sessionJson,
-        'slot': _relaySlotJson,
-        'collectiveProgressPercent': 42,
-        'myProgressPercent': 46,
-      });
+    test(
+      'membaca session, slot, kolektif, & progres pribadi (myProgressPercent)',
+      () {
+        final model = GroupSessionCreatedResultModel.fromJson({
+          'session': sessionJson,
+          'slot': _relaySlotJson,
+          'collectiveProgressPercent': 42,
+          'myProgressPercent': 46,
+        });
 
-      expect(model.session.id, 'uuid-sesi');
-      expect(model.session.slotId, 'slot-3');
-      expect(model.slot.id, 'slot-3');
-      expect(model.collectiveProgressPercent, 42);
-      expect(model.myProgressPercent, 46);
-    });
+        expect(model.session.id, 'uuid-sesi');
+        expect(model.session.slotId, 'slot-3');
+        expect(model.slot.id, 'slot-3');
+        expect(model.collectiveProgressPercent, 42);
+        expect(model.myProgressPercent, 46);
+      },
+    );
 
     test('myProgressPercent absen (server lama) → null, kompatibel mundur', () {
       final model = GroupSessionCreatedResultModel.fromJson({

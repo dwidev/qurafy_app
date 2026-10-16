@@ -38,10 +38,7 @@ void main() {
       KhatamGroupAnalytics(
         progress: [
           for (var i = 0; i < dayCount; i++)
-            KhatamProgressPoint(
-              date: DateTime(2026, 9, 1 + i),
-              percent: i * 5,
-            ),
+            KhatamProgressPoint(date: DateTime(2026, 9, 1 + i), percent: i * 5),
         ],
         slots: const KhatamSlotBreakdown(
           done: 0,
@@ -182,9 +179,12 @@ void main() {
     averagePortionsPerDay: 0,
     rangeStart: DateTime(2026, 9, 1),
     rangeEnd: DateTime(2026, 9, 3),
-    // 2.700 detik = 45 menit baca kolektif — mengisi stat "menit dibaca
-    // bersama" di panel ringkasan.
-    prayerDistribution: const KhatamPrayerDistribution(totalSeconds: 2700),
+    // 45 menit baca kolektif (2.700 detik) — mengisi stat "menit dibaca
+    // bersama" di panel ringkasan. Menit diambil dari `totalMinutes` server.
+    prayerDistribution: const KhatamPrayerDistribution(
+      totalSeconds: 2700,
+      totalMinutes: 45,
+    ),
   );
 
   /// Grup yang **baru mulai** (puncak 6%, hanya ~4 hari) — persis seperti
@@ -326,8 +326,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final repo = FakeKhatamGroupRepository()
-      ..analytics = analyticsFullScale();
+    final repo = FakeKhatamGroupRepository()..analytics = analyticsFullScale();
     registerAnalytics(repo);
 
     await pump(tester, groupName: 'Khatam A', mode: 'estafet');
@@ -354,9 +353,7 @@ void main() {
 
     expect(find.text('Belum ada kemajuan tercatat.'), findsOneWidget);
     expect(
-      find.text(
-        'Kemajuan grup akan muncul di sini setelah ada bacaan tuntas.',
-      ),
+      find.text('Kemajuan grup akan muncul di sini setelah ada bacaan tuntas.'),
       findsOneWidget,
     );
     // Tak ada sumbu/legend yang menyesatkan saat seri kosong.
@@ -373,8 +370,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final repo = FakeKhatamGroupRepository()
-      ..analytics = analyticsFullScale();
+    final repo = FakeKhatamGroupRepository()..analytics = analyticsFullScale();
     registerAnalytics(repo);
 
     await pump(tester, groupName: 'Khatam A', mode: 'estafet');
@@ -475,9 +471,7 @@ void main() {
 
     final repo = FakeKhatamGroupRepository()
       ..analytics = KhatamGroupAnalytics(
-        progress: [
-          KhatamProgressPoint(date: DateTime(2026, 9, 1), percent: 0),
-        ],
+        progress: [KhatamProgressPoint(date: DateTime(2026, 9, 1), percent: 0)],
         slots: const KhatamSlotBreakdown(
           done: 3,
           taken: 1,
@@ -497,10 +491,7 @@ void main() {
 
     await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
-    expect(
-      find.textContaining('75% tuntas'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('75% tuntas'), findsOneWidget);
   });
 
   testWidgets('aktivitas mingguan: menit grup per hari + total mingguan', (
@@ -511,14 +502,17 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    KhatamWeeklyBar bar(String day, DateTime date, int minutes,
-            {bool isToday = false}) =>
-        KhatamWeeklyBar(
-          day: day,
-          date: date,
-          durationMinutes: minutes,
-          isToday: isToday,
-        );
+    KhatamWeeklyBar bar(
+      String day,
+      DateTime date,
+      int minutes, {
+      bool isToday = false,
+    }) => KhatamWeeklyBar(
+      day: day,
+      date: date,
+      durationMinutes: minutes,
+      isToday: isToday,
+    );
 
     // Satu pekan dari server, menit grup: 5 + 0 + 20 + 0 + 0 + 0 + 0 = 25.
     final repo = FakeKhatamGroupRepository()
@@ -642,28 +636,29 @@ void main() {
     );
   }
 
-  testWidgets('kalender server → total menit, hari aktif, & label bulan tampil', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 12000);
-    tester.view.devicePixelRatio = 3.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'kalender server → total menit, hari aktif, & label bulan tampil',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 12000);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    final repo = FakeKhatamGroupRepository()
-      ..analytics = analyticsWithServerCalendar();
-    registerAnalytics(repo);
+      final repo = FakeKhatamGroupRepository()
+        ..analytics = analyticsWithServerCalendar();
+      registerAnalytics(repo);
 
-    await pump(tester, groupName: 'Khatam A', mode: 'estafet');
+      await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
-    // Ringkasan total menit & hari aktif dari server.
-    expect(find.text('840 menit · 6 hari aktif'), findsOneWidget);
-    // Label bulan dari server tampil (judul kalender + baris navigasi).
-    expect(find.text('Oktober 2026'), findsWidgets);
-    // Panah navigasi bulan tersedia.
-    expect(find.byTooltip('Bulan sebelumnya'), findsOneWidget);
-    expect(find.byTooltip('Bulan berikutnya'), findsOneWidget);
-  });
+      // Ringkasan total menit & hari aktif dari server.
+      expect(find.text('840 menit · 6 hari aktif'), findsOneWidget);
+      // Label bulan dari server tampil (judul kalender + baris navigasi).
+      expect(find.text('Oktober 2026'), findsWidgets);
+      // Panah navigasi bulan tersedia.
+      expect(find.byTooltip('Bulan sebelumnya'), findsOneWidget);
+      expect(find.byTooltip('Bulan berikutnya'), findsOneWidget);
+    },
+  );
 
   testWidgets('navigasi bulan → kirim ChangeAnalyticsMonth & muat ulang', (
     tester,
@@ -715,7 +710,9 @@ void main() {
     // Ketuk panah berikutnya, lalu maju melewati debounce agar permintaan
     // bulan berikutnya terkirim (fetch masih menggantung di analyticsGate).
     await tester.tap(find.byTooltip('Bulan berikutnya'));
-    await tester.pump(const Duration(milliseconds: 500)); // debounce (400ms) fires
+    await tester.pump(
+      const Duration(milliseconds: 500),
+    ); // debounce (400ms) fires
     await tester.pump(); // frame untuk merender state isCalendarLoading
 
     // Hanya indikator kalender yang tampil — bukan spinner halaman penuh.

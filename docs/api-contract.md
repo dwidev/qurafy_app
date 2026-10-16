@@ -2054,17 +2054,18 @@ Sumber tunggal layar **Analitik grup** (§3.20.14).
 
 **`PrayerDistribution`** — distribusi durasi baca kolektif (detik) per jendela sholat:
 
-| Field             | Tipe   | Catatan                                                 |
-| ----------------- | ------ | ------------------------------------------------------- |
-| `subuh`           | int    | Detik baca pada jendela Subuh.                          |
-| `dhuha`           | int    | Detik baca pada jendela Dhuha.                          |
-| `dzuhur`          | int    | Detik baca pada jendela Dzuhur.                         |
-| `ashar`           | int    | Detik baca pada jendela Ashar.                          |
-| `maghrib`         | int    | Detik baca pada jendela Maghrib.                        |
-| `isya`            | int    | Detik baca pada jendela Isya.                           |
-| `night`           | int    | Detik baca di luar kelima jendela (malam/tengah malam). |
-| `primeTimeWindow` | string | Label jendela dengan durasi terbanyak (mis. `"subuh"`). |
-| `totalSeconds`    | int    | Jumlah seluruh detik (kelima jendela + `night`).        |
+| Field             | Tipe   | Catatan                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `subuh`           | int    | Detik baca pada jendela Subuh.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `dhuha`           | int    | Detik baca pada jendela Dhuha.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `dzuhur`          | int    | Detik baca pada jendela Dzuhur.                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `ashar`           | int    | Detik baca pada jendela Ashar.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `maghrib`         | int    | Detik baca pada jendela Maghrib.                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `isya`            | int    | Detik baca pada jendela Isya.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `night`           | int    | Detik baca di luar kelima jendela (malam/tengah malam).                                                                                                                                                                                                                                                                                                                                                                                               |
+| `primeTimeWindow` | string | Label jendela dengan durasi terbanyak (mis. `"subuh"`).                                                                                                                                                                                                                                                                                                                                                                                               |
+| `totalSeconds`    | int    | Jumlah seluruh detik (kelima jendela + `night`).                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `totalMinutes`    | int    | `totalSeconds` dalam menit, dibulatkan dengan aturan yang **sama** seperti `weeklyActivity.totalDurationMinutes` / `weeklyActivity.bars[].durationMinutes` (`timeutil.SecondsToMinutes`: pembulatan terdekat, minimum 1 menit bila > 0 detik). **Pakai field ini untuk menampilkan menit** — jangan hitung sendiri dari `totalSeconds`, agar "Durasi baca" tak berbeda dengan bar mingguan. `totalSeconds` tetap ada untuk detail detik (`"3m 22s"`). |
 
 **`WeeklyActivityGroup`** — aktivitas menit per hari pada pekan berjalan (Senin–Minggu) di zona host:
 
@@ -2785,7 +2786,8 @@ Field opsional — kirim hanya yang berubah. **`mode` TIDAK boleh** ada di sini 
       "isya": 3000,
       "night": 600,
       "primeTimeWindow": "isya",
-      "totalSeconds": 13500
+      "totalSeconds": 13500,
+      "totalMinutes": 225
     },
     "weeklyActivity": {
       "weekRange": "5 – 11 Okt",
