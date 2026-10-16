@@ -51,19 +51,19 @@ class HomeScreen extends StatelessWidget {
               icon: Icon(
                 currentIndex == 0 ? LucideIcons.home : LucideIcons.home,
               ),
-              label: 'Home',
+              label: 'Beranda',
             ),
             BottomNavigationBarItem(
               icon: Icon(
-                currentIndex == 1 ? LucideIcons.book : LucideIcons.book,
+                currentIndex == 1 ? LucideIcons.bookOpen : LucideIcons.bookOpen,
+              ),
+              label: 'Baca',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(
+                currentIndex == 2 ? LucideIcons.target : LucideIcons.target,
               ),
               label: 'Rencana',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(
-                currentIndex == 2 ? LucideIcons.bookOpen : LucideIcons.bookOpen,
-              ),
-              label: 'Surah',
             ),
             BottomNavigationBarItem(
               icon: Icon(
@@ -73,7 +73,7 @@ class HomeScreen extends StatelessWidget {
             ),
             BottomNavigationBarItem(
               icon: _NavbarAvatar(isSelected: currentIndex == 4),
-              label: 'Pengaturan',
+              label: 'Akun',
             ),
           ],
         ),

@@ -481,6 +481,15 @@ class AppRouter {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: surahPath,
+                pageBuilder: (context, state) =>
+                    const NoTransitionPage(child: SurahPage()),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: planPath,
                 pageBuilder: (context, state) {
                   final showRecovery =
@@ -498,17 +507,8 @@ class AppRouter {
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: surahPath,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: SurahPage()),
-              ),
-            ],
-          ),
           // Urutan branch harus sama persis dengan urutan item bottom bar
-          // (`HomeScreen`): 0 Home, 1 Plan, 2 Surah, 3 Bareng, 4 Settings.
+          // (`HomeScreen`): 0 Beranda, 1 Baca, 2 Rencana, 3 Bareng, 4 Akun.
           StatefulShellBranch(
             routes: [
               GoRoute(
