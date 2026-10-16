@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_pro_badge.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../cubit/entitlement_cubit.dart';
@@ -181,25 +182,12 @@ class SubscriptionPlanCard extends StatelessWidget {
             ),
           const SizedBox(height: 14.0),
           // CTA: satu-satunya hijau penuh di kartu
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.accent,
-              foregroundColor: colors.onAccent,
-              elevation: 0.0,
-              minimumSize: const Size.fromHeight(48.0),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.0),
-              ),
-            ),
+          QfButton(
             onPressed: () => _onSubscribeTap(context),
-            child: Text(
-              buttonLabel,
-              style: typo.label.copyWith(
-                fontSize: 14.0,
-                fontWeight: FontWeight.w700,
-                color: colors.onAccent,
-              ),
-            ),
+            variant: QfButtonVariant.primary,
+            size: QfButtonSize.lg,
+            expand: true,
+            label: buttonLabel,
           ),
         ],
       ),

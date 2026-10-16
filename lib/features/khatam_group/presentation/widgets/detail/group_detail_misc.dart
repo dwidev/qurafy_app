@@ -33,7 +33,7 @@ class _DeleteGroupDialogState extends State<DeleteGroupDialog> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    const destructiveColor = Color(0xFFEF4444);
+    final destructiveColor = colors.danger;
 
     return AlertDialog(
       backgroundColor: colors.surface,
@@ -282,7 +282,7 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final typography = context.typography;
     final colors = context.colors;
-    const destructiveColor = Color(0xFFEF4444);
+    final destructiveColor = colors.danger;
 
     final iconColor = danger ? destructiveColor : colors.body;
     final labelColor = danger ? destructiveColor : colors.ink;

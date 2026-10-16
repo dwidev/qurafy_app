@@ -259,23 +259,9 @@ class TodayScheduleHeroCard extends StatelessWidget {
               !schedule!.isCompleted &&
               schedule!.hasSessions) ...[
             const SizedBox(height: 10),
-            GestureDetector(
-              onTap: () {
-                ReadingSessionHistorySheet.show(
-                  context,
-                  scheduleId: schedule!.id,
-                  dayNumber: schedule!.dayNumber,
-                  scheduleTitle: schedule!.formattedVerseRange,
-                  totalDurationMinutes: schedule!.totalSessionMinutes,
-                  onContinueReading: () => onOpenSchedule?.call(schedule!),
-                );
-              },
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
+            Material(
+              color: Colors.transparent,
+              child: Ink(
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
@@ -284,30 +270,52 @@ class TodayScheduleHeroCard extends StatelessWidget {
                     width: 1,
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      LucideIcons.history,
-                      size: 14,
-                      color: Colors.white.withValues(alpha: 0.75),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${schedule!.sessionCount} Sesi Tercatat • ${schedule!.totalSessionMinutes} mnt${schedule!.lastReadPosition != null ? " (Terakhir: ${schedule!.lastReadPosition!.surahNameId.isNotEmpty ? schedule!.lastReadPosition!.surahNameId : 'Ayat'}: ${schedule!.lastReadPosition!.verse})" : ""}',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 11.0,
-                          fontWeight: FontWeight.w500,
-                        ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () {
+                    ReadingSessionHistorySheet.show(
+                      context,
+                      scheduleId: schedule!.id,
+                      dayNumber: schedule!.dayNumber,
+                      scheduleTitle: schedule!.formattedVerseRange,
+                      totalDurationMinutes: schedule!.totalSessionMinutes,
+                      onContinueReading: () => onOpenSchedule?.call(schedule!),
+                    );
+                  },
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            LucideIcons.history,
+                            size: 14,
+                            color: Colors.white.withValues(alpha: 0.75),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${schedule!.sessionCount} Sesi Tercatat • ${schedule!.totalSessionMinutes} mnt${schedule!.lastReadPosition != null ? " (Terakhir: ${schedule!.lastReadPosition!.surahNameId.isNotEmpty ? schedule!.lastReadPosition!.surahNameId : 'Ayat'}: ${schedule!.lastReadPosition!.verse})" : ""}',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 11.0,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            LucideIcons.chevronRight,
+                            size: 13,
+                            color: Colors.white.withValues(alpha: 0.5),
+                          ),
+                        ],
                       ),
                     ),
-                    Icon(
-                      LucideIcons.chevronRight,
-                      size: 13,
-                      color: Colors.white.withValues(alpha: 0.5),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

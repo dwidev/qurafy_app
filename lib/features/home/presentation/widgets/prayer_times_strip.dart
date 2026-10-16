@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 
@@ -50,55 +51,66 @@ class PrayerTimesStrip extends StatelessWidget {
               ? (isDark ? Colors.black54 : Colors.white.withValues(alpha: 0.7))
               : colors.muted;
 
-          return GestureDetector(
-            onTap: () => onTimeSelected(time),
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 3),
-              decoration: BoxDecoration(
-                color: isActive ? null : colors.surface,
-                gradient: activeGradient,
-                borderRadius: BorderRadius.circular(12),
-                border: isActive
-                    ? null
-                    : Border.all(color: colors.edgeSoft, width: 1),
-                boxShadow: isActive
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.16),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
+          return Padding(
+            padding: const EdgeInsets.only(right: QurafySpacing.space2),
+            child: Material(
+              color: Colors.transparent,
+              child: Ink(
+                decoration: BoxDecoration(
+                  color: isActive ? null : colors.surface,
+                  gradient: activeGradient,
+                  borderRadius: BorderRadius.circular(12),
+                  border: isActive
+                      ? null
+                      : Border.all(color: colors.edgeSoft, width: 1),
+                  boxShadow: isActive
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.16),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 1,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                ),
+                child: InkWell(
+                  onTap: () => onTimeSelected(time),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: QurafySpacing.space3,
+                      vertical: 3,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          info.label,
+                          style: typography.caption.copyWith(
+                            color: subtitleColor,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 10,
+                          ),
                         ),
-                      ]
-                    : [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 1,
-                          offset: const Offset(0, 1),
+                        const SizedBox(height: 1),
+                        Text(
+                          timeText,
+                          style: typography.body.copyWith(
+                            color: textColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
                         ),
                       ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    info.label,
-                    style: typography.caption.copyWith(
-                      color: subtitleColor,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 10,
                     ),
                   ),
-                  const SizedBox(height: 1),
-                  Text(
-                    timeText,
-                    style: typography.body.copyWith(
-                      color: textColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           );

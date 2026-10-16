@@ -386,26 +386,12 @@ class _LoadedView extends StatelessWidget {
           ),
           if (!isPro) ...[
             const SizedBox(width: QurafySpacing.space2),
-            GestureDetector(
-              onTap: () => context.push(AppRouter.subscriptionPlansPath),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14.0,
-                  vertical: 8.0,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.ink,
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-                ),
-                child: Text(
-                  'Upgrade',
-                  style: typography.label.copyWith(
-                    fontSize: 12.0,
-                    fontWeight: FontWeight.w600,
-                    color: colors.paper,
-                  ),
-                ),
-              ),
+            QfButton(
+              onPressed: () => context.push(AppRouter.subscriptionPlansPath),
+              variant: QfButtonVariant.dark,
+              size: QfButtonSize.sm,
+              pill: true,
+              label: 'Jadi Pro',
             ),
           ],
         ],

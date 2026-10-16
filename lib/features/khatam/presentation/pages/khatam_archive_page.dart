@@ -9,6 +9,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
@@ -231,7 +232,7 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                 featureKey: FeatureKeys.archiveExport,
                                 showBadge: true,
                                 isLoading: loaded?.isExporting == true,
-                                child: OutlinedButton.icon(
+                                child: QfButton(
                                   onPressed: loaded?.isExporting == true
                                       ? null
                                       : () => context
@@ -239,23 +240,23 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                             .add(
                                               const ExportKhatamArchivesEvent(),
                                             ),
+                                  variant: QfButtonVariant.secondary,
+                                  size: QfButtonSize.lg,
+                                  expand: true,
                                   icon: loaded?.isExporting == true
+                                      ? null
+                                      : LucideIcons.download,
+                                  label: loaded?.isExporting == true
+                                      ? null
+                                      : 'Ekspor seluruh riwayat CSV',
+                                  child: loaded?.isExporting == true
                                       ? const SizedBox.square(
                                           dimension: 18.0,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2.0,
                                           ),
                                         )
-                                      : const Icon(
-                                          LucideIcons.download,
-                                          size: 18.0,
-                                        ),
-                                  label: const Text(
-                                    'Ekspor seluruh riwayat CSV',
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size.fromHeight(48.0),
-                                  ),
+                                      : null,
                                 ),
                               ),
                             ],
