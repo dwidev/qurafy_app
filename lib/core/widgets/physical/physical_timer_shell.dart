@@ -212,6 +212,12 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     // Jaring pengaman terakhir: shield tidak boleh hidup lebih lama dari
     // sesinya, termasuk kalau halaman ini dibuang tanpa lewat _clearSession().
     _releaseFocusLock();
+    // Keluar lewat gestur/back sistem (bukan tombol) tetap harus membersihkan
+    // sesi tersimpan & Live Activity — kalau tidak, sesi basi ini akan
+    // dipulihkan saat shell dibuka lagi. `_clearSession` idempoten, jadi aman
+    // dipanggil juga setelah penyelesaian normal (`handleFinished`).
+    _sessionStorage.clear();
+    _liveActivityService.endPhysicalTimer();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -535,24 +541,33 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     return '$startName ${_s.startVerse} \u2192 $endName ${_s.endVerse}';
   }
 
+  /// `true` bila keluar dari sesi ini perlu konfirmasi lebih dulu.
+  ///
+  /// Sesi **fokus** mengunci sistem, jadi keluar harus disadari. Sesi **grup**
+  /// (tanpa completion policy) juga — waktunya tercatat untuk porsi bersama, dan
+  /// keluar begitu saja membuang bacaan yang belum disimpan. Sesi personal biasa
+  /// (ada completion policy) keluar tenang tanpa dialog.
+  bool get _needsExitConfirm => _isFocusMode || widget.completionPolicy == null;
+
   /// Konfirmasi keluar berupa sheet dari bawah (gaya native, seperti logout):
   /// `CupertinoActionSheet` di iOS, dialog Material di Android.
   Future<bool?> _showExitConfirmDialog() {
+    final isFocus = _isFocusMode;
     return QfNativeConfirmDialog.show(
       context: context,
-      title: 'Keluar Sesi Fokus?',
+      title: isFocus ? 'Keluar Sesi Fokus?' : 'Keluar Sesi?',
       message:
           '${_showDay ? 'Target hari ini' : 'Target porsi'}: $_targetRange.\n\n'
-          'Keluar sekarang akan menonaktifkan penguncian sistem dan '
-          'menghentikan pencatatan waktu membaca fisik Anda.',
-      confirmLabel: 'Keluar & Matikan',
+          '${isFocus ? 'Keluar sekarang akan menonaktifkan penguncian sistem dan menghentikan' : 'Keluar sekarang akan menghentikan'} '
+          'pencatatan waktu membaca fisik Anda.',
+      confirmLabel: isFocus ? 'Keluar & Matikan' : 'Keluar',
       cancelLabel: 'Batal',
       isDestructive: true,
     );
   }
 
   Future<void> _handleExit() async {
-    if (_isFocusMode) {
+    if (_needsExitConfirm) {
       final confirm = await _showExitConfirmDialog();
       if (!mounted) return;
       if (confirm == true) {
@@ -827,8 +842,12 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
       ),
     );
 
+    // Halaman sesi sengaja **tidak bisa** di-drag/gesek tutup: `canPop: false`
+    // mematikan gestur gesek-tepi iOS & back sistem. Keluar harus lewat tombol
+    // eksplisit (back di app bar / "Batal"), yang memunculkan konfirmasi lebih
+    // dulu — supaya sesi tak tertutup tak sengaja saat mushaf dipegang.
     return PopScope(
-      canPop: !_isFocusMode,
+      canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
         await _handleExit();
