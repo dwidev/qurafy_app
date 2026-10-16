@@ -67,10 +67,7 @@ class KhatamGroupRotationBoardPage extends StatelessWidget {
       create: (_) =>
           GetIt.I<GroupRotationBoardBloc>(param1: groupId)
             ..add(const LoadRelaySlots()),
-      child: _RotationBoardView(
-        isHost: isHost,
-        canRegenerate: canRegenerate,
-      ),
+      child: _RotationBoardView(isHost: isHost, canRegenerate: canRegenerate),
     );
   }
 }
@@ -79,10 +76,7 @@ class _RotationBoardView extends StatefulWidget {
   final bool isHost;
   final bool canRegenerate;
 
-  const _RotationBoardView({
-    required this.isHost,
-    required this.canRegenerate,
-  });
+  const _RotationBoardView({required this.isHost, required this.canRegenerate});
 
   @override
   State<_RotationBoardView> createState() => _RotationBoardViewState();
@@ -198,10 +192,7 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
                 // Ringkasan tenang di atas: jumlah porsi & yang masih terbuka.
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: _gutter),
-                  child: _BoardSummary(
-                    board: board,
-                    summary: state.summary,
-                  ),
+                  child: _BoardSummary(board: board, summary: state.summary),
                 ),
                 const SizedBox(height: QurafySpacing.space5),
                 for (var d = 0; d < days.length; d++) ...[
@@ -364,11 +355,7 @@ class _BoardMenuState extends State<_BoardMenu> {
             widget.onFilter(_draft);
           case _BoardMenuResult.reset:
             widget.onFilter(
-              const _BoardFilter(
-                isToday: false,
-                isMine: false,
-                sort: 'oldest',
-              ),
+              const _BoardFilter(isToday: false, isMine: false, sort: 'oldest'),
             );
           case _BoardMenuResult.info:
             widget.onInfo();
@@ -432,10 +419,8 @@ class _BoardMenuState extends State<_BoardMenu> {
                   ),
                   setMenuState,
                 ),
-                onApply: () =>
-                    Navigator.pop(context, _BoardMenuResult.apply),
-                onReset: () =>
-                    Navigator.pop(context, _BoardMenuResult.reset),
+                onApply: () => Navigator.pop(context, _BoardMenuResult.apply),
+                onReset: () => Navigator.pop(context, _BoardMenuResult.reset),
                 onInfo: () => Navigator.pop(context, _BoardMenuResult.info),
                 onRegenerate: () =>
                     Navigator.pop(context, _BoardMenuResult.regenerate),
@@ -537,11 +522,7 @@ class _BoardMenuPanel extends StatelessWidget {
                       color: headerBulletColor,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      headerIcon,
-                      size: 13.0,
-                      color: headerIconColor,
-                    ),
+                    child: Icon(headerIcon, size: 13.0, color: headerIconColor),
                   ),
               ],
             ),
@@ -673,11 +654,7 @@ class _ActionItem extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              icon,
-              size: 18.0,
-              color: enabled ? colors.body : colors.faint,
-            ),
+            Icon(icon, size: 18.0, color: enabled ? colors.body : colors.faint),
             const SizedBox(width: QurafySpacing.space3),
             Expanded(
               child: Text(
@@ -916,6 +893,11 @@ class _TimelineRow extends StatelessWidget {
   /// kecocokan nama atau `status` (`docs/api-contract.md` §3.20.0).
   bool get _isMine => slot.isMine;
 
+  /// Porsi **lewat, milik pemanggil, tapi belum selesai dibaca** (`taken`):
+  /// hari sudah lewat sementara status masih "Diambil". Titiknya dibuat abu-abu
+  /// alih-alih hijau — jangan menyorot porsi yang sudah lewat waktunya.
+  bool get _mutedTaken => slot.isMine && slot.isPast() && slot.isTaken;
+
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
@@ -936,6 +918,7 @@ class _TimelineRow extends StatelessWidget {
             width: _gutter,
             child: _RailSegment(
               status: slot.status,
+              mutedTaken: _mutedTaken,
               isOnly: isFirst && isLast,
               showAbove: !isFirst,
               showBelow: !isLast,
@@ -1041,12 +1024,17 @@ class _TimelineRow extends StatelessWidget {
 /// ([isOnly]) tidak punya garis sama sekali — hanya titik.
 class _RailSegment extends StatelessWidget {
   final RelayStatus status;
+
+  /// Titik `taken` yang harus ditampilkan abu-abu (porsi lewat milik pemanggil
+  /// yang belum selesai dibaca) alih-alih hijau.
+  final bool mutedTaken;
   final bool isOnly;
   final bool showAbove;
   final bool showBelow;
 
   const _RailSegment({
     required this.status,
+    required this.mutedTaken,
     required this.isOnly,
     required this.showAbove,
     required this.showBelow,
@@ -1078,7 +1066,7 @@ class _RailSegment extends StatelessWidget {
             child: Container(width: _railWidth, color: colors.edgeSoft),
           ),
         // Titik status, dipusatkan di _railX.
-        _StatusDot(status: status),
+        _StatusDot(status: status, mutedTaken: mutedTaken),
       ],
     );
   }
@@ -1088,12 +1076,17 @@ class _RailSegment extends StatelessWidget {
 ///
 /// - `done` → lingkaran **gradien hijau** + ikon checklist (penanda selesai).
 /// - `missed` → lingkaran **abu-abu** + ikon jam (penanda terlewat/lampau).
-/// - `taken` → titik hijau solid (sedang berjalan / sudah diambil).
+/// - `taken` → titik hijau solid (sedang berjalan / sudah diambil). Namun bila
+///   [mutedTaken] (porsi lewat milik pemanggil yang belum selesai dibaca),
+///   titik dibuat **abu-abu** alih-alih hijau.
 /// - `scheduled` → titik kosong bergaris (belum terjadi).
 class _StatusDot extends StatelessWidget {
   final RelayStatus status;
 
-  const _StatusDot({required this.status});
+  /// Titik `taken` yang ditampilkan abu-abu alih-alih hijau.
+  final bool mutedTaken;
+
+  const _StatusDot({required this.status, this.mutedTaken = false});
 
   /// Ukuran titik berikon (done/missed) — cukup lega agar ikon di dalamnya
   /// tidak terpotong, tetap ramping di rel.
@@ -1116,7 +1109,10 @@ class _StatusDot extends StatelessWidget {
       case RelayStatus.missed:
         return _marked(color: colors.faint, icon: LucideIcons.clock);
       case RelayStatus.taken:
-        return _plain(filled: true, color: colors.accent);
+        return _plain(
+          filled: true,
+          color: mutedTaken ? colors.faint : colors.accent,
+        );
       case RelayStatus.scheduled:
         return _plain(filled: false, color: colors.edge);
     }

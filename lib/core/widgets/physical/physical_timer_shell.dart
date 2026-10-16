@@ -576,17 +576,44 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
       return;
     }
 
+    // Tidak ada completion flow (mis. grup): konfirmasi dulu, baru simpan.
+    // Timer **dijeda** selama dialog agar waktu berhenti sejenak; pilih "Belum"
+    // → bacaan dilanjutkan dari titik yang sama. Sesi personal dengan completion
+    // flow menyimpan lewat endpoint `complete` di dalam policy-nya (overlay
+    // perasaan sudah jadi konfirmasinya).
+    final completion = widget.completionPolicy;
+    final needsConfirm = completion == null || !completion.hasCompletionFlow;
+
+    if (needsConfirm) {
+      if (_isPlaying) _togglePlayPause();
+
+      final confirmed = await QfNativeConfirmDialog.show(
+        context: context,
+        title: 'Selesaikan bacaan?',
+        message:
+            'Porsi ini akan ditandai selesai dan tersimpan. '
+            'Pastikan bacaanmu sudah tuntas sebelum melanjutkan.',
+        confirmLabel: 'Selesai & Simpan',
+        cancelLabel: 'Belum',
+        cancelIsDestructive: true,
+      );
+
+      if (!mounted) return;
+      if (confirmed != true) {
+        // "Belum": lanjutkan lagi bacaan dari titik yang sama.
+        if (!_isPlaying) _togglePlayPause();
+        _isCompleting = false;
+        return;
+      }
+    }
+
     _timer?.cancel();
     setState(() {
       _isPlaying = false;
     });
+    _pulse.stop();
 
-    // Tidak ada completion flow (mis. grup): simpan sesi langsung saat user
-    // selesai. Sesi personal dengan completion flow menyimpan lewat endpoint
-    // `complete` di dalam policy-nya. Navigasi tetap tanggung jawab host: grup
-    // akan pop dari BlocListener saat `Saved` tiba.
-    final completion = widget.completionPolicy;
-    if (completion == null || !completion.hasCompletionFlow) {
+    if (needsConfirm) {
       await saveNow();
       _isCompleting = false;
       return;
