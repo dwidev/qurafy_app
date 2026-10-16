@@ -42,13 +42,20 @@ const double _dotCenterY = 9.0;
 class KhatamGroupRotationBoardPage extends StatelessWidget {
   final String groupId;
 
-  /// Pemanggil adalah host — menampilkan tombol "Susun ulang" + ikon info.
+  /// Pemanggil adalah host — menampilkan ikon info bagian terbuka.
   final bool isHost;
+
+  /// Tampilkan tombol "Susun ulang". Dioper dari layar Detail yang membuka
+  /// halaman ini, memakai `canRegenerateRelay` server (§3.20.3): host + grup
+  /// berjalan + ada porsi terbuka di hari mendatang. Endpoint papan (§3.20.4)
+  /// tak membawa field ini, jadi halaman tak menebaknya sendiri.
+  final bool canRegenerate;
 
   const KhatamGroupRotationBoardPage({
     super.key,
     required this.groupId,
     this.isHost = false,
+    this.canRegenerate = false,
   });
 
   @override
@@ -60,15 +67,22 @@ class KhatamGroupRotationBoardPage extends StatelessWidget {
       create: (_) =>
           GetIt.I<GroupRotationBoardBloc>(param1: groupId)
             ..add(const LoadRelaySlots()),
-      child: _RotationBoardView(isHost: isHost),
+      child: _RotationBoardView(
+        isHost: isHost,
+        canRegenerate: canRegenerate,
+      ),
     );
   }
 }
 
 class _RotationBoardView extends StatefulWidget {
   final bool isHost;
+  final bool canRegenerate;
 
-  const _RotationBoardView({required this.isHost});
+  const _RotationBoardView({
+    required this.isHost,
+    required this.canRegenerate,
+  });
 
   @override
   State<_RotationBoardView> createState() => _RotationBoardViewState();
@@ -146,7 +160,7 @@ class _RotationBoardViewState extends State<_RotationBoardView> {
                 return _BoardMenu(
                   isHost: widget.isHost,
                   isRegenerating: state.isRegenerating,
-                  canRegenerate: state.hasOpenRelaySlots,
+                  canRegenerate: widget.canRegenerate,
                   filter: _BoardFilter(
                     isToday: state.date == 'today',
                     isMine: state.mine,

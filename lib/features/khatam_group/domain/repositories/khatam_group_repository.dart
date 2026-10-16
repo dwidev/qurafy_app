@@ -122,11 +122,18 @@ class GroupDetail {
 
   final int openRelayCount;
 
+  /// `true` bila tombol "Susun ulang" aman ditampilkan (§3.20.3
+  /// `canRegenerateRelay`): pemanggil **host**, grup **sudah berjalan**, dan ada
+  /// porsi terbuka pada tanggal **> hari ini**. Selain itu `false` (termasuk
+  /// non-host dan saat lobby). Diambil langsung dari server — UI tak menebak.
+  final bool canRegenerateRelay;
+
   const GroupDetail({
     required this.group,
     required this.members,
     required this.relaySlots,
     required this.openRelayCount,
+    this.canRegenerateRelay = false,
     this.mySlot,
     this.mySlots = const [],
   });

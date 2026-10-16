@@ -55,6 +55,12 @@ class GroupDetailState extends Equatable {
   /// Total porsi terbuka — badge jumlah (dari `openRelayCount` §3.20.3).
   final int openRelayCount;
 
+  /// Tampil/sembunyinya tombol **"Susun ulang"** (§3.20.3 `canRegenerateRelay`)
+  /// — diambil langsung dari server, bukan dihitung klien. `true` hanya bila
+  /// pemanggil host, grup sudah berjalan, dan ada porsi terbuka di hari
+  /// mendatang; jadi tombol selalu aman ditekan (bukan no-op).
+  final bool canRegenerateRelay;
+
   /// Halaman terakhir §3.20.4 yang sudah dimuat (0 = belum ada; page 1-based).
   final int openRelayPage;
 
@@ -104,6 +110,7 @@ class GroupDetailState extends Equatable {
     this.justCompletedSlotId,
     this.openRelaySlots = const [],
     this.openRelayCount = 0,
+    this.canRegenerateRelay = false,
     this.openRelayPage = 0,
     this.openRelayHasNextPage = false,
     this.isLoadingOpenSlots = false,
@@ -157,6 +164,7 @@ class GroupDetailState extends Equatable {
     String? justCompletedSlotId,
     List<KhatamRelaySlot>? openRelaySlots,
     int? openRelayCount,
+    bool? canRegenerateRelay,
     int? openRelayPage,
     bool? openRelayHasNextPage,
     bool? isLoadingOpenSlots,
@@ -185,6 +193,7 @@ class GroupDetailState extends Equatable {
       justCompletedSlotId: justCompletedSlotId ?? this.justCompletedSlotId,
       openRelaySlots: openRelaySlots ?? this.openRelaySlots,
       openRelayCount: openRelayCount ?? this.openRelayCount,
+      canRegenerateRelay: canRegenerateRelay ?? this.canRegenerateRelay,
       openRelayPage: openRelayPage ?? this.openRelayPage,
       openRelayHasNextPage: openRelayHasNextPage ?? this.openRelayHasNextPage,
       isLoadingOpenSlots: isLoadingOpenSlots ?? this.isLoadingOpenSlots,
@@ -214,6 +223,7 @@ class GroupDetailState extends Equatable {
     justCompletedSlotId,
     openRelaySlots,
     openRelayCount,
+    canRegenerateRelay,
     openRelayPage,
     openRelayHasNextPage,
     isLoadingOpenSlots,

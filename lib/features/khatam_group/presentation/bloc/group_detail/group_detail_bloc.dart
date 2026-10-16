@@ -184,6 +184,10 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
             // dobel dan tetap ikut status terbaru.
             readMySlots: _pruneRetained(state.readMySlots, detail.mySlots),
             openRelayCount: detail.openRelayCount,
+            // Tampil/sembunyi tombol "Susun ulang" datang utuh dari server
+            // (§3.20.3 `canRegenerateRelay`) — host + grup berjalan + ada porsi
+            // terbuka di hari mendatang. Klien tak menghitung ulang.
+            canRegenerateRelay: detail.canRegenerateRelay,
             // Sakelar privasi mengikuti `hasConsent` pemanggil dari server
             // (§3.20.0, bawaan terlihat). Pemanggil dikenali dari `isMe` di
             // roster Detail. Bila roster tak memuat pemanggil, pertahankan
@@ -509,6 +513,9 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
             mySlots: detail.mySlots,
             readMySlots: _pruneRetained(state.readMySlots, detail.mySlots),
             openRelayCount: detail.openRelayCount,
+            // Respons regenerate juga membawa §3.20.3 lengkap → sinkronkan ulang
+            // syarat tombol (porsi terbuka mendatang bisa habis setelah susun).
+            canRegenerateRelay: detail.canRegenerateRelay,
             // Papan masa depan berubah → muat ulang bilah terbuka dari nol.
             openRelaySlots: const [],
             openRelayPage: 0,

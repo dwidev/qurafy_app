@@ -410,6 +410,7 @@ void main() {
         'relaySlots': [_relaySlotJson],
         // Detail tak lagi mengirim daftar bagian terbuka (hanya angka total).
         'openRelayCount': 7,
+        'canRegenerateRelay': true,
       });
 
       expect(detail.group.id, 'grp-estafet-1');
@@ -417,6 +418,7 @@ void main() {
       expect(detail.members.first.id, 'm-1');
       expect(detail.relaySlots.length, 1);
       expect(detail.openRelayCount, 7);
+      expect(detail.canRegenerateRelay, isTrue);
     });
 
     test('fallback ke members top-level bila group.members absen', () {
@@ -444,6 +446,14 @@ void main() {
         'relaySlots': const [],
       });
       expect(detail.openRelayCount, 0);
+    });
+
+    test('canRegenerateRelay absen → false (tombol disembunyikan)', () {
+      final detail = GroupDetailModel.fromJson({
+        'group': _groupJson,
+        'relaySlots': const [],
+      });
+      expect(detail.canRegenerateRelay, isFalse);
     });
 
     test('mySlot objek → dipetakan jadi RelaySlot', () {

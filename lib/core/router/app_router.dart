@@ -204,8 +204,12 @@ class AppRouter {
           return KhatamGroupRotationBoardPage(
             groupId: state.pathParameters['groupId'] ?? '',
             // Host dioper lewat rute (seperti layar Analitik) supaya papan tak
-            // perlu memuat Detail hanya demi tahu hak akses tombol "Susun ulang".
+            // perlu memuat Detail hanya demi ikon info bagian terbuka.
             isHost: query['host'] == '1',
+            // Syarat tombol "Susun ulang" datang dari `canRegenerateRelay`
+            // Detail (§3.20.3) — endpoint papan (§3.20.4) tak punya field itu,
+            // jadi nilainya dioper lewat rute alih-alih ditebak di sini.
+            canRegenerate: query['regenerate'] == '1',
           );
         },
       ),

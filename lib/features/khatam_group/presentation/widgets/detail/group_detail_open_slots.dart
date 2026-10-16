@@ -261,21 +261,26 @@ class OpenSlotCard extends StatelessWidget {
   }
 }
 
-/// Kepala seksi "Bagian terbuka": label + jumlah `(N)` di kiri; untuk host,
-/// tombol "Susun ulang" + ikon info di kanan, sejajar pada baris yang sama.
+/// Kepala seksi "Bagian terbuka": label + jumlah `(N)` di kiri; tombol
+/// "Susun ulang" + ikon info di kanan, sejajar pada baris yang sama.
 ///
-/// Tombol "Susun ulang" memicu konfirmasi lalu regenerate (§3.20.6b). Ikon info
-/// ("i") membuka penjelasan singkat fitur tanpa menjalankan apa pun.
+/// Tombol "Susun ulang" memicu konfirmasi lalu regenerate (§3.20.6b) dan hanya
+/// tampil bila [canRegenerate] `true` — nilai `canRegenerateRelay` dari server
+/// (§3.20.3): host + grup berjalan + ada porsi terbuka di hari mendatang. Ikon
+/// info ("i") membuka penjelasan singkat fitur tanpa menjalankan apa pun.
 class OpenSlotsHeader extends StatelessWidget {
   final int count;
-  final bool isHost;
+
+  /// Tampilkan tombol "Susun ulang" — datang utuh dari server
+  /// (`canRegenerateRelay` §3.20.3), bukan dihitung klien.
+  final bool canRegenerate;
   final bool isRegenerating;
   final VoidCallback onRegenerate;
 
   const OpenSlotsHeader({
     super.key,
     required this.count,
-    required this.isHost,
+    required this.canRegenerate,
     required this.isRegenerating,
     required this.onRegenerate,
   });
@@ -302,7 +307,7 @@ class OpenSlotsHeader extends StatelessWidget {
         const SizedBox(width: QurafySpacing.space1),
         InfoIconButton(onTap: () => showOpenRelayInfo(context)),
         Spacer(),
-        if (isHost) ...[
+        if (canRegenerate) ...[
           const SizedBox(width: QurafySpacing.space2),
           RegenerateButton(loading: isRegenerating, onTap: onRegenerate),
         ],

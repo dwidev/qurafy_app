@@ -15,6 +15,7 @@ class GroupDetailModel extends GroupDetail {
     required super.members,
     required super.relaySlots,
     required super.openRelayCount,
+    super.canRegenerateRelay,
     super.mySlot,
     super.mySlots,
   });
@@ -28,6 +29,10 @@ class GroupDetailModel extends GroupDetail {
       members: _members(groupJson['members'] ?? json['members']),
       relaySlots: _slots(json['relaySlots']),
       openRelayCount: json['openRelayCount'] as int? ?? 0,
+      // `canRegenerateRelay` (§3.20.3) — satu-satunya sumber tampil/sembunyinya
+      // tombol "Susun ulang". Bawaan `false`: lebih aman menyembunyikan tombol
+      // daripada menampilkan yang bisa jadi no-op.
+      canRegenerateRelay: json['canRegenerateRelay'] as bool? ?? false,
       // `mySlot` selalu hadir (§3.20.3); `null` = pemanggil tanpa giliran
       // mendatang. Jangan menormalkan ke objek karangan.
       mySlot: _slot(json['mySlot']),

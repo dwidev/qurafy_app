@@ -2274,6 +2274,7 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
       }
     ],
     "openRelayCount": 7,
+    "canRegenerateRelay": false,
     "mySlots": [
       {
         "id": "slot-1",
@@ -2352,11 +2353,12 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 }
 ```
 
-| Field            | Isi                                                                                                                                                                                                                                   | Dipakai layar Detail untuk                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `relaySlots`     | **Potongan** giliran **orang lain** hari ini + giliran (siapa pun, termasuk pemanggil) di hari berikutnya, urut kronologis (~5). Porsi pemanggil hari ini & yang lewat tenggat **tidak** di sini — itu `mySlots`.                     | Daftar **"Giliran berikutnya" (giliran grup)**.                                            |
-| `mySlots`        | **Array `RelaySlot`** — giliran pemanggil dengan `date <= hari ini` yang **belum tuntas** (termasuk porsi pinjaman lewat tenggat). Porsi `done` **tidak** ikut. Urut tanggal menaik (paling terlambat lebih dulu). `[]` bila tak ada. | **Kartu "Giliranku"** — render satu kartu per entri; entri pertama = yang paling mendesak. |
-| `openRelayCount` | Angka **total** porsi terbuka.                                                                                                                                                                                                        | Badge jumlah di label "Bagian terbuka".                                                    |
+| Field                | Isi                                                                                                                                                                                                                                                                                             | Dipakai layar Detail untuk                                                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `relaySlots`         | **Potongan** giliran **orang lain** hari ini + giliran (siapa pun, termasuk pemanggil) di hari berikutnya, urut kronologis (~5). Porsi pemanggil hari ini & yang lewat tenggat **tidak** di sini — itu `mySlots`.                                                                               | Daftar **"Giliran berikutnya" (giliran grup)**.                                                                                    |
+| `mySlots`            | **Array `RelaySlot`** — giliran pemanggil dengan `date <= hari ini` yang **belum tuntas** (termasuk porsi pinjaman lewat tenggat). Porsi `done` **tidak** ikut. Urut tanggal menaik (paling terlambat lebih dulu). `[]` bila tak ada.                                                           | **Kartu "Giliranku"** — render satu kartu per entri; entri pertama = yang paling mendesak.                                         |
+| `openRelayCount`     | Angka porsi terbuka yang **bisa dibantu pemanggil** — porsi terbuka, **kecuali** porsi **lampau** (`scheduledDate` < hari ini) yang **masih dipegang pemanggil sendiri**. Porsi lampau **tanpa pemegang** atau milik **anggota lain** tetap dihitung. Angka ini **bisa berbeda antar anggota**. | Badge jumlah di label "Bagian terbuka". Selalu **cocok** dengan `pagination.totalItems` dari §3.20.4 `?status=open`.               |
+| `canRegenerateRelay` | bool. `true` hanya bila **ketiganya**: pemanggil **host**, grup **sudah berjalan** (`isStarted`), **dan** ada porsi terbuka (`openForRelay:true`) pada tanggal **> hari ini** (zona host). Selain itu `false` (termasuk untuk semua anggota non-host dan saat lobby).                           | Show/hide tombol **"Susun ulang"** (§3.20.6b). `true` ⇒ aman ditekan: regenerate akan benar-benar menyusun ulang, **bukan** no-op. |
 
 > **`mySlots` selalu hadir sebagai array** (tak pernah `null`; `[]` bila kosong). Porsi **mendatang** (`date > hari ini`) **tidak** ikut di sini — porsi pemanggil yang akan datang tetap muncul di `relaySlots`.
 >
@@ -2367,24 +2369,27 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 > **Kenapa porsi lewat tenggat ikut muncul:** `POST /groups/{groupId}/relay-slots/{slotId}/take` **tidak mengubah** `scheduled_date` porsi. Jadi porsi orang lain yang lewat tenggat (tanggalnya kemarin) yang kamu ambil untuk diselamatkan tetap bertanggal kemarin. Ia sengaja ditampilkan **paling awal** di `mySlots` supaya kamu menuntaskannya sebelum kian terlambat.
 
 > **Bagian terbuka tidak dikirim di Detail.** Detail **tidak** punya field `openRelaySlots` — hanya `openRelayCount` (angka badge). Daftar bagian terbuka dirender **100% dari §6.4** `GET /groups/{groupId}/relay-slots?status=open&page=1&limit=20`, lanjut `page=2, 3, …` (`page` **1-based**). Filter `open` dikerjakan di query (`open_for_relay`), jadi satu halaman berisi porsi terbuka saja dan `pagination.totalItems` akurat.
+>
+> **`openRelayCount` memakai aturan pengecualian yang sama dengan daftar `?status=open`** (§3.20.4): porsi **lampau** yang **masih dipegang pemanggil** tidak dihitung — ia sudah tampil di `mySlots`. Karena itu badge ini **selalu sama** dengan `pagination.totalItems` dari `?status=open` pertama, dan **bisa berbeda antar anggota** (bagi anggota lain, porsi lampau milikmu tetap dihitung karena merekalah yang bisa membantunya). Angka ini **bukan** total porsi terbuka grup — yang total grup adalah breakdown "open" di analitik (§6.0.5).
 
 > **Catatan implementasi — Detail tidak pernah menarik seluruh papan.** Payload Detail dirakit dari beberapa query **sempit**, bukan satu tarikan penuh `group_relay_slots` yang dipotong di memori:
 >
 > - `relaySlots` → porsi **orang lain** bertanggal `>= hari ini` (semua status) dengan `LIMIT`, plus porsi pemanggil **mendatang** sebagai pelengkap bila kuota belum penuh. Porsi pemanggil dikecualikan **di query** agar gilirannya yang padat tidak menghabiskan kuota.
 > - `mySlots` → porsi **milik pemanggil** yang belum tuntas & `date <= hari ini` (`assignee_id` difilter di query).
-> - `openRelayCount` → `COUNT(*)` di database, bukan `len(...)` atas daftar yang ditarik.
+> - `openRelayCount` → `COUNT(*)` di database dengan pengecualian lampau-milik-pemanggil (bukan `len(...)` atas daftar yang ditarik).
 > - progres per-anggota di `members[]` (`progressPercent`) → **agregat** `GROUP BY assignee_id`: satu baris per anggota, bukan satu baris per porsi.
 >
 > Konsekuensinya: biaya Detail tetap datar terhadap panjang papan (jumlah porsi grup), bukan tumbuh mengikutinya. Jangan "mengoptimalkan" ini kembali menjadi satu query papan penuh.
 
 **Aturan payload per keadaan grup:**
 
-| Field            | Berjalan (`isStarted:true`)                                                                                      | Ruang tunggu (`isStarted:false`)            |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `relaySlots`     | potongan giliran                                                                                                 | `[]`                                        |
-| `mySlots`        | giliran pemanggil belum tuntas (termasuk lewat tenggat), urut menaik (`done` tak pernah ikut); `[]` bila tak ada | `[]`                                        |
-| `openRelayCount` | total terbuka (`0` bila tak ada)                                                                                 | `0`                                         |
-| `group.members`  | daftar anggota (penuh)                                                                                           | anggota yang sudah bergabung (roster lobby) |
+| Field                | Berjalan (`isStarted:true`)                                                                                      | Ruang tunggu (`isStarted:false`)            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `relaySlots`         | potongan giliran                                                                                                 | `[]`                                        |
+| `mySlots`            | giliran pemanggil belum tuntas (termasuk lewat tenggat), urut menaik (`done` tak pernah ikut); `[]` bila tak ada | `[]`                                        |
+| `openRelayCount`     | total terbuka (`0` bila tak ada)                                                                                 | `0`                                         |
+| `canRegenerateRelay` | host **dan** ada porsi terbuka di hari-hari mendatang                                                            | `false`                                     |
+| `group.members`      | daftar anggota (penuh)                                                                                           | anggota yang sudah bergabung (roster lobby) |
 
 > Porsi terbuka bisa muncul di "Giliran berikutnya"; klien menyaringnya agar tidak dobel. **Papan giliran penuh & bagian terbuka** diambil terpisah & berpaginasi (§3.20.4).
 
@@ -2396,14 +2401,14 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Query:**
 
-| Param    | Default  | Catatan                                                                                                                                                                                                                                                                       |
-| -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page`   | `1`      | Halaman (1-based).                                                                                                                                                                                                                                                            |
-| `limit`  | `20`     | Jumlah per halaman; maksimum 50. Dijepit ke 50 bila lebih.                                                                                                                                                                                                                    |
-| `status` | `all`    | Filter opsional: `scheduled` \| `taken` \| `done` \| `missed` \| `open` \| `all`. `open` = porsi terbuka untuk relay (`openForRelay:true`); difilter **di query** sehingga satu halaman berisi porsi terbuka saja dan `pagination.totalItems` hanya menghitung porsi terbuka. |
-| `date`   | —        | Opsional. `YYYY-MM-DD` = satu hari tertentu, atau **`today`** = hari ini menurut **zona host grup** (server yang resolve; klien tak perlu tahu TZ grup).                                                                                                                      |
-| `mine`   | `false`  | `true` = hanya giliran yang **masih dipegang pemanggil** (`assigneeId` = pemanggil). Porsi yang sudah di-relay/dilepas ke orang lain **tidak** ikut.                                                                                                                          |
-| `sort`   | `oldest` | `oldest` = terlama → terbaru (urutan bawaan). `newest` = terbaru → terlama.                                                                                                                                                                                                   |
+| Param    | Default  | Catatan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`   | `1`      | Halaman (1-based).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `limit`  | `20`     | Jumlah per halaman; maksimum 50. Dijepit ke 50 bila lebih.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `status` | `all`    | Filter opsional: `scheduled` \| `taken` \| `done` \| `missed` \| `open` \| `all`. `open` = porsi terbuka untuk relay (`openForRelay:true`); difilter **di query** sehingga satu halaman berisi porsi terbuka saja dan `pagination.totalItems` hanya menghitung porsi terbuka. **Khusus `open`:** porsi **lampau** (`scheduledDate` < hari ini, zona host) yang **masih dipegang pemanggil** dilewati dari hasil **dan** `pagination.totalItems` — ia sudah tampil di "Giliranku", jadi tak perlu "dibantu sendiri". Porsi lampau **tanpa pemegang** atau milik **anggota lain** tetap tampil (merekalah yang bisa membantunya). Aturan ini **hanya berlaku saat `status=open`**. |
+| `date`   | —        | Opsional. `YYYY-MM-DD` = satu hari tertentu, atau **`today`** = hari ini menurut **zona host grup** (server yang resolve; klien tak perlu tahu TZ grup).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `mine`   | `false`  | `true` = hanya giliran yang **masih dipegang pemanggil** (`assigneeId` = pemanggil). Porsi yang sudah di-relay/dilepas ke orang lain **tidak** ikut.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `sort`   | `oldest` | `oldest` = terlama → terbaru (urutan bawaan). `newest` = terbaru → terlama.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 > **Semua filter bisa digabung (AND).** Mis. `?date=today&mine=true&sort=newest` = giliran hari ini milik pemanggil, terbaru dulu. Tanpa param apa pun, respons **persis** seperti sebelumnya (seluruh papan, terlama → terbaru).
 
@@ -2427,13 +2432,15 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 }
 ```
 
-| Field `summary` | Tipe | Catatan                                          |
-| --------------- | ---- | ------------------------------------------------ |
-| `totalSlots`    | int  | **Seluruh** porsi grup (semua status).           |
-| `doneSlots`     | int  | Porsi berstatus `done`.                          |
-| `openSlots`     | int  | Porsi terbuka untuk relay (`openForRelay:true`). |
+| Field `summary` | Tipe | Catatan                                                                                                                                                                                                            |
+| --------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `totalSlots`    | int  | **Seluruh** porsi grup (semua status).                                                                                                                                                                             |
+| `doneSlots`     | int  | Porsi berstatus `done`. **Seluruh** grup.                                                                                                                                                                          |
+| `openSlots`     | int  | Porsi terbuka yang **bisa dibantu pemanggil** — sama artinya dengan `openRelayCount` di Detail (§3.20.3): terbuka, **kecuali** porsi **lampau** yang masih dipegang pemanggil sendiri. Bisa berbeda antar anggota. |
 
-> **`summary` dihitung di query agregat atas SELURUH grup** — **tidak** mengikuti filter `status`/`date`/`mine`/`sort` maupun halaman. Header papan giliran ("20 bagian · 20 selesai") memakainya supaya angkanya benar walau klien hanya memegang satu halaman. Key ini **hanya** muncul di endpoint ini; endpoint berpaginasi lain tak berubah.
+> **`totalSlots` & `doneSlots` adalah angka SELURUH grup** (tak mengikuti filter maupun pemanggil). **`openSlots` adalah angka "bisa kubantu"** — viewer-aware, sama persis dengan `openRelayCount` (§3.20.3) dan dengan `pagination.totalItems` saat `status=open`. Ketiganya dihitung lewat agregat DB, bukan dari halaman yang sedang dibuka.
+
+> **`summary` tidak mengikuti filter halaman** (`status`/`date`/`mine`/`sort`): nilainya sama di semua kombinasi filter. `totalSlots` & `doneSlots` adalah angka SELURUH grup; `openSlots` angka "bisa kubantu" (lihat tabel). Header papan giliran ("20 bagian · 20 selesai") memakai `totalSlots`/`doneSlots` supaya angkanya benar walau klien hanya memegang satu halaman. Key ini **hanya** muncul di endpoint ini; endpoint berpaginasi lain tak berubah.
 
 > **`timeRange` di papan ini = perkiraan urutan, bukan jadwal.** Lihat catatan lengkap di §3.20.0 `RelaySlot`. Deadline porsi tetap **sebelum `23:59:59` pada `date`**.
 
@@ -2520,7 +2527,7 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 
 **Batas yang mengikat** (sama semangatnya dengan §3.A.4 / `BR-GROUP-10`):
 
-- **No-op bila tak ada porsi terbuka besok+.** Regenerate hanya relevan saat ada porsi menggantung terbuka di masa depan (karena komposisi berubah); tanpa itu, papan sudah sesuai dan endpoint langsung mengembalikan Detail tanpa membangun ulang apa pun.
+- **No-op bila tak ada porsi terbuka besok+.** Regenerate hanya relevan saat ada porsi menggantung terbuka di masa depan (karena komposisi berubah); tanpa itu, papan sudah sesuai dan endpoint langsung mengembalikan Detail tanpa membangun ulang apa pun. **Klien tak perlu menebak kondisi ini**: field `canRegenerateRelay` di Detail (§3.20.3) menyatakan persis kapan tombol "Susun ulang" boleh ditampilkan — `true` ⇒ endpoint ini akan benar-benar menyusun ulang, bukan no-op.
 - Porsi **HARI INI dan lampau tidak disentuh**. Porsi terbuka di rentang itu diselesaikan lewat §3.20.6 (`take`), bukan regenerate.
 - Porsi `done` **tidak pernah disentuh** (kontribusi historis, `BR-CORE-2/3`).
 - Porsi **besok+** berstatus `taken` (sudah diambil, belum tentu dibaca) **ikut dibangun ulang** — slot masa depan belum punya bacaan berjalan, jadi mengambilnya kembali tidak merampas apa pun.

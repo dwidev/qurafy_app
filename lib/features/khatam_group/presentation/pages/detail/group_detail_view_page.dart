@@ -299,7 +299,6 @@ class _GroupDetailBody extends StatelessWidget {
         ),
         ..._openSlotsZone(
           context,
-          group,
           state,
           isEstafet: isEstafet,
           railSlots: railSlots,
@@ -414,7 +413,6 @@ class _GroupDetailBody extends StatelessWidget {
   // ── Zona 3b: bagian terbuka untuk diambil (Estafet) ──────────────────────
   List<Widget> _openSlotsZone(
     BuildContext context,
-    KhatamGroup group,
     GroupDetailState state, {
     required bool isEstafet,
     required List<KhatamRelaySlot> railSlots,
@@ -427,7 +425,7 @@ class _GroupDetailBody extends StatelessWidget {
       _row(
         OpenSlotsHeader(
           count: state.openRelayCount,
-          isHost: group.isHost,
+          canRegenerate: state.canRegenerateRelay,
           isRegenerating: state.isRegenerating,
           onRegenerate: () => _confirmRegenerate(context),
         ),
@@ -498,7 +496,10 @@ class _GroupDetailBody extends StatelessWidget {
           SeeAllRow(
             onTap: () => context.push(
               '${AppRouter.khatamGroupDetailPath}/${group.id}'
-              '/rotation?host=${group.isHost ? 1 : 0}',
+              '/rotation?host=${group.isHost ? 1 : 0}'
+              // Syarat tombol "Susun ulang" hanya ada di payload Detail
+              // (§3.20.3 `canRegenerateRelay`) — dioper ke papan lewat rute.
+              '&regenerate=${state.canRegenerateRelay ? 1 : 0}',
             ),
           ),
           top: QurafySpacing.space4,

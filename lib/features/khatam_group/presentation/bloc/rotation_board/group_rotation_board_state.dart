@@ -98,11 +98,6 @@ class GroupRotationBoardState extends Equatable {
     );
   }
 
-  /// Ada bagian terbuka ([KhatamRelaySlot.isOpenForRelay]) pada papan yang
-  /// sudah dimuat — syarat menampilkan tombol "Susun ulang". Tanpa bagian
-  /// terbuka, menyusun ulang papan tak punya efek.
-  bool get hasOpenRelaySlots => slots.any((s) => s.isOpenForRelay);
-
   @override
   List<Object?> get props => [
     isLoading,
