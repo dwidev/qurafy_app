@@ -284,6 +284,9 @@ class AppNavigator {
       '&endVerse=$endVerse'
       '&endPage=${endPage ?? 1}'
       '&juz=${juz ?? 1}'
+      // Porsi grup (relay) tidak punya konsep hari. Nilai wajib diisi agar
+      // `PhysicalTimerParams.tryParse` lolos, tetapi dipakai `1/1` supaya shell
+      // tahu ini bukan plan berhari-hari dan menyembunyikan metrik HARI.
       '&dayNumber=1'
       '&totalDays=1'
       '&planTitle=${Uri.encodeComponent(title)}'
