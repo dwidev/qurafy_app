@@ -89,7 +89,7 @@ Form berurutan:
 
 1. **Nama grup** (wajib; ini yang muncul di notifikasi & layar kunci)
 2. **Mode** — dua pilihan bervisual jelas dengan deskripsi singkat:
-   - **Estafet** — "Bacaan dibagi rata, dibaca bergiliran."
+   - **Estafet** — "Bacaan dibagi rata — tiap orang bagiannya sendiri."
    - **Khatam Bersama** — "Satu bagian yang sama, dibaca bersama."
    - Sertakan catatan kecil: _"Mode tidak bisa diubah setelah grup dibuat."_
 3. **Tanggal target** (pemilih tanggal)

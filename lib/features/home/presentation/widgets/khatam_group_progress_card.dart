@@ -180,7 +180,7 @@ class _JoinGroupCard extends StatelessWidget {
                 ),
                 const SizedBox(height: QurafySpacing.space1),
                 Text(
-                  'Khatam 30 juz bersama, satu porsi bergiliran.',
+                  'Khatam 30 juz bersama, tiap orang bagiannya sendiri.',
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,

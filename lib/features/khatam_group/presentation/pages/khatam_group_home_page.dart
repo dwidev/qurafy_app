@@ -743,7 +743,7 @@ class _GroupPreviewCard extends StatelessWidget {
               const SizedBox(width: 10.0),
               Expanded(
                 child: Text(
-                  '4 anggota bergiliran',
+                  '4 anggota, porsi terbagi',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -873,11 +873,7 @@ class _ModeRow extends StatelessWidget {
               const SizedBox(width: QurafySpacing.space2),
               Padding(
                 padding: const EdgeInsets.only(top: 9.0),
-                child: Icon(
-                  LucideIcons.chevronRight,
-                  size: 18.0,
-                  color: colors.faint,
-                ),
+                child: Icon(LucideIcons.info, size: 17.0, color: colors.faint),
               ),
             ],
           ),

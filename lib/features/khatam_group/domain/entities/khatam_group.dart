@@ -8,7 +8,7 @@ import 'khatam_group_member.dart';
 /// (`docs/khatam-group-ui.md` §2.4). v1 hanya mendukung [estafet]; mode
 /// [bersama] ditunda (`docs/khatam-group-implementation-roadmap.md` §4).
 enum KhatamGroupMode {
-  estafet('Estafet', 'Bacaan dibagi rata, dibaca bergiliran.'),
+  estafet('Estafet', 'Bacaan dibagi rata — tiap orang bagiannya sendiri.'),
   bersama('Khatam Bersama', 'Satu bagian yang sama, dibaca bersama.');
 
   const KhatamGroupMode(this.label, this.description);
