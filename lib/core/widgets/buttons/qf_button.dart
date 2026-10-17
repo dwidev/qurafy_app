@@ -14,6 +14,10 @@ enum QfButtonVariant {
   /// Tombol gelap khas Khatam (`planSurface`). Dipakai untuk aksi utama yang
   /// tidak ingin berlatar hijau `accent` — mis. "Mulai grup" di ruang tunggu.
   dark,
+
+  /// Tombol putih solid dengan teks gelap — untuk CTA di atas permukaan gelap
+  /// (mis. kartu gradasi Qurafy Pro). Kebalikan dari [dark].
+  light,
 }
 
 enum QfButtonSize { sm, md, lg }
@@ -71,7 +75,8 @@ class QfButton extends StatelessWidget {
     if (!isEnabled) {
       bg =
           (variant == QfButtonVariant.primary ||
-              variant == QfButtonVariant.dark)
+              variant == QfButtonVariant.dark ||
+              variant == QfButtonVariant.light)
           ? colors.edgeSoft
           : colors.surface;
       border = BorderSide(color: colors.edgeSoft, width: 1);
@@ -85,6 +90,10 @@ class QfButton extends StatelessWidget {
         case QfButtonVariant.dark:
           gradient = kQfDarkGradient;
           textColor = Colors.white;
+          break;
+        case QfButtonVariant.light:
+          bg = Colors.white;
+          textColor = const Color(0xFF0A0A0A);
           break;
         case QfButtonVariant.secondary:
           bg = colors.surface;

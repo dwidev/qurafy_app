@@ -8,6 +8,8 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_plan_surface.dart';
+import 'package:qurafy_app/core/widgets/nav/qf_settings_tile.dart';
 import 'package:qurafy_app/core/widgets/qf_paywall_bottom_sheet.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 import 'package:qurafy_app/core/widgets/qf_send_hour_conflict_sheet.dart';
@@ -236,7 +238,7 @@ class _LoadedView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Banner Ajakan Pro (atau status Qurafy Pro aktif)
+            // Ajakan Pro (atau status Qurafy Pro aktif)
             _tierBanner(context, settings),
 
             // SEKSI 1: MUTIARA AYAT & PENCAPAIAN
@@ -246,9 +248,9 @@ class _LoadedView extends StatelessWidget {
             if (!settings.offerAvailable)
               const _OfferUnavailableCard()
             else ...[
-              const ReminderSectionHeader(title: 'PERSONAL'),
-              const SizedBox(height: QurafySpacing.space2),
+              const ReminderSectionHeader(title: 'Pengingat khatam'),
               ReminderSectionCard(
+                dividerIndent: QfSettingsTile.horizontalPadding,
                 children: [
                   DailyReminderSwitchCard(
                     isActive: settings.isKindActive(ReminderKind.daily),
@@ -278,18 +280,17 @@ class _LoadedView extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: QurafySpacing.space4 + 4),
+              const SizedBox(height: QurafySpacing.space5),
 
               // SEKSI 3: GROUP
-              const ReminderSectionHeader(title: 'GROUP'),
-              const SizedBox(height: QurafySpacing.space2),
+              const ReminderSectionHeader(title: 'Khatam bareng'),
               ReminderSectionCard(children: [_groupNotificationTile(context)]),
-              const SizedBox(height: QurafySpacing.space4 + 4),
+              const SizedBox(height: QurafySpacing.space5),
 
               // SEKSI 4: JAM TENANG (GLOBAL)
-              const ReminderSectionHeader(title: 'JAM TENANG (QUIET HOURS)'),
-              const SizedBox(height: QurafySpacing.space2),
+              const ReminderSectionHeader(title: 'Jam tenang'),
               ReminderSectionCard(
+                dividerIndent: QfSettingsTile.horizontalPadding,
                 children: [
                   QuietHoursSection(
                     quietHours: settings.quietHours,
@@ -310,91 +311,72 @@ class _LoadedView extends StatelessWidget {
     );
   }
 
-  /// Banner ajakan beralih ke Pro atau info paket aktif.
+  /// Kartu Qurafy Pro — satu aksen premium di atas daftar pengaturan putih.
+  ///
+  /// Bila Pro belum aktif, kartu menawarkan upgrade (tombol putih [light]).
+  /// Bila sudah Pro, kartu berubah menjadi penanda status yang tenang, bukan
+  /// ajakan.
   Widget _tierBanner(BuildContext context, ReminderSettings settings) {
-    final colors = context.colors;
     final typography = context.typography;
     final isPro = settings.tier == ReminderTier.pro;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: QurafySpacing.space4),
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isPro ? colors.accent.withValues(alpha: 0.3) : colors.edgeSoft,
-          width: 1,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: QurafySpacing.space5),
+      child: QfPlanSurface(
+        padding: const EdgeInsets.fromLTRB(
+          QurafySpacing.space5,
+          QurafySpacing.space5,
+          QurafySpacing.space5,
+          QurafySpacing.space5,
         ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: colors.accentSoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(LucideIcons.crown, size: 20, color: colors.accent),
-          ),
-          const SizedBox(width: QurafySpacing.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    const QfQurafyProWordmark(fontSize: 14.0, badgeSize: 9.0),
-                    if (isPro) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6.0,
-                          vertical: 2.0,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.accentSoft,
-                          borderRadius: BorderRadius.circular(4.0),
-                        ),
-                        child: Text(
-                          'AKTIF',
-                          style: typography.caption.copyWith(
-                            fontSize: 9.0,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
-                            color: colors.accent,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  isPro
-                      ? 'Semua fitur pengingat aktif tanpa batas'
-                      : 'Pengingat fleksibel & kabar tertinggal tanpa batas',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.0,
-                    height: 1.4,
+                const Expanded(
+                  child: QfQurafyProWordmark(
+                    fontSize: 17.0,
+                    badgeSize: 11.0,
+                    textColor: Colors.white,
                   ),
                 ),
+                if (isPro)
+                  Text(
+                    'Aktif',
+                    style: typography.caption.copyWith(
+                      fontSize: 12.0,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white.withValues(alpha: 0.7),
+                    ),
+                  ),
               ],
             ),
-          ),
-          if (!isPro) ...[
-            const SizedBox(width: QurafySpacing.space2),
-            QfButton(
-              onPressed: () => context.push(AppRouter.subscriptionPlansPath),
-              variant: QfButtonVariant.dark,
-              size: QfButtonSize.sm,
-              pill: true,
-              label: 'Jadi Pro',
+            const SizedBox(height: QurafySpacing.space2),
+            Text(
+              isPro
+                  ? 'Semua fitur pengingat aktif tanpa batas.'
+                  : 'Pengingat fleksibel, jam kirim custom, dan kabar '
+                        'tertinggal — tanpa batas.',
+              style: typography.body.copyWith(
+                color: Colors.white.withValues(alpha: 0.78),
+                fontSize: 13.5,
+                height: 1.45,
+              ),
             ),
+            if (!isPro) ...[
+              const SizedBox(height: QurafySpacing.space4),
+              QfButton(
+                onPressed: () => context.push(AppRouter.subscriptionPlansPath),
+                variant: QfButtonVariant.light,
+                size: QfButtonSize.sm,
+                pill: true,
+                label: 'Jadi Pro',
+                icon: LucideIcons.crown,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -416,9 +398,9 @@ class _LoadedView extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const ReminderSectionHeader(title: 'MUTIARA AYAT & PENCAPAIAN'),
-            const SizedBox(height: QurafySpacing.space2),
+            const ReminderSectionHeader(title: 'Mutiara ayat & pencapaian'),
             ReminderSectionCard(
+              dividerIndent: QfSettingsTile.horizontalPadding,
               children: [
                 NotificationSwitchTile(
                   title: 'Mutiara ayat harian',
@@ -436,7 +418,7 @@ class _LoadedView extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: QurafySpacing.space4 + 4),
+            const SizedBox(height: QurafySpacing.space5),
           ],
         );
       },
