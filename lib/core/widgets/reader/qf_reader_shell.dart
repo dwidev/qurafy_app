@@ -6,6 +6,8 @@ import 'package:scroll_to_index/scroll_to_index.dart';
 
 import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_event.dart';
+import '../../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../../features/auth/presentation/bloc/auth_state.dart';
 import '../../../features/quran/domain/entities/position.dart';
 import '../../../features/khatam/presentation/pages/khatam_reader_header_delegate.dart';
 import '../../../features/khatam/presentation/pages/khatam_reader_scroll_tracker.dart';
@@ -532,6 +534,11 @@ class _QfReaderShellState extends State<QfReaderShell>
 
   @override
   Widget build(BuildContext context) {
+    // Guest tidak boleh menyentuh bookmark/favorit (endpoint butuh auth).
+    // Cukup jangan muat status saved-verse; callback-nya dibuat null di
+    // `_buildView` sehingga ikon bookmark & favorit tidak dirender.
+    final isGuest = context.read<AuthBloc>().state is! Authenticated;
+
     return MultiBlocProvider(
       providers: [
         BlocProvider<ReaderBloc>(
@@ -539,16 +546,23 @@ class _QfReaderShellState extends State<QfReaderShell>
               getIt<ReaderBloc>()..add(widget.verseSource.buildLoadEvent()),
         ),
         BlocProvider<SavedVersesBloc>(
-          create: (_) => getIt<SavedVersesBloc>()
-            ..add(LoadSurahSavedStatusEvent(widget.startPosition.surah)),
+          create: (_) {
+            final bloc = getIt<SavedVersesBloc>();
+            if (!isGuest) {
+              bloc.add(LoadSurahSavedStatusEvent(widget.startPosition.surah));
+            }
+            return bloc;
+          },
         ),
         BlocProvider<QuranAudioCubit>.value(value: getIt<QuranAudioCubit>()),
       ],
-      child: Builder(builder: (blocContext) => _buildView(blocContext)),
+      child: Builder(
+        builder: (blocContext) => _buildView(blocContext, isGuest: isGuest),
+      ),
     );
   }
 
-  Widget _buildView(BuildContext blocContext) {
+  Widget _buildView(BuildContext blocContext, {required bool isGuest}) {
     final colors = context.colors;
     final typography = context.typography;
     final statusBarHeight = MediaQuery.paddingOf(context).top;
@@ -616,17 +630,19 @@ class _QfReaderShellState extends State<QfReaderShell>
                           ),
                         ),
                       ),
-                      Expanded(child: _buildReaderContent(blocContext)),
+                      Expanded(
+                        child: _buildReaderContent(blocContext, isGuest),
+                      ),
                     ],
                   )
-                : _buildReaderContent(blocContext),
+                : _buildReaderContent(blocContext, isGuest),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildReaderContent(BuildContext blocContext) {
+  Widget _buildReaderContent(BuildContext blocContext, bool isGuest) {
     final statusBarHeight = MediaQuery.paddingOf(context).top;
 
     return BlocBuilder<ReaderBloc, ReaderState>(
@@ -666,6 +682,7 @@ class _QfReaderShellState extends State<QfReaderShell>
             onPlayVerse: null,
             onPlayAllPressed: widget.onPlayAllPressed,
             physics: null,
+            isGuest: isGuest,
           );
         }
 
@@ -744,6 +761,7 @@ class _QfReaderShellState extends State<QfReaderShell>
                       ),
                     )
                   : null,
+              isGuest: isGuest,
             );
           },
         );
@@ -772,6 +790,7 @@ class _QfReaderShellState extends State<QfReaderShell>
     required bool isPlaying,
     required ValueChanged<Verse>? onPlayVerse,
     required ScrollPhysics? physics,
+    required bool isGuest,
     VoidCallback? onPlayAllPressed,
     Widget? audioBar,
   }) {
@@ -855,9 +874,12 @@ class _QfReaderShellState extends State<QfReaderShell>
                         favoriteVerseNumbers: savedState.currentSurahFavorites,
                         bookmarkedVerseNumbers:
                             savedState.currentSurahBookmarks,
-                        onFavoriteVerse: (v) => _onFavoriteVerse(context, v),
-                        onBookmarkVerse: (v) =>
-                            _onBookmarkVerse(context, v, savedState),
+                        onFavoriteVerse: isGuest
+                            ? null
+                            : (v) => _onFavoriteVerse(context, v),
+                        onBookmarkVerse: isGuest
+                            ? null
+                            : (v) => _onBookmarkVerse(context, v, savedState),
                         onRetry: () {
                           context.read<ReaderBloc>().add(
                             widget.verseSource.buildLoadEvent(),

@@ -8,6 +8,7 @@ import '../di/injection.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/dashboard/guest_shell.dart';
 import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/quran/domain/entities/position.dart';
@@ -61,6 +62,12 @@ class AppRouter {
 
   static const String splashPath = '/';
   static const String loginPath = '/login';
+
+  /// Jalur baca Quran untuk pengguna **tanpa login** (guest).
+  ///
+  /// Ini adalah `StatefulShellRoute` terpisah dari shell ber-akun: guest hanya
+  /// melihat daftar surah + tombol "Masuk", tanpa bottom bar lima tab.
+  static const String guestQuranPath = '/quran';
   static const String notificationPath = '/notifications';
   static const String notificationSettingsPath = '/settings/notifications';
   static const String analyticsPath = '/analytics';
@@ -106,6 +113,10 @@ class AppRouter {
       GoRoute(
         path: splashPath,
         builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: guestQuranPath,
+        builder: (context, state) => const GuestShell(),
       ),
       GoRoute(
         path: locationPermissionPath,

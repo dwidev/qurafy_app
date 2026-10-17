@@ -198,6 +198,31 @@ class _LoginPageState extends State<LoginPage> {
                                   );
                                 },
                               ),
+                              const SizedBox(height: QurafySpacing.space3),
+                              // Jalur guest: baca Quran tanpa membuat akun.
+                              // Diperkecil (caption, padding tipis) agar tidak
+                              // jomplang di samping tombol Google/Apple besar.
+                              TextButton(
+                                onPressed: () =>
+                                    context.push(AppRouter.guestQuranPath),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: colors.accent,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: QurafySpacing.space3,
+                                    vertical: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: Text(
+                                  'Baca Al-Qur\'an tanpa login',
+                                  style: typography.caption.copyWith(
+                                    color: colors.accent,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
                               const SizedBox(height: QurafySpacing.space6),
                               Text.rich(
                                 TextSpan(
