@@ -7,8 +7,31 @@ enum JourneyScheduleType { personal, group, habit }
 class JourneyDayScheduleItem {
   final JourneyScheduleType type;
   final String label;
+  final String category;
+  final String surahAyahRange;
+  final String estimatedDuration;
+  final String juzLabel;
+  final String portionLabel;
+  final String planDayLabel;
+  final String progressText;
+  final bool isCompleted;
+  final List<String> members;
+  final int totalMembers;
 
-  const JourneyDayScheduleItem({required this.type, required this.label});
+  const JourneyDayScheduleItem({
+    required this.type,
+    required this.label,
+    this.category = 'Khatam Mandiri',
+    this.surahAyahRange = 'QS. Al-Baqarah: 142–176',
+    this.estimatedDuration = '15 mnt',
+    this.juzLabel = 'Juz 2',
+    this.portionLabel = '4 Halaman (Hal. 29–32)',
+    this.planDayLabel = 'Hari ke-13 dari 30',
+    this.progressText = 'Target harian: 4 halaman',
+    this.isCompleted = false,
+    this.members = const ['Fahmi', 'Ahmad', 'Rizal', 'Umar'],
+    this.totalMembers = 30,
+  });
 }
 
 /// Data dummy untuk Kalender Journey.
@@ -95,11 +118,41 @@ class JourneyDummyData {
     13: [
       JourneyDayScheduleItem(
         type: JourneyScheduleType.personal,
-        label: 'Hal. 29-32',
+        label: 'Khatam Mandiri',
+        category: 'Khatam Personal',
+        surahAyahRange: 'QS. Al-Baqarah: 187–202',
+        estimatedDuration: '15 mnt baca',
+        juzLabel: 'Juz 2',
+        portionLabel: '4 Halaman (Hal. 29–32)',
+        planDayLabel: 'Hari ke-13 dari 30',
+        progressText: 'Target harian: 4 halaman',
+        isCompleted: false,
+      ),
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.group,
+        label: 'Khatam Bareng Pejuang Quran',
+        category: 'Khatam Grup',
+        surahAyahRange: 'QS. Al-Hijr: 1 – An-Nahl: 128',
+        estimatedDuration: '25 mnt baca',
+        juzLabel: 'Juz 14',
+        portionLabel: '1 Juz Penuh (20 Halaman)',
+        planDayLabel: 'Bagian Anda',
+        progressText: 'Target: Juz 14',
+        isCompleted: false,
+        members: ['Fahmi', 'Ahmad', 'Rizal', 'Umar', 'Zaid'],
+        totalMembers: 30,
       ),
       JourneyDayScheduleItem(
         type: JourneyScheduleType.habit,
-        label: 'Dzikir Pagi',
+        label: 'Al-Waqi\'ah & Dzikir',
+        category: 'Habit',
+        surahAyahRange: 'QS. Al-Waqi\'ah: 1–96',
+        estimatedDuration: '10 mnt baca',
+        juzLabel: 'Juz 27',
+        portionLabel: 'Surat Penuh (96 Ayat)',
+        planDayLabel: 'Rutinitas Harian',
+        progressText: 'Rutinitas Pagi / Sore',
+        isCompleted: true,
       ),
     ],
     15: [
