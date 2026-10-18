@@ -1,0 +1,221 @@
+import '../../../analytics/presentation/widgets/qurafy_consistency_calendar.dart';
+
+/// Jenis jadwal yang jatuh pada suatu hari.
+enum JourneyScheduleType { personal, group, habit }
+
+/// Representasi mini satu jadwal di sel kalender.
+class JourneyDayScheduleItem {
+  final JourneyScheduleType type;
+  final String label;
+
+  const JourneyDayScheduleItem({required this.type, required this.label});
+}
+
+/// Data dummy untuk Kalender Journey.
+class JourneyDummyData {
+  JourneyDummyData._();
+
+  static const List<int> _completedDays = [1, 2, 3, 5, 6, 8, 9, 11, 12, 13, 15];
+  static const List<int> _missedDays = [4, 10, 16];
+  static const List<int> _pausedDays = [20, 21, 22];
+
+  /// Daftar jadwal per tanggal.
+  static const Map<int, List<JourneyDayScheduleItem>> schedulesByDay = {
+    1: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 1-4',
+      ),
+    ],
+    2: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 5-8',
+      ),
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.habit,
+        label: 'Al-Waqiah',
+      ),
+    ],
+    3: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 9-12',
+      ),
+    ],
+    5: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 13-16',
+      ),
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.group,
+        label: 'Juz 2 Bareng',
+      ),
+    ],
+    6: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 17-20',
+      ),
+    ],
+    8: [
+      JourneyDayScheduleItem(type: JourneyScheduleType.habit, label: 'Al-Mulk'),
+    ],
+    9: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 21-24',
+      ),
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.habit,
+        label: 'Tahajjud',
+      ),
+    ],
+    11: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.group,
+        label: 'Juz 3 Bareng',
+      ),
+    ],
+    12: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 25-28',
+      ),
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.group,
+        label: 'Juz 4 Bareng',
+      ),
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.habit,
+        label: 'Al-Kahfi',
+      ),
+    ],
+    13: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 29-32',
+      ),
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.habit,
+        label: 'Dzikir Pagi',
+      ),
+    ],
+    15: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 33-36',
+      ),
+    ],
+    18: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 37-40',
+      ),
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.group,
+        label: 'Juz 5 Bareng',
+      ),
+    ],
+    19: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 41-44',
+      ),
+    ],
+    24: [
+      JourneyDayScheduleItem(
+        type: JourneyScheduleType.personal,
+        label: 'Hal. 45-48',
+      ),
+      JourneyDayScheduleItem(type: JourneyScheduleType.habit, label: 'Al-Mulk'),
+    ],
+  };
+
+  static List<JourneyDayScheduleItem> schedulesFor(int dayNumber) =>
+      schedulesByDay[dayNumber] ?? const [];
+
+  /// Membangun grid 7-kolom untuk satu bulan lengkap dengan tanggal dari bulan
+  /// sebelum dan sesudahnya sehingga tanggal transisi tampil redup (disabled).
+  static List<List<CalendarDayData>> buildMonthWeeks(DateTime month) {
+    final firstOfMonth = DateTime(month.year, month.month, 1);
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    final today = DateTime.now();
+
+    final leadingBlanks = leadingBlanksForMondayStart(firstOfMonth);
+    final cells = <CalendarDayData>[];
+
+    // Tanggal bulan sebelumnya untuk mengisi awal minggu (tampil disabled)
+    for (var i = 0; i < leadingBlanks; i++) {
+      final prevDate = firstOfMonth.subtract(Duration(days: leadingBlanks - i));
+      cells.add(
+        CalendarDayData(
+          dayNumber: prevDate.day,
+          date: prevDate,
+          state: CalendarDayState.upcoming,
+          isCurrentMonth: false,
+        ),
+      );
+    }
+
+    // Tanggal bulan berjalan
+    for (var dayNumber = 1; dayNumber <= daysInMonth; dayNumber++) {
+      final date = DateTime(month.year, month.month, dayNumber);
+      final isToday =
+          date.year == today.year &&
+          date.month == today.month &&
+          date.day == today.day;
+
+      final CalendarDayState state;
+      if (isToday) {
+        state = CalendarDayState.today;
+      } else if (_pausedDays.contains(dayNumber)) {
+        state = CalendarDayState.paused;
+      } else if (_completedDays.contains(dayNumber)) {
+        state = CalendarDayState.completed;
+      } else if (_missedDays.contains(dayNumber)) {
+        state = CalendarDayState.missed;
+      } else if (date.isAfter(today)) {
+        state = CalendarDayState.upcoming;
+      } else {
+        state = CalendarDayState.missed;
+      }
+
+      cells.add(
+        CalendarDayData(
+          dayNumber: dayNumber,
+          date: date,
+          state: state,
+          isCurrentMonth: true,
+          hasActivity:
+              schedulesByDay.containsKey(dayNumber) ||
+              state == CalendarDayState.completed ||
+              state == CalendarDayState.today,
+        ),
+      );
+    }
+
+    // Tanggal bulan berikutnya untuk melengkapi baris terakhir agar genap 7 kolom (tampil disabled)
+    var nextOffset = 1;
+    final lastOfMonth = DateTime(month.year, month.month, daysInMonth);
+    while (cells.length % 7 != 0) {
+      final nextDate = lastOfMonth.add(Duration(days: nextOffset));
+      cells.add(
+        CalendarDayData(
+          dayNumber: nextDate.day,
+          date: nextDate,
+          state: CalendarDayState.upcoming,
+          isCurrentMonth: false,
+        ),
+      );
+      nextOffset++;
+    }
+
+    final weeks = <List<CalendarDayData>>[];
+    for (var i = 0; i < cells.length; i += 7) {
+      weeks.add(cells.sublist(i, i + 7));
+    }
+    return weeks;
+  }
+}

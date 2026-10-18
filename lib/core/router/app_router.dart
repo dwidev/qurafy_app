@@ -34,6 +34,7 @@ import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/notification/presentation/pages/notification_settings_page.dart';
 import '../../features/onboarding/presentation/pages/location_permission_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
+import '../../features/journey/presentation/pages/journey_calendar_page.dart';
 import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
@@ -72,6 +73,7 @@ class AppRouter {
   static const String notificationSettingsPath = '/settings/notifications';
   static const String analyticsPath = '/analytics';
   static const String weeklyRecapPath = '/recaps/weekly';
+  static const String journeyCalendarPath = '/journey/calendar';
   static const String bookmarksPath = '/bookmarks';
   static const String dashboardPath = '/home/dashboard';
   static const String planPath = '/home/plan';
@@ -141,6 +143,10 @@ class AppRouter {
         builder: (context, state) => WeeklyRecapDetailPage(
           weekStart: state.uri.queryParameters['weekStart'],
         ),
+      ),
+      GoRoute(
+        path: journeyCalendarPath,
+        builder: (context, state) => const JourneyCalendarPage(),
       ),
       GoRoute(
         path: bookmarksPath,
