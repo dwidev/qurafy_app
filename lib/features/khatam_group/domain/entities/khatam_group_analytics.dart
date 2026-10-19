@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'khatam_group_member.dart';
 import 'khatam_relay_slot.dart';
 import 'weekly_activity_group.dart';
+import '../../../analytics/domain/entities/analytics_duration.dart';
 import '../../../quran/domain/entities/position.dart';
 
 /// Sebaran status porsi pada papan giliran (mode Estafet).
@@ -95,9 +96,10 @@ class KhatamMemberContribution extends Equatable {
 /// server dari `startedAt` sesi asli, §3.20.20) — bukan dari `timeRange` papan
 /// giliran yang cuma perkiraan urutan (lihat catatan `§3.20.0 RelaySlot`).
 ///
-/// `totalSeconds` = jumlah seluruh detik; `primeTimeWindow` = label jendela
-/// terbanyak dari server. Bila `totalSeconds` 0, berarti belum ada sesi
-/// bertimestamp; pemanggil menampilkan pesan jujur, bukan grafik kosong.
+/// `total` = objek `Duration` kolektif (jumlah seluruh detik + satuan turunan);
+/// `primeTimeWindow` = label jendela terbanyak dari server. Bila `total.seconds`
+/// 0, berarti belum ada sesi bertimestamp; pemanggil menampilkan pesan jujur,
+/// bukan grafik kosong.
 class KhatamPrayerDistribution extends Equatable {
   final int subuh;
   final int dhuha;
@@ -109,18 +111,15 @@ class KhatamPrayerDistribution extends Equatable {
   /// Aktivitas setelah Isya sampai jelang Subuh.
   final int night;
 
-  /// Total detik baca kolektif (kelima jendela + `night`) — dikirim server
-  /// (§3.20.14 `totalSeconds`). `0` bila server belum mengirim.
-  final int totalSeconds;
-
-  /// Total menit baca kolektif — dikirim server (§3.20.14 `totalMinutes`).
+  /// Durasi baca kolektif (kelima jendela + `night`) — dikirim server
+  /// (§3.20.14 `total`) sebagai objek `Duration`. Nol bila server belum
+  /// mengirim.
   ///
   /// Server memakai `timeutil.SecondsToMinutes` (pembulatan terdekat, minimum
   /// 1 menit bila > 0 detik) — **sama** dengan bar mingguan, jadi "Durasi baca"
-  /// tak pernah berbeda dengan grafik mingguan. **Pakai field ini untuk
-  /// menampilkan menit**, jangan hitung sendiri dari [totalSeconds]. `0` bila
-  /// belum ada durasi (atau payload lama tanpa field ini).
-  final int totalMinutes;
+  /// tak pernah berbeda dengan grafik mingguan. **Pakai [AnalyticsDuration.minutes]
+  /// untuk menampilkan menit**, jangan hitung sendiri dari detik.
+  final AnalyticsDuration total;
 
   /// Label jendela dengan durasi terbanyak, dikirim server (§3.20.14
   /// `primeTimeWindow`, mis. `"subuh"`). String kosong bila belum ada.
@@ -134,13 +133,12 @@ class KhatamPrayerDistribution extends Equatable {
     this.maghrib = 0,
     this.isya = 0,
     this.night = 0,
-    this.totalSeconds = 0,
-    this.totalMinutes = 0,
+    this.total = AnalyticsDuration.zero,
     this.primeTimeWindow = '',
   });
 
   /// Total detik yang tercatat (penyebut untuk persentase), dari server.
-  int get total => totalSeconds;
+  int get totalSeconds => total.seconds;
 
   /// `true` bila belum ada satu pun detik baca bertimestamp.
   bool get isEmpty => totalSeconds == 0;
@@ -197,7 +195,8 @@ class KhatamPrayerDistribution extends Equatable {
 
   /// Persentase 0–100 (dibulatkan ke bawah) untuk ember [count] terhadap
   /// [totalSeconds].
-  int percentOf(int count) => total == 0 ? 0 : (count * 100 / total).floor();
+  int percentOf(int count) =>
+      totalSeconds == 0 ? 0 : (count * 100 / totalSeconds).floor();
 
   @override
   List<Object?> get props => [
@@ -208,8 +207,7 @@ class KhatamPrayerDistribution extends Equatable {
     maghrib,
     isya,
     night,
-    totalSeconds,
-    totalMinutes,
+    total,
     primeTimeWindow,
   ];
 }
@@ -247,21 +245,21 @@ class KhatamCalendarDay extends Equatable {
 
   final KhatamCalendarDayStatus status;
 
-  /// Menit baca kolektif pada hari itu (0 bila sepi).
-  final int durationMinutes;
+  /// Durasi baca kolektif pada hari itu (objek `Duration` dari server).
+  final AnalyticsDuration duration;
 
   const KhatamCalendarDay({
     required this.date,
     required this.dayNumber,
     required this.status,
-    required this.durationMinutes,
+    required this.duration,
   });
 
   /// `true` bila hari ini punya sesi baca (> 0 menit).
-  bool get isActive => durationMinutes > 0;
+  bool get isActive => duration.minutes > 0;
 
   @override
-  List<Object?> get props => [date, dayNumber, status, durationMinutes];
+  List<Object?> get props => [date, dayNumber, status, duration];
 }
 
 /// Kalender konsistensi bulanan grup (§3.20.0 `GroupCalendar`, §3.20.14).
@@ -275,8 +273,8 @@ class KhatamGroupCalendar extends Equatable {
   /// Label bulan siap tampil, mis. "Oktober 2026".
   final String monthLabel;
 
-  /// Total menit baca kolektif pada bulan itu.
-  final int totalDurationMinutes;
+  /// Total durasi baca kolektif pada bulan itu (objek `Duration` dari server).
+  final AnalyticsDuration totalDuration;
 
   /// Jumlah hari dengan sesi baca > 0.
   final int activeDays;
@@ -288,7 +286,7 @@ class KhatamGroupCalendar extends Equatable {
     required this.month,
     required this.year,
     required this.monthLabel,
-    required this.totalDurationMinutes,
+    required this.totalDuration,
     required this.activeDays,
     required this.days,
   });
@@ -301,7 +299,7 @@ class KhatamGroupCalendar extends Equatable {
     month,
     year,
     monthLabel,
-    totalDurationMinutes,
+    totalDuration,
     activeDays,
     days,
   ];

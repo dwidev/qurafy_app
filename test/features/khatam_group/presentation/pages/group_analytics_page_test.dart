@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/analytics_duration.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_analytics.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/weekly_activity_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
@@ -180,10 +181,9 @@ void main() {
     rangeStart: DateTime(2026, 9, 1),
     rangeEnd: DateTime(2026, 9, 3),
     // 45 menit baca kolektif (2.700 detik) — mengisi stat "menit dibaca
-    // bersama" di panel ringkasan. Menit diambil dari `totalMinutes` server.
+    // bersama" di panel ringkasan. Menit diambil dari `total.minutes` server.
     prayerDistribution: const KhatamPrayerDistribution(
-      totalSeconds: 2700,
-      totalMinutes: 45,
+      total: AnalyticsDuration(seconds: 2700, minutes: 45, hours: 0.8),
     ),
   );
 
@@ -510,7 +510,11 @@ void main() {
     }) => KhatamWeeklyBar(
       day: day,
       date: date,
-      durationMinutes: minutes,
+      duration: AnalyticsDuration(
+        seconds: minutes * 60,
+        minutes: minutes,
+        hours: minutes / 60.0,
+      ),
       isToday: isToday,
     );
 
@@ -536,7 +540,11 @@ void main() {
         rangeEnd: DateTime(2026, 9, 6),
         weeklyActivity: KhatamWeeklyActivityGroup(
           weekRange: '31 Agu – 6 Sep',
-          totalDurationMinutes: 25,
+          totalDuration: AnalyticsDuration(
+            seconds: 1500,
+            minutes: 25,
+            hours: 0.4,
+          ),
           bars: [
             bar('Sen', DateTime(2026, 8, 31), 5),
             bar('Sel', DateTime(2026, 9, 1), 0),
@@ -622,14 +630,18 @@ void main() {
         month: month,
         year: year,
         monthLabel: '${labels[month]} $year',
-        totalDurationMinutes: 840,
+        totalDuration: AnalyticsDuration(
+          seconds: 50400,
+          minutes: 840,
+          hours: 14,
+        ),
         activeDays: 6,
         days: [
           KhatamCalendarDay(
             date: DateTime(year, month, 1),
             dayNumber: 1,
             status: KhatamCalendarDayStatus.completed,
-            durationMinutes: 30,
+            duration: AnalyticsDuration(seconds: 1800, minutes: 30, hours: 0.5),
           ),
         ],
       ),

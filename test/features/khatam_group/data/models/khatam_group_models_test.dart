@@ -822,12 +822,12 @@ void main() {
         // bentuk `WeeklyActivityGroup` (§3.20.14), bukan seed dummy.
         'weeklyActivity': {
           'weekRange': '7 – 13 Sep',
-          'totalDurationMinutes': 34,
+          'totalDuration': {'seconds': 2040, 'minutes': 34, 'hours': 0.6},
           'bars': [
             {
               'day': 'Sen',
               'date': '2026-09-07',
-              'durationMinutes': 34,
+              'duration': {'seconds': 2040, 'minutes': 34, 'hours': 0.6},
               'isToday': false,
             },
           ],
@@ -863,9 +863,9 @@ void main() {
       // Aktivitas mingguan dari server dipakai apa adanya (bukan seed dummy).
       expect(analytics.weeklyActivity, isNotNull);
       expect(analytics.weeklyActivity!.weekRange, '7 – 13 Sep');
-      expect(analytics.weeklyActivity!.totalDurationMinutes, 34);
+      expect(analytics.weeklyActivity!.totalDuration.minutes, 34);
       expect(analytics.weeklyActivity!.bars, hasLength(1));
-      expect(analytics.weeklyActivity!.bars.single.durationMinutes, 34);
+      expect(analytics.weeklyActivity!.bars.single.duration.minutes, 34);
     });
 
     test('weeklyActivity absen → null (bukan seed dummy)', () {
@@ -899,26 +899,26 @@ void main() {
           'month': 10,
           'year': 2026,
           'monthLabel': 'Oktober 2026',
-          'totalDurationMinutes': 840,
+          'totalDuration': {'seconds': 50400, 'minutes': 840, 'hours': 14},
           'activeDays': 6,
           'calendar': [
             {
               'date': '2026-10-01',
               'dayNumber': 1,
               'status': 'completed',
-              'durationMinutes': 30,
+              'duration': {'seconds': 1800, 'minutes': 30, 'hours': 0.5},
             },
             {
               'date': '2026-10-02',
               'dayNumber': 2,
               'status': 'missed',
-              'durationMinutes': 0,
+              'duration': {'seconds': 0, 'minutes': 0, 'hours': 0},
             },
             {
               'date': '2026-10-03',
               'dayNumber': 3,
               'status': 'upcoming',
-              'durationMinutes': 0,
+              'duration': {'seconds': 0, 'minutes': 0, 'hours': 0},
             },
           ],
         },
@@ -929,7 +929,7 @@ void main() {
       expect(calendar!.month, 10);
       expect(calendar.year, 2026);
       expect(calendar.monthLabel, 'Oktober 2026');
-      expect(calendar.totalDurationMinutes, 840);
+      expect(calendar.totalDuration.minutes, 840);
       expect(calendar.activeDays, 6);
 
       expect(calendar.days.length, 3);
@@ -937,7 +937,7 @@ void main() {
       expect(first.date, DateTime(2026, 10, 1));
       expect(first.dayNumber, 1);
       expect(first.status, KhatamCalendarDayStatus.completed);
-      expect(first.durationMinutes, 30);
+      expect(first.duration.minutes, 30);
       expect(first.isActive, isTrue);
 
       final second = calendar.days[1];
@@ -964,7 +964,7 @@ void main() {
       expect(analytics.calendar, isNull);
     });
 
-    test('prayerDistribution §3.20.14 → detik + totalSeconds + primeTimeWindow', () {
+    test('prayerDistribution §3.20.14 → detik + total + primeTimeWindow', () {
       final analytics = GroupAnalyticsModel.fromJson({
         'progress': const [],
         'slots': <String, dynamic>{},
@@ -983,8 +983,7 @@ void main() {
           'maghrib': 480,
           'isya': 720,
           'night': 180,
-          'totalSeconds': 3000,
-          'totalMinutes': 50,
+          'total': {'seconds': 3000, 'minutes': 50, 'hours': 0.8},
           'primeTimeWindow': 'subuh',
         },
       });
@@ -992,17 +991,16 @@ void main() {
       final d = analytics.prayerDistribution;
       expect(d.subuh, 840);
       expect(d.totalSeconds, 3000);
-      // `totalMinutes` dari server dipakai apa adanya (sumber tampilan menit).
-      expect(d.totalMinutes, 50);
+      // `total.minutes` dari server dipakai apa adanya (sumber tampilan menit).
+      expect(d.total.minutes, 50);
       expect(d.primeTimeWindow, 'subuh');
-      // `total` mengikuti `totalSeconds` dari server, bukan jumlah ember.
-      expect(d.total, 3000);
+      expect(d.totalSeconds, 3000);
       expect(d.primeTimeLabel, 'Subuh');
       expect(d.isEmpty, isFalse);
     });
 
     test(
-      'prayerDistribution tanpa totalMinutes → fallback SecondsToMinutes',
+      'prayerDistribution total kosong → fallback nol (toleran)',
       () {
         final analytics = GroupAnalyticsModel.fromJson({
           'progress': const [],
@@ -1015,20 +1013,20 @@ void main() {
           'rangeStart': '2026-10-01',
           'rangeEnd': '2026-10-31',
           'prayerDistribution': {
-            // 202 detik → 3,37 menit → dibulatkan terdekat jadi 3 menit.
+            // 202 detik pada ashar, tetapi field `total` absen → jatuh ke 0.
             'ashar': 202,
-            'totalSeconds': 202,
           },
         });
 
-        // Payload lama tak punya `totalMinutes`: klien menghitungnya dengan aturan
-        // yang sama seperti `timeutil.SecondsToMinutes` server.
-        expect(analytics.prayerDistribution.totalMinutes, 3);
+        // Payload tanpa `total`: parser toleran jatuh ke nol (bukan error).
+        expect(analytics.prayerDistribution.total.minutes, 0);
+        expect(analytics.prayerDistribution.totalSeconds, 0);
+        expect(analytics.prayerDistribution.isEmpty, isTrue);
       },
     );
 
     test(
-      'prayerDistribution tanpa totalMinutes → lantai 1 menit > 0 detik',
+      'prayerDistribution total detik kecil → menit dari server dipakai apa adanya',
       () {
         final analytics = GroupAnalyticsModel.fromJson({
           'progress': const [],
@@ -1040,10 +1038,13 @@ void main() {
           'averagePortionsPerDay': 0,
           'rangeStart': '2026-10-01',
           'rangeEnd': '2026-10-31',
-          'prayerDistribution': {'ashar': 20, 'totalSeconds': 20},
+          'prayerDistribution': {
+            'ashar': 20,
+            'total': {'seconds': 20, 'minutes': 1, 'hours': 0},
+          },
         });
 
-        expect(analytics.prayerDistribution.totalMinutes, 1);
+        expect(analytics.prayerDistribution.total.minutes, 1);
       },
     );
 
@@ -1069,7 +1070,7 @@ void main() {
             'isya': 63,
             'night': 0,
             'primeTimeWindow': 'Dhuha / Pagi',
-            'totalSeconds': 3186,
+            'total': {'seconds': 3186, 'minutes': 53, 'hours': 0.9},
           },
         });
 
