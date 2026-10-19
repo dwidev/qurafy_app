@@ -397,31 +397,25 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         .where((d) => d.status == 'completed')
         .length;
 
+    // Nilai bulan/tahun prev & next dihitung **sekali** di sini (snapshot dari
+    // state saat build). Kedua callback — tap segera & request setelah debounce —
+    // wajib memakai nilai yang sama. Jika dihitung ulang di dalam `onPrevious`/
+    // `onNext`, nilainya akan salah karena `_applyMonth` sudah memutasi state
+    // lebih dulu (double-decrement / double-increment).
+    final prevMonth = _selectedMonth == 1 ? 12 : _selectedMonth - 1;
+    final prevYear = _selectedMonth == 1 ? _monthYear - 1 : _monthYear;
+    final nextMonth = _selectedMonth == 12 ? 1 : _selectedMonth + 1;
+    final nextYear = _selectedMonth == 12 ? _monthYear + 1 : _monthYear;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PeriodNavigatorHeader(
           label: monthYearLabel(_selectedMonth, _monthYear),
-          onPreviousTap: () {
-            final prevMonth = _selectedMonth == 1 ? 12 : _selectedMonth - 1;
-            final prevYear = _selectedMonth == 1 ? _monthYear - 1 : _monthYear;
-            _applyMonth(prevMonth, prevYear);
-          },
-          onPrevious: () {
-            final prevMonth = _selectedMonth == 1 ? 12 : _selectedMonth - 1;
-            final prevYear = _selectedMonth == 1 ? _monthYear - 1 : _monthYear;
-            _requestMonth(context, prevMonth, prevYear);
-          },
-          onNextTap: () {
-            final nextMonth = _selectedMonth == 12 ? 1 : _selectedMonth + 1;
-            final nextYear = _selectedMonth == 12 ? _monthYear + 1 : _monthYear;
-            _applyMonth(nextMonth, nextYear);
-          },
-          onNext: () {
-            final nextMonth = _selectedMonth == 12 ? 1 : _selectedMonth + 1;
-            final nextYear = _selectedMonth == 12 ? _monthYear + 1 : _monthYear;
-            _requestMonth(context, nextMonth, nextYear);
-          },
+          onPreviousTap: () => _applyMonth(prevMonth, prevYear),
+          onPrevious: () => _requestMonth(context, prevMonth, prevYear),
+          onNextTap: () => _applyMonth(nextMonth, nextYear),
+          onNext: () => _requestMonth(context, nextMonth, nextYear),
           isNextDisabled:
               _monthYear == DateTime.now().year &&
               _selectedMonth >= DateTime.now().month,
@@ -605,19 +599,25 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
             final yearly = state.data;
             final hero = AnalyticsUiMapper.mapYearlyHero(yearly);
 
+            // Sama seperti navigasi bulan: hitung tahun target sekali saja agar
+            // callback request (setelah debounce) tidak double-decrement/
+            // double-increment setelah `_applyYear` memutasi `_selectedYear`.
+            final prevYearValue = _selectedYear - 1;
+            final nextYearValue = _selectedYear + 1;
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 PeriodNavigatorHeader(
                   label: 'Tahun $_selectedYear',
                   onPreviousTap: _selectedYear > 2000
-                      ? () => _applyYear(_selectedYear - 1)
+                      ? () => _applyYear(prevYearValue)
                       : null,
                   onPrevious: _selectedYear > 2000
-                      ? () => _requestYear(_selectedYear - 1)
+                      ? () => _requestYear(prevYearValue)
                       : null,
-                  onNextTap: () => _applyYear(_selectedYear + 1),
-                  onNext: () => _requestYear(_selectedYear + 1),
+                  onNextTap: () => _applyYear(nextYearValue),
+                  onNext: () => _requestYear(nextYearValue),
                   isNextDisabled: _selectedYear >= currentYear,
                 ),
                 AnalyticsHeroCard(
