@@ -6,24 +6,29 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
-import 'journey_dummy_data.dart';
+import '../../domain/entities/calendar_month.dart';
 
 /// Tampilan timeline harian yang super clean, modern, dan bernapas lega.
-/// Mengikuti prinsip design system Qurafy: White–Black–Green, minimalis dan tenang.
+///
+/// Membaca jadwal dari [CalendarDay] (data asli API), bukan dummy. Setiap
+/// schedule jadi satu kartu; kolom kiri menampilkan jam sholat (dari
+/// `prayerWindow`) atau jam porsi grup (`startTime`).
 class JourneyTimelineView extends StatelessWidget {
   final DateTime selectedDate;
-  final List<JourneyDayScheduleItem> schedules;
+  final CalendarDay day;
 
   const JourneyTimelineView({
     super.key,
     required this.selectedDate,
-    required this.schedules,
+    required this.day,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+
+    final schedules = day.schedules;
 
     if (schedules.isEmpty) {
       return Center(
@@ -66,7 +71,7 @@ class JourneyTimelineView extends StatelessWidget {
               ),
               const SizedBox(height: 16.0),
               InkWell(
-                onTap: () => context.push(AppRouter.quranReaderPath),
+                onTap: () => context.go(AppRouter.quranReaderPath),
                 borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -103,40 +108,12 @@ class JourneyTimelineView extends StatelessWidget {
       );
     }
 
-    // Timeline dengan penanda waktu sholat di kiri & kartu tilawah di kanan
-    final slots = [
-      _TimelineSlot(
-        timeLabel: '05:00',
-        periodLabel: 'Subuh',
-        item: schedules
-            .where((s) => s.type == JourneyScheduleType.personal)
-            .firstOrNull,
-      ),
-      _TimelineSlot(timeLabel: '08:00', periodLabel: 'Dhuha', item: null),
-      _TimelineSlot(
-        timeLabel: '12:30',
-        periodLabel: 'Dzuhur',
-        item: schedules
-            .where((s) => s.type == JourneyScheduleType.group)
-            .firstOrNull,
-      ),
-      _TimelineSlot(timeLabel: '16:00', periodLabel: 'Ashar', item: null),
-      _TimelineSlot(
-        timeLabel: '18:15',
-        periodLabel: 'Maghrib',
-        item: schedules
-            .where((s) => s.type == JourneyScheduleType.habit)
-            .firstOrNull,
-      ),
-      _TimelineSlot(timeLabel: '19:30', periodLabel: 'Isya', item: null),
-    ];
-
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 32.0),
-      itemCount: slots.length,
+      itemCount: schedules.length,
       itemBuilder: (context, index) {
         return _TimelineRow(
-          slot: slots[index],
+          schedule: schedules[index],
           colors: colors,
           typography: typography,
         );
@@ -145,35 +122,24 @@ class JourneyTimelineView extends StatelessWidget {
   }
 }
 
-class _TimelineSlot {
-  final String timeLabel;
-  final String periodLabel;
-  final JourneyDayScheduleItem? item;
-
-  const _TimelineSlot({
-    required this.timeLabel,
-    required this.periodLabel,
-    this.item,
-  });
-}
-
 class _TimelineRow extends StatelessWidget {
-  final _TimelineSlot slot;
+  final CalendarDaySchedule schedule;
   final dynamic colors;
   final dynamic typography;
 
   const _TimelineRow({
-    required this.slot,
+    required this.schedule,
     required this.colors,
     required this.typography,
   });
 
   @override
   Widget build(BuildContext context) {
-    final hasItem = slot.item != null;
+    final timeLabel = _timeLabel(schedule);
+    final periodLabel = _periodLabel(schedule);
 
     return Padding(
-      padding: EdgeInsets.only(bottom: hasItem ? 12.0 : 6.0),
+      padding: const EdgeInsets.only(bottom: 12.0),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -187,22 +153,22 @@ class _TimelineRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      slot.timeLabel,
+                      timeLabel,
                       style: typography.caption.copyWith(
                         fontSize: 12.0,
-                        fontWeight: hasItem ? FontWeight.w700 : FontWeight.w500,
-                        color: hasItem ? colors.ink : colors.muted,
+                        fontWeight: FontWeight.w700,
+                        color: colors.ink,
                         letterSpacing: -0.2,
                         height: 1.1,
                       ),
                     ),
                     const SizedBox(height: 2.0),
                     Text(
-                      slot.periodLabel,
+                      periodLabel,
                       style: typography.caption.copyWith(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w500,
-                        color: hasItem ? colors.body : colors.faint,
+                        color: colors.body,
                         height: 1.1,
                       ),
                     ),
@@ -217,7 +183,6 @@ class _TimelineRow extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.topCenter,
                 children: [
-                  // Garis vertikal tipis
                   Positioned.fill(
                     child: Center(
                       child: Container(
@@ -228,14 +193,15 @@ class _TimelineRow extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Titik dot timeline
                   Positioned(
                     top: 12.0,
                     child: Container(
-                      width: hasItem ? 7.0 : 5.0,
-                      height: hasItem ? 7.0 : 5.0,
+                      width: 7.0,
+                      height: 7.0,
                       decoration: BoxDecoration(
-                        color: hasItem ? colors.accent : colors.edge,
+                        color: schedule.system == CalendarSystem.personalPlan
+                            ? colors.accent
+                            : colors.accentDeep,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -248,55 +214,137 @@ class _TimelineRow extends StatelessWidget {
 
             // Kartu Jadwal Clean di Kanan
             Expanded(
-              child: hasItem
-                  ? _CleanScheduleCard(
-                      item: slot.item!,
-                      colors: colors,
-                      typography: typography,
-                    )
-                  : const SizedBox(height: 28.0),
+              child: _CleanScheduleCard(
+                schedule: schedule,
+                colors: colors,
+                typography: typography,
+              ),
             ),
           ],
         ),
       ),
     );
   }
+
+  String _timeLabel(CalendarDaySchedule s) {
+    if (s.system == CalendarSystem.group && s.startTime != null) {
+      return s.startTime!;
+    }
+    return _prayerTime(s.prayerWindow);
+  }
+
+  String _periodLabel(CalendarDaySchedule s) {
+    if (s.system == CalendarSystem.group) {
+      return s.prayerWindow != null
+          ? _prayerWindowLabel(s.prayerWindow!, startTime: s.startTime)
+          : 'Porsi';
+    }
+    return _prayerWindowLabel(s.prayerWindow, startTime: s.startTime);
+  }
+
+  /// Jam sholat adalah tanggung jawab klien (§11.0) — server hanya mengirim
+  /// key `prayerWindow`. Sampai ada sumber jam sholat nyata per tanggal, kita
+  /// tampilkan label default berikut.
+  String _prayerTime(String? prayerWindow) {
+    switch (prayerWindow) {
+      case 'subuh':
+        return '05:00';
+      case 'dhuha':
+        return '08:00';
+      case 'dzuhur':
+        return '12:30';
+      case 'ashar':
+        return '16:00';
+      case 'maghrib':
+        return '18:15';
+      case 'isya':
+      case 'night':
+        return '19:30';
+      default:
+        return '--:--';
+    }
+  }
+
+  String _prayerWindowLabel(String? prayerWindow, {String? startTime}) {
+    final String name;
+    switch (prayerWindow) {
+      case 'subuh':
+        name = 'Subuh';
+      case 'dhuha':
+        name = 'Dhuha';
+      case 'dzuhur':
+        name = 'Dzuhur';
+      case 'ashar':
+        name = 'Ashar';
+      case 'maghrib':
+        name = 'Maghrib';
+      case 'isya':
+      case 'night':
+        name = 'Isya';
+      default:
+        return 'Tilawah';
+    }
+
+    // Dhuha adalah jendela pagi (setelah terbit), tidak memakai awalan qabla/ba'da.
+    if (prayerWindow == 'dhuha') return 'Dhuha';
+
+    // Qabla = sebelum waktu sholat, Ba'da = sesudah. Ditentukan dengan
+    // membandingkan jam schedule (bila ada) terhadap jam sholat default.
+    final prayerMinutes = _prayerMinutes(prayerWindow);
+    final scheduleMinutes = _parseMinutes(startTime);
+    final isBefore = scheduleMinutes != null && scheduleMinutes < prayerMinutes;
+    final prefix = isBefore ? 'Qabla' : "Ba'da";
+    return '$prefix $name';
+  }
+
+  /// Menit sejak tengah malam untuk jam sholat default per window (§11.0).
+  int _prayerMinutes(String? prayerWindow) {
+    return switch (prayerWindow) {
+      'subuh' => 5 * 60, // 05:00
+      'dhuha' => 8 * 60, // 08:00
+      'dzuhur' => 12 * 60 + 30, // 12:30
+      'ashar' => 16 * 60, // 16:00
+      'maghrib' => 18 * 60 + 15, // 18:15
+      'isya' || 'night' => 19 * 60 + 30, // 19:30
+      _ => 0,
+    };
+  }
+
+  /// Parsing `"HH:MM"` menjadi menit sejak tengah malam; `null` bila tak bisa.
+  int? _parseMinutes(String? hhmm) {
+    if (hhmm == null || hhmm.isEmpty) return null;
+    final parts = hhmm.split(':');
+    if (parts.length != 2) return null;
+    final h = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (h == null || m == null) return null;
+    return h * 60 + m;
+  }
 }
 
 /// Kartu jadwal clean, lapang, dan bernapas bergaya editorial Qurafy.
-/// Menghilangkan tumpukan kotak berlebih (box-in-a-box) agar terasa rileks dan modern.
 class _CleanScheduleCard extends StatelessWidget {
-  final JourneyDayScheduleItem item;
+  final CalendarDaySchedule schedule;
   final dynamic colors;
   final dynamic typography;
 
   const _CleanScheduleCard({
-    required this.item,
+    required this.schedule,
     required this.colors,
     required this.typography,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isPersonal = item.type == JourneyScheduleType.personal;
-    final isGroup = item.type == JourneyScheduleType.group;
+    final isPersonal = schedule.system == CalendarSystem.personalPlan;
+    final isGroup = schedule.system == CalendarSystem.group;
+    final isDone = _isDone(schedule);
 
     return QfSurfaceCard(
       radius: 16.0,
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
-      onTap: () {
-        if (isGroup) {
-          context.push(AppRouter.khatamGroupListPath);
-        } else {
-          context.push(AppRouter.quranReaderPath);
-        }
-      },
-      border: Border.all(
-        color: isPersonal
-            ? (colors.accent as Color).withValues(alpha: 0.22)
-            : colors.edgeSoft,
-        width: 1.0,
-      ),
+      padding: EdgeInsets.zero,
+      onTap: () => _navigate(context),
+      border: Border.all(color: colors.edgeSoft, width: 0.5),
       shadow: [
         BoxShadow(
           color: Colors.black.withValues(alpha: 0.04),
@@ -309,71 +357,93 @@ class _CleanScheduleCard extends StatelessWidget {
           offset: const Offset(0, 1.0),
         ),
       ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Baris 1: Judul Rencana & Aksi Cepat di Kanan
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Text(
-                  item.label,
-                  style: typography.body.copyWith(
-                    fontSize: 15.0,
-                    fontWeight: FontWeight.w700,
-                    color: colors.ink,
-                    letterSpacing: -0.2,
-                  ),
+          // Bar aksen kiri — pembeda personal (hijau) vs grup (hijau tua).
+          Container(
+            width: 3.0,
+            color: isPersonal ? colors.accent : colors.accentDeep,
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 14.0,
+              ),
+              child: _buildBody(
+                colors,
+                typography,
+                isPersonal,
+                isGroup,
+                isDone,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(
+    dynamic colors,
+    dynamic typography,
+    bool isPersonal,
+    bool isGroup,
+    bool isDone,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Baris 1: Judul + ikon checklist (bila selesai)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                schedule.title.isNotEmpty
+                    ? schedule.title
+                    : schedule.sourceName,
+                style: typography.body.copyWith(
+                  fontSize: 15.0,
+                  fontWeight: FontWeight.w700,
+                  color: colors.ink,
+                  letterSpacing: -0.2,
                 ),
               ),
+            ),
+            if (isDone) ...[
               const SizedBox(width: 8.0),
-              if (item.isCompleted)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      LucideIcons.checkCheck,
-                      size: 13.0,
-                      color: colors.accent,
+              Icon(LucideIcons.checkCheck, size: 16.0, color: colors.accent),
+            ] else ...[
+              const SizedBox(width: 8.0),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    isGroup ? 'Buka' : 'Baca',
+                    style: typography.caption.copyWith(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: isPersonal ? colors.accent : colors.accentDeep,
                     ),
-                    const SizedBox(width: 4.0),
-                    Text(
-                      'Selesai',
-                      style: typography.caption.copyWith(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: colors.accent,
-                      ),
-                    ),
-                  ],
-                )
-              else
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      isGroup ? 'Buka' : 'Baca',
-                      style: typography.caption.copyWith(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: isPersonal ? colors.accent : colors.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 2.0),
-                    Icon(
-                      LucideIcons.chevronRight,
-                      size: 13.0,
-                      color: isPersonal ? colors.accent : colors.ink,
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 2.0),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 13.0,
+                    color: isPersonal ? colors.accent : colors.accentDeep,
+                  ),
+                ],
+              ),
             ],
-          ),
+          ],
+        ),
 
-          const SizedBox(height: 5.0),
+        const SizedBox(height: 5.0),
 
-          // Baris 2: Target Ayat & Informasi Juz
+        // Baris 2: Subjudul ayat + juz
+        if (schedule.subtitle.isNotEmpty)
           Row(
             children: [
               Icon(
@@ -384,7 +454,7 @@ class _CleanScheduleCard extends StatelessWidget {
               const SizedBox(width: 6.0),
               Expanded(
                 child: Text(
-                  '${item.surahAyahRange} • ${item.juzLabel}',
+                  schedule.subtitle,
                   style: typography.caption.copyWith(
                     fontSize: 12.0,
                     fontWeight: FontWeight.w600,
@@ -397,60 +467,41 @@ class _CleanScheduleCard extends StatelessWidget {
             ],
           ),
 
-          // Baris Khusus Group: Avatar Stack Anggota
-          if (isGroup && item.members.isNotEmpty) ...[
-            const SizedBox(height: 8.0),
-            Row(
-              children: [
-                _GroupStyleAvatarStack(
-                  members: item.members,
-                  colors: colors,
-                  typography: typography,
-                  size: 22.0,
-                ),
-                const SizedBox(width: 8.0),
-                Expanded(
-                  child: Text(
-                    '${item.totalMembers} Anggota • ${item.progressText}',
-                    style: typography.caption.copyWith(
-                      fontSize: 11.0,
-                      fontWeight: FontWeight.w500,
-                      color: colors.muted,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ],
-
-          const SizedBox(height: 6.0),
-
-          // Baris Bawah: Kategori (Sentence-case) • Porsi • Estimasi Durasi
+        // Baris Khusus Group: Nama pemegang porsi
+        if (isGroup && schedule.member != null) ...[
+          const SizedBox(height: 8.0),
           Row(
             children: [
-              // Aksen dot kecil sesuai kategori
-              Container(
-                width: 4.5,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  color: isPersonal
-                      ? colors.accent
-                      : (isGroup ? colors.ink : colors.muted),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 5.0),
-              Text(
-                item.category,
-                style: typography.caption.copyWith(
-                  fontSize: 11.0,
-                  fontWeight: FontWeight.w500,
-                  color: colors.muted,
-                ),
-              ),
+              Icon(LucideIcons.user, size: 12.0, color: colors.muted),
               const SizedBox(width: 6.0),
+              Expanded(
+                child: Text(
+                  schedule.member!.name,
+                  style: typography.caption.copyWith(
+                    fontSize: 11.0,
+                    fontWeight: FontWeight.w500,
+                    color: colors.muted,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ],
+
+        const SizedBox(height: 6.0),
+
+        // Baris Bawah: Badge Personal/Group • Hari ke-N • estimasi durasi
+        Row(
+          children: [
+            _SystemBadge(
+              isGroup: isGroup,
+              colors: colors,
+              typography: typography,
+            ),
+            if (schedule.dayNumber > 0) ...[
+              const SizedBox(width: 8.0),
               Container(
                 width: 2.5,
                 height: 2.5,
@@ -460,115 +511,98 @@ class _CleanScheduleCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6.0),
-              Flexible(
-                child: Text(
-                  item.portionLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: typography.caption.copyWith(
-                    fontSize: 11.0,
-                    fontWeight: FontWeight.w500,
-                    color: colors.muted,
-                  ),
+              Text(
+                'Hari ke-${schedule.dayNumber}',
+                style: typography.caption.copyWith(
+                  fontSize: 11.0,
+                  fontWeight: FontWeight.w600,
+                  color: colors.body,
                 ),
               ),
-              if (item.estimatedDuration.isNotEmpty) ...[
-                const SizedBox(width: 6.0),
-                Container(
-                  width: 2.5,
-                  height: 2.5,
-                  decoration: BoxDecoration(
-                    color: colors.faint,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6.0),
-                Text(
-                  item.estimatedDuration,
-                  maxLines: 1,
-                  style: typography.caption.copyWith(
-                    fontSize: 11.0,
-                    fontWeight: FontWeight.w500,
-                    color: colors.muted,
-                  ),
-                ),
-              ],
             ],
-          ),
-        ],
-      ),
+            if (schedule.estimatedReading.isNotEmpty) ...[
+              const SizedBox(width: 8.0),
+              Container(
+                width: 2.5,
+                height: 2.5,
+                decoration: BoxDecoration(
+                  color: colors.faint,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6.0),
+              Text(
+                schedule.estimatedReading,
+                maxLines: 1,
+                style: typography.caption.copyWith(
+                  fontSize: 11.0,
+                  fontWeight: FontWeight.w500,
+                  color: colors.muted,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
     );
+  }
+
+  bool _isDone(CalendarDaySchedule s) =>
+      s.status == 'done' || s.status == 'completed';
+
+  void _navigate(BuildContext context) {
+    // Navigasi ke home dengan tab yang sesuai (bukan push) supaya tidak
+    // menumpuk halaman di atas kalender — ini menghindari error
+    // HeroControllerScope/key reservation saat halaman di-push berulang.
+    if (schedule.system == CalendarSystem.group) {
+      context.go(AppRouter.khatamGroupListPath);
+    } else {
+      context.go(AppRouter.planPath);
+    }
   }
 }
 
-/// Avatar stack anggota identik dengan [GroupMemberAvatar] & [_AvatarStack] di grup.
-class _GroupStyleAvatarStack extends StatelessWidget {
-  final List<String> members;
+/// Badge kecil penanda sistem — "Personal" (hijau) atau "Group" (hijau tua).
+class _SystemBadge extends StatelessWidget {
+  final bool isGroup;
   final dynamic colors;
   final dynamic typography;
-  final double size;
 
-  const _GroupStyleAvatarStack({
-    required this.members,
+  const _SystemBadge({
+    required this.isGroup,
     required this.colors,
     required this.typography,
-    this.size = 24.0,
   });
 
   @override
   Widget build(BuildContext context) {
-    final visible = members.take(4).toList();
-    const step = 15.0;
-    final width = visible.isEmpty ? 0.0 : step * (visible.length - 1) + size;
+    final color = isGroup ? colors.accentDeep : colors.accent;
+    final tint = isGroup ? colors.accentFaint : colors.accentSoft;
 
-    return SizedBox(
-      width: width,
-      height: size,
-      child: Stack(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(20.0),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < visible.length; i++)
-            Positioned(
-              left: i * step,
-              child: SizedBox(
-                width: size,
-                height: size,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // Lingkaran avatar monokrom netral (edgeSoft + ink) persis GroupMemberAvatar
-                    Container(
-                      width: size,
-                      height: size,
-                      alignment: Alignment.center,
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        color: colors.edgeSoft,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        visible[i].substring(0, 1).toUpperCase(),
-                        style: typography.label.copyWith(
-                          color: colors.ink,
-                          fontWeight: FontWeight.w600,
-                          fontSize: size * 0.38,
-                          letterSpacing: 0.2,
-                          height: 1.0,
-                        ),
-                      ),
-                    ),
-                    // Ring border putih pemisah antar avatar
-                    IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: colors.surface, width: 1.5),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          Icon(
+            isGroup ? LucideIcons.users : LucideIcons.bookOpen,
+            size: 11.0,
+            color: color,
+          ),
+          const SizedBox(width: 4.0),
+          Text(
+            isGroup ? 'Group' : 'Personal',
+            style: typography.caption.copyWith(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+              height: 1.1,
             ),
+          ),
         ],
       ),
     );

@@ -187,10 +187,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   int _recordedPauseShift(KhatamPlan plan) =>
       plan.pauses.fold<int>(0, (sum, pause) => sum + pause.shiftDays);
 
-  void _showPauseSheet(
-    KhatamPlan plan, {
-    bool isExtension = false,
-  }) {
+  void _showPauseSheet(KhatamPlan plan, {bool isExtension = false}) {
     PausePlanSheet.show(
       context,
       plan: plan,
@@ -330,7 +327,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
         final schedule = overview?.todaySchedule;
         final progressPct = (overview?.progressPercentage ?? 0.0) / 100.0;
-        final daysDone = overview?.completedDays ?? 0;
+        final daysDone = overview?.currentDay ?? 0;
         final totalDays = overview?.totalDays ?? (plan?.targetDays ?? 30);
         final daysLeft =
             overview?.remainingDays ??
@@ -585,10 +582,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                               overview: overview,
                               todaySchedule: schedule,
                               onResume: () => _resumePlan(plan),
-                              onExtend: () => _showPauseSheet(
-                                plan,
-                                isExtension: true,
-                              ),
+                              onExtend: () =>
+                                  _showPauseSheet(plan, isExtension: true),
                               onReadToday: schedule != null
                                   ? () => _openFocusModeForSchedule(schedule)
                                   : null,
@@ -627,7 +622,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       plan: plan,
                                       overview: overview,
                                       progressPct: progressPct,
-                                      daysDone: daysDone,
+                                      days: daysDone,
                                       totalDays: totalDays,
                                       daysLeft: daysLeft,
                                       currentStreak: currentStreak,
@@ -648,9 +643,8 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       // Saat countdown plan `upcoming` habis,
                                       // muat ulang overview supaya kartu beralih
                                       // ke tampilan aktif tanpa buka-tutup app.
-                                      onCountdownComplete: () => context
-                                          .read<KhatamPlanBloc>()
-                                          .add(
+                                      onCountdownComplete: () =>
+                                          context.read<KhatamPlanBloc>().add(
                                             const LoadActivePlanOverviewEvent(),
                                           ),
                                     ),

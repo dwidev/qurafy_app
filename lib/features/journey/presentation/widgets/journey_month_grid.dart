@@ -3,7 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
 import '../../../analytics/presentation/widgets/qurafy_consistency_calendar.dart';
-import 'journey_dummy_data.dart';
+import '../../domain/entities/calendar_month.dart';
+import '../bloc/calendar_ui_mapper.dart';
 
 /// Header nama hari (Senin - Minggu) — clean, minimalis, dan elegan.
 class JourneyDayHeader extends StatelessWidget {
@@ -76,15 +77,8 @@ class JourneyLegendFooter extends StatelessWidget {
           ),
           const SizedBox(width: 18.0),
           _buildLegendItem(
-            color: colors.ink,
+            color: colors.accentDeep,
             label: 'Khatam Grup',
-            colors: colors,
-            typography: typography,
-          ),
-          const SizedBox(width: 18.0),
-          _buildLegendItem(
-            color: colors.muted.withValues(alpha: 0.6),
-            label: 'Habit',
             colors: colors,
             typography: typography,
           ),
@@ -122,23 +116,31 @@ class JourneyLegendFooter extends StatelessWidget {
 }
 
 /// Grid minggu-minggu untuk satu bulan tertentu (di-swipe dalam PageView).
+///
+/// Membaca penanda hari dari [data] (bulan domain) lewat [CalendarUiMapper],
+/// bukan dari data dummy.
 class JourneyWeeksGrid extends StatelessWidget {
-  final List<List<CalendarDayData>> weeks;
+  final DateTime month;
+  final CalendarMonth? data;
   final ValueChanged<DateTime> onDayTapped;
   final DateTime? selectedDate;
-  final bool isDetailMode;
 
   const JourneyWeeksGrid({
     super.key,
-    required this.weeks,
+    required this.month,
+    required this.data,
     required this.onDayTapped,
     this.selectedDate,
-    this.isDetailMode = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+
+    // Bila data bulan belum tiba (masih loading), tetap render grid tanggal
+    // penuh; hanya penanda jadwal/chip yang kosong.
+    final resolved = data ?? _emptyMonth(month);
+    final weeks = CalendarUiMapper.buildWeeks(month, resolved);
 
     return Container(
       color: colors.surface,
@@ -173,7 +175,7 @@ class JourneyWeeksGrid extends StatelessWidget {
                     child: Container(
                       decoration: BoxDecoration(
                         border: Border(
-                          right: (isLastDay || isDetailMode)
+                          right: isLastDay
                               ? BorderSide.none
                               : BorderSide(
                                   color: colors.edgeSoft.withValues(alpha: 0.4),
@@ -183,8 +185,8 @@ class JourneyWeeksGrid extends StatelessWidget {
                       ),
                       child: _CleanArchitecturalDayCell(
                         day: day,
+                        mark: _markFor(day.date, resolved),
                         isSelected: isSelected,
-                        isDetailMode: isDetailMode,
                         onTap: !day.isCurrentMonth
                             ? null
                             : () => onDayTapped(day.date),
@@ -199,20 +201,42 @@ class JourneyWeeksGrid extends StatelessWidget {
       ),
     );
   }
+
+  static CalendarDayMark? _markFor(DateTime date, CalendarMonth data) {
+    for (final day in data.days) {
+      if (day.date.year == date.year &&
+          day.date.month == date.month &&
+          day.date.day == date.day) {
+        return day;
+      }
+    }
+    return null;
+  }
+
+  static CalendarMonth _emptyMonth(DateTime month) {
+    return CalendarMonth(
+      from: DateTime(month.year, month.month),
+      to: DateTime(month.year, month.month + 1, 0),
+      timezone: 'Asia/Jakarta',
+      days: const [],
+    );
+  }
 }
 
 /// Sel hari yang bersih, bernapas, dan arsitektural.
-/// Menampilkan nomor tanggal dan dot indikator tilawah minimalis (tanpa balok warna ramai).
+///
+/// Menampilkan nomor tanggal, status (dari [CalendarUiMapper.dayState]), dan
+/// chip target tilawah (personal/grup) dari penanda jadwal asli.
 class _CleanArchitecturalDayCell extends StatelessWidget {
   final CalendarDayData day;
+  final CalendarDayMark? mark;
   final bool isSelected;
-  final bool isDetailMode;
   final VoidCallback? onTap;
 
   const _CleanArchitecturalDayCell({
     required this.day,
+    required this.mark,
     this.isSelected = false,
-    this.isDetailMode = false,
     this.onTap,
   });
 
@@ -221,11 +245,7 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    // Tanggal di luar bulan berjalan tampil tenang & redup (Center horizontal)
     if (!day.isCurrentMonth) {
-      if (isDetailMode) {
-        return const SizedBox.shrink();
-      }
       return Container(
         color: colors.paper.withValues(alpha: 0.3),
         padding: const EdgeInsets.all(5.0),
@@ -244,86 +264,15 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
       );
     }
 
+    final schedules = mark?.schedules ?? const <CalendarDayMarkSchedule>[];
     final isToday = day.state == CalendarDayState.today;
     final isCompleted = day.state == CalendarDayState.completed;
-    final schedules = JourneyDummyData.schedulesFor(day.dayNumber);
 
-    // MODE DETAIL: Tanggal dengan penanda bar atas saat aktif terpilih (tanpa circle tebal)
-    if (isDetailMode) {
-      return Material(
-        color: colors.surface,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12.0),
-          splashColor: colors.accentSoft.withValues(alpha: 0.25),
-          highlightColor: Colors.transparent,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Penanda bar atas
-                Container(
-                  width: 16.0,
-                  height: 2.5,
-                  decoration: BoxDecoration(
-                    color: isSelected ? colors.accent : Colors.transparent,
-                    borderRadius: BorderRadius.circular(1.5),
-                  ),
-                ),
-                const SizedBox(height: 6.0),
-                // Nomor tanggal bersih
-                SizedBox(
-                  height: 22.0,
-                  child: Center(
-                    child: Text(
-                      '${day.dayNumber}',
-                      style: typography.body.copyWith(
-                        fontSize: 14.5,
-                        fontWeight: (isSelected || isToday)
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: isSelected
-                            ? colors.accent
-                            : (isToday ? colors.accentDeep : colors.ink),
-                        height: 1.0,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4.0),
-                // Dot penanda jika ada jadwal
-                Container(
-                  width: 4.5,
-                  height: 4.5,
-                  decoration: BoxDecoration(
-                    color: schedules.isNotEmpty
-                        ? (isSelected
-                              ? colors.accent
-                              : colors.ink.withValues(alpha: 0.6))
-                        : (isToday && !isSelected
-                              ? colors.accent
-                              : Colors.transparent),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    // MODE GRID BULANAN (ARCHITECTURAL, EDITORIAL & MODERN)
-    // Tampilan seimbang: terstruktur, ada info target tilawah ringkas, tanpa balok warna mencolok
     final personalItem = schedules
-        .where((s) => s.type == JourneyScheduleType.personal)
+        .where((s) => s.system == CalendarSystem.personalPlan)
         .firstOrNull;
     final groupItem = schedules
-        .where((s) => s.type == JourneyScheduleType.group)
-        .firstOrNull;
-    final habitItem = schedules
-        .where((s) => s.type == JourneyScheduleType.habit)
+        .where((s) => s.system == CalendarSystem.group)
         .firstOrNull;
 
     return Material(
@@ -339,7 +288,6 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 1. Penanda Garis Atas saat Tanggal Terpilih
               Align(
                 alignment: Alignment.topCenter,
                 child: Container(
@@ -354,7 +302,6 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
 
               const SizedBox(height: 2.0),
 
-              // 2. Baris Nomor Tanggal (Bersih, simetris, tanpa icon ceklis)
               Align(
                 alignment: Alignment.topCenter,
                 child: isToday
@@ -399,157 +346,47 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
 
               const SizedBox(height: 4.0),
 
-              // 3. Konten Target Tilawah Ringkas & Bernilai (Bukan balok warna ramai)
               Expanded(
                 child: schedules.isEmpty
                     ? const SizedBox.shrink()
                     : Column(
                         mainAxisAlignment: MainAxisAlignment.start,
                         children: [
-                          // Chip Target Tilawah Personal (Latar kertas netral, aksen icon buku)
                           if (personalItem != null)
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3.0,
-                                vertical: 2.0,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.paper,
-                                borderRadius: BorderRadius.circular(4.0),
-                                border: Border.all(
-                                  color: isCompleted
-                                      ? colors.accent.withValues(alpha: 0.35)
-                                      : colors.edgeSoft,
-                                  width: 0.6,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    LucideIcons.bookOpen,
-                                    size: 9.0,
-                                    color: colors.accent,
-                                  ),
-                                  const SizedBox(width: 3.0),
-                                  Expanded(
-                                    child: Text(
-                                      personalItem.juzLabel.isNotEmpty
-                                          ? personalItem.juzLabel
-                                          : 'Tilawah',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: typography.caption.copyWith(
-                                        fontSize: 9.0,
-                                        fontWeight: FontWeight.w600,
-                                        color: colors.ink,
-                                        height: 1.1,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            _chip(
+                              context,
+                              icon: LucideIcons.bookOpen,
+                              iconColor: colors.accent,
+                              label: _chipLabel(personalItem),
+                              highlight: isCompleted,
+                              colors: colors,
+                              typography: typography,
                             ),
-
-                          // Chip Kedua: Grup Tilawah atau Amalan Sunnah
                           if (groupItem != null) ...[
                             const SizedBox(height: 2.0),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3.0,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.edgeSoft,
-                                borderRadius: BorderRadius.circular(4.0),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    LucideIcons.users,
-                                    size: 8.5,
-                                    color: colors.muted,
-                                  ),
-                                  const SizedBox(width: 3.0),
-                                  Expanded(
-                                    child: Text(
-                                      groupItem.juzLabel.isNotEmpty
-                                          ? groupItem.juzLabel
-                                          : 'Grup',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: typography.caption.copyWith(
-                                        fontSize: 8.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: colors.body,
-                                        height: 1.1,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ] else if (habitItem != null &&
-                              personalItem == null) ...[
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3.0,
-                                vertical: 2.0,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.paper,
-                                borderRadius: BorderRadius.circular(4.0),
-                                border: Border.all(
-                                  color: colors.edgeSoft,
-                                  width: 0.6,
-                                ),
-                              ),
-                              child: Text(
-                                habitItem.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: typography.caption.copyWith(
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: colors.muted,
-                                  height: 1.1,
-                                ),
-                              ),
+                            _chip(
+                              context,
+                              icon: LucideIcons.users,
+                              iconColor: colors.accentDeep,
+                              label: _chipLabel(groupItem),
+                              highlight: false,
+                              colors: colors,
+                              typography: typography,
                             ),
                           ],
                         ],
                       ),
               ),
 
-              // 4. Baris Dot Status jika ada lebih dari 1 agenda / Sunnah tambahan
-              if (schedules.length > 2 ||
-                  (habitItem != null && groupItem != null))
+              if (schedules.length > 2)
                 Padding(
                   padding: const EdgeInsets.only(top: 2.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 3.5,
-                        height: 3.5,
-                        decoration: BoxDecoration(
-                          color: colors.faint,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
+                      _dot(colors),
                       const SizedBox(width: 2.5),
-                      Container(
-                        width: 3.5,
-                        height: 3.5,
-                        decoration: BoxDecoration(
-                          color: colors.faint,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
+                      _dot(colors),
                     ],
                   ),
                 ),
@@ -557,6 +394,65 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  String _chipLabel(CalendarDayMarkSchedule s) {
+    if (s.juz != null && s.juz!.label.isNotEmpty) return s.juz!.label;
+    if (s.sourceName.isNotEmpty) return s.sourceName;
+    return s.system == CalendarSystem.group ? 'Grup' : 'Tilawah';
+  }
+
+  Widget _chip(
+    BuildContext context, {
+    required IconData icon,
+    required Color iconColor,
+    required String label,
+    required bool highlight,
+    required dynamic colors,
+    required dynamic typography,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 3.0, vertical: 2.0),
+      decoration: BoxDecoration(
+        color: colors.paper,
+        borderRadius: BorderRadius.circular(4.0),
+        border: Border.all(
+          color: highlight
+              ? (colors.accent as Color).withValues(alpha: 0.35)
+              : colors.edgeSoft,
+          width: 0.6,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 9.0, color: iconColor),
+          const SizedBox(width: 3.0),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: typography.caption.copyWith(
+                fontSize: 9.0,
+                fontWeight: FontWeight.w600,
+                color: colors.ink,
+                height: 1.1,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dot(dynamic colors) {
+    return Container(
+      width: 3.5,
+      height: 3.5,
+      decoration: BoxDecoration(color: colors.faint, shape: BoxShape.circle),
     );
   }
 }
