@@ -8,8 +8,12 @@ import 'home_card.dart';
 
 /// Pintasan menuju halaman Statistik & Analisis.
 ///
-/// Bergaya sama dengan kartu Home lain lewat [HomeCard] — putih, garis tepi
-/// tipis, tanpa bayangan.
+/// Kartu inilah **massa gelap** dashboard. Latarnya gradasi `planSurface` yang
+/// sama dengan kartu target Khatam di tempat lain, jadi Statistik terbaca
+/// sebagai bidang data dengan bobot sendiri — bukan satu baris putih biasa.
+///
+/// Kartu Khatam dan Kalender Journey tetap terang: satu massa gelap per layar
+/// (`docs/design-system.md` §9.5), dan di sini pilihannya jatuh ke Statistik.
 class HomeAnalyticsTile extends StatelessWidget {
   final VoidCallback? onTap;
 

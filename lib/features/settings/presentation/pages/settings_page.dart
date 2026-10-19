@@ -331,6 +331,14 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                             },
                           ),
                           SettingsItem(
+                            icon: LucideIcons.calendarDays,
+                            title: 'Kalender Journey',
+                            trailingText: 'Buka Kalender',
+                            onTap: () {
+                              context.push(AppRouter.journeyCalendarPath);
+                            },
+                          ),
+                          SettingsItem(
                             icon: LucideIcons.bell,
                             title: 'Pemberitahuan & Pengingat',
                             trailingText: 'Atur Jadwal',

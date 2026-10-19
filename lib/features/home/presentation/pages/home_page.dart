@@ -29,7 +29,6 @@ import '../bloc/home_state.dart';
 import '../widgets/home_analytics_tile.dart';
 import '../widgets/home_dashboard_body.dart';
 import '../widgets/home_empty_state.dart';
-import '../widgets/home_journey_calendar_tile.dart';
 import '../widgets/inspiration_card.dart';
 import '../widgets/khatam_group_progress_card.dart';
 import '../widgets/personal_plan_invite_card.dart';
@@ -301,9 +300,6 @@ class _HomePageViewState extends State<_HomePageView>
                               : null,
                         ),
                       ],
-                    ),
-                    calendarSection: HomeJourneyCalendarTile(
-                      onTap: () => context.push(AppRouter.journeyCalendarPath),
                     ),
                     statsSection:
                         BlocBuilder<EntitlementCubit, EntitlementState>(
