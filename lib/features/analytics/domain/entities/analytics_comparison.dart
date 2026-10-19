@@ -1,18 +1,20 @@
 import 'package:equatable/equatable.dart';
 
+import 'analytics_duration.dart';
+
 class PeriodComparisonMetric extends Equatable {
-  final int durationSeconds;
+  final AnalyticsDuration duration;
   final int pagesRead;
   final int sessionCount;
 
   const PeriodComparisonMetric({
-    required this.durationSeconds,
+    required this.duration,
     required this.pagesRead,
     required this.sessionCount,
   });
 
   @override
-  List<Object?> get props => [durationSeconds, pagesRead, sessionCount];
+  List<Object?> get props => [duration, pagesRead, sessionCount];
 }
 
 class AnalyticsComparison extends Equatable {

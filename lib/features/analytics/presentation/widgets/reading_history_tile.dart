@@ -13,7 +13,7 @@ class ReadingHistoryItem {
   /// Teks tanggal/waktu relatif, mis. "Hari ini, 06:15".
   final String dateText;
 
-  /// Durasi dalam menit (dari `durationMinutes` backend).
+  /// Durasi dalam menit (dari `duration.minutes` backend).
   final int durationMinutes;
 
   /// Ringkasan bacaan, mis. "Hal 120 - 130" atau "55 Ayat".

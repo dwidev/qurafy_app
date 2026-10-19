@@ -1,15 +1,17 @@
 import '../../domain/entities/analytics_comparison.dart';
+import '../../domain/entities/analytics_duration.dart';
+import 'analytics_duration_model.dart';
 
 class PeriodComparisonMetricModel extends PeriodComparisonMetric {
   const PeriodComparisonMetricModel({
-    required super.durationSeconds,
+    required super.duration,
     required super.pagesRead,
     required super.sessionCount,
   });
 
   factory PeriodComparisonMetricModel.fromJson(Map<String, dynamic> json) {
     return PeriodComparisonMetricModel(
-      durationSeconds: json['durationSeconds'] as int? ?? 0,
+      duration: AnalyticsDurationModel.fromJson(json['duration']),
       pagesRead: json['pagesRead'] as int? ?? 0,
       sessionCount: json['sessionCount'] as int? ?? 0,
     );
@@ -17,7 +19,7 @@ class PeriodComparisonMetricModel extends PeriodComparisonMetric {
 
   Map<String, dynamic> toJson() {
     return {
-      'durationSeconds': durationSeconds,
+      'duration': (duration as AnalyticsDurationModel).toJson(),
       'pagesRead': pagesRead,
       'sessionCount': sessionCount,
     };
@@ -39,7 +41,7 @@ class AnalyticsComparisonModel extends AnalyticsComparison {
               json['thisWeek'] as Map<String, dynamic>,
             )
           : const PeriodComparisonMetricModel(
-              durationSeconds: 0,
+              duration: AnalyticsDuration.zero,
               pagesRead: 0,
               sessionCount: 0,
             ),
@@ -48,7 +50,7 @@ class AnalyticsComparisonModel extends AnalyticsComparison {
               json['lastWeek'] as Map<String, dynamic>,
             )
           : const PeriodComparisonMetricModel(
-              durationSeconds: 0,
+              duration: AnalyticsDuration.zero,
               pagesRead: 0,
               sessionCount: 0,
             ),
@@ -57,7 +59,7 @@ class AnalyticsComparisonModel extends AnalyticsComparison {
               json['thisMonth'] as Map<String, dynamic>,
             )
           : const PeriodComparisonMetricModel(
-              durationSeconds: 0,
+              duration: AnalyticsDuration.zero,
               pagesRead: 0,
               sessionCount: 0,
             ),
@@ -66,7 +68,7 @@ class AnalyticsComparisonModel extends AnalyticsComparison {
               json['lastMonth'] as Map<String, dynamic>,
             )
           : const PeriodComparisonMetricModel(
-              durationSeconds: 0,
+              duration: AnalyticsDuration.zero,
               pagesRead: 0,
               sessionCount: 0,
             ),

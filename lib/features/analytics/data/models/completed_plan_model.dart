@@ -1,11 +1,12 @@
 import '../../domain/entities/completed_plan_item.dart';
+import 'analytics_duration_model.dart';
 
 class CompletedPlanModel extends CompletedPlanItem {
   const CompletedPlanModel({
     required super.id,
     required super.title,
     required super.totalDays,
-    required super.totalReadingMinutes,
+    required super.totalReading,
     required super.completedAt,
   });
 
@@ -14,7 +15,7 @@ class CompletedPlanModel extends CompletedPlanItem {
       id: json['id'] as String,
       title: json['title'] as String? ?? 'Khatam Plan',
       totalDays: json['totalDays'] as int? ?? 0,
-      totalReadingMinutes: json['totalReadingMinutes'] as int? ?? 0,
+      totalReading: AnalyticsDurationModel.fromJson(json['totalReading']),
       completedAt: DateTime.parse(json['completedAt'] as String),
     );
   }
@@ -24,7 +25,7 @@ class CompletedPlanModel extends CompletedPlanItem {
       'id': id,
       'title': title,
       'totalDays': totalDays,
-      'totalReadingMinutes': totalReadingMinutes,
+      'totalReading': (totalReading as AnalyticsDurationModel).toJson(),
       'completedAt': completedAt.toIso8601String(),
     };
   }

@@ -11,6 +11,7 @@ import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_comparison.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_data.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/analytics_duration.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_speed_insight.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_summary.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/monthly_overview.dart';
@@ -139,7 +140,7 @@ void main() {
 
 final _analyticsData = AnalyticsData(
   summary: const AnalyticsSummary(
-    totalReadingSeconds: 3600,
+    totalReading: AnalyticsDuration(seconds: 3600, minutes: 60, hours: 1),
     totalPagesRead: 12,
     totalVersesRead: 240,
     totalSessionsCount: 3,
@@ -163,36 +164,40 @@ final _analyticsData = AnalyticsData(
   ),
   comparison: const AnalyticsComparison(
     thisWeek: PeriodComparisonMetric(
-      durationSeconds: 3600,
+      duration: AnalyticsDuration(seconds: 3600, minutes: 60, hours: 1),
       pagesRead: 12,
       sessionCount: 3,
     ),
     lastWeek: PeriodComparisonMetric(
-      durationSeconds: 1800,
+      duration: AnalyticsDuration(seconds: 1800, minutes: 30, hours: 0.5),
       pagesRead: 6,
       sessionCount: 2,
     ),
     thisMonth: PeriodComparisonMetric(
-      durationSeconds: 7200,
+      duration: AnalyticsDuration(seconds: 7200, minutes: 120, hours: 2),
       pagesRead: 24,
       sessionCount: 6,
     ),
     lastMonth: PeriodComparisonMetric(
-      durationSeconds: 5400,
+      duration: AnalyticsDuration(seconds: 5400, minutes: 90, hours: 1.5),
       pagesRead: 18,
       sessionCount: 5,
     ),
   ),
   weeklyOverview: WeeklyOverview(
     weekRange: '1 - 7 Sep',
-    totalDurationSeconds: 3600,
+    totalDuration: const AnalyticsDuration(
+      seconds: 3600,
+      minutes: 60,
+      hours: 1,
+    ),
     totalPagesRead: 12,
     dailyTargetMinutes: 15,
     bars: [
       WeeklyBarItem(
         day: 'Sen',
         date: DateTime(2026, 9, 1),
-        durationMinutes: 20,
+        duration: const AnalyticsDuration(seconds: 1200, minutes: 20, hours: 0.3),
         pagesRead: 6,
         isTargetMet: true,
         isToday: false,
@@ -200,7 +205,7 @@ final _analyticsData = AnalyticsData(
       WeeklyBarItem(
         day: 'Sel',
         date: DateTime(2026, 9, 2),
-        durationMinutes: 15,
+        duration: const AnalyticsDuration(seconds: 900, minutes: 15, hours: 0.3),
         pagesRead: 6,
         isTargetMet: true,
         isToday: true,
@@ -211,7 +216,11 @@ final _analyticsData = AnalyticsData(
     month: 'September',
     year: 2026,
     monthLabel: 'September 2026',
-    totalDurationSeconds: 7200,
+    totalDuration: const AnalyticsDuration(
+      seconds: 7200,
+      minutes: 120,
+      hours: 2,
+    ),
     totalPagesRead: 24,
     totalVersesRead: 480,
     juzEstimate: 1.2,
@@ -221,7 +230,7 @@ final _analyticsData = AnalyticsData(
         weekNumber: 1,
         label: 'Minggu 1',
         pagesRead: 12,
-        durationMinutes: 60,
+        duration: AnalyticsDuration(seconds: 3600, minutes: 60, hours: 1),
         activeDays: 3,
       ),
     ],
@@ -230,14 +239,14 @@ final _analyticsData = AnalyticsData(
         date: DateTime(2026, 9, 1),
         dayNumber: 1,
         status: 'completed',
-        durationMinutes: 30,
+        duration: const AnalyticsDuration(seconds: 1800, minutes: 30, hours: 0.5),
         pagesRead: 6,
       ),
       MonthlyCalendarDayItem(
         date: DateTime(2026, 9, 2),
         dayNumber: 2,
         status: 'today',
-        durationMinutes: 30,
+        duration: const AnalyticsDuration(seconds: 1800, minutes: 30, hours: 0.5),
         pagesRead: 6,
       ),
     ],
@@ -249,7 +258,7 @@ final _analyticsData = AnalyticsData(
 final _yearlyAnalyticsData = YearlyAnalytics(
   year: 2026,
   totals: const YearlyTotals(
-    totalDurationSeconds: 7200,
+    totalDuration: AnalyticsDuration(seconds: 7200, minutes: 120, hours: 2),
     totalPagesRead: 24,
     totalSessionsCount: 6,
     activeDays: 4,
@@ -260,7 +269,7 @@ final _yearlyAnalyticsData = YearlyAnalytics(
       monthNumber: 9,
       month: 'September',
       isAvailable: true,
-      totalDurationSeconds: 7200,
+      totalDuration: AnalyticsDuration(seconds: 7200, minutes: 120, hours: 2),
       totalPagesRead: 24,
       totalSessionsCount: 6,
       activeDays: 4,

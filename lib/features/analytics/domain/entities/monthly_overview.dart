@@ -1,10 +1,12 @@
 import 'package:equatable/equatable.dart';
 
+import 'analytics_duration.dart';
+
 class MonthlyOverview extends Equatable {
   final String month;
   final int year;
   final String monthLabel;
-  final int totalDurationSeconds;
+  final AnalyticsDuration totalDuration;
   final int totalPagesRead;
   final int totalVersesRead;
   final double juzEstimate;
@@ -16,7 +18,7 @@ class MonthlyOverview extends Equatable {
     required this.month,
     required this.year,
     required this.monthLabel,
-    required this.totalDurationSeconds,
+    required this.totalDuration,
     required this.totalPagesRead,
     required this.totalVersesRead,
     required this.juzEstimate,
@@ -30,7 +32,7 @@ class MonthlyOverview extends Equatable {
     month,
     year,
     monthLabel,
-    totalDurationSeconds,
+    totalDuration,
     totalPagesRead,
     totalVersesRead,
     juzEstimate,
@@ -43,15 +45,17 @@ class MonthlyOverview extends Equatable {
 class MonthlyWeekBreakdownItem extends Equatable {
   final int weekNumber;
   final String label;
+  // `pagesRead` & `duration` sudah mencakup personal + Khatam Bareng
+  // (contract §8.1) — tidak ada lagi segmen group terpisah di sini.
   final int pagesRead;
-  final int durationMinutes;
+  final AnalyticsDuration duration;
   final int activeDays;
 
   const MonthlyWeekBreakdownItem({
     required this.weekNumber,
     required this.label,
     required this.pagesRead,
-    required this.durationMinutes,
+    required this.duration,
     required this.activeDays,
   });
 
@@ -60,7 +64,7 @@ class MonthlyWeekBreakdownItem extends Equatable {
     weekNumber,
     label,
     pagesRead,
-    durationMinutes,
+    duration,
     activeDays,
   ];
 }
@@ -69,15 +73,19 @@ class MonthlyCalendarDayItem extends Equatable {
   final DateTime date;
   final int dayNumber;
   final String status; // 'completed', 'missed', 'today', 'upcoming'
-  final int durationMinutes;
+  final AnalyticsDuration duration;
+  final AnalyticsDuration groupDuration;
   final int pagesRead;
+  final int groupPagesRead;
 
   const MonthlyCalendarDayItem({
     required this.date,
     required this.dayNumber,
     required this.status,
-    required this.durationMinutes,
+    required this.duration,
+    this.groupDuration = AnalyticsDuration.zero,
     required this.pagesRead,
+    this.groupPagesRead = 0,
   });
 
   @override
@@ -85,7 +93,9 @@ class MonthlyCalendarDayItem extends Equatable {
     date,
     dayNumber,
     status,
-    durationMinutes,
+    duration,
+    groupDuration,
     pagesRead,
+    groupPagesRead,
   ];
 }

@@ -13,6 +13,7 @@ import '../../../../core/widgets/period_navigator_header.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/analytics_data.dart';
+import '../../domain/entities/analytics_duration.dart';
 import '../../domain/entities/monthly_overview.dart';
 import '../bloc/analytics_bloc.dart';
 import '../bloc/analytics_dummy_data.dart';
@@ -222,7 +223,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                       if (state is AnalyticsLoaded) {
                         final data = state.data;
                         final isEmptyData =
-                            data.summary.totalReadingSeconds == 0 &&
+                            data.summary.totalReading.seconds == 0 &&
                             data.summary.totalPagesRead == 0 &&
                             data.recentSessions.isEmpty;
 
@@ -331,14 +332,17 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           builder: (ctx) {
             final weekStart = startOfWeek(DateTime.now())
                 .subtract(Duration(days: _weekOffset * 7));
-            final prevWeek = _weekOffset + 1;
-            final nextWeek = _weekOffset - 1;
+            // `_weekOffset` adalah offset **kumulatif**: setiap tap cepat harus
+            // bergeser satu minggu lagi (bukan memakai nilai snapshot). Maka
+            // callback tap & request membaca `_weekOffset` **saat dieksekusi** —
+            // tap memutasi offset, request (setelah debounce) mengirim offset
+            // final yang sudah terakumulasi.
             return PeriodNavigatorHeader(
               label: weekRangeLabel(weekStart),
-              onPreviousTap: () => _applyWeek(prevWeek),
-              onPrevious: () => _requestWeek(ctx, prevWeek),
-              onNextTap: () => _applyWeek(nextWeek),
-              onNext: () => _requestWeek(ctx, nextWeek),
+              onPreviousTap: () => _applyWeek(_weekOffset + 1),
+              onPrevious: () => _requestWeek(ctx, _weekOffset),
+              onNextTap: () => _applyWeek(_weekOffset - 1),
+              onNext: () => _requestWeek(ctx, _weekOffset),
               isNextDisabled: _weekOffset <= 0,
             );
           },
@@ -450,7 +454,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                   date: date,
                   dayNumber: date.day,
                   status: 'upcoming',
-                  durationMinutes: 0,
+                  duration: AnalyticsDuration.zero,
                   pagesRead: 0,
                 ),
               ),

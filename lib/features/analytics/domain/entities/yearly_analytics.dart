@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'analytics_duration.dart';
+
 class YearlyAnalytics extends Equatable {
   final int year;
   final YearlyTotals totals;
@@ -16,13 +18,13 @@ class YearlyAnalytics extends Equatable {
 }
 
 class YearlyTotals extends Equatable {
-  final int totalDurationSeconds;
+  final AnalyticsDuration totalDuration;
   final int totalPagesRead;
   final int totalSessionsCount;
   final int activeDays;
 
   const YearlyTotals({
-    required this.totalDurationSeconds,
+    required this.totalDuration,
     required this.totalPagesRead,
     required this.totalSessionsCount,
     required this.activeDays,
@@ -30,7 +32,7 @@ class YearlyTotals extends Equatable {
 
   @override
   List<Object?> get props => [
-    totalDurationSeconds,
+    totalDuration,
     totalPagesRead,
     totalSessionsCount,
     activeDays,
@@ -41,18 +43,18 @@ class YearlyMonthBucket extends Equatable {
   final int monthNumber;
   final String month;
   final bool isAvailable;
-  final int? totalDurationSeconds;
+  final AnalyticsDuration? totalDuration;
   final int? totalPagesRead;
   final int? totalSessionsCount;
   final int? activeDays;
 
-  bool get hasActivity => (totalDurationSeconds ?? 0) > 0;
+  bool get hasActivity => (totalDuration?.seconds ?? 0) > 0;
 
   const YearlyMonthBucket({
     required this.monthNumber,
     required this.month,
     required this.isAvailable,
-    this.totalDurationSeconds,
+    this.totalDuration,
     this.totalPagesRead,
     this.totalSessionsCount,
     this.activeDays,
@@ -63,13 +65,15 @@ class YearlyMonthBucket extends Equatable {
     monthNumber,
     month,
     isAvailable,
-    totalDurationSeconds,
+    totalDuration,
     totalPagesRead,
     totalSessionsCount,
     activeDays,
   ];
 
-  String get durationHours => totalDurationSeconds != null
-      ? (totalDurationSeconds! / 3600.0).toStringAsFixed(1)
-      : '-';
+  String get durationHours {
+    final hours = totalDuration?.hours;
+    if (hours == null) return '-';
+    return hours.toStringAsFixed(1);
+  }
 }

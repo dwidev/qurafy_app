@@ -44,7 +44,7 @@ class DayActivitySheet extends StatelessWidget {
     final typography = context.typography;
 
     final formattedDate = DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(date);
-    final totalDurationMins = calendarDay?.durationMinutes ?? 0;
+    final totalDurationMins = calendarDay?.duration.minutes ?? 0;
     final pagesRead = calendarDay?.pagesRead ?? 0;
     final sessionCount = sessions.length;
     final isTargetMet = calendarDay?.status == 'completed';
@@ -215,7 +215,7 @@ class DayActivitySheet extends StatelessWidget {
                   )
                 else
                   ...sessions.map((session) {
-                    final durationMins = (session.durationSeconds / 60).round();
+                    final durationMins = session.duration.minutes;
                     final timeRange = session.endedAt != null
                         ? '${DateFormat('HH:mm').format(session.startedAt.toLocal())} - ${DateFormat('HH:mm').format(session.endedAt!.toLocal())}'
                         : DateFormat('HH:mm')

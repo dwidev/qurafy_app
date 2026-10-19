@@ -1,6 +1,7 @@
 import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/analytics_comparison.dart';
 import '../../domain/entities/analytics_data.dart';
+import '../../domain/entities/analytics_duration.dart';
 import '../../domain/entities/analytics_speed_insight.dart';
 import '../../domain/entities/analytics_summary.dart';
 import '../../domain/entities/completed_plan_item.dart';
@@ -8,8 +9,23 @@ import '../../domain/entities/monthly_overview.dart';
 import '../../domain/entities/recent_session_item.dart';
 import '../../domain/entities/weekly_overview.dart';
 
+/// Data contoh (fallback untuk tier Free) — meniru bentuk payload backend
+/// personal analytics (contract §8.1) di mana semua durasi adalah objek
+/// `Duration` `{ seconds, minutes, hours }`.
 class AnalyticsDummyData {
   const AnalyticsDummyData._();
+
+  /// Membangun objek durasi konsisten dari [minutes] (fixture, bukan konversi
+  /// runtime UI). `hours` dibulatkan 1 desimal sesuai aturan backend.
+  static AnalyticsDuration _d(int minutes) {
+    final seconds = minutes * 60;
+    final hours = (seconds / 3600.0 * 10).round() / 10;
+    return AnalyticsDuration(
+      seconds: seconds,
+      minutes: minutes,
+      hours: hours,
+    );
+  }
 
   static AnalyticsData get sample {
     final now = DateTime.now();
@@ -18,7 +34,7 @@ class AnalyticsDummyData {
       WeeklyBarItem(
         day: 'Sen',
         date: now.subtract(const Duration(days: 6)),
-        durationMinutes: 35,
+        duration: _d(35),
         pagesRead: 10,
         isTargetMet: true,
         isToday: false,
@@ -26,9 +42,9 @@ class AnalyticsDummyData {
       WeeklyBarItem(
         day: 'Sel',
         date: now.subtract(const Duration(days: 5)),
-        durationMinutes: 42,
+        duration: _d(42),
+        groupDuration: _d(15),
         pagesRead: 12,
-        groupDurationMinutes: 15,
         groupPagesRead: 4,
         isTargetMet: true,
         isToday: false,
@@ -36,7 +52,7 @@ class AnalyticsDummyData {
       WeeklyBarItem(
         day: 'Rab',
         date: now.subtract(const Duration(days: 4)),
-        durationMinutes: 25,
+        duration: _d(25),
         pagesRead: 8,
         isTargetMet: false,
         isToday: false,
@@ -44,9 +60,9 @@ class AnalyticsDummyData {
       WeeklyBarItem(
         day: 'Kam',
         date: now.subtract(const Duration(days: 3)),
-        durationMinutes: 50,
+        duration: _d(50),
+        groupDuration: _d(12),
         pagesRead: 15,
-        groupDurationMinutes: 12,
         groupPagesRead: 3,
         isTargetMet: true,
         isToday: false,
@@ -54,7 +70,7 @@ class AnalyticsDummyData {
       WeeklyBarItem(
         day: 'Jum',
         date: now.subtract(const Duration(days: 2)),
-        durationMinutes: 60,
+        duration: _d(60),
         pagesRead: 20,
         isTargetMet: true,
         isToday: false,
@@ -62,7 +78,7 @@ class AnalyticsDummyData {
       WeeklyBarItem(
         day: 'Sab',
         date: now.subtract(const Duration(days: 1)),
-        durationMinutes: 30,
+        duration: _d(30),
         pagesRead: 10,
         isTargetMet: true,
         isToday: false,
@@ -70,9 +86,9 @@ class AnalyticsDummyData {
       WeeklyBarItem(
         day: 'Min',
         date: now,
-        durationMinutes: 28,
+        duration: _d(28),
+        groupDuration: _d(20),
         pagesRead: 10,
-        groupDurationMinutes: 20,
         groupPagesRead: 6,
         isTargetMet: true,
         isToday: true,
@@ -86,7 +102,7 @@ class AnalyticsDummyData {
         date: DateTime(now.year, now.month, dayNumber),
         dayNumber: dayNumber,
         status: isCompleted ? 'completed' : 'missed',
-        durationMinutes: isCompleted ? 35 : 0,
+        duration: isCompleted ? _d(35) : AnalyticsDuration.zero,
         pagesRead: isCompleted ? 10 : 0,
       );
     });
@@ -96,28 +112,28 @@ class AnalyticsDummyData {
         weekNumber: 1,
         label: 'Minggu 1',
         pagesRead: 75,
-        durationMinutes: 240,
+        duration: AnalyticsDuration(seconds: 14400, minutes: 240, hours: 4),
         activeDays: 6,
       ),
       MonthlyWeekBreakdownItem(
         weekNumber: 2,
         label: 'Minggu 2',
         pagesRead: 85,
-        durationMinutes: 270,
+        duration: AnalyticsDuration(seconds: 16200, minutes: 270, hours: 4.5),
         activeDays: 7,
       ),
       MonthlyWeekBreakdownItem(
         weekNumber: 3,
         label: 'Minggu 3',
         pagesRead: 65,
-        durationMinutes: 210,
+        duration: AnalyticsDuration(seconds: 12600, minutes: 210, hours: 3.5),
         activeDays: 5,
       ),
       MonthlyWeekBreakdownItem(
         weekNumber: 4,
         label: 'Minggu 4',
         pagesRead: 80,
-        durationMinutes: 255,
+        duration: AnalyticsDuration(seconds: 15300, minutes: 255, hours: 4.3),
         activeDays: 6,
       ),
     ];
@@ -132,8 +148,7 @@ class AnalyticsDummyData {
         endedAt: now.subtract(const Duration(hours: 3)).add(
           const Duration(minutes: 22),
         ),
-        durationSeconds: 1320,
-        durationMinutes: 22,
+        duration: _d(22),
         startPosition: const Position(
           page: 21,
           surah: 2,
@@ -165,8 +180,7 @@ class AnalyticsDummyData {
         endedAt: now
             .subtract(const Duration(days: 1, hours: 4))
             .add(const Duration(minutes: 30)),
-        durationSeconds: 1800,
-        durationMinutes: 30,
+        duration: _d(30),
         startPosition: const Position(
           page: 210,
           surah: 9,
@@ -196,8 +210,7 @@ class AnalyticsDummyData {
         endedAt: now
             .subtract(const Duration(days: 1, hours: 2))
             .add(const Duration(minutes: 25)),
-        durationSeconds: 1500,
-        durationMinutes: 25,
+        duration: _d(25),
         startPosition: const Position(
           page: 50,
           surah: 3,
@@ -227,8 +240,7 @@ class AnalyticsDummyData {
         endedAt: now
             .subtract(const Duration(days: 2, hours: 6))
             .add(const Duration(minutes: 18)),
-        durationSeconds: 1080,
-        durationMinutes: 18,
+        duration: _d(18),
         startPosition: const Position(
           page: 300,
           surah: 18,
@@ -258,8 +270,7 @@ class AnalyticsDummyData {
         endedAt: now
             .subtract(const Duration(days: 2, hours: 5))
             .add(const Duration(minutes: 20)),
-        durationSeconds: 1200,
-        durationMinutes: 20,
+        duration: _d(20),
         startPosition: const Position(
           page: 77,
           surah: 4,
@@ -287,21 +298,25 @@ class AnalyticsDummyData {
         id: 'dummy-plan-1',
         title: 'Khatam Ramadhan 1445H',
         totalDays: 30,
-        totalReadingMinutes: 1200,
+        totalReading: _d(1200),
         completedAt: DateTime(now.year, now.month - 2, 10),
       ),
       CompletedPlanItem(
         id: 'dummy-plan-2',
         title: 'Khatam Istiqomah 60 Hari',
         totalDays: 60,
-        totalReadingMinutes: 2400,
+        totalReading: _d(2400),
         completedAt: DateTime(now.year, now.month - 5, 20),
       ),
     ];
 
     return AnalyticsData(
       summary: const AnalyticsSummary(
-        totalReadingSeconds: 16200,
+        totalReading: AnalyticsDuration(
+          seconds: 16200,
+          minutes: 270,
+          hours: 4.5,
+        ),
         totalPagesRead: 85,
         totalVersesRead: 1420,
         totalSessionsCount: 12,
@@ -325,29 +340,33 @@ class AnalyticsDummyData {
       ),
       comparison: const AnalyticsComparison(
         thisWeek: PeriodComparisonMetric(
-          durationSeconds: 16200,
+          duration: AnalyticsDuration(seconds: 16200, minutes: 270, hours: 4.5),
           pagesRead: 85,
           sessionCount: 12,
         ),
         lastWeek: PeriodComparisonMetric(
-          durationSeconds: 13720,
+          duration: AnalyticsDuration(seconds: 13720, minutes: 229, hours: 3.8),
           pagesRead: 72,
           sessionCount: 10,
         ),
         thisMonth: PeriodComparisonMetric(
-          durationSeconds: 58500,
+          duration: AnalyticsDuration(seconds: 58500, minutes: 975, hours: 16.3),
           pagesRead: 305,
           sessionCount: 40,
         ),
         lastMonth: PeriodComparisonMetric(
-          durationSeconds: 50000,
+          duration: AnalyticsDuration(seconds: 50000, minutes: 833, hours: 13.9),
           pagesRead: 270,
           sessionCount: 36,
         ),
       ),
       weeklyOverview: WeeklyOverview(
         weekRange: 'Senin - Minggu ini',
-        totalDurationSeconds: 16200,
+        totalDuration: const AnalyticsDuration(
+          seconds: 16200,
+          minutes: 270,
+          hours: 4.5,
+        ),
         totalPagesRead: 85,
         dailyTargetMinutes: 30,
         bars: weeklyBars,
@@ -356,7 +375,11 @@ class AnalyticsDummyData {
         month: 'Bulan Ini',
         year: now.year,
         monthLabel: 'Ringkasan Bulanan',
-        totalDurationSeconds: 58500,
+        totalDuration: const AnalyticsDuration(
+          seconds: 58500,
+          minutes: 975,
+          hours: 16.3,
+        ),
         totalPagesRead: 305,
         totalVersesRead: 4500,
         juzEstimate: 15.2,

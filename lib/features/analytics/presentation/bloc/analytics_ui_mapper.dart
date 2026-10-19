@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../domain/entities/analytics_data.dart';
+import '../../domain/entities/analytics_duration.dart';
 import '../../domain/entities/recent_session_item.dart';
 import '../../domain/entities/yearly_analytics.dart';
 import '../widgets/all_time_khatam_journey_card.dart';
@@ -21,9 +22,10 @@ class AnalyticsUiMapper {
     final weeklyOverview = data.weeklyOverview;
     final dateRange = weeklyOverview.weekRange;
 
-    final thisWeekSeconds = weeklyOverview.totalDurationSeconds;
-    final lastWeekSeconds = data.comparison.lastWeek.durationSeconds;
-    final primaryHours = (thisWeekSeconds / 3600.0).toStringAsFixed(1);
+    // Pakai `hours` langsung dari backend (contract §8.1) — tanpa konversi.
+    final thisWeekSeconds = weeklyOverview.totalDuration.seconds;
+    final lastWeekSeconds = data.comparison.lastWeek.duration.seconds;
+    final primaryHours = weeklyOverview.totalDuration.hours.toStringAsFixed(1);
 
     String? percentageDeltaText;
     bool isPositiveDelta = true;
@@ -37,7 +39,7 @@ class AnalyticsUiMapper {
     }
 
     final consistencyDays = weeklyOverview.bars
-        .where((b) => b.pagesRead > 0 || b.durationMinutes > 0)
+        .where((b) => b.pagesRead > 0 || b.duration.minutes > 0)
         .length;
 
     return AnalyticsHeroCardData(
@@ -69,7 +71,7 @@ class AnalyticsUiMapper {
         .map(
           (bar) => DailyReadingPoint(
             dayLabel: bar.day,
-            minutesRead: bar.durationMinutes,
+            minutesRead: bar.duration.minutes,
             isToday: bar.isToday,
             isTargetMet: bar.isTargetMet,
           ),
@@ -82,7 +84,7 @@ class AnalyticsUiMapper {
   /// yang mengabaikan nilai 0.
   static List<int> mapWeeklyGroupMinutes(AnalyticsData data) {
     return data.weeklyOverview.bars
-        .map((bar) => bar.groupDurationMinutes)
+        .map((bar) => bar.groupDuration.minutes)
         .toList();
   }
 
@@ -90,10 +92,13 @@ class AnalyticsUiMapper {
     final thisWeek = data.comparison.thisWeek;
     final lastWeek = data.comparison.lastWeek;
 
-    final thisDurationText = _formatDurationAdaptive(thisWeek.durationSeconds);
-    final lastDurationText = _formatDurationAdaptive(lastWeek.durationSeconds);
-    final deltaSeconds = thisWeek.durationSeconds - lastWeek.durationSeconds;
-    final deltaDurationText = _formatDeltaDurationAdaptive(deltaSeconds);
+    final thisDurationText = _formatDurationAdaptive(thisWeek.duration);
+    final lastDurationText = _formatDurationAdaptive(lastWeek.duration);
+    final deltaSeconds = thisWeek.duration.seconds - lastWeek.duration.seconds;
+    final deltaDurationText = _formatDeltaDurationAdaptive(
+      thisWeek.duration,
+      lastWeek.duration,
+    );
 
     final deltaPages = thisWeek.pagesRead - lastWeek.pagesRead;
     final deltaPagesText = '${deltaPages >= 0 ? '+' : ''}$deltaPages hal';
@@ -145,7 +150,7 @@ class AnalyticsUiMapper {
       return ReadingHistoryItem(
         title: session.title,
         dateText: dateText,
-        durationMinutes: session.durationMinutes,
+        durationMinutes: session.duration.minutes,
         pagesOrVerses: pagesOrVerses,
         isCompleted: session.isCompleted,
         scope: session.scope,
@@ -175,10 +180,10 @@ class AnalyticsUiMapper {
   static AnalyticsHeroCardData mapMonthlyHero(AnalyticsData data) {
     final monthlyOverview = data.monthlyOverview;
     final dateRange = monthlyOverview.monthLabel;
-    final totalSeconds = monthlyOverview.totalDurationSeconds;
-    final primaryHours = (totalSeconds / 3600.0).toStringAsFixed(1);
+    final totalSeconds = monthlyOverview.totalDuration.seconds;
+    final primaryHours = monthlyOverview.totalDuration.hours.toStringAsFixed(1);
 
-    final lastMonthSeconds = data.comparison.lastMonth.durationSeconds;
+    final lastMonthSeconds = data.comparison.lastMonth.duration.seconds;
     String? percentageDeltaText;
     bool isPositiveDelta = true;
 
@@ -269,7 +274,7 @@ class AnalyticsUiMapper {
           date: calItem.date,
           state: state,
           isCurrentMonth: true,
-          hasActivity: calItem.pagesRead > 0 || calItem.durationMinutes > 0,
+          hasActivity: calItem.pagesRead > 0 || calItem.duration.minutes > 0,
         ),
       );
     }
@@ -289,7 +294,7 @@ class AnalyticsUiMapper {
       return MonthWeekStat(
         weekLabel: 'Minggu ${item.weekNumber}',
         dateRange: item.label,
-        minutesRead: item.durationMinutes,
+        minutesRead: item.duration.minutes,
         pagesRead: item.pagesRead,
         targetCompletionRate: item.activeDays > 0
             ? (item.activeDays / 7.0).clamp(0.0, 1.0)
@@ -304,10 +309,14 @@ class AnalyticsUiMapper {
     final thisMonth = data.comparison.thisMonth;
     final lastMonth = data.comparison.lastMonth;
 
-    final thisDurationText = _formatDurationAdaptive(thisMonth.durationSeconds);
-    final lastDurationText = _formatDurationAdaptive(lastMonth.durationSeconds);
-    final deltaSeconds = thisMonth.durationSeconds - lastMonth.durationSeconds;
-    final deltaDurationText = _formatDeltaDurationAdaptive(deltaSeconds);
+    final thisDurationText = _formatDurationAdaptive(thisMonth.duration);
+    final lastDurationText = _formatDurationAdaptive(lastMonth.duration);
+    final deltaSeconds =
+        thisMonth.duration.seconds - lastMonth.duration.seconds;
+    final deltaDurationText = _formatDeltaDurationAdaptive(
+      thisMonth.duration,
+      lastMonth.duration,
+    );
 
     final deltaPages = thisMonth.pagesRead - lastMonth.pagesRead;
     final deltaPagesText = '${deltaPages >= 0 ? '+' : ''}$deltaPages hal';
@@ -348,18 +357,16 @@ class AnalyticsUiMapper {
     YearlyAnalytics? previousYear,
   }) {
     final totals = yearly.totals;
-    final primaryHours = (totals.totalDurationSeconds / 3600.0).toStringAsFixed(
-      1,
-    );
+    final primaryHours = totals.totalDuration.hours.toStringAsFixed(1);
 
     String? percentageDeltaText;
     bool isPositiveDelta = true;
 
-    if (previousYear != null && previousYear.totals.totalDurationSeconds > 0) {
+    if (previousYear != null && previousYear.totals.totalDuration.seconds > 0) {
       final delta =
-          ((totals.totalDurationSeconds -
-                  previousYear.totals.totalDurationSeconds) /
-              previousYear.totals.totalDurationSeconds) *
+          ((totals.totalDuration.seconds -
+                  previousYear.totals.totalDuration.seconds) /
+              previousYear.totals.totalDuration.seconds) *
           100;
       isPositiveDelta = delta >= 0;
       percentageDeltaText =
@@ -399,15 +406,14 @@ class AnalyticsUiMapper {
     final thisTotals = current.totals;
     final lastTotals = previous.totals;
 
-    final thisDurationText = _formatDurationAdaptive(
-      thisTotals.totalDurationSeconds,
-    );
-    final lastDurationText = _formatDurationAdaptive(
-      lastTotals.totalDurationSeconds,
-    );
+    final thisDurationText = _formatDurationAdaptive(thisTotals.totalDuration);
+    final lastDurationText = _formatDurationAdaptive(lastTotals.totalDuration);
     final deltaSeconds =
-        thisTotals.totalDurationSeconds - lastTotals.totalDurationSeconds;
-    final deltaDurationText = _formatDeltaDurationAdaptive(deltaSeconds);
+        thisTotals.totalDuration.seconds - lastTotals.totalDuration.seconds;
+    final deltaDurationText = _formatDeltaDurationAdaptive(
+      thisTotals.totalDuration,
+      lastTotals.totalDuration,
+    );
 
     final deltaPages = thisTotals.totalPagesRead - lastTotals.totalPagesRead;
     final deltaPagesText = '${deltaPages >= 0 ? '+' : ''}$deltaPages hal';
@@ -446,9 +452,7 @@ class AnalyticsUiMapper {
 
   static AnalyticsHeroCardData mapAllTimeHero(AnalyticsData data) {
     final summary = data.summary;
-    final totalHours = (summary.totalReadingSeconds / 3600.0).toStringAsFixed(
-      1,
-    );
+    final totalHours = summary.totalReading.hours.toStringAsFixed(1);
 
     return AnalyticsHeroCardData(
       dateRange: 'Riwayat Sejak Awal',
@@ -482,28 +486,30 @@ class AnalyticsUiMapper {
           'd MMM yyyy',
           'id_ID',
         ).format(plan.completedAt),
-        totalMinutes: plan.totalReadingMinutes,
+        totalMinutes: plan.totalReading.minutes,
+        totalHours: plan.totalReading.hours,
       );
     }).toList();
   }
 
   // --- HELPERS ---
 
-  static String _formatDurationAdaptive(int seconds) {
-    final totalMinutes = (seconds / 60).round();
-    if (totalMinutes > 60) {
-      final hours = (seconds / 3600.0).toStringAsFixed(1);
-      return '$hours Jam';
+  static String _formatDurationAdaptive(AnalyticsDuration duration) {
+    if (duration.minutes > 60) {
+      return '${duration.hours.toStringAsFixed(1)} Jam';
     }
-    return '$totalMinutes mnt';
+    return '${duration.minutes} mnt';
   }
 
-  static String _formatDeltaDurationAdaptive(int deltaSeconds) {
-    final deltaMinutes = (deltaSeconds / 60).round();
+  static String _formatDeltaDurationAdaptive(
+    AnalyticsDuration thisDuration,
+    AnalyticsDuration lastDuration,
+  ) {
+    final deltaMinutes = thisDuration.minutes - lastDuration.minutes;
+    final deltaHours = thisDuration.hours - lastDuration.hours;
     final sign = deltaMinutes >= 0 ? '+' : '';
     if (deltaMinutes.abs() > 60) {
-      final hours = (deltaSeconds / 3600.0).toStringAsFixed(1);
-      return '$sign$hours Jam';
+      return '$sign${deltaHours.toStringAsFixed(1)} Jam';
     }
     return '$sign$deltaMinutes mnt';
   }

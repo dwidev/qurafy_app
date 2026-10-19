@@ -1909,22 +1909,22 @@ Model Dart UI mobile **dipetakan 1:1** ke objek di bawah (nama field sama, camel
 > Di contoh ini porsi milik pemanggil (`isMe:true`) dan ia baru membaca s.d. ayat 40, jadi
 > `resumeFrom` menunjuk ayat 41. Porsi orang lain akan bernilai `null`.
 
-| Field            | Tipe                                                 | Nullable | Catatan                                                                                                                                                                                                                                                                                           |
-| ---------------- | ---------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`             | string                                               | tidak    |                                                                                                                                                                                                                                                                                                   |
-| `dayNumber`      | int                                                  | tidak    | Nomor hari porsi.                                                                                                                                                                                                                                                                                 |
-| `date`           | string (`YYYY-MM-DD`)                                | tidak    | Tanggal giliran porsi. **Ini yang mengikat**: porsi harus selesai sebelum `23:59:59` pada tanggal ini (TZ host).                                                                                                                                                                                  |
-| `timeRange`      | string                                               | tidak    | **Perkiraan** rentang jam giliran, mis. `"05:00 – 14:00"`. **Bukan** jadwal mengikat — pemegang bebas membaca kapan saja sepanjang `date`. Lihat catatan di bawah.                                                                                                                                |
-| `verseRange`     | string                                               | tidak    | Label siap tampil, mis. `"Al-Baqarah 21 – 141"`.                                                                                                                                                                                                                                                  |
-| `start`          | object `VersePosition`                               | **ya**   | `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`.                                                                                                                                                                                                                          |
-| `end`            | object `VersePosition`                               | ya       | `null` mengikuti aturan `start`.                                                                                                                                                                                                                                                                  |
-| `verseCount`     | int                                                  | ya       | Jumlah ayat porsi.                                                                                                                                                                                                                                                                                |
-| `status`         | `"scheduled"` \| `"taken"` \| `"done"` \| `"missed"` | tidak    | `scheduled` **termasuk porsi hari ini yang gilirannya berjalan**; `taken` = sudah diambil/dibaca. Lihat **semantik status** di bawah. `missed` netral (bukan penilaian).                                                                                                                          |
-| `member`         | object `RelaySlotMember`                             | **ya**   | Identitas pemegang — **satu-satunya tempat nama pemegang dibawa**: `{ id, name, image }`. Terisi begitu porsi punya pemegang, untuk **siapa pun** yang memandang (host maupun anggota biasa); `null` **hanya** saat porsi belum dipegang. Papan giliran tidak menegakkan consent privasi progres. |
-| `isMe`           | bool                                                 | tidak    | **`true` bila porsi ini milik pemanggil.** **Klien WAJIB memakai `isMe` untuk "giliranmu"** — jangan menyimpulkan dari `status`. Bawaan `false`.                                                                                                                                                  |
-| `isOpenForRelay` | bool                                                 | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". Bawaan `false`.                                                                                                                                                                                                                      |
-| `isOverdue`      | bool                                                 | tidak    | Porsi sudah **lewat hari gilirannya** (`date < hari ini`, TZ host) dan belum tuntas. Porsi seperti ini **tetap milik pemegangnya** (`isMe` bisa `true`) **sekaligus** terbuka (`isOpenForRelay:true`) sampai ada yang mengambil. UI menandai "Lewat tenggat". Bawaan `false`.                     |
-| `resumeFrom`     | object `VersePosition`                               | **ya**   | **Ayat berikutnya yang harus dibaca** (ujung sesi terjauh + 1) — pakai ini untuk melanjutkan sesi. **Hanya terisi bila `isMe:true`** dan porsi masih `scheduled`/`taken`; `null` untuk porsi orang lain, porsi yang belum pernah dibaca, dan porsi `done`/`missed`.                               |
+| Field            | Tipe                                                 | Nullable | Catatan                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ---------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`             | string                                               | tidak    |                                                                                                                                                                                                                                                                                                                               |
+| `dayNumber`      | int                                                  | tidak    | Nomor hari porsi.                                                                                                                                                                                                                                                                                                             |
+| `date`           | string (`YYYY-MM-DD`)                                | tidak    | Tanggal giliran porsi. **Ini yang mengikat**: porsi harus selesai sebelum `23:59:59` pada tanggal ini (TZ host).                                                                                                                                                                                                              |
+| `timeRange`      | string                                               | tidak    | **Perkiraan** rentang jam giliran, mis. `"05:00 – 14:00"`. **Bukan** jadwal mengikat — pemegang bebas membaca kapan saja sepanjang `date`. Lihat catatan di bawah.                                                                                                                                                            |
+| `verseRange`     | string                                               | tidak    | Label siap tampil, mis. `"Al-Baqarah 21 – 141"`.                                                                                                                                                                                                                                                                              |
+| `start`          | object `VersePosition`                               | **ya**   | `null` bila data terstruktur tak tersedia — kartu jatuh ke `verseRange`.                                                                                                                                                                                                                                                      |
+| `end`            | object `VersePosition`                               | ya       | `null` mengikuti aturan `start`.                                                                                                                                                                                                                                                                                              |
+| `verseCount`     | int                                                  | ya       | Jumlah ayat porsi.                                                                                                                                                                                                                                                                                                            |
+| `status`         | `"scheduled"` \| `"taken"` \| `"done"` \| `"missed"` | tidak    | `scheduled` **termasuk porsi hari ini yang gilirannya berjalan**; `taken` = sudah diambil/dibaca. Lihat **semantik status** di bawah. `missed` netral (bukan penilaian).                                                                                                                                                      |
+| `member`         | object `RelaySlotMember`                             | **ya**   | Identitas pemegang — **satu-satunya tempat nama pemegang dibawa**: `{ id, name, image }`. Terisi begitu porsi punya pemegang, untuk **siapa pun** yang memandang (host maupun anggota biasa); `null` **hanya** saat porsi belum dipegang. Papan giliran tidak menegakkan consent privasi progres.                             |
+| `isMe`           | bool                                                 | tidak    | **`true` bila porsi ini milik pemanggil.** **Klien WAJIB memakai `isMe` untuk "giliranmu"** — jangan menyimpulkan dari `status`. Bawaan `false`.                                                                                                                                                                              |
+| `isOpenForRelay` | bool                                                 | tidak    | Porsi terbuka untuk diambil → UI menampilkan tombol "Ambil". **Selalu `false`** untuk porsi `done` dan untuk porsi milik pemanggil sendiri (`isMe:true`) — "membantu diri sendiri" tak masuk akal. Anggota lain tetap melihat `true` untuk porsi lewat tenggat milik orang lain. Bawaan `false`.                              |
+| `isOverdue`      | bool                                                 | tidak    | Porsi sudah **lewat hari gilirannya** (`date < hari ini`, TZ host) dan belum tuntas. Porsi seperti ini **tetap milik pemegangnya** (`isMe` bisa `true`) **sekaligus** terbuka untuk diambil orang lain (`isOpenForRelay:true` bagi orang lain, `false` bagi pemiliknya sendiri). UI menandai "Lewat tenggat". Bawaan `false`. |
+| `resumeFrom`     | object `VersePosition`                               | **ya**   | **Ayat berikutnya yang harus dibaca** (ujung sesi terjauh + 1) — pakai ini untuk melanjutkan sesi. **Hanya terisi bila `isMe:true`** dan porsi masih `scheduled`/`taken`/`missed`; `null` untuk porsi orang lain, porsi yang belum pernah dibaca, dan porsi `done`.                                                           |
 
 > ### ⚠️ Semantik `status` — jangan pakai untuk "giliranmu"
 >
@@ -1945,12 +1945,12 @@ Papan **selalu urut waktu** (hari → jam).
 > klien **ayat berikutnya yang belum dibaca**, supaya layar baca bisa langsung membuka
 > di posisi yang benar tanpa memaksa pengguna menebak.
 >
-> | Keadaan                                                                        | `resumeFrom`                                               |
-> | ------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-> | Porsi milik pemanggil (`isMe:true`), sudah ada sesi, masih `scheduled`/`taken` | `{ "surah":…, "verse":…, … }` — ujung sesi **terjauh** + 1 |
-> | Porsi milik pemanggil, **belum pernah** dibaca                                 | `null`                                                     |
-> | Porsi milik pemanggil, sudah `done`/`missed`                                   | `null`                                                     |
-> | **Porsi orang lain** (`isMe:false`)                                            | `null` — selalu, walau mereka sudah membaca                |
+> | Keadaan                                                                                 | `resumeFrom`                                               |
+> | --------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+> | Porsi milik pemanggil (`isMe:true`), sudah ada sesi, masih `scheduled`/`taken`/`missed` | `{ "surah":…, "verse":…, … }` — ujung sesi **terjauh** + 1 |
+> | Porsi milik pemanggil, **belum pernah** dibaca                                          | `null`                                                     |
+> | Porsi milik pemanggil, sudah `done`                                                     | `null`                                                     |
+> | **Porsi orang lain** (`isMe:false`)                                                     | `null` — selalu, walau mereka sudah membaca                |
 >
 > **Mengapa hanya porsi sendiri:** `resumeFrom` mengungkap _seberapa jauh_ seseorang sudah
 > membaca. Papan giliran sendiri hanya membawa _siapa_ memegang porsi, bukan progresnya;
@@ -4166,20 +4166,22 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
 
 > **Catatan Durasi untuk Klien Mobile:**
 >
-> - Semua field `durationMinutes` (di `weeklyOverview.bars`, `monthlyOverview.calendar`, `monthlyOverview.weeksBreakdown`, `recentSessions`, dan `completedPlans.totalReadingMinutes`) telah dihitung dan distandarisasi oleh Backend menggunakan aturan: pembulatan matematika standar (`round`), minimal 1 menit jika `durationSeconds > 0`.
-> - **Klien Mobile WAJIB menggunakan `durationMinutes`** yang disediakan Backend untuk menampilkan angka menit di seluruh komponen Analytics (Weekly Bar, Recent History, Calendar, Summary) agar angka selalu sinkron.
-> - Field `durationSeconds` tetap disediakan sebagai raw data jika klien ingin menampilkan format detail seperti `"Xm Ys"`.
+> - **Semua field durasi kini memakai objek `Duration`** berisi tiga satuan sekaligus, sehingga mobile **tidak perlu menghitung konversi apa pun**:
+>   ```json
+>   { "seconds": 900, "minutes": 15, "hours": 0.3 }
+>   ```
+> - `seconds` = total detik (sumber kebenaran); `minutes` = `round(seconds/60)` minimal 1 bila `> 0` (helper `timeutil.SecondsToMinutes`); `hours` = float **1 desimal** (`round(seconds/3600 * 10)/10`).
+> - Field durasi lama (`totalReadingSeconds`, `totalDurationSeconds`, `durationSeconds`, `durationMinutes`, `groupDurationMinutes`, `groupMinutes`, `totalReadingMinutes`, `totalGroupDurationSeconds`) **dihapus**. Nama objek baru mengikuti metriknya: `totalReading`, `duration`, `totalDuration`.
 > - Status `paused` pada `monthlyOverview.calendar` (dan `consistency[].status` di §3.5) menandai hari yang berada di dalam rentang jeda rencana khatam: bukan hari gagal, bukan pula hari baca. `summary.currentStreak` tidak berkurang karena jeda, dan hari jeda tidak pernah berstatus `missed`. Rentang jeda tersedia pada `plan.pauses[]` (§3.13).
 >
-> **Catatan Segmen Personal vs Khatam Bareng (bar bertumpuk):**
+> **Catatan Segmen Personal vs Khatam Bareng:**
 >
-> - Bacaan dari **Khatam Bareng** (sesi grup, §3.20.20) tercatat pada segmen terpisah, bukan dicampur ke angka personal.
-> - `durationMinutes` & `pagesRead` = segmen **personal**; `groupDurationMinutes` & `groupPagesRead` = segmen **Khatam Bareng**. Klien menumpuk (stack) keduanya agar satu hari menampilkan dua warna.
-> - `weeklyOverview` menambahkan `totalGroupDurationSeconds` & `totalGroupPagesRead` sebagai total segmen grup; `totalDurationSeconds` & `totalPagesRead` tetap total personal.
-> - Pada `monthlyOverview.calendar` & `weeksBreakdown` berlaku pasangan yang sama (`durationMinutes`/`groupMinutes`, `pagesRead`/`groupPagesRead`). `sumDurations` tetap personal.
+> - Bacaan dari **Khatam Bareng** (sesi grup, §3.20.20) tercatat dengan `scope='group'`, terpisah dari personal.
+> - **Bar bertumpuk (stacked)** dipakai pada `weeklyOverview.bars` dan `monthlyOverview.calendar`: `duration`/`pagesRead` = segmen **personal**, `groupDuration`/`groupPagesRead` = segmen **Khatam Bareng**. Klien menumpuk keduanya.
+> - **Total** di `weeklyOverview.totalDuration`/`totalPagesRead`, `monthlyOverview.totalDuration`/`totalPagesRead`, `weeksBreakdown`, `summary`, `comparison`, dan `yearly` = **personal + group** (digabung jadi satu angka).
 > - **`isTargetMet` dihitung dari segmen personal saja.** Bacaan grup tidak menandai target harian tercapai (target adalah disiplin pribadi), dan **streak pribadi tidak tersentuh** oleh bacaan grup (`BR-GROUP-12`).
-> - **`recentSessions` memuat juga sesi grup.** Setiap item punya field `scope` (`"personal"` | `"group"`). Untuk item grup: `planId`, `scheduleId`, dan `dayNumber` bernilai `null`/`0` (sesi grup tidak terikat `plan_schedules`) dan `title` diisi `"Khatam Bareng"`. Ini murni **tampilan riwayat** — tidak menambah angka di `summary`/`weeklyOverview`/`monthlyOverview`/`comparison`.
-> - Field-field ini **aditif**: klien lama tetap jalan tanpa perubahan.
+> - **`summary` menjumlahkan personal + group** untuk total baca (`totalReading`, `totalPagesRead`, `totalVersesRead`, `totalSessionsCount`). Namun `currentStreak`, `longestStreak`, dan `totalActiveDays` **tetap personal** — bacaan grup bukan disiplin pribadi (`BR-GROUP-12`), jadi tidak menyentuh streak maupun hari aktif.
+> - **`recentSessions` memuat juga sesi grup.** Setiap item punya field `scope` (`"personal"` | `"group"`). Untuk item grup: `planId`, `scheduleId`, dan `dayNumber` bernilai `null`/`0` (sesi grup tidak terikat `plan_schedules`) dan `title` diisi `"Khatam Bareng"`. Ini murni **tampilan riwayat**.
 
 **Response `200 OK`:**
 
@@ -4189,7 +4191,11 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
   "message": "success",
   "data": {
     "summary": {
-      "totalReadingSeconds": 259200,
+      "totalReading": {
+        "seconds": 259200,
+        "minutes": 4320,
+        "hours": 72
+      },
       "totalPagesRead": 1812,
       "totalVersesRead": 15400,
       "totalSessionsCount": 148,
@@ -4201,17 +4207,19 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
     },
     "weeklyOverview": {
       "weekRange": "15 - 21 Sep 2026",
-      "totalDurationSeconds": 15480,
-      "totalGroupDurationSeconds": 3600,
-      "totalPagesRead": 70,
-      "totalGroupPagesRead": 16,
+      "totalDuration": {
+        "seconds": 15480,
+        "minutes": 258,
+        "hours": 4.3
+      },
+      "totalPagesRead": 86,
       "dailyTargetMinutes": 20,
       "bars": [
         {
           "day": "Sen",
           "date": "2026-09-15",
-          "durationMinutes": 25,
-          "groupDurationMinutes": 10,
+          "duration": { "seconds": 1500, "minutes": 25, "hours": 0.4 },
+          "groupDuration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
           "pagesRead": 10,
           "groupPagesRead": 4,
           "isTargetMet": true,
@@ -4220,8 +4228,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         {
           "day": "Sel",
           "date": "2026-09-16",
-          "durationMinutes": 20,
-          "groupDurationMinutes": 0,
+          "duration": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
+          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
           "pagesRead": 8,
           "groupPagesRead": 0,
           "isTargetMet": true,
@@ -4230,8 +4238,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         {
           "day": "Rab",
           "date": "2026-09-17",
-          "durationMinutes": 0,
-          "groupDurationMinutes": 0,
+          "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
+          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
           "pagesRead": 0,
           "groupPagesRead": 0,
           "isTargetMet": false,
@@ -4240,8 +4248,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         {
           "day": "Kam",
           "date": "2026-09-18",
-          "durationMinutes": 45,
-          "groupDurationMinutes": 0,
+          "duration": { "seconds": 2700, "minutes": 45, "hours": 0.8 },
+          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
           "pagesRead": 18,
           "groupPagesRead": 0,
           "isTargetMet": true,
@@ -4250,8 +4258,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         {
           "day": "Jum",
           "date": "2026-09-19",
-          "durationMinutes": 30,
-          "groupDurationMinutes": 0,
+          "duration": { "seconds": 1800, "minutes": 30, "hours": 0.5 },
+          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
           "pagesRead": 12,
           "groupPagesRead": 0,
           "isTargetMet": true,
@@ -4260,8 +4268,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         {
           "day": "Sab",
           "date": "2026-09-20",
-          "durationMinutes": 15,
-          "groupDurationMinutes": 0,
+          "duration": { "seconds": 900, "minutes": 15, "hours": 0.3 },
+          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
           "pagesRead": 6,
           "groupPagesRead": 0,
           "isTargetMet": false,
@@ -4270,8 +4278,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         {
           "day": "Min",
           "date": "2026-09-21",
-          "durationMinutes": 20,
-          "groupDurationMinutes": 0,
+          "duration": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
+          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
           "pagesRead": 8,
           "groupPagesRead": 0,
           "isTargetMet": true,
@@ -4283,7 +4291,11 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
       "month": "September",
       "year": 2026,
       "monthLabel": "1 - 30 September 2026",
-      "totalDurationSeconds": 66600,
+      "totalDuration": {
+        "seconds": 66600,
+        "minutes": 1110,
+        "hours": 18.5
+      },
       "totalPagesRead": 255,
       "totalVersesRead": 1820,
       "juzEstimate": 12.8,
@@ -4292,37 +4304,29 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         {
           "weekNumber": 1,
           "label": "1 - 7 Sep",
-          "pagesRead": 60,
-          "groupPagesRead": 6,
-          "durationMinutes": 180,
-          "groupMinutes": 30,
+          "pagesRead": 66,
+          "duration": { "seconds": 12600, "minutes": 210, "hours": 3.5 },
           "activeDays": 7
         },
         {
           "weekNumber": 2,
           "label": "8 - 14 Sep",
-          "pagesRead": 55,
-          "groupPagesRead": 10,
-          "durationMinutes": 165,
-          "groupMinutes": 45,
+          "pagesRead": 65,
+          "duration": { "seconds": 12600, "minutes": 210, "hours": 3.5 },
           "activeDays": 6
         },
         {
           "weekNumber": 3,
           "label": "15 - 21 Sep",
           "pagesRead": 70,
-          "groupPagesRead": 0,
-          "durationMinutes": 210,
-          "groupMinutes": 0,
+          "duration": { "seconds": 12600, "minutes": 210, "hours": 3.5 },
           "activeDays": 6
         },
         {
           "weekNumber": 4,
           "label": "22 - 30 Sep",
           "pagesRead": 70,
-          "groupPagesRead": 0,
-          "durationMinutes": 210,
-          "groupMinutes": 0,
+          "duration": { "seconds": 12600, "minutes": 210, "hours": 3.5 },
           "activeDays": 5
         }
       ],
@@ -4331,8 +4335,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
           "date": "2026-09-01",
           "dayNumber": 1,
           "status": "completed",
-          "durationMinutes": 25,
-          "groupMinutes": 5,
+          "duration": { "seconds": 1500, "minutes": 25, "hours": 0.4 },
+          "groupDuration": { "seconds": 300, "minutes": 5, "hours": 0.1 },
           "pagesRead": 8,
           "groupPagesRead": 2
         },
@@ -4340,8 +4344,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
           "date": "2026-09-02",
           "dayNumber": 2,
           "status": "missed",
-          "durationMinutes": 0,
-          "groupMinutes": 0,
+          "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
+          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
           "pagesRead": 0,
           "groupPagesRead": 0
         },
@@ -4349,8 +4353,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
           "date": "2026-09-21",
           "dayNumber": 21,
           "status": "today",
-          "durationMinutes": 20,
-          "groupMinutes": 0,
+          "duration": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
+          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
           "pagesRead": 8,
           "groupPagesRead": 0
         },
@@ -4358,8 +4362,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
           "date": "2026-09-22",
           "dayNumber": 22,
           "status": "upcoming",
-          "durationMinutes": 0,
-          "groupMinutes": 0,
+          "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
+          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
           "pagesRead": 0,
           "groupPagesRead": 0
         },
@@ -4367,8 +4371,10 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
           "date": "2026-09-23",
           "dayNumber": 23,
           "status": "paused",
-          "durationMinutes": 0,
-          "pagesRead": 0
+          "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
+          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
+          "pagesRead": 0,
+          "groupPagesRead": 0
         }
       ]
     },
@@ -4387,22 +4393,22 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
     },
     "comparison": {
       "thisWeek": {
-        "durationSeconds": 15480,
+        "duration": { "seconds": 15480, "minutes": 258, "hours": 4.3 },
         "pagesRead": 70,
         "sessionCount": 9
       },
       "lastWeek": {
-        "durationSeconds": 13320,
+        "duration": { "seconds": 13320, "minutes": 222, "hours": 3.7 },
         "pagesRead": 60,
         "sessionCount": 7
       },
       "thisMonth": {
-        "durationSeconds": 66600,
+        "duration": { "seconds": 66600, "minutes": 1110, "hours": 18.5 },
         "pagesRead": 255,
         "sessionCount": 38
       },
       "lastMonth": {
-        "durationSeconds": 54720,
+        "duration": { "seconds": 54720, "minutes": 912, "hours": 15.2 },
         "pagesRead": 210,
         "sessionCount": 31
       }
@@ -4417,8 +4423,7 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         "dayNumber": 12,
         "startedAt": "2026-09-18T06:15:00+07:00",
         "endedAt": "2026-09-18T07:00:00+07:00",
-        "durationSeconds": 2700,
-        "durationMinutes": 45,
+        "duration": { "seconds": 2700, "minutes": 45, "hours": 0.8 },
         "startPosition": {
           "page": 120,
           "surah": 5,
@@ -4448,8 +4453,7 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         "dayNumber": 0,
         "startedAt": "2026-09-17T20:05:00+07:00",
         "endedAt": "2026-09-17T20:35:00+07:00",
-        "durationSeconds": 1800,
-        "durationMinutes": 30,
+        "duration": { "seconds": 1800, "minutes": 30, "hours": 0.5 },
         "startPosition": {
           "page": 210,
           "surah": 9,
@@ -4476,7 +4480,7 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         "id": "plan-completed-001",
         "title": "Khatam Ramadhan 1447H",
         "totalDays": 30,
-        "totalReadingMinutes": 750,
+        "totalReading": { "seconds": 45000, "minutes": 750, "hours": 12.5 },
         "completedAt": "2026-03-20T18:00:00+07:00"
       }
     ]
@@ -4503,7 +4507,7 @@ Mengembalikan agregasi tilawah per bulan kalender untuk satu tahun. Dibatasi ke 
   "data": {
     "year": 2026,
     "totals": {
-      "totalDurationSeconds": 86400,
+      "totalDuration": { "seconds": 86400, "minutes": 1440, "hours": 24 },
       "totalPagesRead": 240,
       "totalSessionsCount": 120,
       "activeDays": 96
@@ -4513,7 +4517,7 @@ Mengembalikan agregasi tilawah per bulan kalender untuk satu tahun. Dibatasi ke 
         "monthNumber": 10,
         "month": "Oktober",
         "isAvailable": true,
-        "totalDurationSeconds": 3600,
+        "totalDuration": { "seconds": 3600, "minutes": 60, "hours": 1 },
         "totalPagesRead": 20,
         "totalSessionsCount": 5,
         "activeDays": 4
@@ -4522,7 +4526,7 @@ Mengembalikan agregasi tilawah per bulan kalender untuk satu tahun. Dibatasi ke 
         "monthNumber": 11,
         "month": "November",
         "isAvailable": false,
-        "totalDurationSeconds": null,
+        "totalDuration": null,
         "totalPagesRead": null,
         "totalSessionsCount": null,
         "activeDays": null

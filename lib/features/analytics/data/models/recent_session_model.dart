@@ -1,5 +1,6 @@
 import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/recent_session_item.dart';
+import 'analytics_duration_model.dart';
 
 class RecentSessionModel extends RecentSessionItem {
   const RecentSessionModel({
@@ -11,13 +12,12 @@ class RecentSessionModel extends RecentSessionItem {
     super.dayNumber,
     required super.startedAt,
     super.endedAt,
-    required super.durationSeconds,
+    required super.duration,
     super.startPosition,
     super.endPosition,
     required super.pagesRead,
     required super.versesRead,
     required super.isCompleted,
-    required super.durationMinutes,
   });
 
   factory RecentSessionModel.fromJson(Map<String, dynamic> json) {
@@ -32,8 +32,7 @@ class RecentSessionModel extends RecentSessionItem {
       endedAt: json['endedAt'] != null
           ? DateTime.tryParse(json['endedAt'] as String)
           : null,
-      durationSeconds: json['durationSeconds'] as int? ?? 0,
-      durationMinutes: json['durationMinutes'] as int? ?? 0,
+      duration: AnalyticsDurationModel.fromJson(json['duration']),
       startPosition: json['startPosition'] != null
           ? Position.fromJson(
               json['startPosition'] as Map<String, dynamic>,
@@ -60,8 +59,7 @@ class RecentSessionModel extends RecentSessionItem {
       'dayNumber': dayNumber,
       'startedAt': startedAt.toIso8601String(),
       'endedAt': endedAt?.toIso8601String(),
-      'durationSeconds': durationSeconds,
-      'durationMinutes': durationMinutes,
+      'duration': (duration as AnalyticsDurationModel).toJson(),
       'startPosition': startPosition?.toJson(),
       'endPosition': endPosition?.toJson(),
       'pagesRead': pagesRead,
