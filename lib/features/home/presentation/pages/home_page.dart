@@ -302,25 +302,17 @@ class _HomePageViewState extends State<_HomePageView>
                         ),
                       ],
                     ),
+                    calendarSection: HomeJourneyCalendarTile(
+                      onTap: () => context.push(AppRouter.journeyCalendarPath),
+                    ),
                     statsSection:
                         BlocBuilder<EntitlementCubit, EntitlementState>(
                           builder: (context, entState) {
                             final isPro = entState.isPro;
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                HomeAnalyticsTile(
-                                  showProBadge: !isPro,
-                                  onTap: () =>
-                                      context.push(AppRouter.analyticsPath),
-                                ),
-                                const SizedBox(height: QurafySpacing.space3),
-                                HomeJourneyCalendarTile(
-                                  onTap: () => context.push(
-                                    AppRouter.journeyCalendarPath,
-                                  ),
-                                ),
-                              ],
+                            return HomeAnalyticsTile(
+                              showProBadge: !isPro,
+                              onTap: () =>
+                                  context.push(AppRouter.analyticsPath),
                             );
                           },
                         ),

@@ -189,6 +189,16 @@ class JourneyDummyData {
   static List<JourneyDayScheduleItem> schedulesFor(int dayNumber) =>
       schedulesByDay[dayNumber] ?? const [];
 
+  /// Status dummy satu tanggal — dipakai pintasan kalender di Home supaya
+  /// warnanya sejalan dengan grid di halaman Journey, bukan punya aturan
+  /// sendiri. Ikut aturan yang sama dengan [buildMonthWeeks].
+  static bool isCompletedDay(int dayNumber) =>
+      _completedDays.contains(dayNumber);
+
+  static bool isMissedDay(int dayNumber) => _missedDays.contains(dayNumber);
+
+  static bool isPausedDay(int dayNumber) => _pausedDays.contains(dayNumber);
+
   /// Membangun grid 7-kolom untuk satu bulan lengkap dengan tanggal dari bulan
   /// sebelum dan sesudahnya sehingga tanggal transisi tampil redup (disabled).
   static List<List<CalendarDayData>> buildMonthWeeks(DateTime month) {
