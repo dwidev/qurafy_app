@@ -399,8 +399,9 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
 
   String _chipLabel(CalendarDayMarkSchedule s) {
     if (s.juz != null && s.juz!.label.isNotEmpty) return s.juz!.label;
-    if (s.sourceName.isNotEmpty) return s.sourceName;
-    return s.system == CalendarSystem.group ? 'Grup' : 'Tilawah';
+    // Hindari nama plan/grup panjang (mis. "Khatam Ramadhan") yang terpotong
+    // jadi "Khata..." di sel sempit — pakai label singkat saja.
+    return s.system == CalendarSystem.group ? 'Grup' : 'Khatam';
   }
 
   Widget _chip(
