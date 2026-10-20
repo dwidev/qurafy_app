@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../quran/domain/entities/position.dart';
+import 'analytics_duration.dart';
 
 /// Cakupan sebuah sesi membaca pada riwayat.
 ///
@@ -36,8 +37,7 @@ class RecentSessionItem extends Equatable {
   final int? dayNumber;
   final DateTime startedAt;
   final DateTime? endedAt;
-  final int durationSeconds;
-  final int durationMinutes;
+  final AnalyticsDuration duration;
   final Position? startPosition;
   final Position? endPosition;
   final int pagesRead;
@@ -53,8 +53,7 @@ class RecentSessionItem extends Equatable {
     this.dayNumber,
     required this.startedAt,
     this.endedAt,
-    required this.durationSeconds,
-    required this.durationMinutes,
+    required this.duration,
     this.startPosition,
     this.endPosition,
     required this.pagesRead,
@@ -74,8 +73,7 @@ class RecentSessionItem extends Equatable {
     dayNumber,
     startedAt,
     endedAt,
-    durationSeconds,
-    durationMinutes,
+    duration,
     startPosition,
     endPosition,
     pagesRead,

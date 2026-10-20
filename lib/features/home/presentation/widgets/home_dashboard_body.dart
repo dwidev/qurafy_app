@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/spacing.dart';
 
+/// Susunan isi dashboard Home, dari atas ke bawah.
+///
+/// Urutan ini keputusan hierarki, bukan urutan pemanggil: kartu jadwal hari ini
+/// yang pertama dibaca, lalu statistik, grup, dan inspirasi.
 class HomeDashboardBody extends StatelessWidget {
   final bool hasPlan;
   final bool hasGroup;
@@ -32,6 +36,11 @@ class HomeDashboardBody extends StatelessWidget {
 
     final showsStats = statsSection != null || inspiration != null;
 
+    // Section mana pun yang muncul sebelum sebuah blok menentukan apakah blok
+    // itu perlu didahului jarak. Dihitung sekali supaya menambah section baru
+    // tidak perlu mengubah semua kondisi di bawah.
+    final hasLeadSection = hasPlan || groupInvite != null;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
       child: Column(
@@ -44,22 +53,18 @@ class HomeDashboardBody extends StatelessWidget {
           ],
 
           if (showsStats) ...[
-            if (hasPlan || groupInvite != null || groupCard != null)
+            if (hasLeadSection || groupCard != null)
               const SizedBox(height: QurafySpacing.space4),
             ?statsSection,
           ],
 
           if (groupCard != null) ...[
-            if (hasPlan || groupInvite != null)
-              const SizedBox(height: QurafySpacing.space4),
+            if (hasLeadSection) const SizedBox(height: QurafySpacing.space4),
             groupCard!,
           ],
 
           if (inspiration != null) ...[
-            if (hasPlan ||
-                groupInvite != null ||
-                showsStats ||
-                groupCard != null)
+            if (hasLeadSection || showsStats || groupCard != null)
               const SizedBox(height: QurafySpacing.space4),
             inspiration!,
           ],

@@ -1,7 +1,9 @@
 import 'package:equatable/equatable.dart';
 
+import 'analytics_duration.dart';
+
 class AnalyticsSummary extends Equatable {
-  final int totalReadingSeconds;
+  final AnalyticsDuration totalReading;
   final int totalPagesRead;
   final int totalVersesRead;
   final int totalSessionsCount;
@@ -12,7 +14,7 @@ class AnalyticsSummary extends Equatable {
   final DateTime? lastActiveDate;
 
   const AnalyticsSummary({
-    required this.totalReadingSeconds,
+    required this.totalReading,
     required this.totalPagesRead,
     required this.totalVersesRead,
     required this.totalSessionsCount,
@@ -25,7 +27,7 @@ class AnalyticsSummary extends Equatable {
 
   @override
   List<Object?> get props => [
-    totalReadingSeconds,
+    totalReading,
     totalPagesRead,
     totalVersesRead,
     totalSessionsCount,

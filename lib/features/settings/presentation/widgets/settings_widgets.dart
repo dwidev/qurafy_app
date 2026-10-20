@@ -76,9 +76,7 @@ class ProfileCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         email,
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                        ),
+                        style: typography.caption.copyWith(color: colors.muted),
                       ),
                     ],
                   ),
@@ -147,11 +145,7 @@ class ProfileCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(
-                    LucideIcons.chevronRight,
-                    size: 18,
-                    color: colors.faint,
-                  ),
+                  Icon(LucideIcons.chevronRight, size: 18, color: colors.faint),
                 ],
               ),
             ),
@@ -196,8 +190,7 @@ class _ProfileAvatar extends StatelessWidget {
                 child: Image.network(
                   url,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
-                      _initials(typography, colors),
+                  errorBuilder: (_, _, _) => _initials(typography, colors),
                 ),
               )
             : _initials(typography, colors),
@@ -235,7 +228,6 @@ class SettingsGroup extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.edgeSoft, width: 1),
         boxShadow: [
@@ -246,7 +238,12 @@ class SettingsGroup extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(children: items),
+      child: Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: items),
+      ),
     );
   }
 }
@@ -274,64 +271,67 @@ class SettingsItem extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space4,
-          vertical: QurafySpacing.space3 + 1,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                // Ikon dalam badge lembut — lebih modern daripada ikon polos.
-                Container(
-                  width: 36.0,
-                  height: 36.0,
-                  decoration: BoxDecoration(
-                    color: colors.edgeSoft,
-                    borderRadius: BorderRadius.circular(10.0),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: QurafySpacing.space4,
+            vertical: QurafySpacing.space3 + 1,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  // Ikon dalam badge lembut — lebih modern daripada ikon polos.
+                  Container(
+                    width: 36.0,
+                    height: 36.0,
+                    decoration: BoxDecoration(
+                      color: colors.edgeSoft,
+                      borderRadius: BorderRadius.circular(10.0),
+                    ),
+                    child: Icon(icon, size: 18.0, color: colors.ink),
                   ),
-                  child: Icon(icon, size: 18.0, color: colors.ink),
-                ),
-                const SizedBox(width: QurafySpacing.space3),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: typography.body.copyWith(
-                      color: colors.ink,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 14.5,
+                  const SizedBox(width: QurafySpacing.space3),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: typography.body.copyWith(
+                        color: colors.ink,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14.5,
+                      ),
                     ),
                   ),
-                ),
-                if (trailingText != null) ...[
-                  Text(
-                    trailingText!,
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 13,
+                  if (trailingText != null) ...[
+                    Text(
+                      trailingText!,
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontSize: 13,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 2),
+                    const SizedBox(width: 2),
+                  ],
+                  if (trailingWidget != null)
+                    trailingWidget!
+                  else if (onTap != null)
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 16,
+                      color: colors.faint,
+                    ),
                 ],
-                if (trailingWidget != null)
-                  trailingWidget!
-                else if (onTap != null)
-                  Icon(
-                    LucideIcons.chevronRight,
-                    size: 16,
-                    color: colors.faint,
-                  ),
+              ),
+              if (bottomWidget != null) ...[
+                const SizedBox(height: QurafySpacing.space2 + 2),
+                bottomWidget!,
               ],
-            ),
-            if (bottomWidget != null) ...[
-              const SizedBox(height: QurafySpacing.space2 + 2),
-              bottomWidget!,
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -1,9 +1,10 @@
 import '../../domain/entities/weekly_overview.dart';
+import 'analytics_duration_model.dart';
 
 class WeeklyOverviewModel extends WeeklyOverview {
   const WeeklyOverviewModel({
     required super.weekRange,
-    required super.totalDurationSeconds,
+    required super.totalDuration,
     required super.totalPagesRead,
     required super.dailyTargetMinutes,
     required super.bars,
@@ -12,7 +13,7 @@ class WeeklyOverviewModel extends WeeklyOverview {
   factory WeeklyOverviewModel.fromJson(Map<String, dynamic> json) {
     return WeeklyOverviewModel(
       weekRange: json['weekRange'] as String? ?? '',
-      totalDurationSeconds: json['totalDurationSeconds'] as int? ?? 0,
+      totalDuration: AnalyticsDurationModel.fromJson(json['totalDuration']),
       totalPagesRead: json['totalPagesRead'] as int? ?? 0,
       dailyTargetMinutes: json['dailyTargetMinutes'] as int? ?? 0,
       bars: (json['bars'] as List<dynamic>? ?? [])
@@ -24,7 +25,7 @@ class WeeklyOverviewModel extends WeeklyOverview {
   Map<String, dynamic> toJson() {
     return {
       'weekRange': weekRange,
-      'totalDurationSeconds': totalDurationSeconds,
+      'totalDuration': (totalDuration as AnalyticsDurationModel).toJson(),
       'totalPagesRead': totalPagesRead,
       'dailyTargetMinutes': dailyTargetMinutes,
       'bars': bars.map((e) => (e as WeeklyBarModel).toJson()).toList(),
@@ -36,12 +37,12 @@ class WeeklyBarModel extends WeeklyBarItem {
   const WeeklyBarModel({
     required super.day,
     required super.date,
-    required super.durationMinutes,
+    required super.duration,
+    super.groupDuration,
     required super.pagesRead,
+    super.groupPagesRead,
     required super.isTargetMet,
     required super.isToday,
-    super.groupDurationMinutes,
-    super.groupPagesRead,
   });
 
   factory WeeklyBarModel.fromJson(Map<String, dynamic> json) {
@@ -49,9 +50,9 @@ class WeeklyBarModel extends WeeklyBarItem {
     return WeeklyBarModel(
       day: json['day'] as String? ?? '',
       date: DateTime.tryParse(dateStr) ?? DateTime.now(),
-      durationMinutes: json['durationMinutes'] as int? ?? 0,
+      duration: AnalyticsDurationModel.fromJson(json['duration']),
+      groupDuration: AnalyticsDurationModel.fromJson(json['groupDuration']),
       pagesRead: json['pagesRead'] as int? ?? 0,
-      groupDurationMinutes: json['groupDurationMinutes'] as int? ?? 0,
       groupPagesRead: json['groupPagesRead'] as int? ?? 0,
       isTargetMet: json['isTargetMet'] as bool? ?? false,
       isToday: json['isToday'] as bool? ?? false,
@@ -62,9 +63,9 @@ class WeeklyBarModel extends WeeklyBarItem {
     return {
       'day': day,
       'date': date.toIso8601String().split('T').first,
-      'durationMinutes': durationMinutes,
+      'duration': (duration as AnalyticsDurationModel).toJson(),
+      'groupDuration': (groupDuration as AnalyticsDurationModel).toJson(),
       'pagesRead': pagesRead,
-      'groupDurationMinutes': groupDurationMinutes,
       'groupPagesRead': groupPagesRead,
       'isTargetMet': isTargetMet,
       'isToday': isToday,

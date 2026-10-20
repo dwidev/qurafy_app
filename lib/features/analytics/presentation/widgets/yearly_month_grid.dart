@@ -21,8 +21,8 @@ class YearlyMonthGrid extends StatelessWidget {
     final typo = context.typography;
     final activeCount = months.where((m) => m.isAvailable).length;
     final maxSeconds = months
-        .where((m) => m.isAvailable && m.totalDurationSeconds != null)
-        .map((m) => m.totalDurationSeconds!)
+        .where((m) => m.isAvailable && m.totalDuration != null)
+        .map((m) => m.totalDuration!.seconds)
         .fold<int>(0, math.max);
 
     return QfSurfaceCard(
@@ -97,7 +97,7 @@ class YearlyMonthGrid extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: months.map((m) {
-                    final v = m.totalDurationSeconds ?? 0;
+                    final v = m.totalDuration?.seconds ?? 0;
                     final ratio = maxSeconds == 0
                         ? 0.0
                         : (v / maxSeconds).clamp(0.0, 1.0);
@@ -201,7 +201,7 @@ class _MonthRow extends StatelessWidget {
     final hasActivity = month.hasActivity;
     final ratio = maxSeconds == 0 || !isAvailable
         ? 0.0
-        : ((month.totalDurationSeconds ?? 0) / maxSeconds).clamp(0.0, 1.0);
+        : ((month.totalDuration?.seconds ?? 0) / maxSeconds).clamp(0.0, 1.0);
 
     return InkWell(
       onTap: onTap,

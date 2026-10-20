@@ -1,17 +1,19 @@
 import 'package:equatable/equatable.dart';
 
+import 'analytics_duration.dart';
+
 class CompletedPlanItem extends Equatable {
   final String id;
   final String title;
   final int totalDays;
-  final int totalReadingMinutes;
+  final AnalyticsDuration totalReading;
   final DateTime completedAt;
 
   const CompletedPlanItem({
     required this.id,
     required this.title,
     required this.totalDays,
-    required this.totalReadingMinutes,
+    required this.totalReading,
     required this.completedAt,
   });
 
@@ -20,7 +22,7 @@ class CompletedPlanItem extends Equatable {
     id,
     title,
     totalDays,
-    totalReadingMinutes,
+    totalReading,
     completedAt,
   ];
 }

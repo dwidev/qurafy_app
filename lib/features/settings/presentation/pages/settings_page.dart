@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/constants/app_env.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
@@ -317,7 +316,6 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                           SettingsItem(
                             icon: LucideIcons.bookmark,
                             title: 'Tersimpan & Favorit',
-                            trailingText: 'Lihat Ayat',
                             onTap: () {
                               context.push(AppRouter.bookmarksPath);
                             },
@@ -325,15 +323,20 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                           SettingsItem(
                             icon: LucideIcons.barChart2,
                             title: 'Statistik & Analisis',
-                            trailingText: 'Lihat Detail',
                             onTap: () {
                               context.push(AppRouter.analyticsPath);
                             },
                           ),
                           SettingsItem(
+                            icon: LucideIcons.calendarDays,
+                            title: 'Kalender Journey',
+                            onTap: () {
+                              context.push(AppRouter.journeyCalendarPath);
+                            },
+                          ),
+                          SettingsItem(
                             icon: LucideIcons.bell,
                             title: 'Pemberitahuan & Pengingat',
-                            trailingText: 'Atur Jadwal',
                             onTap: () {
                               context.push(AppRouter.notificationSettingsPath);
                             },
@@ -400,8 +403,6 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                           SettingsItem(
                             icon: LucideIcons.info,
                             title: 'Versi aplikasi',
-                            trailingText:
-                                '1.0.0 (${AppEnv.environment.name.toUpperCase()})',
                           ),
                         ],
                       ),

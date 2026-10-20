@@ -63,8 +63,8 @@ class GroupWeeklyActivityCard extends StatelessWidget {
           isTargetMet: false,
         ),
     ];
-    final groupMinutes = [for (final bar in bars) bar.durationMinutes];
-    final total = activity.totalDurationMinutes;
+    final groupMinutes = [for (final bar in bars) bar.duration.minutes];
+    final total = activity.totalDuration.minutes;
 
     return ReadingBarChart(
       points: points,

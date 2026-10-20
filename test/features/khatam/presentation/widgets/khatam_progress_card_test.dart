@@ -31,7 +31,7 @@ void main() {
 
   Widget buildTestWidget({
     required double progressPct,
-    required int daysDone,
+    required int days,
     required int totalDays,
     required int daysLeft,
     required int currentStreak,
@@ -43,7 +43,7 @@ void main() {
           plan: testPlan,
           overview: testOverview,
           progressPct: progressPct,
-          daysDone: daysDone,
+          days: days,
           totalDays: totalDays,
           daysLeft: daysLeft,
           currentStreak: currentStreak,
@@ -59,7 +59,7 @@ void main() {
       await tester.pumpWidget(
         buildTestWidget(
           progressPct: 0.40,
-          daysDone: 12,
+          days: 12,
           totalDays: 30,
           daysLeft: 18,
           currentStreak: 5,
@@ -82,7 +82,7 @@ void main() {
       await tester.pumpWidget(
         buildTestWidget(
           progressPct: 0.40,
-          daysDone: 12,
+          days: 12,
           totalDays: 30,
           daysLeft: 18,
           currentStreak: 5,
@@ -118,7 +118,7 @@ void main() {
               plan: continuingPlan,
               overview: testOverview,
               progressPct: 0.40,
-              daysDone: 12,
+              days: 12,
               totalDays: 30,
               daysLeft: 18,
               currentStreak: 5,
@@ -149,7 +149,7 @@ void main() {
               plan: upcomingPlan,
               overview: testOverview,
               progressPct: 0.0,
-              daysDone: 0,
+              days: 0,
               totalDays: 30,
               daysLeft: 30,
               currentStreak: 0,

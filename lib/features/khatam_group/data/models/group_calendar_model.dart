@@ -1,3 +1,4 @@
+import '../../../analytics/data/models/analytics_duration_model.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 
 /// DTO `CalendarDay` (`docs/api-contract.md` §3.20.0, §3.20.14).
@@ -6,7 +7,7 @@ class CalendarDayModel extends KhatamCalendarDay {
     required super.date,
     required super.dayNumber,
     required super.status,
-    required super.durationMinutes,
+    required super.duration,
   });
 
   factory CalendarDayModel.fromJson(Map<String, dynamic> json) {
@@ -15,7 +16,7 @@ class CalendarDayModel extends KhatamCalendarDay {
           DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
       dayNumber: json['dayNumber'] as int? ?? 0,
       status: KhatamCalendarDayStatus.fromWire(json['status'] as String?),
-      durationMinutes: json['durationMinutes'] as int? ?? 0,
+      duration: AnalyticsDurationModel.fromJson(json['duration']),
     );
   }
 }
@@ -26,7 +27,7 @@ class GroupCalendarModel extends KhatamGroupCalendar {
     required super.month,
     required super.year,
     required super.monthLabel,
-    required super.totalDurationMinutes,
+    required super.totalDuration,
     required super.activeDays,
     required super.days,
   });
@@ -37,7 +38,7 @@ class GroupCalendarModel extends KhatamGroupCalendar {
       month: json['month'] as int? ?? 0,
       year: json['year'] as int? ?? 0,
       monthLabel: json['monthLabel'] as String? ?? '',
-      totalDurationMinutes: json['totalDurationMinutes'] as int? ?? 0,
+      totalDuration: AnalyticsDurationModel.fromJson(json['totalDuration']),
       activeDays: json['activeDays'] as int? ?? 0,
       days: rawDays
           .whereType<Map<String, dynamic>>()

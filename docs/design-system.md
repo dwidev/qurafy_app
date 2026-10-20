@@ -318,8 +318,9 @@ Bottom sheet jeda rencana. Nada copy: "berhenti sebentar, bukan berhenti" — ti
 Primitif `lib/core/widgets/cards/qf_plan_surface.dart` — permukaan gelap bergradasi yang jadi penanda kartu target Khatam:
 
 - Background: `linear-gradient(135deg, planSurfaceStart → planSurfaceEnd)`, border tipis `planSurfaceBorder`, shadow `rgba(0,0,0,0.12)` blur 16 offset (0,4). Radius default 20.
-- Dipakai di: kartu jadwal hari ini (dashboard), ringkasan recovery sheet, kartu status target di edit sheet, dan massa khatam di layar buat rencana (lihat §9.6).
+- Dipakai di: ringkasan recovery sheet, kartu status target di edit sheet, massa khatam di layar buat rencana (lihat §9.6), dan **kartu Statistik & Analisis di dashboard Home**.
 - Aturan: satu massa gelap per layar. Jika gelap muncul dua kali, tidak ada lagi fokal point.
+- **Khusus dashboard Home:** massa gelap tunggal itu dipakai kartu Statistik & Analisis (`HomeAnalyticsTile`), yang memakai gradasi gelap sendiri (`#272C32 → #1A1E23`) mengikuti pola §9.5. Kartu Khatam (`QuickReadingCard`) tampil terang. Hierarkinya: Khatam = keseharian, Statistik = bidang data yang dibuka saat ingin meninjau ritme.
 
 ### 9.6 Layar Buat Rencana (massa khatam)
 

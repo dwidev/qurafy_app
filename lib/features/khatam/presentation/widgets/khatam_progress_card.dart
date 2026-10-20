@@ -12,7 +12,7 @@ class KhatamProgressCard extends StatelessWidget {
   final KhatamPlan plan;
   final KhatamOverview? overview;
   final double progressPct;
-  final int daysDone;
+  final int days;
   final int totalDays;
   final int daysLeft;
   final int currentStreak;
@@ -22,7 +22,7 @@ class KhatamProgressCard extends StatelessWidget {
     required this.plan,
     this.overview,
     required this.progressPct,
-    required this.daysDone,
+    required this.days,
     required this.totalDays,
     required this.daysLeft,
     required this.currentStreak,
@@ -139,7 +139,7 @@ class KhatamProgressCard extends StatelessWidget {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
-                  'Hari $daysDone dari $totalDays hari',
+                  'Hari $days dari $totalDays hari',
                   style: typography.body.copyWith(
                     color: colors.muted,
                     fontSize: 13.0,

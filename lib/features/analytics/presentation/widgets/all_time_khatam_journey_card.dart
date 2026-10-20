@@ -12,6 +12,7 @@ class CompletedPlanRecord {
   final String durationText;
   final String finishedDate;
   final int totalMinutes;
+  final double totalHours;
 
   const CompletedPlanRecord({
     required this.id,
@@ -19,6 +20,7 @@ class CompletedPlanRecord {
     required this.durationText,
     required this.finishedDate,
     required this.totalMinutes,
+    required this.totalHours,
   });
 }
 
@@ -194,9 +196,10 @@ class AllTimeKhatamJourneyCard extends StatelessWidget {
             )
           else
             ...completedPlans.map((plan) {
-              final hours = (plan.totalMinutes / 60.0).toStringAsFixed(1);
+              // Pakai `hours`/`minutes` langsung dari backend (contract §8.1)
+              // — tanpa konversi detik→jam di klien.
               final durationDisplay = plan.totalMinutes > 60
-                  ? '$hours Jam'
+                  ? '${plan.totalHours.toStringAsFixed(1)} Jam'
                   : '${plan.totalMinutes} mnt';
 
               return InkWell(

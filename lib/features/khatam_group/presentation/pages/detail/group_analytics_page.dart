@@ -562,7 +562,7 @@ class _SummaryPanel extends StatelessWidget {
 
   /// Total menit baca kolektif sepanjang rentang analitik, siap tampil.
   ///
-  /// Diambil dari `prayerDistribution.totalMinutes` (dikirim server, §3.20.14)
+  /// Diambil dari `prayerDistribution.total.minutes` (dikirim server, §3.20.14)
   /// — **bukan** dihitung sendiri dari `totalSeconds`, supaya konsisten dengan
   /// kartu "Durasi baca" dan bar aktivitas mingguan (server memakai
   /// `timeutil.SecondsToMinutes` untuk ketiganya). Ini menggantikan hitungan
@@ -571,7 +571,7 @@ class _SummaryPanel extends StatelessWidget {
   /// mengukur usaha itu. Nilai besar diringkas ([_compact]) agar muat satu baris
   /// — grup yang rajin bisa menembus ribuan menit.
   static String _totalMinutes(KhatamGroupAnalytics a) =>
-      _compact(a.prayerDistribution.totalMinutes);
+      _compact(a.prayerDistribution.total.minutes);
 
   /// Ringkas angka besar (mis. 1.240 → "1,2rb") agar muat di satu baris.
   static String _compact(int n) {
@@ -1958,7 +1958,7 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
               const SizedBox(height: QurafySpacing.space3),
               // ── Ringkas total menit & hari aktif (dari server) ─────────
               Text(
-                '${calendar.totalDurationMinutes} menit · '
+                '${calendar.totalDuration.minutes} menit · '
                 '${calendar.activeDays} hari aktif',
                 style: typography.caption.copyWith(
                   color: colors.muted,

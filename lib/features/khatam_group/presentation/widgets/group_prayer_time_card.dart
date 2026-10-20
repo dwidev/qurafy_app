@@ -42,7 +42,7 @@ class GroupPrayerTimeCard extends StatelessWidget {
       _Slot(label: 'Malam', count: distribution.night),
     ];
 
-    final total = distribution.total;
+    final total = distribution.totalSeconds;
     final peak = distribution.peak;
     final primeTimeLabel = distribution.primeTimeLabel;
 
@@ -187,11 +187,11 @@ class GroupPrayerTimeCard extends StatelessWidget {
 
   /// Label durasi baca siap tampil, mis. `"42 menit"`.
   ///
-  /// Memakai `distribution.totalMinutes` **dari server** (§3.20.14) — jangan
+  /// Memakai `distribution.total.minutes` **dari server** (§3.20.14) — jangan
   /// hitung sendiri dari `totalSeconds`, agar "Durasi baca" konsisten dengan
   /// bar aktivitas mingguan (keduanya lewat `timeutil.SecondsToMinutes`).
   static String _formatMinutes(KhatamPrayerDistribution distribution) {
-    return '${distribution.totalMinutes} menit';
+    return '${distribution.total.minutes} menit';
   }
 
   Widget _buildRow({

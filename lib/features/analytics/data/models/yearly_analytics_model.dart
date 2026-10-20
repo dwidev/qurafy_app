@@ -1,4 +1,5 @@
 import '../../domain/entities/yearly_analytics.dart';
+import 'analytics_duration_model.dart';
 
 class YearlyAnalyticsModel extends YearlyAnalytics {
   const YearlyAnalyticsModel({
@@ -34,7 +35,7 @@ class YearlyAnalyticsModel extends YearlyAnalytics {
 
 class YearlyTotalsModel extends YearlyTotals {
   const YearlyTotalsModel({
-    required super.totalDurationSeconds,
+    required super.totalDuration,
     required super.totalPagesRead,
     required super.totalSessionsCount,
     required super.activeDays,
@@ -42,7 +43,7 @@ class YearlyTotalsModel extends YearlyTotals {
 
   factory YearlyTotalsModel.fromJson(Map<String, dynamic> json) {
     return YearlyTotalsModel(
-      totalDurationSeconds: json['totalDurationSeconds'] as int? ?? 0,
+      totalDuration: AnalyticsDurationModel.fromJson(json['totalDuration']),
       totalPagesRead: json['totalPagesRead'] as int? ?? 0,
       totalSessionsCount: json['totalSessionsCount'] as int? ?? 0,
       activeDays: json['activeDays'] as int? ?? 0,
@@ -51,7 +52,7 @@ class YearlyTotalsModel extends YearlyTotals {
 
   Map<String, dynamic> toJson() {
     return {
-      'totalDurationSeconds': totalDurationSeconds,
+      'totalDuration': (totalDuration as AnalyticsDurationModel).toJson(),
       'totalPagesRead': totalPagesRead,
       'totalSessionsCount': totalSessionsCount,
       'activeDays': activeDays,
@@ -64,7 +65,7 @@ class YearlyMonthBucketModel extends YearlyMonthBucket {
     required super.monthNumber,
     required super.month,
     required super.isAvailable,
-    super.totalDurationSeconds,
+    super.totalDuration,
     super.totalPagesRead,
     super.totalSessionsCount,
     super.activeDays,
@@ -76,8 +77,8 @@ class YearlyMonthBucketModel extends YearlyMonthBucket {
       monthNumber: json['monthNumber'] as int? ?? 1,
       month: json['month'] as String? ?? '',
       isAvailable: isAvailable,
-      totalDurationSeconds: isAvailable
-          ? json['totalDurationSeconds'] as int?
+      totalDuration: isAvailable
+          ? AnalyticsDurationModel.fromJson(json['totalDuration'])
           : null,
       totalPagesRead: isAvailable ? json['totalPagesRead'] as int? : null,
       totalSessionsCount: isAvailable
@@ -92,7 +93,9 @@ class YearlyMonthBucketModel extends YearlyMonthBucket {
       'monthNumber': monthNumber,
       'month': month,
       'isAvailable': isAvailable,
-      'totalDurationSeconds': totalDurationSeconds,
+      'totalDuration': totalDuration != null
+          ? (totalDuration as AnalyticsDurationModel).toJson()
+          : null,
       'totalPagesRead': totalPagesRead,
       'totalSessionsCount': totalSessionsCount,
       'activeDays': activeDays,

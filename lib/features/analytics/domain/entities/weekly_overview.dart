@@ -1,15 +1,18 @@
 import 'package:equatable/equatable.dart';
 
+import 'analytics_duration.dart';
+
 class WeeklyOverview extends Equatable {
   final String weekRange;
-  final int totalDurationSeconds;
+  // Total durasi sudah mencakup personal + Khatam Bareng (contract §8.1).
+  final AnalyticsDuration totalDuration;
   final int totalPagesRead;
   final int dailyTargetMinutes;
   final List<WeeklyBarItem> bars;
 
   const WeeklyOverview({
     required this.weekRange,
-    required this.totalDurationSeconds,
+    required this.totalDuration,
     required this.totalPagesRead,
     required this.dailyTargetMinutes,
     required this.bars,
@@ -18,7 +21,7 @@ class WeeklyOverview extends Equatable {
   @override
   List<Object?> get props => [
     weekRange,
-    totalDurationSeconds,
+    totalDuration,
     totalPagesRead,
     dailyTargetMinutes,
     bars,
@@ -28,9 +31,9 @@ class WeeklyOverview extends Equatable {
 class WeeklyBarItem extends Equatable {
   final String day;
   final DateTime date;
-  final int durationMinutes;
+  final AnalyticsDuration duration;
+  final AnalyticsDuration groupDuration;
   final int pagesRead;
-  final int groupDurationMinutes;
   final int groupPagesRead;
   final bool isTargetMet;
   final bool isToday;
@@ -38,9 +41,9 @@ class WeeklyBarItem extends Equatable {
   const WeeklyBarItem({
     required this.day,
     required this.date,
-    required this.durationMinutes,
+    required this.duration,
+    this.groupDuration = AnalyticsDuration.zero,
     required this.pagesRead,
-    this.groupDurationMinutes = 0,
     this.groupPagesRead = 0,
     required this.isTargetMet,
     required this.isToday,
@@ -50,9 +53,9 @@ class WeeklyBarItem extends Equatable {
   List<Object?> get props => [
     day,
     date,
-    durationMinutes,
+    duration,
+    groupDuration,
     pagesRead,
-    groupDurationMinutes,
     groupPagesRead,
     isTargetMet,
     isToday,

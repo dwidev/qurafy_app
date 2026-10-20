@@ -1,11 +1,12 @@
 import '../../domain/entities/monthly_overview.dart';
+import 'analytics_duration_model.dart';
 
 class MonthlyOverviewModel extends MonthlyOverview {
   const MonthlyOverviewModel({
     required super.month,
     required super.year,
     required super.monthLabel,
-    required super.totalDurationSeconds,
+    required super.totalDuration,
     required super.totalPagesRead,
     required super.totalVersesRead,
     required super.juzEstimate,
@@ -19,7 +20,7 @@ class MonthlyOverviewModel extends MonthlyOverview {
       month: json['month'] as String? ?? '',
       year: json['year'] as int? ?? DateTime.now().year,
       monthLabel: json['monthLabel'] as String? ?? '',
-      totalDurationSeconds: json['totalDurationSeconds'] as int? ?? 0,
+      totalDuration: AnalyticsDurationModel.fromJson(json['totalDuration']),
       totalPagesRead: json['totalPagesRead'] as int? ?? 0,
       totalVersesRead: json['totalVersesRead'] as int? ?? 0,
       juzEstimate: (json['juzEstimate'] as num?)?.toDouble() ?? 0.0,
@@ -43,7 +44,7 @@ class MonthlyOverviewModel extends MonthlyOverview {
       'month': month,
       'year': year,
       'monthLabel': monthLabel,
-      'totalDurationSeconds': totalDurationSeconds,
+      'totalDuration': (totalDuration as AnalyticsDurationModel).toJson(),
       'totalPagesRead': totalPagesRead,
       'totalVersesRead': totalVersesRead,
       'juzEstimate': juzEstimate,
@@ -63,7 +64,7 @@ class MonthlyWeekBreakdownModel extends MonthlyWeekBreakdownItem {
     required super.weekNumber,
     required super.label,
     required super.pagesRead,
-    required super.durationMinutes,
+    required super.duration,
     required super.activeDays,
   });
 
@@ -72,7 +73,7 @@ class MonthlyWeekBreakdownModel extends MonthlyWeekBreakdownItem {
       weekNumber: json['weekNumber'] as int? ?? 1,
       label: json['label'] as String? ?? '',
       pagesRead: json['pagesRead'] as int? ?? 0,
-      durationMinutes: json['durationMinutes'] as int? ?? 0,
+      duration: AnalyticsDurationModel.fromJson(json['duration']),
       activeDays: json['activeDays'] as int? ?? 0,
     );
   }
@@ -82,7 +83,7 @@ class MonthlyWeekBreakdownModel extends MonthlyWeekBreakdownItem {
       'weekNumber': weekNumber,
       'label': label,
       'pagesRead': pagesRead,
-      'durationMinutes': durationMinutes,
+      'duration': (duration as AnalyticsDurationModel).toJson(),
       'activeDays': activeDays,
     };
   }
@@ -93,8 +94,10 @@ class MonthlyCalendarDayModel extends MonthlyCalendarDayItem {
     required super.date,
     required super.dayNumber,
     required super.status,
-    required super.durationMinutes,
+    required super.duration,
+    super.groupDuration,
     required super.pagesRead,
+    super.groupPagesRead,
   });
 
   factory MonthlyCalendarDayModel.fromJson(Map<String, dynamic> json) {
@@ -103,8 +106,10 @@ class MonthlyCalendarDayModel extends MonthlyCalendarDayItem {
       date: DateTime.tryParse(dateStr) ?? DateTime.now(),
       dayNumber: json['dayNumber'] as int? ?? 1,
       status: json['status'] as String? ?? 'upcoming',
-      durationMinutes: json['durationMinutes'] as int? ?? 0,
+      duration: AnalyticsDurationModel.fromJson(json['duration']),
+      groupDuration: AnalyticsDurationModel.fromJson(json['groupDuration']),
       pagesRead: json['pagesRead'] as int? ?? 0,
+      groupPagesRead: json['groupPagesRead'] as int? ?? 0,
     );
   }
 
@@ -113,8 +118,10 @@ class MonthlyCalendarDayModel extends MonthlyCalendarDayItem {
       'date': date.toIso8601String().split('T').first,
       'dayNumber': dayNumber,
       'status': status,
-      'durationMinutes': durationMinutes,
+      'duration': (duration as AnalyticsDurationModel).toJson(),
+      'groupDuration': (groupDuration as AnalyticsDurationModel).toJson(),
       'pagesRead': pagesRead,
+      'groupPagesRead': groupPagesRead,
     };
   }
 }
