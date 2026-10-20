@@ -18,8 +18,9 @@ import '../utils/khatam_plan_templates.dart';
 class KhatamEmptyState extends StatelessWidget {
   final VoidCallback? onCreatePlanPressed;
 
-  /// Dipanggil saat satu template dipilih. Untuk sekarang hanya menerima
-  /// pilihannya; pengisian form menyusul di alur buat rencana.
+  /// Dipanggil saat satu template dipilih. Pemanggil mengoper nama & durasi
+  /// template itu ke form buat rencana, sehingga sekali ketuk langsung membuka
+  /// form yang sudah terisi.
   final ValueChanged<KhatamPlanTemplate>? onTemplateSelected;
 
   const KhatamEmptyState({

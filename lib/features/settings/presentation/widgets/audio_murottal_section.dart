@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 class AudioMurottalSection extends StatelessWidget {
   final bool showAudioPlayer;
@@ -22,12 +23,9 @@ class AudioMurottalSection extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-      ),
+    return QfSurfaceCard(
+      radius: 16,
+      shadow: const [],
       child: Column(
         children: [
           Padding(

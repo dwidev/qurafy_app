@@ -4,22 +4,22 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/router/app_router.dart';
-import '../../../../core/utils/date_formatters.dart';
-import '../../../../core/widgets/cards/qf_plan_surface.dart';
-import '../../../../core/widgets/period_navigator_header.dart';
+import '../../../../../core/design_system/spacing.dart';
+import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/router/app_router.dart';
+import '../../../../../core/utils/date_formatters.dart';
+import '../../../../../core/widgets/cards/qf_plan_surface.dart';
+import '../../../../../core/widgets/period_navigator_header.dart';
 
-import '../../../analytics/presentation/widgets/qurafy_consistency_calendar.dart';
-import '../../domain/entities/khatam_group.dart';
-import '../../domain/entities/khatam_group_analytics.dart';
-import '../../domain/entities/khatam_group_member.dart';
-import '../bloc/analytics/group_analytics_bloc.dart';
-import '../utils/group_consistency_calendar.dart';
-import '../widgets/group_analytics_skeleton.dart';
-import '../widgets/group_prayer_time_card.dart';
-import '../widgets/group_weekly_activity_card.dart';
+import '../../../../analytics/presentation/widgets/qurafy_consistency_calendar.dart';
+import '../../../domain/entities/khatam_group.dart';
+import '../../../domain/entities/khatam_group_analytics.dart';
+import '../../../domain/entities/khatam_group_member.dart';
+import '../../bloc/analytics/group_analytics_bloc.dart';
+import '../../utils/group_consistency_calendar.dart';
+import '../../widgets/group_analytics_skeleton.dart';
+import '../../widgets/group_prayer_time_card.dart';
+import '../../widgets/group_weekly_activity_card.dart';
 
 /// Layar **Analitik grup** — perjalanan kolektif sebuah grup Khatam Bareng.
 ///
@@ -336,11 +336,15 @@ class _MetaChip extends StatelessWidget {
 /// Panel **Ringkasan** — kesimpulan dalam bahasa manusia dulu, lalu tiga angka
 /// kunci yang cakupannya **dinyatakan jelas** supaya tak tertukar.
 ///
-/// Sebelumnya blok ini menampilkan "3,9rb ayat tuntas dibaca" tanpa menjelaskan
-/// bahwa itu **jumlah seluruh anggota** — sehingga mudah disalahpahami sebagai
-/// angka satu orang. Sekarang tiap angka punya label yang menyebut cakupannya
-/// ("ayat dibaca bersama", "porsi tuntas"), dan kalimat utama menyebut subjek
-/// dengan gamblang ("Grup sudah menuntaskan X%").
+/// Angka pertama dulu "ayat dibaca bersama". Diganti menjadi **menit dibaca
+/// bersama**: total ayat mushaf tetap 6.236, jadi angka ayat tak pernah benar-
+/// benar menerangkan usaha grup — sementara menit melakukannya, dan sejalan
+/// dengan kartu "menit dibaca bersama" di halaman ini.
+///
+/// Tiap angka tetap menyebut cakupannya ("menit dibaca bersama", "porsi
+/// tuntas"), dan kalimat utama menyebut subjek dengan gamblang ("Grup sudah
+/// menuntaskan X%"), agar angka kolektif tak disalahpahami sebagai milik satu
+/// orang.
 class _SummaryPanel extends StatelessWidget {
   final KhatamGroupAnalytics analytics;
 
@@ -463,9 +467,9 @@ class _SummaryPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: _HeroStat(
-                  icon: LucideIcons.bookOpen,
-                  value: _compact(analytics.totalVersesRead),
-                  unit: 'ayat',
+                  icon: LucideIcons.clock,
+                  value: _totalMinutes(analytics),
+                  unit: 'menit',
                   label: 'dibaca bersama',
                   valueColor: onDark,
                   labelColor: onDarkSoft,
@@ -555,6 +559,19 @@ class _SummaryPanel extends StatelessWidget {
     }
     return 'Grup naik $delta poin sejak $since, kini ${a.latestPercent}%.';
   }
+
+  /// Total menit baca kolektif sepanjang rentang analitik, siap tampil.
+  ///
+  /// Diambil dari `prayerDistribution.totalMinutes` (dikirim server, §3.20.14)
+  /// — **bukan** dihitung sendiri dari `totalSeconds`, supaya konsisten dengan
+  /// kartu "Durasi baca" dan bar aktivitas mingguan (server memakai
+  /// `timeutil.SecondsToMinutes` untuk ketiganya). Ini menggantikan hitungan
+  /// "ayat dibaca bersama": total ayat mushaf selalu 6.236, jadi angka ayat tak
+  /// pernah benar-benar menggambarkan seberapa banyak grup berusaha. Menit
+  /// mengukur usaha itu. Nilai besar diringkas ([_compact]) agar muat satu baris
+  /// — grup yang rajin bisa menembus ribuan menit.
+  static String _totalMinutes(KhatamGroupAnalytics a) =>
+      _compact(a.prayerDistribution.totalMinutes);
 
   /// Ringkas angka besar (mis. 1.240 → "1,2rb") agar muat di satu baris.
   static String _compact(int n) {
@@ -1070,9 +1087,7 @@ class _Bar extends StatelessWidget {
 
     // Gradasi batang vertikal (muda di puncak → pekat di dasar), senada dengan
     // `ReadingBarChart` di layar lain supaya bahasa visualnya konsisten.
-    final bright = isDark
-        ? const Color(0xFF86EFAC)
-        : const Color(0xFF4ADE80);
+    final bright = isDark ? const Color(0xFF86EFAC) : const Color(0xFF4ADE80);
     final deep = isDark ? const Color(0xFF22C55E) : const Color(0xFF16A34A);
 
     // Batang yang lebih tinggi tampil lebih pekat — "makin maju, makin tegas",
@@ -1136,8 +1151,7 @@ class _DailyLinePainter extends CustomPainter {
 
     // Batas bawah: jangan menempel tepi supaya bulatan titik tak terpotong.
     const inset = 3.0;
-    double yOf(int percent) =>
-        cy(percent).clamp(inset, size.height - inset);
+    double yOf(int percent) => cy(percent).clamp(inset, size.height - inset);
 
     final linePaint = Paint()
       ..color = color
@@ -1456,7 +1470,8 @@ class _MemberList extends StatelessWidget {
             totalPortions: totalPortions,
             viewerIsHost: viewerIsHost,
           ),
-          if (detail != details.last) const SizedBox(height: QurafySpacing.space3),
+          if (detail != details.last)
+            const SizedBox(height: QurafySpacing.space3),
         ],
       ],
     );
@@ -1520,11 +1535,7 @@ class _MemberCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    _InitialAvatar(
-                      member: member,
-                      isMe: isMe,
-                      hidden: hidden,
-                    ),
+                    _InitialAvatar(member: member, isMe: isMe, hidden: hidden),
                     const SizedBox(width: QurafySpacing.space3),
                     Expanded(
                       child: Column(
@@ -1563,11 +1574,7 @@ class _MemberCard extends StatelessWidget {
                     ),
                     const SizedBox(width: QurafySpacing.space2),
                     if (hidden)
-                      Icon(
-                        LucideIcons.eyeOff,
-                        size: 16.0,
-                        color: colors.faint,
-                      )
+                      Icon(LucideIcons.eyeOff, size: 16.0, color: colors.faint)
                     else
                       Icon(
                         LucideIcons.chevronRight,
@@ -1780,10 +1787,7 @@ class _EmptyWeeklyActivityCard extends StatelessWidget {
       ),
       child: Text(
         'Belum ada catatan menit membaca.',
-        style: typography.caption.copyWith(
-          color: colors.muted,
-          fontSize: 12.5,
-        ),
+        style: typography.caption.copyWith(color: colors.muted, fontSize: 12.5),
       ),
     );
   }
@@ -1887,8 +1891,8 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
   /// setelah debounce (hanya tap terakhir yang menembak API).
   void _requestMonth(int month, int year) {
     context.read<GroupAnalyticsBloc>().add(
-          ChangeAnalyticsMonth(month: month, year: year),
-        );
+      ChangeAnalyticsMonth(month: month, year: year),
+    );
   }
 
   @override
@@ -1901,8 +1905,7 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
 
     // Batas atas = bulan berjalan; tak boleh maju ke masa depan.
     final now = DateTime.now();
-    final isCurrentMonth =
-        _year == now.year && _month == now.month;
+    final isCurrentMonth = _year == now.year && _month == now.month;
     final monthLabel = '${indoMonthName(_month)} $_year';
 
     final prev = _shiftMonth(_month, _year, -1);
@@ -2045,4 +2048,3 @@ class _SectionTitle extends StatelessWidget {
     );
   }
 }
-

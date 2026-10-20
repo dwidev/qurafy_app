@@ -8,27 +8,28 @@ import '../di/injection.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/dashboard/guest_shell.dart';
 import '../../features/dashboard/home_screen.dart';
 import '../../features/home/presentation/pages/home_page.dart';
-import '../../features/khatam/domain/entities/reading_position.dart';
+import '../../features/quran/domain/entities/position.dart';
 import '../../features/khatam/presentation/pages/create_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_archive_detail_page.dart';
 import '../../features/khatam/presentation/pages/khatam_archive_page.dart';
 import '../../features/khatam/presentation/pages/khatam_completion_page.dart';
 import '../../features/khatam/presentation/pages/khatam_plan_page.dart';
 import '../../features/khatam/presentation/pages/khatam_reader_page.dart';
-import '../../features/khatam_group/presentation/pages/group_analytics_page.dart';
-import '../../features/khatam_group/presentation/pages/group_member_analytics_page.dart';
+import '../../features/khatam_group/presentation/pages/detail/group_analytics_page.dart';
+import '../../features/khatam_group/presentation/pages/detail/group_member_analytics_page.dart';
 import '../../features/khatam_group/presentation/pages/group_history_detail_page.dart';
 import '../../features/khatam_group/presentation/pages/group_history_page.dart';
 import '../../features/khatam_group/presentation/pages/group_physical_timer_page.dart';
 import '../../features/khatam_group/presentation/pages/group_reader_page.dart';
-import '../../features/khatam_group/presentation/pages/khatam_group_detail_page.dart';
+import '../../features/khatam_group/presentation/pages/detail/khatam_group_detail_page.dart';
 import '../../features/khatam_group/presentation/pages/khatam_group_home_page.dart';
-import '../../features/khatam_group/presentation/pages/khatam_group_manage_invite_page.dart';
-import '../../features/khatam_group/presentation/pages/khatam_group_privacy_page.dart';
-import '../../features/khatam_group/presentation/pages/khatam_group_rotation_board_page.dart';
-import '../../features/khatam_group/presentation/pages/khatam_group_settings_page.dart';
+import '../../features/khatam_group/presentation/pages/detail/khatam_group_manage_invite_page.dart';
+import '../../features/khatam_group/presentation/pages/detail/khatam_group_privacy_page.dart';
+import '../../features/khatam_group/presentation/pages/detail/khatam_group_rotation_board_page.dart';
+import '../../features/khatam_group/presentation/pages/detail/khatam_group_settings_page.dart';
 import '../../features/notification/presentation/pages/notification_page.dart';
 import '../../features/notification/presentation/pages/notification_settings_page.dart';
 import '../../features/onboarding/presentation/pages/location_permission_page.dart';
@@ -61,6 +62,12 @@ class AppRouter {
 
   static const String splashPath = '/';
   static const String loginPath = '/login';
+
+  /// Jalur baca Quran untuk pengguna **tanpa login** (guest).
+  ///
+  /// Ini adalah `StatefulShellRoute` terpisah dari shell ber-akun: guest hanya
+  /// melihat daftar surah + tombol "Masuk", tanpa bottom bar lima tab.
+  static const String guestQuranPath = '/quran';
   static const String notificationPath = '/notifications';
   static const String notificationSettingsPath = '/settings/notifications';
   static const String analyticsPath = '/analytics';
@@ -106,6 +113,10 @@ class AppRouter {
       GoRoute(
         path: splashPath,
         builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: guestQuranPath,
+        builder: (context, state) => const GuestShell(),
       ),
       GoRoute(
         path: locationPermissionPath,
@@ -156,10 +167,14 @@ class AppRouter {
         path: createPlanPath,
         builder: (context, state) {
           final initialName = state.uri.queryParameters['initialName'];
+          final initialDurationDays = int.tryParse(
+            state.uri.queryParameters['durationDays'] ?? '',
+          );
           final khatamPlanBloc = state.extra as KhatamPlanBloc;
 
           return CreatePlanPage(
             initialName: initialName,
+            initialDurationDays: initialDurationDays,
             khatamPlanBloc: khatamPlanBloc,
           );
         },
@@ -200,8 +215,12 @@ class AppRouter {
           return KhatamGroupRotationBoardPage(
             groupId: state.pathParameters['groupId'] ?? '',
             // Host dioper lewat rute (seperti layar Analitik) supaya papan tak
-            // perlu memuat Detail hanya demi tahu hak akses tombol "Susun ulang".
+            // perlu memuat Detail hanya demi ikon info bagian terbuka.
             isHost: query['host'] == '1',
+            // Syarat tombol "Susun ulang" datang dari `canRegenerateRelay`
+            // Detail (§3.20.3) — endpoint papan (§3.20.4) tak punya field itu,
+            // jadi nilainya dioper lewat rute alih-alih ditebak di sini.
+            canRegenerate: query['regenerate'] == '1',
           );
         },
       ),
@@ -335,7 +354,7 @@ class AppRouter {
               int.tryParse(state.uri.queryParameters['sessionCount'] ?? '') ??
               0;
 
-          final startPosition = ReadingPosition(
+          final startPosition = Position(
             page: startPage,
             surah: startSurah,
             verse: startVerse,
@@ -345,7 +364,7 @@ class AppRouter {
           );
           final endPosition =
               (endPage != null || endSurah != null || endVerse != null)
-              ? ReadingPosition(
+              ? Position(
                   page: endPage ?? startPage,
                   surah: endSurah ?? startSurah,
                   verse: endVerse ?? startVerse,
@@ -366,7 +385,7 @@ class AppRouter {
             // ayat ini lewat `_findInitialVerseIndex`.
             final hasResume = resumeSurah != null && resumeVerse != null;
             final groupStartPosition = hasResume
-                ? ReadingPosition(
+                ? Position(
                     page: resumePage ?? startPage,
                     surah: resumeSurah,
                     verse: resumeVerse,
@@ -473,6 +492,15 @@ class AppRouter {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: surahPath,
+                pageBuilder: (context, state) =>
+                    const NoTransitionPage(child: SurahPage()),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: planPath,
                 pageBuilder: (context, state) {
                   final showRecovery =
@@ -490,17 +518,8 @@ class AppRouter {
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: surahPath,
-                pageBuilder: (context, state) =>
-                    const NoTransitionPage(child: SurahPage()),
-              ),
-            ],
-          ),
           // Urutan branch harus sama persis dengan urutan item bottom bar
-          // (`HomeScreen`): 0 Home, 1 Plan, 2 Surah, 3 Bareng, 4 Settings.
+          // (`HomeScreen`): 0 Beranda, 1 Baca, 2 Rencana, 3 Bareng, 4 Akun.
           StatefulShellBranch(
             routes: [
               GoRoute(

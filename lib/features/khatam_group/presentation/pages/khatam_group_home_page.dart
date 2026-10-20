@@ -11,6 +11,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../domain/entities/khatam_group.dart';
 import '../bloc/history/group_history_bloc.dart';
@@ -19,7 +20,7 @@ import '../bloc/my_group/my_group_bloc.dart';
 import '../widgets/group_history_card.dart';
 import '../widgets/group_invitations_block.dart';
 import '../widgets/group_mode_info_sheet.dart';
-import '../widgets/group_stage_view.dart';
+import 'group_stage_view.dart';
 import '../widgets/join_by_code_dialog.dart';
 import 'create_group_page.dart';
 import 'scan_qr_page.dart';
@@ -60,17 +61,14 @@ class _KhatamGroupHomeView extends StatelessWidget {
     final group = await CreateGroupPage.show(context);
     if (group == null || !context.mounted) return;
     _reload(context);
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Grup "${group.name}" dibuat.')));
+    QfSnackBar.success(context, 'Grup "${group.name}" dibuat.');
   }
 
   Future<void> _joinByCode(BuildContext context) async {
     final group = await JoinByCodeDialog.show(context);
     if (group == null || !context.mounted) return;
     _reload(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Kamu bergabung ke "${group.name}".')),
-    );
+    QfSnackBar.success(context, 'Kamu bergabung ke "${group.name}".');
   }
 
   /// Pindai QR → langsung konfirmasi grup tanpa lewat dialog kode, karena QR
@@ -82,9 +80,7 @@ class _KhatamGroupHomeView extends StatelessWidget {
     switch (outcome) {
       case ScanQrJoined(:final group):
         _reload(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Kamu bergabung ke "${group.name}".')),
-        );
+        QfSnackBar.success(context, 'Kamu bergabung ke "${group.name}".');
       case ScanQrManualRequested():
         await _joinByCode(context);
       case null:
@@ -127,7 +123,7 @@ class _KhatamGroupHomeView extends StatelessWidget {
           onLeaveGroup: group.isHost
               ? null
               : () => context.read<MyGroupBloc>().add(const LeaveGroupEvent()),
-          onGroupDeleted: () =>
+          onGroupRemoved: () =>
               context.read<MyGroupBloc>().add(const LoadMyGroup()),
           // Grup hilang saat tahap memuat ulang (host menghapus / dikeluarkan)
           // → muat ulang keadaan; blok akan mengosongkan bila server bilang
@@ -189,9 +185,9 @@ class _GroupHome extends StatelessWidget {
   /// tanpa aksi — diteruskan apa adanya ke [KhatamGroupStage].
   final VoidCallback? onLeaveGroup;
 
-  /// Dipanggil setelah host menghapus grup — memuat ulang grup aktif agar tab
-  /// kembali ke keadaan "belum punya grup".
-  final VoidCallback onGroupDeleted;
+  /// **Notifikasi** setelah host menghapus grup — memuat ulang grup aktif agar
+  /// tab kembali ke keadaan "belum punya grup".
+  final VoidCallback onGroupRemoved;
 
   /// Dipanggil saat tahap menemukan grup sudah tak ada (`404`/`403`
   /// grup-hilang) — sama tujuannya: muat ulang agar tab kembali ke keadaan
@@ -201,7 +197,7 @@ class _GroupHome extends StatelessWidget {
   const _GroupHome({
     required this.group,
     required this.onLeaveGroup,
-    required this.onGroupDeleted,
+    required this.onGroupRemoved,
     required this.onGroupGone,
   });
 
@@ -215,7 +211,7 @@ class _GroupHome extends StatelessWidget {
         groupId: group.id,
         group: group,
         onLeaveGroup: onLeaveGroup,
-        onGroupDeleted: onGroupDeleted,
+        onGroupRemoved: onGroupRemoved,
         onGroupGone: onGroupGone,
       ),
     );
@@ -747,7 +743,7 @@ class _GroupPreviewCard extends StatelessWidget {
               const SizedBox(width: 10.0),
               Expanded(
                 child: Text(
-                  '4 anggota bergiliran',
+                  '4 anggota, porsi terbagi',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
@@ -877,11 +873,7 @@ class _ModeRow extends StatelessWidget {
               const SizedBox(width: QurafySpacing.space2),
               Padding(
                 padding: const EdgeInsets.only(top: 9.0),
-                child: Icon(
-                  LucideIcons.chevronRight,
-                  size: 18.0,
-                  color: colors.faint,
-                ),
+                child: Icon(LucideIcons.info, size: 17.0, color: colors.faint),
               ),
             ],
           ),

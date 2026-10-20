@@ -167,6 +167,8 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   int getDetailCalls = 0;
   int? lastRelaySlotsPage;
   String? lastRelaySlotsStatus;
+  bool lastRelaySlotsMine = false;
+  String lastRelaySlotsSort = 'oldest';
   Set<String>? lastSearchExcludeIds;
   String? lastSearchQuery;
 
@@ -224,10 +226,14 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
     int limit = 20,
     String status = 'all',
     String? date,
+    bool mine = false,
+    String sort = 'oldest',
   }) async {
     getRelaySlotsCalls++;
     lastRelaySlotsPage = page;
     lastRelaySlotsStatus = status;
+    lastRelaySlotsMine = mine;
+    lastRelaySlotsSort = sort;
     if (relaySlotsError != null) throw relaySlotsError!;
     final perPage = relaySlotPages[page];
     if (perPage != null) return perPage;

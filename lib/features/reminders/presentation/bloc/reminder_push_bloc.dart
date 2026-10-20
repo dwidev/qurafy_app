@@ -161,15 +161,6 @@ class ReminderPushBloc extends Bloc<ReminderPushEvent, ReminderPushState> {
   /// server: kalimat yang mengundang dijaga di satu tempat, dan menyalinnya
   /// ulang di aplikasi akan menyimpang begitu kalimatnya berubah.
   Future<void> _onForegroundMessage(RemoteMessage message) async {
-    // Diagnostik sementara: mencatat setiap pesan yang tiba lewat jalur depan,
-    // lengkap dengan waktu kirim dan keadaan lifecycle, untuk memastikan apakah
-    // pesan lama diputar ulang saat aplikasi baru dibuka.
-    debugPrint(
-      '[push/rem] onMessage id=${message.messageId} sent=${message.sentTime} '
-      'lifecycle=${WidgetsBinding.instance.lifecycleState} '
-      'kind=${message.reminderKind}',
-    );
-
     if (!message.isReminder) return;
 
     // Pesan yang tiba saat aplikasi tidak di depan sudah ditampilkan sistem

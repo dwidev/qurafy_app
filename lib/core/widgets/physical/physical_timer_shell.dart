@@ -13,10 +13,12 @@ import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_event.dart';
-import '../../../features/khatam/domain/entities/reading_position.dart';
+import '../../../features/quran/domain/entities/position.dart';
 import '../../../features/read/data/datasources/focus_session_local_data_source.dart';
 import '../../../features/read/domain/entities/focus_session.dart';
 import '../../services/live_activity_service.dart';
+import '../qf_native_confirm_dialog.dart';
+import '../qf_snack_bar.dart';
 
 /// Immutable configuration for a physical (mushaf) timer session.
 ///
@@ -121,11 +123,17 @@ class PhysicalTimerShell extends StatefulWidget {
 /// (e.g. reset the submitting gate on success/error). Mirrors the way
 /// `KhatamReaderPage` calls back into its own state.
 class PhysicalTimerShellState extends State<PhysicalTimerShell>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late bool _isFocusMode;
   late int _secondsElapsed;
   Timer? _timer;
   bool _isPlaying = true;
+
+  /// Denyut halus lingkaran timer saat berjalan (breathing). Diam saat jeda.
+  late final AnimationController _pulse;
+
+  /// Guard agar denyut hanya dimulai sekali (dari didChangeDependencies).
+  bool _pulseStarted = false;
 
   /// True once the host has armed the submit flow (loading shown).
   bool _isSubmitting = false;
@@ -167,6 +175,11 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     _isFocusMode = widget.isFocusMode;
     _secondsElapsed = 0;
 
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    );
+
     final sSurahNum = _s.startSurah;
     final eSurahNum = _s.endSurah;
     _loadedStartSurahName =
@@ -174,17 +187,37 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     _loadedEndSurahName =
         "${quranSurahs[eSurahNum - 1].name} (${quranSurahs[eSurahNum - 1].arabicName})";
 
-    _loadedDayInfo = 'Hari (${_s.dayNumber}/${_s.totalDays})';
+    _loadedDayInfo = 'Hari ${_s.dayNumber}/${_s.totalDays}';
 
     _initOrRestore();
+  }
+
+  /// Denyut timer baru boleh dimulai di sini: `MediaQuery` (via
+  /// `MediaQuery.disableAnimationsOf`) belum boleh diakses di `initState`,
+  /// dan `localizations`/tema juga belum siap.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_pulseStarted) return;
+    _pulseStarted = true;
+    if (_isPlaying && !MediaQuery.disableAnimationsOf(context)) {
+      _pulse.repeat(reverse: true);
+    }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _pulse.dispose();
     // Jaring pengaman terakhir: shield tidak boleh hidup lebih lama dari
     // sesinya, termasuk kalau halaman ini dibuang tanpa lewat _clearSession().
     _releaseFocusLock();
+    // Keluar lewat gestur/back sistem (bukan tombol) tetap harus membersihkan
+    // sesi tersimpan & Live Activity — kalau tidak, sesi basi ini akan
+    // dipulihkan saat shell dibuka lagi. `_clearSession` idempoten, jadi aman
+    // dipanggil juga setelah penyelesaian normal (`handleFinished`).
+    _sessionStorage.clear();
+    _liveActivityService.endPhysicalTimer();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -357,7 +390,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
       secondsElapsed: _secondsElapsed,
       earliestPossible: _openedAt,
       assemble: (startedAt, endedAt) => SaveContext(
-        start: ReadingPosition(
+        start: Position(
           surah: _s.startSurah,
           verse: _s.startVerse,
           page: _s.startPage,
@@ -365,7 +398,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
           surahNameId: _s.startSurahNameId,
           surahNameArabic: _s.startSurahNameArabic,
         ),
-        end: ReadingPosition(
+        end: Position(
           page: _s.endPage,
           surah: _s.endSurah,
           verse: _s.endVerse,
@@ -476,6 +509,14 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
       _isPlaying = !_isPlaying;
       _secondsElapsed = _computeElapsed();
     });
+    // Denyut hanya saat berjalan; saat jeda animasi berhenti tenang.
+    if (_isPlaying) {
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        _pulse.repeat(reverse: true);
+      }
+    } else {
+      _pulse.stop();
+    }
     _persistSession();
   }
 
@@ -485,54 +526,48 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
-  Future<bool?> _showExitConfirmDialog() {
-    final colors = context.colors;
-    final typography = context.typography;
+  /// Kolom/istilah "hari" hanya relevan untuk plan berhari-hari. Sesi grup
+  /// adalah porsi relay tanpa konsep hari, jadi metrik hari disembunyikan.
+  bool get _showDay => _s.totalDays > 1;
 
-    return showDialog<bool>(
+  /// Rentang target sesi: "Al-Mursalat 11 → An-Naba 21".
+  String get _targetRange {
+    final startName = _s.startSurahNameId.isNotEmpty
+        ? _s.startSurahNameId
+        : 'Surah ${_s.startSurah}';
+    final endName = _s.endSurahNameId.isNotEmpty
+        ? _s.endSurahNameId
+        : 'Surah ${_s.endSurah}';
+    return '$startName ${_s.startVerse} \u2192 $endName ${_s.endVerse}';
+  }
+
+  /// `true` bila keluar dari sesi ini perlu konfirmasi lebih dulu.
+  ///
+  /// Sesi **fokus** mengunci sistem, jadi keluar harus disadari. Sesi **grup**
+  /// (tanpa completion policy) juga — waktunya tercatat untuk porsi bersama, dan
+  /// keluar begitu saja membuang bacaan yang belum disimpan. Sesi personal biasa
+  /// (ada completion policy) keluar tenang tanpa dialog.
+  bool get _needsExitConfirm => _isFocusMode || widget.completionPolicy == null;
+
+  /// Konfirmasi keluar berupa sheet dari bawah (gaya native, seperti logout):
+  /// `CupertinoActionSheet` di iOS, dialog Material di Android.
+  Future<bool?> _showExitConfirmDialog() {
+    final isFocus = _isFocusMode;
+    return QfNativeConfirmDialog.show(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colors.edge, width: 1),
-        ),
-        title: Text(
-          'Keluar Sesi Fokus?',
-          style: typography.heading.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colors.ink,
-          ),
-        ),
-        content: Text(
-          'Keluar sekarang akan menonaktifkan penguncian sistem dan menghentikan pencatatan waktu membaca fisik Anda.',
-          style: typography.body.copyWith(color: colors.muted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              'Batal',
-              style: typography.body.copyWith(color: colors.muted),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(
-              'Keluar & Matikan',
-              style: typography.body.copyWith(
-                color: colors.accent,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
+      title: isFocus ? 'Keluar Sesi Fokus?' : 'Keluar Sesi?',
+      message:
+          '${_showDay ? 'Target hari ini' : 'Target porsi'}: $_targetRange.\n\n'
+          '${isFocus ? 'Keluar sekarang akan menonaktifkan penguncian sistem dan menghentikan' : 'Keluar sekarang akan menghentikan'} '
+          'pencatatan waktu membaca fisik Anda.',
+      confirmLabel: isFocus ? 'Keluar & Matikan' : 'Keluar',
+      cancelLabel: 'Batal',
+      isDestructive: true,
     );
   }
 
   Future<void> _handleExit() async {
-    if (_isFocusMode) {
+    if (_needsExitConfirm) {
       final confirm = await _showExitConfirmDialog();
       if (!mounted) return;
       if (confirm == true) {
@@ -552,25 +587,48 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
 
     if (_s.sessionId.isEmpty) {
       _isCompleting = false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Jadwal membaca hari ini tidak ditemukan.'),
-        ),
-      );
+      QfSnackBar.error(context, 'Jadwal membaca hari ini tidak ditemukan.');
       return;
+    }
+
+    // Tidak ada completion flow (mis. grup): konfirmasi dulu, baru simpan.
+    // Timer **dijeda** selama dialog agar waktu berhenti sejenak; pilih "Belum"
+    // → bacaan dilanjutkan dari titik yang sama. Sesi personal dengan completion
+    // flow menyimpan lewat endpoint `complete` di dalam policy-nya (overlay
+    // perasaan sudah jadi konfirmasinya).
+    final completion = widget.completionPolicy;
+    final needsConfirm = completion == null || !completion.hasCompletionFlow;
+
+    if (needsConfirm) {
+      if (_isPlaying) _togglePlayPause();
+
+      final confirmed = await QfNativeConfirmDialog.show(
+        context: context,
+        title: 'Selesaikan bacaan?',
+        message:
+            'Porsi ini akan ditandai selesai dan tersimpan. '
+            'Pastikan bacaanmu sudah tuntas sebelum melanjutkan.',
+        confirmLabel: 'Selesai & Simpan',
+        cancelLabel: 'Belum',
+        cancelIsDestructive: true,
+      );
+
+      if (!mounted) return;
+      if (confirmed != true) {
+        // "Belum": lanjutkan lagi bacaan dari titik yang sama.
+        if (!_isPlaying) _togglePlayPause();
+        _isCompleting = false;
+        return;
+      }
     }
 
     _timer?.cancel();
     setState(() {
       _isPlaying = false;
     });
+    _pulse.stop();
 
-    // Tidak ada completion flow (mis. grup): simpan sesi langsung saat user
-    // selesai. Sesi personal dengan completion flow menyimpan lewat endpoint
-    // `complete` di dalam policy-nya. Navigasi tetap tanggung jawab host: grup
-    // akan pop dari BlocListener saat `Saved` tiba.
-    final completion = widget.completionPolicy;
-    if (completion == null || !completion.hasCompletionFlow) {
+    if (needsConfirm) {
       await saveNow();
       _isCompleting = false;
       return;
@@ -590,256 +648,523 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final typography = context.typography;
     final statusBarHeight = MediaQuery.paddingOf(context).top;
 
+    // Halaman sesi dirancang gelap & modern apa pun tema app: latar gradasi
+    // hitam (bukan pekat rata) supaya terasa dalam dan tenang saat membaca.
+    const pageGradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [_Palette.bgTop, _Palette.bgBottom],
+    );
+
     final child = Scaffold(
-      backgroundColor: colors.paper,
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            if (_isFocusMode)
-              Container(
-                color: colors.accent,
-                padding: EdgeInsets.only(top: statusBarHeight + 6, bottom: 8),
-                width: double.infinity,
-                child: Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(LucideIcons.lock, color: colors.onAccent, size: 14),
-                      const SizedBox(width: 6),
-                      Text(
-                        'FOCUS MODE AKTIF • PERANGKAT DIKUNCI',
-                        style: typography.caption.copyWith(
-                          color: colors.onAccent,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 10.0,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
-                  ),
+      backgroundColor: _Palette.bgBottom,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: pageGradient),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              SizedBox(height: statusBarHeight),
+
+              // ── Top bar ─────────────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.only(
+                  top: 8,
+                  left: 8,
+                  right: QurafySpacing.space4,
                 ),
-              ),
-            Padding(
-              padding: EdgeInsets.only(
-                top: _isFocusMode ? 16 : statusBarHeight + 16,
-                left: 16,
-                right: 16,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      LucideIcons.chevronLeft,
-                      color: colors.ink,
-                      size: 24,
-                    ),
-                    onPressed: _handleExit,
-                  ),
-                  Text(
-                    'Sesi Quran Fisik',
-                    style: typography.heading.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colors.ink,
-                      fontSize: 16.0,
-                    ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-            ),
-            const Spacer(),
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: _togglePlayPause,
-                    child: Container(
-                      width: 200,
-                      height: 200,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: colors.surface,
-                        border: Border.all(
-                          color: _isPlaying ? colors.accent : colors.edge,
-                          width: 3,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.ink.withValues(alpha: 0.02),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        LucideIcons.chevronLeft,
+                        color: _Palette.textPrimary,
+                        size: 24,
                       ),
-                      child: Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
+                      onPressed: _handleExit,
+                    ),
+                    const SizedBox(width: QurafySpacing.space1),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Sesi Quran Fisik',
+                            style: typography.heading.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: _Palette.textPrimary,
+                              fontSize: 17.0,
+                            ),
+                          ),
+                          if (_s.planTitle.isNotEmpty)
                             Text(
-                              _formatDuration(_secondsElapsed),
-                              style: typography.heading.copyWith(
-                                fontSize: 40.0,
-                                fontWeight: FontWeight.w700,
-                                color: colors.ink,
-                                letterSpacing: 1.0,
+                              _s.planTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: typography.caption.copyWith(
+                                color: _Palette.textMuted,
+                                fontSize: 12.0,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  _isPlaying
-                                      ? LucideIcons.pause
-                                      : LucideIcons.play,
-                                  size: 12,
-                                  color: colors.muted,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _isPlaying
-                                      ? 'TAP UNTUK PAUSE'
-                                      : 'TAP UNTUK MULAI',
-                                  style: typography.caption.copyWith(
-                                    color: colors.muted,
-                                    fontSize: 10.0,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ],
+                        ],
+                      ),
+                    ),
+                    // Label mode fokus sebagai pil kecil di sisi kanan top bar —
+                    // sejajar judul, bukan menggantung di tengah atas.
+                    if (_isFocusMode) ...[
+                      const SizedBox(width: QurafySpacing.space2),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _Palette.surface,
+                          borderRadius: BorderRadius.circular(
+                            QurafySpacing.radiusPill,
+                          ),
+                          border: Border.all(
+                            color: _Palette.surfaceBorder,
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              LucideIcons.lock,
+                              color: _Palette.textMuted,
+                              size: 12,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Focus Mode',
+                              style: typography.caption.copyWith(
+                                color: _Palette.textMuted,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 11.0,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(QurafySpacing.space4),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.edgeSoft, width: 1.0),
+                    ],
+                  ],
                 ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          LucideIcons.target,
-                          color: colors.accent,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'TARGET HARI INI',
-                          style: typography.caption.copyWith(
-                            color: colors.accent,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 10.0,
-                            letterSpacing: 0.5,
+              ),
+
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    children: [
+                      const Spacer(flex: 2),
+                      // Satu lingkaran saja: border + shadow, dengan denyut
+                      // halus saat berjalan. Tidak ada cincin/halo kedua.
+                      GestureDetector(
+                        onTap: _togglePlayPause,
+                        behavior: HitTestBehavior.opaque,
+                        child: AnimatedBuilder(
+                          animation: _pulse,
+                          builder: (context, child) {
+                            final t = _isPlaying ? _pulse.value : 0.0;
+                            final scale = 1.0 + 0.015 * t;
+                            return Transform.scale(scale: scale, child: child);
+                          },
+                          child: _TimerCircle(
+                            running: _isPlaying,
+                            text: _formatDuration(_secondsElapsed),
+                            hint: _isPlaying
+                                ? 'Ketuk untuk jeda'
+                                : 'Ketuk untuk lanjut',
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _s.targetTitle,
-                      style: typography.fontVoice.copyWith(
-                        fontSize: 22.0,
-                        fontWeight: FontWeight.w600,
-                        color: colors.ink,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Buka mushaf Al-Quran fisik Anda pada halaman / surah di atas.',
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontSize: 12.0,
+                      const Spacer(flex: 2),
+
+                      // ── Target hari ini (rentang surah) ───────────────
+                      _TargetRangeLine(
+                        range: _targetRange,
+                        label: _showDay ? 'TARGET HARI INI' : 'TARGET PORSI',
                       ),
-                      textAlign: TextAlign.center,
+                      const SizedBox(height: QurafySpacing.space3),
+
+                      // ── Metadata sesi ────────────────────────────────
+                      _SessionMeta(
+                        session: _s,
+                        dayInfo: _loadedDayInfo,
+                        showDay: _showDay,
+                      ),
+                      const Spacer(flex: 2),
+                    ],
+                  ),
+                ),
+              ),
+
+              // ── Action bar ──────────────────────────────────────────
+              Container(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                child: Column(
+                  children: [
+                    _PrimaryPillButton(
+                      onPressed: _completeReading,
+                      icon: LucideIcons.check,
+                      label: 'Selesai Membaca',
+                    ),
+                    const SizedBox(height: QurafySpacing.space2),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 44,
+                      child: TextButton(
+                        onPressed: _handleExit,
+                        style: TextButton.styleFrom(
+                          foregroundColor: _Palette.textMuted,
+                        ),
+                        child: Text(
+                          'Batal',
+                          style: typography.body.copyWith(
+                            color: _Palette.textMuted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _handleExit,
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: colors.edge, width: 1.0),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        'Batal',
-                        style: typography.body.copyWith(
-                          color: colors.muted,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _completeReading,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colors.accent,
-                        foregroundColor: colors.onAccent,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        'Selesai Membaca',
-                        style: typography.body.copyWith(
-                          color: colors.onAccent,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
 
+    // Halaman sesi sengaja **tidak bisa** di-drag/gesek tutup: `canPop: false`
+    // mematikan gestur gesek-tepi iOS & back sistem. Keluar harus lewat tombol
+    // eksplisit (back di app bar / "Batal"), yang memunculkan konfirmasi lebih
+    // dulu — supaya sesi tak tertutup tak sengaja saat mushaf dipegang.
     return PopScope(
-      canPop: !_isFocusMode,
+      canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
         await _handleExit();
       },
       child: child,
+    );
+  }
+}
+
+/// Palet elegant-dark khusus halaman sesi fisik.
+///
+/// Sengaja lokal, bukan token tema: suasana halaman ini memang selalu gelap,
+/// dan angkanya dipilih agar tidak "pekat rata" — latar bergradasi, permukaan
+/// sedikit terangkat, dan aksen hijau hanya di tempat yang perlu.
+abstract final class _Palette {
+  static const Color bgTop = Color(0xFF17191E);
+  static const Color bgBottom = Color(0xFF0B0C0F);
+  static const Color surface = Color(0xFF1C1F25);
+  static const Color surfaceBorder = Color(0x14FFFFFF); // white 8%
+  static const Color hairline = Color(0x14FFFFFF);
+  static const Color textPrimary = Color(0xFFF5F6F7);
+  static const Color textMuted = Color(0xFF9AA0A6);
+  static const Color accent = Color(0xFF22C55E);
+
+  /// Gradasi putih untuk tombol aksi utama.
+  static const LinearGradient primaryGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFFFFFFF), Color(0xFFE6E8EB)],
+  );
+}
+
+/// Baris label + rentang surah sesi aktif (mis. "TARGET HARI INI").
+class _TargetRangeLine extends StatelessWidget {
+  final String range;
+  final String label;
+
+  const _TargetRangeLine({required this.range, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: typography.caption.copyWith(
+            color: _Palette.textMuted,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.8,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          range,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: typography.body.copyWith(
+            color: _Palette.textPrimary,
+            fontWeight: FontWeight.w600,
+            fontSize: 14.0,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tombol aksi utama: pil gradasi putih dengan teks gelap — bersih dan modern.
+class _PrimaryPillButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final IconData icon;
+  final String label;
+
+  const _PrimaryPillButton({
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: _Palette.primaryGradient,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+          child: SizedBox(
+            height: 52,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: _Palette.bgBottom),
+                const SizedBox(width: QurafySpacing.space2),
+                Text(
+                  label,
+                  style: typography.body.copyWith(
+                    color: _Palette.bgBottom,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15.0,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lingkaran timer tunggal: permukaan terangkat dengan border + bayangan.
+///
+/// Tidak ada cincin kedua. Saat berjalan border memakai aksen hijau; saat jeda
+/// memudar ke garis netral.
+class _TimerCircle extends StatelessWidget {
+  final bool running;
+  final String text;
+  final String hint;
+
+  const _TimerCircle({
+    required this.running,
+    required this.text,
+    required this.hint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+      width: 288,
+      height: 288,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: _Palette.surface,
+        border: Border.all(
+          color: running ? _Palette.accent : _Palette.surfaceBorder,
+          width: running ? 2.5 : 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 30,
+            offset: const Offset(0, 14),
+          ),
+          if (running)
+            BoxShadow(
+              color: _Palette.accent.withValues(alpha: 0.14),
+              blurRadius: 40,
+              spreadRadius: 2,
+            ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            text,
+            style: typography.heading.copyWith(
+              fontSize: 60.0,
+              fontWeight: FontWeight.w600,
+              color: _Palette.textPrimary,
+              letterSpacing: 0.5,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space2),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                running ? LucideIcons.pause : LucideIcons.play,
+                size: 13,
+                color: _Palette.textMuted,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                hint,
+                style: typography.caption.copyWith(
+                  color: _Palette.textMuted,
+                  fontSize: 11.5,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Deret metrik sesi: halaman, juz, dan (bila relevan) hari ke-berapa.
+///
+/// Kolom HARI hanya muncul untuk plan berhari-hari (`totalDays > 1`). Sesi grup
+/// (Khatam Bareng) adalah porsi relay tanpa konsep hari, jadi kolomnya
+/// disembunyikan alih-alih menampilkan "Hari 1/1" yang menyesatkan.
+class _SessionMeta extends StatelessWidget {
+  final PhysicalTimerSession session;
+  final String dayInfo;
+  final bool showDay;
+
+  const _SessionMeta({
+    required this.session,
+    required this.dayInfo,
+    required this.showDay,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pageText = session.startPage == session.endPage
+        ? 'Hal ${session.startPage}'
+        : 'Hal ${session.startPage}\u2013${session.endPage}';
+    final juzText = 'Juz ${session.juz}';
+    final dayText = dayInfo.isNotEmpty
+        ? dayInfo
+        : 'Hari ${session.dayNumber}/${session.totalDays}';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: _Palette.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _Palette.surfaceBorder, width: 1),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _MetaCell(label: 'HALAMAN', value: pageText),
+          ),
+          const _MetaDivider(),
+          Expanded(
+            child: _MetaCell(label: 'JUZ', value: juzText),
+          ),
+          if (showDay) ...[
+            const _MetaDivider(),
+            Expanded(
+              child: _MetaCell(label: 'HARI', value: dayText),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MetaDivider extends StatelessWidget {
+  const _MetaDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      height: 34,
+      child: VerticalDivider(width: 1, thickness: 1, color: _Palette.hairline),
+    );
+  }
+}
+
+class _MetaCell extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _MetaCell({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space2,
+        vertical: QurafySpacing.space3,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: typography.caption.copyWith(
+              color: _Palette.textMuted,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.body.copyWith(
+              color: _Palette.textPrimary,
+              fontWeight: FontWeight.w600,
+              fontSize: 13.5,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

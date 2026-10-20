@@ -36,8 +36,8 @@ class DailyReminderSwitchCard extends StatelessWidget {
         QfSettingsTile(
           title: 'Pengingat harian',
           subtitle: isActive
-              ? 'Menyala. Kamu akan diingatkan setiap hari.'
-              : 'Padam. Tidak ada pengingat yang dikirim.',
+              ? 'Setiap hari, kecuali sudah membaca'
+              : 'Sedang padam',
           trailing: Switch.adaptive(
             value: isActive,
             activeTrackColor: colors.accent,

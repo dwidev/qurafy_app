@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/yearly_analytics.dart';
 
@@ -24,19 +25,8 @@ class YearlyMonthGrid extends StatelessWidget {
         .map((m) => m.totalDurationSeconds!)
         .fold<int>(0, math.max);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
+    return QfSurfaceCard(
+      radius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

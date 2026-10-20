@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/dio_client.dart';
 import 'package:qurafy_app/features/khatam/data/datasources/khatam_remote_data_source.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
 
 class MockDioClient extends Mock implements DioClient {}
@@ -69,7 +69,7 @@ void main() {
         final result = await dataSource.createReadingSession(
           CreateReadingSessionParams(
             scheduleId: 'sch-1',
-            startPosition: const ReadingPosition(
+            startPosition: const Position(
               page: 1,
               surah: 1,
               verse: 1,
@@ -77,7 +77,7 @@ void main() {
               surahNameId: 'Al-Fatihah',
               surahNameArabic: 'الفاتحة',
             ),
-            endPosition: const ReadingPosition(
+            endPosition: const Position(
               page: 4,
               surah: 2,
               verse: 25,

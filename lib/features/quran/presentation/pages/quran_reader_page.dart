@@ -5,6 +5,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/reader/reader_verse_source.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
 import '../../../quran/domain/entities/position.dart';
+import '../../../settings/domain/entities/user_settings.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
 import '../../presentation/reader/verse_sources/surah_verse_source.dart';
@@ -46,7 +47,10 @@ class QuranReaderPage extends StatelessWidget {
             surahName: surahName,
             chapterNumber: chapterNumber,
             initialVerse: initialVerse,
-            recitationId: recitationId,
+            // Guest (belum login) tidak punya settings, jadi `recitationId`
+            // jadi null. Fallback ke qari default (7 - Mishary) agar ayat
+            // tetap memuat segmen audio dan murottal bisa diputar.
+            recitationId: recitationId ?? const UserSettings().recitationId,
             audioCubit: audioCubit,
           );
         },
@@ -59,7 +63,7 @@ class _QuranReaderHost extends StatefulWidget {
   final String surahName;
   final int chapterNumber;
   final int initialVerse;
-  final int? recitationId;
+  final int recitationId;
   final QuranAudioCubit audioCubit;
 
   const _QuranReaderHost({

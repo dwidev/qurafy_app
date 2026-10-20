@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
@@ -64,148 +65,146 @@ class KhatamProgressCard extends StatelessWidget {
     final pctInt = (progressPct * 100).toInt();
     final isUpcoming = plan.isUpcoming;
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-        boxShadow: [
+      child: QfSurfaceCard(
+        radius: 16,
+        padding: const EdgeInsets.all(16.0),
+        shadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.0 : 0.03),
             blurRadius: 4.0,
             offset: const Offset(0.0, 1.0),
           ),
         ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Baris atas: Judul & tanggal target
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Progres khatam',
-                style: typography.body.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.ink,
-                  fontSize: 14.0,
-                ),
-              ),
-              Text(
-                'Target: $targetStr',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8.0),
-          Row(
-            children: [
-              Icon(
-                isUpcoming
-                    ? LucideIcons.calendarClock
-                    : plan.isFullKhatam
-                    ? LucideIcons.bookOpen
-                    : LucideIcons.arrowRightCircle,
-                size: 13.0,
-                color: colors.accent,
-              ),
-              const SizedBox(width: 6.0),
-              Text(
-                isUpcoming
-                    ? 'Belum dimulai · $startStr'
-                    : plan.isFullKhatam
-                    ? 'Khatam penuh 30 juz'
-                    : 'Lanjutan khatam',
-                style: typography.caption.copyWith(
-                  color: colors.accent,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10.0),
-
-          // Baris progres utama: Hari & persentase
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                'Hari $daysDone dari $totalDays hari',
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 13.0,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              Text(
-                '$pctInt%',
-                style: typography.heading.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.accent,
-                  fontSize: 18.0,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 10.0),
-
-          // Bilah progres gradasi hijau
-          QfProgressBar(value: progressPct, height: 6.0),
-
-          const SizedBox(height: 14.0),
-
-          // Row section metrik di dalam kartu
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14.0,
-              vertical: 10.0,
-            ),
-            decoration: BoxDecoration(
-              color: colors.edgeSoft.withValues(alpha: isDark ? 0.35 : 0.50),
-              borderRadius: BorderRadius.circular(12.0),
-            ),
-            child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Baris atas: Judul & tanggal target
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: _buildMetric(
-                    label: 'Sisa hari',
-                    value: '$daysLeft hari',
-                    colors: colors,
-                    typography: typography,
+                Text(
+                  'Progres khatam',
+                  style: typography.body.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colors.ink,
+                    fontSize: 14.0,
                   ),
                 ),
-                Expanded(
-                  child: _buildMetric(
-                    label: 'Halaman',
-                    value: '$readPages/$totalPages',
-                    colors: colors,
-                    typography: typography,
-                  ),
-                ),
-                Expanded(
-                  child: _buildMetric(
-                    label: 'Streak',
-                    value: '$currentStreak hari',
-                    colors: colors,
-                    typography: typography,
+                Text(
+                  'Target: $targetStr',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 8.0),
+            Row(
+              children: [
+                Icon(
+                  isUpcoming
+                      ? LucideIcons.calendarClock
+                      : plan.isFullKhatam
+                      ? LucideIcons.bookOpen
+                      : LucideIcons.arrowRightCircle,
+                  size: 13.0,
+                  color: colors.accent,
+                ),
+                const SizedBox(width: 6.0),
+                Text(
+                  isUpcoming
+                      ? 'Belum dimulai · $startStr'
+                      : plan.isFullKhatam
+                      ? 'Khatam penuh 30 juz'
+                      : 'Lanjutan khatam',
+                  style: typography.caption.copyWith(
+                    color: colors.accent,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10.0),
+
+            // Baris progres utama: Hari & persentase
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  'Hari $daysDone dari $totalDays hari',
+                  style: typography.body.copyWith(
+                    color: colors.muted,
+                    fontSize: 13.0,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  '$pctInt%',
+                  style: typography.heading.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colors.accent,
+                    fontSize: 18.0,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 10.0),
+
+            // Bilah progres gradasi hijau
+            QfProgressBar(value: progressPct, height: 6.0),
+
+            const SizedBox(height: 14.0),
+
+            // Row section metrik di dalam kartu
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14.0,
+                vertical: 10.0,
+              ),
+              decoration: BoxDecoration(
+                color: colors.edgeSoft.withValues(alpha: isDark ? 0.35 : 0.50),
+                borderRadius: BorderRadius.circular(12.0),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _buildMetric(
+                      label: 'Sisa hari',
+                      value: '$daysLeft hari',
+                      colors: colors,
+                      typography: typography,
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildMetric(
+                      label: 'Halaman',
+                      value: '$readPages/$totalPages',
+                      colors: colors,
+                      typography: typography,
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildMetric(
+                      label: 'Streak',
+                      value: '$currentStreak hari',
+                      colors: colors,
+                      typography: typography,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -6,6 +6,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
 import '../../../../features/quran/domain/entities/position.dart';
 import '../../../../features/quran/presentation/reader/verse_sources/schedule_verse_source.dart';
@@ -166,8 +167,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
     if (_isSubmitting) {
       _isSubmitting = false;
       QfLoadingDialog.hide(context);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      QfSnackBar.error(context, message);
     }
   }
 

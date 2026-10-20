@@ -4,18 +4,18 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_an
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
-import 'package:qurafy_app/features/khatam_group/domain/entities/verse_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
 /// Fixture posisi surah/ayat ringkas — cukup untuk menguji pemetaan tanpa I/O.
 /// [juz] dan [page] kini wajib non-nullable di [Position]; bila tak diisi
 /// digunakan nilai default yang masuk akal.
-VersePosition _pos(
+Position _pos(
   int surah,
   int verse,
   String name, {
   int? juz,
   int? page,
-}) => VersePosition(
+}) => Position(
   surah: surah,
   verse: verse,
   surahNameId: name,
@@ -25,9 +25,9 @@ VersePosition _pos(
 );
 
 void main() {
-  group('VersePosition', () {
+  group('Position', () {
     test('membawa surah, ayat, nama ID/Arab, juz & halaman', () {
-      const position = VersePosition(
+      const position = Position(
         surah: 2,
         verse: 41,
         surahNameId: 'Al-Baqarah',
@@ -56,10 +56,9 @@ void main() {
     });
   });
 
-  group('KhatamRelaySlot.holderLabel — empat keadaan', () {
+  group('KhatamRelaySlot.holderLabel — keadaan pemegang', () {
     KhatamRelaySlot slotWith({
       String? holder,
-      bool isHidden = false,
       bool isOpenForRelay = false,
       RelayStatus status = RelayStatus.scheduled,
     }) => KhatamRelaySlot(
@@ -72,7 +71,6 @@ void main() {
       end: _pos(2, 40, 'Al-Baqarah'),
       status: status,
       member: holder == null ? null : RelaySlotMember(id: 'u-1', name: holder),
-      isHidden: isHidden,
       isOpenForRelay: isOpenForRelay,
     );
 
@@ -84,20 +82,14 @@ void main() {
       expect(slotWith().holderLabel, 'Belum dipegang');
     });
 
-    test('tersembunyi → "Tersembunyi" (tak bocorkan nama)', () {
-      expect(
-        slotWith(holder: 'Aisyah', isHidden: true).holderLabel,
-        'Tersembunyi',
-      );
-    });
-
     test('terbuka untuk relay → tetap "Belum dipegang"', () {
       expect(slotWith(isOpenForRelay: true).holderLabel, 'Belum dipegang');
     });
 
     test('porsi done dengan pemegang (anggota keluar) → nama tetap tampil', () {
       // §3.20.0: porsi `done` yang pemegangnya sudah keluar selalu menampilkan
-      // identitas kontributornya (host & non-host), bukan "Tersembunyi".
+      // identitas kontributornya (host & non-host). Papan giliran tidak
+      // menyembunyikan identitas pemegang.
       expect(
         slotWith(holder: 'Aisyah', status: RelayStatus.done).holderLabel,
         'Aisyah',

@@ -46,6 +46,8 @@ abstract class KhatamGroupRemoteDataSource {
     int limit,
     String status,
     String? date,
+    bool mine,
+    String sort,
   });
   Future<KhatamGroup> startGroup(
     String groupId, {
@@ -136,6 +138,8 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
     int limit = 20,
     String status = 'all',
     String? date,
+    bool mine = false,
+    String sort = 'oldest',
   }) async {
     final response = await _client.get(
       ApiEndpoints.groupRelaySlots(groupId),
@@ -144,6 +148,8 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
         'limit': limit,
         if (status != 'all') 'status': status,
         'date': ?date,
+        if (mine) 'mine': true,
+        'sort': sort,
       },
     );
     final raw = response.data as Map<String, dynamic>;

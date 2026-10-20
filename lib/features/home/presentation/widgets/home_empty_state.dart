@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -95,25 +96,11 @@ class HomeEmptyState extends StatelessWidget {
           // Button
           SizedBox(
             width: 220,
-            height: 48,
-            child: ElevatedButton(
+            child: QfButton(
               onPressed: onCreatePlanPressed,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colors.ink,
-                foregroundColor: colors.paper,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                elevation: 0,
-              ),
-              child: Text(
-                'Buat Plan Khatam',
-                style: typography.body.copyWith(
-                  color: colors.paper,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14.0,
-                ),
-              ),
+              variant: QfButtonVariant.dark,
+              size: QfButtonSize.lg,
+              label: 'Buat Plan Khatam',
             ),
           ),
           const SizedBox(height: QurafySpacing.space4),

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 
 class AddBookmarkNoteSheet extends StatefulWidget {
   final int surahNumber;
@@ -171,28 +172,16 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
           const SizedBox(height: 16),
 
           // Action Save Button
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colors.ink,
-                foregroundColor: colors.paper,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () {
-                final note = _controller.text.trim();
-                widget.onSave(note);
-                Navigator.pop(context);
-              },
-              child: const Text(
-                'Simpan Bookmark',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-              ),
-            ),
+          QfButton(
+            variant: QfButtonVariant.dark,
+            size: QfButtonSize.lg,
+            label: 'Simpan Bookmark',
+            onPressed: () {
+              final note = _controller.text.trim();
+              widget.onSave(note);
+              Navigator.pop(context);
+            },
+            expand: true,
           ),
         ],
       ),

@@ -13,7 +13,7 @@ import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_res
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_cancelled_use_case.dart';
@@ -132,7 +132,7 @@ void main() {
     id: 'plan-1',
     userId: 'user-1',
     name: 'Khatam Ramadhan',
-    startPosition: const ReadingPosition(
+    startPosition: const Position(
       page: 1,
       surah: 1,
       verse: 1,
@@ -150,7 +150,7 @@ void main() {
     planId: 'plan-1',
     dayNumber: 1,
     scheduledDate: DateTime(2026, 9, 6),
-    startPosition: const ReadingPosition(
+    startPosition: const Position(
       page: 1,
       surah: 1,
       verse: 1,
@@ -158,7 +158,7 @@ void main() {
       surahNameId: 'Al-Fatihah',
       surahNameArabic: 'الفاتحة',
     ),
-    endPosition: const ReadingPosition(
+    endPosition: const Position(
       page: 20,
       surah: 2,
       verse: 141,
@@ -174,7 +174,7 @@ void main() {
     sessionSummary: () => const SessionSummary(
       sessionCount: 1,
       totalDurationSeconds: 0,
-      lastReadPosition: ReadingPosition(
+      lastReadPosition: Position(
         page: 20,
         surah: 2,
         verse: 141,

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 
 class FinishTargetButton extends StatelessWidget {
   final VoidCallback? onPressed;
@@ -42,7 +43,7 @@ class FinishTargetButton extends StatelessWidget {
 
           // Heading Title
           Text(
-            "Finished Today's Reading?",
+            'Sudah selesai membaca hari ini?',
             style: typography.heading.copyWith(
               fontWeight: FontWeight.bold,
               color: colors.ink,
@@ -54,7 +55,8 @@ class FinishTargetButton extends StatelessWidget {
 
           // Description
           Text(
-            "Mark this verse target as complete to update your Khatam Planner progress.",
+            'Tandai target ayat ini selesai untuk memperbarui progres '
+            'Khatam Planner-mu.',
             style: typography.caption.copyWith(
               color: colors.muted,
               fontSize: 12,
@@ -64,32 +66,25 @@ class FinishTargetButton extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space4),
 
-          // Mark as Complete button (using native ElevatedButton style)
-          ElevatedButton(
+          // Tombol aksi pakai basis gelap elegant (QfButton.dark) — gradasi
+          // sama dengan tombol gelap lain di app, bukan hitam pekat rata.
+          QfButton(
             onPressed: isLoading ? null : onPressed,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isDark ? Colors.white : const Color(0xFF171717),
-              foregroundColor: isDark ? Colors.black : Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(100),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            ),
+            variant: QfButtonVariant.dark,
+            size: QfButtonSize.lg,
+            pill: true,
+            expand: true,
+            label: isLoading ? null : 'Tandai selesai',
             child: isLoading
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(
-                    'Mark as complete',
-                    style: typography.body.copyWith(
-                      color: isDark ? Colors.black : Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation(Colors.white),
                     ),
-                  ),
+                  )
+                : null,
           ),
         ],
       ),

@@ -7,7 +7,7 @@ import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/complete_schedule_use_case.dart';
@@ -38,7 +38,7 @@ void main() {
         name: 'Test Plan',
         startDate: '2026-09-06',
         targetDate: '2026-10-06',
-        startPosition: ReadingPosition(
+        startPosition: Position(
           page: 1,
           surah: 1,
           verse: 1,
@@ -51,7 +51,7 @@ void main() {
     registerFallbackValue(
       const CompleteScheduleParams(
         scheduleId: 's1',
-        endPosition: ReadingPosition(
+        endPosition: Position(
           page: 20,
           surah: 2,
           verse: 141,
@@ -89,7 +89,7 @@ void main() {
       id: 'plan-1',
       userId: 'user-1',
       name: 'Khatam Ramadhan',
-      startPosition: const ReadingPosition(
+      startPosition: const Position(
         page: 1,
         surah: 1,
         verse: 1,
@@ -140,7 +140,7 @@ void main() {
           name: 'Plan Baru',
           startDate: '2026-09-06',
           targetDate: '2026-10-06',
-          startPosition: ReadingPosition(
+          startPosition: Position(
             page: 1,
             surah: 1,
             verse: 1,
@@ -163,7 +163,7 @@ void main() {
       final result = await completeScheduleUseCase(
         const CompleteScheduleWithReflectionParams(
           scheduleId: 's1',
-          endPosition: ReadingPosition(
+          endPosition: Position(
             page: 700,
             surah: 2,
             verse: 286,
@@ -205,7 +205,7 @@ void main() {
       final result = await completeScheduleUseCase(
         const CompleteScheduleWithReflectionParams(
           scheduleId: 's1',
-          endPosition: ReadingPosition(
+          endPosition: Position(
             page: 20,
             surah: 2,
             verse: 141,
@@ -232,7 +232,7 @@ void main() {
         id: 'plan-1',
         userId: 'user-1',
         name: 'Khatam Ramadhan',
-        startPosition: const ReadingPosition(
+        startPosition: const Position(
           page: 1,
           surah: 1,
           verse: 1,

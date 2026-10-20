@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_pro_badge.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/entitlement.dart';
 import '../cubit/entitlement_cubit.dart';
 import '../cubit/entitlement_state.dart';
@@ -647,15 +648,5 @@ Future<void> _showRestoreSnack(BuildContext context) async {
   final cubit = context.read<EntitlementCubit>();
   await cubit.refresh();
   if (!context.mounted) return;
-  final typo = context.typography;
-  final colors = context.colors;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(
-        'Status langganan berhasil diperbarui.',
-        style: typo.body.copyWith(color: colors.ink),
-      ),
-      backgroundColor: colors.surface,
-    ),
-  );
+  QfSnackBar.success(context, 'Status langganan berhasil diperbarui.');
 }

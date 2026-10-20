@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 class AnalyticsMetricItem {
   final String label;
@@ -35,147 +36,140 @@ class AnalyticsHeroCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                dateRange.toUpperCase(),
-                style: typography.caption.copyWith(
-                  color: colors.faint,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 10.5,
-                  letterSpacing: 0.8,
-                ),
-              ),
-              if (percentageDeltaText != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 3,
+      child: QfSurfaceCard(
+        radius: 16,
+        padding: const EdgeInsets.all(QurafySpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  dateRange.toUpperCase(),
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 10.5,
+                    letterSpacing: 0.8,
                   ),
-                  decoration: BoxDecoration(
-                    color: isPositiveDelta
-                        ? colors.accentSoft
-                        : colors.edgeSoft,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
+                ),
+                if (percentageDeltaText != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
                       color: isPositiveDelta
-                          ? colors.accent.withValues(alpha: 0.3)
-                          : colors.edge,
-                      width: 0.5,
+                          ? colors.accentSoft
+                          : colors.edgeSoft,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: isPositiveDelta
+                            ? colors.accent.withValues(alpha: 0.3)
+                            : colors.edge,
+                        width: 0.5,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isPositiveDelta
+                              ? LucideIcons.trendingUp
+                              : LucideIcons.trendingDown,
+                          size: 11,
+                          color: isPositiveDelta ? colors.accent : colors.muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          percentageDeltaText!,
+                          style: typography.caption.copyWith(
+                            color: isPositiveDelta
+                                ? colors.accent
+                                : colors.muted,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11.0,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isPositiveDelta
-                            ? LucideIcons.trendingUp
-                            : LucideIcons.trendingDown,
-                        size: 11,
-                        color: isPositiveDelta ? colors.accent : colors.muted,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        percentageDeltaText!,
-                        style: typography.caption.copyWith(
-                          color: isPositiveDelta ? colors.accent : colors.muted,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11.0,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                primaryValue,
-                style: typography.fontVoice.copyWith(
-                  fontSize: 36.0,
-                  fontWeight: FontWeight.bold,
-                  color: colors.ink,
-                  height: 1.0,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                primaryUnit,
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 15.0,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: typography.caption.copyWith(
-              color: colors.muted,
-              fontSize: 13.0,
+              ],
             ),
-          ),
-          if (metrics.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Divider(color: colors.edgeSoft, height: 1),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Row(
-              children: metrics.asMap().entries.map((entry) {
-                final item = entry.value;
-                return Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.label.toUpperCase(),
-                        style: typography.caption.copyWith(
-                          color: colors.faint,
-                          fontSize: 10.0,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.value,
-                        style: typography.body.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colors.ink,
-                          fontSize: 14.0,
-                        ),
-                      ),
-                    ],
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  primaryValue,
+                  style: typography.fontVoice.copyWith(
+                    fontSize: 36.0,
+                    fontWeight: FontWeight.bold,
+                    color: colors.ink,
+                    height: 1.0,
                   ),
-                );
-              }).toList(),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  primaryUnit,
+                  style: typography.body.copyWith(
+                    color: colors.muted,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 15.0,
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 13.0,
+              ),
+            ),
+            if (metrics.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Divider(color: colors.edgeSoft, height: 1),
+              const SizedBox(height: 12),
+              Row(
+                children: metrics.asMap().entries.map((entry) {
+                  final item = entry.value;
+                  return Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.label.toUpperCase(),
+                          style: typography.caption.copyWith(
+                            color: colors.faint,
+                            fontSize: 10.0,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.value,
+                          style: typography.body.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colors.ink,
+                            fontSize: 14.0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

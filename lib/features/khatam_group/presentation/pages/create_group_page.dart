@@ -642,14 +642,12 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             ),
 
             const SizedBox(height: QurafySpacing.space6),
-            SizedBox(
-              width: double.infinity,
-              child: QfButton(
-                onPressed: _isSubmitting ? null : _submit,
-                variant: QfButtonVariant.dark,
-                size: QfButtonSize.lg,
-                label: _isSubmitting ? 'Membuat…' : 'Buat grup',
-              ),
+            QfButton(
+              onPressed: _isSubmitting ? null : _submit,
+              variant: QfButtonVariant.dark,
+              size: QfButtonSize.lg,
+              label: _isSubmitting ? 'Membuat…' : 'Buat grup',
+              expand: true,
             ),
           ],
         ),
@@ -1829,24 +1827,20 @@ class _ConfirmSheet extends StatelessWidget {
                 _InvitedPreview(invited: invited),
               ],
               const SizedBox(height: QurafySpacing.space6),
-              SizedBox(
-                width: double.infinity,
-                child: QfButton(
-                  onPressed: () => Navigator.of(context).pop(true),
-                  variant: QfButtonVariant.dark,
-                  size: QfButtonSize.lg,
-                  label: 'Buat grup',
-                ),
+              QfButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                variant: QfButtonVariant.dark,
+                size: QfButtonSize.lg,
+                label: 'Buat grup',
+                expand: true,
               ),
               const SizedBox(height: QurafySpacing.space2),
-              SizedBox(
-                width: double.infinity,
-                child: QfButton(
-                  onPressed: () => Navigator.of(context).pop(false),
-                  variant: QfButtonVariant.secondary,
-                  size: QfButtonSize.lg,
-                  label: 'Kembali ubah',
-                ),
+              QfButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                variant: QfButtonVariant.secondary,
+                size: QfButtonSize.lg,
+                label: 'Kembali ubah',
+                expand: true,
               ),
             ],
           ),

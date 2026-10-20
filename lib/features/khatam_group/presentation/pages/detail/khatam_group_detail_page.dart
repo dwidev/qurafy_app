@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/router/app_router.dart';
+import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/router/app_router.dart';
 
-import '../widgets/group_stage_view.dart';
+import '../group_stage_view.dart';
 
 /// Halaman Detail grup untuk tautan langsung.
 ///
@@ -29,7 +29,7 @@ class KhatamGroupDetailPage extends StatelessWidget {
         groupId: groupId,
         // Setelah host menghapus grup, rute tautan langsung tak punya tujuan
         // untuk kembali — arahkan ke tab "Bareng" (tampilan tanpa grup).
-        onGroupDeleted: () => context.go(AppRouter.khatamGroupListPath),
+        onGroupRemoved: () => context.go(AppRouter.khatamGroupListPath),
         // Grup hilang saat dimuat (dihapus host / dikeluarkan) → sama: kembali
         // ke tab "Bareng" alih-alih menyangkut di tahap lama.
         onGroupGone: () => context.go(AppRouter.khatamGroupListPath),

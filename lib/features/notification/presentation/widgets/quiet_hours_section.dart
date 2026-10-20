@@ -83,7 +83,7 @@ class QuietHoursSection extends StatelessWidget {
       children: [
         QfSettingsTile(
           title: 'Jam tenang',
-          subtitle: 'Pengingat tidak dikirim pada rentang ini',
+          subtitle: 'Pengingat dibisukan pada rentang ini',
           trailing: Switch.adaptive(
             value: quietHours.enabled,
             activeTrackColor: colors.accent,
@@ -93,7 +93,6 @@ class QuietHoursSection extends StatelessWidget {
         if (quietHours.enabled && quietHours.startTime.isNotEmpty) ...[
           QfSettingsTile(
             title: 'Mulai',
-            subtitle: 'Awal rentang tenang',
             trailing: _timeTrailing(context, quietHours.startMinutes),
             onTap: () => _pick(
               context,
@@ -103,7 +102,6 @@ class QuietHoursSection extends StatelessWidget {
           ),
           QfSettingsTile(
             title: 'Selesai',
-            subtitle: 'Akhir rentang tenang',
             trailing: _timeTrailing(context, quietHours.endMinutes),
             onTap: () => _pick(
               context,

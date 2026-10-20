@@ -127,29 +127,29 @@ lib/
 ---
 
 ### Fase 4: Data Layer & API Mapping
-- [ ] Buat `lib/features/khatam/data/models/requests/reflection_request_model.dart`:
+- [x] Buat `lib/features/khatam/data/models/requests/reflection_request_model.dart`:
   - Fields: `feelingEmoji`, `feelingLabel`, `encryptedContent`, `encryptionIv`.
   - Method: `toJson()`.
-- [ ] Update `lib/features/khatam/data/models/requests/complete_schedule_request_model.dart`:
+- [x] Update `lib/features/khatam/data/models/requests/complete_schedule_request_model.dart`:
   - Tambahkan field opsional `ReflectionRequestModel? reflection`.
-- [ ] Buat `lib/features/khatam/data/models/schedule_reflection_model.dart`:
+- [x] Buat `lib/features/khatam/data/models/schedule_reflection_model.dart`:
   - `fromJson(Map<String, dynamic> json)`, `toJson()`, `toDomain()`.
-- [ ] Update `lib/features/khatam/data/models/khatam_schedule_model.dart` dan `complete_schedule_result_model.dart` untuk deserialize `reflection`.
-- [ ] Update `KhatamRemoteDataSource` dan `KhatamRepositoryImpl` sesuai API contract `docs/api-contract.md` §3.12.
+- [x] Update `lib/features/khatam/data/models/khatam_schedule_model.dart` dan `complete_schedule_result_model.dart` untuk deserialize `reflection`.
+- [x] Update `KhatamRemoteDataSource` dan `KhatamRepositoryImpl` sesuai API contract `docs/api-contract.md` §3.12.
 
 ---
 
 ### Fase 5: Presentation & BLoC Integration
-- [ ] Update `TodayScheduleBloc` / `KhatamPlanBloc`:
+- [x] Update `TodayScheduleBloc` / `KhatamPlanBloc`:
   - Event `CompleteScheduleEvent` menerima data refleksi terenkripsi.
   - Alur enkripsi via `ReflectionCipherService` sebelum dispatch request.
   - Update state dengan `CompleteScheduleResult` yang memuat `reflection`.
-- [ ] Hubungkan `KhatamReaderPage` & `PhysicalTimerPage` dengan result dari `FeelAfterReadOverlay`.
+- [x] Hubungkan `KhatamReaderPage` & `PhysicalTimerPage` dengan result dari `FeelAfterReadOverlay`.
 
 ---
 
 ### Fase 6: Verification & Testing
-- [ ] Unit Test Cryptography (enkripsi/dekripsi loop, random IV uniqueness).
-- [ ] Unit Test Data Serialization (JSON parse/encode `reflection`).
-- [ ] BLoC Test `TodayScheduleBloc` (complete schedule with reflection).
-- [ ] Run `dart format lib test`.
+- [x] Unit Test Cryptography (enkripsi/dekripsi loop, random IV uniqueness).
+- [x] Unit Test Data Serialization (JSON parse/encode `reflection`).
+- [x] BLoC Test `TodayScheduleBloc` (complete schedule with reflection).
+- [x] Run `dart format lib test`.

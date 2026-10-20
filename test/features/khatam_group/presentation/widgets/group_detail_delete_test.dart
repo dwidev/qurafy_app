@@ -16,7 +16,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/update_group_us
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_changed_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_detail/group_detail_bloc.dart';
-import 'package:qurafy_app/features/khatam_group/presentation/widgets/group_detail_view.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/group_detail_view_page.dart';
 
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 
@@ -36,16 +36,14 @@ GroupDetailBloc _buildBloc(FakeKhatamGroupRepository repo) => GroupDetailBloc(
   WatchGroupChangedUseCase(repo),
 );
 
-Widget _wrap(GroupDetailBloc bloc, {required VoidCallback onGroupDeleted}) {
+Widget _wrap(GroupDetailBloc bloc, {required VoidCallback onGroupRemoved}) {
   return MaterialApp(
     theme: QurafyTheme.light,
     home: BlocProvider<GroupDetailBloc>.value(
       value: bloc,
       child: Scaffold(
         body: GroupDetailView(
-          groupId: 'grp-1',
-          provideCubit: false,
-          onGroupDeleted: onGroupDeleted,
+          onGroupRemoved: onGroupRemoved,
         ),
       ),
     ),
@@ -54,9 +52,9 @@ Widget _wrap(GroupDetailBloc bloc, {required VoidCallback onGroupDeleted}) {
 
 void main() {
   // Host menghapus grup permanen; penampung harus diberi tahu lewat
-  // `onGroupDeleted` supaya bisa kembali ke keadaan "belum punya grup" —
+  // `onGroupRemoved` supaya bisa kembali ke keadaan "belum punya grup" —
   // bukan sekadar `pop()` yang tak berefek saat view tertanam di tab.
-  testWidgets('onGroupDeleted dipanggil setelah host menghapus grup', (
+  testWidgets('onGroupRemoved dipanggil setelah host menghapus grup', (
     tester,
   ) async {
     final repo = FakeKhatamGroupRepository()
@@ -71,7 +69,7 @@ void main() {
 
     var deletedCallbacks = 0;
     await tester.pumpWidget(
-      _wrap(bloc, onGroupDeleted: () => deletedCallbacks++),
+      _wrap(bloc, onGroupRemoved: () => deletedCallbacks++),
     );
 
     // Muat detail lalu hapus grup.
@@ -89,10 +87,14 @@ void main() {
       reason: 'penampung harus diminta kembali ke keadaan tanpa grup',
     );
     expect(find.text('Grup dihapus permanen.'), findsOneWidget);
+
+    // Tunggu toast QfSnackBar menutup sendiri agar timernya tidak menggantung
+    // saat test selesai.
+    await tester.pump(const Duration(seconds: 3));
   });
 
   // Penghapusan yang gagal tidak boleh menavigasi penampung keluar.
-  testWidgets('onGroupDeleted tidak dipanggil saat hapus gagal', (
+  testWidgets('onGroupRemoved tidak dipanggil saat hapus gagal', (
     tester,
   ) async {
     final repo = FakeKhatamGroupRepository()
@@ -108,7 +110,7 @@ void main() {
 
     var deletedCallbacks = 0;
     await tester.pumpWidget(
-      _wrap(bloc, onGroupDeleted: () => deletedCallbacks++),
+      _wrap(bloc, onGroupRemoved: () => deletedCallbacks++),
     );
 
     bloc.add(const LoadGroupDetail());

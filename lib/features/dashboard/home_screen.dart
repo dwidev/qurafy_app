@@ -36,7 +36,7 @@ class HomeScreen extends StatelessWidget {
           currentIndex: currentIndex,
           onTap: onTabSelected,
           backgroundColor: colors.surface,
-          selectedItemColor: isDark ? Colors.white : Colors.black,
+          selectedItemColor: colors.ink,
           unselectedItemColor: colors.faint,
           showSelectedLabels: false,
           showUnselectedLabels: false,
@@ -51,19 +51,19 @@ class HomeScreen extends StatelessWidget {
               icon: Icon(
                 currentIndex == 0 ? LucideIcons.home : LucideIcons.home,
               ),
-              label: 'Home',
+              label: 'Beranda',
             ),
             BottomNavigationBarItem(
               icon: Icon(
-                currentIndex == 1 ? LucideIcons.book : LucideIcons.book,
+                currentIndex == 1 ? LucideIcons.bookOpen : LucideIcons.bookOpen,
               ),
-              label: 'Plan',
+              label: 'Baca',
             ),
             BottomNavigationBarItem(
               icon: Icon(
-                currentIndex == 2 ? LucideIcons.bookOpen : LucideIcons.bookOpen,
+                currentIndex == 2 ? LucideIcons.target : LucideIcons.target,
               ),
-              label: 'Surah',
+              label: 'Rencana',
             ),
             BottomNavigationBarItem(
               icon: Icon(
@@ -73,7 +73,7 @@ class HomeScreen extends StatelessWidget {
             ),
             BottomNavigationBarItem(
               icon: _NavbarAvatar(isSelected: currentIndex == 4),
-              label: 'Settings',
+              label: 'Akun',
             ),
           ],
         ),

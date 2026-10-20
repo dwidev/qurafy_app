@@ -12,6 +12,7 @@ class QfNativeConfirmDialog {
     String confirmLabel = 'Konfirmasi',
     String cancelLabel = 'Batal',
     bool isDestructive = false,
+    bool cancelIsDestructive = false,
   }) {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
@@ -29,7 +30,7 @@ class QfNativeConfirmDialog {
             ),
           ],
           cancelButton: CupertinoActionSheetAction(
-            isDefaultAction: true,
+            isDestructiveAction: cancelIsDestructive,
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(cancelLabel),
           ),
@@ -70,8 +71,10 @@ class QfNativeConfirmDialog {
             child: Text(
               cancelLabel,
               style: typography.caption.copyWith(
-                color: colors.muted,
-                fontWeight: FontWeight.w600,
+                color: cancelIsDestructive ? destructiveColor : colors.muted,
+                fontWeight: cancelIsDestructive
+                    ? FontWeight.bold
+                    : FontWeight.w600,
               ),
             ),
           ),

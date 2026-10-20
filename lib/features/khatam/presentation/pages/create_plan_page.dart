@@ -10,7 +10,8 @@ import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/inputs/qf_surah_inline_picker.dart';
 import '../../../../core/widgets/nav/qf_tab_bar.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
-import '../../domain/entities/reading_position.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../../domain/utils/khatam_plan_calculator.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
@@ -32,6 +33,11 @@ const Color _errorFill = Color(0xFFFEF2F2);
 class CreatePlanPage extends StatelessWidget {
   final String? initialName;
 
+  /// Durasi (hari) yang mengisi awal tanggal target — dioper saat pengguna
+  /// memilih **template** di layar kosong. `null` berarti tak ada template:
+  /// form memakai durasi bawaan.
+  final int? initialDurationDays;
+
   /// Bloc milik pemanggil, dikirim lewat `extra` oleh
   /// [AppNavigator.openCreatePlan].
   ///
@@ -45,21 +51,26 @@ class CreatePlanPage extends StatelessWidget {
     super.key,
     required this.khatamPlanBloc,
     this.initialName,
+    this.initialDurationDays,
   });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: khatamPlanBloc,
-      child: _CreatePlanPageView(initialName: initialName),
+      child: _CreatePlanPageView(
+        initialName: initialName,
+        initialDurationDays: initialDurationDays,
+      ),
     );
   }
 }
 
 class _CreatePlanPageView extends StatefulWidget {
   final String? initialName;
+  final int? initialDurationDays;
 
-  const _CreatePlanPageView({this.initialName});
+  const _CreatePlanPageView({this.initialName, this.initialDurationDays});
 
   @override
   State<_CreatePlanPageView> createState() => _CreatePlanPageViewState();
@@ -102,6 +113,20 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     // Tidak ada pill durasi yang terpilih saat halaman dibuka; user memilih
     // sendiri. _targetDays tetap terisi sebagai nilai internal untuk ringkasan.
     _selectedPresetDays = null;
+
+    // Template dari layar kosong (bila ada) menetapkan durasi awal. Logikanya
+    // sengaja sama persis dengan `_pickTargetDate`: durasi yang bukan preset
+    // (mis. template 45/365 hari) tidak memilih pill mana pun, melainkan jatuh
+    // ke "Atur sendiri" — supaya tidak ada pill yang tampak terpilih padahal
+    // angkanya berbeda.
+    final initialDuration = widget.initialDurationDays;
+    if (initialDuration != null) {
+      final days = initialDuration.clamp(1, 3650);
+      _targetDays = days;
+      _targetDate = targetDateForDays(_startDate, days);
+      _selectedPresetDays = planDurationPresets.contains(days) ? days : null;
+    }
+
     _startMode = StartMode.juz;
     _selectedJuz = 1;
 
@@ -279,10 +304,10 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
     final startDateStr = formatIsoDate(_startDate);
     final targetDateStr = formatIsoDate(_targetDate);
 
-    ReadingPosition startPos;
+    Position startPos;
     switch (_startMode) {
       case StartMode.juz:
-        startPos = ReadingPosition(
+        startPos = Position(
           juz: _selectedJuz,
           page: 0,
           surah: 0,
@@ -292,7 +317,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
         );
         break;
       case StartMode.surahAyat:
-        startPos = ReadingPosition(
+        startPos = Position(
           surah: _selectedSurah,
           verse: _selectedVerse,
           page: 0,
@@ -302,7 +327,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
         );
         break;
       case StartMode.halaman:
-        startPos = ReadingPosition(
+        startPos = Position(
           page: _selectedPage,
           surah: 0,
           verse: 0,
@@ -354,11 +379,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             _isSubmitting = false;
             QfLoadingDialog.hide(context);
             Navigator.of(context).pop(true);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Target khatam baru berhasil dibuat.'),
-              ),
-            );
+            QfSnackBar.success(context, 'Target khatam baru berhasil dibuat.');
           }
         } else if (state is KhatamPlanError) {
           if (_isSubmitting) {
@@ -374,8 +395,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             if (isConflict) {
               _showConflictDialog();
             } else {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(state.message)));
+              QfSnackBar.error(context, state.message);
             }
           }
         }
@@ -648,18 +668,16 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             ),
 
             const SizedBox(height: QurafySpacing.space6),
-            SizedBox(
-              width: double.infinity,
-              child: QfButton(
-                // Tombol mati sampai nama plan diisi — tanpa nama, tidak ada
-                // yang bisa dikirim.
-                onPressed: _isSubmitting || _nameController.text.trim().isEmpty
-                    ? null
-                    : _handleSubmitPlan,
-                variant: QfButtonVariant.dark,
-                size: QfButtonSize.lg,
-                label: _isSubmitting ? 'Menyimpan…' : 'Buat Rencana Khatam',
-              ),
+            QfButton(
+              // Tombol mati sampai nama plan diisi — tanpa nama, tidak ada
+              // yang bisa dikirim.
+              onPressed: _isSubmitting || _nameController.text.trim().isEmpty
+                  ? null
+                  : _handleSubmitPlan,
+              variant: QfButtonVariant.dark,
+              size: QfButtonSize.lg,
+              label: _isSubmitting ? 'Menyimpan…' : 'Buat Rencana Khatam',
+              expand: true,
             ),
           ],
         ),

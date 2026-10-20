@@ -8,7 +8,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/get_group_relay
 import 'package:qurafy_app/features/khatam_group/domain/usecases/regenerate_group_relay_slots_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/take_relay_slot_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/rotation_board/group_rotation_board_bloc.dart';
-import 'package:qurafy_app/features/khatam_group/presentation/pages/khatam_group_rotation_board_page.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/khatam_group_rotation_board_page.dart';
 
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 

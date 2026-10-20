@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_preferences_constants.dart';
 
 class ArabicFontSizeSlider extends StatelessWidget {
@@ -18,13 +19,10 @@ class ArabicFontSizeSlider extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
+    return QfSurfaceCard(
+      radius: 16,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-      ),
+      shadow: const [],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

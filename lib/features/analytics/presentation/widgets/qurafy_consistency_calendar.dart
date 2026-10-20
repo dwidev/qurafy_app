@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 
 enum CalendarDayState { completed, missed, upcoming, today, paused }
 
@@ -105,20 +106,9 @@ class QurafyConsistencyCalendar extends StatelessWidget {
 
     final daysOfWeek = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
 
-    return Container(
+    return QfSurfaceCard(
+      radius: 16,
       padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

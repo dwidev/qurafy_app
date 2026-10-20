@@ -9,10 +9,12 @@ import '../../domain/utils/khatam_plan_calculator.dart';
 /// hanya tempo: berapa lama perjalanan itu ingin ditempuh. Jadi pengguna tidak
 /// memilih "dari mana", hanya "seberapa santai".
 ///
-/// Untuk sekarang ini **data tampilan** saja: memilih template belum mengisi
-/// form buat rencana. Karena itu definisinya sengaja ditaruh di layer
-/// presentasi — begitu alur "pilih template → form terisi" dikerjakan, isi
-/// berkas ini yang dipindah ke `domain/entities/`.
+/// Memilih satu template **langsung mengisi form buat rencana**: [suggestedName]
+/// menjadi nama rencana dan [durationDays] menjadi durasi (tanggal target ikut
+/// dihitung). Alurnya lewat `KhatamEmptyState.onTemplateSelected` →
+/// `AppNavigator.openCreatePlan(initialName, durationDays)`. Karena itu
+/// definisinya sengaja ditaruh di layer presentasi — ia mendampingi layar yang
+/// menampilkannya, bukan aturan domain.
 ///
 /// Yang disimpan hanya durasi. Ringkasan seperti "~4 hal/hari" dihitung dari
 /// [KhatamPlanCalculator] di [subtitle], supaya angka tidak pernah basi kalau

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_preferences_constants.dart';
 
 class ArabicFontSelector extends StatelessWidget {
@@ -19,12 +20,9 @@ class ArabicFontSelector extends StatelessWidget {
     final typography = context.typography;
     final fonts = ReaderPreferencesConstants.availableFonts;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-      ),
+    return QfSurfaceCard(
+      radius: 16,
+      shadow: const [],
       child: Column(
         children: fonts.asMap().entries.map((entry) {
           final index = entry.key;

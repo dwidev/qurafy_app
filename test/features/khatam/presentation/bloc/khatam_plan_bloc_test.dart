@@ -12,7 +12,7 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart'
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedules_pagination.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
 import 'package:qurafy_app/features/khatam/domain/services/khatam_notification_center.dart';
@@ -92,7 +92,7 @@ void main() {
     id: 'p-1',
     userId: 'u-1',
     name: 'Ramadhan Plan',
-    startPosition: const ReadingPosition(
+    startPosition: const Position(
       page: 1,
       surah: 1,
       verse: 1,
@@ -110,7 +110,7 @@ void main() {
     planId: 'p-1',
     dayNumber: 1,
     scheduledDate: DateTime(2026, 9, 6),
-    startPosition: const ReadingPosition(
+    startPosition: const Position(
       page: 1,
       surah: 1,
       verse: 1,
@@ -118,7 +118,7 @@ void main() {
       surahNameId: 'Al-Fatihah',
       surahNameArabic: 'الفاتحة',
     ),
-    endPosition: const ReadingPosition(
+    endPosition: const Position(
       page: 20,
       surah: 2,
       verse: 141,
@@ -171,7 +171,7 @@ void main() {
         name: 'Test',
         startDate: '2026-09-06',
         targetDate: '2026-10-06',
-        startPosition: ReadingPosition(
+        startPosition: Position(
           page: 1,
           surah: 1,
           verse: 1,
@@ -336,7 +336,7 @@ void main() {
               name: 'Ramadhan Plan',
               startDate: '2026-09-06',
               targetDate: '2026-10-06',
-              startPosition: const ReadingPosition(
+              startPosition: const Position(
                 page: 1,
                 surah: 1,
                 verse: 1,
@@ -383,7 +383,7 @@ void main() {
             name: 'Ramadhan Plan',
             startDate: '2026-09-06',
             targetDate: '2026-10-06',
-            startPosition: const ReadingPosition(
+            startPosition: const Position(
               page: 1,
               surah: 1,
               verse: 1,
@@ -426,7 +426,7 @@ void main() {
             name: 'Ramadhan Plan',
             startDate: '2026-09-06',
             targetDate: '2026-10-06',
-            startPosition: const ReadingPosition(
+            startPosition: const Position(
               page: 1,
               surah: 1,
               verse: 1,

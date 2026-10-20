@@ -5,7 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_archive.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_archive_pagination.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/export_khatam_archives_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_khatam_archive_share_summary_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_khatam_archive_use_case.dart';
@@ -39,7 +39,7 @@ void main() {
   final archive = KhatamArchive(
     planId: 'plan-1',
     title: 'Khatam Ramadhan',
-    startPosition: const ReadingPosition(
+    startPosition: const Position(
       page: 1,
       surah: 1,
       verse: 1,
@@ -59,7 +59,7 @@ void main() {
   final secondArchive = KhatamArchive(
     planId: 'plan-2',
     title: 'Khatam Kedua',
-    startPosition: const ReadingPosition(
+    startPosition: const Position(
       page: 1,
       surah: 1,
       verse: 1,

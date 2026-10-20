@@ -8,9 +8,11 @@ import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
-import '../../domain/entities/reading_position.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../bloc/khatam_archive/khatam_archive_bloc.dart';
 import '../bloc/khatam_archive/khatam_archive_event.dart';
 import '../bloc/khatam_archive/khatam_archive_state.dart';
@@ -66,15 +68,11 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
       final result = await getIt<KhatamArchiveFileService>().shareSummary(text);
       if (!context.mounted) return;
       if (result.status == ShareResultStatus.success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ringkasan khatam dibagikan.')),
-        );
+        QfSnackBar.success(context, 'Ringkasan khatam dibagikan.');
       }
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ringkasan belum dapat dibagikan.')),
-      );
+      QfSnackBar.error(context, 'Ringkasan belum dapat dibagikan.');
     } finally {
       if (context.mounted) {
         context.read<KhatamArchiveBloc>().add(
@@ -89,16 +87,11 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
       final result = await getIt<KhatamArchiveFileService>().shareCsv(bytes);
       if (!context.mounted) return;
       if (result.status == ShareResultStatus.success) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('File CSV dibagikan.')));
+        QfSnackBar.success(context, 'File CSV dibagikan.');
       }
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('File CSV belum dapat dibuka untuk dibagikan.'),
-        ),
-      );
+      QfSnackBar.error(context, 'File CSV belum dapat dibuka untuk dibagikan.');
     } finally {
       if (context.mounted) {
         context.read<KhatamArchiveBloc>().add(
@@ -139,8 +132,7 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
         }
         if (state.exportError != null || state.shareError != null) {
           final error = state.exportError ?? state.shareError!;
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(error)));
+          QfSnackBar.error(context, error);
           context.read<KhatamArchiveBloc>().add(
             const ClearKhatamArchiveActionEvent(),
           );
@@ -308,22 +300,27 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
                 featureKey: FeatureKeys.archiveExport,
                 showBadge: true,
                 isLoading: loaded?.isExporting == true,
-                child: OutlinedButton.icon(
+                child: QfButton(
                   onPressed: loaded?.isExporting == true
                       ? null
                       : () => context.read<KhatamArchiveBloc>().add(
                           const ExportKhatamArchivesEvent(),
                         ),
+                  variant: QfButtonVariant.secondary,
+                  size: QfButtonSize.lg,
+                  expand: true,
                   icon: loaded?.isExporting == true
+                      ? null
+                      : LucideIcons.download,
+                  label: loaded?.isExporting == true
+                      ? null
+                      : 'Ekspor seluruh riwayat CSV',
+                  child: loaded?.isExporting == true
                       ? const SizedBox.square(
                           dimension: 18.0,
                           child: CircularProgressIndicator(strokeWidth: 2.0),
                         )
-                      : const Icon(LucideIcons.download, size: 18.0),
-                  label: const Text('Ekspor seluruh riwayat CSV'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48.0),
-                  ),
+                      : null,
                 ),
               ),
               const SizedBox(height: QurafySpacing.space2),
@@ -331,22 +328,23 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
                 featureKey: FeatureKeys.archiveShare,
                 showBadge: true,
                 isLoading: loaded?.isSharing == true,
-                child: OutlinedButton.icon(
+                child: QfButton(
                   onPressed: loaded?.isSharing == true
                       ? null
                       : () => context.read<KhatamArchiveBloc>().add(
                           ShareKhatamArchiveEvent(archive.planId),
                         ),
-                  icon: loaded?.isSharing == true
+                  variant: QfButtonVariant.secondary,
+                  size: QfButtonSize.lg,
+                  expand: true,
+                  icon: loaded?.isSharing == true ? null : LucideIcons.share2,
+                  label: loaded?.isSharing == true ? null : 'Bagikan ringkasan',
+                  child: loaded?.isSharing == true
                       ? const SizedBox.square(
                           dimension: 18.0,
                           child: CircularProgressIndicator(strokeWidth: 2.0),
                         )
-                      : const Icon(LucideIcons.share2, size: 18.0),
-                  label: const Text('Bagikan ringkasan'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48.0),
-                  ),
+                      : null,
                 ),
               ),
             ],
@@ -534,7 +532,7 @@ String _formatDuration(int hours, int minutes) {
   return '$hours jam $minutes menit';
 }
 
-String _formatPosition(ReadingPosition position) {
+String _formatPosition(Position position) {
   final segments = <String>[];
   if (position.page > 0) segments.add('Halaman ${position.page}');
   final surahNameId = position.surahNameId;

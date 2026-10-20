@@ -19,7 +19,6 @@ class RelaySlotModel extends KhatamRelaySlot {
     required super.status,
     super.member,
     super.isMe,
-    super.isHidden,
     super.isOpenForRelay,
     super.resumeFrom,
   });
@@ -37,14 +36,13 @@ class RelaySlotModel extends KhatamRelaySlot {
       status: RelayStatus.fromWire(json['status'] as String?),
       member: _memberFromJson(json['member']),
       isMe: json['isMe'] as bool? ?? false,
-      isHidden: json['isHidden'] as bool? ?? false,
       isOpenForRelay: json['isOpenForRelay'] as bool? ?? false,
       resumeFrom: VersePositionModel.tryFromJson(json['resumeFrom']),
     );
   }
 
   /// Membaca `member` wire (`{ id, name, image }`). `null`/bukan objek → `null`
-  /// (belum dipegang atau pemegang tersembunyi).
+  /// (belum dipegang).
   static RelaySlotMember? _memberFromJson(Object? raw) {
     if (raw is! Map) return null;
     final id = raw['id'] as String? ?? '';
@@ -94,7 +92,6 @@ class RelaySlotModel extends KhatamRelaySlot {
           'image': member!.image,
         },
       'isMe': isMe,
-      'isHidden': isHidden,
       'isOpenForRelay': isOpenForRelay,
       if (resumeModel != null)
         'resumeFrom': VersePositionModel(

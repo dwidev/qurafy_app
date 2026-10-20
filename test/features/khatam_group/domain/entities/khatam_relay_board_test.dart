@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_board.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
-import 'package:qurafy_app/features/khatam_group/domain/entities/verse_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
 /// Slot pada [date] dengan berbagai keadaan pemegang.
 KhatamRelaySlot _slot({
@@ -11,7 +11,6 @@ KhatamRelaySlot _slot({
   RelayStatus status = RelayStatus.scheduled,
   String? holder,
   bool isMe = false,
-  bool hidden = false,
   bool open = false,
 }) => KhatamRelaySlot(
   id: id,
@@ -22,7 +21,6 @@ KhatamRelaySlot _slot({
   status: status,
   member: holder == null ? null : RelaySlotMember(id: 'u-$holder', name: holder),
   isMe: isMe,
-  isHidden: hidden,
   isOpenForRelay: open,
 );
 
@@ -84,12 +82,12 @@ void main() {
       expect(board.todaySlotForOthers(now: now)?.id, 'open');
     });
 
-    test('pemegang tersembunyi tidak diklaim sebagai milikku → dikembalikan', () {
+    test('porsi HARI INI belum dipegang (member null) → tetap dikembalikan', () {
       final board = KhatamRelayBoard([
-        _slot(id: 'hidden', date: now, hidden: true),
+        _slot(id: 'unheld', date: now),
       ]);
 
-      expect(board.todaySlotForOthers(now: now)?.id, 'hidden');
+      expect(board.todaySlotForOthers(now: now)?.id, 'unheld');
     });
 
     test('tak ada porsi hari ini → null', () {
@@ -236,7 +234,7 @@ void main() {
     test('hasResume mengikuti resumeFrom (§3.20.0)', () {
       final slot = _slot(id: 's', date: now, status: RelayStatus.taken)
           .copyWith(
-            resumeFrom: const VersePosition(
+            resumeFrom: const Position(
               surah: 2,
               verse: 41,
               surahNameId: 'Al-Baqarah',
@@ -253,7 +251,7 @@ void main() {
 
     test('copyWith mempertahankan resumeFrom bila tidak diubah', () {
       final base = _slot(id: 's', date: now).copyWith(
-        resumeFrom: const VersePosition(
+        resumeFrom: const Position(
           surah: 2,
           verse: 41,
           surahNameId: 'Al-Baqarah',

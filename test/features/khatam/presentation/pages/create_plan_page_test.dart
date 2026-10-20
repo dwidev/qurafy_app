@@ -209,9 +209,54 @@ void main() {
       findsWidgets,
     );
   });
+
+  testWidgets('template mengisi nama & durasi awal di form', (tester) async {
+    await _pumpCreatePlan(
+      tester,
+      initialName: 'Khatam Tiga Bulan',
+      initialDurationDays: 90,
+    );
+
+    final today = todayDate();
+
+    // Nama saran template mengisi field nama.
+    expect(find.text('Khatam Tiga Bulan'), findsWidgets);
+
+    // Target mengikuti durasi template (90 hari), bukan bawaan 30.
+    expect(
+      find.textContaining(formatLongDate(targetDateForDays(today, 90))),
+      findsWidgets,
+    );
+    expect(
+      find.textContaining(formatLongDate(targetDateForDays(today, 30))),
+      findsNothing,
+    );
+  });
+
+  testWidgets('durasi template yang bukan preset tetap terpasang', (
+    tester,
+  ) async {
+    // 365 hari bukan salah satu `planDurationPresets` ([30, 60, 90, 180]);
+    // form harus tetap memakai durasi ini alih-alih jatuh ke bawaan.
+    await _pumpCreatePlan(
+      tester,
+      initialName: 'Satu Tahun Santai',
+      initialDurationDays: 365,
+    );
+
+    final today = todayDate();
+    expect(
+      find.textContaining(formatLongDate(targetDateForDays(today, 365))),
+      findsWidgets,
+    );
+  });
 }
 
-Future<void> _pumpCreatePlan(WidgetTester tester) async {
+Future<void> _pumpCreatePlan(
+  WidgetTester tester, {
+  String? initialName,
+  int? initialDurationDays,
+}) async {
   tester.view.physicalSize = const Size(1080, 3600);
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.resetPhysicalSize);
@@ -220,7 +265,11 @@ Future<void> _pumpCreatePlan(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: QurafyTheme.light,
-      home: CreatePlanPage(khatamPlanBloc: GetIt.instance<KhatamPlanBloc>()),
+      home: CreatePlanPage(
+        khatamPlanBloc: GetIt.instance<KhatamPlanBloc>(),
+        initialName: initialName,
+        initialDurationDays: initialDurationDays,
+      ),
     ),
   );
 }

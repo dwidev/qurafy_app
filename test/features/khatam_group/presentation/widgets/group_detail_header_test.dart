@@ -5,7 +5,7 @@ import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
-import 'package:qurafy_app/features/khatam_group/presentation/widgets/group_detail_view.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/widgets/detail/group_detail_header.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/widgets/group_member_avatar.dart';
 
 void main() {

@@ -70,10 +70,10 @@ class KhatamRelaySlot extends Equatable {
 
   /// Identitas pemegang porsi (`docs/api-contract.md` §3.20.0 `RelaySlotMember`).
   ///
-  /// **Satu-satunya tempat nama pemegang dibawa pada relay.** Terisi bila consent
-  /// pemegang ada ATAU pemanggil host ATAU porsi milik pemanggil; `null` saat
-  /// porsi belum dipegang atau pemegangnya tersembunyi ([isHidden] `true`). Jadi
-  /// object ini tidak pernah membocorkan identitas yang disembunyikan [isHidden].
+  /// **Satu-satunya tempat nama pemegang dibawa pada relay.** Papan giliran
+  /// **tidak** menyembunyikan identitas pemegang — nama selalu tampil untuk
+  /// host maupun anggota biasa. Jadi `null` selalu berarti "Belum dipegang"
+  /// (bukan "tersembunyi").
   final RelaySlotMember? member;
 
   /// **`true` bila porsi ini milik pemanggil** (`docs/api-contract.md`
@@ -85,9 +85,6 @@ class KhatamRelaySlot extends Equatable {
   /// justru berarti porsi sudah diambil/dibaca. Menyimpulkan "giliranmu" dari
   /// `status` membuat porsi `scheduled` hari ini hilang dari layar.
   final bool isMe;
-
-  /// Pemegang ada tetapi tanpa consent → UI menampilkan "Tersembunyi".
-  final bool isHidden;
 
   /// Porsi terbuka untuk diambil siapa pun → tampilkan tombol "Ambil".
   ///
@@ -120,14 +117,12 @@ class KhatamRelaySlot extends Equatable {
     required this.status,
     this.member,
     this.isMe = false,
-    this.isHidden = false,
     this.isOpenForRelay = false,
     this.resumeFrom,
   });
 
   /// Teks pemegang porsi sesuai aturan tampilan.
   String get holderLabel {
-    if (isHidden) return 'Tersembunyi';
     final name = member?.name;
     if (name == null || name.isEmpty) return 'Belum dipegang';
     return name;
@@ -163,6 +158,13 @@ class KhatamRelaySlot extends Equatable {
     return isSameCalendarDay(date, tomorrow);
   }
 
+  /// Porsi jatuh pada hari **sebelum** hari ini (tenggatnya sudah lewat),
+  /// menurut [now]. Berlawanan dengan [isToday] & [isTomorrow].
+  bool isPast({DateTime? now}) {
+    final today = dateOnly(now ?? DateTime.now());
+    return dateOnly(date).isBefore(today);
+  }
+
   /// Bahasa baca singkat untuk tombol aksi porsi milik pemanggil.
   ///
   /// `scheduled` = giliran hari ini yang belum diambil → "Mulai baca";
@@ -186,7 +188,6 @@ class KhatamRelaySlot extends Equatable {
     RelayStatus? status,
     RelaySlotMember? member,
     bool? isMe,
-    bool? isHidden,
     bool? isOpenForRelay,
     Position? resumeFrom,
   }) {
@@ -202,7 +203,6 @@ class KhatamRelaySlot extends Equatable {
       status: status ?? this.status,
       member: member ?? this.member,
       isMe: isMe ?? this.isMe,
-      isHidden: isHidden ?? this.isHidden,
       isOpenForRelay: isOpenForRelay ?? this.isOpenForRelay,
       resumeFrom: resumeFrom ?? this.resumeFrom,
     );
@@ -221,7 +221,6 @@ class KhatamRelaySlot extends Equatable {
     status,
     member,
     isMe,
-    isHidden,
     isOpenForRelay,
     resumeFrom,
   ];

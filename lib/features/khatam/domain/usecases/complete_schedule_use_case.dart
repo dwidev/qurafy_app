@@ -5,13 +5,13 @@ import '../../../../core/security/reflection_cipher_service.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../auth/domain/usecases/get_current_user_use_case.dart';
 import '../entities/complete_schedule_result.dart';
-import '../entities/reading_position.dart';
+import '../../../quran/domain/entities/position.dart';
 import '../entities/schedule_reflection.dart';
 import '../repositories/khatam_repository.dart';
 
 class CompleteScheduleWithReflectionParams {
   final String scheduleId;
-  final ReadingPosition endPosition;
+  final Position endPosition;
   final int durationSeconds;
   final String? requestId;
   final String? feelingEmoji;

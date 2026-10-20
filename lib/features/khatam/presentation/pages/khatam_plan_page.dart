@@ -11,6 +11,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_consistency_heatmap.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
@@ -172,8 +173,12 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     }
   }
 
-  void _navigateToCreatePlan({String? initialName}) {
-    AppNavigator.openCreatePlan(context: context, initialName: initialName);
+  void _navigateToCreatePlan({String? initialName, int? durationDays}) {
+    AppNavigator.openCreatePlan(
+      context: context,
+      initialName: initialName,
+      durationDays: durationDays,
+    );
   }
 
   /// Jeda yang masih berjalan belum punya `shiftDays`, jadi hanya jeda yang
@@ -256,8 +261,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
       QfLoadingDialog.hide(context);
       // Sebagian besar pesan sudah dibentuk BLoC dengan nada Qurafy (mis. kuota
       // jeda §3.13). Sisa kode diteruskan apa adanya — jangan diganti.
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(actionError)));
+      QfSnackBar.error(context, actionError);
       context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
     }
   }
@@ -748,6 +752,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                     )
                   : KhatamEmptyState(
                       onCreatePlanPressed: () => _navigateToCreatePlan(),
+                      // Template: satu ketukan langsung membuka form dengan
+                      // nama & durasi terisi. Titik awal tetap Juz 1 — template
+                      // hanya membedakan tempo.
+                      onTemplateSelected: (template) => _navigateToCreatePlan(
+                        initialName: template.suggestedName,
+                        durationDays: template.durationDays,
+                      ),
                     ),
             ),
             if (_activeRainEmoji != null && _activeRainEmoji!.isNotEmpty)

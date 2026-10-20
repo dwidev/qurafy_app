@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qurafy_app/features/khatam/domain/entities/reading_position.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/reading_session_controller.dart';
 
-const _alFatihahStart = ReadingPosition(
+const _alFatihahStart = Position(
   page: 1,
   surah: 1,
   verse: 1,
@@ -11,7 +11,7 @@ const _alFatihahStart = ReadingPosition(
   surahNameArabic: 'الفاتحة',
 );
 
-const _alFatihahV2 = ReadingPosition(
+const _alFatihahV2 = Position(
   page: 1,
   surah: 1,
   verse: 2,
@@ -20,7 +20,7 @@ const _alFatihahV2 = ReadingPosition(
   surahNameArabic: 'الفاتحة',
 );
 
-const _alFatihahV5 = ReadingPosition(
+const _alFatihahV5 = Position(
   page: 1,
   surah: 1,
   verse: 5,
@@ -123,8 +123,8 @@ void main() {
 }
 
 class _SaveCall {
-  final ReadingPosition startPosition;
-  final ReadingPosition endPosition;
+  final Position startPosition;
+  final Position endPosition;
   final DateTime startedAt;
   final DateTime endedAt;
   final int durationSeconds;
@@ -133,8 +133,8 @@ class _SaveCall {
 }
 
 Future<void> _noopSave({
-  required ReadingPosition startPosition,
-  required ReadingPosition endPosition,
+  required Position startPosition,
+  required Position endPosition,
   required DateTime startedAt,
   required DateTime endedAt,
   required int durationSeconds,

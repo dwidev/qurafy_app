@@ -7,8 +7,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_member.dart';
@@ -28,12 +30,10 @@ class GroupLobbyView extends StatefulWidget {
   /// Id grup — dipakai untuk membaca detail & kelola undangan.
   final String groupId;
 
-  /// Dipanggil saat host menekan Start, setelah bloc menandai grup berjalan.
-  final VoidCallback? onStarted;
-
-  /// Dipanggil saat host **membatalkan** grup (hapus permanen) dari lobby, agar
-  /// penampung bisa keluar dari ruang tunggu.
-  final VoidCallback? onGroupDeleted;
+  /// **Notifikasi** bahwa host membatalkan grup (hapus permanen) dari lobby —
+  /// penghapusan sendiri dilakukan view lewat `GroupDetailBloc`, callback ini
+  /// memberitahu penampung supaya bereaksi (keluar dari ruang tunggu).
+  final VoidCallback? onGroupRemoved;
 
   /// Tombol opsional di kiri judul — mis. "kembali" pada rute tautan langsung.
   final Widget? headerLeading;
@@ -41,8 +41,7 @@ class GroupLobbyView extends StatefulWidget {
   const GroupLobbyView({
     super.key,
     required this.groupId,
-    this.onStarted,
-    this.onGroupDeleted,
+    this.onGroupRemoved,
     this.headerLeading,
   });
 
@@ -147,7 +146,7 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
       listener: (context, state) {
         // Grup dibatalkan → keluar dari lobby lewat penampung.
         if (state.deleted) {
-          if (widget.onGroupDeleted != null) widget.onGroupDeleted!();
+          if (widget.onGroupRemoved != null) widget.onGroupRemoved!();
           return;
         }
         _maybeShowPendingDialog(state);
@@ -167,7 +166,6 @@ class _GroupLobbyViewState extends State<GroupLobbyView> {
               ? state.error
               : null,
           isStarting: state.isActionInProgress,
-          onStarted: widget.onStarted,
           onCancelGroup: _cancelGroup,
           headerLeading: widget.headerLeading,
           onRefresh: _refresh,
@@ -193,7 +191,6 @@ class _LobbyBody extends StatelessWidget {
   /// Start sedang berjalan (mencegah ketukan ganda).
   final bool isStarting;
 
-  final VoidCallback? onStarted;
   final Widget? headerLeading;
 
   /// Membatalkan (hapus permanen) grup — host saja.
@@ -208,7 +205,6 @@ class _LobbyBody extends StatelessWidget {
     this.startError,
     this.startLockedError,
     this.isStarting = false,
-    this.onStarted,
     this.onCancelGroup,
     this.headerLeading,
     this.onRefresh,
@@ -353,7 +349,6 @@ class _LobbyBody extends StatelessWidget {
                           context.read<GroupDetailBloc>().add(
                             const StartGroup(startNow: true),
                           );
-                          onStarted?.call();
                         },
                       )
                     : _StartBlock(
@@ -369,7 +364,6 @@ class _LobbyBody extends StatelessWidget {
                           context.read<GroupDetailBloc>().add(
                             const StartGroup(),
                           );
-                          onStarted?.call();
                         },
                       ),
               ),
@@ -457,7 +451,7 @@ class _Header extends StatelessWidget {
                   Flexible(
                     child: Text(
                       '${group.mode.label} · target '
-                      '${_formatDate(group.targetDate)}',
+                      '${formatShortDate(group.targetDate)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(
@@ -642,8 +636,7 @@ class GroupInviteHero extends StatelessWidget {
   Future<void> _copy(BuildContext context, String value, String message) async {
     await Clipboard.setData(ClipboardData(text: value));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    QfSnackBar.success(context, message);
   }
 
   /// Buka QR ukuran penuh sebagai halaman overlay transparan.
@@ -1397,7 +1390,7 @@ class _ScheduledStartCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3.0),
                     Text(
-                      _formatDate(startDate),
+                      formatShortDate(startDate),
                       style: typography.heading.copyWith(
                         color: colors.ink,
                         fontSize: 16.0,
@@ -1424,15 +1417,13 @@ class _ScheduledStartCard extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space3),
         // Jalan keluar: start paksa lebih awal. Bila server belum mengizinkan,
         // [errorMessage] menjelaskan kenapa (grup terkunci jadwal).
-        SizedBox(
-          width: double.infinity,
-          child: QfButton(
-            onPressed: isStarting ? null : onStart,
-            variant: QfButtonVariant.secondary,
-            size: QfButtonSize.lg,
-            icon: LucideIcons.play,
-            label: isStarting ? 'Memulai…' : 'Mulai sekarang juga',
-          ),
+        QfButton(
+          onPressed: isStarting ? null : onStart,
+          variant: QfButtonVariant.secondary,
+          size: QfButtonSize.lg,
+          icon: LucideIcons.play,
+          label: isStarting ? 'Memulai…' : 'Mulai sekarang juga',
+          expand: true,
         ),
         if (errorMessage != null) ...[
           const SizedBox(height: QurafySpacing.space3),
@@ -1501,7 +1492,7 @@ class _ScheduledLockedNotice extends StatelessWidget {
                 const SizedBox(height: 2.0),
                 Text(
                   '$message Grup akan mulai sendiri pada '
-                  '${_formatDate(startDate)}.',
+                  '${formatShortDate(startDate)}.',
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,
@@ -1554,15 +1545,13 @@ class _StartBlock extends StatelessWidget {
 
     return Column(
       children: [
-        SizedBox(
-          width: double.infinity,
-          child: QfButton(
-            onPressed: (isStarting || !canStart) ? null : onStart,
-            variant: QfButtonVariant.dark,
-            size: QfButtonSize.lg,
-            icon: LucideIcons.play,
-            label: isStarting ? 'Memulai…' : 'Mulai grup sekarang',
-          ),
+        QfButton(
+          onPressed: (isStarting || !canStart) ? null : onStart,
+          variant: QfButtonVariant.dark,
+          size: QfButtonSize.lg,
+          icon: LucideIcons.play,
+          label: isStarting ? 'Memulai…' : 'Mulai grup sekarang',
+          expand: true,
         ),
         const SizedBox(height: QurafySpacing.space3),
         // Satu komponen catatan lembut untuk semua keadaan — konsisten.
@@ -1865,7 +1854,7 @@ class _MemberHeroState extends State<_MemberHero>
           SizedBox(height: compact ? 8.0 : QurafySpacing.space3),
           Text(
             group.startsInFuture
-                ? 'Grup mulai ${_formatDate(group.startDate!)}'
+                ? 'Grup mulai ${formatShortDate(group.startDate!)}'
                 : 'Menunggu host memulai grup',
             textAlign: TextAlign.center,
             style: typography.body.copyWith(
@@ -2137,27 +2126,9 @@ class _LobbyLoading extends StatelessWidget {
   }
 }
 
-const _indonesianMonths = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
-String _formatDate(DateTime date) =>
-    '${date.day} ${_indonesianMonths[date.month - 1]} ${date.year}';
-
 /// "4 Nov 2026 · 21 hari lagi", atau "Hari ini" bila tinggal nol.
 String _deadline(DateTime targetDate, int days) =>
-    days == 0 ? 'Hari ini' : '${_formatDate(targetDate)} · $days hari lagi';
+    days == 0 ? 'Hari ini' : '${formatShortDate(targetDate)} · $days hari lagi';
 
 /// Popup saat Start ditolak karena masih ada anggota pending (§3.20.5).
 ///

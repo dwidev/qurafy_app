@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/data/quran_data.dart';
-import '../../../khatam/domain/entities/reading_position.dart';
+import 'position.dart';
 
 class AudioSegment extends Equatable {
   final int wordPosition;
@@ -160,7 +160,7 @@ class Verse extends Equatable {
 
   String? get audioUrl => fullAudioUrl;
 
-  ReadingPosition toReadingPosition() {
+  Position toReadingPosition() {
     final surah = surahNumber;
     String? surahNameId;
     String? surahNameArabic;
@@ -172,7 +172,7 @@ class Verse extends Equatable {
       }
     }
 
-    return ReadingPosition(
+    return Position(
       page: pageNumber,
       surah: surah,
       verse: verseNumber,

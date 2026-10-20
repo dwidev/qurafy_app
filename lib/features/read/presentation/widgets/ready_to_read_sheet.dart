@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 
 class ReadyToReadSheet extends StatelessWidget {
   final String title;
@@ -166,31 +167,15 @@ class ReadyToReadSheet extends StatelessWidget {
           const SizedBox(height: QurafySpacing.space6),
 
           // Action Button
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-                onStart();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isDark ? Colors.white : colors.ink,
-                foregroundColor: isDark ? Colors.black : Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-              ),
-              child: Text(
-                buttonLabel,
-                style: typography.body.copyWith(
-                  color: isDark ? Colors.black : Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
-            ),
+          QfButton(
+            onPressed: () {
+              Navigator.pop(context);
+              onStart();
+            },
+            variant: QfButtonVariant.dark,
+            size: QfButtonSize.lg,
+            expand: true,
+            label: buttonLabel,
           ),
         ],
       ),

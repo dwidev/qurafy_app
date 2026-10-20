@@ -16,16 +16,24 @@ class GetGroupRelaySlotsParams extends Equatable {
   /// `YYYY-MM-DD`, lompat ke satu hari tertentu.
   final String? date;
 
+  /// `true` = hanya giliran yang masih dipegang pemanggil (§3.20.4 `mine`).
+  final bool mine;
+
+  /// `oldest` (terlama → terbaru) | `newest` (terbaru → terlama).
+  final String sort;
+
   const GetGroupRelaySlotsParams({
     required this.groupId,
     this.page = 1,
     this.limit = 20,
     this.status = 'all',
     this.date,
+    this.mine = false,
+    this.sort = 'oldest',
   });
 
   @override
-  List<Object?> get props => [groupId, page, limit, status, date];
+  List<Object?> get props => [groupId, page, limit, status, date, mine, sort];
 }
 
 @injectable
@@ -43,6 +51,8 @@ class GetGroupRelaySlotsUseCase
       limit: params.limit,
       status: params.status,
       date: params.date,
+      mine: params.mine,
+      sort: params.sort,
     );
   }
 }

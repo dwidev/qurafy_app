@@ -235,17 +235,15 @@ class _ScanQrPageState extends State<ScanQrPage>
                       QurafySpacing.space8,
                       QurafySpacing.space4,
                     ),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: QfButton(
-                        onPressed: _isJoining ? null : _useManualCode,
-                        // Netral (tak hijau) — jalur alternatif, bukan aksi
-                        // utama. Tetap sama baik kamera tersedia atau tidak.
-                        variant: QfButtonVariant.secondary,
-                        size: QfButtonSize.lg,
-                        icon: LucideIcons.keyRound,
-                        label: 'Masukkan kode manual',
-                      ),
+                    child: QfButton(
+                      onPressed: _isJoining ? null : _useManualCode,
+                      // Netral (tak hijau) — jalur alternatif, bukan aksi
+                      // utama. Tetap sama baik kamera tersedia atau tidak.
+                      variant: QfButtonVariant.secondary,
+                      size: QfButtonSize.lg,
+                      icon: LucideIcons.keyRound,
+                      label: 'Masukkan kode manual',
+                      expand: true,
                     ),
                   ),
                 ],

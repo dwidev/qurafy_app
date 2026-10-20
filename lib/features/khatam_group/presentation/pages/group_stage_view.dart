@@ -5,8 +5,8 @@ import 'package:get_it/get_it.dart';
 import '../../domain/entities/group_gone.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../bloc/group_detail/group_detail_bloc.dart';
-import 'group_detail_view.dart';
-import 'group_lobby_view.dart';
+import '../widgets/group_lobby_view.dart';
+import 'detail/group_detail_view_page.dart';
 
 /// Pemilih tahap grup: **ruang tunggu** atau **detail aktif**.
 ///
@@ -30,12 +30,13 @@ class KhatamGroupStage extends StatelessWidget {
   /// benar yang tampil tanpa menunggu jaringan.
   final KhatamGroup? group;
 
-  /// Diteruskan ke [GroupDetailView] saat pengguna keluar grup.
+  /// Diteruskan ke [GroupDetailView] saat pengguna keluar grup (**aksi**).
   final VoidCallback? onLeaveGroup;
 
-  /// Diteruskan ke [GroupDetailView] setelah host menghapus permanen grup,
-  /// agar penampung (mis. tab "Bareng") kembali ke keadaan kosong.
-  final VoidCallback? onGroupDeleted;
+  /// Diteruskan ke [GroupDetailView] sebagai **notifikasi** setelah host
+  /// menghapus permanen grup, agar penampung bereaksi (mis. tab "Bareng"
+  /// kembali ke keadaan kosong, atau rute tautan langsung bernavigasi).
+  final VoidCallback? onGroupRemoved;
 
   /// Dipanggil sekali saat muat menemukan grup sudah tak ada (`404`/`403`
   /// grup-hilang) — penampung memuat ulang agar kembali ke keadaan "belum
@@ -50,7 +51,7 @@ class KhatamGroupStage extends StatelessWidget {
     required this.groupId,
     this.group,
     this.onLeaveGroup,
-    this.onGroupDeleted,
+    this.onGroupRemoved,
     this.onGroupGone,
     this.headerLeading,
   });
@@ -83,10 +84,8 @@ class KhatamGroupStage extends StatelessWidget {
           // [GroupDetailView], yang menangani kerangka memuat & layar galat.
           if (current == null) {
             return GroupDetailView(
-              groupId: groupId,
-              provideCubit: false,
               onLeaveGroup: onLeaveGroup,
-              onGroupDeleted: onGroupDeleted,
+              onGroupRemoved: onGroupRemoved,
               headerLeading: headerLeading,
             );
           }
@@ -94,15 +93,13 @@ class KhatamGroupStage extends StatelessWidget {
           if (!current.isStarted) {
             return GroupLobbyView(
               groupId: groupId,
-              onGroupDeleted: onGroupDeleted,
+              onGroupRemoved: onGroupRemoved,
               headerLeading: headerLeading,
             );
           }
           return GroupDetailView(
-            groupId: groupId,
-            provideCubit: false,
             onLeaveGroup: onLeaveGroup,
-            onGroupDeleted: onGroupDeleted,
+            onGroupRemoved: onGroupRemoved,
             headerLeading: headerLeading,
           );
         },

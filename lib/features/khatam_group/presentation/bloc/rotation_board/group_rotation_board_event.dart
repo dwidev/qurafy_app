@@ -12,11 +12,18 @@ abstract class GroupRotationBoardEvent extends Equatable {
 class LoadRelaySlots extends GroupRotationBoardEvent {
   final String status;
   final String? date;
+  final bool mine;
+  final String sort;
 
-  const LoadRelaySlots({this.status = 'all', this.date});
+  const LoadRelaySlots({
+    this.status = 'all',
+    this.date,
+    this.mine = false,
+    this.sort = 'oldest',
+  });
 
   @override
-  List<Object?> get props => [status, date];
+  List<Object?> get props => [status, date, mine, sort];
 }
 
 /// Muat halaman berikutnya.

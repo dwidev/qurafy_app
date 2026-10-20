@@ -14,9 +14,21 @@ enum QfButtonVariant {
   /// Tombol gelap khas Khatam (`planSurface`). Dipakai untuk aksi utama yang
   /// tidak ingin berlatar hijau `accent` — mis. "Mulai grup" di ruang tunggu.
   dark,
+
+  /// Tombol putih solid dengan teks gelap — untuk CTA di atas permukaan gelap
+  /// (mis. kartu gradasi Qurafy Pro). Kebalikan dari [dark].
+  light,
 }
 
 enum QfButtonSize { sm, md, lg }
+
+/// Gradasi gelap elegant yang dipakai oleh `QfButtonVariant.dark` — dan bisa
+/// dipakai ulang oleh tombol custom lain yang ingin tetap konsisten.
+const LinearGradient kQfDarkGradient = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [Color(0xFF3A3F42), Color(0xFF0D0F10)],
+);
 
 class QfButton extends StatelessWidget {
   final VoidCallback? onPressed;
@@ -26,6 +38,15 @@ class QfButton extends StatelessWidget {
   final QfButtonVariant variant;
   final QfButtonSize size;
 
+  /// Kalau `true`, tombol melebar selebar parent-nya (full width).
+  /// Gantikan pola `SizedBox(width: double.infinity, child: QfButton(...))`
+  /// supaya ripple dan area sentuh menutupi seluruh tombol.
+  final bool expand;
+
+  /// Kalau `true`, sudut tombol dibuat pill (bundar penuh) alih-alih radius
+  /// default `radiusMd`. Cocok untuk tombol kecil ringkas seperti chip/CTA.
+  final bool pill;
+
   const QfButton({
     super.key,
     this.onPressed,
@@ -34,6 +55,8 @@ class QfButton extends StatelessWidget {
     this.icon,
     this.variant = QfButtonVariant.secondary,
     this.size = QfButtonSize.md,
+    this.expand = false,
+    this.pill = false,
   });
 
   @override
@@ -52,7 +75,8 @@ class QfButton extends StatelessWidget {
     if (!isEnabled) {
       bg =
           (variant == QfButtonVariant.primary ||
-              variant == QfButtonVariant.dark)
+              variant == QfButtonVariant.dark ||
+              variant == QfButtonVariant.light)
           ? colors.edgeSoft
           : colors.surface;
       border = BorderSide(color: colors.edgeSoft, width: 1);
@@ -64,12 +88,12 @@ class QfButton extends StatelessWidget {
           textColor = colors.onAccent;
           break;
         case QfButtonVariant.dark:
-          gradient = LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [colors.planSurfaceStart, colors.planSurfaceEnd],
-          );
+          gradient = kQfDarkGradient;
           textColor = Colors.white;
+          break;
+        case QfButtonVariant.light:
+          bg = Colors.white;
+          textColor = const Color(0xFF0A0A0A);
           break;
         case QfButtonVariant.secondary:
           bg = colors.surface;
@@ -143,32 +167,58 @@ class QfButton extends StatelessWidget {
       ],
     );
 
+    final radius = BorderRadius.circular(
+      pill ? QurafySpacing.radiusPill : QurafySpacing.radiusMd,
+    );
+
     final button = ElevatedButton(
       onPressed: onPressed,
+      clipBehavior: Clip.antiAlias,
       style: ElevatedButton.styleFrom(
         backgroundColor: gradient == null ? bg : Colors.transparent,
         foregroundColor: textColor,
         elevation: 0,
-        minimumSize: Size(0, height),
+        minimumSize: expand ? Size.fromHeight(height) : Size(0, height),
         padding: EdgeInsets.symmetric(horizontal: paddingHorizontal),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-          side: border,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: radius, side: border),
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
+        // Tinggi tombol harus sama dengan tinggi area ripple. Dengan
+        // `padded` (default M3), tap target dinaikkan ke 48 dan lebih tinggi
+        // dari `height`, sehingga splash tak menyentuh tepi atas–bawah.
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
       child: buttonContent,
     );
 
     // Varian gelap memakai gradasi sebagai latar; tombol di atasnya transparan.
+    // Border tipis + bayangan halus menyamai kartu gradasi hitam (QfPlanSurface).
     if (gradient == null) return button;
-    return DecoratedBox(
+    final gradientButton = DecoratedBox(
       decoration: BoxDecoration(
         gradient: gradient,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+        borderRadius: radius,
+        border: variant == QfButtonVariant.dark
+            ? Border.all(color: colors.planSurfaceBorder, width: 1)
+            : null,
+        boxShadow: variant == QfButtonVariant.dark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
       ),
       child: button,
     );
+
+    // `expand` wajib dipaksa lebar penuh di sini: `DecoratedBox` tidak
+    // merentangkan anaknya, jadi tanpa ini gradasi & area ripple hanya selebar
+    // konten meski `minimumSize` meminta `infinity`.
+    return expand
+        ? SizedBox(width: double.infinity, child: gradientButton)
+        : gradientButton;
   }
 }

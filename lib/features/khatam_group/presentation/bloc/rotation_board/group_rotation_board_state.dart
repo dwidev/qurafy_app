@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../domain/entities/khatam_relay_slot.dart';
+import '../../../domain/repositories/khatam_group_repository.dart';
 
 /// Keadaan papan giliran penuh.
 class GroupRotationBoardState extends Equatable {
@@ -16,6 +17,16 @@ class GroupRotationBoardState extends Equatable {
 
   /// Tanggal lompatan aktif (`YYYY-MM-DD`), bila ada.
   final String? date;
+
+  /// `true` = hanya giliran pemanggil (`mine` §3.20.4).
+  final bool mine;
+
+  /// Urutan aktif: `oldest` (terlama → terbaru) | `newest` (terbaru → terlama).
+  final String sort;
+
+  /// Ringkasan agregat seluruh grup (§3.20.4 `summary`) — header papan
+  /// ("20 bagian · 20 selesai") memakainya; `null` bila belum tersedia.
+  final RelaySlotSummary? summary;
 
   /// Sedang membangun ulang papan giliran (§3.20.6b). Dipakai menonaktifkan
   /// tombol + menampilkan indikator selama permintaan berjalan.
@@ -39,6 +50,9 @@ class GroupRotationBoardState extends Equatable {
     this.hasNextPage = false,
     this.status = 'all',
     this.date,
+    this.mine = false,
+    this.sort = 'oldest',
+    this.summary,
     this.isRegenerating = false,
     this.message,
     this.error,
@@ -55,6 +69,9 @@ class GroupRotationBoardState extends Equatable {
     String? status,
     String? date,
     bool clearDate = false,
+    bool? mine,
+    String? sort,
+    RelaySlotSummary? summary,
     bool? isRegenerating,
     String? message,
     String? error,
@@ -71,17 +88,15 @@ class GroupRotationBoardState extends Equatable {
       hasNextPage: hasNextPage ?? this.hasNextPage,
       status: status ?? this.status,
       date: clearDate ? null : (date ?? this.date),
+      mine: mine ?? this.mine,
+      sort: sort ?? this.sort,
+      summary: summary ?? this.summary,
       isRegenerating: isRegenerating ?? this.isRegenerating,
       message: clearMessage ? null : (message ?? this.message),
       error: clearError ? null : (error ?? this.error),
       errorCode: clearError ? null : (errorCode ?? this.errorCode),
     );
   }
-
-  /// Ada bagian terbuka ([KhatamRelaySlot.isOpenForRelay]) pada papan yang
-  /// sudah dimuat — syarat menampilkan tombol "Susun ulang". Tanpa bagian
-  /// terbuka, menyusun ulang papan tak punya efek.
-  bool get hasOpenRelaySlots => slots.any((s) => s.isOpenForRelay);
 
   @override
   List<Object?> get props => [
@@ -93,6 +108,9 @@ class GroupRotationBoardState extends Equatable {
     hasNextPage,
     status,
     date,
+    mine,
+    sort,
+    summary,
     isRegenerating,
     message,
     error,

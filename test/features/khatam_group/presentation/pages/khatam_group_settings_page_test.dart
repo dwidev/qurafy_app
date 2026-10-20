@@ -4,7 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/update_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_settings/group_settings_bloc.dart';
-import 'package:qurafy_app/features/khatam_group/presentation/pages/khatam_group_settings_page.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/khatam_group_settings_page.dart';
 
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 
@@ -88,5 +88,9 @@ void main() {
     // GET Detail.
     expect(repo.getDetailCalls, 0);
     expect(find.widgetWithText(TextField, 'Khatam Baru'), findsOneWidget);
+
+    // Tunggu toast QfSnackBar menutup sendiri agar timernya tidak menggantung
+    // saat test selesai.
+    await tester.pump(const Duration(seconds: 3));
   });
 }

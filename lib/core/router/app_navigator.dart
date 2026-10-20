@@ -284,6 +284,9 @@ class AppNavigator {
       '&endVerse=$endVerse'
       '&endPage=${endPage ?? 1}'
       '&juz=${juz ?? 1}'
+      // Porsi grup (relay) tidak punya konsep hari. Nilai wajib diisi agar
+      // `PhysicalTimerParams.tryParse` lolos, tetapi dipakai `1/1` supaya shell
+      // tahu ini bukan plan berhari-hari dan menyembunyikan metrik HARI.
       '&dayNumber=1'
       '&totalDays=1'
       '&planTitle=${Uri.encodeComponent(title)}'
@@ -369,15 +372,26 @@ class AppNavigator {
   /// Selalu dipanggil dari layar di bawah shell (dashboard, halaman plan) yang
   /// menyediakan [KhatamPlanBloc], jadi bloc itu dipakai bersama lewat `extra`
   /// tanpa kepemilikan berpindah.
+  ///
+  /// [initialName] & [durationDays] dipakai saat pengguna memilih **template**
+  /// di layar kosong: nama saran mengisi field nama, durasi mengisi tanggal
+  /// target (dan pill durasi). Titik awal tetap Juz 1 — template membedakan
+  /// hanya tempo, bukan titik mulai.
   static Future<T?> openCreatePlan<T>({
     required BuildContext context,
     String? initialName,
+    int? durationDays,
   }) {
     final bloc = context.read<KhatamPlanBloc>();
 
-    final query = initialName == null
+    final queryParams = <String, String>{
+      'initialName': ?initialName,
+      'durationDays': ?durationDays?.toString(),
+    };
+    final query = queryParams.isEmpty
         ? ''
-        : '?initialName=${Uri.encodeComponent(initialName)}';
+        : '?${Uri(queryParameters: queryParams).query}';
+
     return context.push<T>('${AppRouter.createPlanPath}$query', extra: bloc);
   }
 }

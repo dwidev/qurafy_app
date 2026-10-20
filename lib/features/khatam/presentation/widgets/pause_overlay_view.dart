@@ -149,16 +149,14 @@ class PauseOverlayView extends StatelessWidget {
 
               const SizedBox(height: QurafySpacing.space6),
 
-              SizedBox(
-                width: double.infinity,
-                child: QfButton(
-                  onPressed: onResume,
-                  // Gelap, bukan hijau: aksi utama di fitur Khatam memakai
-                  // gradasi planSurface, sama seperti "Mulai grup".
-                  variant: QfButtonVariant.dark,
-                  size: QfButtonSize.lg,
-                  label: isOverdue ? 'Lanjut' : 'Lanjut sekarang',
-                ),
+              QfButton(
+                onPressed: onResume,
+                // Gelap, bukan hijau: aksi utama di fitur Khatam memakai
+                // gradasi planSurface, sama seperti "Mulai grup".
+                variant: QfButtonVariant.dark,
+                size: QfButtonSize.lg,
+                label: isOverdue ? 'Lanjut' : 'Lanjut sekarang',
+                expand: true,
               ),
               const SizedBox(height: QurafySpacing.space2),
               _buildQuietActions(context, isTodayCompleted: isTodayCompleted),

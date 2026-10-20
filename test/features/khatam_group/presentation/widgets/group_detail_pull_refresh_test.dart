@@ -16,7 +16,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/update_group_us
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_changed_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_session_created_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_detail/group_detail_bloc.dart';
-import 'package:qurafy_app/features/khatam_group/presentation/widgets/group_detail_view.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/group_detail_view_page.dart';
 
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 
@@ -46,7 +46,7 @@ void main() {
         home: BlocProvider<GroupDetailBloc>.value(
           value: bloc,
           child: const Scaffold(
-            body: GroupDetailView(groupId: 'grp-1', provideCubit: false),
+            body: GroupDetailView(),
           ),
         ),
       ),

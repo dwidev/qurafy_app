@@ -74,12 +74,16 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
     int limit = 20,
     String status = 'all',
     String? date,
+    bool mine = false,
+    String sort = 'oldest',
   }) => _remote.getGroupRelaySlots(
     groupId,
     page: page,
     limit: limit,
     status: status,
     date: date,
+    mine: mine,
+    sort: sort,
   );
 
   @override

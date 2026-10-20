@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 
@@ -25,9 +26,8 @@ import 'home_card.dart';
 /// bukan peringkat antar-anggota (`docs/khatam-group-ui.md` §2.10). Karena itu
 /// tak ada nama anggota yang ditonjolkan — hanya tumpukan avatar sebagai wajah.
 ///
-/// CATATAN SEMENTARA: untuk sekarang kartu ini **belum membaca data grup**
-/// (data menyusul). Pemanggil mengirim [group] `null`/dummy dulu; begitu
-/// `MyGroupBloc` disediakan di Home, cukup sambungkan `BlocBuilder` di sini.
+/// Data grup dibaca lewat `HomeBloc` (`GetMyGroupUseCase`); `home_page.dart`
+/// mengoper [group] dan [isLoading] hasilnya ke kartu ini.
 class KhatamGroupProgressCard extends StatelessWidget {
   /// Grup milik pengguna, atau `null` bila belum ikut grup.
   final KhatamGroup? group;
@@ -180,7 +180,7 @@ class _JoinGroupCard extends StatelessWidget {
                 ),
                 const SizedBox(height: QurafySpacing.space1),
                 Text(
-                  'Khatam 30 juz bersama, satu porsi bergiliran.',
+                  'Khatam 30 juz bersama, tiap orang bagiannya sendiri.',
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 11.5,
@@ -290,7 +290,7 @@ class _LoadedGroupCard extends StatelessWidget {
           const SizedBox(height: 10),
           _FooterRow(
             members: group.members,
-            targetLabel: _deadlineLabel(group.targetDate),
+            targetLabel: 'Target ${formatShortDate(group.targetDate)}',
             isHost: group.viewerIsHost,
           ),
         ],
@@ -460,29 +460,6 @@ class _FooterRow extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Nama bulan Indonesia singkat, sejajar dengan format di halaman grup lain.
-const List<String> _indonesianMonths = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
-/// `"Target 4 Nov 2026"`.
-String _deadlineLabel(DateTime targetDate) {
-  final date =
-      '${targetDate.day} ${_indonesianMonths[targetDate.month - 1]} ${targetDate.year}';
-  return 'Target $date';
 }
 
 /// Badge mode grup (Estafet / Khatam Bersama).

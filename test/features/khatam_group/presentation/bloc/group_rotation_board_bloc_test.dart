@@ -351,6 +351,8 @@ class _PagingRepo extends FakeKhatamGroupRepository {
     int limit = 20,
     String status = 'all',
     String? date,
+    bool mine = false,
+    String sort = 'oldest',
   }) async {
     getRelaySlotsCalls++;
     lastRelaySlotsPage = page;

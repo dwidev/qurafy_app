@@ -50,6 +50,8 @@ class GroupRotationBoardBloc
         status: event.status,
         date: event.date,
         clearDate: event.date == null,
+        mine: event.mine,
+        sort: event.sort,
         clearError: true,
       ),
     );
@@ -61,6 +63,8 @@ class GroupRotationBoardBloc
         limit: _pageSize,
         status: event.status,
         date: event.date,
+        mine: event.mine,
+        sort: event.sort,
       ),
     );
     result.fold(
@@ -78,6 +82,7 @@ class GroupRotationBoardBloc
           page: page.page,
           totalPages: page.totalPages,
           hasNextPage: page.hasNextPage,
+          summary: page.summary,
           clearError: true,
         ),
       ),
@@ -98,6 +103,8 @@ class GroupRotationBoardBloc
         limit: _pageSize,
         status: state.status,
         date: state.date,
+        mine: state.mine,
+        sort: state.sort,
       ),
     );
     result.fold(
@@ -115,6 +122,7 @@ class GroupRotationBoardBloc
           page: page.page,
           totalPages: page.totalPages,
           hasNextPage: page.hasNextPage,
+          summary: page.summary,
         ),
       ),
     );
@@ -135,7 +143,12 @@ class GroupRotationBoardBloc
           // jadi state lokal pasti basi: papan dimuat ulang. Porsi ini juga
           // bukan lagi terbuka → kabarkan agar layar lain membuangnya.
           _takeNotifier.announceTaken(groupId: groupId, slotId: event.slotId);
-          add(LoadRelaySlots(status: state.status, date: state.date));
+          add(LoadRelaySlots(
+            status: state.status,
+            date: state.date,
+            mine: state.mine,
+            sort: state.sort,
+          ));
           emit(state.copyWith(message: 'Giliran diambil. Sekarang milikmu.'));
         } else {
           emit(state.copyWith(error: failure.message, errorCode: failure.code));
@@ -226,7 +239,12 @@ class GroupRotationBoardBloc
           ),
         );
         // Muat ulang papan dari halaman 1 dengan filter yang sama.
-        add(LoadRelaySlots(status: state.status, date: state.date));
+        add(LoadRelaySlots(
+          status: state.status,
+          date: state.date,
+          mine: state.mine,
+          sort: state.sort,
+        ));
       },
     );
   }

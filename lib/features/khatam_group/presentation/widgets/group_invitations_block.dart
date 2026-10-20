@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/utils/date_formatters.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../domain/entities/group_invitation.dart';
 import '../bloc/invitations/group_invitations_bloc.dart';
@@ -30,14 +31,13 @@ class GroupInvitationsBlock extends StatelessWidget {
           // Hanya saat transisi terima — `acceptedGroup` menetap di state.
           (next.acceptedGroup != null && prev.acceptedGroup == null),
       listener: (context, state) {
-        final messenger = ScaffoldMessenger.of(context);
         if (state.message != null) {
-          messenger.showSnackBar(SnackBar(content: Text(state.message!)));
+          QfSnackBar.success(context, state.message!);
           context.read<GroupInvitationsBloc>().add(
             const ClearInvitationsMessage(),
           );
         } else if (state.errorMessage != null) {
-          messenger.showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          QfSnackBar.error(context, state.errorMessage!);
         }
         if (state.acceptedGroup != null) {
           onAccepted(context);

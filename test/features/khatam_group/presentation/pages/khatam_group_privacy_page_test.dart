@@ -4,7 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/set_group_consent_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/group_privacy/group_privacy_bloc.dart';
-import 'package:qurafy_app/features/khatam_group/presentation/pages/khatam_group_privacy_page.dart';
+import 'package:qurafy_app/features/khatam_group/presentation/pages/detail/khatam_group_privacy_page.dart';
 
 import '../bloc/fakes/fake_khatam_group_repository.dart';
 

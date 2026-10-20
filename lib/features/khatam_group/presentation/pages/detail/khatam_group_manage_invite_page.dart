@@ -4,13 +4,14 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/buttons/qf_button.dart';
-import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../../core/design_system/spacing.dart';
+import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../../../core/widgets/qf_snack_bar.dart';
 
-import '../bloc/manage_invite/manage_invite_bloc.dart';
-import '../widgets/group_lobby_view.dart' show GroupInviteHero;
+import '../../bloc/manage_invite/manage_invite_bloc.dart';
+import '../../widgets/group_lobby_view.dart' show GroupInviteHero;
 
 /// Kelola undangan (host) — `docs` §9.
 ///
@@ -73,14 +74,12 @@ class _ManageInviteView extends StatelessWidget {
     );
     if (confirmed != true || !context.mounted) return;
     context.read<ManageInviteBloc>().add(const CloseInvite());
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Undangan ditutup.')));
+    QfSnackBar.success(context, 'Undangan ditutup.');
   }
 
   Future<void> _reopenInvite(BuildContext context) async {
     context.read<ManageInviteBloc>().add(const ReopenInviteEvent());
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Undangan dibuka lagi.')));
+    QfSnackBar.success(context, 'Undangan dibuka lagi.');
   }
 
   @override

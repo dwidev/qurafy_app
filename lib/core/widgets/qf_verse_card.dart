@@ -195,35 +195,35 @@ class _QfVerseCardState extends State<QfVerseCard> {
                         ),
                         onPressed: widget.onPlayPressed,
                       ),
-                    IconButton(
-                      icon: Icon(
-                        _isFavorite ? Icons.favorite : Icons.favorite_border,
-                        size: 20,
-                        color: _isFavorite
-                            ? const Color(0xFFFB7185) // Soft pink heart
-                            : colors.muted,
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _isFavorite = !_isFavorite;
-                        });
-                        if (widget.onFavoritePressed != null) {
+                    if (widget.onFavoritePressed != null)
+                      IconButton(
+                        icon: Icon(
+                          _isFavorite ? Icons.favorite : Icons.favorite_border,
+                          size: 20,
+                          color: _isFavorite
+                              ? const Color(0xFFFB7185) // Soft pink heart
+                              : colors.muted,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _isFavorite = !_isFavorite;
+                          });
                           widget.onFavoritePressed!();
-                        }
-                      },
-                    ),
-                    IconButton(
-                      icon: Icon(
-                        _isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                        size: 20,
-                        color: _isBookmarked ? colors.accent : colors.muted,
+                        },
                       ),
-                      onPressed: () {
-                        if (widget.onBookmarkPressed != null) {
+                    if (widget.onBookmarkPressed != null)
+                      IconButton(
+                        icon: Icon(
+                          _isBookmarked
+                              ? Icons.bookmark
+                              : Icons.bookmark_border,
+                          size: 20,
+                          color: _isBookmarked ? colors.accent : colors.muted,
+                        ),
+                        onPressed: () {
                           widget.onBookmarkPressed!();
-                        }
-                      },
-                    ),
+                        },
+                      ),
                   ],
                 ),
             ],

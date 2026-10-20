@@ -87,7 +87,7 @@ Future<GroupDetailBloc> _pumpLobby(
   bool settle = true,
   DateTime? startDate,
   TargetPlatform platform = TargetPlatform.android,
-  VoidCallback? onGroupDeleted,
+  VoidCallback? onGroupRemoved,
   void Function(FakeKhatamGroupRepository repo)? configure,
 }) async {
   final repo = FakeKhatamGroupRepository()
@@ -123,7 +123,7 @@ Future<GroupDetailBloc> _pumpLobby(
         child: Scaffold(
           body: GroupLobbyView(
             groupId: 'grp-1',
-            onGroupDeleted: onGroupDeleted,
+            onGroupRemoved: onGroupRemoved,
           ),
         ),
       ),
@@ -470,7 +470,7 @@ void main() {
     expect(find.text('Batalkan grup'), findsNothing);
   });
 
-  testWidgets('Batalkan grup: dialog ringan lalu hit delete + onGroupDeleted', (
+  testWidgets('Batalkan grup: dialog ringan lalu hit delete + onGroupRemoved', (
     tester,
   ) async {
     late FakeKhatamGroupRepository repo;
@@ -479,7 +479,7 @@ void main() {
       tester,
       const [_host, _ready],
       configure: (r) => repo = r,
-      onGroupDeleted: () => deletedCallbacks++,
+      onGroupRemoved: () => deletedCallbacks++,
     );
 
     await tester.dragUntilVisible(

@@ -122,11 +122,18 @@ class GroupDetail {
 
   final int openRelayCount;
 
+  /// `true` bila tombol "Susun ulang" aman ditampilkan (§3.20.3
+  /// `canRegenerateRelay`): pemanggil **host**, grup **sudah berjalan**, dan ada
+  /// porsi terbuka pada tanggal **> hari ini**. Selain itu `false` (termasuk
+  /// non-host dan saat lobby). Diambil langsung dari server — UI tak menebak.
+  final bool canRegenerateRelay;
+
   const GroupDetail({
     required this.group,
     required this.members,
     required this.relaySlots,
     required this.openRelayCount,
+    this.canRegenerateRelay = false,
     this.mySlot,
     this.mySlots = const [],
   });
@@ -141,6 +148,10 @@ class RelaySlotPage {
   final int totalPages;
   final bool hasNextPage;
 
+  /// Ringkasan agregat **seluruh** grup (tak mengikuti filter/halaman), atau
+  /// `null` bila backend belum menyediakannya.
+  final RelaySlotSummary? summary;
+
   const RelaySlotPage({
     required this.slots,
     required this.page,
@@ -148,6 +159,24 @@ class RelaySlotPage {
     required this.totalItems,
     required this.totalPages,
     required this.hasNextPage,
+    this.summary,
+  });
+}
+
+/// Ringkasan agregat papan giliran (`docs/api-contract.md` §3.20.4 `summary`).
+///
+/// Dihitung atas SELURUH porsi grup — tidak mengikuti `status`/`date`/`mine`/
+/// `sort` maupun halaman — supaya header papan ("20 bagian · 20 selesai")
+/// tetap benar walau klien hanya memuat satu halaman.
+class RelaySlotSummary {
+  final int totalSlots;
+  final int doneSlots;
+  final int openSlots;
+
+  const RelaySlotSummary({
+    required this.totalSlots,
+    required this.doneSlots,
+    required this.openSlots,
   });
 }
 
@@ -185,6 +214,8 @@ abstract class KhatamGroupRepository {
     int limit = 20,
     String status = 'all',
     String? date,
+    bool mine = false,
+    String sort = 'oldest',
   });
 
   /// `POST /groups/{id}/start` — mulai grup (host).

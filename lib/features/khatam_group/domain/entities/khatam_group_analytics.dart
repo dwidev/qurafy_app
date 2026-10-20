@@ -113,6 +113,15 @@ class KhatamPrayerDistribution extends Equatable {
   /// (§3.20.14 `totalSeconds`). `0` bila server belum mengirim.
   final int totalSeconds;
 
+  /// Total menit baca kolektif — dikirim server (§3.20.14 `totalMinutes`).
+  ///
+  /// Server memakai `timeutil.SecondsToMinutes` (pembulatan terdekat, minimum
+  /// 1 menit bila > 0 detik) — **sama** dengan bar mingguan, jadi "Durasi baca"
+  /// tak pernah berbeda dengan grafik mingguan. **Pakai field ini untuk
+  /// menampilkan menit**, jangan hitung sendiri dari [totalSeconds]. `0` bila
+  /// belum ada durasi (atau payload lama tanpa field ini).
+  final int totalMinutes;
+
   /// Label jendela dengan durasi terbanyak, dikirim server (§3.20.14
   /// `primeTimeWindow`, mis. `"subuh"`). String kosong bila belum ada.
   final String primeTimeWindow;
@@ -126,6 +135,7 @@ class KhatamPrayerDistribution extends Equatable {
     this.isya = 0,
     this.night = 0,
     this.totalSeconds = 0,
+    this.totalMinutes = 0,
     this.primeTimeWindow = '',
   });
 
@@ -199,6 +209,7 @@ class KhatamPrayerDistribution extends Equatable {
     isya,
     night,
     totalSeconds,
+    totalMinutes,
     primeTimeWindow,
   ];
 }
@@ -296,7 +307,7 @@ class KhatamGroupCalendar extends Equatable {
   ];
 }
 
-/// Data analitik satu grup (dummy).
+/// Data analitik satu grup.
 ///
 /// Seluruh angka di sini bersifat **kolektif atau pribadi-tanpa-banding**:
 /// tak ada peringkat, tak ada daftar penunggak, dan angka anggota tanpa
