@@ -119,6 +119,7 @@ const Map<String, dynamic> _dayJson = {
       },
       'verseCount': 35,
       'estimatedReading': '9 mnt',
+      'readingDuration': {'seconds': 900, 'minutes': 15, 'hours': 0.3},
       'juz': {'label': 'Juz 2', 'juz': 2},
       'isMine': true,
       'isOpenForRelay': false,
@@ -274,6 +275,9 @@ void main() {
       expect(personal.deepLink!.kind, 'personalSchedule');
       expect(personal.deepLink!.scheduleId, 'sched-1');
       expect(personal.member, isNull);
+      expect(personal.readingDuration, isNotNull);
+      expect(personal.readingDuration!.seconds, 900);
+      expect(personal.readingDuration!.minutes, 15);
     });
 
     test('jadwal grup punya member dan deepLink slot', () {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -70,6 +72,11 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
   /// Jeda minimum skeleton tampil sebelum data hari muncul (ms).
   static const int _minLoadMs = 400;
 
+  /// Debounce fetch bulan saat scroll antar halaman — batalkan fetch bulan
+  /// intermediate saat fling cepat, dan beri napas singkat supaya cross-fade
+  /// skeleton terasa (bukan langsung melompat ke data).
+  Timer? _monthFetchDebounce;
+
   /// Strip minggu berjalan (dari `GET /calendar/week`), untuk dot `hasContent`.
   CalendarWeek? _selectedWeek;
 
@@ -113,11 +120,6 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
     // spinner loading sempat terlihat, baru fetch data bulan awal.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // Pasang listener scroll di sini (setelah frame pertama) karena
-      // `_pageController.position` baru tersedia setelah controller ter-attach.
-      _pageController.position.isScrollingNotifier.addListener(
-        _onScrollStatusChanged,
-      );
       Future.delayed(const Duration(milliseconds: 350), () {
         if (mounted) _fetchMonth(_baseMonth);
       });
@@ -126,22 +128,10 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
 
   @override
   void dispose() {
-    _pageController.position.isScrollingNotifier.removeListener(
-      _onScrollStatusChanged,
-    );
+    _monthFetchDebounce?.cancel();
     _slideController.dispose();
     _pageController.dispose();
     super.dispose();
-  }
-
-  /// Dipanggil tiap kali status scrolling PageView berubah. Saat scroll
-  /// selesai (berhenti diam), baru fetch bulan yang sedang terlihat.
-  void _onScrollStatusChanged() {
-    if (_isTimelineOpen) return;
-    final notifier = _pageController.position.isScrollingNotifier;
-    if (notifier.value) return; // masih berjalan / baru mulai
-    if (!mounted) return;
-    _fetchMonth(_visibleMonth);
   }
 
   DateTime _monthForPage(int page) {
@@ -163,6 +153,14 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
     final key = _monthKey(month);
     if (_monthCache.containsKey(key)) return;
     context.read<CalendarBloc>().add(LoadCalendarMonthEvent(month: key));
+  }
+
+  void _scheduleMonthFetch(DateTime month) {
+    _monthFetchDebounce?.cancel();
+    _monthFetchDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _fetchMonth(month);
+    });
   }
 
   void _fetchDay(DateTime date) {
@@ -330,9 +328,11 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
                                           ? const NeverScrollableScrollPhysics()
                                           : const PageScrollPhysics(),
                                       onPageChanged: (page) {
+                                        final month = _monthForPage(page);
                                         setState(() {
-                                          _visibleMonth = _monthForPage(page);
+                                          _visibleMonth = month;
                                         });
+                                        _scheduleMonthFetch(month);
                                       },
                                       itemBuilder: (context, page) {
                                         final month = _monthForPage(page);

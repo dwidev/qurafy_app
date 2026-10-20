@@ -4710,19 +4710,19 @@ Tiga endpoint, semuanya `GET` dan read-only. Business rule: BR-CAL-1…10 di
 
 Berlaku di ketiga endpoint.
 
-| Aturan                 | Detail                                                                                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plan personal          | Hanya `khatam_plans.status = 'active'`. Plan `cancelled`/`completed` **tidak pernah** muncul                                                   |
-| Grup                   | Hanya `khatam_groups.status = 'active'`; grup `completed`/`archived` tidak muncul                                                              |
-| Grup yang diikuti      | Anggota `membership_status = 'active'` **atau** pemegang porsi `done` (porsi tuntas tetap tampil setelah keluar grup)                          |
-| Porsi yang dipancarkan | Porsi milik pembaca, atau porsi `open_for_relay = true`                                                                                        |
-| Status personal        | `completed`/`missed` tersimpan dipakai apa adanya; sisanya diturunkan dari tanggal — lampau → `missed`, hari ini → `today`, depan → `upcoming` |
-| Status grup            | Belum mulai → `paused`; semua `done` → `completed`; sebagian → `partial`; lampau → `missed`; hari ini → `today`; depan → `upcoming`            |
-| Jeda (`plan_pauses`)   | Tanggal dalam rentang jeda → `paused`, **menimpa** `missed`                                                                                    |
-| Strip juz              | Hanya bila slot dimulai tepat di ayat pertama sebuah juz; selain itu `juz: null`                                                               |
-| Jam slot personal      | Selalu `null`. Hanya `prayerWindow` (key saja, tanpa label)                                                                                    |
-| Zona waktu             | Header `X-Timezone` → `users.timezone` → `Asia/Jakarta`. Header invalid **diabaikan**, bukan `400`                                             |
-| Tulis                  | Kalender tidak pernah menulis; `Idempotency-Key` tidak berefek                                                                                 |
+| Aturan                 | Detail                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plan personal          | Hanya `khatam_plans.status = 'active'`. Plan `cancelled`/`completed` **tidak pernah** muncul                                                                 |
+| Grup                   | Hanya `khatam_groups.status = 'active'`; grup `completed`/`archived` tidak muncul                                                                            |
+| Grup yang diikuti      | Anggota `membership_status = 'active'` **atau** pemegang porsi `done` (porsi tuntas tetap tampil setelah keluar grup)                                        |
+| Porsi yang dipancarkan | Porsi milik pembaca, atau porsi `open_for_relay = true`                                                                                                      |
+| Status personal        | `completed`/`missed` tersimpan dipakai apa adanya; sisanya diturunkan dari tanggal — lampau → `missed`, hari ini → `today`, depan → `upcoming`               |
+| Status grup            | Belum mulai → `paused`; semua `done` → `completed`; sebagian → `partial`; lampau → `missed`; hari ini → `today`; depan → `upcoming`                          |
+| Jeda (`plan_pauses`)   | Tanggal dalam rentang jeda → `paused`, **menimpa** `missed`                                                                                                  |
+| Strip juz              | Menunjuk juz yang memuat **ayat awal** slot, untuk ayat mana pun (bukan hanya batas juz). `null` hanya bila posisi tidak diketahui (porsi grup belum dibagi) |
+| Jam slot personal      | Selalu `null`. Hanya `prayerWindow` (key saja, tanpa label)                                                                                                  |
+| Zona waktu             | Header `X-Timezone` → `users.timezone` → `Asia/Jakarta`. Header invalid **diabaikan**, bukan `400`                                                           |
+| Tulis                  | Kalender tidak pernah menulis; `Idempotency-Key` tidak berefek                                                                                               |
 
 **Nilai `system`:** `personalPlan` (plan khatam pribadi), `group` (Khatam Bareng).
 `habit` **dicadangkan** di kontrak tetapi belum pernah dipancarkan (belum ada sumber data habit).
@@ -4922,6 +4922,7 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
         },
         "verseCount": 35,
         "estimatedReading": "9 mnt",
+        "readingDuration": { "seconds": 900, "minutes": 15, "hours": 0.3 },
         "juz": { "label": "Juz 2", "juz": 2 },
         "isMine": true,
         "isOpenForRelay": false,
@@ -5011,23 +5012,24 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
 
 **Field `schedules[]`:**
 
-| Field                             | personal                                         | group                                                                    | Keterangan                                                |
-| --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------- |
-| `id`                              | `scheduleId`                                     | `slotId`                                                                 |                                                           |
-| `system`                          | `personalPlan`                                   | `group`                                                                  | `habit` dicadangkan                                       |
-| `sourceId` / `sourceName`         | `planId` / nama plan                             | `groupId` / nama grup                                                    |                                                           |
-| `title`                           | `Hal. 29–32`                                     | `Porsi 3`                                                                | Diturunkan, bukan teks bebas                              |
-| `status`                          | `completed`/`missed`/`today`/`upcoming`/`paused` | `scheduled`/`taken`/`done`/`missed`, plus `paused` bila grup belum mulai |                                                           |
-| `startTime` / `endTime`           | **selalu `null`**                                | `HH:mm` bila porsi punya jam                                             |                                                           |
-| `prayerWindow`                    | key `subuh`…`night` atau `null`                  | idem                                                                     | **Key saja**, tanpa label                                 |
-| `start` / `end`                   | `Position`                                       | `Position`                                                               | `surah: 0` bila porsi belum dibagi                        |
-| `verseCount` / `estimatedReading` | dari rentang ayat                                | dari rentang ayat                                                        |                                                           |
-| `juz`                             | strip atau `null`                                | strip atau `null`                                                        |                                                           |
-| `isMine`                          | `true`                                           | `assignee_id == aku`                                                     | Klien wajib memakai ini untuk "giliranmu", bukan `status` |
-| `isOpenForRelay`                  | `false`                                          | `open_for_relay`                                                         | Bisa `true` bersamaan `isMine`                            |
-| `isOverdue`                       | `false`                                          | tanggal < hari ini & belum `done`                                        |                                                           |
-| `member`                          | `null`                                           | `{ id, name, image }` atau `null`                                        |                                                           |
-| `deepLink`                        | `{ kind: "personalSchedule", scheduleId }`       | `{ kind: "groupSlot", groupId, slotId }`                                 |                                                           |
+| Field                             | personal                                         | group                                                                    | Keterangan                                                                                                                                                                                       |
+| --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                              | `scheduleId`                                     | `slotId`                                                                 |                                                                                                                                                                                                  |
+| `system`                          | `personalPlan`                                   | `group`                                                                  | `habit` dicadangkan                                                                                                                                                                              |
+| `sourceId` / `sourceName`         | `planId` / nama plan                             | `groupId` / nama grup                                                    |                                                                                                                                                                                                  |
+| `title`                           | `Hal. 29–32`                                     | `Porsi 3`                                                                | Diturunkan, bukan teks bebas                                                                                                                                                                     |
+| `status`                          | `completed`/`missed`/`today`/`upcoming`/`paused` | `scheduled`/`taken`/`done`/`missed`, plus `paused` bila grup belum mulai |                                                                                                                                                                                                  |
+| `startTime` / `endTime`           | **selalu `null`**                                | `HH:mm` bila porsi punya jam                                             |                                                                                                                                                                                                  |
+| `prayerWindow`                    | key `subuh`…`night` atau `null`                  | idem                                                                     | **Key saja**, tanpa label                                                                                                                                                                        |
+| `start` / `end`                   | `Position`                                       | `Position`                                                               | `surah: 0` bila porsi belum dibagi                                                                                                                                                               |
+| `verseCount` / `estimatedReading` | dari rentang ayat                                | dari rentang ayat                                                        | Estimasi, bukan hasil ukur                                                                                                                                                                       |
+| `readingDuration`                 | `seconds`/`minutes`/`hours` baca **aktual**      | selalu nol                                                               | `SUM(reading_sessions.duration_seconds)` item itu, bukan selisih `startedAt`→`endedAt` (selisih ikut menghitung jeda antar sesi). Nol bila belum dibaca. Porsi grup tidak punya durasi per-porsi |
+| `juz`                             | strip atau `null`                                | strip atau `null`                                                        |                                                                                                                                                                                                  |
+| `isMine`                          | `true`                                           | `assignee_id == aku`                                                     | Klien wajib memakai ini untuk "giliranmu", bukan `status`                                                                                                                                        |
+| `isOpenForRelay`                  | `false`                                          | `open_for_relay`                                                         | Bisa `true` bersamaan `isMine`                                                                                                                                                                   |
+| `isOverdue`                       | `false`                                          | tanggal < hari ini & belum `done`                                        |                                                                                                                                                                                                  |
+| `member`                          | `null`                                           | `{ id, name, image }` atau `null`                                        |                                                                                                                                                                                                  |
+| `deepLink`                        | `{ kind: "personalSchedule", scheduleId }`       | `{ kind: "groupSlot", groupId, slotId }`                                 |                                                                                                                                                                                                  |
 
 **Urutan `schedules[]`:** yang punya `startTime` dulu (naik), lalu personal menurut `startedAt`,
 lalu `sourceId` + `id` naik. Deterministik.

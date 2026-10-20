@@ -1,3 +1,4 @@
+import '../../../analytics/domain/entities/analytics_duration.dart';
 import '../../domain/entities/calendar_month.dart';
 import '../../../khatam_group/data/models/verse_position_model.dart';
 import 'calendar_day_mark_model.dart';
@@ -71,6 +72,7 @@ class CalendarDayScheduleModel extends CalendarDaySchedule {
     super.end,
     required super.verseCount,
     required super.estimatedReading,
+    super.readingDuration,
     super.juz,
     required super.isMine,
     required super.isOpenForRelay,
@@ -100,6 +102,7 @@ class CalendarDayScheduleModel extends CalendarDaySchedule {
       end: VersePositionModel.tryFromJson(json['end']),
       verseCount: (json['verseCount'] as num?)?.toInt() ?? 0,
       estimatedReading: json['estimatedReading'] as String? ?? '',
+      readingDuration: parseReadingDuration(json['readingDuration']),
       juz: CalendarDayMarkModel.parseJuz(json['juz']),
       isMine: json['isMine'] as bool? ?? false,
       isOpenForRelay: json['isOpenForRelay'] as bool? ?? false,
@@ -113,6 +116,20 @@ class CalendarDayScheduleModel extends CalendarDaySchedule {
   static DateTime? _parseDateTime(Object? raw) {
     if (raw is! String || raw.isEmpty) return null;
     return DateTime.tryParse(raw);
+  }
+
+  /// `null`-safe parser untuk `readingDuration` — `null` bila field absen
+  /// (porsi grup) atau bukan objek durasi yang sah. Memakai ulang
+  /// [AnalyticsDuration] (objek durasi terpadu), bukan type baru.
+  static AnalyticsDuration? parseReadingDuration(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final seconds = (json['seconds'] as num?)?.toInt();
+    if (seconds == null) return null;
+    return AnalyticsDuration(
+      seconds: seconds,
+      minutes: (json['minutes'] as num?)?.toInt() ?? 0,
+      hours: (json['hours'] as num?)?.toDouble() ?? 0,
+    );
   }
 
   static CalendarGroupMember? _parseMember(Object? raw) {

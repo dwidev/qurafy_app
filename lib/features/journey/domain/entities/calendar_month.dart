@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../analytics/domain/entities/analytics_duration.dart';
 import '../../../quran/domain/entities/position.dart';
 
 /// Sistem asal satu jadwal di kalender (`docs/api-contract.md` §11.0).
@@ -242,6 +243,10 @@ class CalendarDaySchedule extends Equatable {
   final Position? end;
   final int verseCount;
   final String estimatedReading;
+
+  /// Durasi baca **aktual** (`readingDuration`, §11.3) — `null` bila belum
+  /// dibaca atau porsi grup (yang tak punya durasi per-porsi).
+  final AnalyticsDuration? readingDuration;
   final CalendarJuz? juz;
 
   /// Satu-satunya sumber "giliranmu" — jangan simpulkan dari [status].
@@ -271,6 +276,7 @@ class CalendarDaySchedule extends Equatable {
     this.end,
     required this.verseCount,
     required this.estimatedReading,
+    this.readingDuration,
     this.juz,
     required this.isMine,
     required this.isOpenForRelay,
@@ -300,6 +306,7 @@ class CalendarDaySchedule extends Equatable {
     end,
     verseCount,
     estimatedReading,
+    readingDuration,
     juz,
     isMine,
     isOpenForRelay,
