@@ -461,6 +461,16 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                 ),
                 actions: [
                   IconButton(
+                    onPressed: () =>
+                        context.push(AppRouter.journeyCalendarPath),
+                    tooltip: 'Kalender journey',
+                    icon: Icon(
+                      LucideIcons.calendarDays,
+                      color: colors.body,
+                      size: QurafySpacing.space4,
+                    ),
+                  ),
+                  IconButton(
                     onPressed: () => context.push(AppRouter.khatamArchivePath),
                     tooltip: 'Arsip khatam',
                     icon: Icon(
