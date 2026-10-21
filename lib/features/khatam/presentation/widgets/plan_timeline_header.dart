@@ -29,11 +29,11 @@ class PlanTimelineHeader extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'RENCANA PERJALANAN',
+              'Rencana Perjalanan',
               style: typography.caption.copyWith(
                 color: colors.faint,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.8,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
               ),
             ),
             if (activeFilter != 'all') ...[

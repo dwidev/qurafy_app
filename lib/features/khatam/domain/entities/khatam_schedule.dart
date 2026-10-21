@@ -214,6 +214,25 @@ class KhatamSchedule extends Equatable {
     }
   }
 
+  /// Posisi ayat terakhir yang sempat dibaca pada hari ini (untuk meta timeline).
+  ///
+  /// Menampilkan surah + ayat dari [lastReadPosition], mis. "Al-Baqarah 103".
+  /// `null` bila hari ini belum punya sesi baca.
+  String? get formattedLastReadPosition {
+    final last = lastReadPosition;
+    if (last == null || last.verse <= 0) return null;
+
+    final surahName =
+        last.surahNameId.isNotEmpty
+        ? last.surahNameId
+        : (last.surah >= 1 && last.surah <= 114
+            ? quranSurahs[last.surah - 1].name
+            : null);
+
+    if (surahName == null) return null;
+    return '$surahName ${last.verse}';
+  }
+
   @override
   List<Object?> get props => [
     id,

@@ -198,185 +198,229 @@ class PlanTimelineList extends StatelessWidget {
         : (startJuz > 0 ? "Juz $startJuz" : null);
 
     final isUpcoming = !isCompleted && !isMissed && !isToday && !isPaused;
+    final hasPartialProgress =
+        isMissed && schedule.formattedLastReadPosition != null;
+
+    // Identitas warna status — dipakai rail kiri + aksen halus, supaya tiap
+    // item langsung terbaca statusnya tanpa harus membaca labelnya.
+    final statusColor = isCompleted
+        ? colors.accent
+        : isToday
+        ? colors.accent
+        : isMissed
+        ? colors.danger
+        : colors.muted;
+
+    final cardSurface = isToday
+        ? (isDark ? const Color(0xFF1B221E) : const Color(0xFFF4FAF6))
+        : colors.surface;
 
     return Container(
       decoration: BoxDecoration(
-        color: isToday
-            ? (isDark ? const Color(0xFF1B221E) : const Color(0xFFF4FAF6))
-            : colors.surface,
-        borderRadius: BorderRadius.circular(14.0),
+        color: cardSurface,
+        borderRadius: BorderRadius.circular(16.0),
         border: Border.all(
           color: isToday
               ? colors.accent.withValues(alpha: isDark ? 0.6 : 0.45)
-              : (isCompleted
-                    ? colors.edgeSoft
-                    : colors.edge.withValues(alpha: isDark ? 0.6 : 0.4)),
+              : colors.edge.withValues(alpha: isDark ? 0.5 : 0.35),
           width: isToday ? 1.2 : 1.0,
         ),
         boxShadow: isToday
             ? [
                 BoxShadow(
-                  color: colors.accent.withValues(alpha: isDark ? 0.10 : 0.05),
-                  blurRadius: 10.0,
+                  color: colors.accent.withValues(alpha: isDark ? 0.18 : 0.10),
+                  blurRadius: 18.0,
+                  offset: const Offset(0, 5),
+                ),
+                BoxShadow(
+                  color: colors.accent.withValues(alpha: isDark ? 0.08 : 0.04),
+                  blurRadius: 4.0,
                   offset: const Offset(0, 2),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.12 : 0.02),
+                  color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.08),
+                  blurRadius: 14.0,
+                  offset: const Offset(0, 4),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.15 : 0.03),
                   blurRadius: 4.0,
                   offset: const Offset(0, 1),
                 ),
               ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row: Day info + Verse title + Status/Estimate Badge
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Minimalist Day Indicator
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7.0,
-                  vertical: 2.5,
-                ),
-                decoration: BoxDecoration(
-                  color: isToday
-                      ? colors.accent.withValues(alpha: isDark ? 0.25 : 0.15)
-                      : colors.edgeSoft.withValues(alpha: isDark ? 0.6 : 0.8),
-                  borderRadius: BorderRadius.circular(6.0),
-                ),
-                child: Text(
-                  'HARI ${schedule.dayNumber}',
-                  style: typography.caption.copyWith(
-                    color: isToday ? colors.accent : colors.muted,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                  ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ── Rail status kiri ────────────────────────────────────────
+            Container(
+              width: 3.5,
+              decoration: BoxDecoration(
+                color: statusColor.withValues(
+                  alpha: isCompleted || isToday ? 1.0 : 0.55,
                 ),
               ),
-              const SizedBox(width: 8.0),
-              // Surah & Verse Range
-              Expanded(
-                child: Text(
-                  schedule.formattedVerseRange,
-                  style: typography.body.copyWith(
-                    color: isMissed ? colors.muted : colors.ink,
-                    fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
-                    fontSize: 13.5,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (schedule.reflection != null) ...[
-                const SizedBox(width: 6.0),
-                ReflectionBadge(
-                  emoji: schedule.reflection!.feelingEmoji,
-                  label: schedule.reflection!.feelingLabel,
-                  isCompact: true,
-                  onTap: () {
-                    ReflectionHistoryDialog.show(
-                      context,
-                      reflection: schedule.reflection!,
-                      dayText: 'Hari ${schedule.dayNumber}',
-                    );
-                  },
-                ),
-              ],
-              const SizedBox(width: 8.0),
-              // Trailing Status / Est. Pill
-              _buildTrailingEmblem(
-                schedule: schedule,
-                isToday: isToday,
-                isCompleted: isCompleted,
-                isMissed: isMissed,
-                isPaused: isPaused,
-                isUpcoming: isUpcoming,
-                colors: colors,
-                typography: typography,
-                isDark: isDark,
-              ),
-            ],
-          ),
+            ),
+            // ── Konten ─────────────────────────────────────────────────
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14.0, 12.0, 14.0, 12.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header: HARI X (kiri) + status emblem (kanan)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8.0,
+                            vertical: 3.0,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isToday
+                                ? colors.accent.withValues(
+                                    alpha: isDark ? 0.25 : 0.15,
+                                  )
+                                : colors.edgeSoft.withValues(
+                                    alpha: isDark ? 0.6 : 0.8,
+                                  ),
+                            borderRadius: BorderRadius.circular(7.0),
+                          ),
+                          child: Text(
+                            'HARI ${schedule.dayNumber}',
+                            style: typography.caption.copyWith(
+                              color: isToday ? colors.accent : colors.muted,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        // Refleksi (emoji perasaan) — di samping emblem status
+                        if (schedule.reflection != null) ...[
+                          ReflectionBadge(
+                            emoji: schedule.reflection!.feelingEmoji,
+                            label: schedule.reflection!.feelingLabel,
+                            isCompact: true,
+                            onTap: () {
+                              ReflectionHistoryDialog.show(
+                                context,
+                                reflection: schedule.reflection!,
+                                dayText: 'Hari ${schedule.dayNumber}',
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 6.0),
+                        ],
+                        _buildTrailingEmblem(
+                          schedule: schedule,
+                          isToday: isToday,
+                          isCompleted: isCompleted,
+                          isMissed: isMissed,
+                          isPaused: isPaused,
+                          isUpcoming: isUpcoming,
+                          colors: colors,
+                          typography: typography,
+                          isDark: isDark,
+                        ),
+                      ],
+                    ),
 
-          const SizedBox(height: 8.0),
+                    const SizedBox(height: 9.0),
 
-          // Footer Row: Clean Meta with Lucide Icons
-          Row(
-            children: [
-              if (juzText != null) ...[
-                Icon(
-                  LucideIcons.bookmark,
-                  size: 11.5,
-                  color: isToday ? colors.accent : colors.muted,
-                ),
-                const SizedBox(width: 3.5),
-                Text(
-                  juzText,
-                  style: typography.caption.copyWith(
-                    color: isToday ? colors.accent : colors.muted,
-                    fontSize: 11.0,
-                    fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-                Text(
-                  '  •  ',
-                  style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontSize: 10.0,
-                  ),
-                ),
-              ],
-              Icon(LucideIcons.bookOpen, size: 11.5, color: colors.muted),
-              const SizedBox(width: 3.5),
-              Text(
-                'Hal. $startPage–$endPage ($pageCount hal)',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 11.0,
-                  fontWeight: FontWeight.w500,
+                    // Rentang ayat — elemen utama, lebih tegas
+                    Text(
+                      schedule.formattedVerseRange,
+                      style: typography.body.copyWith(
+                        color: isMissed ? colors.muted : colors.ink,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14.5,
+                        height: 1.3,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+
+                    // Meta "Terakhir dibaca ..." untuk hari terlewat yang
+                    // sempat dibaca sebagian.
+                    if (hasPartialProgress) ...[
+                      const SizedBox(height: 7.0),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8.0,
+                          vertical: 4.0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.miss.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(7.0),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              LucideIcons.arrowRight,
+                              size: 12.0,
+                              color: colors.danger,
+                            ),
+                            const SizedBox(width: 4.0),
+                            Text(
+                              'Terakhir dibaca ${schedule.formattedLastReadPosition}',
+                              style: typography.caption.copyWith(
+                                color: colors.danger,
+                                fontSize: 11.0,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+
+                    const SizedBox(height: 10.0),
+
+                    // Footer meta — ikon + pemisah titik yang konsisten
+                    Wrap(
+                      spacing: 12.0,
+                      runSpacing: 4.0,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (juzText != null)
+                          _MetaItem(
+                            icon: LucideIcons.bookmark,
+                            label: juzText,
+                            color: isToday ? colors.accent : colors.muted,
+                          ),
+                        _MetaItem(
+                          icon: LucideIcons.bookOpen,
+                          label: 'Hal. $startPage–$endPage ($pageCount hal)',
+                          color: colors.muted,
+                        ),
+                        if (schedule.verseCount != null &&
+                            schedule.verseCount! > 0)
+                          _MetaItem(
+                            icon: LucideIcons.listOrdered,
+                            label: '${schedule.verseCount} ayat',
+                            color: colors.muted,
+                          ),
+                        _MetaItem(
+                          icon: LucideIcons.calendar,
+                          label: _formatDate(schedule.scheduledDate),
+                          color: isToday ? colors.accent : colors.faint,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              if (schedule.verseCount != null && schedule.verseCount! > 0) ...[
-                Text(
-                  '  •  ',
-                  style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontSize: 10.0,
-                  ),
-                ),
-                Text(
-                  '${schedule.verseCount} ayat',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 11.0,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-              const Spacer(),
-              Icon(
-                LucideIcons.calendar,
-                size: 11.0,
-                color: isToday ? colors.accent : colors.faint,
-              ),
-              const SizedBox(width: 3.5),
-              Text(
-                _formatDate(schedule.scheduledDate),
-                style: typography.caption.copyWith(
-                  color: isToday ? colors.accent : colors.faint,
-                  fontSize: 10.5,
-                  fontWeight: isToday ? FontWeight.w600 : FontWeight.normal,
-                ),
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -396,8 +440,32 @@ class PlanTimelineList extends StatelessWidget {
       return Container(
         width: 22.0,
         height: 22.0,
-        decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
-        child: Icon(LucideIcons.check, size: 12.0, color: colors.onAccent),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          // Gradasi hijau identik dengan tanda "selesai" di kalender
+          // Konsistensi Baca (qf_consistency_heatmap.dart).
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
+                : const [Color(0xFF22C55E), Color(0xFF15803D)],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color:
+                  (isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
+                      .withValues(alpha: isDark ? 0.22 : 0.30),
+              blurRadius: 4.5,
+              offset: const Offset(0, 1.5),
+            ),
+          ],
+        ),
+        child: Icon(
+          LucideIcons.check,
+          size: 12.0,
+          color: isDark ? Colors.black : Colors.white,
+        ),
       );
     }
 
@@ -512,5 +580,38 @@ class PlanTimelineList extends StatelessWidget {
     }
 
     return const SizedBox.shrink();
+  }
+}
+
+/// Item meta footer (ikon + teks kecil) — konsisten di seluruh card timeline.
+class _MetaItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _MetaItem({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 11.5, color: color),
+        const SizedBox(width: 4.0),
+        Text(
+          label,
+          style: typography.caption.copyWith(
+            color: color,
+            fontSize: 11.0,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
   }
 }
