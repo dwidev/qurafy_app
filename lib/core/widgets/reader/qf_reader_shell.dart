@@ -20,6 +20,7 @@ import '../../../features/quran/presentation/bloc/audio/quran_audio_cubit.dart';
 import '../../../features/quran/presentation/bloc/audio/quran_audio_state.dart';
 import '../../../features/quran/presentation/bloc/reader/reader_bloc.dart';
 import '../../../features/quran/presentation/bloc/reader/reader_state.dart';
+import '../../../features/read/presentation/bloc/reading_session_draft_bloc.dart';
 import '../../../features/read/presentation/widgets/finish_target_button.dart';
 import '../../../features/read/presentation/widgets/ready_to_read_sheet.dart';
 import '../../../features/read/presentation/widgets/schedule_boundary_lock.dart';
@@ -80,7 +81,8 @@ class QfReaderShell extends StatefulWidget {
   /// Whether focus-lock should engage once the session starts. When `false`
   /// (or when [focusLockBloc] is `null`) the shield is never touched.
   final bool initialFocusMode;
-/// `null` => free reader (no timer, no save, no finish button, no ready
+
+  /// `null` => free reader (no timer, no save, no finish button, no ready
   /// sheet). Non-null => full khatam-style session.
   final ReadingSessionController? session;
 
@@ -134,6 +136,58 @@ class QfReaderShell extends StatefulWidget {
 
   @override
   State<QfReaderShell> createState() => _QfReaderShellState();
+
+  /// Membungkus shell dengan [ReadingSessionDraftBloc]-nya sendiri, konsisten
+  /// dengan `PhysicalTimerShell.create`.
+  ///
+  /// Host memakai factory ini (bukan constructor langsung) supaya persistensi
+  /// draft sesi di-inject lewat `BlocProvider` di level widget — shell tidak
+  /// pernah memanggil `getIt` di method UI. App reader saat ini belum melakukan
+  /// persist/recovery draft, tapi provider disediakan untuk konsistensi pola dan
+  /// siap dipakai bila recovery app reader dibutuhkan nanti.
+  static Widget create({
+    Key? key,
+    required ReaderVerseSource verseSource,
+    required String title,
+    Position startPosition = const Position(
+      page: 1,
+      surah: 1,
+      verse: 1,
+      juz: 1,
+      surahNameId: 'Al-Fatihah',
+      surahNameArabic: 'الفاتحة',
+    ),
+    bool isResuming = false,
+    Position? endPosition,
+    bool initialFocusMode = false,
+    ReadingSessionController? session,
+    ReaderSavePolicy? savePolicy,
+    ReaderCompletionPolicy? completionPolicy,
+    FocusLockBloc? focusLockBloc,
+    VoidCallback? onBack,
+    bool enableAudio = false,
+    VoidCallback? onPlayAllPressed,
+  }) {
+    return BlocProvider<ReadingSessionDraftBloc>(
+      create: (_) => getIt<ReadingSessionDraftBloc>(),
+      child: QfReaderShell(
+        key: key,
+        verseSource: verseSource,
+        title: title,
+        startPosition: startPosition,
+        isResuming: isResuming,
+        endPosition: endPosition,
+        initialFocusMode: initialFocusMode,
+        session: session,
+        savePolicy: savePolicy,
+        completionPolicy: completionPolicy,
+        focusLockBloc: focusLockBloc,
+        onBack: onBack,
+        enableAudio: enableAudio,
+        onPlayAllPressed: onPlayAllPressed,
+      ),
+    );
+  }
 }
 
 class _QfReaderShellState extends State<QfReaderShell>
@@ -195,11 +249,7 @@ class _QfReaderShellState extends State<QfReaderShell>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
-      widget.session?.saveSilently();
-      _saveViaPolicy();
-    } else if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed) {
       // Shield survives force-quit and reboot, so its state is reconciled
       // against the session that is still running when the app returns.
       widget.focusLockBloc?.add(
@@ -345,10 +395,7 @@ class _QfReaderShellState extends State<QfReaderShell>
   /// 3. first verse of the next surah >= target surah
   /// 4. first verse overall >= target verse
   /// 5. index 0
-  int _findInitialVerseIndex(
-    List<Verse> verses,
-    Position startPosition,
-  ) {
+  int _findInitialVerseIndex(List<Verse> verses, Position startPosition) {
     if (verses.isEmpty) return 0;
 
     final targetSurah = startPosition.surah;
@@ -603,10 +650,7 @@ class _QfReaderShellState extends State<QfReaderShell>
                           gradient: LinearGradient(
                             begin: Alignment.centerLeft,
                             end: Alignment.centerRight,
-                            colors: [
-                              Color(0xFF22C55E),
-                              Color(0xFF15803D),
-                            ],
+                            colors: [Color(0xFF22C55E), Color(0xFF15803D)],
                           ),
                         ),
                         child: Center(
@@ -837,8 +881,7 @@ class _QfReaderShellState extends State<QfReaderShell>
                       )
                     : QuranReaderHeaderDelegate(
                         surahName: title,
-                        statusBarHeight:
-                            _isFocusMode ? 8 : statusBarHeight,
+                        statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
                         onBackPressed: _onBack,
                         onPlayAllPressed: onPlayAllPressed,
                         isPlayingAll: isPlaying,

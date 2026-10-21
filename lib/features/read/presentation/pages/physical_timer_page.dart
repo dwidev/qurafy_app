@@ -114,7 +114,7 @@ class _IndividualPhysicalTimerState extends State<_IndividualPhysicalTimer> {
           QfSnackBar.error(context, state.message);
         }
       },
-      child: PhysicalTimerShell(
+      child: PhysicalTimerShell.create(
         key: _shellKey,
         session: _session,
         isFocusMode: widget.params.isFocus,

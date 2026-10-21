@@ -81,7 +81,7 @@ class _GroupPhysicalTimerPageState extends State<GroupPhysicalTimerPage> {
             QfSnackBar.error(context, state.message);
           }
         },
-        child: PhysicalTimerShell(
+        child: PhysicalTimerShell.create(
           key: _shellKey,
           session: widget.session,
           isFocusMode: widget.isFocusMode,

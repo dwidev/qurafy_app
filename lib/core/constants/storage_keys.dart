@@ -7,6 +7,9 @@ class StorageKeys {
   static const String userProfile = 'auth_user_profile';
   static const String appTheme = 'settings_theme';
   static const String readerSettings = 'settings_reader';
+  /// Draft sesi baca untuk recovery — dipakai mushaf fisik & reader digital
+  /// (`ReadingSessionDraft`). Nilai `read_focus_session` dipertahankan dari
+  /// versi lama (`FocusSession`) agar draft yang sedang berjalan tidak hilang.
   static const String focusSession = 'read_focus_session';
   static const String focusLockConfig = 'read_focus_lock_config';
   static const String weeklyRecapDismissed = 'weekly_recap_dismissed';

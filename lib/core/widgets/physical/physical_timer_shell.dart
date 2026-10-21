@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/quran_data.dart';
@@ -8,13 +9,15 @@ import '../../design_system/spacing.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
 import '../../reader/reader_completion_policy.dart';
+import '../../reader/reading_session_draft.dart';
 import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_event.dart';
+import '../../../features/read/presentation/bloc/reading_session_draft_bloc.dart';
+import '../../../features/read/presentation/bloc/reading_session_draft_event.dart';
+import '../../../features/read/presentation/bloc/reading_session_draft_state.dart';
 import '../../../features/quran/domain/entities/position.dart';
-import '../../../features/read/data/datasources/focus_session_local_data_source.dart';
-import '../../../features/read/domain/entities/focus_session.dart';
 import '../../services/live_activity_service.dart';
 import '../qf_native_confirm_dialog.dart';
 import '../qf_snack_bar.dart';
@@ -114,6 +117,31 @@ class PhysicalTimerShell extends StatefulWidget {
 
   @override
   State<PhysicalTimerShell> createState() => PhysicalTimerShellState();
+
+  static Widget create({
+    Key? key,
+    required PhysicalTimerSession session,
+    required bool isFocusMode,
+    required ReaderCompletionPolicy completionPolicy,
+    FocusLockBloc? focusLockBloc,
+    required VoidCallback onBack,
+    VoidCallback? onSubmittingStarted,
+  }) {
+    return BlocProvider<ReadingSessionDraftBloc>(
+      create: (_) =>
+          getIt<ReadingSessionDraftBloc>()
+            ..add(const ReadingSessionDraftLoadRequested()),
+      child: PhysicalTimerShell(
+        key: key,
+        session: session,
+        isFocusMode: isFocusMode,
+        completionPolicy: completionPolicy,
+        focusLockBloc: focusLockBloc,
+        onBack: onBack,
+        onSubmittingStarted: onSubmittingStarted,
+      ),
+    );
+  }
 }
 
 /// Public state so hosts can drive the shell from their BLoC listener
@@ -143,7 +171,6 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
   String _loadedStartSurahName = '';
   String _loadedEndSurahName = '';
 
-  late final FocusSessionLocalDataSource _sessionStorage;
   late final LiveActivityService _liveActivityService;
   int _startedAtMillis = 0;
   int _accumulatedSeconds = 0;
@@ -165,7 +192,6 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     super.initState();
     _openedAt = DateTime.now();
     WidgetsBinding.instance.addObserver(this);
-    _sessionStorage = getIt<FocusSessionLocalDataSource>();
     _liveActivityService = getIt<LiveActivityService>();
 
     _s = widget.session;
@@ -185,8 +211,6 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
         "${quranSurahs[eSurahNum - 1].name} (${quranSurahs[eSurahNum - 1].arabicName})";
 
     _loadedDayInfo = 'Hari ${_s.dayNumber}/${_s.totalDays}';
-
-    _initOrRestore();
   }
 
   /// Denyut timer baru boleh dimulai di sini: `MediaQuery` (via
@@ -213,7 +237,9 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     // sesi tersimpan & Live Activity — kalau tidak, sesi basi ini akan
     // dipulihkan saat shell dibuka lagi. `_clearSession` idempoten, jadi aman
     // dipanggil juga setelah penyelesaian normal (`handleFinished`).
-    _sessionStorage.clear();
+    context.read<ReadingSessionDraftBloc>().add(
+      const ReadingSessionDraftClearRequested(),
+    );
     _liveActivityService.endPhysicalTimer();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -264,16 +290,23 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     setState(() => _isSubmitting = true);
   }
 
-  void _initOrRestore() {
-    final stored = _sessionStorage.load();
-    if (stored != null &&
-        stored.scheduleId.isNotEmpty &&
-        stored.scheduleId == _s.sessionId) {
+  /// Dipanggil dari `BlocListener` begitu draft sesi berhasil dimuat.
+  ///
+  /// Menampilkan dialog pemulihan bila ada sesi tersimpan yang cocok dengan
+  /// `sessionId`; sebaliknya langsung mulai sesi baru.
+  void _handleDraftLoaded(ReadingSessionDraft? stored) {
+    if (stored != null && stored.key.isNotEmpty && stored.key == _s.sessionId) {
       // Sesi tersimpan membawa preferensi fokusnya sendiri, dan shield-nya
       // sudah dilepas reconcile cold-start di splash. Pasang lagi sekarang,
       // jangan tunggu user menjawab dialog pemulihan.
       _isFocusMode = stored.isFocusMode;
       _applyFocusLock();
+      // Bekukan durasi ke storage lokal **sebelum** dialog muncul. Tanpa ini,
+      // `startedAtMillis` di draft tetap "berjalan" (wall-clock), sehingga bila
+      // user kill app dari dialog lalu membukanya lagi, angka recovery terus
+      // bertambah. Persist snapshot `isPlaying: false` supaya `computeElapsed`
+      // mengembalikan angka tetap (tidak lagi menambah live delta).
+      _freezeDraft(stored);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _showRecoveryDialog(stored);
@@ -281,6 +314,26 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
       return;
     }
     _startFresh();
+  }
+
+  /// Menulis ulang draft sebagai "beku" (paused) ke storage lokal.
+  ///
+  /// `isPlaying: false` + `startedAtMillis: 0` membuat `computeElapsedSeconds()`
+  /// mengembalikan `accumulatedSeconds` secara statis — bukan `now - startedAt`
+  /// yang terus bertambah — sehingga angka recovery stabil walau app di-kill
+  /// dan dibuka kembali berkali-kali dari dialog.
+  void _freezeDraft(ReadingSessionDraft stored) {
+    final frozenElapsed = stored.computeElapsedSeconds();
+    context.read<ReadingSessionDraftBloc>().add(
+          ReadingSessionDraftSaveRequested(
+            stored.copyWith(
+              isPlaying: false,
+              startedAtMillis: 0,
+              accumulatedSeconds: frozenElapsed,
+              durationSeconds: frozenElapsed,
+            ),
+          ),
+        );
   }
 
   void _startFresh() {
@@ -309,17 +362,17 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     widget.focusLockBloc?.add(const FocusLockReleaseRequested());
   }
 
-  void _restoreSession(FocusSession stored) {
+  void _restoreSession(
+    ReadingSessionDraft stored, {
+    required int frozenElapsedSeconds,
+  }) {
     if (!mounted) return;
-    _accumulatedSeconds = stored.accumulatedSeconds;
+    _accumulatedSeconds = frozenElapsedSeconds;
     _isFocusMode = stored.isFocusMode;
-    if (stored.isPlaying && stored.startedAtMillis > 0) {
-      _startedAtMillis = stored.startedAtMillis;
-      _isPlaying = true;
-    } else {
-      _startedAtMillis = DateTime.now().millisecondsSinceEpoch;
-      _isPlaying = true;
-    }
+    // Timer baru berjalan dari angka beku saat "Lanjutkan" ditekan — waktu yang
+    // user habiskan menunggu di dialog recovery tidak ikut dihitung.
+    _startedAtMillis = DateTime.now().millisecondsSinceEpoch;
+    _isPlaying = true;
     setState(() {
       _secondsElapsed = _computeElapsed();
     });
@@ -360,23 +413,29 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
 
   void _persistSession() {
     if (_s.sessionId.isEmpty) return;
-    _sessionStorage.save(
-      FocusSession(
-        scheduleId: _s.sessionId,
-        startedAtMillis: _startedAtMillis,
-        accumulatedSeconds: _accumulatedSeconds,
-        isPlaying: _isPlaying,
-        isFocusMode: _isFocusMode,
-        targetTitle: _s.targetTitle,
-        endSurah: _s.endSurah,
-        endVerse: _s.endVerse,
-        endPage: _s.endPage,
+    context.read<ReadingSessionDraftBloc>().add(
+      ReadingSessionDraftSaveRequested(
+        ReadingSessionDraft(
+          kind: ReadingSessionKind.physical,
+          key: _s.sessionId,
+          durationSeconds: _computeElapsed(),
+          isPlaying: _isPlaying,
+          isFocusMode: _isFocusMode,
+          startedAtMillis: _startedAtMillis,
+          accumulatedSeconds: _accumulatedSeconds,
+          targetTitle: _s.targetTitle,
+          endSurah: _s.endSurah,
+          endVerse: _s.endVerse,
+          endPage: _s.endPage,
+        ),
       ),
     );
   }
 
   void _clearSession() {
-    _sessionStorage.clear();
+    context.read<ReadingSessionDraftBloc>().add(
+      const ReadingSessionDraftClearRequested(),
+    );
     _liveActivityService.endPhysicalTimer();
     _releaseFocusLock();
   }
@@ -410,11 +469,14 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     );
   }
 
-  void _showRecoveryDialog(FocusSession stored) {
+  void _showRecoveryDialog(ReadingSessionDraft stored) {
     final colors = context.colors;
     final typography = context.typography;
-    final elapsed = stored.computeElapsedSeconds();
-    final elapsedText = _formatDuration(elapsed);
+    // Bekukan durasi saat dialog muncul: waktu yang user habiskan menunggu di
+    // dialog **tidak** boleh ikut dihitung. "Lanjutkan" akan melanjutkan dari
+    // angka ini, bukan dari wall-clock yang terus berjalan.
+    final frozenElapsed = stored.computeElapsedSeconds();
+    final elapsedText = _formatDuration(frozenElapsed);
 
     showDialog(
       context: context,
@@ -451,7 +513,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
           TextButton(
             onPressed: () {
               Navigator.pop(dialogContext);
-              _restoreSession(stored);
+              _restoreSession(stored, frozenElapsedSeconds: frozenElapsed);
             },
             child: Text(
               'Lanjutkan',
@@ -816,13 +878,20 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     // mematikan gestur gesek-tepi iOS & back sistem. Keluar harus lewat tombol
     // eksplisit (back di app bar / "Batal"), yang memunculkan konfirmasi lebih
     // dulu — supaya sesi tak tertutup tak sengaja saat mushaf dipegang.
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-        await _handleExit();
+    return BlocListener<ReadingSessionDraftBloc, ReadingSessionDraftState>(
+      listener: (context, state) {
+        if (state is ReadingSessionDraftLoaded) {
+          _handleDraftLoaded(state.draft);
+        }
       },
-      child: child,
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) async {
+          if (didPop) return;
+          await _handleExit();
+        },
+        child: child,
+      ),
     );
   }
 }

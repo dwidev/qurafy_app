@@ -194,7 +194,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
             _onError(context, state.message);
           }
         },
-        child: QfReaderShell(
+        child: QfReaderShell.create(
           verseSource: ScheduleVerseSource(
             widget.scheduleId ?? '',
             widget.title,

@@ -143,7 +143,7 @@ class _GroupReaderPageState extends State<GroupReaderPage> {
             QfSnackBar.error(context, state.message);
           }
         },
-        child: QfReaderShell(
+        child: QfReaderShell.create(
           verseSource: GroupRelaySlotVerseSource(
             params: GetGroupRelaySlotVersesParams(
               groupId: widget.groupId,

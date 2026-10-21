@@ -302,8 +302,18 @@ import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
     as _i136;
 import '../../features/quran/presentation/bloc/surah_list/surah_list_bloc.dart'
     as _i930;
-import '../../features/read/data/datasources/focus_session_local_data_source.dart'
-    as _i667;
+import '../../features/read/data/datasources/reading_session_draft_local_data_source.dart'
+    as _i310;
+import '../../features/read/data/repositories/reading_session_draft_repository_impl.dart'
+    as _i670;
+import '../../features/read/domain/usecases/clear_reading_session_draft_use_case.dart'
+    as _i812;
+import '../../features/read/domain/usecases/load_reading_session_draft_use_case.dart'
+    as _i437;
+import '../../features/read/domain/usecases/save_reading_session_draft_use_case.dart'
+    as _i827;
+import '../../features/read/presentation/bloc/reading_session_draft_bloc.dart'
+    as _i905;
 import '../../features/reminders/data/datasources/reminder_remote_data_source.dart'
     as _i194;
 import '../../features/reminders/data/repositories/reminder_repository_impl.dart'
@@ -390,6 +400,7 @@ import '../../features/weekly_recap/presentation/cubit/weekly_recap_cubit.dart'
     as _i639;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
+import '../reader/reading_session_draft_repository.dart' as _i103;
 import '../security/reflection_cipher_service.dart' as _i590;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
 import '../services/base_push_notification_service.dart' as _i845;
@@ -466,8 +477,10 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferences>(),
       ),
     );
-    gh.lazySingleton<_i667.FocusSessionLocalDataSource>(
-      () => _i667.FocusSessionLocalDataSource(gh<_i460.SharedPreferences>()),
+    gh.lazySingleton<_i310.ReadingSessionDraftLocalDataSource>(
+      () => _i310.ReadingSessionDraftLocalDataSource(
+        gh<_i460.SharedPreferences>(),
+      ),
     );
     gh.lazySingleton<_i857.WeeklyRecapLocalDataSource>(
       () => _i857.WeeklyRecapLocalDataSource(gh<_i460.SharedPreferences>()),
@@ -481,6 +494,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i900.FocusLockService>(),
       ),
     );
+    gh.lazySingleton<_i103.ReadingSessionDraftRepository>(
+      () => _i670.ReadingSessionDraftRepositoryImpl(
+        gh<_i310.ReadingSessionDraftLocalDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i692.FirebaseAuthRemoteDataSource>(
       () => _i692.FirebaseAuthRemoteDataSourceImpl(
         gh<_i59.FirebaseAuth>(),
@@ -489,6 +507,21 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i666.SecureStorageService>(
       () => _i666.SecureStorageService(gh<_i558.FlutterSecureStorage>()),
+    );
+    gh.factory<_i812.ClearReadingSessionDraftUseCase>(
+      () => _i812.ClearReadingSessionDraftUseCase(
+        gh<_i103.ReadingSessionDraftRepository>(),
+      ),
+    );
+    gh.factory<_i437.LoadReadingSessionDraftUseCase>(
+      () => _i437.LoadReadingSessionDraftUseCase(
+        gh<_i103.ReadingSessionDraftRepository>(),
+      ),
+    );
+    gh.factory<_i827.SaveReadingSessionDraftUseCase>(
+      () => _i827.SaveReadingSessionDraftUseCase(
+        gh<_i103.ReadingSessionDraftRepository>(),
+      ),
     );
     gh.lazySingleton<_i667.DioClient>(
       () => _i667.DioClient(
@@ -572,6 +605,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i194.ReminderRemoteDataSource>(
       () => _i194.ReminderRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i905.ReadingSessionDraftBloc>(
+      () => _i905.ReadingSessionDraftBloc(
+        gh<_i437.LoadReadingSessionDraftUseCase>(),
+        gh<_i827.SaveReadingSessionDraftUseCase>(),
+        gh<_i812.ClearReadingSessionDraftUseCase>(),
+      ),
     );
     gh.factory<_i414.NotificationPushBloc>(
       () => _i414.NotificationPushBloc(
