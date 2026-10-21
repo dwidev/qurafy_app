@@ -80,10 +80,9 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
   bool get hasCompletionFlow => true;
 
   @override
-  Future<void> complete(
+  Future<bool> complete(
     BuildContext context,
     SaveContext saveContext,
-    dynamic saveResult,
   ) async {
     final durationText = saveContext.durationSeconds > 0
         ? _formatDuration(saveContext.durationSeconds)
@@ -102,7 +101,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
         : '$startSurah:$startV - $endSurah:$endV';
     final targetText = 'Sesi baca tuntas';
 
-    String? selectedFeelingEmoji;
+    var submitted = false;
 
     await FeelAfterReadOverlay.show(
       context,
@@ -110,7 +109,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
       targetText: targetText,
       surahRangeText: surahRangeText,
       onComplete: (result) {
-        selectedFeelingEmoji = result.feeling.emoji;
+        submitted = true;
         onFeelingSelected?.call(result.feeling.emoji);
         onSubmittingStarted?.call();
         QfLoadingDialog.show(context);
@@ -132,12 +131,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
       },
     );
 
-    // The loading dialog / success / error transitions are owned by the host's
-    // BlocListener. The selected emoji is surfaced via [onFeelingSelected] so
-    // the host can pop with it once [TodayScheduleCompleteSuccess] arrives.
-    if (selectedFeelingEmoji != null && context.mounted) {
-      // No-op here — see comment above.
-    }
+    return submitted;
   }
 
   /// Navigates to the khatam completion page (or pops with the emoji) once the

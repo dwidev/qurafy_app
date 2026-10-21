@@ -8,7 +8,6 @@ import '../../design_system/spacing.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
 import '../../reader/reader_completion_policy.dart';
-import '../../reader/reader_save_policy.dart';
 import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
 import '../../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
@@ -71,7 +70,7 @@ class PhysicalTimerSession {
 ///
 /// Hosts (`PhysicalTimerPage` for individual plans, group physical timer for
 /// Khatam Bareng) supply a [PhysicalTimerSession] plus the per-feature
-/// [ReaderSavePolicy] / [ReaderCompletionPolicy] and a [FocusLockBloc]. The
+/// [ReaderCompletionPolicy] and a [FocusLockBloc]. The
 /// shell owns the **UI only**: the focus banner, the timer circle, the target
 /// card, the exit/complete buttons, the elapsed-time ticker, local session
 /// persistence (for crash recovery) and focus-lock lifecycle.
@@ -85,13 +84,12 @@ class PhysicalTimerShell extends StatefulWidget {
   /// Whether focus mode (system shield) is enabled for this session.
   final bool isFocusMode;
 
-  /// Persists the finished session. Required: every physical session saves.
-  final ReaderSavePolicy savePolicy;
-
-  /// Optional completion flow (feeling overlay). When `null` or
-  /// [ReaderCompletionPolicy.hasCompletionFlow] is `false` (e.g. group), the
-  /// shell just saves on finish. Navigation is always the host's job.
-  final ReaderCompletionPolicy? completionPolicy;
+  /// Completion flow run when the user finishes. Required: every physical
+  /// session ends through a flow — a feeling overlay (personal) or a confirm
+  /// dialog (group) — both implemented as [ReaderCompletionPolicy] by the host.
+  /// The shell stays agnostic and simply pauses the timer, runs [complete],
+  /// and resumes if the user cancels.
+  final ReaderCompletionPolicy completionPolicy;
 
   /// Owns focus-lock dispatch. `null` => focus lock is a no-op.
   final FocusLockBloc? focusLockBloc;
@@ -108,8 +106,7 @@ class PhysicalTimerShell extends StatefulWidget {
     super.key,
     required this.session,
     required this.isFocusMode,
-    required this.savePolicy,
-    this.completionPolicy,
+    required this.completionPolicy,
     this.focusLockBloc,
     required this.onBack,
     this.onSubmittingStarted,
@@ -413,11 +410,6 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     );
   }
 
-  /// Saves the current session snapshot via [PhysicalTimerShell.savePolicy].
-  Future<void> saveNow() async {
-    await widget.savePolicy.save(_buildSaveContext());
-  }
-
   void _showRecoveryDialog(FocusSession stored) {
     final colors = context.colors;
     final typography = context.typography;
@@ -504,6 +496,10 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
         newStartTimeMillis: _startedAtMillis,
         targetTitle: _s.targetTitle,
       );
+      // Ticker mungkin sudah dimatikan (mis. `_completeReading` membatalkan
+      // `_timer` sebelum overlay perasaan). Pasang ulang supaya angka berjalan
+      // tiap detik lagi setelah resume.
+      _startTicker();
     }
     setState(() {
       _isPlaying = !_isPlaying;
@@ -541,14 +537,6 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     return '$startName ${_s.startVerse} \u2192 $endName ${_s.endVerse}';
   }
 
-  /// `true` bila keluar dari sesi ini perlu konfirmasi lebih dulu.
-  ///
-  /// Sesi **fokus** mengunci sistem, jadi keluar harus disadari. Sesi **grup**
-  /// (tanpa completion policy) juga — waktunya tercatat untuk porsi bersama, dan
-  /// keluar begitu saja membuang bacaan yang belum disimpan. Sesi personal biasa
-  /// (ada completion policy) keluar tenang tanpa dialog.
-  bool get _needsExitConfirm => _isFocusMode || widget.completionPolicy == null;
-
   /// Konfirmasi keluar berupa sheet dari bawah (gaya native, seperti logout):
   /// `CupertinoActionSheet` di iOS, dialog Material di Android.
   Future<bool?> _showExitConfirmDialog() {
@@ -567,14 +555,9 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
   }
 
   Future<void> _handleExit() async {
-    if (_needsExitConfirm) {
-      final confirm = await _showExitConfirmDialog();
-      if (!mounted) return;
-      if (confirm == true) {
-        _clearSession();
-        widget.onBack();
-      }
-    } else {
+    final confirm = await _showExitConfirmDialog();
+    if (!mounted) return;
+    if (confirm == true) {
       _clearSession();
       widget.onBack();
     }
@@ -591,59 +574,46 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
       return;
     }
 
-    // Tidak ada completion flow (mis. grup): konfirmasi dulu, baru simpan.
-    // Timer **dijeda** selama dialog agar waktu berhenti sejenak; pilih "Belum"
-    // → bacaan dilanjutkan dari titik yang sama. Sesi personal dengan completion
-    // flow menyimpan lewat endpoint `complete` di dalam policy-nya (overlay
-    // perasaan sudah jadi konfirmasinya).
-    final completion = widget.completionPolicy;
-    final needsConfirm = completion == null || !completion.hasCompletionFlow;
+    // Pause timer dulu (simpan elapsed) supaya waktu berhenti saat completion
+    // flow tampil. Bila user membatalkan, timer di-resume dari titik berhenti.
+    _pauseTimer();
 
-    if (needsConfirm) {
-      if (_isPlaying) _togglePlayPause();
+    widget.onSubmittingStarted?.call();
+    final saveContext = _buildSaveContext();
+    final completed = await widget.completionPolicy.complete(
+      context,
+      saveContext,
+    );
 
-      final confirmed = await QfNativeConfirmDialog.show(
-        context: context,
-        title: 'Selesaikan bacaan?',
-        message:
-            'Porsi ini akan ditandai selesai dan tersimpan. '
-            'Pastikan bacaanmu sudah tuntas sebelum melanjutkan.',
-        confirmLabel: 'Selesai & Simpan',
-        cancelLabel: 'Belum',
-        cancelIsDestructive: true,
-      );
+    if (!mounted) return;
 
-      if (!mounted) return;
-      if (confirmed != true) {
-        // "Belum": lanjutkan lagi bacaan dari titik yang sama.
-        if (!_isPlaying) _togglePlayPause();
-        _isCompleting = false;
-        return;
-      }
-    }
-
-    _timer?.cancel();
-    setState(() {
-      _isPlaying = false;
-    });
-    _pulse.stop();
-
-    if (needsConfirm) {
-      await saveNow();
-      _isCompleting = false;
+    if (completed) {
+      // User submit — sesi selesai. Reset `_isSubmitting`/`_isCompleting`
+      // ditangani host lewat [handleFinished] / [handleFailed].
       return;
     }
 
-    widget.onSubmittingStarted?.call();
-    await completion.complete(context, _buildSaveContext(), null);
+    // Dibatalkan: lanjutkan lagi bacaan dari titik yang sama.
+    if (!_isPlaying) _togglePlayPause();
+    _isCompleting = false;
+  }
 
-    // Kalau user menutup overlay tanpa men-submit (tap di luar / batal), tidak
-    // ada POST yang berjalan — buka lagi guard-nya supaya tombol bisa dicoba
-    // ulang. Bila user men-submit, `_isSubmitting` sudah true dan reset sisanya
-    // ditangani host lewat [handleFinished] / [handleFailed].
-    if (!_isSubmitting) {
-      _isCompleting = false;
+  /// Pause timer dengan benar: simpan elapsed ke `_accumulatedSeconds` dan
+  /// matikan anchor start — persis seperti `_togglePlayPause`. Tanpa ini, saat
+  /// user membatalkan overlay lalu mengetuk lingkaran untuk melanjutkan,
+  /// `_togglePlayPause` mereset `_startedAtMillis` ke sekarang sementara
+  /// `_accumulatedSeconds` masih 0, sehingga timer mulai lagi dari 00:00.
+  void _pauseTimer() {
+    if (_isPlaying) {
+      _accumulatedSeconds = _computeElapsed();
+      _startedAtMillis = 0;
     }
+    _timer?.cancel();
+    setState(() {
+      _isPlaying = false;
+      _secondsElapsed = _computeElapsed();
+    });
+    _pulse.stop();
   }
 
   @override

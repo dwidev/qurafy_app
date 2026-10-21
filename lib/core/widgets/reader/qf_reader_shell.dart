@@ -451,7 +451,9 @@ class _QfReaderShellState extends State<QfReaderShell>
 
     final policy = widget.completionPolicy;
     if (policy != null) {
-      await policy.complete(context, _buildSaveContext(session), null);
+      // Hasil (submit vs batal) tidak dipakai di app reader: sesi sudah di-save
+      // di atas, dan timer `ReadingSessionController` berjalan terus.
+      await policy.complete(context, _buildSaveContext(session));
     }
   }
 

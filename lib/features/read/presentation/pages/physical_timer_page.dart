@@ -12,7 +12,6 @@ import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dar
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_state.dart';
 import '../reader/physical_reader_completion_policy.dart';
-import '../reader/physical_reader_save_policy.dart';
 
 /// Host page for an individual physical (mushaf) reading session.
 ///
@@ -58,7 +57,6 @@ class _IndividualPhysicalTimerState extends State<_IndividualPhysicalTimer> {
       GlobalKey<PhysicalTimerShellState>();
 
   late final TodayScheduleBloc _bloc;
-  late final PhysicalReaderSavePolicy _savePolicy;
   late final PhysicalReaderCompletionPolicy _completionPolicy;
 
   @override
@@ -66,7 +64,6 @@ class _IndividualPhysicalTimerState extends State<_IndividualPhysicalTimer> {
     super.initState();
     _bloc = context.read<TodayScheduleBloc>();
 
-    _savePolicy = PhysicalReaderSavePolicy(_bloc, widget.params.scheduleId);
     _completionPolicy = PhysicalReaderCompletionPolicy(
       bloc: _bloc,
       params: widget.params,
@@ -121,7 +118,6 @@ class _IndividualPhysicalTimerState extends State<_IndividualPhysicalTimer> {
         key: _shellKey,
         session: _session,
         isFocusMode: widget.params.isFocus,
-        savePolicy: _savePolicy,
         completionPolicy: _completionPolicy,
         focusLockBloc: widget.focusLockBloc,
         onBack: () => context.pop(),

@@ -9,6 +9,7 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../bloc/group_reading_session/group_reading_session_bloc.dart';
 import '../bloc/group_reading_session/group_reading_session_state.dart';
+import '../reader/group_physical_completion_policy.dart';
 import '../reader/group_reader_save_policy.dart';
 
 /// Host page for a Khatam Bareng (group/relay) physical (mushaf) session.
@@ -44,7 +45,7 @@ class _GroupPhysicalTimerPageState extends State<GroupPhysicalTimerPage> {
       GlobalKey<PhysicalTimerShellState>();
 
   late final GroupReadingSessionBloc _bloc;
-  late final GroupReaderSavePolicy _savePolicy;
+  late final GroupPhysicalCompletionPolicy _completionPolicy;
   late final FocusLockBloc _focusLockBloc;
 
   @override
@@ -52,7 +53,9 @@ class _GroupPhysicalTimerPageState extends State<GroupPhysicalTimerPage> {
     super.initState();
     _focusLockBloc = context.read<FocusLockBloc>();
     _bloc = getIt<GroupReadingSessionBloc>();
-    _savePolicy = GroupReaderSavePolicy(_bloc, widget.groupId, widget.slotId);
+    _completionPolicy = GroupPhysicalCompletionPolicy(
+      GroupReaderSavePolicy(_bloc, widget.groupId, widget.slotId),
+    );
   }
 
   @override
@@ -82,10 +85,7 @@ class _GroupPhysicalTimerPageState extends State<GroupPhysicalTimerPage> {
           key: _shellKey,
           session: widget.session,
           isFocusMode: widget.isFocusMode,
-          savePolicy: _savePolicy,
-          // Grup tidak lewat endpoint `complete`; shell menyimpan via save
-          // policy saat user menekan "Selesai Membaca".
-          completionPolicy: null,
+          completionPolicy: _completionPolicy,
           focusLockBloc: _focusLockBloc,
           onBack: () => context.pop(),
         ),
