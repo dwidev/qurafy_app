@@ -499,34 +499,33 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   ) async {
     emit(state.copyWith(isRegenerating: true, clearError: true));
     final result = await _regenerateRelaySlots(groupId);
-    await result.fold(
-      (failure) async => _emitFailure(emit, failure),
-      (detail) async {
-        emit(
-          state.copyWith(
-            isRegenerating: false,
-            group: detail.group,
-            members: detail.members,
-            relaySlots: detail.relaySlots,
-            mySlot: detail.mySlot,
-            clearMySlot: detail.mySlot == null,
-            mySlots: detail.mySlots,
-            readMySlots: _pruneRetained(state.readMySlots, detail.mySlots),
-            openRelayCount: detail.openRelayCount,
-            // Respons regenerate juga membawa §3.20.3 lengkap → sinkronkan ulang
-            // syarat tombol (porsi terbuka mendatang bisa habis setelah susun).
-            canRegenerateRelay: detail.canRegenerateRelay,
-            // Papan masa depan berubah → muat ulang bilah terbuka dari nol.
-            openRelaySlots: const [],
-            openRelayPage: 0,
-            openRelayHasNextPage: true,
-            clearError: true,
-            message: 'Papan giliran dibangun ulang untuk hari-hari berikutnya.',
-          ),
-        );
-        await _loadOpenSlotsPage(emit, page: 1, initial: true);
-      },
-    );
+    await result.fold((failure) async => _emitFailure(emit, failure), (
+      detail,
+    ) async {
+      emit(
+        state.copyWith(
+          isRegenerating: false,
+          group: detail.group,
+          members: detail.members,
+          relaySlots: detail.relaySlots,
+          mySlot: detail.mySlot,
+          clearMySlot: detail.mySlot == null,
+          mySlots: detail.mySlots,
+          readMySlots: _pruneRetained(state.readMySlots, detail.mySlots),
+          openRelayCount: detail.openRelayCount,
+          // Respons regenerate juga membawa §3.20.3 lengkap → sinkronkan ulang
+          // syarat tombol (porsi terbuka mendatang bisa habis setelah susun).
+          canRegenerateRelay: detail.canRegenerateRelay,
+          // Papan masa depan berubah → muat ulang bilah terbuka dari nol.
+          openRelaySlots: const [],
+          openRelayPage: 0,
+          openRelayHasNextPage: true,
+          clearError: true,
+          message: 'Papan giliran dibangun ulang untuk hari-hari berikutnya.',
+        ),
+      );
+      await _loadOpenSlotsPage(emit, page: 1, initial: true);
+    });
   }
 
   Future<void> _onRename(

@@ -325,15 +325,15 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
   void _freezeDraft(ReadingSessionDraft stored) {
     final frozenElapsed = stored.computeElapsedSeconds();
     context.read<ReadingSessionDraftBloc>().add(
-          ReadingSessionDraftSaveRequested(
-            stored.copyWith(
-              isPlaying: false,
-              startedAtMillis: 0,
-              accumulatedSeconds: frozenElapsed,
-              durationSeconds: frozenElapsed,
-            ),
-          ),
-        );
+      ReadingSessionDraftSaveRequested(
+        stored.copyWith(
+          isPlaying: false,
+          startedAtMillis: 0,
+          accumulatedSeconds: frozenElapsed,
+          durationSeconds: frozenElapsed,
+        ),
+      ),
+    );
   }
 
   void _startFresh() {

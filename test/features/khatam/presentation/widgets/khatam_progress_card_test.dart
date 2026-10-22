@@ -92,43 +92,44 @@ void main() {
       expect(find.text('Khatam penuh 30 juz'), findsOneWidget);
     });
 
-    testWidgets('menampilkan badge lanjutan khatam saat lanjut dari surah lain', (
-      tester,
-    ) async {
-      final continuingPlan = KhatamPlan(
-        id: 'plan-2',
-        name: 'Lanjutan Khatam',
-        startPosition: const Position(
-          page: 22,
-          surah: 2,
-          verse: 142,
-          juz: 2,
-          surahNameId: 'Al-Baqarah',
-          surahNameArabic: 'البقرة',
-        ),
-        targetDate: DateTime(2026, 11, 20),
-        status: 'active',
-      );
+    testWidgets(
+      'menampilkan badge lanjutan khatam saat lanjut dari surah lain',
+      (tester) async {
+        final continuingPlan = KhatamPlan(
+          id: 'plan-2',
+          name: 'Lanjutan Khatam',
+          startPosition: const Position(
+            page: 22,
+            surah: 2,
+            verse: 142,
+            juz: 2,
+            surahNameId: 'Al-Baqarah',
+            surahNameArabic: 'البقرة',
+          ),
+          targetDate: DateTime(2026, 11, 20),
+          status: 'active',
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: QurafyTheme.light,
-          home: Scaffold(
-            body: KhatamProgressCard(
-              plan: continuingPlan,
-              overview: testOverview,
-              progressPct: 0.40,
-              days: 12,
-              totalDays: 30,
-              daysLeft: 18,
-              currentStreak: 5,
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: QurafyTheme.light,
+            home: Scaffold(
+              body: KhatamProgressCard(
+                plan: continuingPlan,
+                overview: testOverview,
+                progressPct: 0.40,
+                days: 12,
+                totalDays: 30,
+                daysLeft: 18,
+                currentStreak: 5,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Lanjutan khatam'), findsOneWidget);
-    });
+        expect(find.text('Lanjutan khatam'), findsOneWidget);
+      },
+    );
 
     testWidgets('menampilkan status "Belum dimulai" untuk plan upcoming', (
       tester,

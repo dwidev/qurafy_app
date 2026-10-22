@@ -192,8 +192,7 @@ class _QfSnackBarWidgetState extends State<_QfSnackBarWidget>
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(
-                        alpha:
-                            context.theme.brightness == Brightness.dark
+                        alpha: context.theme.brightness == Brightness.dark
                             ? 0.4
                             : 0.10,
                       ),
@@ -268,7 +267,11 @@ class _QfSnackBarWidgetState extends State<_QfSnackBarWidget>
     final isDark = context.theme.brightness == Brightness.dark;
     switch (widget.type) {
       case QfSnackBarType.success:
-        return (colors.accent, colors.accentSoft, widget.icon ?? LucideIcons.check);
+        return (
+          colors.accent,
+          colors.accentSoft,
+          widget.icon ?? LucideIcons.check,
+        );
       case QfSnackBarType.error:
         return (
           colors.danger,
@@ -276,18 +279,16 @@ class _QfSnackBarWidgetState extends State<_QfSnackBarWidget>
           widget.icon ?? LucideIcons.alertCircle,
         );
       case QfSnackBarType.warning:
-        final amber = isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
+        final amber = isDark
+            ? const Color(0xFFFBBF24)
+            : const Color(0xFFD97706);
         return (
           amber,
           amber.withValues(alpha: isDark ? 0.18 : 0.12),
           widget.icon ?? LucideIcons.alertTriangle,
         );
       case QfSnackBarType.info:
-        return (
-          colors.body,
-          colors.edgeSoft,
-          widget.icon ?? LucideIcons.info,
-        );
+        return (colors.body, colors.edgeSoft, widget.icon ?? LucideIcons.info);
     }
   }
 }

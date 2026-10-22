@@ -76,7 +76,8 @@ class ReadingSessionStartTime {
     required DateTime now,
     required int secondsElapsed,
     DateTime? earliestPossible,
-    required SaveContext Function(DateTime startedAt, DateTime endedAt) assemble,
+    required SaveContext Function(DateTime startedAt, DateTime endedAt)
+    assemble,
   }) {
     return assemble(
       startedAtFrom(

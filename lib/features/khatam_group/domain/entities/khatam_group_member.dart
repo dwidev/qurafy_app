@@ -118,9 +118,7 @@ class KhatamGroupMember extends Equatable {
     return KhatamGroupMember(
       id: id,
       name: name,
-      image: image != null
-          ? image()
-          : (clearImage ? null : this.image),
+      image: image != null ? image() : (clearImage ? null : this.image),
       isHost: isHost,
       hasConsent: hasConsent,
       isMe: isMe ?? this.isMe,
@@ -149,11 +147,9 @@ class KhatamGroupMember extends Equatable {
 
   /// Urutan roster yang disepakati: **host selalu di depan**, sisanya menjaga
   /// urutan masukan. Diterapkan di daftar anggota lobby & Detail.
-  static List<KhatamGroupMember> hostsFirst(
-    List<KhatamGroupMember> members,
-  ) => [...members]..sort(
-    (a, b) => (a.isHost ? 0 : 1).compareTo(b.isHost ? 0 : 1),
-  );
+  static List<KhatamGroupMember> hostsFirst(List<KhatamGroupMember> members) =>
+      [...members]
+        ..sort((a, b) => (a.isHost ? 0 : 1).compareTo(b.isHost ? 0 : 1));
 
   @override
   List<Object?> get props => [

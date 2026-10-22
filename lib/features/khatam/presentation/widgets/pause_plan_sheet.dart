@@ -217,7 +217,9 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     // Perpanjangan jeda: mulai dari akhir jeda yang sedang berjalan, bukan dari
     // hari ini. End date lama (pausedUntil) dan sebelumnya tak boleh dipilih.
     final until = widget.isExtension ? widget.pausedUntil : null;
-    _pauseStartDate = until != null ? PlanPauseCalculator.dateOnly(until) : today;
+    _pauseStartDate = until != null
+        ? PlanPauseCalculator.dateOnly(until)
+        : today;
 
     // Free default 3 hari; Pro default 3 hari juga (awal yang tenang), tetapi
     // pengguna Pro bebas memanjangkan sampai tanggal target. Dijepit ke batas

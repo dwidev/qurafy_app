@@ -2031,7 +2031,11 @@ class _MemberChip extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              GroupMemberAvatar(member: member, size: size, photo: member.image),
+              GroupMemberAvatar(
+                member: member,
+                size: size,
+                photo: member.image,
+              ),
               if (isHost)
                 Positioned(
                   right: -2.0,

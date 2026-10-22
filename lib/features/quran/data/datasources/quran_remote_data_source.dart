@@ -147,6 +147,8 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
     );
 
     final raw = response.data as Map<String, dynamic>;
-    return GroupRelaySlotVersesModel.fromJson(raw['data'] as Map<String, dynamic>);
+    return GroupRelaySlotVersesModel.fromJson(
+      raw['data'] as Map<String, dynamic>,
+    );
   }
 }

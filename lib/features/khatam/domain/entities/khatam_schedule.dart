@@ -135,19 +135,17 @@ class KhatamSchedule extends Equatable {
       return formattedVerseRange;
     }
     final resume = resumePosition;
-    final resumeSurahName =
-        resume.surahNameId.isNotEmpty
+    final resumeSurahName = resume.surahNameId.isNotEmpty
         ? resume.surahNameId
         : (resume.surah >= 1 && resume.surah <= 114
-            ? quranSurahs[resume.surah - 1].name
-            : 'Al-Fatihah');
+              ? quranSurahs[resume.surah - 1].name
+              : 'Al-Fatihah');
 
-    final endSurahName =
-        endPosition.surahNameId.isNotEmpty
+    final endSurahName = endPosition.surahNameId.isNotEmpty
         ? endPosition.surahNameId
         : (endPosition.surah >= 1 && endPosition.surah <= 114
-            ? quranSurahs[endPosition.surah - 1].name
-            : resumeSurahName);
+              ? quranSurahs[endPosition.surah - 1].name
+              : resumeSurahName);
 
     final resumeVerse = resume.verse > 0 ? resume.verse : 1;
     final endVerse = endPosition.verse > 0 ? endPosition.verse : 1;
@@ -168,13 +166,11 @@ class KhatamSchedule extends Equatable {
     final startSurahNum = startPosition.surah;
     final endSurahNum = endPosition.surah;
 
-    final startArabic =
-        (startSurahNum >= 1 && startSurahNum <= 114)
+    final startArabic = (startSurahNum >= 1 && startSurahNum <= 114)
         ? quranSurahs[startSurahNum - 1].arabicName
         : null;
 
-    final endArabic =
-        (endSurahNum >= 1 && endSurahNum <= 114)
+    final endArabic = (endSurahNum >= 1 && endSurahNum <= 114)
         ? quranSurahs[endSurahNum - 1].arabicName
         : null;
 
@@ -186,19 +182,17 @@ class KhatamSchedule extends Equatable {
   }
 
   String get formattedVerseRange {
-    final startSurahName =
-        startPosition.surahNameId.isNotEmpty
+    final startSurahName = startPosition.surahNameId.isNotEmpty
         ? startPosition.surahNameId
         : (startPosition.surah >= 1 && startPosition.surah <= 114
-            ? quranSurahs[startPosition.surah - 1].name
-            : 'Al-Fatihah');
+              ? quranSurahs[startPosition.surah - 1].name
+              : 'Al-Fatihah');
 
-    final endSurahName =
-        endPosition.surahNameId.isNotEmpty
+    final endSurahName = endPosition.surahNameId.isNotEmpty
         ? endPosition.surahNameId
         : (endPosition.surah >= 1 && endPosition.surah <= 114
-            ? quranSurahs[endPosition.surah - 1].name
-            : startSurahName);
+              ? quranSurahs[endPosition.surah - 1].name
+              : startSurahName);
 
     final startVerse = startPosition.verse > 0 ? startPosition.verse : 1;
     final endVerse = endPosition.verse > 0 ? endPosition.verse : 1;
@@ -222,12 +216,11 @@ class KhatamSchedule extends Equatable {
     final last = lastReadPosition;
     if (last == null || last.verse <= 0) return null;
 
-    final surahName =
-        last.surahNameId.isNotEmpty
+    final surahName = last.surahNameId.isNotEmpty
         ? last.surahNameId
         : (last.surah >= 1 && last.surah <= 114
-            ? quranSurahs[last.surah - 1].name
-            : null);
+              ? quranSurahs[last.surah - 1].name
+              : null);
 
     if (surahName == null) return null;
     return '$surahName ${last.verse}';

@@ -677,7 +677,9 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   void _applyWeek(int weekOffset) => setState(() => _weekOffset = weekOffset);
   void _requestWeek(BuildContext context, int weekOffset) {
     if (weekOffset < 0) return;
-    context.read<AnalyticsBloc>().add(LoadAnalyticsEvent(weekOffset: weekOffset));
+    context.read<AnalyticsBloc>().add(
+      LoadAnalyticsEvent(weekOffset: weekOffset),
+    );
   }
 
   void _applyMonth(int month, int year) {
@@ -689,8 +691,8 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
 
   void _requestMonth(BuildContext context, int month, int year) {
     context.read<AnalyticsBloc>().add(
-          LoadAnalyticsEvent(month: month, year: year),
-        );
+      LoadAnalyticsEvent(month: month, year: year),
+    );
   }
 
   Widget _buildSectionTitle(String title, dynamic colors, dynamic typography) {

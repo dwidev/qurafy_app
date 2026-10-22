@@ -384,8 +384,12 @@ import '../../features/subscription/domain/repositories/subscription_repository.
     as _i185;
 import '../../features/subscription/domain/usecases/get_entitlements_use_case.dart'
     as _i346;
+import '../../features/subscription/domain/usecases/get_subscription_plans_use_case.dart'
+    as _i623;
 import '../../features/subscription/presentation/cubit/entitlement_cubit.dart'
     as _i157;
+import '../../features/subscription/presentation/cubit/subscription_plans_cubit.dart'
+    as _i809;
 import '../../features/weekly_recap/data/datasources/weekly_recap_local_data_source.dart'
     as _i857;
 import '../../features/weekly_recap/data/datasources/weekly_recap_remote_data_source.dart'
@@ -946,6 +950,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i346.GetEntitlementsUseCase>(
       () => _i346.GetEntitlementsUseCase(gh<_i185.SubscriptionRepository>()),
     );
+    gh.factory<_i623.GetSubscriptionPlansUseCase>(
+      () =>
+          _i623.GetSubscriptionPlansUseCase(gh<_i185.SubscriptionRepository>()),
+    );
     gh.factory<_i885.SavedVersesBloc>(
       () => _i885.SavedVersesBloc(
         gh<_i918.GetSavedVersesUseCase>(),
@@ -965,6 +973,10 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i157.EntitlementCubit>(
       () => _i157.EntitlementCubit(gh<_i346.GetEntitlementsUseCase>()),
+    );
+    gh.factory<_i809.SubscriptionPlansCubit>(
+      () =>
+          _i809.SubscriptionPlansCubit(gh<_i623.GetSubscriptionPlansUseCase>()),
     );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),

@@ -80,10 +80,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
   bool get hasCompletionFlow => true;
 
   @override
-  Future<bool> complete(
-    BuildContext context,
-    SaveContext saveContext,
-  ) async {
+  Future<bool> complete(BuildContext context, SaveContext saveContext) async {
     final durationText = saveContext.durationSeconds > 0
         ? _formatDuration(saveContext.durationSeconds)
         : '< 1 mnt';

@@ -64,5 +64,11 @@ class NotificationPushPayload extends Equatable {
   }
 
   @override
-  List<Object?> get props => [category, kind, notificationId, verseKey, weekStart];
+  List<Object?> get props => [
+    category,
+    kind,
+    notificationId,
+    verseKey,
+    weekStart,
+  ];
 }

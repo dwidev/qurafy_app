@@ -230,19 +230,14 @@ class _SaveExitButton extends StatelessWidget {
         foregroundColor: isPrimary ? colors.paper : colors.ink,
         side: isPrimary ? null : BorderSide(color: colors.edgeSoft),
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         padding: const EdgeInsets.symmetric(vertical: 10),
         shadowColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
       ),
       child: Text(
         isPrimary ? 'Simpan & Keluar' : 'Keluar',
-        style: const TextStyle(
-          fontSize: 13.0,
-          fontWeight: FontWeight.bold,
-        ),
+        style: const TextStyle(fontSize: 13.0, fontWeight: FontWeight.bold),
       ),
     );
 

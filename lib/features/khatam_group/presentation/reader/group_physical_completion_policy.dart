@@ -21,10 +21,7 @@ class GroupPhysicalCompletionPolicy implements ReaderCompletionPolicy {
   bool get hasCompletionFlow => true;
 
   @override
-  Future<bool> complete(
-    BuildContext context,
-    SaveContext saveContext,
-  ) async {
+  Future<bool> complete(BuildContext context, SaveContext saveContext) async {
     final confirmed = await QfNativeConfirmDialog.show(
       context: context,
       title: 'Selesaikan bacaan?',

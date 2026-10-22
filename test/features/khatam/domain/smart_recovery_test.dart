@@ -144,62 +144,65 @@ void main() {
       expect(model.totalPages, 604);
     });
 
-    test('KhatamOverviewModel falls back to last completed schedule endPosition', () {
-      final json = {
-        'plan': {
-          'id': 'plan-1',
-          'name': 'Target Ramadhan',
-          'startDate': '2026-09-01T00:00:00.000Z',
-          'targetDate': '2026-10-01T00:00:00.000Z',
-          'targetDays': 30,
-          'status': 'active',
-          'startPosition': {'page': 1},
-          'endPosition': {'page': 604},
-        },
-        'progress': {
-          'dayNumber': 4,
-          'totalDays': 30,
-          'percentCompleted': 10,
-          'daysRemaining': 26,
-          'streak': 0,
-          'exactDaysDone': 2,
-          'hasMissedSchedule': false,
-          'missedDaysCount': 0,
-        },
-        'today': {
-          'id': 'sch-today',
-          'planId': 'plan-1',
-          'dayNumber': 4,
-          'scheduledDate': '2026-09-04T00:00:00.000Z',
-          'startPosition': {'page': 20},
-          'endPosition': {'page': 25},
-          'status': 'today',
-        },
-        'schedules': [
-          {
-            'id': 'sch-1',
-            'planId': 'plan-1',
-            'dayNumber': 1,
-            'scheduledDate': '2026-09-01T00:00:00.000Z',
+    test(
+      'KhatamOverviewModel falls back to last completed schedule endPosition',
+      () {
+        final json = {
+          'plan': {
+            'id': 'plan-1',
+            'name': 'Target Ramadhan',
+            'startDate': '2026-09-01T00:00:00.000Z',
+            'targetDate': '2026-10-01T00:00:00.000Z',
+            'targetDays': 30,
+            'status': 'active',
             'startPosition': {'page': 1},
-            'endPosition': {'page': 10},
-            'status': 'completed',
+            'endPosition': {'page': 604},
           },
-          {
-            'id': 'sch-2',
+          'progress': {
+            'dayNumber': 4,
+            'totalDays': 30,
+            'percentCompleted': 10,
+            'daysRemaining': 26,
+            'streak': 0,
+            'exactDaysDone': 2,
+            'hasMissedSchedule': false,
+            'missedDaysCount': 0,
+          },
+          'today': {
+            'id': 'sch-today',
             'planId': 'plan-1',
-            'dayNumber': 2,
-            'scheduledDate': '2026-09-02T00:00:00.000Z',
-            'startPosition': {'page': 11},
-            'endPosition': {'page': 19},
-            'status': 'completed',
+            'dayNumber': 4,
+            'scheduledDate': '2026-09-04T00:00:00.000Z',
+            'startPosition': {'page': 20},
+            'endPosition': {'page': 25},
+            'status': 'today',
           },
-        ],
-      };
+          'schedules': [
+            {
+              'id': 'sch-1',
+              'planId': 'plan-1',
+              'dayNumber': 1,
+              'scheduledDate': '2026-09-01T00:00:00.000Z',
+              'startPosition': {'page': 1},
+              'endPosition': {'page': 10},
+              'status': 'completed',
+            },
+            {
+              'id': 'sch-2',
+              'planId': 'plan-1',
+              'dayNumber': 2,
+              'scheduledDate': '2026-09-02T00:00:00.000Z',
+              'startPosition': {'page': 11},
+              'endPosition': {'page': 19},
+              'status': 'completed',
+            },
+          ],
+        };
 
-      final model = KhatamOverviewModel.fromJson(json);
+        final model = KhatamOverviewModel.fromJson(json);
 
-      expect(model.readPages, 19);
-    });
+        expect(model.readPages, 19);
+      },
+    );
   });
 }

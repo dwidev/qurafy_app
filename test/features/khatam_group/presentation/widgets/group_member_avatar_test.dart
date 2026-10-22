@@ -13,8 +13,10 @@ KhatamGroupMember _member({String? image}) => KhatamGroupMember(
   hasConsent: true,
 );
 
-Widget _wrap(Widget child) =>
-    MaterialApp(theme: QurafyTheme.light, home: Scaffold(body: child));
+Widget _wrap(Widget child) => MaterialApp(
+  theme: QurafyTheme.light,
+  home: Scaffold(body: child),
+);
 
 void main() {
   group('AvatarSource.from', () {
@@ -150,7 +152,10 @@ void main() {
         ),
       );
 
-      expect(tester.getSize(find.byType(GroupMemberAvatar)), const Size(40, 40));
+      expect(
+        tester.getSize(find.byType(GroupMemberAvatar)),
+        const Size(40, 40),
+      );
       // Container latar/foto tak menyusut oleh ring.
       final circle = tester
           .widgetList<Container>(find.byType(Container))
@@ -195,7 +200,11 @@ void main() {
 
     testWidgets('nama satu kata → dua huruf pertama', (tester) async {
       await tester.pumpWidget(
-        _wrap(const RelaySlotAvatar(member: RelaySlotMember(id: 'u', name: 'Aisyah'))),
+        _wrap(
+          const RelaySlotAvatar(
+            member: RelaySlotMember(id: 'u', name: 'Aisyah'),
+          ),
+        ),
       );
 
       expect(find.text('AI'), findsOneWidget);

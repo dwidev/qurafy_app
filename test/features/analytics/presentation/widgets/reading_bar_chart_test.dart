@@ -6,7 +6,9 @@ import 'package:qurafy_app/features/analytics/presentation/widgets/reading_bar_c
 void main() {
   Widget wrap(Widget child) => MaterialApp(
     theme: QurafyTheme.light,
-    home: Scaffold(body: Center(child: SizedBox(width: 360, child: child))),
+    home: Scaffold(
+      body: Center(child: SizedBox(width: 360, child: child)),
+    ),
   );
 
   const points = [

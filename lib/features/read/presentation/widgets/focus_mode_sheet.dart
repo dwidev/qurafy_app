@@ -51,7 +51,9 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
         child: SafeArea(
           top: false,
           child: Padding(
@@ -514,8 +516,8 @@ class _TargetCard extends StatelessWidget {
                   isResume
                       ? 'Lanjutkan target'
                       : (dayNumber != null
-                          ? 'Target hari ini'
-                          : 'Target bacaan'),
+                            ? 'Target hari ini'
+                            : 'Target bacaan'),
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.0,
@@ -554,10 +556,9 @@ class _SegmentedControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    final currentIndex = options.indexWhere((o) => o.isSelected).clamp(
-      0,
-      options.length - 1,
-    );
+    final currentIndex = options
+        .indexWhere((o) => o.isSelected)
+        .clamp(0, options.length - 1);
 
     return Container(
       height: 44.0,
@@ -655,11 +656,7 @@ class _SegmentOption extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            color: isSelected ? colors.ink : colors.muted,
-            size: 17,
-          ),
+          Icon(icon, color: isSelected ? colors.ink : colors.muted, size: 17),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -679,11 +676,7 @@ class _SegmentOption extends StatelessWidget {
               onTap: () => _showInfo(context),
               child: Padding(
                 padding: const EdgeInsets.all(2),
-                child: Icon(
-                  LucideIcons.info,
-                  color: colors.accent,
-                  size: 14,
-                ),
+                child: Icon(LucideIcons.info, color: colors.accent, size: 14),
               ),
             ),
           ],

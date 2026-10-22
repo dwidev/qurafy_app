@@ -999,54 +999,48 @@ void main() {
       expect(d.isEmpty, isFalse);
     });
 
-    test(
-      'prayerDistribution total kosong → fallback nol (toleran)',
-      () {
-        final analytics = GroupAnalyticsModel.fromJson({
-          'progress': const [],
-          'slots': <String, dynamic>{},
-          'contributions': const [],
-          'memberDetails': const [],
-          'currentStreak': 0,
-          'longestStreak': 0,
-          'averagePortionsPerDay': 0,
-          'rangeStart': '2026-10-01',
-          'rangeEnd': '2026-10-31',
-          'prayerDistribution': {
-            // 202 detik pada ashar, tetapi field `total` absen → jatuh ke 0.
-            'ashar': 202,
-          },
-        });
+    test('prayerDistribution total kosong → fallback nol (toleran)', () {
+      final analytics = GroupAnalyticsModel.fromJson({
+        'progress': const [],
+        'slots': <String, dynamic>{},
+        'contributions': const [],
+        'memberDetails': const [],
+        'currentStreak': 0,
+        'longestStreak': 0,
+        'averagePortionsPerDay': 0,
+        'rangeStart': '2026-10-01',
+        'rangeEnd': '2026-10-31',
+        'prayerDistribution': {
+          // 202 detik pada ashar, tetapi field `total` absen → jatuh ke 0.
+          'ashar': 202,
+        },
+      });
 
-        // Payload tanpa `total`: parser toleran jatuh ke nol (bukan error).
-        expect(analytics.prayerDistribution.total.minutes, 0);
-        expect(analytics.prayerDistribution.totalSeconds, 0);
-        expect(analytics.prayerDistribution.isEmpty, isTrue);
-      },
-    );
+      // Payload tanpa `total`: parser toleran jatuh ke nol (bukan error).
+      expect(analytics.prayerDistribution.total.minutes, 0);
+      expect(analytics.prayerDistribution.totalSeconds, 0);
+      expect(analytics.prayerDistribution.isEmpty, isTrue);
+    });
 
-    test(
-      'prayerDistribution total detik kecil → menit dari server dipakai apa adanya',
-      () {
-        final analytics = GroupAnalyticsModel.fromJson({
-          'progress': const [],
-          'slots': <String, dynamic>{},
-          'contributions': const [],
-          'memberDetails': const [],
-          'currentStreak': 0,
-          'longestStreak': 0,
-          'averagePortionsPerDay': 0,
-          'rangeStart': '2026-10-01',
-          'rangeEnd': '2026-10-31',
-          'prayerDistribution': {
-            'ashar': 20,
-            'total': {'seconds': 20, 'minutes': 1, 'hours': 0},
-          },
-        });
+    test('prayerDistribution total detik kecil → menit dari server dipakai apa adanya', () {
+      final analytics = GroupAnalyticsModel.fromJson({
+        'progress': const [],
+        'slots': <String, dynamic>{},
+        'contributions': const [],
+        'memberDetails': const [],
+        'currentStreak': 0,
+        'longestStreak': 0,
+        'averagePortionsPerDay': 0,
+        'rangeStart': '2026-10-01',
+        'rangeEnd': '2026-10-31',
+        'prayerDistribution': {
+          'ashar': 20,
+          'total': {'seconds': 20, 'minutes': 1, 'hours': 0},
+        },
+      });
 
-        expect(analytics.prayerDistribution.total.minutes, 1);
-      },
-    );
+      expect(analytics.prayerDistribution.total.minutes, 1);
+    });
 
     test(
       'prayerDistribution primeTimeWindow label penuh → tampil apa adanya',

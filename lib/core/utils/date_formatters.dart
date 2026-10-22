@@ -54,8 +54,7 @@ const List<String> indoDayNames = [
 
 /// Nama hari Indonesia dari [weekday] (1 = Senin … 7 = Minggu, sesuai
 /// [DateTime.weekday]).
-String indoDayName(int weekday) =>
-    indoDayNames[(weekday - 1).clamp(0, 6)];
+String indoDayName(int weekday) => indoDayNames[(weekday - 1).clamp(0, 6)];
 
 /// `6 Sep 2026`
 String formatShortDate(DateTime dt) =>

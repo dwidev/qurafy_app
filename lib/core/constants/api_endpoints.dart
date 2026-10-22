@@ -12,6 +12,7 @@ class ApiEndpoints {
 
   // Entitlement & Subscription
   static const String entitlements = '/api/v1/me/entitlements';
+  static const String subscriptionPlans = '/api/v1/subscriptions/plans';
 
   // Quran Proxy
   static const String quranMetadata = '/api/v1/quran/metadata';

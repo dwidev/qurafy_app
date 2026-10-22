@@ -118,10 +118,7 @@ class GroupPrivacyBloc extends Bloc<GroupPrivacyEvent, GroupPrivacyState> {
     );
 
     final result = await _setConsent(
-      SetGroupConsentParams(
-        groupId: groupId,
-        visibilityOn: event.visibilityOn,
-      ),
+      SetGroupConsentParams(groupId: groupId, visibilityOn: event.visibilityOn),
     );
 
     result.fold(

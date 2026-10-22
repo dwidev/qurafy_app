@@ -34,14 +34,10 @@ class RecentSessionModel extends RecentSessionItem {
           : null,
       duration: AnalyticsDurationModel.fromJson(json['duration']),
       startPosition: json['startPosition'] != null
-          ? Position.fromJson(
-              json['startPosition'] as Map<String, dynamic>,
-            )
+          ? Position.fromJson(json['startPosition'] as Map<String, dynamic>)
           : null,
       endPosition: json['endPosition'] != null
-          ? Position.fromJson(
-              json['endPosition'] as Map<String, dynamic>,
-            )
+          ? Position.fromJson(json['endPosition'] as Map<String, dynamic>)
           : null,
       pagesRead: json['pagesRead'] as int? ?? 0,
       versesRead: json['versesRead'] as int? ?? 0,

@@ -22,43 +22,52 @@ class _RecordingConsentRepo extends FakeKhatamGroupRepository {
 
 void main() {
   test('bawaan terlihat (true) sebelum disemai', () {
-    final bloc = GroupPrivacyBloc('grp-1', SetGroupConsentUseCase(_RecordingConsentRepo()));
+    final bloc = GroupPrivacyBloc(
+      'grp-1',
+      SetGroupConsentUseCase(_RecordingConsentRepo()),
+    );
 
     expect(bloc.state.visibilityOn, isTrue);
 
     bloc.close();
   });
 
-  test('HydrateVisibility menyemai nilai dari rute tanpa memanggil server', () async {
-    final repo = _RecordingConsentRepo();
-    final bloc = GroupPrivacyBloc('grp-1', SetGroupConsentUseCase(repo));
+  test(
+    'HydrateVisibility menyemai nilai dari rute tanpa memanggil server',
+    () async {
+      final repo = _RecordingConsentRepo();
+      final bloc = GroupPrivacyBloc('grp-1', SetGroupConsentUseCase(repo));
 
-    bloc.add(const HydrateVisibility(false));
-    await Future<void>.delayed(Duration.zero);
+      bloc.add(const HydrateVisibility(false));
+      await Future<void>.delayed(Duration.zero);
 
-    expect(bloc.state.visibilityOn, isFalse);
-    expect(repo.calls, isEmpty); // murni state, tak menyentuh API.
+      expect(bloc.state.visibilityOn, isFalse);
+      expect(repo.calls, isEmpty); // murni state, tak menyentuh API.
 
-    await bloc.close();
-  });
+      await bloc.close();
+    },
+  );
 
-  test('set visibility → sakelar berubah & tersimpan; nilai server menang', () async {
-    final repo = _RecordingConsentRepo();
-    final bloc = GroupPrivacyBloc('grp-1', SetGroupConsentUseCase(repo));
+  test(
+    'set visibility → sakelar berubah & tersimpan; nilai server menang',
+    () async {
+      final repo = _RecordingConsentRepo();
+      final bloc = GroupPrivacyBloc('grp-1', SetGroupConsentUseCase(repo));
 
-    bloc.add(const SetVisibility(false));
-    await expectLater(
-      bloc.stream,
-      emitsThrough(
-        isA<GroupPrivacyState>()
-            .having((s) => s.visibilityOn, 'sakelar', isFalse)
-            .having((s) => s.isSaving, 'selesai', isFalse),
-      ),
-    );
+      bloc.add(const SetVisibility(false));
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          isA<GroupPrivacyState>()
+              .having((s) => s.visibilityOn, 'sakelar', isFalse)
+              .having((s) => s.isSaving, 'selesai', isFalse),
+        ),
+      );
 
-    expect(repo.calls, [false]);
-    await bloc.close();
-  });
+      expect(repo.calls, [false]);
+      await bloc.close();
+    },
+  );
 
   test('set nilai yang sama → tak memanggil server', () async {
     final repo = _RecordingConsentRepo();

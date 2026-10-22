@@ -78,15 +78,18 @@ void main() {
         expect(startedAt.isAfter(now), isFalse);
       });
 
-      test('earliestPossible lebih tua dari rekonstruksi tidak mengubah apa pun', () {
-        final startedAt = ReadingSessionStartTime.startedAtFrom(
-          now: now,
-          secondsElapsed: 600,
-          earliestPossible: DateTime(2026, 9, 1),
-        );
+      test(
+        'earliestPossible lebih tua dari rekonstruksi tidak mengubah apa pun',
+        () {
+          final startedAt = ReadingSessionStartTime.startedAtFrom(
+            now: now,
+            secondsElapsed: 600,
+            earliestPossible: DateTime(2026, 9, 1),
+          );
 
-        expect(startedAt, DateTime(2026, 9, 6, 8, 0, 0));
-      });
+          expect(startedAt, DateTime(2026, 9, 6, 8, 0, 0));
+        },
+      );
     });
 
     test('selalu menghasilkan mulai <= selesai', () {

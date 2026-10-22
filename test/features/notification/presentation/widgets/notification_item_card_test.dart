@@ -157,7 +157,10 @@ void main() {
   });
 
   group('NotificationItemCard tombol aksi', () {
-    Future<void> pumpExpanded(WidgetTester tester, NotificationItem item) async {
+    Future<void> pumpExpanded(
+      WidgetTester tester,
+      NotificationItem item,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: QurafyTheme.light,

@@ -143,8 +143,7 @@ class _DummyDayBars extends StatelessWidget {
             if (i > 0) const SizedBox(width: _gap),
             Expanded(
               child: Container(
-                height: _minHeight +
-                    (_maxHeight - _minHeight) * _heights[i],
+                height: _minHeight + (_maxHeight - _minHeight) * _heights[i],
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(3),

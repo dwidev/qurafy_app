@@ -197,7 +197,11 @@ final _analyticsData = AnalyticsData(
       WeeklyBarItem(
         day: 'Sen',
         date: DateTime(2026, 9, 1),
-        duration: const AnalyticsDuration(seconds: 1200, minutes: 20, hours: 0.3),
+        duration: const AnalyticsDuration(
+          seconds: 1200,
+          minutes: 20,
+          hours: 0.3,
+        ),
         pagesRead: 6,
         isTargetMet: true,
         isToday: false,
@@ -205,7 +209,11 @@ final _analyticsData = AnalyticsData(
       WeeklyBarItem(
         day: 'Sel',
         date: DateTime(2026, 9, 2),
-        duration: const AnalyticsDuration(seconds: 900, minutes: 15, hours: 0.3),
+        duration: const AnalyticsDuration(
+          seconds: 900,
+          minutes: 15,
+          hours: 0.3,
+        ),
         pagesRead: 6,
         isTargetMet: true,
         isToday: true,
@@ -239,14 +247,22 @@ final _analyticsData = AnalyticsData(
         date: DateTime(2026, 9, 1),
         dayNumber: 1,
         status: 'completed',
-        duration: const AnalyticsDuration(seconds: 1800, minutes: 30, hours: 0.5),
+        duration: const AnalyticsDuration(
+          seconds: 1800,
+          minutes: 30,
+          hours: 0.5,
+        ),
         pagesRead: 6,
       ),
       MonthlyCalendarDayItem(
         date: DateTime(2026, 9, 2),
         dayNumber: 2,
         status: 'today',
-        duration: const AnalyticsDuration(seconds: 1800, minutes: 30, hours: 0.5),
+        duration: const AnalyticsDuration(
+          seconds: 1800,
+          minutes: 30,
+          hours: 0.5,
+        ),
         pagesRead: 6,
       ),
     ],

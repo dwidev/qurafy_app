@@ -29,10 +29,6 @@ class AnalyticsDurationModel extends AnalyticsDuration {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'seconds': seconds,
-      'minutes': minutes,
-      'hours': hours,
-    };
+    return {'seconds': seconds, 'minutes': minutes, 'hours': hours};
   }
 }

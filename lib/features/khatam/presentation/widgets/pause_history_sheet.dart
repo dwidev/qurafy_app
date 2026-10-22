@@ -100,7 +100,9 @@ class PauseHistorySheet extends StatelessWidget {
                   height: 4,
                   decoration: BoxDecoration(
                     color: colors.edge,
-                    borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+                    borderRadius: BorderRadius.circular(
+                      QurafySpacing.radiusPill,
+                    ),
                   ),
                 ),
               ),
@@ -201,15 +203,10 @@ class PauseHistorySheet extends StatelessWidget {
               ),
               const SizedBox(width: QurafySpacing.space2),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: colors.edgeSoft,
-                  borderRadius: BorderRadius.circular(
-                    QurafySpacing.radiusPill,
-                  ),
+                  borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
                 ),
                 child: Text(
                   '${pause.effectiveShiftDays} hari',

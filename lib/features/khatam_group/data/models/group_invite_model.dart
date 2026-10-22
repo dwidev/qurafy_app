@@ -21,7 +21,8 @@ class GroupInviteModel extends GroupInvite {
       // Bila server belum mengirim `isActive`, turunkan dari `isClosed` agar
       // tombol share tetap mati saat undangan sudah ditutup — bukan default
       // "aktif" yang justru menyalakannya.
-      isActive: json['isActive'] as bool? ?? !(json['isClosed'] as bool? ?? false),
+      isActive:
+          json['isActive'] as bool? ?? !(json['isClosed'] as bool? ?? false),
     );
   }
 

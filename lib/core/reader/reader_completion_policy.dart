@@ -19,10 +19,7 @@ abstract class ReaderCompletionPolicy {
   /// reflection, confirmed the finish), and `false` when they dismissed it
   /// without completing — so callers can decide whether to resume a paused
   /// timer or otherwise reset state.
-  Future<bool> complete(
-    BuildContext context,
-    SaveContext saveContext,
-  );
+  Future<bool> complete(BuildContext context, SaveContext saveContext);
 
   /// Called by the shell once the server confirms the session is finished
   /// (e.g. [TodayScheduleCompleteSuccess]) with the emission [result].

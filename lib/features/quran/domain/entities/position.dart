@@ -25,30 +25,30 @@ class Position extends Equatable {
   });
 
   factory Position.fromJson(Map<String, dynamic> json) => Position(
-        page: json['page'] as int? ?? 0,
-        surah: json['surah'] as int? ?? 0,
-        verse: json['verse'] as int? ?? 0,
-        juz: json['juz'] as int? ?? 0,
-        surahNameId: json['surahNameId'] as String? ?? '',
-        surahNameArabic: json['surahNameArabic'] as String? ?? '',
-      );
+    page: json['page'] as int? ?? 0,
+    surah: json['surah'] as int? ?? 0,
+    verse: json['verse'] as int? ?? 0,
+    juz: json['juz'] as int? ?? 0,
+    surahNameId: json['surahNameId'] as String? ?? '',
+    surahNameArabic: json['surahNameArabic'] as String? ?? '',
+  );
 
   Map<String, dynamic> toJson() => {
-        'page': page,
-        'surah': surah,
-        'verse': verse,
-        'juz': juz,
-        'surahNameId': surahNameId,
-        'surahNameArabic': surahNameArabic,
-      };
+    'page': page,
+    'surah': surah,
+    'verse': verse,
+    'juz': juz,
+    'surahNameId': surahNameId,
+    'surahNameArabic': surahNameArabic,
+  };
 
   @override
   List<Object?> get props => [
-        page,
-        surah,
-        verse,
-        juz,
-        surahNameId,
-        surahNameArabic,
-      ];
+    page,
+    surah,
+    verse,
+    juz,
+    surahNameId,
+    surahNameArabic,
+  ];
 }

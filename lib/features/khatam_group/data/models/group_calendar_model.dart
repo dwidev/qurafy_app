@@ -12,8 +12,7 @@ class CalendarDayModel extends KhatamCalendarDay {
 
   factory CalendarDayModel.fromJson(Map<String, dynamic> json) {
     return CalendarDayModel(
-      date:
-          DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
+      date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
       dayNumber: json['dayNumber'] as int? ?? 0,
       status: KhatamCalendarDayStatus.fromWire(json['status'] as String?),
       duration: AnalyticsDurationModel.fromJson(json['duration']),

@@ -16,7 +16,10 @@ void main() {
     });
 
     test('kode tersemat di URL (param code=) diambil', () {
-      expect(extractInviteCode('https://qurafy.app/join?code=A2B3C4'), 'A2B3C4');
+      expect(
+        extractInviteCode('https://qurafy.app/join?code=A2B3C4'),
+        'A2B3C4',
+      );
     });
 
     test('deep-link dengan param code di akhir path diambil', () {

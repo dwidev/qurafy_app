@@ -59,7 +59,8 @@ class QfSurfaceCard extends StatelessWidget {
         gradient: gradient,
         borderRadius: borderRadius,
         border: border ?? Border.all(color: colors.edgeSoft, width: 1),
-        boxShadow: shadow ??
+        boxShadow:
+            shadow ??
             [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),

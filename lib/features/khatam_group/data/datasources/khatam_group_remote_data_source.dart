@@ -301,10 +301,7 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
   }) async {
     final response = await _client.get(
       ApiEndpoints.groupAnalytics(groupId),
-      queryParameters: {
-        'month': ?month,
-        'year': ?year,
-      },
+      queryParameters: {'month': ?month, 'year': ?year},
     );
     final raw = response.data as Map<String, dynamic>;
     return GroupAnalyticsModel.fromJson(raw['data'] as Map<String, dynamic>);

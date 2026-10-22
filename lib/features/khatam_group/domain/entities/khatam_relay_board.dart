@@ -68,8 +68,7 @@ class KhatamRelayBoard extends Equatable {
     return slots
         .where(
           (s) =>
-              (s.isScheduled || s.isTaken) &&
-              !dateOnly(s.date).isBefore(today),
+              (s.isScheduled || s.isTaken) && !dateOnly(s.date).isBefore(today),
         )
         .toList();
   }

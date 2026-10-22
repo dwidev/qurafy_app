@@ -19,9 +19,7 @@ class MemberRelayAnalyticsModel extends KhatamMemberRelayAnalytics {
     // bacaan/angka anggota tersembunyi (host & diri sendiri dikecualikan).
     // Klien tidak memaksa-nol di sini, sama seperti `MemberDetailModel`.
     return MemberRelayAnalyticsModel(
-      member: GroupMemberModel.fromJson(
-        json['member'] as Map<String, dynamic>,
-      ),
+      member: GroupMemberModel.fromJson(json['member'] as Map<String, dynamic>),
       readings: rawReadings
           .whereType<Map<String, dynamic>>()
           .map(MemberReadingModel.fromJson)

@@ -171,29 +171,30 @@ void main() {
     expect(saveButton().onPressed, isNotNull);
   });
 
-  testWidgets('kartu ringkasan menampilkan nama plan secara live saat diketik', (
-    tester,
-  ) async {
-    await _pumpCreatePlan(tester);
+  testWidgets(
+    'kartu ringkasan menampilkan nama plan secara live saat diketik',
+    (tester) async {
+      await _pumpCreatePlan(tester);
 
-    final list = find.byType(ListView).first;
+      final list = find.byType(ListView).first;
 
-    await tester.drag(list, const Offset(0, -2000));
-    await tester.pumpAndSettle();
-    expect(find.text('Belum diisi'), findsOneWidget);
+      await tester.drag(list, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(find.text('Belum diisi'), findsOneWidget);
 
-    // Kembali ke atas untuk mengetik nama, lalu cek ringkasan ikut berubah.
-    await tester.drag(list, const Offset(0, 2000));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Khatam Kilat');
-    await tester.pump();
+      // Kembali ke atas untuk mengetik nama, lalu cek ringkasan ikut berubah.
+      await tester.drag(list, const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Khatam Kilat');
+      await tester.pump();
 
-    await tester.drag(list, const Offset(0, -2000));
-    await tester.pumpAndSettle();
+      await tester.drag(list, const Offset(0, -2000));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Khatam Kilat'), findsWidgets);
-    expect(find.text('Belum diisi'), findsNothing);
-  });
+      expect(find.text('Khatam Kilat'), findsWidgets);
+      expect(find.text('Belum diisi'), findsNothing);
+    },
+  );
 
   testWidgets('tanggal target tidak pernah lebih awal dari tanggal mulai', (
     tester,
