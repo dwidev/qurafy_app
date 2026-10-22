@@ -42,6 +42,11 @@ const List<String> _kHeatmapWeekdayLabels = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
 ///
 /// Bersih, bernapas (tanpa divider kaku), ramah, dan memicu rasa puas
 /// membaca harian lewat lingkaran dot halus yang interaktif.
+///
+/// Bila [rangeStart] dan [rangeEnd] diisi, widget beralih ke **mode bulan**:
+/// satu bulan per halaman, bisa di-swipe, dan swipe dibatasi pada bulan
+/// pertama rentang sampai bulan terakhir rentang. Tanpa keduanya, perilaku
+/// lama dipertahankan (satu grid berisi [days] apa adanya).
 class QfConsistencyHeatmap extends StatefulWidget {
   final String title;
   final String? subtitle;
@@ -50,6 +55,16 @@ class QfConsistencyHeatmap extends StatefulWidget {
   final double spacing;
   final int? streakDays;
   final ValueChanged<QfHeatmapDay>? onDayTap;
+
+  /// Batas kiri swipe (biasanya `plan.startDate`). Wajib diisi bersama
+  /// [rangeEnd] untuk mengaktifkan mode bulan.
+  final DateTime? rangeStart;
+
+  /// Batas kanan swipe (biasanya `plan.targetDate`).
+  final DateTime? rangeEnd;
+
+  /// Bulan yang dibuka pertama kali. Default-nya bulan dari [rangeStart].
+  final DateTime? initialMonth;
 
   const QfConsistencyHeatmap({
     super.key,
@@ -60,7 +75,21 @@ class QfConsistencyHeatmap extends StatefulWidget {
     this.spacing = 8.0,
     this.streakDays,
     this.onDayTap,
+    this.rangeStart,
+    this.rangeEnd,
+    this.initialMonth,
   });
+
+  /// Mode bulan aktif bila kedua batas rentang tersedia dan masuk akal.
+  bool get hasMonthRange {
+    final start = rangeStart;
+    final end = rangeEnd;
+    if (start == null || end == null) return false;
+    return !_monthOf(start).isAfter(_monthOf(end));
+  }
+
+  /// Normalisasi ke hari pertama bulan tersebut, sebagai penanda bulan.
+  static DateTime _monthOf(DateTime date) => DateTime(date.year, date.month);
 
   @override
   State<QfConsistencyHeatmap> createState() => _QfConsistencyHeatmapState();
@@ -68,6 +97,79 @@ class QfConsistencyHeatmap extends StatefulWidget {
 
 class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
   QfHeatmapDay? _selectedDay;
+  PageController? _pageController;
+
+  /// Halaman yang sedang tampil di mode bulan.
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.hasMonthRange) {
+      _currentPage = _initialPageIndex();
+      _pageController = PageController(initialPage: _currentPage);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant QfConsistencyHeatmap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final rangeChanged =
+        oldWidget.rangeStart != widget.rangeStart ||
+        oldWidget.rangeEnd != widget.rangeEnd;
+    if (rangeChanged) {
+      _pageController?.dispose();
+      _pageController = null;
+      _currentPage = widget.hasMonthRange ? _initialPageIndex() : 0;
+      if (widget.hasMonthRange) {
+        _pageController = PageController(initialPage: _currentPage);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageController?.dispose();
+    super.dispose();
+  }
+
+  /// Semua bulan dalam rentang, urut naik. Setiap elemen menunjuk hari
+  /// pertama bulannya.
+  List<DateTime> get _months {
+    final start = widget.rangeStart;
+    final end = widget.rangeEnd;
+    if (start == null || end == null) return const [];
+
+    final first = QfConsistencyHeatmap._monthOf(start);
+    final last = QfConsistencyHeatmap._monthOf(end);
+    if (first.isAfter(last)) return const [];
+
+    final months = <DateTime>[];
+    var cursor = first;
+    // Batas aman: rentang plan realistis jauh di bawah 600 bulan.
+    while (!cursor.isAfter(last) && months.length < 600) {
+      months.add(cursor);
+      cursor = DateTime(cursor.year, cursor.month + 1);
+    }
+    return months;
+  }
+
+  /// Indeks halaman awal: bulan `initialMonth`, dijepit ke dalam rentang.
+  int _initialPageIndex() {
+    final months = _months;
+    if (months.isEmpty) return 0;
+
+    final target = QfConsistencyHeatmap._monthOf(
+      widget.initialMonth ?? widget.rangeStart ?? months.first,
+    );
+    final index = months.indexWhere(
+      (m) => m.year == target.year && m.month == target.month,
+    );
+    if (index >= 0) return index;
+    // Di luar rentang: bulan sebelum rentang → halaman pertama, sesudahnya →
+    // halaman terakhir.
+    return target.isBefore(months.first) ? 0 : months.length - 1;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,8 +185,6 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
         .length;
     final totalDays = widget.days.length;
     final pct = totalDays > 0 ? (completedCount / totalDays * 100).toInt() : 0;
-
-    final weeks = _buildCalendarGrid(widget.days);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
@@ -103,9 +203,9 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: Judul bersih & badge ritme
+          // Header: judul + subtitle di kiri, cap-cap di kanan.
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -132,55 +232,44 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
                 ),
               ),
               const SizedBox(width: 8.0),
-              if (widget.streakDays != null && widget.streakDays! > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9.0,
-                    vertical: 4.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.accentSoft,
-                    borderRadius: BorderRadius.circular(100.0),
-                    border: Border.all(
-                      color: colors.accent.withValues(alpha: 0.20),
-                      width: 1.0,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(LucideIcons.flame, size: 12.0, color: colors.accent),
-                      const SizedBox(width: 4.0),
-                      Text(
-                        '${widget.streakDays} hari streak',
+              // Kanan header, satu baris mendatar: badge bulan lalu streak.
+              // Bulan adalah konteks halaman, streak adalah cap pencapaian —
+              // keduanya muat berdampingan tanpa saling menimpa.
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.hasMonthRange) ...[
+                    _buildMonthBadge(colors: colors, typography: typography),
+                    if (widget.streakDays != null && widget.streakDays! > 0)
+                      const SizedBox(width: 6.0),
+                  ],
+                  if (widget.streakDays != null && widget.streakDays! > 0)
+                    _buildStreakBadge(
+                      colors: colors,
+                      typography: typography,
+                      streak: widget.streakDays!,
+                    )
+                  else if (!widget.hasMonthRange && totalDays > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8.0,
+                        vertical: 4.0,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.edgeSoft,
+                        borderRadius: BorderRadius.circular(100.0),
+                      ),
+                      child: Text(
+                        '$pct% tuntas',
                         style: typography.caption.copyWith(
-                          color: colors.accent,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11.0,
+                          color: colors.muted,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 10.5,
                         ),
                       ),
-                    ],
-                  ),
-                )
-              else if (totalDays > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8.0,
-                    vertical: 4.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.edgeSoft,
-                    borderRadius: BorderRadius.circular(100.0),
-                  ),
-                  child: Text(
-                    '$pct% tuntas',
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 10.5,
                     ),
-                  ),
-                ),
+                ],
+              ),
             ],
           ),
 
@@ -206,27 +295,18 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
 
           const SizedBox(height: 8.0),
 
-          // Grid dot 7-kolom berjarak lapang tanpa divider
-          Column(
-            children: weeks.map((week) {
-              return Padding(
-                padding: EdgeInsets.symmetric(vertical: widget.spacing / 2),
-                child: Row(
-                  children: week.map((day) {
-                    return Expanded(
-                      child: Center(
-                        child: _buildDot(
-                          day: day,
-                          colors: colors,
-                          typography: typography,
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              );
-            }).toList(),
-          ),
+          // Grid dot 7-kolom berjarak lapang tanpa divider.
+          //
+          // Mode bulan: satu halaman per bulan dalam rentang plan, bisa
+          // di-swipe; di luar rentang tidak bisa digeser lagi.
+          if (widget.hasMonthRange)
+            _buildMonthPager(colors: colors, typography: typography)
+          else
+            _buildWeeksGrid(
+              _buildCalendarGrid(widget.days),
+              colors,
+              typography,
+            ),
 
           const SizedBox(height: 12.0),
 
@@ -339,6 +419,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
           ];
           inner = null;
         } else {
+          // Hari mendatang: titik penuh berwarna netral, seperti bentuk awal.
           bgColor = Colors.transparent;
           inner = Container(
             width: 5.0,
@@ -659,4 +740,287 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
 
     return grid;
   }
+
+  Widget _buildWeeksGrid(
+    List<List<QfHeatmapDay?>> weeks,
+    QurafyColors colors,
+    QurafyTypography typography,
+  ) {
+    return Column(
+      children: weeks.map((week) {
+        return Padding(
+          padding: EdgeInsets.symmetric(vertical: widget.spacing / 2),
+          child: Row(
+            children: week.map((day) {
+              return Expanded(
+                child: Center(
+                  child: _buildDot(
+                    day: day,
+                    colors: colors,
+                    typography: typography,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  /// Pager bulanan: satu bulan per halaman, geser dibatasi oleh rentang plan.
+  Widget _buildMonthPager({
+    required QurafyColors colors,
+    required QurafyTypography typography,
+  }) {
+    final months = _months;
+    if (months.isEmpty || _pageController == null) {
+      return const SizedBox.shrink();
+    }
+
+    return SizedBox(
+      // Tinggi tetap: jumlah baris tiap bulan berbeda (4–6 minggu), tanpa
+      // tinggi tetap PageView akan melompat saat swipe.
+      height: _monthGridHeight,
+      child: PageView.builder(
+        controller: _pageController,
+        itemCount: months.length,
+        onPageChanged: (index) {
+          HapticFeedback.selectionClick();
+          setState(() => _currentPage = index);
+        },
+        itemBuilder: (context, index) {
+          return _buildMonthGrid(
+            month: months[index],
+            colors: colors,
+            typography: typography,
+          );
+        },
+      ),
+    );
+  }
+
+  /// Streak berjalan: ikon api + total hari beruntun.
+  ///
+  /// Totalnya berasal dari `progress.streak` di API, bukan dihitung lokal.
+  Widget _buildStreakBadge({
+    required QurafyColors colors,
+    required QurafyTypography typography,
+    required int streak,
+  }) {
+    const height = 22.0;
+
+    return Container(
+      height: height,
+      // Padding horizontal (bukan lebar tetap) supaya pill mengikuti panjang
+      // angka: 1 digit, 2 digit, dan 3 digit sama-sama muat di layar sempit.
+      padding: const EdgeInsets.symmetric(horizontal: 7.0),
+      decoration: BoxDecoration(
+        color: colors.accentSoft,
+        borderRadius: BorderRadius.circular(height / 2),
+        border: Border.all(
+          color: colors.accent.withValues(alpha: 0.35),
+          width: 1.0,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(LucideIcons.flame, size: 10.5, color: colors.accent),
+          const SizedBox(width: 3.0),
+          Text(
+            '$streak',
+            style: typography.caption.copyWith(
+              color: colors.accent,
+              fontWeight: FontWeight.bold,
+              fontSize: 10.5,
+              height: 1.0,
+            ),
+          ),
+          const SizedBox(width: 3.0),
+          Text(
+            'hari',
+            style: typography.caption.copyWith(
+              color: colors.accent.withValues(alpha: 0.85),
+              fontWeight: FontWeight.w600,
+              fontSize: 10.0,
+              height: 1.0,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Bulan berjalan di kanan header — pengganti badge persen di mode bulan.
+  Widget _buildMonthBadge({
+    required QurafyColors colors,
+    required QurafyTypography typography,
+  }) {
+    final months = _months;
+    if (months.isEmpty) return const SizedBox.shrink();
+    final month = months[_currentPage.clamp(0, months.length - 1)];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 4.0),
+      decoration: BoxDecoration(
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(100.0),
+      ),
+      child: Text(
+        '${_kHeatmapMonthNames[month.month - 1]} ${month.year}',
+        style: typography.caption.copyWith(
+          color: colors.muted,
+          fontWeight: FontWeight.bold,
+          fontSize: 10.5,
+        ),
+      ),
+    );
+  }
+
+  /// Tinggi satu baris grid dot: dot + jarak 2 + satu baris angka (≈11).
+  /// Baris harus cukup tinggi walau ada sel yang tidak berangka, agar sel
+  /// berangka tidak terpotong.
+  double get _monthRowHeight => widget.dotSize + widget.spacing + 11.0;
+
+  /// Tinggi PageView: selalu 6 baris (bentuk terpanjang sebuah bulan) supaya
+  /// semua halaman muat dan tinggi kartu tidak melompat saat swipe.
+  double get _monthGridHeight => _monthRowHeight * 6;
+
+  /// Grid satu bulan penuh: semua tanggal 1..akhir bulan ditampilkan.
+  ///
+  /// Tanggal di luar rentang `startDate`–`targetDate` tetap punya sel (agar
+  /// posisi kolom tetap benar) tapi diredupkan dan tanpa dot.
+  Widget _buildMonthGrid({
+    required DateTime month,
+    required QurafyColors colors,
+    required QurafyTypography typography,
+  }) {
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    // `weekday`: Senin = 1 ... Minggu = 7. Grid dimulai Minggu, jadi geser.
+    final leadingBlanks = DateTime(month.year, month.month, 1).weekday % 7;
+
+    final cells = <Widget>[];
+    for (var i = 0; i < leadingBlanks; i++) {
+      cells.add(const SizedBox.shrink());
+    }
+    for (var day = 1; day <= daysInMonth; day++) {
+      final date = DateTime(month.year, month.month, day);
+      cells.add(
+        Center(
+          // Key per tanggal: menandai sel yang mewakili hari nyata, sehingga
+          // pengisi kosong tidak ikut terhitung saat diperiksa.
+          key: ValueKey('heatmap-cell-${_dateOnly(date).toIso8601String()}'),
+          child: _buildMonthCell(
+            date: date,
+            colors: colors,
+            typography: typography,
+          ),
+        ),
+      );
+    }
+    while (cells.length % 7 != 0) {
+      cells.add(const SizedBox.shrink());
+    }
+
+    final rows = <Widget>[];
+    for (var i = 0; i < cells.length; i += 7) {
+      rows.add(
+        SizedBox(
+          height: _monthRowHeight,
+          child: Row(
+            // Sel sudah berupa Center ber-key; jangan dibungkus Center lagi,
+            // supaya key tanggal tetap berada di widget terluar sel.
+            children: cells
+                .sublist(i, i + 7)
+                .map((cell) => Expanded(child: cell))
+                .toList(),
+          ),
+        ),
+      );
+    }
+
+    return Column(mainAxisSize: MainAxisSize.min, children: rows);
+  }
+
+  /// Sel satu tanggal: dot status di atas, angka tanggal di bawahnya.
+  ///
+  /// Semua tanggal ditampilkan angkanya supaya posisinya mudah dibaca tanpa
+  /// menghitung kolom. Tanggal di luar rentang plan tetap berangka (diredupkan)
+  /// agar baris tidak berlubang.
+  Widget _buildMonthCell({
+    required DateTime date,
+    required QurafyColors colors,
+    required QurafyTypography typography,
+  }) {
+    final start = widget.rangeStart;
+    final end = widget.rangeEnd;
+    final inRange =
+        start != null &&
+        end != null &&
+        !_dateOnly(date).isBefore(_dateOnly(start)) &&
+        !_dateOnly(date).isAfter(_dateOnly(end));
+
+    final day = inRange ? _dayForDate(date) : null;
+    final isToday = day?.isToday ?? false;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (day != null)
+          _buildDot(day: day, colors: colors, typography: typography)
+        else
+          // Tanpa jadwal: lubang kosong seukuran dot agar baris tetap rata.
+          SizedBox(width: widget.dotSize, height: widget.dotSize),
+        const SizedBox(height: 2.0),
+        Text(
+          '${date.day}',
+          style: typography.caption.copyWith(
+            height: 1.0,
+            fontSize: 9.0,
+            fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+            color: !inRange
+                ? colors.faint.withValues(alpha: 0.55)
+                : (isToday
+                      ? colors.accent
+                      : colors.muted.withValues(alpha: 0.85)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Peta tanggal → status, dibangun sekali per build.
+  ///
+  /// `consistency[]` hanya memuat hari di dalam plan, jadi tanggal lain
+  /// otomatis tidak menemukan data — bukan kasus khusus.
+  QfHeatmapDay? _dayForDate(DateTime date) {
+    final key = _dateOnly(date);
+    return _daysByDate()[key];
+  }
+
+  Map<DateTime, QfHeatmapDay>? _cachedDaysByDate;
+  List<QfHeatmapDay>? _cachedDaysSource;
+
+  Map<DateTime, QfHeatmapDay> _daysByDate() {
+    final source = widget.days;
+    if (identical(source, _cachedDaysSource) && _cachedDaysByDate != null) {
+      return _cachedDaysByDate!;
+    }
+
+    final map = <DateTime, QfHeatmapDay>{};
+    for (final day in source) {
+      final date = day.date;
+      if (date == null) continue;
+      map[_dateOnly(date)] = day;
+    }
+
+    _cachedDaysSource = source;
+    _cachedDaysByDate = map;
+    return map;
+  }
+
+  static DateTime _dateOnly(DateTime date) =>
+      DateTime(date.year, date.month, date.day);
 }

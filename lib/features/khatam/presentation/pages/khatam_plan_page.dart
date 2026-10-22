@@ -280,6 +280,27 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     }
   }
 
+  /// Bulan yang dibuka pertama di kalender konsistensi.
+  ///
+  /// Utamanya bulan jadwal hari ini — itulah yang paling relevan dibaca.
+  /// Bila plan belum berjalan (`upcoming`) atau sudah selesai, "hari ini"
+  /// berada di luar rentang sehingga kalendernya akan terbuka kosong; untuk
+  /// itu dipakai bulan pertama / terakhir rentang sebagai gantinya.
+  DateTime _calendarInitialMonth({
+    required KhatamPlan plan,
+    required KhatamSchedule? todaySchedule,
+  }) {
+    final start = plan.startDate;
+    final target = plan.targetDate;
+    final now = DateTime.now();
+
+    if (now.isBefore(start)) return start;
+    if (now.isAfter(target)) return target;
+
+    // Di dalam rentang: ikuti jadwal hari ini bila ada, kalau tidak `now`.
+    return todaySchedule?.scheduledDate ?? now;
+  }
+
   /// Kunci tanggal yang dipakai `consistency[].date` (`YYYY-MM-DD`).
   String _dateKey(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'
@@ -689,12 +710,19 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       height: QurafySpacing.space4,
                                     ),
                                     QfConsistencyHeatmap(
-                                      title: 'Konsistensi bacaan',
-                                      subtitle: currentStreak > 0
-                                          ? '$currentStreak hari beruntun! Jaga ritme tilawahmu'
-                                          : '30 hari terakhir',
+                                      title: 'Jejak tilawahmu',
+                                      // Total streak sudah tampil di badge
+                                      // (ikon api + angka), jadi subtitle
+                                      // tidak mengulanginya.
+                                      subtitle: 'Geser untuk lihat bulan lain',
                                       days: heatmapDays,
                                       streakDays: currentStreak,
+                                      rangeStart: plan.startDate,
+                                      rangeEnd: plan.targetDate,
+                                      initialMonth: _calendarInitialMonth(
+                                        plan: plan,
+                                        todaySchedule: schedule,
+                                      ),
                                     ),
 
                                     // 5. Timeline Header & Filter
