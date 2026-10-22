@@ -885,6 +885,27 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
 - **Endpoint:** `GET /api/v1/tracker/khatam/plans/:id/overview`
 - **Description:** Aggregate read model khusus untuk screen Plan Detail Flutter (progress card, today card, full journey list, consistency calendar). Mencakup `sessionSummary` pada objek `today` dan elemen `schedules[]`. `plan.status` pada response ini mengikuti aturan status turunan yang sama dengan §3.3–§3.4: `upcoming` saat `startDate` masih di masa depan (lihat **Catatan status plan** di §3.2).
 
+**Catatan `schedules[]` (sejak filter `from=today`):** `schedules[]` memuat maksimal **10 hari mulai hari ini** (`scheduled_date >= today`), bukan 10 hari pertama plan. Hari yang sudah lewat — termasuk yang berstatus `missed` — tidak dikirim, sehingga baris pertama selalu hari ini atau hari terjadwal berikutnya. Konsekuensinya:
+
+- Untuk plan yang baru dimulai, `schedules[]` setara dengan hari 1..10.
+- Untuk plan yang sudah berjalan lebih dari 10 hari, `schedules[]` **hanya berisi 10 hari ke depan**. Sisa perjalanan diambil lewat §3.9 dengan filter yang sama.
+- Pagination klien **wajib** memakai `from=today` di §3.9 agar offset sejajar dengan himpunan yang sama. Memanggil §3.9 tanpa `from` akan menghitung offset terhadap seluruh plan, sehingga barisnya bergeser.
+- `progress.totalDays`, `schedulesSummary`, dan `consistency` tetap dihitung atas **seluruh** plan, bukan hanya 10 baris yang dikirim.
+
+**Field `schedulesSummary.remaining` dan `schedulesSummary.hasNext`:** dua field ini yang dipakai untuk mengemudikan pagination mode "hari ini" — nilai tidak perlu dihitung sendiri oleh client.
+
+| Field       | Arti                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| `total`     | jumlah seluruh hari plan, **termasuk** hari yang sudah lewat                                      |
+| `upcoming`  | hari yang belum `completed`, atas seluruh plan                                                    |
+| `completed` | hari yang sudah `completed`                                                                       |
+| `remaining` | jumlah hari **mulai hari ini** sampai `targetDate` — inilah batas atas pagination mode "hari ini" |
+| `hasNext`   | `true` bila `schedules[]` belum memuat seluruh `remaining`, artinya masih ada halaman berikutnya  |
+
+`hasNext` bernilai `false` ketika `remaining <= 10` (seluruh sisa hari sudah dikirim pada `schedules[]`). Mobile dapat berhenti memanggil §3.9 selama `hasNext` masih `true`, dengan `from=today` dan `limit` yang sama seperti `schedules[]`.
+
+> Contoh di bawah memakai plan yang baru dimulai (`startDate` = hari ini), sehingga `schedules[]` kebetulan sama dengan hari 1..10. **Jangan** mengandalkan itu: untuk plan yang sudah berjalan, `dayNumber` baris pertama bisa jauh lebih besar dari 1. Saat plan sedang dijeda, tidak ada baris untuk tanggal-tanggal di dalam rentang jeda, sehingga baris pertama bisa bertanggal setelah hari ini.
+
 **Response `200 OK`:**
 
 ```json
@@ -916,7 +937,9 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
     "schedulesSummary": {
       "total": 30,
       "upcoming": 29,
-      "completed": 1
+      "completed": 1,
+      "remaining": 29,
+      "hasNext": true
     },
     "today": {
       "id": "s1234567-1234-5678-90ab-cdef12345678",
@@ -1109,6 +1132,19 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
   - `page` (optional, default: `1`, min: `1`)
   - `limit` (optional, default: `10`, max: `50`)
   - `status` (optional string, enum: `all`, `upcoming`, `completed`, default: `all`)
+  - `from` (optional string, enum: `today`, default: kosong = tanpa filter). `from=today` menyaring `scheduled_date >= hari ini`, sehingga response hanya berisi sisa perjalanan mulai hari ini sampai `targetDate`. `meta.totalItems` ikut menyesuaikan, jadi pagination dihitung ulang terhadap himpunan yang sudah tersaring. Hari yang sudah lewat (termasuk `missed`) tidak ikut dikembalikan.
+
+**Contoh:** `GET /api/v1/tracker/khatam/plans/:id/schedules?from=today&status=upcoming&limit=20`
+
+**Catatan:** `from` hanya menerima `today`. Nilai lain menghasilkan `400` (`from must be: today`). Tanpa `from`, perilaku identik dengan sebelumnya sehingga client lama tidak terpengaruh.
+
+**Batas atas pagination "sisa hari":** untuk mode "hari ini", nilai ini **sudah tersedia tanpa panggilan tambahan** di `schedulesSummary.remaining` dan `schedulesSummary.hasNext` dari §3.5. Kalau client memanggil endpoint ini langsung, `meta.totalItems` dihitung oleh query yang sama dengan pengambilan data, jadi juga benar-benar jumlah hari tersisa.
+
+- `meta.totalItems` → jumlah sisa hari; `meta.totalPages` → jumlah halaman sisa. Keduanya bisa langsung dipakai untuk menghentikan pagination di halaman terakhir (`meta.hasNextPage == false`).
+- **Jangan** memakai `schedulesSummary.total` (§3.5) sebagai batas: field itu menghitung **seluruh** plan termasuk hari yang sudah lewat. Pakai `schedulesSummary.remaining`.
+- **Jangan** memakai `progress.daysRemaining` (§3.5) sebagai jumlah item: itu selisih hari kalender ke `targetDate`, sehingga berbeda dengan jumlah baris saat plan punya jeda/pause.
+- `limit` harus tetap sama di sepanjang satu sesi pagination. Mengubah `limit` di tengah jalan membuat `totalPages` dan `offset` bergeser.
+- `meta.totalItems` dan `schedulesSummary.remaining` mengukur hal yang sama, jadi keduanya harus sama besar bila dipanggil dengan `from=today`.
 
 **Response `200 OK`:**
 

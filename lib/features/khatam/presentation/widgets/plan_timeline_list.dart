@@ -104,6 +104,11 @@ class PlanTimelineList extends StatelessWidget {
         final showJuzDivider = newJuz > 0 && schedule.endPosition.juz >= newJuz;
 
         return Column(
+          // Key per jadwal, bukan per posisi. Tanpa ini, mengganti filter
+          // ("Hari ini" → "Semua Jadwal") membuat Flutter memakai ulang State
+          // milik baris ke-N yang lama untuk jadwal yang berbeda — termasuk
+          // status judul Arab/Indonesia di `_RevealableTitle`.
+          key: ValueKey(schedule.id),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (showJuzDivider)
@@ -616,6 +621,22 @@ class _RevealableTitleState extends State<_RevealableTitle> {
   }
 
   @override
+  void didUpdateWidget(covariant _RevealableTitle oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Baris yang sama bisa berpindah jadwal saat filter berganti. Tanpa reset,
+    // judul mewarisi status Arab/Indonesia dari jadwal sebelumnya — dan timer
+    // lama tetap berjalan untuk hari yang sudah tidak ditampilkan.
+    final scheduleChanged = oldWidget.schedule.id != widget.schedule.id;
+    final todayChanged = oldWidget.isToday != widget.isToday;
+    if (scheduleChanged || todayChanged) {
+      _autoToggleTimer?.cancel();
+      _autoToggleTimer = null;
+      _showArabic = false;
+      _startAutoToggleIfNeeded();
+    }
+  }
+
+  @override
   void dispose() {
     _autoToggleTimer?.cancel();
     super.dispose();
@@ -623,6 +644,7 @@ class _RevealableTitleState extends State<_RevealableTitle> {
 
   /// Untuk card hari ini, judul otomatis berganti tiap beberapa detik.
   void _startAutoToggleIfNeeded() {
+    if (_autoToggleTimer != null) return;
     final arabicName = widget.schedule.formattedArabicSurahName;
     if (!widget.isToday || arabicName.isEmpty) return;
     _autoToggleTimer = Timer.periodic(const Duration(seconds: 3), (_) {

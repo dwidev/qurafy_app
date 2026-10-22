@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../domain/entities/schedule_filter.dart';
 
 class ScheduleFilterSheet extends StatelessWidget {
   final String activeFilter;
   final int totalCount;
   final int upcomingCount;
   final int completedCount;
+
+  /// Opsi "Hari ini" hanya ditawarkan saat penyaringan itu bermakna — lihat
+  /// `_isTodayFilterAvailable` di halaman rencana.
+  final bool showTodayOption;
   final ValueChanged<String> onFilterSelected;
 
   const ScheduleFilterSheet({
@@ -16,6 +21,7 @@ class ScheduleFilterSheet extends StatelessWidget {
     required this.totalCount,
     required this.upcomingCount,
     required this.completedCount,
+    this.showTodayOption = true,
     required this.onFilterSelected,
   });
 
@@ -25,6 +31,7 @@ class ScheduleFilterSheet extends StatelessWidget {
     required int totalCount,
     required int upcomingCount,
     required int completedCount,
+    bool showTodayOption = true,
     required ValueChanged<String> onFilterSelected,
   }) {
     final colors = context.colors;
@@ -41,6 +48,7 @@ class ScheduleFilterSheet extends StatelessWidget {
           totalCount: totalCount,
           upcomingCount: upcomingCount,
           completedCount: completedCount,
+          showTodayOption: showTodayOption,
           onFilterSelected: (newFilter) {
             Navigator.pop(modalContext);
             onFilterSelected(newFilter);
@@ -85,32 +93,45 @@ class ScheduleFilterSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
+            // "Hari ini" sengaja tanpa angka: jumlahnya bergantung zona waktu
+            // perangkat dan hari yang sedang berjalan, dan angka yang meleset
+            // lebih membingungkan daripada tidak ada angka.
+            if (showTodayOption)
+              _buildMenuItem(
+                title: 'Hari ini',
+                icon: LucideIcons.calendarDays,
+                value: ScheduleFilter.today,
+                isSelected: activeFilter == ScheduleFilter.today,
+                colors: colors,
+                typography: typography,
+                onTap: () => onFilterSelected(ScheduleFilter.today),
+              ),
             _buildMenuItem(
               title: 'Semua Jadwal',
               count: totalCount,
-              status: 'all',
-              isSelected: activeFilter == 'all',
+              value: ScheduleFilter.all,
+              isSelected: activeFilter == ScheduleFilter.all,
               colors: colors,
               typography: typography,
-              onTap: () => onFilterSelected('all'),
+              onTap: () => onFilterSelected(ScheduleFilter.all),
             ),
             _buildMenuItem(
               title: 'Sisa Target',
               count: upcomingCount,
-              status: 'upcoming',
-              isSelected: activeFilter == 'upcoming',
+              value: ScheduleFilter.upcoming,
+              isSelected: activeFilter == ScheduleFilter.upcoming,
               colors: colors,
               typography: typography,
-              onTap: () => onFilterSelected('upcoming'),
+              onTap: () => onFilterSelected(ScheduleFilter.upcoming),
             ),
             _buildMenuItem(
               title: 'Target Selesai',
               count: completedCount,
-              status: 'completed',
-              isSelected: activeFilter == 'completed',
+              value: ScheduleFilter.completed,
+              isSelected: activeFilter == ScheduleFilter.completed,
               colors: colors,
               typography: typography,
-              onTap: () => onFilterSelected('completed'),
+              onTap: () => onFilterSelected(ScheduleFilter.completed),
             ),
             const SizedBox(height: 8),
           ],
@@ -121,12 +142,13 @@ class ScheduleFilterSheet extends StatelessWidget {
 
   Widget _buildMenuItem({
     required String title,
-    required int count,
-    required String status,
+    required String value,
     required bool isSelected,
     required dynamic colors,
     required dynamic typography,
     required VoidCallback onTap,
+    int? count,
+    IconData? icon,
   }) {
     return InkWell(
       onTap: onTap,
@@ -145,7 +167,10 @@ class ScheduleFilterSheet extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  isSelected ? LucideIcons.checkCircle2 : LucideIcons.circle,
+                  icon ??
+                      (isSelected
+                          ? LucideIcons.checkCircle2
+                          : LucideIcons.circle),
                   size: 16,
                   color: isSelected ? colors.accent : colors.muted,
                 ),
@@ -160,21 +185,22 @@ class ScheduleFilterSheet extends StatelessWidget {
                 ),
               ],
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: isSelected ? colors.accent : colors.edgeSoft,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '$count',
-                style: typography.caption.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: isSelected ? colors.onAccent : colors.muted,
-                  fontSize: 11.0,
+            if (count != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: isSelected ? colors.accent : colors.edgeSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$count',
+                  style: typography.caption.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: isSelected ? colors.onAccent : colors.muted,
+                    fontSize: 11.0,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

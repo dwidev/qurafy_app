@@ -15,6 +15,7 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/schedule_filter.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
@@ -180,6 +181,22 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
       durationDays: durationDays,
     );
   }
+
+  /// Meneruskan pilihan sheet filter ke BLoC.
+  ///
+  /// `'today'` diterjemahkan BLoC menjadi `from=today` dengan `status=all`
+  /// (§3.9) — nilainya sendiri disimpan terpisah dari `'all'` supaya chip di
+  /// header tahu filter mana yang sedang menyala.
+  void _selectFilter(String filter) {
+    context.read<KhatamPlanBloc>().add(ChangeSchedulesFilterEvent(filter));
+  }
+
+  /// Opsi "Hari ini" hanya ditawarkan saat penyaringan itu masuk akal.
+  ///
+  /// Rencana `upcoming` belum punya hari berjalan — menyaring `from=today`
+  /// akan mengosongkan timeline-nya. Chip-nya sendiri tetap tampil selama
+  /// filter aktif, supaya selalu ada jalan untuk menutupnya.
+  bool _isTodayFilterAvailable({required bool isUpcoming}) => !isUpcoming;
 
   /// Jeda yang masih berjalan belum punya `shiftDays`, jadi hanya jeda yang
   /// sudah selesai yang dihitung sebagai pergeseran tercatat. Tanpa pemisahan
@@ -416,6 +433,11 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         final activeFilter = state is KhatamPlanLoaded
             ? state.activeFilter
             : 'all';
+        // Timeline dibuka dengan chip "Hari ini" menyala, kecuali rencana
+        // `upcoming` (belum ada hari yang berjalan).
+        final isTodayOptionAvailable = _isTodayFilterAvailable(
+          isUpcoming: plan?.isUpcoming ?? false,
+        );
         final paginatedList = state is KhatamPlanLoaded
             ? state.paginatedSchedules
             : (overview?.schedules ?? <KhatamSchedule>[]);
@@ -424,10 +446,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
         final String emptyMsg;
         final String activeFilterLabel;
-        if (activeFilter == 'upcoming') {
+        if (activeFilter == ScheduleFilter.today) {
+          emptyMsg = 'Tidak ada jadwal untuk hari ini.';
+          activeFilterLabel = 'Hari ini';
+        } else if (activeFilter == ScheduleFilter.upcoming) {
           emptyMsg = 'Semua target telah selesai dibaca! Alhamdulillah.';
           activeFilterLabel = 'Sisa Target';
-        } else if (activeFilter == 'completed') {
+        } else if (activeFilter == ScheduleFilter.completed) {
           emptyMsg = 'Belum ada target yang selesai dibaca.';
           activeFilterLabel = 'Target Selesai';
         } else {
@@ -681,9 +706,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       activeFilterLabel: activeFilterLabel,
                                       onClearFilter: () {
                                         context.read<KhatamPlanBloc>().add(
-                                          const ChangeSchedulesFilterEvent(
-                                            'all',
-                                          ),
+                                          const ClearTodayFilterEvent(),
                                         );
                                       },
                                       onOpenFilterMenu: () {
@@ -691,15 +714,16 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                           context,
                                           activeFilter: activeFilter,
                                           totalCount: totalCount,
+                                          // Opsi "Hari ini" ikut disembunyikan
+                                          // untuk rencana upcoming — filter
+                                          // itu hanya akan mengosongkan
+                                          // timeline.
+                                          showTodayOption:
+                                              isTodayOptionAvailable,
                                           upcomingCount: upcomingCount,
                                           completedCount: completedCount,
-                                          onFilterSelected: (newFilter) {
-                                            context.read<KhatamPlanBloc>().add(
-                                              ChangeSchedulesFilterEvent(
-                                                newFilter,
-                                              ),
-                                            );
-                                          },
+                                          onFilterSelected: (newFilter) =>
+                                              _selectFilter(newFilter),
                                         );
                                       },
                                     ),

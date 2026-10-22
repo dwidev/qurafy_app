@@ -172,6 +172,9 @@ extension KhatamOverviewMutationX on KhatamOverview {
       status: result.isPlanCompleted ? 'completed' : plan?.status,
     );
 
+    // `remaining` dan `hasNext` dibiarkan apa adanya: menyelesaikan satu
+    // jadwal hari ini tidak mengubah jumlah hari yang tersisa sampai
+    // `targetDate`. Nilainya akan disegarkan pada load berikutnya.
     final updatedSummary = KhatamSchedulesSummary(
       total: schedulesSummary.total,
       upcoming: (schedulesSummary.upcoming - 1).clamp(
@@ -179,6 +182,8 @@ extension KhatamOverviewMutationX on KhatamOverview {
         schedulesSummary.total,
       ),
       completed: schedulesSummary.completed + 1,
+      remaining: schedulesSummary.remaining,
+      hasNext: schedulesSummary.hasNext,
     );
 
     return copyWith(
