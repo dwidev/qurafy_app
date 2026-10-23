@@ -43,6 +43,7 @@ import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
+import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../monitoring/alice_service.dart';
 import 'params/physical_route_params.dart';
@@ -106,6 +107,7 @@ class AppRouter {
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
   static const String subscriptionPlansPath = '/subscription/plans';
+  static const String habitTrackerPath = '/habits';
 
   static final GoRouter router = GoRouter(
     navigatorKey: navigatorKey,
@@ -435,6 +437,10 @@ class AppRouter {
       GoRoute(
         path: subscriptionPlansPath,
         builder: (context, state) => const SubscriptionPlansPage(),
+      ),
+      GoRoute(
+        path: habitTrackerPath,
+        builder: (context, state) => const HabitTrackerPage(),
       ),
       GoRoute(
         path: physicalTimerPath,

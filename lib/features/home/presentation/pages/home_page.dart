@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
@@ -26,6 +27,7 @@ import '../../../weekly_recap/presentation/widgets/weekly_recap_banner_host.dart
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
+import '../widgets/dashboard_shortcut_cards.dart';
 import '../widgets/home_analytics_tile.dart';
 import '../widgets/home_dashboard_body.dart';
 import '../widgets/home_empty_state.dart';
@@ -220,6 +222,35 @@ class _HomePageViewState extends State<_HomePageView>
                     hasPlan: showsPlanSection,
                     hasGroup: showsGroupSection,
                     emptyState: emptyState,
+                    shortcutSection: DashboardShortcutCards(
+                      date: DateTime.now(),
+                      habits: const [
+                        DashboardHabitItem(
+                          title: 'Sholat Subuh',
+                          icon: LucideIcons.sunrise,
+                          done: true,
+                        ),
+                        DashboardHabitItem(
+                          title: 'Tilawah Al-Qur\'an',
+                          icon: LucideIcons.bookOpen,
+                          done: true,
+                        ),
+                        DashboardHabitItem(
+                          title: 'Dzikir pagi',
+                          icon: LucideIcons.heart,
+                          done: false,
+                        ),
+                        DashboardHabitItem(
+                          title: 'Olahraga 30 menit',
+                          icon: LucideIcons.activity,
+                          done: false,
+                        ),
+                      ],
+                      onCalendarTap: () =>
+                          context.push(AppRouter.journeyCalendarPath),
+                      onHabitTap: () =>
+                          context.push(AppRouter.habitTrackerPath),
+                    ),
                     groupInvite: PersonalPlanInviteCard(
                       onCreatePlan: () =>
                           AppNavigator.openCreatePlan(context: context),
