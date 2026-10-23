@@ -103,11 +103,11 @@ class HabitProgressHeader extends StatelessWidget {
                       allDone
                           ? 'SEMUA SELESAI'
                           : 'HARI INI • $doneToday DARI $total',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.80),
                         fontSize: 10.0,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.4,
                       ),
                     ),
                   ],
@@ -140,8 +140,8 @@ class HabitProgressHeader extends StatelessWidget {
                           ? 'Hari Penuh Berkah'
                           : '$doneToday dari $total selesai',
                       style: typo.fontVoice.copyWith(
-                        fontSize: 22.0,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 21.0,
+                        fontWeight: FontWeight.w500,
                         color: Colors.white,
                         letterSpacing: -0.2,
                       ),
@@ -290,7 +290,7 @@ class _HabitProgressCircleState extends State<_HabitProgressCircle> {
                   '$percent%',
                   style: TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
                     letterSpacing: -0.5,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -378,10 +378,10 @@ class _DarkMetricItem extends StatelessWidget {
       children: [
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+            fontWeight: FontWeight.w500,
+            color: Colors.white.withValues(alpha: 0.92),
           ),
         ),
         const SizedBox(height: 2.0),

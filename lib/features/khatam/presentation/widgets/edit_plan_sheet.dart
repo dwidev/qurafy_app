@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/chips/qf_pill.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
@@ -200,7 +201,7 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                     'Ubah target selesai',
                     style: typography.heading.copyWith(
                       color: colors.ink,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       fontSize: 20.0,
                       letterSpacing: -0.3,
                     ),
@@ -225,15 +226,15 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Label kelompok isian — sama seperti `_FieldLabel` di
-                          // form Khatam Bareng, bukan chip hijau bergaya lain.
+                          // Label kelompok isian — sentence case, tanpa
+                          // uppercase/tracking, sama seperti label field di
+                          // form Buat Rencana Khatam.
                           Text(
-                            'TENGGAT BARU',
-                            style: typography.caption.copyWith(
-                              color: colors.faint,
-                              fontSize: 11.0,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
+                            'Tenggat baru',
+                            style: typography.body.copyWith(
+                              color: colors.ink,
+                              fontSize: 13.0,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: QurafySpacing.space3),
@@ -246,16 +247,21 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
                             runSpacing: QurafySpacing.space2,
                             children: [
                               for (final days in planDurationPresets)
-                                _TargetChip(
+                                QfPill(
                                   label: '$days hari',
                                   isSelected: _selectedPresetDays == days,
                                   onTap: () => _onPresetDaysChanged(days),
                                 ),
-                              _TargetChip(
+                              QfPill(
                                 label: _selectedPresetDays == null
                                     ? _formatDate(_targetDate)
                                     : 'Pilih tanggal',
-                                icon: LucideIcons.calendar,
+                                leading: Icon(
+                                  LucideIcons.calendar,
+                                  size: 13.5,
+                                  color: colors.muted,
+                                ),
+                                maxWidth: 160.0,
                                 isSelected: _selectedPresetDays == null,
                                 onTap: _pickCustomTargetDate,
                               ),
@@ -317,76 +323,6 @@ class _EditPlanSheetState extends State<EditPlanSheet> {
   }
 }
 
-/// Chip durasi/tanggal target — pil lembut, sama seperti form Khatam Bareng.
-class _TargetChip extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _TargetChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-    this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: QurafySpacing.space2,
-        ),
-        decoration: BoxDecoration(
-          // Netral: terpilih = border gelap tipis, bukan blok hijau. Bahasa ini
-          // sama dengan `_ModeOption` di form Khatam Bareng.
-          color: colors.paper,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-          border: Border.all(
-            color: isSelected ? colors.ink : colors.edge,
-            width: isSelected ? 1.5 : 1.0,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isSelected) ...[
-              Icon(LucideIcons.check, size: 13.5, color: colors.ink),
-              const SizedBox(width: 5.0),
-            ] else if (icon != null) ...[
-              Icon(icon, size: 13.5, color: colors.muted),
-              const SizedBox(width: 5.0),
-            ],
-            // Label boleh panjang (nama tanggal custom) — dibatasi lalu dipotong
-            // ellipsis agar tidak meluber di layar sempit.
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160.0),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: typography.caption.copyWith(
-                  color: colors.ink,
-                  fontSize: 12.0,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Baris ringkasan label–nilai (label muted kiri, nilai tegas kanan) — pola
 /// yang sama dengan `_ConfirmRow` di form Khatam Bareng.
 class _SummaryRow extends StatelessWidget {
@@ -421,7 +357,7 @@ class _SummaryRow extends StatelessWidget {
             style: typography.body.copyWith(
               color: colors.ink,
               fontSize: 13.0,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),

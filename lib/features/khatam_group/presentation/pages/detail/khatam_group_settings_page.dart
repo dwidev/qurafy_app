@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../../core/widgets/inputs/qf_text_field.dart';
 import '../../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../bloc/group_settings/group_settings_bloc.dart';
@@ -145,7 +146,7 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
           'Pengaturan grup',
           style: typography.heading.copyWith(
             color: colors.ink,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             fontSize: 18.0,
           ),
         ),
@@ -262,22 +263,25 @@ class _NameEditor extends StatelessWidget {
                     fontSize: 12.0,
                   ),
                 ),
-                TextField(
+                // Kolom nama memakai permukaan isian standar di dalam kartu
+                // bergaris ini; `contentPadding` dirapatkan agar tingginya tetap
+                // serasi dengan tombol "Simpan" di sebelahnya.
+                QfTextField(
                   controller: controller,
                   onChanged: onChanged,
                   onSubmitted: onSubmitted,
                   textInputAction: TextInputAction.done,
                   maxLength: 40,
+                  // Kolom nama adalah field value: teks yang diketik cukup
+                  // w500, dengan ukuran 15 sebagai penanda utamanya.
                   style: context.typography.body.copyWith(
                     color: colors.ink,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     fontSize: 15.0,
                   ),
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    counterText: '',
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.only(top: 2.0),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10.0,
+                    vertical: 9.0,
                   ),
                 ),
               ],
@@ -343,9 +347,11 @@ class _SettingsTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
+                        // Teks utama baris pengaturan: hierarki lewat warna
+                        // `ink` + ikon di kiri, bobot cukup w500.
                         style: typography.body.copyWith(
                           color: colors.ink,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           fontSize: 14.5,
                         ),
                       ),

@@ -7,8 +7,14 @@ import '../../../../core/data/quran_data.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_form_card.dart';
+import '../../../../core/widgets/chips/qf_pill.dart';
 import '../../../../core/widgets/inputs/qf_surah_inline_picker.dart';
-import '../../../../core/widgets/nav/qf_tab_bar.dart';
+import '../../../../core/widgets/inputs/qf_date_field.dart';
+import '../../../../core/widgets/inputs/qf_number_badge.dart';
+import '../../../../core/widgets/inputs/qf_stepper_row.dart';
+import '../../../../core/widgets/inputs/qf_text_field.dart';
+import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../quran/domain/entities/position.dart';
@@ -21,14 +27,6 @@ import '../utils/date_picker_helper.dart';
 import '../utils/plan_formatters.dart';
 
 typedef StartMode = KhatamStartMode;
-
-/// Warna error tegas untuk form ini.
-///
-/// Palet `QurafyColors.miss` terlalu pucat untuk border/teks (merah 10%),
-/// sehingga pesan validasi nyaris tak terlihat. Dua nada solid ini dipakai
-/// khusus agar error jelas terbaca, apa pun temanya.
-const Color _errorBorder = Color(0xFFDC2626);
-const Color _errorFill = Color(0xFFFEF2F2);
 
 class CreatePlanPage extends StatelessWidget {
   final String? initialName;
@@ -419,7 +417,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             overflow: TextOverflow.ellipsis,
             style: typography.heading.copyWith(
               color: colors.ink,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               fontSize: 18.0,
             ),
           ),
@@ -435,10 +433,12 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             // Judul + satu kalimat pengantar — tanpa blok hero: form tenang.
             Text(
               'Tentukan langkah khatammu',
+              // Hierarki judul dibentuk ukuran (22) + warna `ink`; bobot cukup
+              // w600 seperti judul halaman form Habit Baru.
               style: typography.heading.copyWith(
                 color: colors.ink,
                 fontSize: 22.0,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 height: 1.25,
                 letterSpacing: -0.3,
               ),
@@ -456,32 +456,25 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             const SizedBox(height: QurafySpacing.space5),
 
             // ── Kartu 1: Detail rencana ──────────────────────────────────
-            _FormCard(
+            QfFormCard(
               title: 'Detail rencana',
               children: [
-                TextField(
+                QfTextField(
                   controller: _nameController,
                   maxLength: 100,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   onChanged: (_) => setState(() {}),
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontSize: 15.0,
-                  ),
-                  decoration: _inputDecoration(
-                    colors,
-                    hint: 'Nama rencana, mis. Khatam Ramadan 1447',
-                  ),
+                  hint: 'Nama rencana, mis. Khatam Ramadan 1447',
                 ),
 
-                const _CardDivider(),
+                const QfCardDivider(),
 
                 // Rentang tanggal — mulai & selesai berdampingan.
                 Row(
                   children: [
                     Expanded(
-                      child: _DateField(
+                      child: QfDateField(
                         label: 'Mulai membaca',
                         value: formatLongDate(_startDate),
                         isToday: _isDateToday(_startDate),
@@ -490,7 +483,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                     ),
                     const SizedBox(width: QurafySpacing.space3),
                     Expanded(
-                      child: _DateField(
+                      child: QfDateField(
                         label: 'Target selesai',
                         value: formatLongDate(_targetDate),
                         trailing: '$_targetDays hari',
@@ -508,13 +501,13 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                   runSpacing: QurafySpacing.space2,
                   children: [
                     ...planDurationPresets.map(
-                      (daysNum) => _DurationPill(
+                      (daysNum) => QfPill(
                         label: '$daysNum hari',
                         isSelected: _selectedPresetDays == daysNum,
                         onTap: () => _selectPresetDays(daysNum),
                       ),
                     ),
-                    _DurationPill(
+                    QfPill(
                       label: 'Atur sendiri',
                       isSelected: _selectedPresetDays == null,
                       onTap: _pickTargetDate,
@@ -527,11 +520,11 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             const SizedBox(height: QurafySpacing.space4),
 
             // ── Kartu 2: Titik awal bacaan ───────────────────────────────
-            _FormCard(
+            QfFormCard(
               title: 'Titik awal bacaan',
               children: [
                 // Tab bar pil — seragam dengan layar Buat Khatam Bareng.
-                QfTabBar(
+                QfSegmentedTabs(
                   labels: const ['Juz', 'Surah:Ayat', 'Halaman'],
                   selectedIndex: _startMode.index,
                   onChanged: (index) =>
@@ -576,7 +569,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                         '${_currentSurah.totalVerses} ayat',
                   ),
                   const SizedBox(height: QurafySpacing.space3),
-                  _StepperRow(
+                  QfStepperRow(
                     label: 'Ayat ke-',
                     helper:
                         'Maksimal ${_currentSurah.totalVerses} ayat untuk '
@@ -597,7 +590,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                         '(Juz ${KhatamPlanCalculator.getJuzForPage(_selectedPage)}).',
                   ),
                   const SizedBox(height: QurafySpacing.space3),
-                  _StepperRow(
+                  QfStepperRow(
                     label: 'Nomor halaman',
                     helper:
                         'Rentang 1–${KhatamPlanCalculator.defaultTotalPages} '
@@ -617,7 +610,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
             const SizedBox(height: QurafySpacing.space4),
 
             // ── Kartu 3: Ringkasan ───────────────────────────────────────
-            _FormCard(
+            QfFormCard(
               title: 'Ringkasan',
               children: [
                 _SummaryRow(
@@ -641,7 +634,7 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
                   value:
                       '~${summary.pagesPerDay > 0 ? summary.pagesPerDay.ceil() : 1} hal',
                 ),
-                const _CardDivider(),
+                const QfCardDivider(),
                 Row(
                   children: [
                     Expanded(
@@ -680,294 +673,6 @@ class _CreatePlanPageViewState extends State<_CreatePlanPageView> {
               expand: true,
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  InputDecoration _inputDecoration(
-    QurafyColors colors, {
-    required String hint,
-    bool hasError = false,
-  }) {
-    return InputDecoration(
-      hintText: hint,
-      counterText: '',
-      filled: true,
-      fillColor: hasError ? _errorFill : colors.surface,
-      hintStyle: TextStyle(color: colors.faint, fontSize: 15.0),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14.0,
-        vertical: 14.0,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        borderSide: BorderSide(
-          color: hasError ? _errorBorder : colors.edge,
-          width: hasError ? 1.5 : 1.0,
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        borderSide: BorderSide(
-          color: hasError ? _errorBorder : colors.ink,
-          width: 1.4,
-        ),
-      ),
-    );
-  }
-}
-
-/// Kartu putih lembut yang membungkus satu kelompok isian.
-///
-/// Bahasa visual "clean & modern": permukaan `surface` ber-radius 20, tanpa
-/// border keras, dengan bayangan sangat halus agar terangkat tipis dari kertas.
-/// Sama persis dengan kartu di layar Buat Khatam Bareng.
-class _FormCard extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-
-  const _FormCard({required this.title, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: typography.heading.copyWith(
-              color: colors.ink,
-              fontSize: 15.0,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-/// Garis pemisah tipis antar-blok di dalam [_FormCard].
-class _CardDivider extends StatelessWidget {
-  const _CardDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space4),
-      child: Container(height: 1.0, color: context.colors.edgeSoft),
-    );
-  }
-}
-
-/// Field tanggal ringkas: label kecil + nilai tebal + ikon kalender.
-///
-/// Lebar dijaga kecil agar dua field (mulai & selesai) muat berdampingan.
-/// Bila [isToday], field ditandai hijau lembut + pil "Hari ini" agar jelas.
-class _DateField extends StatelessWidget {
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  /// Tanggal jatuh hari ini — beri penekanan hijau + pil "Hari ini".
-  final bool isToday;
-
-  /// Pil kecil di kanan label (mis. jumlah hari target).
-  final String? trailing;
-
-  const _DateField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.isToday = false,
-    this.trailing,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: 11.0,
-        ),
-        decoration: BoxDecoration(
-          color: isToday ? colors.accentSoft : colors.paper,
-          borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(
-            color: isToday ? colors.accent.withValues(alpha: 0.5) : colors.edge,
-            width: 1.0,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  LucideIcons.calendar,
-                  size: 12.5,
-                  color: isToday ? colors.accent : colors.faint,
-                ),
-                const SizedBox(width: 5.0),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.caption.copyWith(
-                      color: isToday ? colors.accent : colors.faint,
-                      fontSize: 11.0,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (isToday) ...[
-                  const SizedBox(width: 5.0),
-                  Flexible(
-                    child: _DateBadge(
-                      text: 'Hari ini',
-                      background: colors.accent,
-                      foreground: colors.paper,
-                    ),
-                  ),
-                ] else if (trailing != null) ...[
-                  const SizedBox(width: 5.0),
-                  Flexible(
-                    child: _DateBadge(
-                      text: trailing!,
-                      background: colors.edgeSoft,
-                      foreground: colors.muted,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 3.0),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Badge pil kecil di dalam [_DateField] (mis. "Hari ini" / "30 hari").
-///
-/// Dibungkus [Flexible] oleh pemanggil agar bisa menyusut & memotong teks bila
-/// kolom tanggal sempit, bukan meluber keluar.
-class _DateBadge extends StatelessWidget {
-  final String text;
-  final Color background;
-  final Color foreground;
-
-  const _DateBadge({
-    required this.text,
-    required this.background,
-    required this.foreground,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final typography = context.typography;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 1.5),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(100.0),
-      ),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: typography.caption.copyWith(
-          color: foreground,
-          fontSize: 9.5,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-/// Pill durasi: terpilih menggelap ke `ink`, lainnya netral.
-class _DurationPill extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _DurationPill({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 9.0),
-        decoration: BoxDecoration(
-          color: colors.paper,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-          border: Border.all(
-            color: isSelected ? colors.ink : colors.edge,
-            width: isSelected ? 1.5 : 1.0,
-          ),
-        ),
-        child: Text(
-          label,
-          style: typography.caption.copyWith(
-            color: colors.ink,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            fontSize: 12.5,
-          ),
         ),
       ),
     );
@@ -1016,7 +721,11 @@ class _RangeHint extends StatelessWidget {
   }
 }
 
-/// Satu kotak angka Juz di deret horizontal — terpilih menggelap ke `ink`.
+/// Satu kotak angka Juz di deret horizontal.
+///
+/// Memakai [QfNumberBadge] — bahasa yang sama dengan badge nomor surah — jadi
+/// "Juz 12" di deret ini dan "Surah 12" di picker tidak lagi memakai dua gaya
+/// berbeda.
 class _JuzChip extends StatelessWidget {
   final int juz;
   final bool isSelected;
@@ -1030,174 +739,15 @@ class _JuzChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        width: 44,
-        height: 44,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: colors.paper,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? colors.ink : colors.edge,
-            width: isSelected ? 1.5 : 1.0,
-          ),
-        ),
-        child: Text(
-          '$juz',
-          style: typography.body.copyWith(
-            color: colors.ink,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Baris kontrol angka: label di kiri, stepper di kanan, keterangan di bawah.
-///
-/// Stepper-nya tetap memakai tombol `−` / `+` + kolom angka dengan validasi
-/// teks mentah, persis seperti sebelumnya — hanya tampilannya yang mengikuti
-/// bahasa visual layar Buat Khatam Bareng.
-class _StepperRow extends StatelessWidget {
-  final String label;
-  final String helper;
-  final TextEditingController controller;
-  final bool canDecrement;
-  final bool canIncrement;
-  final VoidCallback onDecrement;
-  final VoidCallback onIncrement;
-  final ValueChanged<String> onChanged;
-
-  const _StepperRow({
-    required this.label,
-    required this.helper,
-    required this.controller,
-    required this.canDecrement,
-    required this.canIncrement,
-    required this.onDecrement,
-    required this.onIncrement,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            _StepButton(
-              icon: LucideIcons.minus,
-              enabled: canDecrement,
-              onTap: onDecrement,
-            ),
-            const SizedBox(width: 6.0),
-            SizedBox(
-              width: 58.0,
-              height: 36.0,
-              child: TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                onChanged: onChanged,
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.bold,
-                ),
-                decoration: InputDecoration(
-                  contentPadding: EdgeInsets.zero,
-                  filled: true,
-                  fillColor: colors.paper,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10.0),
-                    borderSide: BorderSide(color: colors.edge, width: 1.0),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10.0),
-                    borderSide: BorderSide(color: colors.edge, width: 1.0),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10.0),
-                    borderSide: BorderSide(color: colors.ink, width: 1.4),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6.0),
-            _StepButton(
-              icon: LucideIcons.plus,
-              enabled: canIncrement,
-              onTap: onIncrement,
-            ),
-          ],
-        ),
-        const SizedBox(height: 4.0),
-        Text(
-          helper,
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 11.5,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Tombol kotak `−`/`+` dengan keadaan aktif/mati.
-class _StepButton extends StatelessWidget {
-  final IconData icon;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  const _StepButton({
-    required this.icon,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return GestureDetector(
-      onTap: enabled ? onTap : null,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: 36.0,
-        height: 36.0,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: colors.paper,
-          borderRadius: BorderRadius.circular(10.0),
-          border: Border.all(color: colors.edge, width: 1.0),
-        ),
-        child: Icon(
-          icon,
-          size: 16.0,
-          color: enabled ? colors.ink : colors.faint,
-        ),
+      child: QfNumberBadge(
+        label: '$juz',
+        size: 44.0,
+        radius: 12.0,
+        isSelected: isSelected,
+        fontSize: 14.0,
       ),
     );
   }
@@ -1234,7 +784,7 @@ class _SummaryRow extends StatelessWidget {
             style: typography.body.copyWith(
               color: colors.ink,
               fontSize: 13.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
@@ -1272,9 +822,11 @@ class _SummaryMetric extends StatelessWidget {
         const SizedBox(height: 3.0),
         Text(
           value,
+          // Angka metrik dibaca sebagai nilai isian — ukuran & warna `ink`
+          // sudah cukup menonjol tanpa bobot tebal.
           style: typography.body.copyWith(
             color: colors.ink,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             fontSize: 13.0,
           ),
         ),

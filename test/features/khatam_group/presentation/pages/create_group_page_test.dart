@@ -81,7 +81,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Field kembali kosong...
-    final field = tester.widget<TextField>(searchField);
+    // Key menempel di QfTextField (StatelessWidget pembungkus), sedangkan
+    // controller berada di TextField di dalamnya — jadi ambil field dalam
+    // sebagai turunan agar assert tetap mengenai widget isian yang sebenarnya.
+    final field = tester.widget<TextField>(
+      find.descendant(of: searchField, matching: find.byType(TextField)),
+    );
     expect(field.controller!.text, isEmpty);
     // ...dan hasil pencarian bersih (tak ada sisa daftar).
     expect(find.text('Budi Santoso'), findsNothing);

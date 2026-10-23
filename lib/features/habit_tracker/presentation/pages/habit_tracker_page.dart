@@ -140,10 +140,10 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
             Text(
               'Habit Tracker',
               style: typo.heading.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: colors.ink,
-                fontSize: 19.0,
-                letterSpacing: -0.3,
+                fontSize: 18.0,
+                letterSpacing: -0.2,
               ),
             ),
             Text(
@@ -168,9 +168,9 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
-            QurafySpacing.space4,
+            QurafySpacing.space5,
             QurafySpacing.space2,
-            QurafySpacing.space4,
+            QurafySpacing.space5,
             QurafySpacing.space8,
           ),
           children: [
@@ -190,7 +190,7 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
                   'Amalan & kebiasaan',
                   style: typo.heading.copyWith(
                     fontSize: 14.0,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: colors.ink,
                     letterSpacing: -0.1,
                   ),
@@ -199,8 +199,8 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
                   '$othersDone dari ${others.length} selesai',
                   style: typo.caption.copyWith(
                     fontSize: 12.0,
-                    fontWeight: FontWeight.w500,
-                    color: colors.muted,
+                    fontWeight: FontWeight.w400,
+                    color: colors.faint,
                   ),
                 ),
               ],

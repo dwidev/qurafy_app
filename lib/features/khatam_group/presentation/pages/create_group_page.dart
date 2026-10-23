@@ -8,9 +8,12 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/network/timezone_interceptor.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
-import '../../../../core/widgets/inputs/qf_stepper_field.dart';
+import '../../../../core/widgets/cards/qf_form_card.dart';
+import '../../../../core/widgets/inputs/qf_stepper_row.dart';
 import '../../../../core/widgets/inputs/qf_surah_inline_picker.dart';
-import '../../../../core/widgets/nav/qf_tab_bar.dart';
+import '../../../../core/widgets/inputs/qf_date_field.dart';
+import '../../../../core/widgets/inputs/qf_text_field.dart';
+import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 
 import '../../domain/entities/group_user.dart';
@@ -350,7 +353,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             overflow: TextOverflow.ellipsis,
             style: typography.heading.copyWith(
               color: colors.ink,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               fontSize: 18.0,
             ),
           ),
@@ -366,10 +369,12 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             // Judul + satu kalimat pengantar. Tanpa blok hero: form yang tenang.
             Text(
               'Satu khatam, dibagi bersama',
+              // Judul halaman: hierarki dari ukuran (22) dan warna `ink`,
+              // bukan dari bobot — sama dengan form Habit Baru.
               style: typography.heading.copyWith(
                 color: colors.ink,
                 fontSize: 22.0,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 height: 1.25,
                 letterSpacing: -0.3,
               ),
@@ -387,13 +392,16 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             const SizedBox(height: QurafySpacing.space5),
 
             // ── Kartu 1: Detail grup ─────────────────────────────────────
-            _FormCard(
+            QfFormCard(
               title: 'Detail grup',
               children: [
-                TextField(
+                QfTextField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.next,
+                  // Nama grup wajib: saat gagal simpan, field ikut ditandai
+                  // merah — bukan hanya mengandalkan banner di bawahnya.
+                  isError: _showNameError,
                   onChanged: (value) {
                     final filled = value.trim().isNotEmpty;
                     if (filled == _nameFilled && !_showNameError) return;
@@ -402,15 +410,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                       if (filled) _showNameError = false;
                     });
                   },
-                  decoration: _inputDecoration(
-                    colors,
-                    hint: 'Nama grup, mis. Khatam Keluarga',
-                    hasError: _showNameError,
-                  ),
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontSize: 15.0,
-                  ),
+                  hint: 'Nama grup, mis. Khatam Keluarga',
                 ),
 
                 // Syarat terpenuhi: checklist kecil yang berubah hijau.
@@ -438,7 +438,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                   _InlineError(message: 'Nama grup tidak boleh kosong.'),
                 ],
 
-                const _CardDivider(),
+                const QfCardDivider(),
 
                 // Cara membaca — dua opsi bertumpuk.
                 const _FieldLabel('Cara membaca'),
@@ -484,7 +484,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                   ],
                 ),
 
-                const _CardDivider(),
+                const QfCardDivider(),
 
                 // Rentang bacaan — semua pilihan inline, tanpa sheet.
                 const _FieldLabel('Rentang bacaan'),
@@ -500,13 +500,13 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                       setState(() => _startSurah = surah.number),
                 ),
 
-                const _CardDivider(),
+                const QfCardDivider(),
 
                 // Jadwal — mulai & selesai berdampingan.
                 Row(
                   children: [
                     Expanded(
-                      child: _DateField(
+                      child: QfDateField(
                         label: 'Tanggal mulai',
                         value: _formatLong(_startDate),
                         isToday: _isToday(_startDate),
@@ -515,7 +515,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                     ),
                     const SizedBox(width: QurafySpacing.space3),
                     Expanded(
-                      child: _DateField(
+                      child: QfDateField(
                         label: 'Tanggal selesai',
                         value: isEndToday ? 'Hari ini' : _formatLong(_endDate),
                         isToday: isEndToday,
@@ -530,7 +530,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             const SizedBox(height: QurafySpacing.space4),
 
             // ── Kartu 2: Undang anggota ──────────────────────────────────
-            _FormCard(
+            QfFormCard(
               title: 'Undang anggota',
               children: [
                 Text(
@@ -547,30 +547,17 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                   value: _autoJoin,
                   onChanged: (v) => setState(() => _autoJoin = v),
                 ),
-                const _CardDivider(),
-                TextField(
+                const QfCardDivider(),
+                QfTextField(
                   key: const Key('createGroup.searchField'),
                   controller: _searchController,
                   onChanged: _onSearchChanged,
                   textInputAction: TextInputAction.search,
-                  decoration:
-                      _inputDecoration(
-                        colors,
-                        hint: 'Cari nama pengguna',
-                      ).copyWith(
-                        prefixIcon: Icon(
-                          LucideIcons.search,
-                          size: 18.0,
-                          color: colors.faint,
-                        ),
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 42.0,
-                          minHeight: 42.0,
-                        ),
-                      ),
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontSize: 15.0,
+                  hint: 'Cari nama pengguna',
+                  prefixIcon: Icon(
+                    LucideIcons.search,
+                    size: 18.0,
+                    color: colors.faint,
                   ),
                 ),
 
@@ -654,105 +641,6 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
       ),
     );
   }
-
-  InputDecoration _inputDecoration(
-    QurafyColors colors, {
-    required String hint,
-    bool hasError = false,
-  }) {
-    return InputDecoration(
-      hintText: hint,
-      filled: true,
-      fillColor: hasError ? _errorFill : colors.surface,
-      hintStyle: TextStyle(color: colors.faint, fontSize: 15.0),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14.0,
-        vertical: 14.0,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        borderSide: BorderSide(
-          color: hasError ? _errorBorder : colors.edge,
-          width: hasError ? 1.5 : 1.0,
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        borderSide: BorderSide(
-          color: hasError ? _errorBorder : colors.ink,
-          width: 1.4,
-        ),
-      ),
-    );
-  }
-}
-
-/// Kartu putih lembut yang membungkus satu kelompok isian.
-///
-/// Bahasa visual "clean & modern": permukaan `surface` ber-radius 20, tanpa
-/// border keras, dengan bayangan sangat halus agar terangkat tipis dari kertas.
-/// Isi kartu dipisah [kartu lain][_CardDivider] alih-alih garis luar per-field.
-class _FormCard extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-
-  const _FormCard({required this.title, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(
-        QurafySpacing.space4,
-        QurafySpacing.space4,
-        QurafySpacing.space4,
-        QurafySpacing.space4,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: typography.heading.copyWith(
-              color: colors.ink,
-              fontSize: 15.0,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-/// Garis pemisah tipis antar-blok di dalam [_FormCard].
-class _CardDivider extends StatelessWidget {
-  const _CardDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space4),
-      child: Container(height: 1.0, color: context.colors.edgeSoft),
-    );
-  }
 }
 
 /// Aksi minor "Auto masuk": satu baris tipis — ikon · label · switch kecil.
@@ -791,7 +679,7 @@ class _AutoJoinToggle extends StatelessWidget {
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 if (value) ...[
@@ -867,114 +755,6 @@ class _InlineError extends StatelessWidget {
   }
 }
 
-/// Field tanggal ringkas: label kecil + nilai tebal + ikon kalender.
-///
-/// Lebar dijaga kecil agar dua field (mulai & selesai) muat berdampingan.
-/// Bila [isToday], field ditandai hijau lembut + pil "Hari ini" agar jelas.
-class _DateField extends StatelessWidget {
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  /// Tanggal jatuh hari ini — beri penekanan hijau + pil "Hari ini".
-  final bool isToday;
-
-  const _DateField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.isToday = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: 11.0,
-        ),
-        decoration: BoxDecoration(
-          color: isToday ? colors.accentSoft : colors.paper,
-          borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(
-            color: isToday ? colors.accent.withValues(alpha: 0.5) : colors.edge,
-            width: 1.0,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  LucideIcons.calendar,
-                  size: 12.5,
-                  color: isToday ? colors.accent : colors.faint,
-                ),
-                const SizedBox(width: 5.0),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.caption.copyWith(
-                      color: isToday ? colors.accent : colors.faint,
-                      fontSize: 11.0,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (isToday) ...[
-                  const SizedBox(width: 5.0),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6.0,
-                      vertical: 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      borderRadius: BorderRadius.circular(100.0),
-                    ),
-                    child: Text(
-                      'Hari ini',
-                      style: typography.caption.copyWith(
-                        color: colors.paper,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 3.0),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Satu syarat kecil di bawah kolom nama — checklist yang berubah hijau
 /// begitu terpenuhi, abu tenang bila belum.
 class _NameChecklistItem extends StatelessWidget {
   final String text;
@@ -1076,7 +856,7 @@ class _ModeOption extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: typography.body.copyWith(
                       color: colors.ink,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       fontSize: 15.0,
                     ),
                   ),
@@ -1144,10 +924,12 @@ class _FieldLabel extends StatelessWidget {
 
     return Text(
       text,
+      // Label kelompok kontrol: penanda bagian, bukan judul — cukup warna
+      // `muted` dan ukuran kecil, bobot w400 seperti helper di form lain.
       style: typography.caption.copyWith(
         color: colors.muted,
         fontSize: 12.5,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w400,
       ),
     );
   }
@@ -1180,7 +962,8 @@ class _RangeInlinePicker extends StatelessWidget {
     required this.onSurahSelected,
   });
 
-  /// Urutan label mengikuti urutan [_RangeMode] — dipakai oleh [QfTabBar].
+  /// Urutan label mengikuti urutan [_RangeMode] — dipakai oleh
+  /// [QfSegmentedTabs].
   static const List<String> _labels = [
     'Khatam penuh',
     'Dari Juz',
@@ -1196,7 +979,7 @@ class _RangeInlinePicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Tab bar pil — seragam dengan layar rencana individu.
-        QfTabBar(
+        QfSegmentedTabs(
           labels: _labels,
           selectedIndex: mode.index,
           onChanged: (index) => onModeChanged(_RangeMode.values[index]),
@@ -1212,25 +995,21 @@ class _RangeInlinePicker extends StatelessWidget {
             colors: colors,
             typography: typography,
           ),
-          _RangeMode.juz => Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Juz awal',
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              QfStepperField(
-                controller: juzController,
-                value: juzValue,
-                min: 1,
-                max: 30,
-                onChanged: onJuzChanged,
-              ),
-            ],
+          _RangeMode.juz => QfStepperRow(
+            label: 'Juz awal',
+            helper: 'Rentang 1–30. Anggota mulai membaca dari juz ini.',
+            controller: juzController,
+            min: 1,
+            max: 30,
+            // Tombol diturunkan otomatis dari min/max oleh QfStepperRow.
+            canDecrement: juzValue > 1,
+            canIncrement: juzValue < 30,
+            onDecrement: () => onJuzChanged((juzValue - 1).clamp(1, 30)),
+            onIncrement: () => onJuzChanged((juzValue + 1).clamp(1, 30)),
+            onChanged: (raw) {
+              final parsed = int.tryParse(raw);
+              if (parsed != null) onJuzChanged(parsed.clamp(1, 30));
+            },
           ),
           _RangeMode.surah => QfSurahInlinePicker(
             selected: selectedSurah,
@@ -1533,7 +1312,7 @@ class _InvitedEntry extends StatelessWidget {
                       style: typography.body.copyWith(
                         color: colors.ink,
                         fontSize: 13.0,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -1790,10 +1569,12 @@ class _ConfirmSheet extends StatelessWidget {
             children: [
               Text(
                 name,
+                // Nama grup adalah nilai utama sheet — ukuran 20 & warna `ink`
+                // sudah menonjolkannya; bobot w600 cukup, tanpa w700.
                 style: typography.heading.copyWith(
                   color: colors.ink,
                   fontSize: 20.0,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: QurafySpacing.space4),

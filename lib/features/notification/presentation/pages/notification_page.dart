@@ -7,7 +7,7 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
-import 'package:qurafy_app/core/widgets/nav/qf_tab_bar.dart';
+import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 
@@ -297,7 +297,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
 
   Widget _filterBar(QurafyColors colors, QurafyTypography typography) {
     // Daftar penyaring datar: "Semua" + tiap kategori yang bisa difilter.
-    // Urutannya menentukan indeks tab pada [QfTabBar].
+    // Urutannya menentukan indeks tab pada [QfSegmentedTabs].
     final categories = <NotificationCategory?>[
       null,
       ...NotificationCategory.filterable,
@@ -313,7 +313,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
         horizontal: QurafySpacing.space4,
         vertical: QurafySpacing.space3,
       ),
-      child: QfTabBar(
+      child: QfSegmentedTabs(
         labels: labels,
         selectedIndex: categories.indexOf(_category),
         onChanged: (index) => _selectCategory(categories[index]),

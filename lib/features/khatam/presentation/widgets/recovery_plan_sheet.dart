@@ -3,9 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
-import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/chips/qf_pill.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
@@ -317,7 +317,7 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                                       // tanggal itu memang tak bisa dipertahankan
                                       // dan chipnya hilang — bukan mati.
                                       if (_canKeepOriginalTarget)
-                                        _TargetChip(
+                                        QfPill(
                                           label: 'Tetap',
                                           isSelected: isSameDate(
                                             _selectedTargetDate,
@@ -348,9 +348,14 @@ class _RecoveryPlanSheetState extends State<RecoveryPlanSheet> {
                                               _relaxedTargetDate,
                                         ),
                                       ),
-                                      _TargetChip(
+                                      QfPill(
                                         label: 'Pilih tanggal',
-                                        icon: LucideIcons.calendar,
+                                        leading: Icon(
+                                          LucideIcons.calendar,
+                                          size: 13.5,
+                                          color: colors.muted,
+                                        ),
+                                        maxWidth: 160.0,
                                         isSelected:
                                             !isSameDate(
                                               _selectedTargetDate,
@@ -495,7 +500,7 @@ class _RecommendedChip extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        _TargetChip(label: label, isSelected: isSelected, onTap: onTap),
+        QfPill(label: label, isSelected: isSelected, onTap: onTap),
         Positioned(
           top: -15.0,
           left: 6.0,
@@ -538,89 +543,6 @@ class _RecommendedChip extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Chip tenggat — pil lembut. Terpilih ditandai blok `accentSoft` + centang
-/// hijau, bahasa yang sama dengan chip alasan di "Jeda rencana"; pilihan yang
-/// tidak tersedia tinggal lebih pucat tanpa aksen.
-///
-/// [onTap] `null` membuat pilihan tidak bisa ditekan (mis. "Tetap `<tanggal>`"
-/// saat tanggal itu sudah lewat atau jatuh hari ini).
-class _TargetChip extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-  final bool isSelected;
-  final VoidCallback? onTap;
-
-  const _TargetChip({
-    required this.label,
-    required this.isSelected,
-    this.icon,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final isEnabled = onTap != null;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-      child: AnimatedContainer(
-        duration: QurafyTheme.motionFast,
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: QurafySpacing.space2,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.accentSoft : colors.surface,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-          border: Border.all(
-            color: isSelected
-                ? colors.accent.withValues(alpha: 0.5)
-                : (isEnabled ? colors.edge : colors.edgeSoft),
-            width: 1.0,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isSelected) ...[
-              Icon(LucideIcons.check, size: 13.5, color: colors.accent),
-              const SizedBox(width: 5.0),
-            ] else if (icon != null) ...[
-              Icon(
-                icon,
-                size: 13.5,
-                color: isEnabled ? colors.muted : colors.faint,
-              ),
-              const SizedBox(width: 5.0),
-            ],
-            // Label bisa panjang (nama tanggal) — dibatasi lalu dipotong
-            // ellipsis agar tidak meluber di layar sempit.
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160.0),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: typography.caption.copyWith(
-                  color: isSelected
-                      ? colors.accent
-                      : (isEnabled ? colors.ink : colors.faint),
-                  fontSize: 12.0,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/inputs/qf_step_button.dart';
 import '../../domain/entities/habit.dart';
 import 'habit_category_label.dart';
 import 'habit_check_dot.dart';
@@ -228,9 +229,13 @@ class _Counter extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _StepperButton(
+        // Tombol stepper baku Qurafy — bentuk yang sama dengan `−` / `+` di
+        // stepper form, hanya lebih kecil agar muat di baris daftar.
+        QfStepButton(
           icon: LucideIcons.minus,
-          onTap: value > 0 ? onSub : null,
+          size: 28.0,
+          enabled: value > 0,
+          onTap: onSub,
         ),
         SizedBox(
           width: 40.0,
@@ -239,54 +244,14 @@ class _Counter extends StatelessWidget {
             textAlign: TextAlign.center,
             style: typo.body.copyWith(
               fontSize: 12.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: done ? colors.faint : colors.ink,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
-        _StepperButton(icon: LucideIcons.plus, onTap: onAdd),
+        QfStepButton(icon: LucideIcons.plus, size: 28.0, onTap: onAdd),
       ],
-    );
-  }
-}
-
-class _StepperButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  const _StepperButton({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final isEnabled = onTap != null;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(9.0),
-        child: Ink(
-          width: 28.0,
-          height: 28.0,
-          decoration: BoxDecoration(
-            color: isEnabled ? colors.edgeSoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(9.0),
-            border: Border.all(
-              color: isEnabled ? Colors.transparent : colors.edgeSoft,
-              width: 1.0,
-            ),
-          ),
-          child: Center(
-            child: Icon(
-              icon,
-              size: 13.0,
-              color: isEnabled ? colors.body : colors.faint,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

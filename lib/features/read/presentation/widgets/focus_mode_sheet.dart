@@ -9,6 +9,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/qf_info_dialog.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
@@ -116,63 +117,46 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                 // ── Kartu 2: metode membaca (keputusan) ─────────────
                 _SectionLabel('Metode membaca'),
                 const SizedBox(height: QurafySpacing.space3),
-                _SegmentedControl(
-                  options: [
-                    _SegmentOption(
-                      icon: LucideIcons.smartphone,
-                      label: 'Baca di App',
-                      isSelected: !_isPhysical,
-                      onTap: () => setState(() => _isPhysical = false),
-                      infoTitle: 'Baca di App',
-                      infoSections: const [
-                        QfInfoSection(
-                          'Baca langsung dari mushaf digital di dalam aplikasi '
-                          'dengan teks Arab, terjemahan, dan audio qari.',
-                        ),
-                        QfInfoSection(
-                          'Durasi fokus tercatat otomatis dan masuk ke '
-                          'statistik harian bacaanmu.',
-                          heading: 'Waktu fokus',
-                        ),
-                        QfInfoSection(
-                          'Posisi bacaan otomatis tersimpan. Kamu bisa menunda '
-                          'kapan saja, dan sesi akan otomatis tercatat — saat '
-                          'kembali, bacaan dilanjutkan tepat dari sesi terakhir.',
-                          heading: 'Lanjut otomatis',
-                        ),
-                        QfInfoSection(
-                          'Cocok saat kamu tidak membawa mushaf dan tetap '
-                          'ingin menyelesaikan target khatam — pas untuk kamu '
-                          'yang sering bepergian.',
-                          heading: 'Kapan memilih ini',
-                        ),
-                      ],
+                // Tab slider baku Qurafy — sama dengan layar form lain. Ikon
+                // tetap ditampilkan karena labelnya pendek dan maknanya lebih
+                // cepat ditangkap lewat ikon.
+                QfSegmentedTabs(
+                  labels: const ['Baca di App', 'Al-Quran Fisik'],
+                  icons: const [LucideIcons.smartphone, LucideIcons.bookOpen],
+                  selectedIndex: _isPhysical ? 1 : 0,
+                  onChanged: (index) =>
+                      setState(() => _isPhysical = index == 1),
+                ),
+                const SizedBox(height: QurafySpacing.space2),
+                // Penjelasan metode yang sedang aktif. Dulu tombol info kecil
+                // menempel di dalam segmen aktif; di luar tab ia jadi lebih
+                // mudah ditemukan dan tidak lagi berebut ruang dengan label.
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () => _showMethodInfo(context),
+                    icon: Icon(
+                      LucideIcons.info,
+                      size: 14,
+                      color: colors.accent,
                     ),
-                    _SegmentOption(
-                      icon: LucideIcons.bookOpen,
-                      label: 'Al-Quran Fisik',
-                      isSelected: _isPhysical,
-                      onTap: () => setState(() => _isPhysical = true),
-                      infoTitle: 'Al-Quran Fisik',
-                      infoSections: const [
-                        QfInfoSection(
-                          'Baca dari Al-Quran fisik kesayanganmu, bukan dari '
-                          'layar.',
-                        ),
-                        QfInfoSection(
-                          'Durasi fokus tetap tercatat ke statistik harianmu, '
-                          'tetapi tidak membuat sesi bacaan — timer hanya '
-                          'menghitung berapa lama kamu membaca.',
-                          heading: 'Waktu fokus',
-                        ),
-                        QfInfoSection(
-                          'Cocok bila kamu ingin mengurangi waktu layar atau '
-                          'membaca bersama mushaf keluarga.',
-                          heading: 'Kapan memilih ini',
-                        ),
-                      ],
+                    label: Text(
+                      'Apa bedanya?',
+                      style: typography.caption.copyWith(
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.w500,
+                        color: colors.accent,
+                      ),
                     ),
-                  ],
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6.0,
+                        vertical: 2.0,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
                 ),
 
                 // Blok Focus Mode hanya dirender saat fitur kunci
@@ -383,6 +367,65 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
     bloc.add(const FocusLockAppsPickRequested());
   }
 
+  /// Buka penjelasan metode baca yang sedang aktif.
+  ///
+  /// Isinya berbeda per metode, jadi dialog dibangun di sini — bukan lagi
+  /// disimpan di dalam tiap segmen.
+  void _showMethodInfo(BuildContext context) {
+    if (_isPhysical) {
+      QfInfoDialog.show(
+        context: context,
+        title: 'Al-Quran Fisik',
+        icon: LucideIcons.bookOpen,
+        sections: const [
+          QfInfoSection(
+            'Baca dari Al-Quran fisik kesayanganmu, bukan dari layar.',
+          ),
+          QfInfoSection(
+            'Durasi fokus tetap tercatat ke statistik harianmu, tetapi tidak '
+            'membuat sesi bacaan — timer hanya menghitung berapa lama kamu '
+            'membaca.',
+            heading: 'Waktu fokus',
+          ),
+          QfInfoSection(
+            'Cocok bila kamu ingin mengurangi waktu layar atau membaca '
+            'bersama mushaf keluarga.',
+            heading: 'Kapan memilih ini',
+          ),
+        ],
+      );
+      return;
+    }
+
+    QfInfoDialog.show(
+      context: context,
+      title: 'Baca di App',
+      icon: LucideIcons.smartphone,
+      sections: const [
+        QfInfoSection(
+          'Baca langsung dari mushaf digital di dalam aplikasi dengan teks '
+          'Arab, terjemahan, dan audio qari.',
+        ),
+        QfInfoSection(
+          'Durasi fokus tercatat otomatis dan masuk ke statistik harian '
+          'bacaanmu.',
+          heading: 'Waktu fokus',
+        ),
+        QfInfoSection(
+          'Posisi bacaan otomatis tersimpan. Kamu bisa menunda kapan saja, '
+          'dan sesi akan otomatis tercatat — saat kembali, bacaan dilanjutkan '
+          'tepat dari sesi terakhir.',
+          heading: 'Lanjut otomatis',
+        ),
+        QfInfoSection(
+          'Cocok saat kamu tidak membawa mushaf dan tetap ingin menyelesaikan '
+          'target khatam — pas untuk kamu yang sering bepergian.',
+          heading: 'Kapan memilih ini',
+        ),
+      ],
+    );
+  }
+
   /// Status satu baris di bawah judul.
   String _focusLockSubtitle(FocusLockState state, FocusLockReady? ready) {
     if (state is FocusLockFailure) return state.message;
@@ -535,148 +578,6 @@ class _TargetCard extends StatelessWidget {
               style: typography.caption.copyWith(
                 color: colors.muted,
                 fontSize: 12.0,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Segmented control untuk pilihan media baca — satu track `edgeSoft` dengan
-/// indikator putih yang **meluncur** halus mengikuti pilihan aktif (pola yang
-/// sama dengan `DatePeriodTabs`), bukan sekadar berubah warna di tempat.
-class _SegmentedControl extends StatelessWidget {
-  final List<_SegmentOption> options;
-
-  const _SegmentedControl({required this.options});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    final currentIndex = options
-        .indexWhere((o) => o.isSelected)
-        .clamp(0, options.length - 1);
-
-    return Container(
-      height: 44.0,
-      padding: const EdgeInsets.all(4.0),
-      decoration: BoxDecoration(
-        color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final segmentWidth = constraints.maxWidth / options.length;
-          final alignX = options.length == 1
-              ? 0.0
-              : (currentIndex / (options.length - 1)) * 2 - 1;
-
-          return Stack(
-            children: [
-              AnimatedAlign(
-                alignment: Alignment(alignX, 0.0),
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeInOutCubic,
-                child: Container(
-                  width: segmentWidth,
-                  height: double.infinity,
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(
-                      QurafySpacing.radiusPill,
-                    ),
-                    border: Border.all(color: colors.edge, width: 1.0),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: List.generate(options.length, (index) {
-                  return Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: options[index].onTap,
-                      child: options[index],
-                    ),
-                  );
-                }),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Satu segmen di dalam [_SegmentedControl]. Saat aktif, di ujung kanan muncul
-/// ikon info hijau yang bisa ditekan untuk membuka penjelasan metode baca ini
-/// lewat [QfInfoDialog].
-class _SegmentOption extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final String infoTitle;
-  final List<QfInfoSection> infoSections;
-
-  const _SegmentOption({
-    required this.icon,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-    required this.infoTitle,
-    required this.infoSections,
-  });
-
-  void _showInfo(BuildContext context) {
-    QfInfoDialog.show(
-      context: context,
-      title: infoTitle,
-      icon: icon,
-      sections: infoSections,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Center(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: isSelected ? colors.ink : colors.muted, size: 17),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: typography.label.copyWith(
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? colors.ink : colors.muted,
-              ),
-            ),
-          ),
-          if (isSelected) ...[
-            const SizedBox(width: 6),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _showInfo(context),
-              child: Padding(
-                padding: const EdgeInsets.all(2),
-                child: Icon(LucideIcons.info, color: colors.accent, size: 14),
               ),
             ),
           ],

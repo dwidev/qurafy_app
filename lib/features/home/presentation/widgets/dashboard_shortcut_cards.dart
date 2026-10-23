@@ -754,93 +754,106 @@ class _HabitEmptyState extends StatelessWidget {
     final accent = isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D);
 
     return Center(
-      child: Padding(
-        // Padding horizontal menjaga teks tidak menyentuh tepi kartu saat
-        // skala teks sistem diperbesar.
-        padding: const EdgeInsets.symmetric(horizontal: 4.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Ikon dalam lingkaran ber-gradient halus: memberi titik fokus
-            // tanpa blok warna pekat.
-            Container(
-              width: 38.0,
-              height: 38.0,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    accent.withValues(alpha: isDark ? 0.18 : 0.13),
-                    accent.withValues(alpha: isDark ? 0.04 : 0.02),
-                  ],
-                ),
-              ),
-              child: Icon(LucideIcons.sprout, size: 17.0, color: accent),
-            ),
-            const SizedBox(height: 10.0),
-
-            Text(
-              'Belum ada kebiasaan',
-              textAlign: TextAlign.center,
-              style: typo.caption.copyWith(
-                fontSize: 11.5,
-                height: 1.25,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.1,
-                color: colors.ink,
-              ),
-              maxLines: 2,
-            ),
-            const SizedBox(height: 3.0),
-            Text(
-              'Yuk, mulai hari ini.',
-              textAlign: TextAlign.center,
-              style: typo.caption.copyWith(
-                fontSize: 8.0,
-                height: 1.3,
-                color: colors.faint,
-              ),
-              maxLines: 2,
-            ),
-            const SizedBox(height: 10.0),
-
-            // Tautan aksi: teks + chevron, tanpa kotak -> bobot paling ringan.
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(999.0),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6.0,
-                    vertical: 4.0,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'Tambah kebiasaan',
-                          style: typo.caption.copyWith(
-                            fontSize: 9.5,
-                            height: 1.15,
-                            fontWeight: FontWeight.w600,
-                            color: accent,
-                          ),
-                          maxLines: 2,
-                        ),
-                      ),
-                      const SizedBox(width: 2.0),
-                      Icon(LucideIcons.chevronRight, size: 11.0, color: accent),
+      child: SingleChildScrollView(
+        // Kartu punya tinggi terpatok (dihitung dari isi kalender). Pada skala
+        // teks besar isi blok ini bisa melebihi ruang itu, jadi ia digulir di
+        // dalam selnya alih-alih meluber keluar kartu.
+        child: Padding(
+          // Padding horizontal menjaga teks tidak menyentuh tepi kartu saat
+          // skala teks sistem diperbesar.
+          padding: const EdgeInsets.symmetric(horizontal: 4.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Ikon dalam lingkaran ber-gradient halus: memberi titik fokus
+              // tanpa blok warna pekat.
+              Container(
+                width: 42.0,
+                height: 42.0,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      accent.withValues(alpha: isDark ? 0.18 : 0.13),
+                      accent.withValues(alpha: isDark ? 0.04 : 0.02),
                     ],
                   ),
                 ),
+                child: Icon(LucideIcons.sprout, size: 19.0, color: accent),
               ),
-            ),
-          ],
+              const SizedBox(height: 10.0),
+
+              // Ukuran teks di sini sebelumnya 11.5 / 8 / 9.5 px — terlalu
+              // kecil untuk dibaca sekali lirik pada kartu dashboard. Naik ke
+              // 13.5 / 11.5 / 12 dengan hierarki tetap: judul paling tegas,
+              // keterangan paling tenang.
+              Text(
+                'Belum ada kebiasaan',
+                textAlign: TextAlign.center,
+                style: typo.body.copyWith(
+                  fontSize: 13.5,
+                  height: 1.2,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: -0.1,
+                  color: colors.ink,
+                ),
+                maxLines: 2,
+              ),
+              const SizedBox(height: 3.0),
+              Text(
+                'Yuk, mulai hari ini.',
+                textAlign: TextAlign.center,
+                style: typo.caption.copyWith(
+                  fontSize: 11.5,
+                  height: 1.25,
+                  color: colors.muted,
+                ),
+                maxLines: 2,
+              ),
+              const SizedBox(height: 10.0),
+
+              // Tautan aksi: teks + chevron, tanpa kotak -> bobot paling ringan.
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(999.0),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8.0,
+                      vertical: 5.0,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Tambah kebiasaan',
+                            style: typo.caption.copyWith(
+                              fontSize: 12.0,
+                              height: 1.2,
+                              fontWeight: FontWeight.w500,
+                              color: accent,
+                            ),
+                            maxLines: 2,
+                          ),
+                        ),
+                        const SizedBox(width: 3.0),
+                        Icon(
+                          LucideIcons.chevronRight,
+                          size: 13.5,
+                          color: accent,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

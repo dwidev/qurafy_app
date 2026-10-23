@@ -4,9 +4,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
-import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_form_card.dart';
+import '../../../../core/widgets/chips/qf_pill.dart';
+import '../../../../core/widgets/inputs/qf_date_field.dart';
+import '../../../../core/widgets/inputs/qf_text_field.dart';
 import '../../../../features/subscription/domain/entities/entitlement.dart';
 import '../../../../features/subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../../features/subscription/presentation/cubit/entitlement_state.dart';
@@ -30,18 +33,6 @@ const List<String> _monthNames = [
   'Des',
 ];
 
-/// Ikon per alasan. Kode dan labelnya milik domain — di sini hanya bentuk
-/// visualnya.
-const Map<PauseReason, IconData> _reasonIcons = {
-  PauseReason.sick: LucideIcons.heartPulse,
-  PauseReason.travel: LucideIcons.plane,
-  PauseReason.work: LucideIcons.briefcase,
-  PauseReason.menstruation: LucideIcons.moon,
-  PauseReason.family: LucideIcons.users,
-  PauseReason.rest: LucideIcons.batteryLow,
-  PauseReason.other: LucideIcons.pencil,
-};
-
 /// Alasan yang ditawarkan sebagai chip, berurutan. Nifas diterima server tetapi
 /// belum punya chip sendiri.
 const List<PauseReason> _selectableReasons = [
@@ -53,6 +44,20 @@ const List<PauseReason> _selectableReasons = [
   PauseReason.rest,
   PauseReason.other,
 ];
+
+/// Ikon per alasan jeda.
+///
+/// Teks saja tidak cukup: daftar alasan dibaca sekilas, dan ikon membuat
+/// "Sakit" atau "Perjalanan" dikenali sebelum labelnya dibaca.
+const Map<PauseReason, IconData> _reasonIcons = {
+  PauseReason.sick: LucideIcons.heartPulse,
+  PauseReason.travel: LucideIcons.plane,
+  PauseReason.work: LucideIcons.briefcase,
+  PauseReason.menstruation: LucideIcons.moon,
+  PauseReason.family: LucideIcons.users,
+  PauseReason.rest: LucideIcons.batteryLow,
+  PauseReason.other: LucideIcons.pencil,
+};
 
 /// Dipanggil saat pengguna menekan "Jeda sekarang". [reason] dan [reasonNote]
 /// bernilai `null` bila alasan dilewati.
@@ -340,7 +345,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
               overflow: TextOverflow.ellipsis,
               style: typography.heading.copyWith(
                 color: colors.ink,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 fontSize: 18.0,
               ),
             ),
@@ -368,10 +373,10 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
           ),
           children: [
             // ── Kartu 1: sampai kapan ────────────────────────────────────
-            _FormCard(
+            QfFormCard(
               title: 'Sampai kapan?',
               children: [
-                _DateField(
+                QfDateField(
                   label: 'Berakhir',
                   value: _formatDate(_endDate),
                   isToday: _isToday(_endDate),
@@ -399,7 +404,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
             const SizedBox(height: QurafySpacing.space4),
 
             // ── Kartu 2: alasan (opsional) ──────────────────────────────
-            _FormCard(
+            QfFormCard(
               title: 'Alasan menjeda',
               children: [
                 Text(
@@ -413,45 +418,48 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                 Wrap(
                   spacing: QurafySpacing.space2,
                   runSpacing: QurafySpacing.space2,
-                  children: _selectableReasons
-                      .map(
-                        (reason) => _buildReasonChip(context, reason: reason),
-                      )
-                      .toList(),
+                  children: [
+                    for (final reason in _selectableReasons)
+                      QfPill(
+                        label: reason.label,
+                        isSelected: _selectedReason == reason,
+                        // Ikon mengembalikan pemindaian cepat: pengguna
+                        // mengenali "Sakit" dari denyut jantungnya sebelum
+                        // membaca labelnya.
+                        leading: Icon(
+                          _reasonIcons[reason] ?? LucideIcons.circleHelp,
+                          size: 13.5,
+                          color: _selectedReason == reason
+                              ? colors.accent
+                              : colors.muted,
+                        ),
+                        onTap: () {
+                          setState(() {
+                            // Menekan pilihan yang sama membatalkan alasan:
+                            // semuanya opsional, jadi harus ada jalan kembali
+                            // ke "tanpa alasan".
+                            _selectedReason = _selectedReason == reason
+                                ? null
+                                : reason;
+                          });
+                        },
+                      ),
+                  ],
                 ),
                 if (_selectedReason == PauseReason.other) ...[
                   const SizedBox(height: QurafySpacing.space3),
-                  TextField(
+                  QfTextField(
                     controller: _reasonController,
                     maxLines: 3,
-                    minLines: 2,
                     maxLength: maxPauseReasonNoteLength,
+                    // Alasan punya batas panjang nyata — penghitungnya
+                    // membantu pengguna tahu sisa ruang sebelum terpotong.
+                    showCounter: true,
                     textCapitalization: TextCapitalization.sentences,
+                    hint: 'Tulis alasannya di sini…',
                     style: typography.body.copyWith(
                       color: colors.ink,
                       fontSize: 14.5,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Tulis alasannya di sini…',
-                      hintStyle: TextStyle(color: colors.faint, fontSize: 14.5),
-                      counterStyle: typography.caption.copyWith(
-                        color: colors.faint,
-                        fontSize: 11.0,
-                      ),
-                      filled: true,
-                      fillColor: colors.surface,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14.0,
-                        vertical: 14.0,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12.0),
-                        borderSide: BorderSide(color: colors.edge, width: 1.0),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12.0),
-                        borderSide: BorderSide(color: colors.ink, width: 1.4),
-                      ),
                     ),
                   ),
                 ],
@@ -513,65 +521,6 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                   ),
                 ),
               ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildReasonChip(BuildContext context, {required PauseReason reason}) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final isSelected = _selectedReason == reason;
-
-    return InkWell(
-      onTap: () {
-        setState(() {
-          // Menekan pilihan yang sama membatalkan alasan: semuanya opsional,
-          // jadi harus ada jalan kembali ke "tanpa alasan".
-          _selectedReason = isSelected ? null : reason;
-        });
-      },
-      borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-      child: AnimatedContainer(
-        duration: QurafyTheme.motionFast,
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: QurafySpacing.space2,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.accentSoft : colors.paper,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-          border: Border.all(
-            color: isSelected
-                ? colors.accent.withValues(alpha: 0.5)
-                : colors.edge,
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              _reasonIcons[reason] ?? LucideIcons.circleHelp,
-              size: 13.5,
-              color: isSelected ? colors.accent : colors.muted,
-            ),
-            const SizedBox(width: QurafySpacing.space2),
-            // Label boleh panjang ("Safar & perjalanan"): di dalam kartu yang
-            // sempit, `Flexible` + ellipsis menjaga chip tetap di barisnya.
-            Flexible(
-              child: Text(
-                reason.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: typography.caption.copyWith(
-                  color: isSelected ? colors.accent : colors.body,
-                  fontSize: 12.0,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
             ),
           ],
         ),
@@ -688,160 +637,6 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
           color: colors.muted,
           fontSize: 12.0,
           height: 1.4,
-        ),
-      ),
-    );
-  }
-}
-
-/// Kartu putih lembut yang membungkus satu kelompok isian.
-///
-/// Bahasa visual "clean & modern": permukaan `surface` ber-radius 20, tanpa
-/// border keras, dengan bayangan sangat halus agar terangkat tipis dari kertas.
-/// Salinan pola yang sama seperti form Khatam Bareng supaya kedua permukaan
-/// terasa satu keluarga.
-class _FormCard extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-
-  const _FormCard({required this.title, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: typography.heading.copyWith(
-              color: colors.ink,
-              fontSize: 15.0,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-/// Kolom tanggal bergaya form Khatam Bareng: label kecil + nilai + pil
-/// "Hari ini" saat tanggalnya jatuh hari ini.
-class _DateField extends StatelessWidget {
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-  final bool isToday;
-
-  const _DateField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.isToday = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: 11.0,
-        ),
-        decoration: BoxDecoration(
-          color: isToday ? colors.accentSoft : colors.paper,
-          borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(
-            color: isToday ? colors.accent.withValues(alpha: 0.5) : colors.edge,
-            width: 1.0,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  LucideIcons.calendar,
-                  size: 12.5,
-                  color: isToday ? colors.accent : colors.faint,
-                ),
-                const SizedBox(width: 5.0),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.caption.copyWith(
-                      color: isToday ? colors.accent : colors.faint,
-                      fontSize: 11.0,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (isToday) ...[
-                  const SizedBox(width: 5.0),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6.0,
-                      vertical: 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      borderRadius: BorderRadius.circular(100.0),
-                    ),
-                    child: Text(
-                      'Hari ini',
-                      style: typography.caption.copyWith(
-                        color: colors.paper,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 3.0),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
         ),
       ),
     );
