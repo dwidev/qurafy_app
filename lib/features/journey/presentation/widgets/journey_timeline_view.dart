@@ -354,19 +354,6 @@ class _CleanScheduleCard extends StatelessWidget {
       radius: 16.0,
       padding: EdgeInsets.zero,
       onTap: () => _navigate(context),
-      border: Border.all(color: colors.edgeSoft, width: 0.5),
-      shadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.04),
-          blurRadius: 10.0,
-          offset: const Offset(0, 3.0),
-        ),
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.015),
-          blurRadius: 2.0,
-          offset: const Offset(0, 1.0),
-        ),
-      ],
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -17,7 +17,7 @@ class JourneyDayHeader extends StatelessWidget {
     const daysOfWeek = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
     return Container(
-      color: colors.surface,
+      color: colors.paper,
       padding: const EdgeInsets.symmetric(vertical: 10.0),
       child: Row(
         children: daysOfWeek.asMap().entries.map((entry) {
@@ -57,7 +57,7 @@ class JourneyLegendFooter extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: colors.paper,
         border: Border(
           top: BorderSide(
             color: colors.edgeSoft.withValues(alpha: 0.6),

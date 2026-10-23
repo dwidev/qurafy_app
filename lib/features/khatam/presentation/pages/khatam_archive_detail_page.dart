@@ -352,7 +352,9 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
         }
 
         return Scaffold(
+          backgroundColor: colors.paper,
           appBar: AppBar(
+            backgroundColor: colors.paper,
             title: Text(
               'Ringkasan khatam',
               style: typography.heading.copyWith(
