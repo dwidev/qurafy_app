@@ -23,14 +23,6 @@ import '../bloc/my_group/my_group_bloc.dart';
 import '../bloc/user_search/user_search_bloc.dart';
 import '../widgets/group_member_avatar.dart';
 
-/// Warna error tegas untuk form ini.
-///
-/// Palet `QurafyColors.miss` terlalu pucat untuk border/teks (merah 10%),
-/// sehingga pesan validasi nyaris tak terlihat. Dua nada solid ini dipakai
-/// khusus agar error jelas terbaca, apa pun temanya.
-const Color _errorBorder = Color(0xFFDC2626);
-const Color _errorFill = Color(0xFFFEF2F2);
-
 /// Membungkus [GroupUser] hasil pencarian menjadi [KhatamGroupMember] hanya
 /// untuk keperluan tampilan avatar (foto/inisial). Anggota yang diundang
 /// **tanpa** consent & tanpa progres — consent diatur anggota sendiri kelak,
@@ -723,7 +715,9 @@ class _InlineError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -731,19 +725,19 @@ class _InlineError extends StatelessWidget {
         vertical: 10.0,
       ),
       decoration: BoxDecoration(
-        color: _errorFill,
+        color: colors.danger.withValues(alpha: isDark ? 0.15 : 0.08),
         borderRadius: BorderRadius.circular(10.0),
-        border: Border.all(color: _errorBorder, width: 1.0),
+        border: Border.all(color: colors.danger, width: 1.0),
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.alertCircle, size: 16.0, color: _errorBorder),
+          Icon(LucideIcons.alertCircle, size: 16.0, color: colors.danger),
           const SizedBox(width: QurafySpacing.space2),
           Expanded(
             child: Text(
               message,
               style: typography.body.copyWith(
-                color: _errorBorder,
+                color: colors.danger,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
               ),

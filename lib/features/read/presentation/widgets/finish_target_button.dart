@@ -20,7 +20,7 @@ class FinishTargetButton extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(QurafySpacing.space6),
       decoration: BoxDecoration(
-        color: isDark ? colors.surface : const Color(0xFFF5F5F5),
+        color: isDark ? colors.surface : colors.edgeSoft,
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: colors.edgeSoft, width: 1),
       ),
@@ -32,7 +32,7 @@ class FinishTargetButton extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: isDark ? colors.edgeSoft : const Color(0xFFE5E5E5),
+              color: isDark ? colors.edgeSoft : colors.edge,
               shape: BoxShape.circle,
             ),
             child: Center(

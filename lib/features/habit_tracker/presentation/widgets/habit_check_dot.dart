@@ -6,12 +6,13 @@ import '../../../../core/extensions/context_extension.dart';
 /// Gradient hijau bersama untuk semua penanda "selesai" di Habit Tracker.
 LinearGradient habitDoneGradient(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
+  final colors = isDark ? QurafyColors.dark : QurafyColors.light;
   return LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: isDark
-        ? const [Color(0xFF4ADE80), Color(0xFF16A34A)]
-        : const [Color(0xFF22C55E), Color(0xFF15803D)],
+        ? [colors.accent, colors.chart]
+        : [colors.accent, colors.accentDeep],
   );
 }
 
@@ -106,9 +107,7 @@ class _HabitCheckDotState extends State<HabitCheckDot> {
               ? Icon(
                   LucideIcons.check,
                   size: size * 0.56,
-                  color: brightness == Brightness.dark
-                      ? const Color(0xFF052E10)
-                      : Colors.white,
+                  color: colors.onAccent,
                 )
               : CustomPaint(
                   // Kosong total saat value 0: painter tidak menggambar apa pun,
@@ -116,6 +115,7 @@ class _HabitCheckDotState extends State<HabitCheckDot> {
                   painter: _DotProgressPainter(
                     value: value,
                     color: colors.edge,
+                    accentColor: colors.accent,
                   ),
                 ),
         );
@@ -128,8 +128,13 @@ class _HabitCheckDotState extends State<HabitCheckDot> {
 class _DotProgressPainter extends CustomPainter {
   final double value;
   final Color color;
+  final Color accentColor;
 
-  _DotProgressPainter({required this.value, required this.color});
+  _DotProgressPainter({
+    required this.value,
+    required this.color,
+    required this.accentColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -141,7 +146,7 @@ class _DotProgressPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF22C55E);
+      ..color = accentColor;
     canvas.drawArc(rect, -1.5708, 6.2832 * value, false, paint);
   }
 

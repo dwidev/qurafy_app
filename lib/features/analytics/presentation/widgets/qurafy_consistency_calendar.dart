@@ -118,14 +118,13 @@ class QurafyConsistencyCalendar extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  monthTitle.toUpperCase(),
+                  monthTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10.5,
-                    letterSpacing: 0.8,
+                    color: colors.muted,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13.0,
                   ),
                 ),
               ),

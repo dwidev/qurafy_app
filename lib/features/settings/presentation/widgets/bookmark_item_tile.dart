@@ -87,7 +87,7 @@ class BookmarkItemTile extends StatelessWidget {
                             : LucideIcons.bookmarkCheck,
                         size: 13,
                         color: item.type == SavedItemType.favorite
-                            ? const Color(0xFFFB7185)
+                            ? colors.danger
                             : colors.ink,
                       ),
                       const SizedBox(width: 5),

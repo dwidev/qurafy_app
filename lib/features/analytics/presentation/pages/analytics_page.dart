@@ -109,8 +109,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
-    final pageBg = isDark ? colors.paper : const Color(0xFFFAFAFA);
+    final pageBg = colors.paper;
 
     final entitlementState = context.watch<EntitlementCubit>().state;
     final isPro = entitlementState.hasFeature(FeatureKeys.analyticsHistory);

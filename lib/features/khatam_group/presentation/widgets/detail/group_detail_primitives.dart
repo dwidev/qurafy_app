@@ -533,7 +533,7 @@ class ReadButton extends StatelessWidget {
     // Alhamdulillah"), jadi ruang bawah cukup dibiarkan tenang.
     if (isDone) return const SizedBox.shrink();
 
-    final fg = onDark ? const Color(0xFF111315) : colors.paper;
+    final fg = onDark ? QurafyColors.light.ink : colors.paper;
 
     // Varian gelap (default) memakai gradasi elegant; varian `onDark` dibalik
     // terang supaya tetap terlihat di atas kartu gelap.

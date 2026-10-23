@@ -9,6 +9,7 @@ import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/router/app_router.dart';
 import '../../../../../core/utils/date_formatters.dart';
 import '../../../../../core/widgets/cards/qf_plan_surface.dart';
+import '../../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../../core/widgets/period_navigator_header.dart';
 
 import '../../../../analytics/presentation/widgets/qurafy_consistency_calendar.dart';
@@ -372,12 +373,11 @@ class _SummaryPanel extends StatelessWidget {
           Row(
             children: [
               Text(
-                'RINGKASAN GRUP',
+                'Ringkasan grup',
                 style: typography.caption.copyWith(
                   color: onDarkFaint,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 10.0,
-                  letterSpacing: 0.9,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 12.0,
                 ),
               ),
               const Spacer(),
@@ -1087,8 +1087,8 @@ class _Bar extends StatelessWidget {
 
     // Gradasi batang vertikal (muda di puncak → pekat di dasar), senada dengan
     // `ReadingBarChart` di layar lain supaya bahasa visualnya konsisten.
-    final bright = isDark ? const Color(0xFF86EFAC) : const Color(0xFF4ADE80);
-    final deep = isDark ? const Color(0xFF22C55E) : const Color(0xFF16A34A);
+    final bright = colors.accent;
+    final deep = isDark ? colors.chart : colors.accentDeep;
 
     // Batang yang lebih tinggi tampil lebih pekat — "makin maju, makin tegas",
     // sementara hari ini selalu penuh agar menonjol.
@@ -1709,12 +1709,11 @@ class _HostTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
       ),
       child: Text(
-        'HOST',
+        'Host',
         style: typography.caption.copyWith(
           color: colors.muted,
-          fontWeight: FontWeight.w700,
-          fontSize: 9.0,
-          letterSpacing: 0.6,
+          fontWeight: FontWeight.w500,
+          fontSize: 10.5,
         ),
       ),
     );
@@ -1988,7 +1987,12 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
   }
 }
 
-/// Judul bagian kecil, huruf kapital berspasi, dengan keterangan kanan opsional.
+/// Judul bagian di halaman analitik grup, dengan keterangan kanan opsional.
+///
+/// Memakai [QfSectionLabel] — satu bentuk label seksi untuk seluruh app
+/// (sentence case, `muted`, w500). Sebelumnya kelas ini menulis sendiri huruf
+/// kapital berspasi 0.8 dengan bobot bold, yang membuat tiap judul bagian
+/// berteriak melebihi angka di bawahnya.
 class _SectionTitle extends StatelessWidget {
   final String title;
   final String? hint;
@@ -2004,47 +2008,22 @@ class _SectionTitle extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    // Cross axis `baseline` hanya aman untuk teks. Bila ada widget kustom
-    // (panah), pakai `center` agar tak menimbulkan error baseline.
-    final useBaseline = trailing == null;
-    return Row(
-      crossAxisAlignment: useBaseline
-          ? CrossAxisAlignment.baseline
-          : CrossAxisAlignment.center,
-      textBaseline: useBaseline ? TextBaseline.alphabetic : null,
-      children: [
-        Flexible(
-          child: Text(
-            title.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: typography.caption.copyWith(
-              color: colors.faint,
-              fontWeight: FontWeight.bold,
-              fontSize: 10.0,
-              letterSpacing: 0.8,
-            ),
-          ),
-        ),
-        if (trailing != null) ...[
-          const Spacer(),
-          Flexible(child: trailing!),
-        ] else if (hint != null) ...[
-          const Spacer(),
-          Flexible(
-            child: Text(
-              hint!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              style: typography.caption.copyWith(
-                color: colors.faint,
-                fontSize: 10.5,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
+    // Keterangan kanan: widget kustom bila ada, jika tidak teks `hint`.
+    final side =
+        trailing ??
+        (hint == null
+            ? null
+            : Text(
+                hint!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: typography.caption.copyWith(
+                  color: colors.faint,
+                  fontSize: 11.0,
+                ),
+              ));
+
+    return QfSectionLabel(title, trailing: side);
   }
 }

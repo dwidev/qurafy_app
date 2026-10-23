@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 
 class ReaderSectionHeader extends StatelessWidget {
   final String title;
@@ -8,20 +8,6 @@ class ReaderSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Text(
-        title,
-        style: typography.caption.copyWith(
-          color: colors.faint,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.8,
-          fontSize: 11.0,
-        ),
-      ),
-    );
+    return QfSectionLabel(title);
   }
 }

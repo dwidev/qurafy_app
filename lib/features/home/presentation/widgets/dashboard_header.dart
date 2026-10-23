@@ -127,7 +127,7 @@ class DashboardHeader extends StatelessWidget {
                 vertical: 6.0,
               ),
               decoration: BoxDecoration(
-                color: isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
+                color: isDark ? colors.edgeSoft : colors.surface,
                 borderRadius: BorderRadius.circular(100),
                 boxShadow: [
                   BoxShadow(
@@ -276,7 +276,7 @@ class _NotificationBellButtonState extends State<_NotificationBellButton>
           width: 38.0,
           height: 38.0,
           decoration: BoxDecoration(
-            color: widget.isDark ? colors.edgeSoft : const Color(0xFFFFFFFF),
+            color: widget.isDark ? colors.edgeSoft : colors.surface,
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(

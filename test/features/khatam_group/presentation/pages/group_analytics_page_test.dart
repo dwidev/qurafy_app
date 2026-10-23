@@ -246,7 +246,7 @@ void main() {
 
       await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
-      expect(find.text('KEMAJUAN GRUP'), findsOneWidget);
+      expect(find.text('Kemajuan grup'), findsOneWidget);
       expect(find.text('Grup sudah menuntaskan 92%'), findsOneWidget);
 
       // Skala penuh → label sumbu 100%/50%.
@@ -375,7 +375,7 @@ void main() {
 
     await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
-    expect(find.text('RINGKASAN GRUP'), findsOneWidget);
+    expect(find.text('Ringkasan grup'), findsOneWidget);
     // Label menyebut bahwa angka itu gabungan seluruh anggota.
     expect(find.text('dibaca bersama'), findsOneWidget);
     expect(find.text('kemajuan grup'), findsOneWidget);
@@ -430,8 +430,8 @@ void main() {
 
     await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
-    // Satu seksi "ANGGOTA" (bukan dua seksi terpisah yang mengulang).
-    expect(find.text('ANGGOTA'), findsOneWidget);
+    // Satu seksi "Anggota" (bukan dua seksi terpisah yang mengulang).
+    expect(find.text('Anggota'), findsOneWidget);
     expect(find.text('Bacaan per anggota'), findsNothing);
     expect(find.text('Ringkasan kontribusi'), findsNothing);
     // Informasi porsi & ayat sama-sama di kartu anggota.
@@ -455,10 +455,10 @@ void main() {
 
     // Judul seksi tetap tampil (di luar kartu); kartu hanya membawa pesan
     // jujur, bukan grafik kosong.
-    expect(find.text('AKTIVITAS MINGGUAN'), findsOneWidget);
+    expect(find.text('Aktivitas mingguan'), findsOneWidget);
     expect(find.text('Belum ada catatan menit membaca.'), findsOneWidget);
     // Seksi yang memang ada tetap tampil.
-    expect(find.text('SEBARAN PORSI'), findsOneWidget);
+    expect(find.text('Sebaran porsi'), findsOneWidget);
   });
 
   testWidgets('sebaran porsi menjelaskan maknanya dengan kalimat', (
@@ -561,7 +561,7 @@ void main() {
     await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
     // Judul card (kartu sama dengan personal, versi grup).
-    expect(find.text('AKTIVITAS MINGGUAN'), findsOneWidget);
+    expect(find.text('Aktivitas mingguan'), findsOneWidget);
 
     // Label rentang pekan dari server tampil di baris judul.
     expect(find.text('31 Agu – 6 Sep'), findsOneWidget);

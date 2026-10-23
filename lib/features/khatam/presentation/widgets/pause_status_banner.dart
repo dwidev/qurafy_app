@@ -59,7 +59,6 @@ class PauseStatusBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     final title = _isPauseOver
         ? 'Masa jeda sudah selesai'
@@ -74,7 +73,7 @@ class PauseStatusBanner extends StatelessWidget {
       margin: const EdgeInsets.only(top: QurafySpacing.space3),
       padding: const EdgeInsets.all(14.0),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E2024) : colors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.edge, width: 1),
       ),

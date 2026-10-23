@@ -275,16 +275,11 @@ class _HabitProgressCircleState extends State<_HabitProgressCircle> {
                   accentColor: colors.accent,
                   trackColor: Colors.white.withValues(alpha: 0.12),
                   isDark: context.theme.brightness == Brightness.dark,
+                  themeColors: colors,
                 ),
               ),
               if (done)
-                Icon(
-                  LucideIcons.check,
-                  size: 22.0,
-                  color: context.theme.brightness == Brightness.dark
-                      ? const Color(0xFF86EFAC)
-                      : const Color(0xFF22C55E),
-                )
+                Icon(LucideIcons.check, size: 22.0, color: colors.accent)
               else
                 Text(
                   '$percent%',
@@ -309,12 +304,14 @@ class _RingPainter extends CustomPainter {
   final Color accentColor;
   final Color trackColor;
   final bool isDark;
+  final QurafyColors themeColors;
 
   const _RingPainter({
     required this.progress,
     required this.accentColor,
     required this.trackColor,
     required this.isDark,
+    required this.themeColors,
   });
 
   @override
@@ -347,8 +344,8 @@ class _RingPainter extends CustomPainter {
         startAngle: 0.0,
         endAngle: 2 * math.pi,
         colors: isDark
-            ? const [Color(0xFF86EFAC), Color(0xFF22C55E), Color(0xFF86EFAC)]
-            : const [Color(0xFF22C55E), Color(0xFF15803D), Color(0xFF22C55E)],
+            ? [themeColors.accent, themeColors.chart, themeColors.accent]
+            : [themeColors.chart, themeColors.accentDeep, themeColors.chart],
         stops: const [0.0, 0.75, 1.0],
         transform: GradientRotation(startAngle),
       ).createShader(arcRect);
@@ -361,7 +358,8 @@ class _RingPainter extends CustomPainter {
     return oldDelegate.progress != progress ||
         oldDelegate.accentColor != accentColor ||
         oldDelegate.trackColor != trackColor ||
-        oldDelegate.isDark != isDark;
+        oldDelegate.isDark != isDark ||
+        oldDelegate.themeColors != themeColors;
   }
 }
 

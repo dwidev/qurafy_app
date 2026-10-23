@@ -56,11 +56,11 @@ class MonthlyBreakdownCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      monthTitle.toUpperCase(),
+                      monthTitle,
                       style: typography.caption.copyWith(
-                        color: colors.faint,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.8,
+                        color: colors.muted,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 12.0,
                       ),
                     ),
                     const SizedBox(height: 2),

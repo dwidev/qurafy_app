@@ -142,7 +142,7 @@ void main() {
       await tester.tap(find.text('Tahunan'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Tahun 2026'), findsOneWidget);
+      expect(find.text('Tahun 2026'), findsWidgets);
       expect(find.byType(AnalyticsHeroCard), findsOneWidget);
       expect(find.byType(StreakCard), findsOneWidget);
       expect(find.byType(YearlyMonthGrid), findsOneWidget);

@@ -23,10 +23,9 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? colors.paper : const Color(0xFFFAFAFA),
+      backgroundColor: colors.paper,
       body: child,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(

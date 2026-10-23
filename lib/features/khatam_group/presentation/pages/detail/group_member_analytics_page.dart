@@ -261,12 +261,11 @@ class _HostTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
       ),
       child: Text(
-        'HOST',
+        'Host',
         style: typography.caption.copyWith(
           color: colors.muted,
-          fontWeight: FontWeight.w700,
-          fontSize: 9.0,
-          letterSpacing: 0.6,
+          fontWeight: FontWeight.w500,
+          fontSize: 10.5,
         ),
       ),
     );

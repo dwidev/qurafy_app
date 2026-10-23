@@ -5,6 +5,34 @@ import 'package:flutter/material.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
+/// Gradasi seri grafik bacaan: Pribadi vs Grup.
+///
+/// Seri Pribadi memakai pasangan token [QurafyColors.accent] → [QurafyColors.chart] / [QurafyColors.accentDeep].
+/// Seri Grup memakai [QurafyColors.accentDeep] dan diakhiri hijau malam pekat
+/// agar batang bertumpuk tetap terbaca tegas pemisahnya.
+abstract final class _ChartSeriesColors {
+  static const Color groupDeepDark = Color(0xFF065F46);
+  static const Color groupDeepLight = Color(0xFF064E3B);
+
+  static LinearGradient personal(QurafyColors colors, {required bool isDark}) {
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: isDark
+          ? [colors.accent, colors.chart]
+          : [colors.accent, colors.accentDeep],
+    );
+  }
+
+  static LinearGradient group(QurafyColors colors, {required bool isDark}) {
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [colors.accentDeep, isDark ? groupDeepDark : groupDeepLight],
+    );
+  }
+}
+
 class DailyReadingPoint extends Equatable {
   final String dayLabel; // 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Aha'
   final int minutesRead;
@@ -374,24 +402,12 @@ class _ReadingBarChartState extends State<ReadingBarChart>
             Row(
               children: [
                 _ChartLegendDot(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: isDark
-                        ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
-                        : const [Color(0xFF4ADE80), Color(0xFF16A34A)],
-                  ),
+                  gradient: _ChartSeriesColors.personal(colors, isDark: isDark),
                   label: 'Pribadi',
                 ),
                 const SizedBox(width: 12),
                 _ChartLegendDot(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: isDark
-                        ? const [Color(0xFF047857), Color(0xFF065F46)]
-                        : const [Color(0xFF047857), Color(0xFF064E3B)],
-                  ),
+                  gradient: _ChartSeriesColors.group(colors, isDark: isDark),
                   label: 'Grup',
                 ),
               ],
@@ -486,20 +502,11 @@ class _BarSegments extends StatelessWidget {
     // Gradasi batang: pribadi hijau muda/terang, grup hijau tua/pekat. Dua
     // palet sengaja dibedakan agar batang bertumpuk tidak menyatu saat
     // keduanya memakai gradasi.
-    final personalGradient = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: isDark
-          ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
-          : const [Color(0xFF4ADE80), Color(0xFF16A34A)],
+    final personalGradient = _ChartSeriesColors.personal(
+      colors,
+      isDark: isDark,
     );
-    final groupGradient = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: isDark
-          ? const [Color(0xFF047857), Color(0xFF065F46)]
-          : const [Color(0xFF047857), Color(0xFF064E3B)],
-    );
+    final groupGradient = _ChartSeriesColors.group(colors, isDark: isDark);
 
     if (!isCompleted) {
       return Container(

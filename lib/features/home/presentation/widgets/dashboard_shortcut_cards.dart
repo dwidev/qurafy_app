@@ -406,6 +406,39 @@ class _DayInitial extends StatelessWidget {
   }
 }
 
+/// Hijau aksen kartu pintasan — satu tempat untuk semua "sesuatu yang selesai".
+///
+/// Bulatan hari ini, isi bar progres, titik status kebiasaan, dan garis pada
+/// gradient memakai pasangan hijau yang sama. Sebelumnya pasangan itu disalin
+/// sebagai hex di empat tempat, jadi mengubah satu gradasi berarti berburu ke
+/// seluruh berkas. Sekarang semuanya membaca [QurafyColors] lewat sini.
+///
+/// Dipilih dari token, bukan hex, karena tiap token sudah punya wujud berbeda
+/// per mode (terang: `accent` → `accentDeep`; gelap: `accent` → `chart`).
+abstract final class _CardTint {
+  /// Gradient aksen standar kartu: `accent` (terang) → `accentDeep` (pekat).
+  ///
+  /// Di mode gelap arah kanalnya dibalik agar tetap terbaca terang-ke-pekat:
+  /// `accent` → `chart`. Urutan itu bukan selera — memakai `accentDeep` sebagai
+  /// stop akhir di gelap menghasilkan gradasi yang memudar ke atas, sehingga
+  /// puncaknya menyatu dengan latar.
+  static LinearGradient checkmarkGradient(
+    BuildContext context, {
+    Alignment begin = Alignment.centerLeft,
+    Alignment end = Alignment.centerRight,
+  }) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+    return LinearGradient(
+      begin: begin,
+      end: end,
+      colors: isDark
+          ? [colors.accent, colors.chart]
+          : [colors.accent, colors.accentDeep],
+    );
+  }
+}
+
 class _DayCell extends StatelessWidget {
   final int day;
   final bool isToday;
@@ -416,21 +449,15 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         // Hari aktif memakai gradient hijau, senada dengan checkmark habit
-        // yang selesai — bukan blok `ink` hitam.
+        // yang selesai — bukan blok `ink` hitam. Warna diambil dari token
+        // (bukan hex) supaya tetap benar saat mode gelap.
         gradient: isToday
-            ? LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
-                    : const [Color(0xFF34D399), Color(0xFF15803D)],
-              )
+            ? _CardTint.checkmarkGradient(context, begin: Alignment.topLeft)
             : null,
       ),
       child: Center(
@@ -440,11 +467,12 @@ class _DayCell extends StatelessWidget {
             fontSize: 8.5,
             height: 1.0,
             fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
-            // Teks di atas gradient selalu putih (mode gelap pun gradientnya
-            // cukup terang-ke-sedang, jadi putih tetap paling terbaca).
-            color: isToday
-                ? (isDark ? const Color(0xFF052E16) : Colors.white)
-                : colors.muted,
+            // Di mode gelap gradientnya hijau terang, jadi `onAccent` (hijau
+            // hampir hitam) yang terbaca; di mode terang gradientnya hijau
+            // pekat, jadi `onAccent` (putih) yang terbaca. `onAccent` memang
+            // pasangan resmi `accent` di kedua mode — bukan putih yang
+            // ditambal manual.
+            color: isToday ? colors.onAccent : colors.muted,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
@@ -601,7 +629,6 @@ class _MiniProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.theme.brightness == Brightness.dark;
     final clamped = progress.clamp(0.0, 1.0);
 
     return ClipRRect(
@@ -618,11 +645,7 @@ class _MiniProgress extends StatelessWidget {
                 widthFactor: clamped,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isDark
-                          ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
-                          : const [Color(0xFF22C55E), Color(0xFF15803D)],
-                    ),
+                    gradient: _CardTint.checkmarkGradient(context),
                   ),
                 ),
               ),
@@ -689,7 +712,6 @@ class _HabitRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     return Row(
       children: [
@@ -699,13 +721,7 @@ class _HabitRow extends StatelessWidget {
           height: 7.0,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: habit.done
-                ? LinearGradient(
-                    colors: isDark
-                        ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
-                        : const [Color(0xFF22C55E), Color(0xFF15803D)],
-                  )
-                : null,
+            gradient: habit.done ? _CardTint.checkmarkGradient(context) : null,
             border: habit.done ? null : Border.all(color: colors.edge),
           ),
         ),
@@ -751,7 +767,11 @@ class _HabitEmptyState extends StatelessWidget {
     final colors = context.colors;
     final typo = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
-    final accent = isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D);
+    // Hijau aksen untuk teks tautan & ikon di blok ini. Dulu dua hex
+    // (#86EFAC gelap / #15803D terang) — keduanya persis `accent` per mode,
+    // yang dibekukan sebagai angka. `accent` sudah otomatis jadi hijau terang
+    // di gelap dan hijau tua di terang, jadi tidak perlu cabang brightness.
+    final accent = colors.accent;
 
     return Center(
       child: SingleChildScrollView(

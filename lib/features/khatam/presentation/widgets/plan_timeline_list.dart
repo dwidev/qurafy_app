@@ -222,9 +222,7 @@ class PlanTimelineList extends StatelessWidget {
         ? colors.accent
         : colors.muted;
 
-    final cardSurface = isToday
-        ? (isDark ? const Color(0xFF1B221E) : const Color(0xFFF4FAF6))
-        : colors.surface;
+    final cardSurface = isToday ? colors.accentFaint : colors.surface;
 
     return QfSurfaceCard(
       radius: 18.0,
@@ -405,29 +403,23 @@ class PlanTimelineList extends StatelessWidget {
         height: 22.0,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          // Gradasi hijau sama dengan kalender Konsistensi Baca.
+          // Gradasi hijau senada dengan checkmark habit & kalender konsistensi.
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: isDark
-                ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
-                : const [Color(0xFF22C55E), Color(0xFF15803D)],
+                ? [colors.accent, colors.chart]
+                : [colors.chart, colors.accentDeep],
           ),
           boxShadow: [
             BoxShadow(
-              color:
-                  (isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
-                      .withValues(alpha: isDark ? 0.22 : 0.30),
+              color: colors.accent.withValues(alpha: isDark ? 0.22 : 0.30),
               blurRadius: 4.5,
               offset: const Offset(0, 1.5),
             ),
           ],
         ),
-        child: Icon(
-          LucideIcons.check,
-          size: 12.0,
-          color: isDark ? Colors.black : Colors.white,
-        ),
+        child: Icon(LucideIcons.check, size: 12.0, color: colors.onAccent),
       );
     }
 

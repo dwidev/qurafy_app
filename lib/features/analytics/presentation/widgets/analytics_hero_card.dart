@@ -48,12 +48,11 @@ class AnalyticsHeroCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  dateRange.toUpperCase(),
+                  dateRange,
                   style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10.5,
-                    letterSpacing: 0.8,
+                    color: colors.muted,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 12.0,
                   ),
                 ),
                 if (percentageDeltaText != null)
@@ -145,12 +144,11 @@ class AnalyticsHeroCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          item.label.toUpperCase(),
+                          item.label,
                           style: typography.caption.copyWith(
-                            color: colors.faint,
-                            fontSize: 10.0,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
+                            color: colors.muted,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         const SizedBox(height: 2),

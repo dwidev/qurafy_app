@@ -37,10 +37,10 @@ class PrayerTimesStrip extends StatelessWidget {
           // gradient langit di belakangnya.
           final Gradient? activeGradient = isActive
               ? (isDark
-                    ? const LinearGradient(
+                    ? LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0xFFFFFFFF), Color(0xFFE4E7EB)],
+                        colors: [Colors.white, QurafyColors.light.edge],
                       )
                     : kQfDarkGradient)
               : null;

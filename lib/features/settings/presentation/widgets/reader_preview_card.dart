@@ -35,9 +35,7 @@ class ReaderPreviewCard extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: isDark
-              ? const [Color(0xFF26292E), Color(0xFF141517)]
-              : const [Color(0xFF2A2D33), Color(0xFF111315)],
+          colors: [colors.planSurfaceStart, colors.planSurfaceEnd],
         ),
         border: Border.all(
           color: isDark

@@ -177,14 +177,7 @@ class _HistoryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.theme.brightness == Brightness.dark;
-    final activeGradient = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: isDark
-          ? const [Color(0xFF4ADE80), Color(0xFF16A34A)]
-          : const [Color(0xFF22C55E), Color(0xFF15803D)],
-    );
+    final activeGradient = habitDoneGradient(context.theme.brightness);
 
     return Row(
       children: [

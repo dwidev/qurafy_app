@@ -524,9 +524,6 @@ class _HeaderIconButton extends StatelessWidget {
 /// jelas destruktif: ikon tempat sampah **dan** teks berwarna merah. Disabling
 /// saat aksi berjalan.
 class _CancelGroupButton extends StatelessWidget {
-  /// Warna merah aksi destruktif — samakan dengan kartu hapus di Detail.
-  static const Color _destructive = Color(0xFFEF4444);
-
   final bool isBusy;
   final VoidCallback onTap;
 
@@ -534,16 +531,17 @@ class _CancelGroupButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final danger = context.colors.danger;
     return Center(
       child: TextButton.icon(
         onPressed: isBusy ? null : onTap,
-        icon: const Icon(LucideIcons.trash2, size: 16.0, color: _destructive),
+        icon: Icon(LucideIcons.trash2, size: 16.0, color: danger),
         label: Text(
           'Batalkan grup',
           style: context.typography.body.copyWith(
-            color: _destructive,
-            fontSize: 13.5,
+            color: danger,
             fontWeight: FontWeight.w600,
+            fontSize: 13.5,
           ),
         ),
       ),

@@ -39,9 +39,12 @@ class QfSectionLabel extends StatelessWidget {
 
     return Row(
       children: [
+        // Label mengambil sisa ruang dan memendek lebih dulu; `trailing`
+        // diberi kelonggaran sendiri supaya widget kanan yang lebar (mis.
+        // navigator periode) tidak memaksa baris meluber.
         Expanded(child: label),
         const SizedBox(width: 8.0),
-        trailing!,
+        Flexible(child: trailing!),
       ],
     );
   }

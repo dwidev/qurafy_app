@@ -517,8 +517,8 @@ class _RecommendedChip extends StatelessWidget {
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
                 colors: isDark
-                    ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
-                    : const [Color(0xFF22C55E), Color(0xFF15803D)],
+                    ? [colors.accent, colors.chart]
+                    : [colors.chart, colors.accentDeep],
               ),
               borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
               // Garis tipis sewarna kartu memisahkan badge dari tepi chip yang

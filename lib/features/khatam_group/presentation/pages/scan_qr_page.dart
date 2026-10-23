@@ -182,7 +182,7 @@ class _ScanQrPageState extends State<ScanQrPage>
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF0A0A0A),
+        backgroundColor: Colors.black,
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -305,12 +305,11 @@ class _StatusMessage extends StatelessWidget {
     this.isError = false,
   });
 
-  /// Merah destruktif — konvensi proyek (`Color(0xFFEF4444)`).
-  static const Color _danger = Color(0xFFEF4444);
-
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final typography = context.typography;
+    final danger = colors.danger;
 
     if (isJoining) {
       return Row(
@@ -339,12 +338,12 @@ class _StatusMessage extends StatelessWidget {
 
     if (error != null) {
       // Pesan "salah" (QR bukan undangan) → merah tegas; galat server → netral.
-      final Color accent = isError ? _danger : Colors.white;
+      final Color accent = isError ? danger : Colors.white;
       final Color bg = isError
-          ? _danger.withValues(alpha: 0.16)
+          ? danger.withValues(alpha: 0.16)
           : Colors.white.withValues(alpha: 0.10);
       final Border? border = isError
-          ? Border.all(color: _danger.withValues(alpha: 0.6), width: 1.0)
+          ? Border.all(color: danger.withValues(alpha: 0.6), width: 1.0)
           : null;
 
       return Container(
@@ -443,11 +442,12 @@ class _CameraBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const DecoratedBox(
+    final colors = context.colors;
+    return DecoratedBox(
       decoration: BoxDecoration(
         gradient: RadialGradient(
           radius: 1.1,
-          colors: [Color(0xFF1C1F22), Color(0xFF0A0A0A)],
+          colors: [colors.planSurfaceStart, colors.planSurfaceEnd],
         ),
       ),
     );

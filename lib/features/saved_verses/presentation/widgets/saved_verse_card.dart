@@ -63,9 +63,7 @@ class SavedVerseCard extends StatelessWidget {
                             ? LucideIcons.heart
                             : LucideIcons.bookmarkCheck,
                         size: 13,
-                        color: isFavorite
-                            ? const Color(0xFFFB7185)
-                            : colors.ink,
+                        color: isFavorite ? colors.danger : colors.ink,
                       ),
                       const SizedBox(width: 5),
                       Text(

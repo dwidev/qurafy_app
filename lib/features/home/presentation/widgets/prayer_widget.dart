@@ -333,6 +333,20 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
+/// Palet suasana waktu salat (fajar, terbit, siang, sore, senja, malam).
+///
+/// Nilai hex di sini adalah warna atmosfer yang disengaja (§11 design-system),
+/// bukan token yang terlupa. Diangkat ke konstanta bernama agar tidak menjadi
+/// magic number di dalam fungsi gradient.
+abstract final class PrayerAtmosphereColors {
+  static const Color subuh = Color(0xFF8E7B9E); // lavender fajar
+  static const Color terbit = Color(0xFFE89A58); // jingga matahari terbit
+  static const Color dzuhur = Color(0xFF6FA8D8); // biru langit
+  static const Color ashar = Color(0xFFE2C39B); // pasir sore
+  static const Color maghrib = Color(0xFFE8B7C8); // merah jambu senja
+  static const Color isya = Color(0xFF1E2340); // navy malam
+}
+
 abstract final class PrayerVisuals {
   static const Color lightPageColor = Color(0xFFFAFAFA);
   static const Color darkPageColor = Color(0xFF0A0A0A);
@@ -375,17 +389,17 @@ abstract final class PrayerVisuals {
   static Color _signature(PrayerType time) {
     switch (time) {
       case PrayerType.subuh:
-        return const Color(0xFF8E7B9E); // lavender fajar
+        return PrayerAtmosphereColors.subuh;
       case PrayerType.terbit:
-        return const Color(0xFFE89A58); // jingga matahari terbit
+        return PrayerAtmosphereColors.terbit;
       case PrayerType.dzuhur:
-        return const Color(0xFF6FA8D8); // biru langit
+        return PrayerAtmosphereColors.dzuhur;
       case PrayerType.ashar:
-        return const Color(0xFFE2C39B); // pasir sore
+        return PrayerAtmosphereColors.ashar;
       case PrayerType.maghrib:
-        return const Color(0xFFE8B7C8); // merah jambu senja
+        return PrayerAtmosphereColors.maghrib;
       case PrayerType.isya:
-        return const Color(0xFF1E2340); // navy malam
+        return PrayerAtmosphereColors.isya;
     }
   }
 

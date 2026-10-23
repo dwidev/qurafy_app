@@ -381,11 +381,11 @@ class _GradientButton extends StatelessWidget {
       begin: Alignment.centerLeft,
       end: Alignment.centerRight,
       colors: isDark
-          ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
-          : const [Color(0xFF22C55E), Color(0xFF15803D)],
+          ? [colors.accent, colors.chart]
+          : [colors.accent, colors.accentDeep],
     );
 
-    final textColor = isDark ? const Color(0xFF052E14) : Colors.white;
+    final textColor = colors.onAccent;
 
     return Material(
       color: Colors.transparent,

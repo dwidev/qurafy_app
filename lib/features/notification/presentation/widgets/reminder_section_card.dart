@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 /// Kartu pengelompok baris pengaturan pada layar pengingat.
@@ -88,23 +88,6 @@ class ReminderSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Padding(
-      padding: const EdgeInsets.only(
-        left: QurafySpacing.space1,
-        bottom: QurafySpacing.space2,
-      ),
-      child: Text(
-        title,
-        style: typography.caption.copyWith(
-          color: colors.muted,
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
-          letterSpacing: 0.1,
-        ),
-      ),
-    );
+    return QfSectionLabel(title);
   }
 }
