@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 /// Kartu pembungkus satu kelompok isian di halaman form.
 ///
@@ -30,15 +31,8 @@ class QfFormCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(20.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(
-              alpha: context.theme.brightness == Brightness.dark ? 0.28 : 0.045,
-            ),
-            blurRadius: 20.0,
-            offset: const Offset(0.0, 8.0),
-          ),
-        ],
+        // Satu sumber dengan kartu lain — jangan salin nilainya di sini.
+        boxShadow: qfCardShadow(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

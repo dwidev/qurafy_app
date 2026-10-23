@@ -128,11 +128,15 @@ Skala 4px, konsisten dengan pola Tailwind di repo referensi (`gap-1`, `py-6`, `p
 Repo referensi Tadabbur **hampir tidak memakai shadow** — pemisahan visual dilakukan lewat `border` tipis. Untuk Qurafy, prinsip ini dipertahankan sebagai default, dengan **satu pelonggaran terkontrol** mengikuti referensi UI planner (§7.7): card yang "berdiri sendiri" di atas background abu-abu sangat pucat (bukan `paper` putih polos) boleh memakai shadow sangat lembut sebagai pengganti border tegas — bukan keduanya sekaligus.
 
 - **Flat card** (menyatu list, di atas `paper`): tetap `border-bottom: 1px solid edgeSoft`, tanpa shadow — tidak berubah dari §7.2.
-- **Elevated/Stat card** (berdiri di atas `edgeSoft`/abu pucat sebagai page background): `border: 1px solid edgeSoft` tipis **+ shadow sangat halus** (`0 1px 2px rgba(0,0,0,0.04)`, tanpa blur besar) — cukup untuk memisahkan dari background abu tanpa terasa "melayang". Radius dinaikkan ke `16–20px` (lebih besar dari `radius-lg` standar) khusus untuk card level ini, mengikuti kesan "planner board" yang lebih lembut.
+- **Elevated/Stat card** (berdiri sendiri di atas page background): `border: 1px solid edgeSoft` tipis **+ bayangan lembut** dari `qfCardShadow(context)` — `black` alpha `0.045` (light) / `0.28` (dark), `blur 20`, offset `(0, 8)`. Radius `16–20px`, mengikuti kesan "planner board".
 - Shadow lebih tegas (`opacity ≤ 0.08`, blur besar) **tetap eksklusif** untuk elemen mengambang (bottom sheet, dialog, popover) — tidak berubah.
 - Divider antar-item list = `border-bottom: 1px solid edgeSoft`, hilang di item terakhir — tidak berubah.
 
-> **Page background berubah dari putih polos ke abu sangat pucat** (`#FAFAFA`/`#F5F5F5`) khusus layar dashboard/planner, agar card putih di atasnya punya kontras tanpa perlu border tebal. Layar reader (fokus pada teks Arab) tetap `paper` putih polos seperti sebelumnya — perbedaan ini disengaja: dashboard = "papan kerja", reader = "kertas mushaf".
+> **Satu sumber bayangan.** Jangan menulis `BoxShadow` sendiri di dalam layar. Pakai `QfSurfaceCard` (yang sudah memanggil `qfCardShadow`), atau panggil `qfCardShadow(context)` langsung bila kartunya tidak bisa memakai `QfSurfaceCard` (mis. butuh gradasi khusus). Dua pengecualian yang sah: kartu "hari ini" di `PlanTimelineList` (memakai nada `accent`, bukan hitam) dan permukaan gelap `QfPlanSurface`.
+>
+> Nilai `blur 20 / y 8` dipilih karena itulah yang sudah dipakai kartu form (`QfFormCard`, acuan `create_habit_page`) — sebelumnya kartu statistik memakai `blur 4 / y 1` yang praktis tak terlihat sehingga terbaca datar, sementara kartu timeline memakai dua lapis bayangan sekaligus. Ketiganya kini satu angka.
+
+> **Page background:** layar dashboard/planner boleh memakai abu sangat pucat (`#FAFAFA`) alih-alih `paper` putih polos agar card putih di atasnya punya kontras. Layar reader (fokus pada teks Arab) tetap `paper` putih polos — perbedaan ini disengaja: dashboard = "papan kerja", reader = "kertas mushaf". Layar biasa (mis. Pengaturan) memakai `paper` polos.
 
 ---
 

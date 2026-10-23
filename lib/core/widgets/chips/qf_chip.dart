@@ -72,9 +72,12 @@ class QfChip extends StatelessWidget {
             label,
             style: typography.caption.copyWith(
               color: textColor,
-              fontWeight: FontWeight.bold,
-              fontSize: 10,
-              letterSpacing: 0.5,
+              // Badge status menyatakan keadaan, bukan menaikkan nada suara:
+              // bobot w500 dan tanpa tracking. Sebelumnya bold 10px dengan
+              // `letterSpacing 0.5`, yang membuat setiap badge berteriak
+              // melebihi judul di sebelahnya.
+              fontWeight: FontWeight.w500,
+              fontSize: 11,
             ),
           ),
         ],
