@@ -9,6 +9,8 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/date_formatters.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_section_label.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_archive_summary.dart';
@@ -106,11 +108,13 @@ class _HistoryBody extends StatelessWidget {
       ),
       children: [
         // ── Kepala riwayat: nama + label status. ────────────────────────
+        // w600 (bukan w700) dan tracking lebih longgar: di ukuran 24sp bobot
+        // tebal sudah terbaca "berteriak", padahal ini hanya nama grup.
         Text(
           group.name,
           style: typography.heading.copyWith(
             color: colors.ink,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             fontSize: 24.0,
             letterSpacing: -0.4,
             height: 1.2,
@@ -148,7 +152,7 @@ class _HistoryBody extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space6),
 
         // ── Anggota yang ikut. ───────────────────────────────────────────
-        _SectionLabel(title: 'Yang ikut khatam'),
+        const QfSectionLabel('Yang ikut khatam'),
         const SizedBox(height: QurafySpacing.space3),
         if (members.isEmpty)
           Text(
@@ -249,14 +253,9 @@ class _HistoryEndCard extends StatelessWidget {
     final clamped = percent.clamp(0, 100) / 100.0;
     final isDone = status == KhatamGroupArchiveStatus.completed;
 
-    return Container(
-      width: double.infinity,
+    return QfSurfaceCard(
       padding: const EdgeInsets.all(QurafySpacing.space5),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-      ),
+      radius: QurafySpacing.radiusXl,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -269,15 +268,16 @@ class _HistoryEndCard extends StatelessWidget {
               ),
               const SizedBox(width: 8.0),
               Flexible(
+                // Label status sentence case, w500, tanpa tracking: penunjuk
+                // keadaan tidak perlu kapital berspasi untuk terbaca.
                 child: Text(
-                  isDone ? 'KHATAM TUNTAS' : 'DIARSIPKAN',
+                  isDone ? 'Khatam tuntas' : 'Diarsipkan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: typography.caption.copyWith(
-                    color: isDone ? colors.accent : colors.faint,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10.5,
-                    letterSpacing: 0.8,
+                  style: typography.label.copyWith(
+                    color: isDone ? colors.accent : colors.muted,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13.0,
                   ),
                 ),
               ),
@@ -288,11 +288,13 @@ class _HistoryEndCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
+              // w600, bukan w700: di 34sp bobot medium sudah cukup jadi
+              // fokal point; bold hanya menambah berat tanpa menambah makna.
               Text(
                 '$percent%',
                 style: typography.heading.copyWith(
                   color: colors.ink,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   fontSize: 34.0,
                   letterSpacing: -1.0,
                 ),
@@ -330,29 +332,6 @@ class _HistoryEndCard extends StatelessWidget {
   }
 }
 
-/// Label bagian kecil, huruf kapital berspasi.
-class _SectionLabel extends StatelessWidget {
-  final String title;
-
-  const _SectionLabel({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Text(
-      title.toUpperCase(),
-      style: typography.caption.copyWith(
-        color: colors.faint,
-        fontWeight: FontWeight.bold,
-        fontSize: 10.0,
-        letterSpacing: 0.8,
-      ),
-    );
-  }
-}
-
 /// Chip anggota: avatar inisial + nama. Tanpa angka — ini kenangan, bukan skor.
 class _MemberChip extends StatelessWidget {
   final String name;
@@ -384,20 +363,24 @@ class _MemberChip extends StatelessWidget {
             ),
             child: Text(
               initials,
+              // Inisial dulu w700 10sp: terlalu pekat untuk lingkaran 24px,
+              // dan dua huruf kapital tidak butuh bold untuk dikenali.
               style: typography.caption.copyWith(
                 color: colors.accent,
-                fontWeight: FontWeight.w700,
-                fontSize: 10.0,
+                fontWeight: FontWeight.w500,
+                fontSize: 10.5,
               ),
             ),
           ),
           const SizedBox(width: 7.0),
           Text(
             name,
+            // w500, sama seperti teks daftar lain — nama orang di sini tidak
+            // sedang bersaing dengan apa pun.
             style: typography.caption.copyWith(
               color: colors.body,
               fontSize: 12.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],

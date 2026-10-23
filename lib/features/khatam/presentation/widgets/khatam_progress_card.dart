@@ -67,16 +67,13 @@ class KhatamProgressCard extends StatelessWidget {
 
     return SizedBox(
       width: double.infinity,
+      // Tanpa `shadow` khusus: kartu ini dulu menimpanya dengan bayangan
+      // `alpha 0.03 / blur 4` yang praktis tak terlihat, sehingga terbaca
+      // datar dibanding kartu lain di layar yang sama. Sekarang mengikuti
+      // bayangan bawaan `QfSurfaceCard`.
       child: QfSurfaceCard(
         radius: 16,
         padding: const EdgeInsets.all(16.0),
-        shadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.0 : 0.03),
-            blurRadius: 4.0,
-            offset: const Offset(0.0, 1.0),
-          ),
-        ],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

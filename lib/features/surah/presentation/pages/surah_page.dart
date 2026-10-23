@@ -6,6 +6,7 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/widgets/inputs/qf_text_field.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_bloc.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_event.dart';
@@ -73,50 +74,40 @@ class _SurahPageViewState extends State<_SurahPageView> {
               horizontal: QurafySpacing.space4,
               vertical: QurafySpacing.space3,
             ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) {
-                context.read<SurahListBloc>().add(SearchSurahEvent(val));
-              },
-              decoration: InputDecoration(
-                hintText: 'Cari surah...',
-                hintStyle: typography.body.copyWith(color: colors.faint),
-                prefixIcon: Icon(
-                  LucideIcons.search,
-                  color: colors.faint,
-                  size: 20,
-                ),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          LucideIcons.x,
-                          color: colors.muted,
-                          size: 18,
+            // Tombol hapus hanya muncul setelah ada isi, jadi kolom ini perlu
+            // ikut dibangun ulang tiap ketukan — dulu tanpa `setState`, tombol
+            // itu tak pernah sempat tampil.
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, value, _) {
+                return QfTextField(
+                  controller: _searchController,
+                  hint: 'Cari surah...',
+                  onChanged: (val) {
+                    context.read<SurahListBloc>().add(SearchSurahEvent(val));
+                  },
+                  prefixIcon: Icon(
+                    LucideIcons.search,
+                    color: colors.faint,
+                    size: 20,
+                  ),
+                  suffixIcon: value.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: Icon(
+                            LucideIcons.x,
+                            color: colors.muted,
+                            size: 18,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            context.read<SurahListBloc>().add(
+                              const SearchSurahEvent(''),
+                            );
+                          },
                         ),
-                        onPressed: () {
-                          _searchController.clear();
-                          context.read<SurahListBloc>().add(
-                            const SearchSurahEvent(''),
-                          );
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: colors.surface,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: colors.edgeSoft, width: 1),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: colors.accent, width: 1.5),
-                ),
-              ),
-              style: typography.body.copyWith(color: colors.ink),
+                );
+              },
             ),
           ),
 

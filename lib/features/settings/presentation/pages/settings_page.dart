@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
@@ -261,9 +262,11 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
             final currentFontSize = settings.arabicFontSize.toInt();
 
             return Scaffold(
-              backgroundColor: context.theme.brightness == Brightness.dark
-                  ? colors.paper
-                  : const Color(0xFFFAFAFA),
+              // Latar memakai token `paper`, bukan hex `#FAFAFA` yang ditulis
+              // langsung: nilai itu tidak ikut berubah bersama tema (dan di dark
+              // mode hanya ditambal lewat percabangan `brightness`). `paper`
+              // sudah benar untuk kedua tema tanpa cabang.
+              backgroundColor: colors.paper,
               body: SafeArea(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(
@@ -274,12 +277,15 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // 1. Page Title
+                      // Judul layar memakai skala `heading` apa adanya (20sp),
+                      // bukan 28sp bold: bobot hanya w500 dan penekanan datang
+                      // dari warna `ink` serta ruang kosong di sekitarnya.
                       Text(
                         'Pengaturan',
                         style: typography.heading.copyWith(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w500,
                           color: colors.ink,
-                          fontSize: 28,
+                          letterSpacing: -0.2,
                         ),
                       ),
                       const SizedBox(height: QurafySpacing.space4),
@@ -302,15 +308,10 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
                       // 3. Aktivitas & Pengingat
-                      Text(
-                        'Aktivitas & Simpanan',
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                      const SizedBox(height: QurafySpacing.space2),
+                      // Label seksi memakai `QfSectionLabel` — satu bentuk untuk
+                      // seluruh app (sentence case, `muted`, w500, 13px).
+                      const QfSectionLabel('Aktivitas & Simpanan'),
+                      const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
                         children: [
                           SettingsItem(
@@ -353,15 +354,8 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
                       // 4. Preferensi Baca
-                      Text(
-                        'Preferensi Baca',
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                      const SizedBox(height: QurafySpacing.space2),
+                      const QfSectionLabel('Preferensi Baca'),
+                      const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
                         children: [
                           SettingsItem(
@@ -386,15 +380,8 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
                       // 4. Lainnya Group
-                      Text(
-                        'Lainnya',
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                      const SizedBox(height: QurafySpacing.space2),
+                      const QfSectionLabel('Lainnya'),
+                      const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
                         children: [
                           SettingsItem(

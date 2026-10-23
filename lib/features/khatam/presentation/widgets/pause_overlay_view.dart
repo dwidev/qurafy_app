@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
@@ -472,13 +473,8 @@ class _Card extends StatelessWidget {
         color: colors.surface,
         borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
         border: Border.all(color: colors.edgeSoft, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        // Satu sumber dengan kartu lain (`qfCardShadow`).
+        boxShadow: qfCardShadow(context),
       ),
       child: child,
     );
