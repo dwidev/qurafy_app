@@ -3,33 +3,36 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/inputs/qf_field_surface.dart';
 
-/// Kolom tanggal yang bisa diketuk, dengan ikon kalender dan chevron.
+/// Kolom tanggal yang membuka pemilih: label kecil + tanggal besar, dengan
+/// satu pil kecil di kanan label.
 ///
-/// Pola ini sebelumnya disalin di empat layar rencana khatam dengan padding dan
-/// radius yang sedikit berbeda; disatukan di sini agar seragam.
+/// Memakai bahan isian standar ([QfFieldSurface]) alih-alih kotak bergaris.
+/// Ini penting untuk tanggal "hari ini": versi lama mengecat seluruh kolom
+/// dengan `accentSoft` + border `accent` 50% + pil `accent` pekat, sehingga satu
+/// kolom dalam rentang menyala jauh lebih keras daripada isian lain di form.
+/// Di sini penekanan itu diturunkan menjadi **hanya** pil "Hari ini" — kolomnya
+/// sendiri tetap satu bahan dengan field lain.
 class QfDateField extends StatelessWidget {
-  /// Label kecil di atas kolom. Boleh `null` bila konteks sudah jelas.
-  final String? label;
-
-  /// Teks tanggal yang ditampilkan, mis. `6 September 2026`.
+  final String label;
   final String value;
-
   final VoidCallback onTap;
 
-  /// Elemen tambahan di kanan, mis. chip "Hari Ini".
-  final Widget? trailing;
+  /// Tanggal jatuh hari ini — beri pil penanda "Hari ini".
+  final bool isToday;
 
-  /// Menandai kolom sebagai nonaktif/placeholder.
-  final bool isPlaceholder;
+  /// Teks pil kecil di kanan label saat [isToday] bernilai salah
+  /// (mis. "90 hari").
+  final String? trailing;
 
   const QfDateField({
     super.key,
+    required this.label,
     required this.value,
     required this.onTap,
-    this.label,
+    this.isToday = false,
     this.trailing,
-    this.isPlaceholder = false,
   });
 
   @override
@@ -37,66 +40,114 @@ class QfDateField extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label != null) ...[
-          Text(
-            label!,
-            style: typography.caption.copyWith(
-              color: colors.faint,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.8,
-            ),
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: QfFieldSurface(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: QurafySpacing.space3,
+            vertical: 11.0,
           ),
-          const SizedBox(height: QurafySpacing.space2),
-        ],
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: colors.edge, width: 1),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.edgeSoft,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    LucideIcons.calendar,
-                    size: 17,
-                    color: isPlaceholder ? colors.faint : colors.accent,
-                  ),
-                ),
-                const SizedBox(width: QurafySpacing.space3),
-                Expanded(
-                  child: Text(
-                    value,
-                    style: typography.body.copyWith(
-                      color: isPlaceholder ? colors.faint : colors.ink,
-                      fontWeight: FontWeight.w600,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Icon(LucideIcons.calendar, size: 12.5, color: colors.faint),
+                  const SizedBox(width: 5.0),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(
+                        color: colors.faint,
+                        fontSize: 11.0,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   ),
-                ),
-                if (trailing != null) ...[
-                  trailing!,
-                  const SizedBox(width: QurafySpacing.space2),
+                  if (isToday) ...[
+                    const SizedBox(width: 5.0),
+                    const Flexible(
+                      child: QfDateBadge(
+                        text: 'Hari ini',
+                        tone: QfDateBadgeTone.accent,
+                      ),
+                    ),
+                  ] else if (trailing != null) ...[
+                    const SizedBox(width: 5.0),
+                    Flexible(child: QfDateBadge(text: trailing!)),
+                  ],
                 ],
-                Icon(LucideIcons.chevronDown, size: 16, color: colors.faint),
-              ],
-            ),
+              ),
+              const SizedBox(height: 3.0),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.body.copyWith(
+                  color: colors.ink,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
+    );
+  }
+}
+
+enum QfDateBadgeTone { neutral, accent }
+
+/// Pil kecil di dalam [QfDateField] (mis. "Hari ini" / "90 hari").
+///
+/// Dibungkus [Flexible] oleh pemanggil agar bisa menyusut & memotong teks bila
+/// kolom tanggal sempit, bukan meluber keluar.
+class QfDateBadge extends StatelessWidget {
+  final String text;
+  final QfDateBadgeTone tone;
+
+  const QfDateBadge({
+    super.key,
+    required this.text,
+    this.tone = QfDateBadgeTone.neutral,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    // Nada aksen dibuat "berwarna tapi diam": latar `accentSoft` dengan teks
+    // `accentDeep`, bukan pil hijau pekat dengan teks putih. Pada ukuran 9.5px
+    // pil pekat terbaca sebagai tombol dan menarik mata lebih dari tanggalnya
+    // sendiri — padahal tanggal yang harus dibaca lebih dulu.
+    final (background, foreground) = switch (tone) {
+      QfDateBadgeTone.accent => (colors.accentSoft, colors.accentDeep),
+      QfDateBadgeTone.neutral => (colors.edgeSoft, colors.muted),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(100.0),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: typography.caption.copyWith(
+          color: foreground,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }
