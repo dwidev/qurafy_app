@@ -484,6 +484,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         return Stack(
           children: [
             Scaffold(
+              backgroundColor: colors.paper,
               appBar: AppBar(
                 // Aksi rencana tinggal di dalam halaman, bukan di app bar:
                 // ubah target dan jeda sama-sama keputusan tentang perjalanan,

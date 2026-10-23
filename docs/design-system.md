@@ -24,7 +24,7 @@ Diadaptasi dari `layout.css` Tadabbur, dengan satu perubahan sengaja: light mode
 
 | Token               | Peran                                                  | Light                      | Dark             |
 | ------------------- | ------------------------------------------------------ | -------------------------- | ---------------- |
-| `paper`             | Warna dasar layar (bukan card)                         | `#FFFFFF`                  | `#0A0A0A`        |
+| `paper`             | Warna dasar layar (bukan card)                         | `#FAFAFA`                  | `#0A0A0A`        |
 | `surface`           | Permukaan elemen (card, sheet, app bar)                | `#FFFFFF`                  | `#171717`        |
 | `edge`              | Border/divider tegas                                   | `#E5E5E5`                  | `#2E2E2E`        |
 | `edgeSoft`          | Border/divider halus, chip background                  | `#F2F2F2`                  | `#1F1F1F`        |
