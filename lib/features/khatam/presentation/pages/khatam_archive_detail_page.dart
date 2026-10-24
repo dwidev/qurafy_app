@@ -18,6 +18,7 @@ import '../bloc/khatam_archive/khatam_archive_event.dart';
 import '../bloc/khatam_archive/khatam_archive_state.dart';
 import '../services/khatam_archive_file_service.dart';
 import '../widgets/khatam_archive_day_card.dart';
+import '../widgets/khatam_daily_chart.dart';
 import '../widgets/khatam_archive_summary.dart';
 
 class KhatamArchiveDetailPage extends StatelessWidget {
@@ -204,6 +205,13 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
               ),
               const SizedBox(height: QurafySpacing.space5),
 
+              // Grafik harian sepanjang perjalanan: digeser mendatar, ketuk
+              // batang untuk membuka sesi hari itu di bawah grafik.
+              if (detail!.readingDays.isNotEmpty) ...[
+                KhatamDailyChart(days: detail.readingDays),
+                const SizedBox(height: QurafySpacing.space5),
+              ],
+
               const KhatamSummarySectionLabel('Titik mulai'),
               const SizedBox(height: QurafySpacing.space2),
               KhatamStartPointCard(
@@ -223,7 +231,7 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
               KhatamSummarySectionLabel(
                 'Riwayat bacaan',
                 trailing: Text(
-                  '${detail!.readingDays.length} hari',
+                  '${detail.readingDays.length} hari',
                   style: typography.caption.copyWith(
                     color: colors.faint,
                     fontSize: 12.0,
