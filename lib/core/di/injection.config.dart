@@ -26,11 +26,7 @@ import '../../features/analytics/domain/repositories/analytics_repository.dart'
     as _i1044;
 import '../../features/analytics/domain/usecases/get_analytics_use_case.dart'
     as _i237;
-import '../../features/analytics/domain/usecases/get_yearly_analytics_use_case.dart'
-    as _i373;
 import '../../features/analytics/presentation/bloc/analytics_bloc.dart' as _i70;
-import '../../features/analytics/presentation/bloc/yearly_analytics_bloc.dart'
-    as _i608;
 import '../../features/auth/data/datasources/auth_local_data_source.dart'
     as _i852;
 import '../../features/auth/data/datasources/auth_remote_data_source.dart'
@@ -968,9 +964,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i237.GetAnalyticsUseCase>(
       () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
     );
-    gh.factory<_i373.GetYearlyAnalyticsUseCase>(
-      () => _i373.GetYearlyAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
-    );
     gh.factory<_i157.EntitlementCubit>(
       () => _i157.EntitlementCubit(gh<_i346.GetEntitlementsUseCase>()),
     );
@@ -1095,9 +1088,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i33.WatchGroupSessionCreatedUseCase(
         gh<_i989.KhatamGroupRepository>(),
       ),
-    );
-    gh.factory<_i608.YearlyAnalyticsBloc>(
-      () => _i608.YearlyAnalyticsBloc(gh<_i373.GetYearlyAnalyticsUseCase>()),
     );
     gh.factory<_i136.ReaderBloc>(
       () => _i136.ReaderBloc(

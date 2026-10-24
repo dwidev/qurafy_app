@@ -13,15 +13,14 @@ import 'package:qurafy_app/features/analytics/domain/entities/analytics_comparis
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_data.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_duration.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_speed_insight.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/yearly_analytics.dart';
+import 'package:qurafy_app/features/analytics/domain/entities/analytics_period.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_summary.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/monthly_overview.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/recent_session_item.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/weekly_overview.dart';
-import 'package:qurafy_app/features/analytics/domain/entities/yearly_analytics.dart';
 import 'package:qurafy_app/features/analytics/domain/usecases/get_analytics_use_case.dart';
-import 'package:qurafy_app/features/analytics/domain/usecases/get_yearly_analytics_use_case.dart';
 import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_bloc.dart';
-import 'package:qurafy_app/features/analytics/presentation/bloc/yearly_analytics_bloc.dart';
 import 'package:qurafy_app/features/analytics/presentation/pages/analytics_page.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/all_time_khatam_journey_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/analytics_hero_card.dart';
@@ -37,34 +36,33 @@ import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_
 
 class MockGetAnalyticsUseCase extends Mock implements GetAnalyticsUseCase {}
 
-class MockGetYearlyAnalyticsUseCase extends Mock
-    implements GetYearlyAnalyticsUseCase {}
-
 class MockGetEntitlementsUseCase extends Mock
     implements GetEntitlementsUseCase {}
 
 void main() {
   late MockGetAnalyticsUseCase getAnalytics;
-  late MockGetYearlyAnalyticsUseCase getYearlyAnalytics;
   late MockGetEntitlementsUseCase getEntitlements;
 
   setUpAll(() async {
     // Mapper riwayat memformat tanggal dengan locale id_ID.
     await initializeDateFormatting('id_ID');
     registerFallbackValue(const GetAnalyticsParams());
-    registerFallbackValue(const YearlyAnalyticsParams(year: 2026));
     registerFallbackValue(NoParams());
   });
 
   setUp(() {
     getAnalytics = MockGetAnalyticsUseCase();
-    when(() => getAnalytics(any()))
-        .thenAnswer((_) async => Right<Failure, AnalyticsData>(_analyticsData));
-
-    getYearlyAnalytics = MockGetYearlyAnalyticsUseCase();
-    when(() => getYearlyAnalytics(any())).thenAnswer(
-      (_) async => Right<Failure, YearlyAnalytics>(_yearlyAnalyticsData),
-    );
+    // Sejak kontrak baru, satu endpoint melayani semua tab dan server memilih
+    // cabang `overview` sesuai `period`. Mock meniru perilaku itu supaya tab
+    // yang diminta benar-benar menerima cabangnya.
+    when(() => getAnalytics(any())).thenAnswer((inv) async {
+      final params = inv.positionalArguments.first as GetAnalyticsParams;
+      return Right<Failure, AnalyticsData>(switch (params.period) {
+        AnalyticsPeriod.year => _yearlyAnalyticsData,
+        AnalyticsPeriod.all => _allTimeAnalyticsData,
+        _ => _analyticsData,
+      });
+    });
 
     getEntitlements = MockGetEntitlementsUseCase();
     when(() => getEntitlements(any())).thenAnswer(
@@ -78,9 +76,6 @@ void main() {
     );
 
     getIt.registerFactory<AnalyticsBloc>(() => AnalyticsBloc(getAnalytics));
-    getIt.registerFactory<YearlyAnalyticsBloc>(
-      () => YearlyAnalyticsBloc(getYearlyAnalytics),
-    );
     getIt.registerFactory<EntitlementCubit>(
       () => EntitlementCubit(getEntitlements),
     );
@@ -228,12 +223,12 @@ void main() {
       // (historis = Pro, gated server `422 ANALYTICS_PRO_REQUIRED`).
       expect(find.byType(AnalyticsPaywallOverlay), findsOneWidget);
       verifyNever(() => getAnalytics(any()));
-      verifyNever(() => getYearlyAnalytics(any()));
     },
   );
 }
 
 final _analyticsData = AnalyticsData(
+  overviewType: 'weekly',
   summary: const AnalyticsSummary(
     totalReading: AnalyticsDuration(seconds: 3600, minutes: 60, hours: 1),
     totalPagesRead: 12,
@@ -279,7 +274,7 @@ final _analyticsData = AnalyticsData(
       sessionCount: 5,
     ),
   ),
-  weeklyOverview: WeeklyOverview(
+  weekly: WeeklyOverview(
     weekRange: '1 - 7 Sep',
     totalDuration: const AnalyticsDuration(
       seconds: 3600,
@@ -315,7 +310,7 @@ final _analyticsData = AnalyticsData(
       ),
     ],
   ),
-  monthlyOverview: MonthlyOverview(
+  monthly: MonthlyOverview(
     month: 'September',
     year: 2026,
     monthLabel: 'September 2026',
@@ -407,30 +402,50 @@ final _analyticsData = AnalyticsData(
   completedPlans: const [],
 );
 
-final _yearlyAnalyticsData = YearlyAnalytics(
-  year: 2026,
-  totals: const YearlyTotals(
-    totalDuration: AnalyticsDuration(seconds: 86400, minutes: 1440, hours: 24),
-    totalPagesRead: 240,
-    totalSessionsCount: 120,
-    activeDays: 96,
-  ),
-  months: List.generate(12, (index) {
-    final monthNumber = index + 1;
-    return YearlyMonthBucket(
-      monthNumber: monthNumber,
-      month: _monthNames[index],
-      isAvailable: monthNumber <= 10,
-      totalDuration: const AnalyticsDuration(
-        seconds: 3600,
-        minutes: 60,
-        hours: 1,
+/// Cabang `overview.yearly` untuk tab Tahunan (contract §8.2): 12 bucket bulan
+/// plus `speedInsight` tahun itu. `comparison`, `recentSessions`, dan
+/// `completedPlans` tidak dikirim pada tab ini.
+final _yearlyAnalyticsData = AnalyticsData(
+  overviewType: 'yearly',
+  summary: _analyticsData.summary,
+  speedInsight: _analyticsData.speedInsight,
+  yearly: YearlyAnalytics(
+    year: 2026,
+    totals: const YearlyTotals(
+      totalDuration: AnalyticsDuration(
+        seconds: 86400,
+        minutes: 1440,
+        hours: 24,
       ),
-      totalPagesRead: 20,
-      totalSessionsCount: 5,
-      activeDays: 4,
-    );
-  }),
+      totalPagesRead: 240,
+      totalSessionsCount: 120,
+      activeDays: 96,
+    ),
+    months: List.generate(12, (index) {
+      final monthNumber = index + 1;
+      return YearlyMonthBucket(
+        monthNumber: monthNumber,
+        month: _monthNames[index],
+        isAvailable: monthNumber <= 10,
+        totalDuration: const AnalyticsDuration(
+          seconds: 3600,
+          minutes: 60,
+          hours: 1,
+        ),
+        totalPagesRead: 20,
+        totalSessionsCount: 5,
+        activeDays: 4,
+      );
+    }),
+  ),
+);
+
+/// Cabang `all`: tanpa rincian rentang, hanya `completedPlans`.
+final _allTimeAnalyticsData = AnalyticsData(
+  overviewType: 'allTime',
+  summary: _analyticsData.summary,
+  speedInsight: _analyticsData.speedInsight,
+  completedPlans: _analyticsData.completedPlans,
 );
 
 const _monthNames = [

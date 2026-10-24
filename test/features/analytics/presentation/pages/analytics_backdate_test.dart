@@ -16,11 +16,8 @@ import 'package:qurafy_app/features/analytics/domain/entities/analytics_speed_in
 import 'package:qurafy_app/features/analytics/domain/entities/analytics_summary.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/monthly_overview.dart';
 import 'package:qurafy_app/features/analytics/domain/entities/weekly_overview.dart';
-import 'package:qurafy_app/features/analytics/domain/entities/yearly_analytics.dart';
 import 'package:qurafy_app/features/analytics/domain/usecases/get_analytics_use_case.dart';
-import 'package:qurafy_app/features/analytics/domain/usecases/get_yearly_analytics_use_case.dart';
 import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_bloc.dart';
-import 'package:qurafy_app/features/analytics/presentation/bloc/yearly_analytics_bloc.dart';
 import 'package:qurafy_app/features/analytics/presentation/pages/analytics_page.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/usecases/get_entitlements_use_case.dart';
@@ -28,20 +25,15 @@ import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_
 
 class MockGetAnalyticsUseCase extends Mock implements GetAnalyticsUseCase {}
 
-class MockGetYearlyAnalyticsUseCase extends Mock
-    implements GetYearlyAnalyticsUseCase {}
-
 class MockGetEntitlementsUseCase extends Mock
     implements GetEntitlementsUseCase {}
 
 void main() {
   late MockGetAnalyticsUseCase getAnalytics;
-  late MockGetYearlyAnalyticsUseCase getYearlyAnalytics;
   late MockGetEntitlementsUseCase getEntitlements;
 
   setUpAll(() {
     registerFallbackValue(const GetAnalyticsParams());
-    registerFallbackValue(const YearlyAnalyticsParams(year: 2026));
     registerFallbackValue(NoParams());
   });
 
@@ -49,11 +41,6 @@ void main() {
     getAnalytics = MockGetAnalyticsUseCase();
     when(() => getAnalytics(any()))
         .thenAnswer((_) async => Right<Failure, AnalyticsData>(_analyticsData));
-
-    getYearlyAnalytics = MockGetYearlyAnalyticsUseCase();
-    when(() => getYearlyAnalytics(any())).thenAnswer(
-      (_) async => Right<Failure, YearlyAnalytics>(_yearlyAnalyticsData),
-    );
 
     getEntitlements = MockGetEntitlementsUseCase();
     when(() => getEntitlements(any())).thenAnswer(
@@ -67,9 +54,6 @@ void main() {
     );
 
     getIt.registerFactory(() => AnalyticsBloc(getAnalytics));
-    getIt.registerFactory<YearlyAnalyticsBloc>(
-      () => YearlyAnalyticsBloc(getYearlyAnalytics),
-    );
     getIt.registerFactory<EntitlementCubit>(
       () => EntitlementCubit(getEntitlements),
     );
@@ -139,6 +123,7 @@ void main() {
 }
 
 final _analyticsData = AnalyticsData(
+  overviewType: 'weekly',
   summary: const AnalyticsSummary(
     totalReading: AnalyticsDuration(seconds: 3600, minutes: 60, hours: 1),
     totalPagesRead: 12,
@@ -184,7 +169,7 @@ final _analyticsData = AnalyticsData(
       sessionCount: 5,
     ),
   ),
-  weeklyOverview: WeeklyOverview(
+  weekly: WeeklyOverview(
     weekRange: '1 - 7 Sep',
     totalDuration: const AnalyticsDuration(
       seconds: 3600,
@@ -220,7 +205,7 @@ final _analyticsData = AnalyticsData(
       ),
     ],
   ),
-  monthlyOverview: MonthlyOverview(
+  monthly: MonthlyOverview(
     month: 'September',
     year: 2026,
     monthLabel: 'September 2026',
@@ -269,26 +254,4 @@ final _analyticsData = AnalyticsData(
   ),
   recentSessions: const [],
   completedPlans: const [],
-);
-
-final _yearlyAnalyticsData = YearlyAnalytics(
-  year: 2026,
-  totals: const YearlyTotals(
-    totalDuration: AnalyticsDuration(seconds: 7200, minutes: 120, hours: 2),
-    totalPagesRead: 24,
-    totalSessionsCount: 6,
-    activeDays: 4,
-  ),
-  months: const [
-    YearlyMonthBucket(monthNumber: 1, month: 'Januari', isAvailable: false),
-    YearlyMonthBucket(
-      monthNumber: 9,
-      month: 'September',
-      isAvailable: true,
-      totalDuration: AnalyticsDuration(seconds: 7200, minutes: 120, hours: 2),
-      totalPagesRead: 24,
-      totalSessionsCount: 6,
-      activeDays: 4,
-    ),
-  ],
 );

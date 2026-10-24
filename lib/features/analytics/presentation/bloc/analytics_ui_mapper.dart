@@ -16,15 +16,32 @@ import '../widgets/weekly_comparison_card.dart';
 class AnalyticsUiMapper {
   const AnalyticsUiMapper._();
 
+  /// Hero kosong untuk cabang `overview` yang tidak terkirim. Dipakai agar
+  /// pemanggil tidak perlu null-check berlapis; kartunya tetap tampil dengan
+  /// angka nol, bukan melempar.
+  static AnalyticsHeroCardData _emptyHero() {
+    return const AnalyticsHeroCardData(
+      dateRange: '',
+      primaryValue: '0',
+      primaryUnit: 'Jam',
+      subtitle: '',
+      metrics: [],
+    );
+  }
+
   // --- WEEKLY MAPPERS ---
 
   static AnalyticsHeroCardData mapWeeklyHero(AnalyticsData data) {
-    final weeklyOverview = data.weeklyOverview;
+    // Tab mingguan selalu membawa cabang `overview.weekly`; bila tidak ada
+    // (mis. dipanggil dari tab lain), kembalikan hero kosong alih-alih
+    // melempar — UI tetap tenang.
+    final weeklyOverview = data.weekly;
+    if (weeklyOverview == null) return _emptyHero();
     final dateRange = weeklyOverview.weekRange;
 
     // Pakai `hours` langsung dari backend (contract §8.1) — tanpa konversi.
     final thisWeekSeconds = weeklyOverview.totalDuration.seconds;
-    final lastWeekSeconds = data.comparison.lastWeek.duration.seconds;
+    final lastWeekSeconds = data.comparison?.lastWeek.duration.seconds ?? 0;
     final primaryHours = weeklyOverview.totalDuration.hours.toStringAsFixed(1);
 
     String? percentageDeltaText;
@@ -56,7 +73,7 @@ class AnalyticsUiMapper {
         ),
         AnalyticsMetricItem(
           label: 'Sesi',
-          value: '${data.comparison.thisWeek.sessionCount} Sesi',
+          value: '${data.comparison?.thisWeek.sessionCount ?? 0} Sesi',
         ),
         AnalyticsMetricItem(
           label: 'Konsistensi',
@@ -67,7 +84,7 @@ class AnalyticsUiMapper {
   }
 
   static List<DailyReadingPoint> mapWeeklyChart(AnalyticsData data) {
-    return data.weeklyOverview.bars
+    return (data.weekly?.bars ?? const [])
         .map(
           (bar) => DailyReadingPoint(
             dayLabel: bar.day,
@@ -83,14 +100,18 @@ class AnalyticsUiMapper {
   /// bila backend belum mengirim segmen grup — aman untuk [ReadingBarChart]
   /// yang mengabaikan nilai 0.
   static List<int> mapWeeklyGroupMinutes(AnalyticsData data) {
-    return data.weeklyOverview.bars
+    return (data.weekly?.bars ?? const [])
         .map((bar) => bar.groupDuration.minutes)
         .toList();
   }
 
   static List<WeeklyMetricComparison> mapWeeklyComparison(AnalyticsData data) {
-    final thisWeek = data.comparison.thisWeek;
-    final lastWeek = data.comparison.lastWeek;
+    // `comparison` hanya ada di tab week & month; tab lain tidak punya
+    // pembanding, jadi kartunya tidak dirender.
+    final comparison = data.comparison;
+    if (comparison == null) return const [];
+    final thisWeek = comparison.thisWeek;
+    final lastWeek = comparison.lastWeek;
 
     final thisDurationText = _formatDurationAdaptive(thisWeek.duration);
     final lastDurationText = _formatDurationAdaptive(lastWeek.duration);
@@ -178,12 +199,13 @@ class AnalyticsUiMapper {
   // --- MONTHLY MAPPERS ---
 
   static AnalyticsHeroCardData mapMonthlyHero(AnalyticsData data) {
-    final monthlyOverview = data.monthlyOverview;
+    final monthlyOverview = data.monthly;
+    if (monthlyOverview == null) return _emptyHero();
     final dateRange = monthlyOverview.monthLabel;
     final totalSeconds = monthlyOverview.totalDuration.seconds;
     final primaryHours = monthlyOverview.totalDuration.hours.toStringAsFixed(1);
 
-    final lastMonthSeconds = data.comparison.lastMonth.duration.seconds;
+    final lastMonthSeconds = data.comparison?.lastMonth.duration.seconds ?? 0;
     String? percentageDeltaText;
     bool isPositiveDelta = true;
 
@@ -222,8 +244,9 @@ class AnalyticsUiMapper {
   static List<List<CalendarDayData>> mapConsistencyCalendar(
     AnalyticsData data,
   ) {
-    final monthlyOverview = data.monthlyOverview;
-    final calendarDays = monthlyOverview.calendar;
+    // Kalender hanya ada di cabang bulanan; tab lain tidak punya kalender.
+    final calendarDays = data.monthly?.calendar;
+    if (calendarDays == null) return const [];
 
     if (calendarDays.isEmpty) return [];
 
@@ -289,8 +312,7 @@ class AnalyticsUiMapper {
   }
 
   static List<MonthWeekStat> mapMonthlyBreakdown(AnalyticsData data) {
-    final monthlyOverview = data.monthlyOverview;
-    return monthlyOverview.weeksBreakdown.map((item) {
+    return (data.monthly?.weeksBreakdown ?? const []).map((item) {
       return MonthWeekStat(
         weekLabel: 'Minggu ${item.weekNumber}',
         dateRange: item.label,
@@ -306,8 +328,11 @@ class AnalyticsUiMapper {
   static List<MonthlyMetricComparison> mapMonthlyComparison(
     AnalyticsData data,
   ) {
-    final thisMonth = data.comparison.thisMonth;
-    final lastMonth = data.comparison.lastMonth;
+    // Sama seperti tab mingguan: tanpa `comparison` tidak ada yang dibandingkan.
+    final comparison = data.comparison;
+    if (comparison == null) return const [];
+    final thisMonth = comparison.thisMonth;
+    final lastMonth = comparison.lastMonth;
 
     final thisDurationText = _formatDurationAdaptive(thisMonth.duration);
     final lastDurationText = _formatDurationAdaptive(lastMonth.duration);

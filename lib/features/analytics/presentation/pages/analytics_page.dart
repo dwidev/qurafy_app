@@ -21,9 +21,6 @@ import '../bloc/analytics_dummy_data.dart';
 import '../bloc/analytics_event.dart';
 import '../bloc/analytics_state.dart';
 import '../bloc/analytics_ui_mapper.dart';
-import '../bloc/yearly_analytics_bloc.dart';
-import '../bloc/yearly_analytics_event.dart';
-import '../bloc/yearly_analytics_state.dart';
 import '../utils/period_labels.dart';
 import '../widgets/all_time_khatam_journey_card.dart';
 import '../widgets/analytics_empty_state.dart';
@@ -72,7 +69,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   int _weekOffset = 0;
   int _selectedMonth = DateTime.now().month;
   int _monthYear = DateTime.now().year;
-  late final YearlyAnalyticsBloc _yearlyBloc;
 
   /// Sekali saja: hindari dispatch berulang tiap kali entitlement berubah.
   bool _didRequestLoad = false;
@@ -80,7 +76,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   @override
   void initState() {
     super.initState();
-    _yearlyBloc = getIt<YearlyAnalyticsBloc>();
   }
 
   bool _hasHistoricalAccess(BuildContext context) {
@@ -105,7 +100,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
 
   @override
   void dispose() {
-    _yearlyBloc.close();
     super.dispose();
   }
 
@@ -306,11 +300,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     return DatePeriodTabs(
       selectedPeriod: _selectedPeriod,
       onPeriodChanged: (period) {
-        if (canLoadHistorical &&
-            period == DatePeriod.yearly &&
-            _yearlyBloc.state is YearlyAnalyticsInitial) {
-          _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: _selectedYear));
-        }
         setState(() => _selectedPeriod = period);
 
         // `period` membatasi rentang hitung speedInsight, jadi berpindah tab
@@ -329,7 +318,11 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
               month: _selectedPeriod == DatePeriod.month
                   ? _selectedMonth
                   : null,
-              year: _selectedPeriod == DatePeriod.month ? _monthYear : null,
+              year: switch (_selectedPeriod) {
+                DatePeriod.month => _monthYear,
+                DatePeriod.yearly => _selectedYear,
+                _ => null,
+              },
               period: _apiPeriod,
             ),
           );
@@ -389,7 +382,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         const SizedBox(height: QurafySpacing.space3),
         ReadingBarChart(
           points: weeklyPoints,
-          targetMinutes: data.weeklyOverview.dailyTargetMinutes,
+          targetMinutes: data.dailyTargetMinutes ?? 0,
           groupMinutes: weeklyGroupMinutes,
         ),
         const SizedBox(height: QurafySpacing.space3),
@@ -420,9 +413,13 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     final monthlyComparisons = AnalyticsUiMapper.mapMonthlyComparison(data);
     final historyItems = AnalyticsUiMapper.mapRecentSessions(data);
 
-    final monthlyOverview = data.monthlyOverview;
-    final daysInMonth = monthlyOverview.calendar.length;
-    final activeDaysCount = monthlyOverview.calendar
+    // Cabang bulanan selalu ada saat tab `month` aktif. Bila server tidak
+    // mengirimnya, seluruh turunan di bawah memakai nilai kosong supaya layar
+    // tetap tergambar alih-alih melempar.
+    final monthly = data.monthly;
+    final calendar = monthly?.calendar ?? const <MonthlyCalendarDayItem>[];
+    final daysInMonth = calendar.length;
+    final activeDaysCount = calendar
         .where((d) => d.status == 'completed')
         .length;
 
@@ -473,7 +470,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
             DayActivitySheet.show(
               context,
               date: date,
-              calendarDay: monthlyOverview.calendar.firstWhere(
+              calendarDay: calendar.firstWhere(
                 (d) => d.date.day == date.day && d.date.month == date.month,
                 orElse: () => MonthlyCalendarDayItem(
                   date: date,
@@ -496,8 +493,8 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         ),
         const SizedBox(height: QurafySpacing.space3),
         MonthlyProgressCard(
-          completionPercentage: monthlyOverview.completionPercentage,
-          totalPagesRead: monthlyOverview.totalPagesRead,
+          completionPercentage: monthly?.completionPercentage ?? 0,
+          totalPagesRead: monthly?.totalPagesRead ?? 0,
         ),
         const SizedBox(height: QurafySpacing.space3),
         MonthlyBreakdownCard(
@@ -563,130 +560,97 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   }
 
   // --- 4. TAHUN INI VIEW ---
+  //
+  // Tab tahunan memakai endpoint yang sama dengan tab lain (contract §8.1,
+  // `period=year`): server mengirim `overview.yearly` berisi 12 bucket bulan
+  // **dan** `speedInsight` untuk tahun itu. Endpoint `/analytics/yearly` sudah
+  // dihapus, jadi `YearlyAnalyticsBloc` pun tidak dipakai lagi — datanya sudah
+  // ikut di payload `AnalyticsBloc` yang sama.
   Widget _buildYearlyView(BuildContext context, AnalyticsData data) {
     final currentYear = DateTime.now().year;
+    final yearly = data.yearly;
 
-    return BlocProvider.value(
-      value: _yearlyBloc,
-      child: BlocBuilder<YearlyAnalyticsBloc, YearlyAnalyticsState>(
-        builder: (context, state) {
-          if (state is YearlyAnalyticsLoading ||
-              state is YearlyAnalyticsInitial) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: QurafySpacing.space4,
-                vertical: QurafySpacing.space2,
+    // `overview.yearly` selalu ada saat `period=year`. Bila tidak (mis. server
+    // belum menyesuaikan), tampilkan keadaan kosong alih-alih melempar.
+    if (yearly == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(QurafySpacing.space6),
+          child: Text(
+            'Rincian tahunan belum tersedia.',
+            textAlign: TextAlign.center,
+            style: context.typography.caption.copyWith(
+              color: context.colors.muted,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final hero = AnalyticsUiMapper.mapYearlyHero(yearly);
+
+    // Sama seperti navigasi bulan: hitung tahun target sekali saja agar callback
+    // request (setelah debounce) tidak double-decrement/double-increment setelah
+    // `_applyYear` memutasi `_selectedYear`.
+    final prevYearValue = _selectedYear - 1;
+    final nextYearValue = _selectedYear + 1;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PeriodNavigatorHeader(
+          label: 'Tahun $_selectedYear',
+          onPreviousTap: _selectedYear > 2000
+              ? () => _applyYear(prevYearValue)
+              : null,
+          onPrevious: _selectedYear > 2000
+              ? () => _requestYear(prevYearValue)
+              : null,
+          onNextTap: () => _applyYear(nextYearValue),
+          onNext: () => _requestYear(nextYearValue),
+          isNextDisabled: _selectedYear >= currentYear,
+        ),
+        AnalyticsHeroCard(
+          dateRange: hero.dateRange,
+          primaryValue: hero.primaryValue,
+          primaryUnit: hero.primaryUnit,
+          subtitle: hero.subtitle,
+          percentageDeltaText: hero.percentageDeltaText,
+          isPositiveDelta: hero.isPositiveDelta,
+          metrics: hero.metrics,
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        StreakCard(
+          currentStreak: data.summary.currentStreak,
+          longestStreak: data.summary.longestStreak,
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        YearlyMonthGrid(
+          months: yearly.months,
+          onMonthTap: (month) {
+            context.read<AnalyticsBloc>().add(
+              LoadAnalyticsEvent(
+                month: month.monthNumber,
+                year: _selectedYear,
+                period: AnalyticsPeriod.month,
               ),
-              child: const AnalyticsSkeleton(),
             );
-          }
-
-          if (state is YearlyAnalyticsFailure) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(QurafySpacing.space6),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      LucideIcons.alertCircle,
-                      size: 40,
-                      color: context.colors.faint,
-                    ),
-                    const SizedBox(height: QurafySpacing.space3),
-                    Text(
-                      'Gagal Memuat Statistik Tahunan',
-                      style: context.typography.heading.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: context.colors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: QurafySpacing.space1),
-                    Text(
-                      state.message,
-                      textAlign: TextAlign.center,
-                      style: context.typography.caption.copyWith(
-                        color: context.colors.muted,
-                      ),
-                    ),
-                    const SizedBox(height: QurafySpacing.space4),
-                    QfButton(
-                      label: 'Coba Lagi',
-                      onPressed: () {
-                        context.read<YearlyAnalyticsBloc>().add(
-                          LoadYearlyAnalyticsEvent(year: _selectedYear),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          if (state is YearlyAnalyticsLoaded) {
-            final yearly = state.data;
-            final hero = AnalyticsUiMapper.mapYearlyHero(yearly);
-
-            // Sama seperti navigasi bulan: hitung tahun target sekali saja agar
-            // callback request (setelah debounce) tidak double-decrement/
-            // double-increment setelah `_applyYear` memutasi `_selectedYear`.
-            final prevYearValue = _selectedYear - 1;
-            final nextYearValue = _selectedYear + 1;
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PeriodNavigatorHeader(
-                  label: 'Tahun $_selectedYear',
-                  onPreviousTap: _selectedYear > 2000
-                      ? () => _applyYear(prevYearValue)
-                      : null,
-                  onPrevious: _selectedYear > 2000
-                      ? () => _requestYear(prevYearValue)
-                      : null,
-                  onNextTap: () => _applyYear(nextYearValue),
-                  onNext: () => _requestYear(nextYearValue),
-                  isNextDisabled: _selectedYear >= currentYear,
-                ),
-                AnalyticsHeroCard(
-                  dateRange: hero.dateRange,
-                  primaryValue: hero.primaryValue,
-                  primaryUnit: hero.primaryUnit,
-                  subtitle: hero.subtitle,
-                  percentageDeltaText: hero.percentageDeltaText,
-                  isPositiveDelta: hero.isPositiveDelta,
-                  metrics: hero.metrics,
-                ),
-                const SizedBox(height: QurafySpacing.space3),
-                StreakCard(
-                  currentStreak: data.summary.currentStreak,
-                  longestStreak: data.summary.longestStreak,
-                ),
-                const SizedBox(height: QurafySpacing.space3),
-                YearlyMonthGrid(
-                  months: yearly.months,
-                  onMonthTap: (month) {
-                    context.read<AnalyticsBloc>().add(
-                      LoadAnalyticsEvent(
-                        month: month.monthNumber,
-                        year: _selectedYear,
-                      ),
-                    );
-                    setState(() {
-                      _selectedMonth = month.monthNumber;
-                      _monthYear = _selectedYear;
-                      _selectedPeriod = DatePeriod.month;
-                    });
-                  },
-                ),
-              ],
-            );
-          }
-
-          return const SizedBox.shrink();
-        },
-      ),
+            setState(() {
+              _selectedMonth = month.monthNumber;
+              _monthYear = _selectedYear;
+              _selectedPeriod = DatePeriod.month;
+            });
+          },
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        // Distribusi waktu tahun ini. Nilainya sudah dibatasi ke rentang tahun
+        // oleh server (`period=year`), sama seperti tab lain.
+        TimeDistributionCard(
+          averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
+          primeTimeWindow: data.speedInsight.primeTimeWindow,
+          timeDistribution: data.speedInsight.timeDistribution,
+        ),
+      ],
     );
   }
 
@@ -696,8 +660,16 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   // `_request*` (panggil API — dipanggil widget setelah debounce berhenti).
 
   void _applyYear(int year) => setState(() => _selectedYear = year);
-  void _requestYear(int year) =>
-      _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: year));
+
+  /// Tab tahunan memakai endpoint yang sama (`period=year`), jadi request-nya
+  /// ikut `AnalyticsBloc`.
+  void _requestYear(int year) {
+    setState(() => _selectedYear = year);
+    if (!mounted) return;
+    context.read<AnalyticsBloc>().add(
+      LoadAnalyticsEvent(year: year, period: AnalyticsPeriod.year),
+    );
+  }
 
   /// Tab periode UI → rentang hitung `speedInsight` di API (contract §8.1).
   ///

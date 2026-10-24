@@ -307,6 +307,9 @@ class AnalyticsDummyData {
     ];
 
     return AnalyticsData(
+      // Data contoh memuat cabang mingguan sekaligus bulanan; `overviewType`
+      // dipakai UI untuk memilih cabang mana yang dirender.
+      overviewType: 'weekly',
       summary: const AnalyticsSummary(
         totalReading: AnalyticsDuration(
           seconds: 16200,
@@ -364,7 +367,7 @@ class AnalyticsDummyData {
           sessionCount: 36,
         ),
       ),
-      weeklyOverview: WeeklyOverview(
+      weekly: WeeklyOverview(
         weekRange: 'Senin - Minggu ini',
         totalDuration: const AnalyticsDuration(
           seconds: 16200,
@@ -375,7 +378,7 @@ class AnalyticsDummyData {
         dailyTargetMinutes: 30,
         bars: weeklyBars,
       ),
-      monthlyOverview: MonthlyOverview(
+      monthly: MonthlyOverview(
         month: 'Bulan Ini',
         year: now.year,
         monthLabel: 'Ringkasan Bulanan',
