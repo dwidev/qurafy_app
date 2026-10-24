@@ -83,6 +83,17 @@ class ReadingBarChart extends StatefulWidget {
   /// sendiri dan judul kedua hanya mengulang konteks yang sama.
   final bool showHeader;
 
+  /// Indeks titik yang sedang dipilih (mis. batang yang diketuk). Hanya
+  /// memengaruhi tampilan: batang terpilih digambar dengan warna aksen penuh
+  /// dan label menitnya ditebalkan, sementara batang lain diredupkan.
+  /// `null` berarti tidak ada yang dipilih.
+  final int? selectedIndex;
+
+  /// Dipanggil saat satu batang diketuk, dengan indeks titik bersangkutan.
+  /// `null` membuat grafik tidak menangkap ketukan sama sekali — perilaku
+  /// bawaan halaman Statistik.
+  final ValueChanged<int>? onBarTap;
+
   const ReadingBarChart({
     super.key,
     required this.points,
@@ -94,6 +105,8 @@ class ReadingBarChart extends StatefulWidget {
     this.totalMinutes,
     this.totalLabel,
     this.showHeader = true,
+    this.selectedIndex,
+    this.onBarTap,
   });
 
   @override
@@ -279,11 +292,15 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                                     ? Text(
                                         '${totalMin}m',
                                         style: typography.caption.copyWith(
-                                          color: point.isToday
+                                          color:
+                                              point.isToday ||
+                                                  widget.selectedIndex == i
                                               ? colors.accent
                                               : colors.muted,
                                           fontSize: 10.0,
-                                          fontWeight: point.isToday
+                                          fontWeight:
+                                              point.isToday ||
+                                                  widget.selectedIndex == i
                                               ? FontWeight.bold
                                               : FontWeight.w500,
                                         ),
@@ -342,7 +359,13 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                               final heightFactor = (from + (to - from) * t)
                                   .clamp(0.04, 1.0);
 
-                              return Expanded(
+                              final isSelected = widget.selectedIndex == i;
+                              // Saat ada batang terpilih, batang lain diredupkan
+                              // supaya fokusnya jelas — tapi tetap terbaca.
+                              final dimmed =
+                                  widget.selectedIndex != null && !isSelected;
+
+                              final bar = Expanded(
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 4.0,
@@ -353,15 +376,32 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                                       heightFactor: isCompleted
                                           ? heightFactor
                                           : 0.04,
-                                      child: _BarSegments(
-                                        personal: point.minutesRead,
-                                        group: _groupAt(i),
-                                        isCompleted: isCompleted,
-                                        hasGroup: hasGroup,
-                                        groupOnly: widget.groupOnly,
+                                      child: Opacity(
+                                        opacity: dimmed ? 0.35 : 1.0,
+                                        child: _BarSegments(
+                                          personal: point.minutesRead,
+                                          group: _groupAt(i),
+                                          isCompleted: isCompleted,
+                                          hasGroup: hasGroup,
+                                          groupOnly: widget.groupOnly,
+                                        ),
                                       ),
                                     ),
                                   ),
+                                ),
+                              );
+
+                              final onBarTap = widget.onBarTap;
+                              if (onBarTap == null) return bar;
+
+                              // Area ketuk selebar slot batang, dari dasar
+                              // sampai puncak chart — batang yang pendek pun
+                              // tetap mudah ditekan.
+                              return Expanded(
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => onBarTap(i),
+                                  child: bar,
                                 ),
                               );
                             }),

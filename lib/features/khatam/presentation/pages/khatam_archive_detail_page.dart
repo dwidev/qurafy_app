@@ -17,7 +17,6 @@ import '../bloc/khatam_archive/khatam_archive_bloc.dart';
 import '../bloc/khatam_archive/khatam_archive_event.dart';
 import '../bloc/khatam_archive/khatam_archive_state.dart';
 import '../services/khatam_archive_file_service.dart';
-import '../widgets/khatam_archive_day_card.dart';
 import '../widgets/khatam_daily_chart.dart';
 import '../widgets/khatam_archive_summary.dart';
 
@@ -228,33 +227,6 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
               ],
               const SizedBox(height: QurafySpacing.space5),
 
-              KhatamSummarySectionLabel(
-                'Riwayat bacaan',
-                trailing: Text(
-                  '${detail.readingDays.length} hari',
-                  style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontSize: 12.0,
-                  ),
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space2),
-              if (detail.readingDays.isEmpty)
-                Text(
-                  'Belum ada riwayat bacaan yang tersedia.',
-                  style: typography.caption.copyWith(color: colors.muted),
-                )
-              else
-                for (
-                  var index = 0;
-                  index < detail.readingDays.length;
-                  index++
-                ) ...[
-                  KhatamArchiveDayCard(day: detail.readingDays[index]),
-                  if (index < detail.readingDays.length - 1)
-                    const SizedBox(height: QurafySpacing.space2),
-                ],
-              const SizedBox(height: QurafySpacing.space6),
               QfProFeatureWrapper(
                 featureKey: FeatureKeys.archiveExport,
                 showBadge: true,

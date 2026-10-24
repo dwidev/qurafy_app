@@ -47,14 +47,15 @@ class KhatamDailyPoint {
 /// gradasi hijau, label menit di atas tiap batang, nomor hari di bawah, garis
 /// target putus-putus, dan baris total. Tidak ada gaya batang baru.
 ///
-/// Perilakunya tetap seperti yang diminta: grafiknya **digeser mendatar** dari
-/// hari pertama sampai hari terakhir khatam. `ReadingBarChart` mengunci tinggi
-/// dan membagi lebarnya rata per batang, jadi grafik dirender selebar isi
-/// (7 batang per layar) di dalam kanvas yang bisa digeser — satu tarikan jari
-/// bisa melewati puluhan hari tanpa mengubah bentuk batangnya.
+/// Perilakunya: grafiknya **digeser mendatar** dari hari pertama sampai hari
+/// terakhir khatam. `ReadingBarChart` mengunci tinggi dan membagi lebarnya rata
+/// per batang, jadi grafik dirender selebar isi (7 batang per layar) di dalam
+/// kanvas yang bisa digeser — satu tarikan jari bisa melewati puluhan hari
+/// tanpa mengubah bentuk batangnya.
 ///
-/// Ketuk pil hari di bawah grafik → rincian hari itu muncul tepat di bawah
-/// grafik (inline, tanpa sheet).
+/// **Ketuk batangnya langsung** → rincian hari itu (tanggal, total menit, dan
+/// sesi bacaan) muncul tepat di bawah grafik. Ketuk sekali lagi pada batang
+/// yang sama untuk menutupnya.
 class KhatamDailyChart extends StatefulWidget {
   final List<KhatamArchiveDay> days;
 
@@ -151,7 +152,7 @@ class _KhatamDailyChartState extends State<KhatamDailyChart> {
                       ),
                       const SizedBox(height: 2.0),
                       Text(
-                        'Geser grafik, ketuk hari untuk melihat sesinya.',
+                        'Geser grafik, ketuk batang untuk melihat sesinya.',
                         style: typography.caption.copyWith(
                           color: colors.muted,
                           fontSize: 11.5,
@@ -189,37 +190,15 @@ class _KhatamDailyChartState extends State<KhatamDailyChart> {
           const SizedBox(height: QurafySpacing.space3),
 
           _buildScrollingChart(context, points),
-          const SizedBox(height: QurafySpacing.space3),
-
-          // Target ketuk untuk membuka rincian: pil hari, digeser mendatar
-          // seiring grafiknya.
-          SizedBox(
-            height: 26.0,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: QurafySpacing.space4,
-              ),
-              itemCount: points.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6.0),
-              itemBuilder: (context, index) => _DayChip(
-                dayNumber: points[index].dayNumber,
-                minutes: points[index].minutesRead,
-                isSelected: selected == index,
-                onTap: () => _toggleSelection(index),
-              ),
-            ),
-          ),
 
           if (selected != null) ...[
-            const SizedBox(height: QurafySpacing.space3),
             Divider(height: 1.0, color: colors.edgeSoft),
             _SelectedDayDetail(
               day: widget.days[selected],
               point: points[selected],
             ),
           ] else
-            const SizedBox(height: QurafySpacing.space1),
+            const SizedBox(height: QurafySpacing.space4),
         ],
       ),
     );
@@ -258,50 +237,8 @@ class _KhatamDailyChartState extends State<KhatamDailyChart> {
             ],
             targetMinutes: widget.targetMinutes,
             showHeader: false,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Pil nomor hari + menit: target ketuk untuk membuka rincian hari.
-class _DayChip extends StatelessWidget {
-  const _DayChip({
-    required this.dayNumber,
-    required this.minutes,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final int dayNumber;
-  final int minutes;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 4.0),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.accentSoft : colors.edgeSoft,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-          border: Border.all(
-            color: isSelected ? colors.accent : Colors.transparent,
-          ),
-        ),
-        child: Text(
-          'Hari $dayNumber \u00b7 $minutes m',
-          style: typography.caption.copyWith(
-            color: isSelected ? colors.accent : colors.body,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            fontSize: 11.0,
+            selectedIndex: _selectedIndex,
+            onBarTap: _toggleSelection,
           ),
         ),
       ),
