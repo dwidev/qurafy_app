@@ -18,7 +18,9 @@ import '../bloc/khatam_archive/khatam_archive_event.dart';
 import '../bloc/khatam_archive/khatam_archive_state.dart';
 import '../services/khatam_archive_file_service.dart';
 import '../widgets/khatam_daily_chart.dart';
+import '../../domain/entities/khatam_archive_totals.dart';
 import '../widgets/khatam_archive_summary.dart';
+import '../widgets/khatam_prayer_distribution_card.dart';
 
 class KhatamArchiveDetailPage extends StatelessWidget {
   const KhatamArchiveDetailPage({super.key, required this.planId});
@@ -30,15 +32,13 @@ class KhatamArchiveDetailPage extends StatelessWidget {
     return BlocProvider(
       create: (_) =>
           getIt<KhatamArchiveBloc>()..add(LoadKhatamArchiveDetailEvent(planId)),
-      child: _KhatamArchiveDetailPageView(planId: planId),
+      child: const _KhatamArchiveDetailPageView(),
     );
   }
 }
 
 class _KhatamArchiveDetailPageView extends StatelessWidget {
-  const _KhatamArchiveDetailPageView({required this.planId});
-
-  final String planId;
+  const _KhatamArchiveDetailPageView();
 
   Future<void> _shareSummary(
     BuildContext context,
@@ -172,35 +172,45 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
           ).format(archive.completedAt.toLocal());
           body = ListView(
             padding: const EdgeInsets.fromLTRB(
-              QurafySpacing.space4,
-              QurafySpacing.space3,
-              QurafySpacing.space4,
+              QurafySpacing.space5,
+              QurafySpacing.space2,
+              QurafySpacing.space5,
               QurafySpacing.space8,
             ),
             children: [
+              // Judul besar + satu kalimat pengantar — pola yang sama dengan
+              // halaman Habit Baru, tanpa blok hero terpisah.
               Text(
                 archive.title,
                 style: typography.heading.copyWith(
                   color: colors.ink,
-                  fontSize: 22.0,
+                  fontSize: 21.0,
                   fontWeight: FontWeight.w600,
+                  height: 1.3,
+                  letterSpacing: -0.2,
                 ),
               ),
-              const SizedBox(height: QurafySpacing.space1),
+              const SizedBox(height: 4.0),
               Text(
-                'Perjalanan khatam yang sudah tuntas.',
-                style: typography.caption.copyWith(color: colors.muted),
+                'Perjalanan yang sudah tuntas.',
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontSize: 13.0,
+                  height: 1.5,
+                ),
               ),
               const SizedBox(height: QurafySpacing.space4),
 
-              // Hero: angka besar + tiga angka pendukung, mengikuti bahasa
-              // visual halaman Statistik.
+              // Satu kartu ringkasan: tanggal, durasi, grid angka, dan titik
+              // mulai. Dipisah jadi dua kartu membuat halaman terasa terpotong
+              // padahal isinya satu cerita yang sama.
               KhatamArchiveHeroCard(
                 archive: archive,
                 dateRange: '$startDate — $completedDate',
                 primaryValue: '${archive.totalDays}',
                 primaryUnit: 'hari',
-                subtitle: 'Durasi perjalanan dari mulai sampai tuntas.',
+                startPositionLabel: _formatPosition(archive.startPosition),
+                extraMetrics: _detailMetrics(detail?.totals),
               ),
               const SizedBox(height: QurafySpacing.space5),
 
@@ -211,21 +221,21 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
                 const SizedBox(height: QurafySpacing.space5),
               ],
 
-              const KhatamSummarySectionLabel('Titik mulai'),
-              const SizedBox(height: QurafySpacing.space2),
-              KhatamStartPointCard(
-                position: _formatPosition(archive.startPosition),
-                source: archive.startSource,
-                adjustmentCount: archive.adjustmentCount,
-              ),
-              if (archive.adjustmentCount == null) ...[
-                const SizedBox(height: QurafySpacing.space2),
-                Text(
-                  'Riwayat penyesuaian tidak tersedia untuk khatam lama.',
-                  style: typography.caption.copyWith(color: colors.muted),
+              // Distribusi waktu per window sholat. Hanya muncul bila server
+              // mengirim data bacaan yang bisa dibagi per window.
+              if (detail.prayerDistribution.isNotEmpty) ...[
+                KhatamPrayerDistributionCard(
+                  windows: detail.prayerDistribution,
+                  mostReadWindow: detail.totals?.mostReadWindow,
                 ),
+                const SizedBox(height: QurafySpacing.space5),
               ],
-              const SizedBox(height: QurafySpacing.space5),
+
+              // Rekap total agregat plan.
+              if (detail.totals case final totals?) ...[
+                KhatamTotalsCard(totals: totals),
+                const SizedBox(height: QurafySpacing.space5),
+              ],
 
               QfProFeatureWrapper(
                 featureKey: FeatureKeys.archiveExport,
@@ -403,6 +413,31 @@ class _DetailMessageView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Metrik tambahan untuk kartu rincian. Rata-rata sesi sengaja ditaruh di
+/// sini — bukan di "Rekap total" — karena ia menjelaskan ritme satu sesi,
+/// bukan agregat plan.
+List<KhatamSummaryMetric> _detailMetrics(KhatamArchiveTotals? totals) {
+  if (totals == null) return const [];
+  final metrics = <KhatamSummaryMetric>[];
+  if (totals.avgSessionSeconds > 0) {
+    metrics.add(
+      KhatamSummaryMetric(
+        icon: LucideIcons.timer,
+        label: 'Rata-rata sesi',
+        value: _formatSeconds(totals.avgSessionSeconds),
+      ),
+    );
+  }
+  return metrics;
+}
+
+/// Detik ke bentuk paling pendek yang tetap jujur.
+String _formatSeconds(int totalSeconds) {
+  final hours = totalSeconds ~/ 3600;
+  final minutes = (totalSeconds % 3600) ~/ 60;
+  return formatKhatamDuration(hours, minutes);
 }
 
 String _formatPosition(Position position) {

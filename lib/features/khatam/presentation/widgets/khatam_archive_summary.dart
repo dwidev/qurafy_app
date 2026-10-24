@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/cards/qf_form_card.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/khatam_archive.dart';
@@ -31,58 +30,83 @@ String formatKhatamDuration(int hours, int minutes) {
   return '$hours jam $minutes menit';
 }
 
-/// Kartu utama ringkasan arsip — bahasa visual yang sama dengan hero card
-/// halaman Statistik: angka besar sebagai fokus, unit di sampingnya, dan
-/// keterangan pendukung di bawah.
+/// Satu kartu ringkasan arsip: tanggal, durasi, seluruh angka, dan titik mulai.
+///
+/// Semuanya dalam **satu permukaan**. Dua kartu terpisah (pembuka + rincian)
+/// membuat halaman terasa terpotong padahal isinya satu cerita yang sama:
+/// perjalanan ini berapa lama, isinya apa, dan mulai dari mana.
+///
+/// Angka disajikan sebagai grid metrik — nilai tebal di atas, label kecil di
+/// bawah, dipisah garis rambut — bukan baris label/nilai. Sebelumnya tiap angka
+/// menempati satu baris penuh ("Halaman dibaca ……… 604"), sehingga sepuluh
+/// angka menghasilkan sepuluh baris teks yang harus dibaca satu per satu.
 class KhatamArchiveHeroCard extends StatelessWidget {
-  final KhatamArchive archive;
-  final String dateRange;
-  final String primaryValue;
-  final String primaryUnit;
-  final String subtitle;
-
   const KhatamArchiveHeroCard({
     super.key,
     required this.archive,
     required this.dateRange,
     required this.primaryValue,
     required this.primaryUnit,
-    required this.subtitle,
+    required this.startPositionLabel,
+    this.extraMetrics = const [],
   });
+
+  final KhatamArchive archive;
+  final String dateRange;
+  final String primaryValue;
+  final String primaryUnit;
+
+  /// Posisi awal siap tampil, mis. "Halaman 514 · Al-Fatihah:24 · Juz 26".
+  final String startPositionLabel;
+
+  /// Metrik tambahan dari `KhatamArchiveTotals` (rata-rata sesi, dst), sudah
+  /// dalam bentuk siap tampil supaya kartu ini tidak perlu tahu soal totals.
+  final List<KhatamSummaryMetric> extraMetrics;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return QfSurfaceCard(
-      radius: 16.0,
-      padding: const EdgeInsets.all(QurafySpacing.space4),
+    final metrics = <KhatamSummaryMetric>[
+      KhatamSummaryMetric(
+        icon: Icons.menu_book_outlined,
+        label: 'Halaman dibaca',
+        value: '${archive.pagesRead}',
+      ),
+      KhatamSummaryMetric(
+        icon: Icons.schedule_outlined,
+        label: 'Waktu baca',
+        value: _formatDuration(archive.totalReadingSeconds),
+      ),
+      ...extraMetrics,
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16.0, 15.0, 16.0, 14.0),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20.0),
+        boxShadow: qfCardShadow(context),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Baris atas: rentang tanggal sebagai konteks, lencana "Tuntas"
-          // menandai bahwa arsip ini memang perjalanan yang selesai.
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  dateRange,
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 12.0,
-                  ),
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space2),
-              const _DoneBadge(),
-            ],
+          // ── Konteks: rentang tanggal ─────────────────────────────────
+          Text(
+            dateRange,
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 11.0,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 0.2,
+              height: 1.3,
+            ),
           ),
-          const SizedBox(height: 10.0),
+          const SizedBox(height: 5.0),
 
-          // Angka utama: durasi perjalanan. Fokus tunggal kartu ini, sama
-          // seperti hero Statistik yang memakai satu angka besar.
+          // ── Durasi sebagai fokus tunggal ─────────────────────────────
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -90,158 +114,116 @@ class KhatamArchiveHeroCard extends StatelessWidget {
               Text(
                 primaryValue,
                 style: typography.fontVoice.copyWith(
-                  fontSize: 36.0,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 42.0,
+                  // Satu-satunya elemen tebal di kartu ini. Huruf suara sudah
+                  // punya karakter kuat, jadi w600 cukup — bold penuh membuat
+                  // kartu terasa berat.
+                  fontWeight: FontWeight.w600,
                   color: colors.ink,
                   height: 1.0,
+                  letterSpacing: -0.8,
                 ),
               ),
               const SizedBox(width: 8.0),
-              Text(
-                primaryUnit,
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 15.0,
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6.0),
+                child: Text(
+                  primaryUnit,
+                  style: typography.body.copyWith(
+                    color: colors.muted,
+                    fontWeight: FontWeight.w400,
+                    fontSize: 15.0,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4.0),
+
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.0),
+            child: QfCardDivider(),
+          ),
+
+          // ── Seluruh angka dalam grid ─────────────────────────────────
+          KhatamMetricGrid(metrics: metrics),
+
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.0),
+            child: QfCardDivider(),
+          ),
+
+          // ── Titik mulai ──────────────────────────────────────────────
+          // Dibaca sebagai keterangan, bukan angka: isinya gabungan halaman +
+          // surah + juz yang tidak pas bila dipaksa jadi sel grid.
           Text(
-            subtitle,
+            'Titik mulai',
             style: typography.caption.copyWith(
               color: colors.muted,
-              fontSize: 13.0,
+              fontSize: 11.0,
+              fontWeight: FontWeight.w400,
+              letterSpacing: 0.2,
+              height: 1.3,
             ),
           ),
-          const SizedBox(height: 16.0),
-          Divider(color: colors.edgeSoft, height: 1.0),
-          const SizedBox(height: 12.0),
+          const SizedBox(height: 3.0),
+          Text(
+            startPositionLabel,
+            style: typography.body.copyWith(
+              color: colors.ink,
+              fontSize: 13.0,
+              fontWeight: FontWeight.w400,
+              height: 1.4,
+            ),
+          ),
 
-          // Tiga angka pendukung dalam satu baris — pola `AnalyticsHeroCard`:
-          // label redup di atas, nilai tegas di bawah, tanpa ikon.
-          Row(
-            children: [
-              Expanded(
-                child: _HeroMetric(
-                  label: 'Halaman dibaca',
-                  value: '${archive.pagesRead}',
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space3),
-              Expanded(
-                child: _HeroMetric(
-                  label: 'Waktu membaca',
-                  value: _formatDuration(archive.totalReadingSeconds),
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space3),
-              Expanded(
-                child: _HeroMetric(
-                  label: 'Surah awal',
-                  value: archive.startingSurah.name,
-                ),
-              ),
-            ],
+          // Asal-usul titik mulai: satu baris tenang, bukan dua sel grid.
+          // "manual" dan "estimated" dibaca manusia, bukan diteruskan mentah.
+          const SizedBox(height: 4.0),
+          Text(
+            _sourceCaption(archive),
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontSize: 11.0,
+              height: 1.4,
+            ),
           ),
         ],
       ),
     );
   }
 
-  /// Jam dan menit diringkas menjadi bentuk paling pendek yang tetap jujur:
-  /// "2 jam", "45 menit", atau "1 jam 20 menit". Nol menit tidak ditulis.
+  /// Detik ke bentuk paling pendek yang tetap jujur.
   static String _formatDuration(int totalSeconds) {
     final hours = totalSeconds ~/ 3600;
     final minutes = (totalSeconds % 3600) ~/ 60;
     return formatKhatamDuration(hours, minutes);
   }
-}
 
-class _HeroMetric extends StatelessWidget {
-  final String label;
-  final String value;
+  /// Satu kalimat tentang asal titik mulai, termasuk penyesuaian jadwal bila
+  /// angkanya diketahui. Arsip lama (`adjustmentCount == null`) tidak diberi
+  /// angka palsu — hanya sumbernya yang ditulis.
+  static String _sourceCaption(KhatamArchive archive) {
+    final source = switch (archive.startSource.toLowerCase()) {
+      'manual' => 'Ditentukan sendiri',
+      'estimated' || 'estimate' => 'Diperkirakan dari posisi terakhir',
+      _ => archive.startSource,
+    };
 
-  const _HeroMetric({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: typography.caption.copyWith(
-            color: colors.muted,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w500,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: 2.0),
-        Text(
-          value,
-          style: typography.body.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colors.ink,
-            fontSize: 14.0,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    );
+    final adjustments = archive.adjustmentCount;
+    if (adjustments == null) return source;
+    if (adjustments == 0) return '$source · tanpa penyesuaian';
+    return '$source · $adjustments kali penyesuaian';
   }
 }
 
-class _DoneBadge extends StatelessWidget {
-  const _DoneBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 3.0),
-      decoration: BoxDecoration(
-        color: colors.accentSoft,
-        borderRadius: BorderRadius.circular(6.0),
-        border: Border.all(
-          color: colors.accent.withValues(alpha: 0.3),
-          width: 0.5,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(LucideIcons.checkCheck, size: 11.0, color: colors.accent),
-          const SizedBox(width: 4.0),
-          Text(
-            'Tuntas',
-            style: typography.caption.copyWith(
-              color: colors.accent,
-              fontWeight: FontWeight.w600,
-              fontSize: 11.0,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Grid metrik dua kolom — dipakai untuk rincian yang tidak cukup penting
-/// untuk masuk ke hero card, tetapi tetap dibaca sebagai statistik.
+/// Grid metrik dua kolom dengan pembagi rambut antar-sel.
+///
+/// Pembagi membuat angka-angka terbaca sebagai satu tabel yang tenang, bukan
+/// sekumpulan teks yang melayang tanpa ikatan.
 class KhatamMetricGrid extends StatelessWidget {
-  final List<KhatamSummaryMetric> metrics;
-
   const KhatamMetricGrid({super.key, required this.metrics});
+
+  final List<KhatamSummaryMetric> metrics;
 
   @override
   Widget build(BuildContext context) {
@@ -254,62 +236,65 @@ class KhatamMetricGrid extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: _MetricTile(metric: left)),
-              const SizedBox(width: QurafySpacing.space3),
-              Expanded(
-                child: right == null
-                    ? const SizedBox.shrink()
-                    : _MetricTile(metric: right),
-              ),
+              Expanded(child: _MetricCell(metric: left)),
+              if (right == null)
+                const Spacer()
+              else ...[
+                const _VerticalRule(),
+                Expanded(child: _MetricCell(metric: right)),
+              ],
             ],
           ),
         ),
       );
-      if (i + 2 < metrics.length) {
-        rows.add(const SizedBox(height: QurafySpacing.space3));
-      }
+      if (i + 2 < metrics.length) rows.add(const _HorizontalRule());
     }
 
     return Column(children: rows);
   }
 }
 
-class _MetricTile extends StatelessWidget {
-  final KhatamSummaryMetric metric;
+/// Satu sel metrik: nilai tebal di atas, label kecil di bawah.
+class _MetricCell extends StatelessWidget {
+  const _MetricCell({required this.metric});
 
-  const _MetricTile({required this.metric});
+  final KhatamSummaryMetric metric;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return QfSurfaceCard(
-      radius: 16.0,
-      padding: const EdgeInsets.all(QurafySpacing.space4),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(metric.icon, size: 16.0, color: colors.muted),
-          const SizedBox(height: 10.0),
           Text(
             metric.value,
             style: typography.body.copyWith(
               color: colors.ink,
-              fontWeight: FontWeight.w700,
-              fontSize: 17.0,
+              // w500, bukan w700: angka boleh tenang. Yang membuatnya terbaca
+              // sebagai nilai adalah ukurannya, bukan ketebalannya.
+              fontWeight: FontWeight.w500,
+              fontSize: 15.0,
               height: 1.2,
+              letterSpacing: -0.1,
             ),
-            maxLines: 2,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 2.0),
+          const SizedBox(height: 1.0),
           Text(
             metric.label,
             style: typography.caption.copyWith(
               color: colors.muted,
-              fontSize: 11.5,
+              fontSize: 11.0,
+              height: 1.3,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -317,86 +302,24 @@ class _MetricTile extends StatelessWidget {
   }
 }
 
-/// Blok "Titik mulai": posisi awal, sumber, dan jumlah penyesuaian jadwal
-/// dalam satu kartu bergaris tipis di dalam kartu permukaan.
-class KhatamStartPointCard extends StatelessWidget {
-  final String position;
-  final String source;
-  final int? adjustmentCount;
-
-  const KhatamStartPointCard({
-    super.key,
-    required this.position,
-    required this.source,
-    this.adjustmentCount,
-  });
+class _HorizontalRule extends StatelessWidget {
+  const _HorizontalRule();
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
+    return Container(height: 1.0, color: context.colors.edgeSoft);
+  }
+}
 
-    return QfSurfaceCard(
-      radius: 16.0,
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(LucideIcons.mapPin, size: 16.0, color: colors.muted),
-              const SizedBox(width: QurafySpacing.space2),
-              Text(
-                position,
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6.0),
-          Text(
-            'Sumber mulai: $source',
-            style: typography.caption.copyWith(
-              color: colors.muted,
-              fontSize: 12.0,
-            ),
-          ),
-          if (adjustmentCount != null) ...[
-            const SizedBox(height: 12.0),
-            Divider(color: colors.edgeSoft, height: 1.0),
-            const SizedBox(height: 10.0),
-            Row(
-              children: [
-                Icon(
-                  LucideIcons.calendarClock,
-                  size: 14.0,
-                  color: colors.muted,
-                ),
-                const SizedBox(width: QurafySpacing.space2),
-                Text(
-                  'Jadwal disesuaikan',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.0,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '$adjustmentCount kali',
-                  style: typography.caption.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
+class _VerticalRule extends StatelessWidget {
+  const _VerticalRule();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1.0,
+      margin: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 6.0),
+      color: context.colors.edgeSoft,
     );
   }
 }
