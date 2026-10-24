@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/analytics_speed_insight.dart';
+import '../widgets/analytics_section_card.dart';
 
+/// Kartu waktu tilawah: kecepatan, waktu favorit, dan sebaran per waktu salat.
+///
+/// Bentuk barisnya mengikuti kartu distribusi pada halaman arsip khatam:
+/// label + persen di satu baris, bilah penuh selebar kartu di bawahnya, lalu
+/// satu keterangan kecil. Peringkat ditandai **hanya** lewat ketebalan huruf
+/// pada baris teratas — teks lain tetap `ink` penuh supaya terbaca, dan bilah
+/// non-teratas dipudarkan tanpa mengganti warna. Satu hue, beda intensitas.
 class TimeDistributionCard extends StatelessWidget {
   final double averageMinutesPerPage;
   final String primeTimeWindow;
@@ -22,135 +28,76 @@ class TimeDistributionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final typo = context.typography;
+    final typography = context.typography;
 
     final slots = [
-      _TimeSlot(label: 'Subuh', minutes: timeDistribution.subuh),
-      _TimeSlot(label: 'Dhuha', minutes: timeDistribution.dhuha),
-      _TimeSlot(label: 'Dzuhur', minutes: timeDistribution.dzuhur),
-      _TimeSlot(label: 'Ashar', minutes: timeDistribution.ashar),
-      _TimeSlot(label: 'Maghrib', minutes: timeDistribution.maghrib),
-      _TimeSlot(label: 'Isya', minutes: timeDistribution.isya),
-      _TimeSlot(label: 'Malam', minutes: timeDistribution.night),
+      _TimeSlot(label: 'Subuh', percent: timeDistribution.subuh),
+      _TimeSlot(label: 'Dhuha', percent: timeDistribution.dhuha),
+      _TimeSlot(label: 'Dzuhur', percent: timeDistribution.dzuhur),
+      _TimeSlot(label: 'Ashar', percent: timeDistribution.ashar),
+      _TimeSlot(label: 'Maghrib', percent: timeDistribution.maghrib),
+      _TimeSlot(label: 'Isya', percent: timeDistribution.isya),
+      _TimeSlot(label: 'Malam', percent: timeDistribution.night),
     ];
 
-    final totalMinutes = slots.fold(0, (sum, s) => sum + s.minutes);
-    final peakMinutes = slots.fold(
+    final hasDistribution = slots.any((s) => s.percent > 0);
+    final peakPercent = slots.fold(
       0,
-      (max, s) => s.minutes > max ? s.minutes : max,
+      (max, s) => s.percent > max ? s.percent : max,
     );
 
-    final hasSpeedData = averageMinutesPerPage > 0;
-    final speedText = hasSpeedData
-        ? '$averageMinutesPerPage mnt / hal'
-        : 'Belum ada data';
+    // Hanya slot dengan porsi > 0 yang ditampilkan. Slot kosong tidak
+    // menambah informasi — dan pada periode sepi semuanya nol, sehingga
+    // kartu menyusut jadi sekadar ringkasan kecepatan.
+    final visibleSlots = slots.where((s) => s.percent > 0).toList();
+
+    final hasSpeed = averageMinutesPerPage > 0;
     final hasPrimeTime =
         primeTimeWindow.trim().isNotEmpty && primeTimeWindow.trim() != '-';
-    final primeTimeText = hasPrimeTime ? primeTimeWindow : 'Belum cukup sesi';
 
-    return QfSurfaceCard(
-      radius: 16,
-      padding: QurafySpacing.all4,
+    return AnalyticsSectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(LucideIcons.timer, size: 14, color: colors.muted),
-                        const SizedBox(width: 6),
-                        Text(
-                          'KECEPATAN',
-                          style: typo.caption.copyWith(
-                            color: colors.faint,
-                            fontSize: 10.0,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      speedText,
-                      style: typo.body.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: hasSpeedData ? colors.ink : colors.muted,
-                        fontSize: hasSpeedData ? 14.0 : 12.5,
-                      ),
-                    ),
-                  ],
-                ),
+          AnalyticsCardHeading(
+            title: 'Waktu tilawah',
+            subtitle: 'Sebaran bacaan menurut waktu salat',
+          ),
+          const AnalyticsCardRule(),
+          AnalyticsMetricGrid(
+            metrics: [
+              AnalyticsMetric(
+                label: 'Kecepatan baca',
+                value: hasSpeed
+                    ? '${_trimDecimal(averageMinutesPerPage)} mnt/hal'
+                    : '-',
               ),
-              Container(width: 1, height: 32, color: colors.edgeSoft),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            LucideIcons.sunrise,
-                            size: 14,
-                            color: colors.muted,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'WAKTU UTAMA',
-                            style: typo.caption.copyWith(
-                              color: colors.faint,
-                              fontSize: 10.0,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        primeTimeText,
-                        style: typo.body.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: hasPrimeTime ? colors.ink : colors.muted,
-                          fontSize: hasPrimeTime ? 14.0 : 12.5,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
+              AnalyticsMetric(
+                label: 'Waktu favorit',
+                value: hasPrimeTime ? primeTimeWindow : '-',
               ),
             ],
           ),
-          if (totalMinutes > 0) ...[
-            const SizedBox(height: QurafySpacing.space4),
-            Divider(color: colors.edgeSoft, height: 1),
-            const SizedBox(height: QurafySpacing.space3),
-            Text(
-              'DISTRIBUSI WAKTU TILAWAH',
-              style: typo.caption.copyWith(
-                color: colors.faint,
-                fontWeight: FontWeight.bold,
-                fontSize: 10.5,
-                letterSpacing: 0.8,
+          if (visibleSlots.isNotEmpty) ...[
+            const AnalyticsCardRule(),
+            for (var i = 0; i < visibleSlots.length; i++) ...[
+              if (i > 0) const SizedBox(height: 9.0),
+              _SlotBar(
+                slot: visibleSlots[i],
+                isPeak: visibleSlots[i].percent == peakPercent,
+                isDark: Theme.of(context).brightness == Brightness.dark,
               ),
-            ),
-            const SizedBox(height: QurafySpacing.space3),
-            ...slots.map(
-              (slot) => _buildRow(
-                slot: slot,
-                totalMinutes: totalMinutes,
-                peakMinutes: peakMinutes,
-                colors: colors,
-                typo: typo,
+            ],
+          ] else ...[
+            const SizedBox(height: 12.0),
+            Text(
+              hasDistribution
+                  ? 'Belum cukup data untuk melihat sebaran waktu.'
+                  : 'Belum ada tilawah pada periode ini.',
+              style: typography.caption.copyWith(
+                color: colors.faint,
+                fontSize: 11.5,
+                height: 1.4,
               ),
             ),
           ],
@@ -159,71 +106,100 @@ class TimeDistributionCard extends StatelessWidget {
     );
   }
 
-  Widget _buildRow({
-    required _TimeSlot slot,
-    required int totalMinutes,
-    required int peakMinutes,
-    required dynamic colors,
-    required dynamic typo,
-  }) {
-    final ratio = totalMinutes > 0 ? slot.minutes / totalMinutes : 0.0;
-    final pct = (ratio * 100).round();
-    final isPeak = slot.minutes == peakMinutes && peakMinutes > 0;
-    final showGreen = pct > 0;
+  /// `3.0` → `3`, `2.4` → `2.4`. Angka bulat tidak perlu desimal palsu.
+  static String _trimDecimal(double value) {
+    return value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(1);
+  }
+}
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10.0),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 58,
-            child: Text(
-              slot.label,
-              style: typo.caption.copyWith(
-                color: isPeak ? colors.ink : colors.muted,
-                fontWeight: isPeak ? FontWeight.bold : FontWeight.w500,
-                fontSize: 11.5,
+class _SlotBar extends StatelessWidget {
+  const _SlotBar({
+    required this.slot,
+    required this.isPeak,
+    required this.isDark,
+  });
+
+  final _TimeSlot slot;
+  final bool isPeak;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final fraction = (slot.percent / 100).clamp(0.0, 1.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                slot.label,
+                style: typography.body.copyWith(
+                  // Teks tidak dipudar: semua label tetap `ink` penuh.
+                  color: colors.ink,
+                  fontSize: 12.5,
+                  fontWeight: isPeak ? FontWeight.w600 : FontWeight.w400,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: showGreen
-                ? QfProgressBar(
-                    value: ratio,
-                    height: 6.0,
-                    borderRadius: BorderRadius.circular(3.0),
-                  )
-                : Container(
-                    height: 6.0,
-                    decoration: BoxDecoration(
-                      color: colors.edgeSoft,
-                      borderRadius: BorderRadius.circular(3.0),
+            const SizedBox(width: QurafySpacing.space2),
+            Text(
+              '${slot.percent}%',
+              style: typography.caption.copyWith(
+                color: colors.ink,
+                fontSize: 11.5,
+                fontWeight: isPeak ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4.0),
+        // Hanya bilahnya yang dipudar untuk slot non-teratas — hue tetap satu,
+        // yang berbeda cuma intensitas.
+        Opacity(
+          opacity: isPeak ? 1.0 : 0.42,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(3.0),
+            child: SizedBox(
+              height: 4.0,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: ColoredBox(color: colors.edgeSoft)),
+                  Positioned.fill(
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: fraction,
+                      // `DecoratedBox` butuh ukuran dari induknya — di dalam
+                      // `Positioned.fill` ia mendapatkannya, sehingga gradient
+                      // benar-benar tergambar.
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: qfProgressGradient(isDark: isDark),
+                        ),
+                      ),
                     ),
                   ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 32,
-            child: Text(
-              '$pct%',
-              textAlign: TextAlign.right,
-              style: typo.caption.copyWith(
-                color: isPeak ? colors.ink : colors.muted,
-                fontWeight: isPeak ? FontWeight.bold : FontWeight.w600,
-                fontSize: 11.0,
+                ],
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
 class _TimeSlot {
+  /// Persentase porsi bacaan pada slot ini (0–100), dikirim server apa adanya.
+  final int percent;
   final String label;
-  final int minutes;
 
-  const _TimeSlot({required this.label, required this.minutes});
+  const _TimeSlot({required this.label, required this.percent});
 }

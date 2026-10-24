@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/design_system/spacing.dart';
-import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/cards/qf_surface_card.dart';
+import '../widgets/analytics_section_card.dart';
 
+/// Dua angka streak (saat ini & terpanjang) dalam satu kartu ramping.
+///
+/// Sengaja tidak lagi memakai label kapital ber-tracking lebar: halaman ini
+/// mengikuti tata bahasa arsip khatam, di mana label selalu huruf biasa
+/// berukuran kecil (`muted`) dan nilai selalu `ink`. Streak juga turun jadi
+/// grid metrik biasa — dua angka, satu pembagi — bukan dua blok visual besar,
+/// supaya kartu ini tidak berebut perhatian dengan angka utama.
 class StreakCard extends StatelessWidget {
   final int currentStreak;
   final int longestStreak;
@@ -17,107 +21,17 @@ class StreakCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typo = context.typography;
-
-    return QfSurfaceCard(
-      radius: 16,
-      padding: QurafySpacing.all4,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(LucideIcons.flame, size: 14, color: colors.muted),
-                    const SizedBox(width: 6),
-                    Text(
-                      'STREAK SAAT INI',
-                      style: typo.caption.copyWith(
-                        color: colors.faint,
-                        fontSize: 10.0,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  textBaseline: TextBaseline.alphabetic,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  children: [
-                    Text(
-                      '$currentStreak',
-                      style: typo.heading.copyWith(
-                        color: colors.ink,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 22.0,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'hari',
-                      style: typo.caption.copyWith(
-                        color: colors.muted,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 11.0,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+    return AnalyticsSectionCard(
+      padding: const EdgeInsets.fromLTRB(16.0, 14.0, 16.0, 14.0),
+      child: AnalyticsMetricGrid(
+        metrics: [
+          AnalyticsMetric(
+            label: 'Streak saat ini',
+            value: '$currentStreak hari',
           ),
-          Container(width: 1, height: 40, color: colors.edgeSoft),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(LucideIcons.trophy, size: 14, color: colors.muted),
-                    const SizedBox(width: 6),
-                    Text(
-                      'TERPANJANG',
-                      style: typo.caption.copyWith(
-                        color: colors.faint,
-                        fontSize: 10.0,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  textBaseline: TextBaseline.alphabetic,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  children: [
-                    Text(
-                      '$longestStreak',
-                      style: typo.heading.copyWith(
-                        color: colors.ink,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 22.0,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'hari',
-                      style: typo.caption.copyWith(
-                        color: colors.muted,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 11.0,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          AnalyticsMetric(
+            label: 'Streak terpanjang',
+            value: '$longestStreak hari',
           ),
         ],
       ),

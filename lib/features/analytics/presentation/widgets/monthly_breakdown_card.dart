@@ -85,7 +85,9 @@ class MonthlyBreakdownCard extends StatelessWidget {
                     border: Border.all(color: colors.edgeSoft, width: 1),
                   ),
                   child: Text(
-                    '4 Minggu',
+                    // Jumlah minggu mengikuti data, bukan dipatok 4: bulan
+                    // bisa terbagi 4–6 minggu tergantung harinya.
+                    '${weeks.length} Minggu',
                     style: typography.caption.copyWith(
                       color: colors.muted,
                       fontWeight: FontWeight.w600,

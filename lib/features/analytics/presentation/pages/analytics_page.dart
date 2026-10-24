@@ -8,6 +8,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/date_period_tabs.dart';
 import '../../../../core/widgets/period_navigator_header.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
@@ -16,6 +17,7 @@ import '../../domain/entities/analytics_data.dart';
 import '../../domain/entities/analytics_period.dart';
 import '../../domain/entities/analytics_duration.dart';
 import '../../domain/entities/monthly_overview.dart';
+import '../../domain/entities/weekly_overview.dart';
 import '../bloc/analytics_bloc.dart';
 import '../bloc/analytics_dummy_data.dart';
 import '../bloc/analytics_event.dart';
@@ -146,11 +148,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                       children: [
                         _buildPeriodSelector(canLoadHistorical: false),
                         const SizedBox(height: QurafySpacing.space3),
-                        _buildWeeklyView(
-                          AnalyticsDummyData.sample,
-                          colors,
-                          typography,
-                        ),
+                        _buildWeeklyView(AnalyticsDummyData.sample),
                         const SizedBox(height: QurafySpacing.space6),
                       ],
                     ),
@@ -248,28 +246,16 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                                     builder: (context) {
                                       switch (_selectedPeriod) {
                                         case DatePeriod.week:
-                                          return _buildWeeklyView(
-                                            data,
-                                            colors,
-                                            typography,
-                                          );
+                                          return _buildWeeklyView(data);
                                         case DatePeriod.month:
-                                          return _buildMonthlyView(
-                                            data,
-                                            colors,
-                                            typography,
-                                          );
+                                          return _buildMonthlyView(data);
                                         case DatePeriod.yearly:
                                           return _buildYearlyView(
                                             context,
                                             data,
                                           );
                                         case DatePeriod.allTime:
-                                          return _buildAllTimeView(
-                                            data,
-                                            colors,
-                                            typography,
-                                          );
+                                          return _buildAllTimeView(data);
                                       }
                                     },
                                   ),
@@ -332,16 +318,14 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   }
 
   // --- 1. MINGGU INI VIEW ---
-  Widget _buildWeeklyView(
-    AnalyticsData data,
-    dynamic colors,
-    dynamic typography,
-  ) {
+  Widget _buildWeeklyView(AnalyticsData data) {
     final hero = AnalyticsUiMapper.mapWeeklyHero(data);
     final weeklyPoints = AnalyticsUiMapper.mapWeeklyChart(data);
     final weeklyGroupMinutes = AnalyticsUiMapper.mapWeeklyGroupMinutes(data);
     final comparisons = AnalyticsUiMapper.mapWeeklyComparison(data);
     final historyItems = AnalyticsUiMapper.mapRecentSessions(data);
+    final metrics = AnalyticsUiMapper.mapWeeklyMetrics(data);
+    final weekly = data.weekly;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,46 +356,77 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           subtitle: hero.subtitle,
           percentageDeltaText: hero.percentageDeltaText,
           isPositiveDelta: hero.isPositiveDelta,
-          metrics: hero.metrics,
+          metrics: metrics,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         StreakCard(
           currentStreak: data.summary.currentStreak,
           longestStreak: data.summary.longestStreak,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         ReadingBarChart(
           points: weeklyPoints,
           targetMinutes: data.dailyTargetMinutes ?? 0,
           groupMinutes: weeklyGroupMinutes,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        // Hari yang benar-benar mencapai target, sebagai deret penanda. Angka
+        // ini sudah dikirim server (`isTargetMet`) tapi sebelumnya terbuang.
+        if (weekly != null && weekly.dailyTargetMinutes > 0) ...[
+          const SizedBox(height: QurafySpacing.space3),
+          _buildTargetMetRow(weekly),
+        ],
+        const SizedBox(height: QurafySpacing.space5),
         WeeklyComparisonCard(comparisons: comparisons),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         TimeDistributionCard(
           averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
           primeTimeWindow: data.speedInsight.primeTimeWindow,
           timeDistribution: data.speedInsight.timeDistribution,
         ),
         if (historyItems.isNotEmpty) ...[
-          const SizedBox(height: QurafySpacing.space4),
-          ..._buildHistorySection(historyItems, colors, typography),
+          const SizedBox(height: QurafySpacing.space5),
+          ..._buildHistorySection(historyItems),
         ],
       ],
     );
   }
 
+  /// Deret penanda hari yang mencapai target harian.
+  ///
+  /// Server mengirim `isTargetMet` per hari, tetapi grafik hanya menggambar
+  /// garis target — tidak terlihat hari mana yang benar-benar melewatinya.
+  /// Baris ini menutup celah itu tanpa menambah kartu baru.
+  Widget _buildTargetMetRow(WeeklyOverview weekly) {
+    final colors = context.colors;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+      child: Row(
+        children: [
+          for (final bar in weekly.bars) ...[
+            Expanded(
+              child: Center(
+                child: Icon(
+                  bar.isTargetMet ? LucideIcons.check : LucideIcons.minus,
+                  size: 12,
+                  color: bar.isTargetMet ? colors.accent : colors.faint,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   // --- 2. BULAN INI VIEW ---
-  Widget _buildMonthlyView(
-    AnalyticsData data,
-    dynamic colors,
-    dynamic typography,
-  ) {
+  Widget _buildMonthlyView(AnalyticsData data) {
     final hero = AnalyticsUiMapper.mapMonthlyHero(data);
     final calendarWeeks = AnalyticsUiMapper.mapConsistencyCalendar(data);
     final monthlyWeeks = AnalyticsUiMapper.mapMonthlyBreakdown(data);
     final monthlyComparisons = AnalyticsUiMapper.mapMonthlyComparison(data);
     final historyItems = AnalyticsUiMapper.mapRecentSessions(data);
+    final metrics = AnalyticsUiMapper.mapMonthlyMetrics(data);
 
     // Cabang bulanan selalu ada saat tab `month` aktif. Bila server tidak
     // mengirimnya, seluruh turunan di bawah memakai nilai kosong supaya layar
@@ -419,9 +434,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     final monthly = data.monthly;
     final calendar = monthly?.calendar ?? const <MonthlyCalendarDayItem>[];
     final daysInMonth = calendar.length;
-    final activeDaysCount = calendar
-        .where((d) => d.status == 'completed')
-        .length;
 
     // Nilai bulan/tahun prev & next dihitung **sekali** di sini (snapshot dari
     // state saat build). Kedua callback — tap segera & request setelah debounce —
@@ -453,17 +465,17 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           subtitle: hero.subtitle,
           percentageDeltaText: hero.percentageDeltaText,
           isPositiveDelta: hero.isPositiveDelta,
-          metrics: hero.metrics,
+          metrics: metrics,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         StreakCard(
           currentStreak: data.summary.currentStreak,
           longestStreak: data.summary.longestStreak,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         QurafyConsistencyCalendar(
-          monthTitle: 'Kalender Konsistensi',
-          streakDays: activeDaysCount,
+          monthTitle: 'Kalender konsistensi',
+          streakDays: monthly?.completionPercentage ?? 0,
           targetDays: daysInMonth,
           weeks: calendarWeeks,
           onDayTapped: (date) {
@@ -491,41 +503,38 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
             );
           },
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         MonthlyProgressCard(
           completionPercentage: monthly?.completionPercentage ?? 0,
           totalPagesRead: monthly?.totalPagesRead ?? 0,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         MonthlyBreakdownCard(
-          monthTitle: 'Rincian Per Minggu',
+          monthTitle: 'Rincian per minggu',
           fullPeriodRange: hero.dateRange,
           weeks: monthlyWeeks,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         MonthlyComparisonCard(comparisons: monthlyComparisons),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         TimeDistributionCard(
           averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
           primeTimeWindow: data.speedInsight.primeTimeWindow,
           timeDistribution: data.speedInsight.timeDistribution,
         ),
         if (historyItems.isNotEmpty) ...[
-          const SizedBox(height: QurafySpacing.space4),
-          ..._buildHistorySection(historyItems, colors, typography),
+          const SizedBox(height: QurafySpacing.space5),
+          ..._buildHistorySection(historyItems),
         ],
       ],
     );
   }
 
   // --- 3. SEPANJANG WAKTU VIEW ---
-  Widget _buildAllTimeView(
-    AnalyticsData data,
-    dynamic colors,
-    dynamic typography,
-  ) {
+  Widget _buildAllTimeView(AnalyticsData data) {
     final hero = AnalyticsUiMapper.mapAllTimeHero(data);
     final completedPlans = AnalyticsUiMapper.mapCompletedPlans(data);
+    final metrics = AnalyticsUiMapper.mapAllTimeMetrics(data);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,21 +544,21 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           primaryValue: hero.primaryValue,
           primaryUnit: hero.primaryUnit,
           subtitle: hero.subtitle,
-          metrics: hero.metrics,
+          metrics: metrics,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
+        StreakCard(
+          currentStreak: data.summary.currentStreak,
+          longestStreak: data.summary.longestStreak,
+        ),
+        const SizedBox(height: QurafySpacing.space5),
         AllTimeKhatamJourneyCard(
           totalKhatamCount: data.summary.totalKhatamCompleted,
           activePlanDays: data.summary.totalActiveDays,
           totalVersesRead: data.summary.totalVersesRead,
           completedPlans: completedPlans,
         ),
-        const SizedBox(height: QurafySpacing.space3),
-        StreakCard(
-          currentStreak: data.summary.currentStreak,
-          longestStreak: data.summary.longestStreak,
-        ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         TimeDistributionCard(
           averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
           primeTimeWindow: data.speedInsight.primeTimeWindow,
@@ -588,6 +597,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     }
 
     final hero = AnalyticsUiMapper.mapYearlyHero(yearly);
+    final metrics = AnalyticsUiMapper.mapYearlyMetrics(data);
 
     // Sama seperti navigasi bulan: hitung tahun target sekali saja agar callback
     // request (setelah debounce) tidak double-decrement/double-increment setelah
@@ -617,14 +627,14 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           subtitle: hero.subtitle,
           percentageDeltaText: hero.percentageDeltaText,
           isPositiveDelta: hero.isPositiveDelta,
-          metrics: hero.metrics,
+          metrics: metrics,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         StreakCard(
           currentStreak: data.summary.currentStreak,
           longestStreak: data.summary.longestStreak,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         YearlyMonthGrid(
           months: yearly.months,
           onMonthTap: (month) {
@@ -642,7 +652,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
             });
           },
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         // Distribusi waktu tahun ini. Nilainya sudah dibatasi ke rentang tahun
         // oleh server (`period=year`), sama seperti tab lain.
         TimeDistributionCard(
@@ -708,24 +718,11 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     );
   }
 
-  Widget _buildSectionTitle(String title, dynamic colors, dynamic typography) {
-    return Text(
-      title,
-      style: typography.caption.copyWith(
-        color: colors.faint,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 0.8,
-      ),
-    );
-  }
-
   /// Section "Riwayat Sesi": header dengan ringkasan jumlah pribadi/grup, lalu
   /// daftar kartu. Dipakai tab Mingguan & Bulanan.
-  List<Widget> _buildHistorySection(
-    List<ReadingHistoryItem> items,
-    dynamic colors,
-    dynamic typography,
-  ) {
+  List<Widget> _buildHistorySection(List<ReadingHistoryItem> items) {
+    final colors = context.colors;
+    final typography = context.typography;
     final groupCount = items.where((i) => i.isGroup).length;
     final personalCount = items.length - groupCount;
 
@@ -733,7 +730,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _buildSectionTitle('RIWAYAT SESI', colors, typography),
+          QfSectionLabel('Riwayat sesi'),
           if (groupCount > 0)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

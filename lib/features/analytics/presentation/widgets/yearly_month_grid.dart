@@ -178,11 +178,15 @@ class YearlyMonthGrid extends StatelessWidget {
     );
   }
 
+  /// Label sumbu-x: tiga huruf pertama nama bulan.
+  ///
+  /// Sebelumnya hanya huruf pertama, sehingga Jan/Jul/Jun sama-sama tampil
+  /// "J" dan grafiknya tidak bisa dibaca. Tiga huruf cukup untuk membedakan
+  /// dan tetap muat di 12 kolom.
   static String _shortMonth(String name) {
-    if (name.isEmpty) return '';
     final n = name.trim();
-    if (n.length <= 3) return n.substring(0, 1).toUpperCase();
-    return n.substring(0, 1).toUpperCase();
+    if (n.isEmpty) return '';
+    return n.substring(0, n.length < 3 ? n.length : 3);
   }
 }
 

@@ -141,8 +141,10 @@ void main() {
       expect(find.byType(AnalyticsHeroCard), findsOneWidget);
       expect(find.byType(StreakCard), findsOneWidget);
       expect(find.byType(YearlyMonthGrid), findsOneWidget);
-      expect(find.text('Januari'), findsOneWidget);
-      expect(find.text('Desember'), findsOneWidget);
+      // Nama bulan bisa muncul dua kali: pada grafik 12 bulan dan pada
+      // metrik 'Bulan tersibuk'. Jadi cukup pastikan keduanya ada.
+      expect(find.text('Januari'), findsWidgets);
+      expect(find.text('Desember'), findsWidgets);
 
       await tester.ensureVisible(find.text('Oktober'));
       await tester.pumpAndSettle();
@@ -171,7 +173,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tab Mingguan: section riwayat + dua kartu (personal & grup).
-      expect(find.text('RIWAYAT SESI'), findsOneWidget);
+      expect(find.text('Riwayat sesi'), findsOneWidget);
       expect(find.byType(ReadingHistoryTile), findsNWidgets(2));
       expect(find.text('Target Khatam Ramadhan #1'), findsOneWidget);
       // Judul kartu grup + badge scope-nya ("Khatam Bareng" muncul 2x).
@@ -184,9 +186,9 @@ void main() {
       // Pindah ke Bulanan → section riwayat tetap ada.
       await tester.tap(find.text('Bulanan'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('RIWAYAT SESI'));
+      await tester.ensureVisible(find.text('Riwayat sesi'));
       await tester.pumpAndSettle();
-      expect(find.text('RIWAYAT SESI'), findsOneWidget);
+      expect(find.text('Riwayat sesi'), findsOneWidget);
       expect(find.byType(ReadingHistoryTile), findsNWidgets(2));
     },
   );
