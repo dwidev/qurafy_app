@@ -7,6 +7,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_pro_badge.dart';
 import '../../domain/entities/entitlement.dart';
 import '../../domain/entities/subscription_plan.dart';
@@ -620,11 +621,10 @@ class _ProStatusView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4.0),
                 ),
                 child: Text(
-                  'AKTIF',
+                  'Aktif',
                   style: typo.caption.copyWith(
-                    fontSize: 9.0,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
                     color: colors.accent,
                   ),
                 ),
@@ -651,13 +651,8 @@ class _ProStatusView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: QurafySpacing.space6),
-          Container(
+          QfSurfaceCard(
             padding: const EdgeInsets.all(QurafySpacing.space4),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(16.0),
-              border: Border.all(color: colors.edgeSoft, width: 1.0),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

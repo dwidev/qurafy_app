@@ -7,6 +7,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../analytics/presentation/widgets/reading_bar_chart.dart';
 import '../../domain/entities/weekly_recap.dart';
 import '../../domain/entities/weekly_recap_helpers.dart';
@@ -251,16 +252,11 @@ class _EmptyWeekView extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      width: double.infinity,
+    return QfSurfaceCard(
+      radius: 16.0,
       padding: const EdgeInsets.symmetric(
         horizontal: QurafySpacing.space6,
         vertical: QurafySpacing.space8,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
       ),
       child: Column(
         children: [
@@ -434,12 +430,9 @@ class _DailyBreakdownList extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-      ),
+    return QfSurfaceCard(
+      radius: 16.0,
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

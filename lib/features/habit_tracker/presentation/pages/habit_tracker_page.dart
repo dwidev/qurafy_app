@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/habit.dart';
 import '../widgets/habit_check_tile.dart';
 import '../widgets/habit_progress_header.dart';
@@ -115,7 +116,6 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     final prayers = _habits.where((h) => h.isPrayer).toList();
     // Habit prioritas (pin) diurutkan di atas, sisanya mengikuti urutan input.
@@ -207,55 +207,31 @@ class _HabitTrackerPageState extends State<HabitTrackerPage> {
             ),
             const SizedBox(height: QurafySpacing.space2),
 
-            // Grouped Card: Semua habit berada dalam satu kartu terpadu.
-            // Shadow dipasang di luar `ClipRRect` agar tidak ikut terpotong —
-            // resepnya sama dengan kartu lain di app (blur 10, offset 0/2).
-            DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18.0),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.05),
-                    blurRadius: 10.0,
-                    offset: const Offset(0, 2),
-                  ),
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.02),
-                    blurRadius: 2.0,
-                    offset: const Offset(0, 1),
-                  ),
+            // Grouped Card: Semua habit berada dalam satu kartu terpadu dengan
+            // elevasi bayangan standar aplikasi (qfCardShadow).
+            QfSurfaceCard(
+              radius: 18.0,
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (var i = 0; i < others.length; i++) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1.0,
+                        thickness: 1.0,
+                        indent: 48.0,
+                        endIndent: 16.0,
+                        color: colors.edgeSoft,
+                      ),
+                    HabitCheckTile(
+                      habit: others[i],
+                      date: _today,
+                      onToggle: _toggle,
+                      onIncrement: _increment,
+                      onDecrement: _decrement,
+                    ),
+                  ],
                 ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(18.0),
-                    border: Border.all(color: colors.edgeSoft, width: 1.0),
-                  ),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < others.length; i++) ...[
-                        if (i > 0)
-                          Divider(
-                            height: 1.0,
-                            thickness: 1.0,
-                            indent: 48.0,
-                            endIndent: 16.0,
-                            color: colors.edgeSoft,
-                          ),
-                        HabitCheckTile(
-                          habit: others[i],
-                          date: _today,
-                          onToggle: _toggle,
-                          onIncrement: _increment,
-                          onDecrement: _decrement,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
               ),
             ),
             const SizedBox(height: QurafySpacing.space3),
@@ -333,49 +309,25 @@ class _AddHabitButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18.0),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(vertical: 14.0),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(18.0),
-            border: Border.all(color: colors.edgeSoft, width: 1.0),
-            boxShadow: [
-              // Resep shadow yang sama dengan kartu daftar kebiasaan.
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.05),
-                blurRadius: 10.0,
-                offset: const Offset(0, 2),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.02),
-                blurRadius: 2.0,
-                offset: const Offset(0, 1),
-              ),
-            ],
+    return QfSurfaceCard(
+      radius: 18.0,
+      padding: const EdgeInsets.symmetric(vertical: 14.0),
+      onTap: onTap,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(LucideIcons.plus, color: colors.body, size: 15.0),
+          const SizedBox(width: 6.0),
+          Text(
+            'Tambah kebiasaan',
+            style: typo.body.copyWith(
+              fontSize: 13.0,
+              fontWeight: FontWeight.w600,
+              color: colors.body,
+            ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(LucideIcons.plus, color: colors.body, size: 15.0),
-              const SizedBox(width: 6.0),
-              Text(
-                'Tambah kebiasaan',
-                style: typo.body.copyWith(
-                  fontSize: 13.0,
-                  fontWeight: FontWeight.w600,
-                  color: colors.body,
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

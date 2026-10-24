@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/widgets/cards/qf_surface_card.dart';
 
 import '../../bloc/group_privacy/group_privacy_bloc.dart';
 
@@ -81,12 +82,8 @@ class _GroupPrivacyView extends StatelessWidget {
               QurafySpacing.space8,
             ),
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-                  border: Border.all(color: colors.edgeSoft, width: 1.0),
-                ),
+              QfSurfaceCard(
+                radius: QurafySpacing.radiusXl,
                 padding: const EdgeInsets.symmetric(
                   horizontal: QurafySpacing.space4,
                   vertical: QurafySpacing.space2,

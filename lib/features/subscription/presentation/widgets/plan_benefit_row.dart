@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/subscription_plan.dart';
 import 'plan_feature_icons.dart';
 
@@ -133,31 +134,19 @@ class PlanBenefitList extends StatelessWidget {
   }
 }
 
-/// Shadow kartu katalog — lebih timbul dari kartu datar lain supaya kartu
-/// terasa "mengambang" di atas `paper`, namun tetap lembut dan elegan:
-/// `black 0.08 / blur 12 / (0,4)`.
-const List<BoxShadow> kPlanCardShadow = [
-  BoxShadow(
-    color: Color(0x14000000), // black ~0.08
-    blurRadius: 12.0,
-    offset: Offset(0, 4),
-  ),
-];
-
 /// Radius kartu katalog. 20 mengikuti §5 (elevated card 16–20).
 const double kPlanCardRadius = 20.0;
 
-/// Dekorasi bersama kartu katalog: surface putih, radius, shadow halus.
-///
-/// Tanpa border — shadow yang lebih timbul sudah cukup memisahkan kartu dari
-/// `paper`, sehingga kartu tampak bersih dan elegan.
+/// Dekorasi bersama kartu katalog: surface putih, radius, border halus,
+/// dan bayangan standar qfCardShadow.
 BoxDecoration planCardDecoration(BuildContext context) {
   final colors = context.colors;
 
   return BoxDecoration(
     color: colors.surface,
     borderRadius: BorderRadius.circular(kPlanCardRadius),
-    boxShadow: kPlanCardShadow,
+    border: Border.all(color: colors.edgeSoft, width: 1.0),
+    boxShadow: qfCardShadow(context),
   );
 }
 

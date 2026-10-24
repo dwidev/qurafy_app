@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/habit.dart';
 import 'habit_check_dot.dart';
 import 'habit_icon.dart';
@@ -103,7 +104,6 @@ class _PrayerTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
     final done = prayer.isDoneOn(date);
 
     return Material(
@@ -124,19 +124,7 @@ class _PrayerTile extends StatelessWidget {
               color: done ? Colors.transparent : colors.edgeSoft,
               width: 1.0,
             ),
-            boxShadow: [
-              // Resep shadow yang sama dengan kartu daftar kebiasaan.
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.05),
-                blurRadius: 10.0,
-                offset: const Offset(0, 2),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.02),
-                blurRadius: 2.0,
-                offset: const Offset(0, 1),
-              ),
-            ],
+            boxShadow: qfCardShadow(context),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
