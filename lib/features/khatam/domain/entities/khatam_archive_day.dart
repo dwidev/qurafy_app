@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../quran/domain/entities/position.dart';
+import 'schedule_reflection.dart';
 
 class KhatamArchiveDay extends Equatable {
   const KhatamArchiveDay({
@@ -11,6 +12,7 @@ class KhatamArchiveDay extends Equatable {
     required this.endPosition,
     required this.status,
     required this.sessions,
+    this.reflection,
   });
 
   final String scheduleId;
@@ -21,6 +23,17 @@ class KhatamArchiveDay extends Equatable {
   final String? status;
   final List<KhatamArchiveSession> sessions;
 
+  /// Tadabbur hari ini. Unik per **hari** (schedule), bukan per sesi, jadi
+  /// paling banyak satu. `null` bila hari itu tidak punya refleksi tersimpan.
+  ///
+  /// `feelingEmoji` dan `feelingLabel` adalah mood plaintext; `encryptedContent`
+  /// dan `encryptionIv` adalah ciphertext badan refleksi yang **tidak pernah**
+  /// didekripsi server — klien yang membuka.
+  final ScheduleReflection? reflection;
+
+  /// Apakah hari ini punya refleksi dengan mood yang bisa ditampilkan.
+  bool get hasReflection => reflection != null;
+
   @override
   List<Object?> get props => [
     scheduleId,
@@ -30,6 +43,7 @@ class KhatamArchiveDay extends Equatable {
     endPosition,
     status,
     sessions,
+    reflection,
   ];
 }
 
@@ -42,6 +56,7 @@ class KhatamArchiveSession extends Equatable {
     required this.startedAt,
     required this.endedAt,
     required this.durationSeconds,
+    this.prayerWindow,
   });
 
   final String sessionId;
@@ -52,6 +67,11 @@ class KhatamArchiveSession extends Equatable {
   final DateTime? endedAt;
   final int? durationSeconds;
 
+  /// Window sholat saat sesi **dimulai**, dihitung server dari [startedAt] pada
+  /// timezone pengguna: `subuh`, `dhuha`, `dzuhur`, `ashar`, `maghrib`,
+  /// `isya`, atau `night`. `null` bila tidak tercatat.
+  final String? prayerWindow;
+
   @override
   List<Object?> get props => [
     sessionId,
@@ -61,5 +81,6 @@ class KhatamArchiveSession extends Equatable {
     startedAt,
     endedAt,
     durationSeconds,
+    prayerWindow,
   ];
 }

@@ -1,0 +1,261 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/features/khatam/data/models/khatam_archive_detail_model.dart';
+
+void main() {
+  group('KhatamArchiveDetailModel', () {
+    /// Payload persis seperti contoh di `docs/api-contract.md` §3.16, termasuk
+    /// `reflection` di level hari, `prayerWindow` di tiap sesi,
+    /// `prayerDistribution`, dan `totals`.
+    Map<String, dynamic> contractJson() => {
+      'code': '200',
+      'message': 'success',
+      'data': {
+        'archive': {
+          'planId': 'f8c3b2a1-1234-5678-90ab-cdef12345678',
+          'title': 'Khatam Ramadhan',
+          'startPosition': {
+            'page': 1,
+            'surah': 1,
+            'verse': 1,
+            'juz': 1,
+            'surahNameId': 'Al-Fatihah',
+            'surahNameArabic': 'الفاتحة',
+          },
+          'startSource': 'manual',
+          'startDate': '2026-09-06',
+          'completedAt': '2026-10-06T12:30:00Z',
+          'totalDays': 30,
+          'totalReadingSeconds': 45000,
+          'pagesRead': 604,
+          'startingSurah': {'number': 1, 'name': 'Al-Fatihah'},
+          'adjustmentCount': null,
+        },
+        'readingHistory': {
+          'days': [
+            {
+              'scheduleId': 's1234567-1234-5678-90ab-cdef12345678',
+              'dayNumber': 1,
+              'scheduledDate': '2026-09-06',
+              'startPosition': {
+                'page': 1,
+                'surah': 1,
+                'verse': 1,
+                'juz': 1,
+                'surahNameId': 'Al-Fatihah',
+                'surahNameArabic': 'الفاتحة',
+              },
+              'endPosition': {
+                'page': 21,
+                'surah': 2,
+                'verse': 141,
+                'juz': 1,
+                'surahNameId': 'Al-Baqarah',
+                'surahNameArabic': 'البقرة',
+              },
+              'status': 'completed',
+              'reflection': {
+                'id': 'r1234567-1234-5678-90ab-cdef12345678',
+                'scheduleId': 's1234567-1234-5678-90ab-cdef12345678',
+                'planId': 'f8c3b2a1-1234-5678-90ab-cdef12345678',
+                'userId': 'u1234567-1234-5678-90ab-cdef12345678',
+                'feelingEmoji': '😊',
+                'feelingLabel': 'Tenang',
+                'encryptedContent': 'base64-ciphertext...',
+                'encryptionIv': 'base64-iv...',
+                'createdAt': '2026-09-06T08:45:00Z',
+                'updatedAt': '2026-09-06T08:45:00Z',
+              },
+              'sessions': [
+                {
+                  'sessionId': 'ses-1234567-1234-5678-90ab-cdef12345678',
+                  'sessionNumber': 1,
+                  'startPosition': {
+                    'page': 1,
+                    'surah': 1,
+                    'verse': 1,
+                    'juz': 1,
+                    'surahNameId': 'Al-Fatihah',
+                    'surahNameArabic': 'الفاتحة',
+                  },
+                  'endPosition': {
+                    'page': 4,
+                    'surah': 2,
+                    'verse': 25,
+                    'juz': 1,
+                    'surahNameId': 'Al-Baqarah',
+                    'surahNameArabic': 'البقرة',
+                  },
+                  'startedAt': '2026-09-06T08:30:00Z',
+                  'endedAt': '2026-09-06T08:40:00Z',
+                  'durationSeconds': 600,
+                  'prayerWindow': 'subuh',
+                },
+              ],
+            },
+            // Hari tanpa refleksi: field `reflection` dihilangkan server.
+            {
+              'scheduleId': 's2234567-1234-5678-90ab-cdef12345678',
+              'dayNumber': 2,
+              'scheduledDate': '2026-09-07',
+              'startPosition': {
+                'page': 22,
+                'surah': 2,
+                'verse': 142,
+                'juz': 2,
+                'surahNameId': 'Al-Baqarah',
+                'surahNameArabic': 'البقرة',
+              },
+              'endPosition': {
+                'page': 42,
+                'surah': 3,
+                'verse': 91,
+                'juz': 3,
+                'surahNameId': "Ali 'Imran",
+                'surahNameArabic': 'آل عمران',
+              },
+              'status': null,
+              'sessions': <dynamic>[],
+            },
+          ],
+        },
+        'prayerDistribution': {
+          'subuh': {
+            'key': 'subuh',
+            'label': "Ba'da Subuh",
+            'sessions': 12,
+            'seconds': 5400,
+            'pages': 180,
+            'sessionsPct': 40,
+            'secondsPct': 38,
+          },
+          'dzuhur': {
+            'key': 'dzuhur',
+            'label': 'Dzuhur / Siang',
+            'sessions': 8,
+            'seconds': 4200,
+            'pages': 140,
+            'sessionsPct': 26,
+            'secondsPct': 29,
+          },
+          'isya': {
+            'key': 'isya',
+            'label': 'Isya / Malam',
+            'sessions': 10,
+            'seconds': 4800,
+            'pages': 152,
+            'sessionsPct': 33,
+            'secondsPct': 33,
+          },
+        },
+        'totals': {
+          'days': 30,
+          'completedDays': 28,
+          'missedDays': 2,
+          'unrecordedDays': 0,
+          'sessions': 30,
+          'readingSeconds': 14400,
+          'pagesRead': 472,
+          'reflections': 18,
+          'avgSessionSeconds': 480,
+          'longestSessionSeconds': 1500,
+          'mostReadWindow': 'subuh',
+        },
+      },
+    };
+
+    test('mem-parse reflection di level hari, bukan di sesi', () {
+      final detail = KhatamArchiveDetailModel.fromJson(
+        contractJson()['data'] as Map<String, dynamic>,
+      );
+
+      final firstDay = detail.readingDays.first;
+      expect(firstDay.reflection, isNotNull);
+      expect(firstDay.reflection!.feelingEmoji, '😊');
+      expect(firstDay.reflection!.feelingLabel, 'Tenang');
+      // Ciphertext dikirim apa adanya, tidak didekripsi.
+      expect(firstDay.reflection!.encryptedContent, 'base64-ciphertext...');
+      expect(firstDay.reflection!.encryptionIv, 'base64-iv...');
+      expect(firstDay.hasReflection, isTrue);
+
+      // Sesi tidak membawa refleksi sendiri.
+      expect(firstDay.sessions.single.prayerWindow, 'subuh');
+    });
+
+    test('hari tanpa refleksi menghasilkan reflection null', () {
+      final detail = KhatamArchiveDetailModel.fromJson(
+        contractJson()['data'] as Map<String, dynamic>,
+      );
+
+      final secondDay = detail.readingDays[1];
+      expect(secondDay.reflection, isNull);
+      expect(secondDay.hasReflection, isFalse);
+      expect(secondDay.sessions, isEmpty);
+    });
+
+    test('mem-parse prayerDistribution dari objek ber-key window', () {
+      final detail = KhatamArchiveDetailModel.fromJson(
+        contractJson()['data'] as Map<String, dynamic>,
+      );
+
+      expect(detail.prayerDistribution, hasLength(3));
+      final subuh = detail.prayerDistribution.firstWhere(
+        (w) => w.key == 'subuh',
+      );
+      expect(subuh.label, "Ba'da Subuh");
+      expect(subuh.sessions, 12);
+      expect(subuh.sessionsPct, 40);
+      expect(subuh.secondsPct, 38);
+    });
+
+    test('mem-parse totals termasuk jumlah refleksi', () {
+      final detail = KhatamArchiveDetailModel.fromJson(
+        contractJson()['data'] as Map<String, dynamic>,
+      );
+
+      final totals = detail.totals;
+      expect(totals, isNotNull);
+      expect(totals!.days, 30);
+      expect(totals.completedDays, 28);
+      expect(totals.reflections, 18);
+      expect(totals.mostReadWindow, 'subuh');
+      // `totals.reflections` yang dipakai, bukan hitungan klien.
+      expect(detail.reflectionCount, 18);
+    });
+
+    test('payload lama tanpa field baru tetap bisa diparse', () {
+      final json = contractJson()['data'] as Map<String, dynamic>;
+      // Simulasi respons versi lama: tanpa prayerDistribution dan totals.
+      final legacy = {
+        'archive': json['archive'],
+        'readingHistory': {
+          'days': [
+            {
+              'scheduleId': 's1',
+              'dayNumber': 1,
+              'scheduledDate': '2026-09-06',
+              'startPosition': {
+                'page': 1,
+                'surah': 1,
+                'verse': 1,
+                'juz': 1,
+                'surahNameId': 'Al-Fatihah',
+                'surahNameArabic': 'الفاتحة',
+              },
+              'endPosition': null,
+              'status': null,
+              'sessions': <dynamic>[],
+            },
+          ],
+        },
+      };
+
+      final detail = KhatamArchiveDetailModel.fromJson(legacy);
+
+      expect(detail.prayerDistribution, isEmpty);
+      expect(detail.totals, isNull);
+      expect(detail.readingDays.single.reflection, isNull);
+      // Fallback: hitung dari hari yang punya refleksi.
+      expect(detail.reflectionCount, 0);
+    });
+  });
+}
