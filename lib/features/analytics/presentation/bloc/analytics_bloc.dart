@@ -30,6 +30,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         weekOffset: event.weekOffset,
         days: event.days,
         recentLimit: event.recentLimit,
+        period: event.period,
       ),
     );
 
@@ -54,6 +55,7 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
         weekOffset: event.weekOffset,
         days: event.days,
         recentLimit: event.recentLimit,
+        period: event.period,
       ),
     );
 

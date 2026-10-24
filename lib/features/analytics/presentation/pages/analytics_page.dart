@@ -13,6 +13,7 @@ import '../../../../core/widgets/period_navigator_header.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/analytics_data.dart';
+import '../../domain/entities/analytics_period.dart';
 import '../../domain/entities/analytics_duration.dart';
 import '../../domain/entities/monthly_overview.dart';
 import '../bloc/analytics_bloc.dart';
@@ -95,7 +96,10 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     // (`422 ANALYTICS_PRO_REQUIRED` hanya membuang request).
     if (!_didRequestLoad && _hasHistoricalAccess(context)) {
       _didRequestLoad = true;
-      context.read<AnalyticsBloc>().add(const LoadAnalyticsEvent());
+      // Muatan pertama harus sudah membawa `period`, sama seperti saat
+      // berpindah tab. Tanpa ini, kartu distribusi waktu di pembukaan awal
+      // memakai angka sepanjang masa padahal tab aktifnya "Mingguan".
+      context.read<AnalyticsBloc>().add(LoadAnalyticsEvent(period: _apiPeriod));
     }
   }
 
@@ -308,6 +312,28 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: _selectedYear));
         }
         setState(() => _selectedPeriod = period);
+
+        // `period` membatasi rentang hitung speedInsight, jadi berpindah tab
+        // berarti angkanya berubah. Tanpa memuat ulang di sini, parameter baru
+        // hanya ikut saat kebetulan ada request lain — kartu distribusi waktu
+        // akan tetap menampilkan angka dari tab sebelumnya.
+        //
+        // `_apiPeriod` dibaca setelah `setState`, sehingga nilainya sudah
+        // mengikuti tab yang baru dipilih.
+        if (canLoadHistorical) {
+          context.read<AnalyticsBloc>().add(
+            LoadAnalyticsEvent(
+              weekOffset: _selectedPeriod == DatePeriod.week
+                  ? _weekOffset
+                  : null,
+              month: _selectedPeriod == DatePeriod.month
+                  ? _selectedMonth
+                  : null,
+              year: _selectedPeriod == DatePeriod.month ? _monthYear : null,
+              period: _apiPeriod,
+            ),
+          );
+        }
       },
     );
   }
@@ -673,11 +699,27 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   void _requestYear(int year) =>
       _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: year));
 
+  /// Tab periode UI → rentang hitung `speedInsight` di API (contract §8.1).
+  ///
+  /// Backend memakai `period` untuk membatasi distribusi waktu dan kecepatan
+  /// bacaan ke rentang yang sedang dilihat. Tanpa pemetaan ini, membuka tab
+  /// "Mingguan" tetap menampilkan angka sepanjang masa.
+  ///
+  /// `DatePeriod.allTime` sengaja dipetakan ke [AnalyticsPeriod.all] — eksplisit
+  /// "sepanjang waktu", bukan membiarkan parameter kosong, supaya niat tab-nya
+  /// benar-benar tersampaikan ke server.
+  AnalyticsPeriod get _apiPeriod => switch (_selectedPeriod) {
+    DatePeriod.week => AnalyticsPeriod.week,
+    DatePeriod.month => AnalyticsPeriod.month,
+    DatePeriod.yearly => AnalyticsPeriod.year,
+    DatePeriod.allTime => AnalyticsPeriod.all,
+  };
+
   void _applyWeek(int weekOffset) => setState(() => _weekOffset = weekOffset);
   void _requestWeek(BuildContext context, int weekOffset) {
     if (weekOffset < 0) return;
     context.read<AnalyticsBloc>().add(
-      LoadAnalyticsEvent(weekOffset: weekOffset),
+      LoadAnalyticsEvent(weekOffset: weekOffset, period: _apiPeriod),
     );
   }
 
@@ -690,7 +732,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
 
   void _requestMonth(BuildContext context, int month, int year) {
     context.read<AnalyticsBloc>().add(
-      LoadAnalyticsEvent(month: month, year: year),
+      LoadAnalyticsEvent(month: month, year: year, period: _apiPeriod),
     );
   }
 

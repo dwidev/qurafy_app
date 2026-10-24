@@ -2,6 +2,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../domain/entities/analytics_period.dart';
 import '../models/analytics_response_model.dart';
 import '../models/yearly_analytics_model.dart';
 
@@ -12,6 +13,7 @@ abstract class AnalyticsRemoteDataSource {
     int? weekOffset,
     int? days,
     int? recentLimit,
+    AnalyticsPeriod? period,
   });
 
   Future<YearlyAnalyticsModel> getYearlyAnalytics(int year);
@@ -30,6 +32,7 @@ class AnalyticsRemoteDataSourceImpl implements AnalyticsRemoteDataSource {
     int? weekOffset,
     int? days,
     int? recentLimit,
+    AnalyticsPeriod? period,
   }) async {
     final queryParams = <String, dynamic>{};
     if (month != null) {
@@ -46,6 +49,12 @@ class AnalyticsRemoteDataSourceImpl implements AnalyticsRemoteDataSource {
     }
     if (recentLimit != null) {
       queryParams['recentLimit'] = recentLimit;
+    }
+    // Membatasi rentang hitung speedInsight. Tanpa ini, distribusi waktu dan
+    // kecepatan dihitung sepanjang masa sehingga tidak cocok dengan tab
+    // periode yang sedang dilihat (contract §8.1).
+    if (period != null) {
+      queryParams['period'] = period.wire;
     }
 
     final response = await _dioClient.get(
