@@ -271,6 +271,12 @@ class AnalyticsUiMapper {
         case 'paused':
           state = CalendarDayState.paused;
           break;
+        // `partial` = ada bacaan tapi target harian belum tercapai (contract
+        // §8.1). Tanpa cabang ini nilainya jatuh ke `default` dan hari yang
+        // sebenarnya ada tilawahnya ikut tampil sebagai hari gagal.
+        case 'partial':
+          state = CalendarDayState.partial;
+          break;
         case 'missed':
         default:
           state = CalendarDayState.missed;

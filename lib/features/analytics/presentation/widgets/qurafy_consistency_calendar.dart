@@ -4,7 +4,12 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 
-enum CalendarDayState { completed, missed, upcoming, today, paused }
+/// Status satu hari di kalender konsistensi (contract §8.1).
+///
+/// `partial` dikirim server untuk hari yang **ada tilawahnya tapi target
+/// harian belum tercapai**, jadi ia sengaja dibedakan dari `missed` (tanpa
+/// bacaan sama sekali).
+enum CalendarDayState { completed, partial, missed, upcoming, today, paused }
 
 class CalendarDayData {
   final int dayNumber;
@@ -273,6 +278,32 @@ class QurafyConsistencyCalendar extends StatelessWidget {
               style: typography.caption.copyWith(
                 color: colors.accent,
                 fontWeight: FontWeight.bold,
+                fontSize: 12.0,
+              ),
+            ),
+          ),
+        );
+
+      // Ada bacaan, target harian belum tercapai. Dibedakan dari `completed`
+      // lewat cincin tipis (bukan lingkaran penuh), supaya hari yang "hampir"
+      // tidak terbaca sama seperti hari gagal.
+      case CalendarDayState.partial:
+        return Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: colors.accentSoft.withValues(alpha: 0.55),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: colors.accent.withValues(alpha: 0.55),
+              width: 1.0,
+            ),
+          ),
+          child: Center(
+            child: Text(
+              '${day.dayNumber}',
+              style: typography.caption.copyWith(
+                color: colors.accent,
                 fontSize: 12.0,
               ),
             ),
