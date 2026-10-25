@@ -15,17 +15,21 @@ import '../cubit/location_permission_state.dart';
 /// Setelah pengguna mengizinkan, timezone perangkat di-resolve lalu dikirim ke
 /// `PUT /api/v1/me/timezone` (`docs/api-contract.md` §6.3). Langkah ini wajib.
 ///
-/// Susunannya mengikuti `docs/design-system.md`:
+/// ## Arah desain: satu aksen per layar
 ///
-/// * **Header** memakai gradasi hero (§7.7) — satu-satunya keluarga gradasi
-///   yang boleh dipakai di luar kartu Khatam gelap. Sebelumnya halaman ini
-///   memakai accent bar 48×3 sebagai pengganti judul; bar itu dihapus karena
-///   judul sudah membawa bobotnya sendiri lewat role `fontVoice`.
-/// * **Kartu manfaat** memakai [QfSurfaceCard] — `surface`, radius 20, border
-///   `edgeSoft` 1px, dan `qfCardShadow` (§7.2 + §1 "satu sumber bayangan").
-/// * **CTA** memakai [QfButton] varian `primary` (§7.1: `accent` solid, radius
-///   `radiusMd`, **tanpa gradient**). Tombol gradasi hijau buatan sendiri yang
-///   sebelumnya dipakai di sini menyimpang dari §7.1 dan §5.
+/// Hijau hanya muncul di tombol utama, karena itu satu-satunya hal yang
+/// diminta dari pengguna. Penanda lain — ikon manfaat, zona waktu, tautan
+/// privasi — memakai nada netral (`ink`, `muted`, `edgeSoft`), mengikuti
+/// `SettingsItem` (`settings_widgets.dart`) yang kotak ikonnya netral dan
+/// menyisakan satu baris beraksen untuk Pro saja.
+///
+/// Rancangan sebelumnya memberi kotak ikon hijau muda di tiap baris, lencana
+/// hijau, latar header hijau, dan tombol hijau sekaligus — empat nada aksen
+/// dalam satu layar, sehingga tidak ada yang benar-benar menonjol.
+///
+/// Bahan yang dipakai semuanya dari design system: [QfSurfaceCard] (§7.2) dan
+/// [QfButton] `primary` (§7.1: `accent` solid, radius `radiusMd`, tanpa
+/// gradient), dengan token `QurafySpacing` dan role typography.
 class LocationPermissionPage extends StatelessWidget {
   final VoidCallback? onDone;
 
@@ -72,96 +76,69 @@ class _LocationPermissionView extends StatelessWidget {
     }
 
     final ready = state as LocationPermissionReady;
-    final isProcessing = ready.isProcessing;
-    final colors = context.colors;
-    final typography = context.typography;
     final cubit = context.read<LocationPermissionCubit>();
 
+    // Komposisi terpusat: logo, judul, satu kartu, lalu aksi — satu blok
+    // simetris di tengah layar.
+    //
+    // Bahasa visualnya tetap milik halaman form aplikasi ini (Buat Khatam
+    // Bareng, Habit Baru): judul Inter 22/w600, kartu `QfFormCard` berjudul
+    // dengan pemisah `edgeSoft` tipis, dan satu CTA gelap. Yang diubah hanya
+    // perataan — bukan gayanya — supaya layar izin ini terasa satu keluarga
+    // dengan form, tapi tetap punya momen sendiri sebagai layar pembuka.
+    //
+    // `ConstrainedBox(minHeight)` + `Center` membuat blok benar-benar terpusat
+    // di layar tinggi, sementara `SingleChildScrollView` menjaganya tetap utuh
+    // di layar pendek (tidak ada isi yang terpotong).
     return LayoutBuilder(
       builder: (context, constraints) {
+        const horizontal = QurafySpacing.space5;
+        final vertical = constraints.maxHeight < 640
+            ? QurafySpacing.space4
+            : QurafySpacing.space5;
+
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            QurafySpacing.space5,
-            QurafySpacing.space6,
-            QurafySpacing.space5,
-            QurafySpacing.space6,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: horizontal)
+              .copyWith(top: vertical, bottom: vertical),
           child: ConstrainedBox(
-            // Di tablet/lanskap lebar, isi tetap selebar kolom baca supaya
-            // baris tidak melebar sampai sulit dipindai mata.
-            constraints: const BoxConstraints(maxWidth: 420.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Header(timezone: ready.timezone),
-                const SizedBox(height: QurafySpacing.space5),
+            constraints: BoxConstraints(
+              minHeight: (constraints.maxHeight - vertical * 2).clamp(
+                0.0,
+                double.infinity,
+              ),
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                // Kolom baca: di tablet isi tidak melebar sampai sulit dipindai.
+                constraints: const BoxConstraints(maxWidth: 400.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _BrandMark(),
+                    const SizedBox(height: QurafySpacing.space5),
+                    const _Headline(),
+                    const SizedBox(height: QurafySpacing.space5),
+                    const _DataCard(),
+                    const SizedBox(height: QurafySpacing.space5),
 
-                // Satu grup: judul kelompok lalu kartu manfaat.
-                const _SectionLabel('Yang kamu dapatkan'),
-                const SizedBox(height: QurafySpacing.space2),
-                QfSurfaceCard(
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < _Benefits.items.length; i++) ...[
-                        if (i > 0) const _BenefitDivider(),
-                        _BenefitRow(
-                          icon: _Benefits.items[i].$1,
-                          title: _Benefits.items[i].$2,
-                          subtitle: _Benefits.items[i].$3,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: QurafySpacing.space5),
-
-                // CTA utama: satu-satunya elemen bertekanan di layar ini,
-                // sesuai §7.1 ("dipakai hemat, maksimal 1 per layar").
-                //
-                // Labelnya sengaja **berbeda** dari judul header. Saat
-                // keduanya sama-sama "Izinkan akses lokasi", pengguna melihat
-                // kalimat yang sama dua kali dalam satu layar tanpa tahu mana
-                // yang harus ditekan — dan test pun tidak bisa membedakan
-                // keduanya.
-                QfButton(
-                  label: isProcessing ? 'Memproses…' : 'Lanjutkan',
-                  onPressed: isProcessing ? null : cubit.allow,
-                  variant: QfButtonVariant.primary,
-                  size: QfButtonSize.lg,
-                  expand: true,
-                ),
-
-                const SizedBox(height: QurafySpacing.space3),
-
-                // Penjelasan privasi tetap terbaca sebagai tautan, tapi dengan
-                // area sentuh penuh 48pt — versi sebelumnya menyetel
-                // `minimumSize: Size.zero` sehingga sasaran ketuknya di bawah
-                // batas aksesibilitas.
-                Center(
-                  child: TextButton(
-                    onPressed: () => _showPrivacySheet(context),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: QurafySpacing.space3,
-                        vertical: QurafySpacing.space3,
-                      ),
-                      // `padded` inilah yang menjamin area ketuk 48pt; versi
-                      // lama memakai `shrinkWrap` sehingga targetnya setinggi
-                      // teks saja.
-                      tapTargetSize: MaterialTapTargetSize.padded,
+                    // Satu-satunya elemen tegas di layar — dan bukan hijau.
+                    // `dark` sudah jadi pola CTA utama aplikasi ini.
+                    QfButton(
+                      label: ready.isProcessing ? 'Memproses…' : 'Lanjutkan',
+                      onPressed: ready.isProcessing ? null : cubit.allow,
+                      variant: QfButtonVariant.dark,
+                      size: QfButtonSize.lg,
+                      expand: true,
                     ),
-                    child: Text(
-                      'Kebijakan privasi',
-                      style: typography.label.copyWith(
-                        color: colors.muted,
-                        decoration: TextDecoration.underline,
-                        decorationColor: colors.faint,
-                      ),
+                    const SizedBox(height: QurafySpacing.space3),
+                    _Footnote(
+                      timezone: ready.timezone,
+                      onPrivacyTap: () => _showPrivacySheet(context),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         );
@@ -179,193 +156,151 @@ class _LocationPermissionView extends StatelessWidget {
   }
 }
 
-/// Kepala halaman: logo, judul, kalimat penjelas, dan zona waktu terdeteksi.
+/// Logo aplikasi, terpusat — tanpa tulisan nama di bawahnya.
 ///
-/// Memakai gradasi hero (§7.7) dengan radius 24 dan tanpa border — gradasinya
-/// sendiri yang memisahkan blok ini dari `paper` di belakangnya.
-class _Header extends StatelessWidget {
-  final String timezone;
+/// Satu-satunya penanda merek di layar ini. Ukurannya kecil dan netral
+/// (permukaan `surface` + garis `edgeSoft`) supaya berfungsi sebagai penanda
+/// identitas, bukan hiasan.
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
 
-  const _Header({required this.timezone});
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Center(
+      child: Container(
+        width: 56.0,
+        height: 56.0,
+        padding: const EdgeInsets.all(10.0),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+          border: Border.all(color: colors.edgeSoft, width: 1.0),
+          boxShadow: qfCardShadow(context),
+        ),
+        child: Image.asset('assets/logo.png', fit: BoxFit.contain),
+      ),
+    );
+  }
+}
+
+/// Judul dan satu kalimat pengantar, terpusat.
+///
+/// Judul tetap memakai role `heading` (Inter) 22/w600 — ukuran dan bobot yang
+/// sama dengan judul halaman form. Lora sengaja tidak dipakai: halaman form
+/// aplikasi ini tidak memakainya, dan campuran dua keluarga huruf membuat
+/// layar ini terasa dari aplikasi lain.
+class _Headline extends StatelessWidget {
+  const _Headline();
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        QurafySpacing.space5,
-        QurafySpacing.space6,
-        QurafySpacing.space5,
-        QurafySpacing.space5,
-      ),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24.0),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.heroGradientStart, colors.heroGradientEnd],
+    return Column(
+      children: [
+        Text(
+          'Aktifkan lokasi',
+          textAlign: TextAlign.center,
+          style: typography.heading.copyWith(
+            color: colors.ink,
+            fontSize: 22.0,
+            fontWeight: FontWeight.w600,
+            height: 1.25,
+            letterSpacing: -0.3,
+          ),
         ),
-      ),
+        const SizedBox(height: 6.0),
+        Text(
+          'Supaya jadwal sholat dan pengingat bacaan tepat di tempatmu, '
+          'Qurafy perlu tahu zona waktumu.',
+          textAlign: TextAlign.center,
+          style: typography.body.copyWith(
+            color: colors.muted,
+            fontSize: 13.5,
+            height: 1.55,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Satu kartu berisi tiga baris berpemisah — tanpa judul kartu.
+///
+/// Memakai [QfSurfaceCard] supaya identik dengan kartu lain di aplikasi:
+/// permukaan `surface`, radius 20, bayangan halus. Tiap baris sudah punya
+/// judul dan keterangan sendiri, sehingga judul kartu hanya mengulang hal yang
+/// sama.
+class _DataCard extends StatelessWidget {
+  const _DataCard();
+
+  static const _items = <(IconData, String, String)>[
+    (
+      LucideIcons.clock,
+      'Zona waktu',
+      'Dipakai untuk jadwal sholat dan pengingat bacaan.',
+    ),
+    (
+      LucideIcons.mapPinOff,
+      'Titik lokasi',
+      'Tidak dibaca, jadi posisimu tidak dilacak.',
+    ),
+    (
+      LucideIcons.database,
+      'Data yang disimpan',
+      'Hanya zona waktu — tanpa alamat atau kota.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return QfSurfaceCard(
+      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space2),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              _Logo(),
-              const SizedBox(width: QurafySpacing.space3),
-              Expanded(
-                child: Text(
-                  'Sebelum mulai',
-                  style: typography.label.copyWith(
-                    color: colors.muted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+          for (var i = 0; i < _items.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: colors.edgeSoft,
+                indent: QurafySpacing.space4,
+                endIndent: QurafySpacing.space4,
               ),
-            ],
-          ),
-          const SizedBox(height: QurafySpacing.space4),
-          Text(
-            'Izinkan akses lokasi',
-            style: typography.fontVoice.copyWith(
-              fontWeight: FontWeight.w600,
-              color: colors.ink,
-              height: 1.25,
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space4,
+                vertical: QurafySpacing.space3,
+              ),
+              child: _DataRow(
+                icon: _items[i].$1,
+                title: _items[i].$2,
+                subtitle: _items[i].$3,
+              ),
             ),
-          ),
-          const SizedBox(height: QurafySpacing.space2),
-          Text(
-            'Qurafy memakai lokasi untuk menghitung jadwal sholat dan waktu '
-            'adzan sesuai tempatmu berada — bukan perkiraan.',
-            style: typography.body.copyWith(color: colors.muted, height: 1.5),
-          ),
-          const SizedBox(height: QurafySpacing.space4),
-          // Zona waktu terdeteksi diletakkan di dalam header: ia konteks untuk
-          // judul di atasnya, bukan baris terpisah yang mengambang di antara
-          // dua blok.
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space3,
-              vertical: QurafySpacing.space2,
-            ),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-              border: Border.all(color: colors.edgeSoft, width: 1.0),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(LucideIcons.globe, size: 14.0, color: colors.muted),
-                const SizedBox(width: QurafySpacing.space2),
-                Flexible(
-                  child: Text(
-                    'Zona waktu: $timezone',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.caption.copyWith(color: colors.muted),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ],
         ],
       ),
     );
   }
 }
 
-/// Kotak logo. Radius memakai `radiusXl` (12) alih-alih angka 18 yang dulu
-/// ditulis langsung di sini — 18 tidak ada di skala radius aplikasi.
-class _Logo extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Container(
-      width: 44.0,
-      height: 44.0,
-      padding: const EdgeInsets.all(8.0),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-      ),
-      child: Image.asset('assets/logo.png', fit: BoxFit.contain),
-    );
-  }
-}
-
-/// Label kelompok kecil di atas kartu.
+/// Satu baris data: ikon, judul, dan keterangan.
 ///
-/// Bentuknya sama dengan `QfSectionLabel` — sentence case, `muted`, 13/w500 —
-/// hanya saja di sini perlu rata tengah mengikuti komposisi halaman.
-class _SectionLabel extends StatelessWidget {
-  final String text;
-
-  const _SectionLabel(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Text(
-      text,
-      textAlign: TextAlign.center,
-      style: context.typography.body.copyWith(
-        color: colors.muted,
-        fontSize: 13.0,
-        fontWeight: FontWeight.w500,
-      ),
-    );
-  }
-}
-
-/// Daftar manfaat lokasi.
-class _Benefits {
-  const _Benefits();
-
-  static const items = <(IconData, String, String)>[
-    (
-      LucideIcons.sun,
-      'Jadwal sholat akurat',
-      'Dihitung dari posisimu, bukan estimasi',
-    ),
-    (
-      LucideIcons.bell,
-      'Waktu adzan tepat',
-      'Berbunyi saat waktunya, sesuai kotamu',
-    ),
-    (
-      LucideIcons.map,
-      'Tanpa set manual',
-      'Lokasi terdeteksi saat jadwal dimuat',
-    ),
-  ];
-}
-
-/// Garis pemisah antar-manfaat. Dibuat setipis `QfCardDivider` tapi tanpa
-/// jarak vertikal, karena tiap baris sudah punya padding sendiri.
-class _BenefitDivider extends StatelessWidget {
-  const _BenefitDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
-      child: Container(height: 1.0, color: context.colors.edgeSoft),
-    );
-  }
-}
-
-class _BenefitRow extends StatelessWidget {
+/// Tanpa penanda centang/silang di kanan — kalimatnya sudah menyatakan sendiri
+/// mana yang dipakai dan mana yang tidak, jadi lambang status hanya menambah
+/// satu lapis isyarat untuk hal yang sama.
+class _DataRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
 
-  const _BenefitRow({
+  const _DataRow({
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -376,44 +311,89 @@ class _BenefitRow extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space4,
-        vertical: QurafySpacing.space3,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Ikon ditaruh dalam kotak accent tipis supaya tiga baris manfaat
-          // punya kolom visual yang rata, bukan ikon telanjang yang lebarnya
-          // berbeda-beda.
-          Container(
-            width: 32.0,
-            height: 32.0,
-            decoration: BoxDecoration(
-              color: colors.accentFaint,
-              borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
-            ),
-            child: Icon(icon, size: 16.0, color: colors.accentDeep),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2.0),
+          child: Icon(icon, size: 16.0, color: colors.muted),
+        ),
+        const SizedBox(width: QurafySpacing.space3),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: typography.body.copyWith(
+                  color: colors.ink,
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 3.0),
+              Text(
+                subtitle,
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 12.5,
+                  height: 1.45,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: QurafySpacing.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: typography.label.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.ink,
-                  ),
-                ),
-                const SizedBox(height: 2.0),
-                Text(
-                  subtitle,
-                  style: typography.caption.copyWith(color: colors.faint),
-                ),
-              ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Catatan kaki: zona waktu terdeteksi dan tautan privasi dalam satu baris
+/// rendah, dipisah titik tengah.
+///
+/// Keduanya sekunder, jadi tidak pantas mendapat kartu, lencana, atau warna
+/// sendiri — cukup `caption` + `muted`.
+class _Footnote extends StatelessWidget {
+  final String timezone;
+  final VoidCallback onPrivacyTap;
+
+  const _Footnote({required this.timezone, required this.onPrivacyTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final style = typography.caption.copyWith(color: colors.muted);
+
+    return Center(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: QurafySpacing.space2,
+        runSpacing: QurafySpacing.space1,
+        children: [
+          Text('Zona waktu: $timezone', style: style),
+          Text('·', style: style.copyWith(color: colors.faint)),
+          // Target ketuk tetap 48pt meski teksnya kecil: label terlihat
+          // sekunder, tapi jangan sampai sulit ditekan.
+          TextButton(
+            onPressed: onPrivacyTap,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space2,
+              ),
+              minimumSize: const Size(0, 48.0),
+              tapTargetSize: MaterialTapTargetSize.padded,
+              foregroundColor: colors.muted,
+            ),
+            child: Text(
+              'Kebijakan privasi',
+              style: style.copyWith(
+                decoration: TextDecoration.underline,
+                decorationColor: colors.faint,
+              ),
             ),
           ),
         ],
