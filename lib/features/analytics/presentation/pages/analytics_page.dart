@@ -294,7 +294,13 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     return DatePeriodTabs(
       selectedPeriod: _selectedPeriod,
       onPeriodChanged: (period) {
-        setState(() => _selectedPeriod = period);
+        setState(() {
+          _selectedPeriod = period;
+          // Rincian hari terpilih hanya bermakna pada grafik mingguan. Pindah
+          // tab membuat grafiknya berganti, jadi pilihan lama harus dilepas —
+          // kalau tidak, rincian "hari ini" bisa menggantung di tab Bulanan.
+          _selectedBarIndex = null;
+        });
 
         // `period` membatasi rentang hitung speedInsight, jadi berpindah tab
         // berarti angkanya berubah. Tanpa memuat ulang di sini, parameter baru
@@ -737,12 +743,20 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   // sini hanya dua pasang fungsi: `_apply*` (geser label seketika) dan
   // `_request*` (panggil API — dipanggil widget setelah debounce berhenti).
 
-  void _applyYear(int year) => setState(() => _selectedYear = year);
+  void _applyYear(int year) {
+    setState(() {
+      _selectedYear = year;
+      _selectedBarIndex = null;
+    });
+  }
 
   /// Tab tahunan memakai endpoint yang sama (`period=year`), jadi request-nya
   /// ikut `AnalyticsBloc`.
   void _requestYear(int year) {
-    setState(() => _selectedYear = year);
+    setState(() {
+      _selectedYear = year;
+      _selectedBarIndex = null;
+    });
     if (!mounted) return;
     context.read<AnalyticsBloc>().add(
       LoadAnalyticsEvent(year: year, period: AnalyticsPeriod.year),
@@ -765,7 +779,20 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     DatePeriod.allTime => AnalyticsPeriod.all,
   };
 
-  void _applyWeek(int weekOffset) => setState(() => _weekOffset = weekOffset);
+  void _applyWeek(int weekOffset) {
+    setState(() {
+      _weekOffset = weekOffset;
+      // Rincian hari terpilih direset setiap pekan berganti.
+      //
+      // Indeks batang menunjuk **posisi** hari dalam pekan, bukan tanggalnya.
+      // Tanpa reset, pindah pekan membuat rincian tetap terbuka dan menunjuk
+      // hari yang sama sekali berbeda — "Selasa pekan lalu" tetap tertulis
+      // tanggal pekan lama sementara grafiknya sudah pekan baru. Lebih buruk:
+      // pengguna menyangka angka itu milik bar yang sedang dilihatnya.
+      _selectedBarIndex = null;
+    });
+  }
+
   void _requestWeek(BuildContext context, int weekOffset) {
     if (weekOffset < 0) return;
     context.read<AnalyticsBloc>().add(
@@ -777,6 +804,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     setState(() {
       _selectedMonth = month;
       _monthYear = year;
+      _selectedBarIndex = null;
     });
   }
 

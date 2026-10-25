@@ -5,7 +5,9 @@ import 'package:fpdart/fpdart.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/constants/feature_keys.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
+import 'package:qurafy_app/core/widgets/date_period_tabs.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
@@ -334,6 +336,72 @@ void main() {
     expect(find.text('tanpa bacaan'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
+  });
+
+  // Panah pekan: `chevronLeft` = pekan sebelumnya, `chevronRight` = pekan
+  // berikutnya (dinonaktifkan pada pekan berjalan).
+  final prevWeek = find.byIcon(LucideIcons.chevronLeft);
+  final nextWeek = find.byIcon(LucideIcons.chevronRight);
+
+  /// Menggulung halaman kembali ke atas agar header navigasi pekan terlihat.
+  ///
+  /// `tapMinuteLabel` sudah menggulung jauh ke bawah; tanpa kembali ke atas,
+  /// panah pekan berada di luar viewport dan tap-nya tidak memicu apa pun.
+  Future<void> scrollToTop(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.byType(DatePeriodTabs),
+      -300.0,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('geser ke pekan sebelumnya → rincian ter-reset', (tester) async {
+    await pumpWeekly(tester);
+    await tapMinuteLabel(tester, '40m');
+    expect(find.byType(DailyReadingDetailCard), findsOneWidget);
+
+    await scrollToTop(tester);
+    await tester.tap(prevWeek.first);
+    await tester.pumpAndSettle();
+
+    // Indeks batang menunjuk posisi, bukan tanggal. Tanpa reset, rincian akan
+    // tetap terbuka dan menampilkan tanggal pekan lama di atas grafik pekan
+    // baru — angka yang tidak lagi cocok dengan batang mana pun.
+    expect(find.byType(DailyReadingDetailCard), findsNothing);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('kembali ke pekan berjalan → rincian tetap ter-reset', (
+    tester,
+  ) async {
+    await pumpWeekly(tester);
+    await tapMinuteLabel(tester, '40m');
+    expect(find.byType(DailyReadingDetailCard), findsOneWidget);
+
+    await scrollToTop(tester);
+    await tester.tap(prevWeek.first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DailyReadingDetailCard), findsNothing);
+
+    // Maju lagi ke pekan berjalan: pilihan tidak "hidup kembali".
+    await tester.tap(nextWeek.first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DailyReadingDetailCard), findsNothing);
+  });
+
+  testWidgets('pindah tab periode → rincian ter-reset', (tester) async {
+    await pumpWeekly(tester);
+    await tapMinuteLabel(tester, '40m');
+    expect(find.byType(DailyReadingDetailCard), findsOneWidget);
+
+    await scrollToTop(tester);
+    await tester.tap(find.text('Bulanan').first);
+    await tester.pumpAndSettle();
+
+    // Rincian hanya bermakna di grafik mingguan.
+    expect(find.byType(DailyReadingDetailCard), findsNothing);
   });
 }
 
