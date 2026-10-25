@@ -24,6 +24,18 @@ import '../bloc/my_group/my_group_bloc.dart';
 import '../bloc/user_search/user_search_bloc.dart';
 import '../widgets/group_member_avatar.dart';
 
+/// Saklar rilis untuk opsi **Khatam Bersama** di bagian "Cara membaca".
+///
+/// Mode `bersama` masih ditunda di v1
+/// (`docs/khatam-group-implementation-roadmap.md` §4) — server belum
+/// mendukungnya. Selama pengujian nilainya `false` supaya alurnya bisa dicoba;
+/// **ubah ke `true` sebelum rilis** agar opsi itu tidak bisa dipilih.
+///
+/// Disimpan sebagai konstanta bernama, bukan nilai harfiah di pemanggilan,
+/// supaya tidak ada satu pun tempat lain yang perlu diubah saat mengunci
+/// kembali.
+const bool kKhatamBersamaDikunci = false;
+
 /// Membungkus [GroupUser] hasil pencarian menjadi [KhatamGroupMember] hanya
 /// untuk keperluan tampilan avatar (foto/inisial). Anggota yang diundang
 /// **tanpa** consent & tanpa progres — consent diatur anggota sendiri kelak,
@@ -433,8 +445,11 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
 
                 const QfCardDivider(),
 
-                // Cara membaca — dua baris bertumpuk. Mode Bersama belum
-                // dirilis, jadi ditandai "Segera hadir" dan tidak bisa dipilih.
+                // Cara membaca — dua baris bertumpuk. Khatam Bersama belum
+                // dirilis resmi, jadi tetap berlabel "Segera hadir".
+                //
+                // Bisa-tidaknya dipilih diatur `kKhatamBersamaDikunci` di atas
+                // file; saat ini dibiarkan aktif untuk pengujian.
                 const _FieldLabel('Cara membaca'),
                 const SizedBox(height: QurafySpacing.space2),
                 _ModeOption(
@@ -449,10 +464,9 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                   title: KhatamGroupMode.bersama.label,
                   description: KhatamGroupMode.bersama.description,
                   icon: LucideIcons.usersRound,
-                  isSelected: false,
-                  isComingSoon: true,
-                  // Tidak akan terpanggil selama `isComingSoon` true; tetap
-                  // diisi agar kontraknya jelas bila nanti dirilis.
+                  isSelected: _mode == KhatamGroupMode.bersama,
+                  showComingSoonBadge: true,
+                  isDisabled: kKhatamBersamaDikunci,
                   onTap: () => setState(() => _mode = KhatamGroupMode.bersama),
                 ),
                 const SizedBox(height: QurafySpacing.space2),
@@ -802,8 +816,8 @@ class _NameChecklistItem extends StatelessWidget {
 /// persis seperti [QfPill]. Dengan begitu form ini terasa satu tangan dengan
 /// isian lain di layar yang sama.
 ///
-/// Opsi yang belum dirilis turun ke nada paling pucat dan berhenti merespons
-/// sentuhan, mengikuti perilaku `QfPill(enabled: false)`.
+/// Opsi yang belum dirilis bisa **diberi label** tanpa serta-merta dimatikan —
+/// dua hal itu dipisah supaya alurnya bisa diuji sebelum rilis.
 class _ModeOption extends StatelessWidget {
   final String title;
   final String description;
@@ -811,14 +825,20 @@ class _ModeOption extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  /// Opsi yang belum dirilis: tampil redup, diberi lencana "Segera hadir", dan
-  /// **tidak** bisa diketuk.
+  /// Tampilkan lencana "Segera hadir" di samping judul.
   ///
-  /// Ini bukan sekadar penanda kosmetik. Mode `bersama` memang ditunda di v1
-  /// (`docs/khatam-group-implementation-roadmap.md` §4), jadi membiarkannya
-  /// bisa dipilih berarti pengguna membuat grup dengan mode yang tidak
-  /// didukung server.
-  final bool isComingSoon;
+  /// Ini murni penanda visual; ia tidak memengaruhi bisa-tidaknya opsi
+  /// diketuk. Lihat [isDisabled] untuk itu.
+  final bool showComingSoonBadge;
+
+  /// Matikan opsi: turun ke nada pucat dan berhenti merespons sentuhan,
+  /// mengikuti perilaku `QfPill(enabled: false)`.
+  ///
+  /// Mode `bersama` ditunda di v1
+  /// (`docs/khatam-group-implementation-roadmap.md` §4). Saat rilis, opsi itu
+  /// harus `isDisabled: true` — kalau tidak, pengguna bisa membuat grup dengan
+  /// mode yang belum didukung server. Selama pengujian nilainya `false`.
+  final bool isDisabled;
 
   const _ModeOption({
     required this.title,
@@ -826,7 +846,8 @@ class _ModeOption extends StatelessWidget {
     required this.icon,
     required this.isSelected,
     required this.onTap,
-    this.isComingSoon = false,
+    this.showComingSoonBadge = false,
+    this.isDisabled = false,
   });
 
   @override
@@ -834,17 +855,17 @@ class _ModeOption extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    final isActive = isSelected && !isComingSoon;
+    final isActive = isSelected && !isDisabled;
 
     return Semantics(
       button: true,
       selected: isActive,
-      enabled: !isComingSoon,
-      label: isComingSoon ? '$title — segera hadir' : title,
+      enabled: !isDisabled,
+      label: showComingSoonBadge ? '$title — segera hadir' : title,
       child: GestureDetector(
-        // `onTap` sengaja di-null-kan untuk opsi yang belum dirilis: baris
-        // tetap terbaca, tapi tidak merespons ketukan sama sekali.
-        onTap: isComingSoon ? null : onTap,
+        // `onTap` di-null-kan hanya saat opsi memang dimatikan: baris tetap
+        // terbaca, tapi tidak merespons ketukan.
+        onTap: isDisabled ? null : onTap,
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
@@ -874,7 +895,7 @@ class _ModeOption extends StatelessWidget {
               Icon(
                 icon,
                 size: 18.0,
-                color: isComingSoon
+                color: isDisabled
                     ? colors.faint
                     : (isActive ? colors.accent : colors.muted),
               ),
@@ -893,7 +914,7 @@ class _ModeOption extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: typography.body.copyWith(
-                              color: isComingSoon
+                              color: isDisabled
                                   ? colors.muted
                                   : colors.ink.withValues(alpha: 0.90),
                               fontWeight: isActive
@@ -903,7 +924,7 @@ class _ModeOption extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (isComingSoon) ...[
+                        if (showComingSoonBadge) ...[
                           const SizedBox(width: 8.0),
                           Flexible(child: _ComingSoonBadge()),
                         ],
@@ -915,7 +936,7 @@ class _ModeOption extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: typography.caption.copyWith(
-                        color: isComingSoon
+                        color: isDisabled
                             ? colors.faint
                             : colors.muted.withValues(alpha: 0.90),
                         fontSize: 12.0,
