@@ -385,12 +385,12 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                         child: Center(
                           child: Opacity(
                             opacity: _isFirstRun ? t : 1.0,
-                            child: Text(
-                              totalMin > 0 ? '${totalMin}m' : '-',
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.clip,
-                              textAlign: TextAlign.center,
+                            // Warna label ikut berubah saat batangnya dipilih.
+                            // Diberi transisi agar tidak "loncat" mendahului
+                            // fade batangnya — keduanya bergerak bersamaan.
+                            child: AnimatedDefaultTextStyle(
+                              duration: _BarSlot._fadeDuration,
+                              curve: Curves.easeOut,
                               style: typography.caption.copyWith(
                                 color: totalMin > 0
                                     ? (point.isToday || isSelected
@@ -401,6 +401,13 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                                 fontWeight: point.isToday || isSelected
                                     ? FontWeight.bold
                                     : FontWeight.w500,
+                              ),
+                              child: Text(
+                                totalMin > 0 ? '${totalMin}m' : '-',
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.clip,
+                                textAlign: TextAlign.center,
                               ),
                             ),
                           ),
@@ -586,6 +593,19 @@ class _BarSlot extends StatelessWidget {
   final bool hasGroup;
   final bool groupOnly;
 
+  /// Opasitas batang yang **tidak** sedang dipilih.
+  ///
+  /// Cukup redup untuk memundurkan batang lain, tapi masih terbaca — pengguna
+  /// tetap bisa membandingkan tinggi antar hari sambil fokus pada satu batang.
+  static const double _dimmedOpacity = 0.35;
+
+  /// Durasi fade saat pilihan batang berubah.
+  ///
+  /// Sengaja lebih lambat dari transisi warna label (yang memakai `Animated*`
+  /// bawaan berdurasi pendek) tapi tetap di bawah ~250ms: cukup terasa halus,
+  /// tidak sampai membuat chart terasa lambat merespons ketukan.
+  static const Duration _fadeDuration = Duration(milliseconds: 220);
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -594,8 +614,16 @@ class _BarSlot extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         child: FractionallySizedBox(
           heightFactor: heightFactor,
-          child: Opacity(
-            opacity: dimmed ? 0.35 : 1.0,
+          // `AnimatedOpacity` — bukan `Opacity` — supaya saat batang dipilih,
+          // batang lain memudar perlahan alih-alih berkedip seketika. Ini juga
+          // berlaku sebaliknya: saat pilihan dilepas, semuanya kembali terang
+          // dengan lembut.
+          child: AnimatedOpacity(
+            opacity: dimmed ? _dimmedOpacity : 1.0,
+            duration: _fadeDuration,
+            // Kurva `easeOut` membuat perubahan mulai cepat lalu mengendur,
+            // sehingga mata menangkap respons langsung namun akhirnya mulus.
+            curve: Curves.easeOut,
             child: _BarSegments(
               personal: personal,
               group: group,
