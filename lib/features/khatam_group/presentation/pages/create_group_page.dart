@@ -9,6 +9,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/network/timezone_interceptor.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_form_card.dart';
+import '../../../../core/widgets/inputs/qf_field_surface.dart';
 import '../../../../core/widgets/inputs/qf_stepper_row.dart';
 import '../../../../core/widgets/inputs/qf_surah_inline_picker.dart';
 import '../../../../core/widgets/inputs/qf_date_field.dart';
@@ -432,22 +433,26 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
 
                 const QfCardDivider(),
 
-                // Cara membaca — dua opsi bertumpuk.
+                // Cara membaca — dua baris bertumpuk. Mode Bersama belum
+                // dirilis, jadi ditandai "Segera hadir" dan tidak bisa dipilih.
                 const _FieldLabel('Cara membaca'),
                 const SizedBox(height: QurafySpacing.space2),
                 _ModeOption(
                   title: KhatamGroupMode.estafet.label,
                   description: KhatamGroupMode.estafet.description,
-                  icon: LucideIcons.users,
+                  icon: LucideIcons.repeat2,
                   isSelected: _mode == KhatamGroupMode.estafet,
                   onTap: () => setState(() => _mode = KhatamGroupMode.estafet),
                 ),
-                const SizedBox(height: QurafySpacing.space2),
+                const SizedBox(height: 6.0),
                 _ModeOption(
                   title: KhatamGroupMode.bersama.label,
                   description: KhatamGroupMode.bersama.description,
                   icon: LucideIcons.usersRound,
-                  isSelected: _mode == KhatamGroupMode.bersama,
+                  isSelected: false,
+                  isComingSoon: true,
+                  // Tidak akan terpanggil selama `isComingSoon` true; tetap
+                  // diisi agar kontraknya jelas bila nanti dirilis.
                   onTap: () => setState(() => _mode = KhatamGroupMode.bersama),
                 ),
                 const SizedBox(height: QurafySpacing.space2),
@@ -790,9 +795,15 @@ class _NameChecklistItem extends StatelessWidget {
 
 /// Baris pilihan bertipe "radio": ikon · judul + deskripsi · penanda pilih.
 ///
-/// Sengaja netral — saat terpilih border menggelap ke `ink` dan muncul
-/// centang tegas, **tanpa** latar hijau, supaya layar tetap bersih dan
-/// fokus pada isian.
+/// Memakai **bahan yang sama** dengan kontrol pilihan lain di aplikasi
+/// ([QfFieldSurface]): gradasi `edgeSoft` → `surface` untuk keadaan diam, dan
+/// `accentFaint` → `surface` saat terpilih. Tidak ada garis tepi tebal atau
+/// latar hijau pekat — pilihan aktif ditandai titik accent kecil di kanan,
+/// persis seperti [QfPill]. Dengan begitu form ini terasa satu tangan dengan
+/// isian lain di layar yang sama.
+///
+/// Opsi yang belum dirilis turun ke nada paling pucat dan berhenti merespons
+/// sentuhan, mengikuti perilaku `QfPill(enabled: false)`.
 class _ModeOption extends StatelessWidget {
   final String title;
   final String description;
@@ -800,12 +811,22 @@ class _ModeOption extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
+  /// Opsi yang belum dirilis: tampil redup, diberi lencana "Segera hadir", dan
+  /// **tidak** bisa diketuk.
+  ///
+  /// Ini bukan sekadar penanda kosmetik. Mode `bersama` memang ditunda di v1
+  /// (`docs/khatam-group-implementation-roadmap.md` §4), jadi membiarkannya
+  /// bisa dipilih berarti pengguna membuat grup dengan mode yang tidak
+  /// didukung server.
+  final bool isComingSoon;
+
   const _ModeOption({
     required this.title,
     required this.description,
     required this.icon,
     required this.isSelected,
     required this.onTap,
+    this.isComingSoon = false,
   });
 
   @override
@@ -813,94 +834,156 @@ class _ModeOption extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space4,
-          vertical: 14.0,
-        ),
-        decoration: BoxDecoration(
-          color: colors.paper,
-          borderRadius: BorderRadius.circular(14.0),
-          border: Border.all(
-            color: isSelected ? colors.ink : colors.edge,
-            width: isSelected ? 1.5 : 1.0,
+    final isActive = isSelected && !isComingSoon;
+
+    return Semantics(
+      button: true,
+      selected: isActive,
+      enabled: !isComingSoon,
+      label: isComingSoon ? '$title — segera hadir' : title,
+      child: GestureDetector(
+        // `onTap` sengaja di-null-kan untuk opsi yang belum dirilis: baris
+        // tetap terbaca, tapi tidak merespons ketukan sama sekali.
+        onTap: isComingSoon ? null : onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(
+            horizontal: QurafySpacing.space3,
+            vertical: 12.0,
           ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 20.0,
-              color: isSelected ? colors.ink : colors.muted,
-            ),
-            const SizedBox(width: QurafySpacing.space3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.body.copyWith(
-                      color: colors.ink,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 15.0,
-                    ),
-                  ),
-                  const SizedBox(height: 2.0),
-                  Text(
-                    description,
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 12.5,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
+          decoration: BoxDecoration(
+            // Bahan yang sama dengan pill & isian: gradasi yang berakhir di
+            // `surface`, sehingga tidak terbaca sebagai kotak bergaris.
+            gradient: isActive
+                ? QfFieldSurface.selectedGradientOf(context)
+                : QfFieldSurface.gradientOf(context),
+            borderRadius: BorderRadius.circular(14.0),
+            // Garis setipis mungkin hanya untuk menutup tepi gradasi, bukan
+            // sebagai penanda — sama seperti `QfPill`.
+            border: isActive
+                ? Border.all(
+                    color: colors.accent.withValues(alpha: 0.10),
+                    width: 1.0,
+                  )
+                : null,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 18.0,
+                color: isComingSoon
+                    ? colors.faint
+                    : (isActive ? colors.accent : colors.muted),
               ),
-            ),
-            const SizedBox(width: QurafySpacing.space3),
-            _SelectionMark(isSelected: isSelected),
-          ],
+              const SizedBox(width: 12.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Judul + lencana dalam satu baris, tapi keduanya bisa
+                    // menyusut di layar sempit.
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: typography.body.copyWith(
+                              color: isComingSoon
+                                  ? colors.muted
+                                  : colors.ink.withValues(alpha: 0.90),
+                              fontWeight: isActive
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              fontSize: 14.0,
+                            ),
+                          ),
+                        ),
+                        if (isComingSoon) ...[
+                          const SizedBox(width: 8.0),
+                          Flexible(child: _ComingSoonBadge()),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2.0),
+                    Text(
+                      description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(
+                        color: isComingSoon
+                            ? colors.faint
+                            : colors.muted.withValues(alpha: 0.90),
+                        fontSize: 12.0,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Penanda aktif: centang yang muncul/menghilang dengan fade.
+              //
+              // Ruangnya selalu disediakan selebar ikon — kalau `SizedBox`
+              // ikut menyusut, teks di sebelahnya akan bergeser setiap kali
+              // pilihan berubah. Hanya opasitasnya yang dianimasikan, jadi
+              // baris tetap diam di tempat.
+              const SizedBox(width: 10.0),
+              SizedBox(
+                width: 18.0,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  opacity: isActive ? 1.0 : 0.0,
+                  child: Icon(
+                    LucideIcons.check,
+                    size: 18.0,
+                    color: colors.accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Penanda pilihan: lingkaran kosong, atau lingkaran gelap berisi centang.
-class _SelectionMark extends StatelessWidget {
-  final bool isSelected;
-
-  const _SelectionMark({required this.isSelected});
+/// Lencana kecil "Segera hadir" di samping judul opsi yang belum dirilis.
+class _ComingSoonBadge extends StatelessWidget {
+  const _ComingSoonBadge();
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final typography = context.typography;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      width: 22.0,
-      height: 22.0,
-      alignment: Alignment.center,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 1.5),
       decoration: BoxDecoration(
-        color: isSelected ? colors.ink : Colors.transparent,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: isSelected ? colors.ink : colors.edge,
-          width: 1.5,
+        // Hijau pucat + teks hijau pekat: lencana ini menandai sesuatu yang
+        // akan datang, bukan peringatan — jadi warnanya tidak boleh senada
+        // dengan state "redup/tidak tersedia" seperti teks di sekitarnya.
+        // `accentFaint` (bukan `accentSoft`) supaya tetap terbaca sebagai
+        // label kecil, bukan blok warna.
+        color: colors.accentFaint,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+      ),
+      child: Text(
+        'Segera hadir',
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: typography.caption.copyWith(
+          color: colors.accentDeep,
+          fontSize: 10.0,
+          fontWeight: FontWeight.w600,
         ),
       ),
-      child: isSelected
-          ? Icon(LucideIcons.check, size: 13.0, color: colors.paper)
-          : const SizedBox.shrink(),
     );
   }
 }
