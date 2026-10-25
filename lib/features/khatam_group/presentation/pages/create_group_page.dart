@@ -28,13 +28,12 @@ import '../widgets/group_member_avatar.dart';
 ///
 /// Mode `bersama` masih ditunda di v1
 /// (`docs/khatam-group-implementation-roadmap.md` §4) — server belum
-/// mendukungnya. Selama pengujian nilainya `false` supaya alurnya bisa dicoba;
-/// **ubah ke `true` sebelum rilis** agar opsi itu tidak bisa dipilih.
+/// mendukungnya. Nilainya `true`, jadi opsi itu tampil berlabel "Segera hadir"
+/// dan **tidak bisa dipilih**.
 ///
 /// Disimpan sebagai konstanta bernama, bukan nilai harfiah di pemanggilan,
-/// supaya tidak ada satu pun tempat lain yang perlu diubah saat mengunci
-/// kembali.
-const bool kKhatamBersamaDikunci = false;
+/// supaya saat mode ini benar-benar dirilis cukup ubah satu baris di sini.
+const bool kKhatamBersamaDikunci = true;
 
 /// Membungkus [GroupUser] hasil pencarian menjadi [KhatamGroupMember] hanya
 /// untuk keperluan tampilan avatar (foto/inisial). Anggota yang diundang
@@ -446,10 +445,8 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                 const QfCardDivider(),
 
                 // Cara membaca — dua baris bertumpuk. Khatam Bersama belum
-                // dirilis resmi, jadi tetap berlabel "Segera hadir".
-                //
-                // Bisa-tidaknya dipilih diatur `kKhatamBersamaDikunci` di atas
-                // file; saat ini dibiarkan aktif untuk pengujian.
+                // dirilis resmi, jadi berlabel "Segera hadir" dan dikunci
+                // lewat `kKhatamBersamaDikunci` di atas file.
                 const _FieldLabel('Cara membaca'),
                 const SizedBox(height: QurafySpacing.space2),
                 _ModeOption(

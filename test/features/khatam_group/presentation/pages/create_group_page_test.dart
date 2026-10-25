@@ -167,7 +167,7 @@ void main() {
         .toList();
   }
 
-  testWidgets('Khatam Bersama bisa dipilih & tetap berlabel "Segera hadir"', (
+  testWidgets('Khatam Bersama berlabel "Segera hadir" dan tidak bisa dipilih', (
     tester,
   ) async {
     await pumpCreatePage(tester);
@@ -176,26 +176,19 @@ void main() {
     expect(selectedModeTitles(tester), ['Estafet']);
     expect(find.text('Segera hadir'), findsOneWidget);
 
-    // Ketuk baris Khatam Bersama: sekarang pilihan berpindah, karena opsi ini
-    // sengaja dibiarkan aktif untuk pengujian alur.
+    // Ketuk baris Khatam Bersama: pilihan TIDAK berpindah. Mode `bersama`
+    // ditunda di v1, jadi membiarkannya bisa dipilih berarti grup dibuat
+    // dengan mode yang belum didukung server.
     await tester.tap(find.text('Khatam Bersama'));
     await tester.pumpAndSettle();
 
-    // Label semantik menyebut statusnya sekalian — itu memang yang
-    // dibacakan ke pembaca layar.
-    expect(selectedModeTitles(tester), ['Khatam Bersama — segera hadir']);
-    // Label tidak hilang hanya karena opsinya sudah dipilih.
+    expect(selectedModeTitles(tester), ['Estafet']);
+    // Label tetap tampil sebagai penanda bahwa fitur ini belum tersedia.
     expect(find.text('Segera hadir'), findsOneWidget);
   });
 
   testWidgets('Estafet tetap bisa dipilih ulang', (tester) async {
     await pumpCreatePage(tester);
-
-    await tester.tap(find.text('Khatam Bersama'));
-    await tester.pumpAndSettle();
-    // Label semantik menyebut statusnya sekalian — itu memang yang
-    // dibacakan ke pembaca layar.
-    expect(selectedModeTitles(tester), ['Khatam Bersama — segera hadir']);
 
     await tester.tap(find.text('Estafet'));
     await tester.pumpAndSettle();
@@ -220,33 +213,13 @@ void main() {
         .toList();
 
     expect(opacities, [1.0, 0.0]);
-
-    // Pindah pilihan → centang ikut berpindah, tidak muncul dua-duanya.
-    await tester.tap(find.text('Khatam Bersama'));
-    await tester.pumpAndSettle();
-
-    final after = tester
-        .widgetList<AnimatedOpacity>(
-          find.ancestor(
-            of: find.byIcon(LucideIcons.check),
-            matching: find.byType(AnimatedOpacity),
-          ),
-        )
-        .map((w) => w.opacity)
-        .toList();
-
-    expect(after, [0.0, 1.0]);
   });
 
-  testWidgets('kedua opsi mode dilaporkan aktif ke pembaca layar', (
+  testWidgets('opsi terkunci dilaporkan nonaktif ke pembaca layar', (
     tester,
   ) async {
     await pumpCreatePage(tester);
 
-    // Selama pengujian, Khatam Bersama sengaja dibiarkan bisa dipilih, jadi
-    // `Semantics.enabled` harus true untuk keduanya. Begitu opsi itu
-    // di-disabled sebelum rilis, nilainya berubah menjadi false — inilah yang
-    // perlu diperiksa ulang saat itu terjadi.
     final modeSemantics = tester
         .widgetList<Semantics>(
           find.descendant(
@@ -262,7 +235,18 @@ void main() {
         .toList();
 
     expect(modeSemantics.length, 2);
-    expect(modeSemantics.every((s) => s.properties.enabled ?? false), isTrue);
+
+    final estafet = modeSemantics.firstWhere(
+      (s) => (s.properties.label ?? '').contains('Estafet'),
+    );
+    final bersama = modeSemantics.firstWhere(
+      (s) => (s.properties.label ?? '').contains('Khatam Bersama'),
+    );
+
+    // Estafet bisa dipakai; Bersama tidak — dan pembaca layar harus tahu itu,
+    // bukan sekadar melihat warnanya lebih pucat.
+    expect(estafet.properties.enabled, isTrue);
+    expect(bersama.properties.enabled, isFalse);
   });
 
   testWidgets('lencana "Segera hadir" memakai nada hijau', (tester) async {
