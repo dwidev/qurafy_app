@@ -108,6 +108,16 @@ class ReadingBarChart extends StatefulWidget {
   /// menambah garis dan bayangan yang tidak berguna.
   final bool flat;
 
+  /// Rincian hari terpilih, dirender **di dalam** kartu grafik.
+  ///
+  /// Diletakkan di bawah garis target dan legenda, sehingga rincian terbaca
+  /// sebagai kelanjutan grafik itu sendiri — bukan kartu terpisah yang
+  /// melayang di bawahnya. `null` berarti tak ada batang yang dipilih.
+  ///
+  /// Grafik tidak tahu isinya; halaman yang memutuskan widget & datanya. Itu
+  /// membuat komponen ini tetap bisa dipakai layar lain yang tak butuh rincian.
+  final Widget? detail;
+
   const ReadingBarChart({
     super.key,
     required this.points,
@@ -122,6 +132,7 @@ class ReadingBarChart extends StatefulWidget {
     this.selectedIndex,
     this.onBarTap,
     this.flat = false,
+    this.detail,
   });
 
   @override
@@ -223,6 +234,66 @@ class _ReadingBarChartState extends State<ReadingBarChart>
       ? _groupAt(i)
       : widget.points[i].minutesRead + _groupAt(i);
 
+  /// Satu kolom area batang: garis target (bila ada) + batangnya.
+  ///
+  /// Dipisah dari loop agar `Row` per hari tetap terbaca. Garis target digambar
+  /// **per kolom** (bukan satu garis melintang penuh) sebab tiap kolom kini
+  /// berdiri sendiri di dalam satu `Row`; hasil visualnya sama karena semua
+  /// kolom memakai tinggi 100pt yang sama.
+  Widget _buildBarColumn({
+    required int index,
+    required DailyReadingPoint point,
+    required int total,
+    required double t,
+    required dynamic colors,
+    required bool hasGroup,
+    required bool isSelected,
+  }) {
+    final isCompleted = total > 0;
+
+    // Tinggi batang: interpolasi dari tinggi lama (_from) ke tinggi baru (_to)
+    // mengikuti progress animasi — mulus tanpa collapse/kedip saat pindah
+    // periode.
+    final from = index < _from.length ? _from[index] : 0.0;
+    final to = index < _to.length
+        ? _to[index]
+        : (isCompleted ? (total / _effectiveMax).clamp(0.04, 1.0) : 0.04);
+    final heightFactor = (from + (to - from) * t).clamp(0.04, 1.0);
+
+    // Saat ada batang terpilih, batang lain diredupkan supaya fokusnya jelas —
+    // tapi tetap terbaca.
+    final dimmed = widget.selectedIndex != null && !isSelected;
+
+    final targetMinutes = widget.targetMinutes;
+    final targetHeightFactor = targetMinutes != null && targetMinutes > 0
+        ? (targetMinutes / _effectiveMax).clamp(0.05, 1.0)
+        : null;
+
+    return Stack(
+      children: [
+        if (targetHeightFactor != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: targetHeightFactor * 100.0,
+            child: CustomPaint(
+              painter: _DashedLinePainter(color: colors.faint),
+              child: const SizedBox(height: 1),
+            ),
+          ),
+        _BarSlot(
+          heightFactor: isCompleted ? heightFactor : 0.04,
+          dimmed: dimmed,
+          personal: point.minutesRead,
+          group: _groupAt(index),
+          isCompleted: isCompleted,
+          hasGroup: hasGroup,
+          groupOnly: widget.groupOnly,
+        ),
+      ],
+    );
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -235,14 +306,10 @@ class _ReadingBarChartState extends State<ReadingBarChart>
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
 
-    final effectiveMax = _effectiveMax;
     // Legenda pribadi/grup hanya relevan pada mode gabungan (personal).
     final hasGroup = widget.groupMinutes != null && !widget.groupOnly;
     final headerTitle = widget.title ?? 'Aktivitas minggu ini';
     final targetMinutes = widget.targetMinutes;
-    final targetHeightFactor = targetMinutes != null && targetMinutes > 0
-        ? (targetMinutes / effectiveMax).clamp(0.05, 1.0)
-        : null;
 
     final chart = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,143 +359,74 @@ class _ReadingBarChartState extends State<ReadingBarChart>
             animation: _curved,
             builder: (context, child) {
               final t = _curved.value;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: List.generate(widget.points.length, (i) {
-                      final point = widget.points[i];
-                      final totalMin = _displayAt(i);
-                      return Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4.0),
+              // Susunan diubah dari tiga `Row` terpisah menjadi **satu `Row`
+              // berisi kolom per hari**. Dengan begitu seluruh tinggi slot
+              // (label menit, batang, label hari) berada dalam satu
+              // `GestureDetector`, sehingga mengetuk angka "40m" atau huruf
+              // "Sen" ikut memilih batang itu.
+              //
+              // Sebelumnya hanya area 100pt batang yang menangkap ketukan;
+              // label di atas & bawahnya mati, padahal justru angka menitlah
+              // yang wajar diketuk orang.
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: List.generate(widget.points.length, (i) {
+                  final point = widget.points[i];
+                  final totalMin = _displayAt(i);
+                  final isSelected = widget.selectedIndex == i;
+                  final onBarTap = widget.onBarTap;
+
+                  final column = Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      // ── Label menit di atas batang ──────────────────
+                      SizedBox(
+                        height: 18,
+                        child: Center(
                           child: Opacity(
                             opacity: _isFirstRun ? t : 1.0,
-                            // Batang bisa sangat rapat saat grafik panjang
-                            // dirender sempit; tanpa `clip` label menit
-                            // meluber keluar slotnya.
-                            child: Center(
-                              child: Text(
-                                totalMin > 0 ? '${totalMin}m' : '-',
-                                maxLines: 1,
-                                softWrap: false,
-                                overflow: TextOverflow.clip,
-                                textAlign: TextAlign.center,
-                                style: typography.caption.copyWith(
-                                  color: totalMin > 0
-                                      ? (point.isToday ||
-                                                widget.selectedIndex == i
-                                            ? colors.accent
-                                            : colors.muted)
-                                      : colors.faint,
-                                  fontSize: 10.0,
-                                  fontWeight:
-                                      point.isToday || widget.selectedIndex == i
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                ),
+                            child: Text(
+                              totalMin > 0 ? '${totalMin}m' : '-',
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.clip,
+                              textAlign: TextAlign.center,
+                              style: typography.caption.copyWith(
+                                color: totalMin > 0
+                                    ? (point.isToday || isSelected
+                                          ? colors.accent
+                                          : colors.muted)
+                                    : colors.faint,
+                                fontSize: 10.0,
+                                fontWeight: point.isToday || isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
                               ),
                             ),
                           ),
                         ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 4),
+                      ),
+                      const SizedBox(height: 4),
 
-                  SizedBox(
-                    height: 100,
-                    child: Stack(
-                      children: [
-                        if (targetHeightFactor != null)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: targetHeightFactor * 100.0,
-                            child: CustomPaint(
-                              painter: _DashedLinePainter(color: colors.faint),
-                              child: const SizedBox(height: 1),
-                            ),
-                          ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: List.generate(widget.points.length, (i) {
-                            final point = widget.points[i];
-                            final total = _displayAt(i);
-                            final isCompleted = total > 0;
-
-                            // Tinggi batang: interpolasi dari tinggi lama
-                            // (_from) ke tinggi baru (_to) mengikuti progress
-                            // animasi — mulus tanpa collapse/kedip saat
-                            // pindah periode.
-                            final from = i < _from.length ? _from[i] : 0.0;
-                            final to = i < _to.length
-                                ? _to[i]
-                                : (isCompleted
-                                      ? (total / effectiveMax).clamp(0.04, 1.0)
-                                      : 0.04);
-                            final heightFactor = (from + (to - from) * t).clamp(
-                              0.04,
-                              1.0,
-                            );
-
-                            final isSelected = widget.selectedIndex == i;
-                            // Saat ada batang terpilih, batang lain diredupkan
-                            // supaya fokusnya jelas — tapi tetap terbaca.
-                            final dimmed =
-                                widget.selectedIndex != null && !isSelected;
-
-                            final onBarTap = widget.onBarTap;
-
-                            // Satu-satunya `Expanded` untuk slot ini. Isinya
-                            // `GestureDetector` (bila batang bisa diketuk)
-                            // yang membungkus batang — jangan menaruh
-                            // `Expanded` di dalam `Expanded`, itu memicu
-                            // error ParentDataWidget dan chart gagal dirender.
-                            return Expanded(
-                              child: onBarTap == null
-                                  ? _BarSlot(
-                                      heightFactor: isCompleted
-                                          ? heightFactor
-                                          : 0.04,
-                                      dimmed: dimmed,
-                                      personal: point.minutesRead,
-                                      group: _groupAt(i),
-                                      isCompleted: isCompleted,
-                                      hasGroup: hasGroup,
-                                      groupOnly: widget.groupOnly,
-                                    )
-                                  // Area ketuk selebar slot batang, dari
-                                  // dasar sampai puncak chart — batang yang
-                                  // pendek pun tetap mudah ditekan.
-                                  : GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () => onBarTap(i),
-                                      child: _BarSlot(
-                                        heightFactor: isCompleted
-                                            ? heightFactor
-                                            : 0.04,
-                                        dimmed: dimmed,
-                                        personal: point.minutesRead,
-                                        group: _groupAt(i),
-                                        isCompleted: isCompleted,
-                                        hasGroup: hasGroup,
-                                        groupOnly: widget.groupOnly,
-                                      ),
-                                    ),
-                            );
-                          }),
+                      // ── Batang ────────────────────────────────────────
+                      SizedBox(
+                        height: 100,
+                        child: _buildBarColumn(
+                          index: i,
+                          point: point,
+                          total: totalMin,
+                          t: t,
+                          colors: colors,
+                          hasGroup: hasGroup,
+                          isSelected: isSelected,
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                      ),
+                      const SizedBox(height: 8),
 
-                  Row(
-                    children: widget.points.map((point) {
-                      return Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                      // ── Label hari di bawah batang ────────────────────
+                      SizedBox(
+                        height: 16,
+                        child: Center(
                           child: Text(
                             point.dayLabel,
                             maxLines: 1,
@@ -446,10 +444,20 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                             ),
                           ),
                         ),
-                      );
-                    }).toList(),
-                  ),
-                ],
+                      ),
+                    ],
+                  );
+
+                  return Expanded(
+                    child: onBarTap == null
+                        ? column
+                        : GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => onBarTap(i),
+                            child: column,
+                          ),
+                  );
+                }),
               );
             },
           ),
@@ -523,6 +531,16 @@ class _ReadingBarChartState extends State<ReadingBarChart>
             ],
           ),
         ],
+
+        // Rincian hari terpilih — **di dalam** kartu, tepat di bawah garis
+        // target. Diberi garis pemisah tipis agar terbaca sebagai bagian
+        // grafik, bukan elemen yang menempel tanpa alasan.
+        if (widget.detail != null) ...[
+          const SizedBox(height: 10),
+          Container(height: 1.0, color: colors.edgeSoft),
+          const SizedBox(height: 10),
+          widget.detail!,
+        ],
       ],
     );
 
@@ -549,9 +567,6 @@ class _ReadingBarChartState extends State<ReadingBarChart>
 
 /// Satu slot batang: batang yang tumbuh dari dasar slot, dengan lebar
 /// mengikuti padding horizontal slot.
-///
-/// Dipisah dari loop chart supaya tetap satu widget yang sama baik saat batang
-/// bisa diketuk maupun tidak — dan supaya tidak ada `Expanded` bersarang.
 class _BarSlot extends StatelessWidget {
   const _BarSlot({
     required this.heightFactor,

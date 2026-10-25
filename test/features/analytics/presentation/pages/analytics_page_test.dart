@@ -25,7 +25,9 @@ import 'package:qurafy_app/features/analytics/presentation/pages/analytics_page.
 import 'package:qurafy_app/features/analytics/presentation/widgets/all_time_khatam_journey_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/analytics_hero_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/analytics_paywall_overlay.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/daily_reading_detail_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/qurafy_consistency_calendar.dart';
+import 'package:qurafy_app/features/analytics/presentation/widgets/reading_bar_chart.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/reading_history_tile.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/streak_card.dart';
 import 'package:qurafy_app/features/analytics/presentation/widgets/yearly_month_grid.dart';
@@ -227,6 +229,112 @@ void main() {
       verifyNever(() => getAnalytics(any()));
     },
   );
+
+  /// Membuka halaman Statistik pada tab Mingguan.
+  Future<void> pumpWeekly(WidgetTester tester) async {
+    final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: QurafyTheme.light,
+        home: BlocProvider<EntitlementCubit>.value(
+          value: entitlementCubit,
+          child: const AnalyticsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Menggulung sampai label menit [label] terlihat, lalu mengetuknya.
+  ///
+  /// Grafik mingguan berada jauh di bawah hero & streak, jadi di viewport test
+  /// labelnya di luar layar dan **tidak bisa di-hit-test** — `tester.tap` akan
+  /// diam-diam tidak memicu apa pun bila widget-nya offscreen.
+  Future<void> tapMinuteLabel(WidgetTester tester, String label) async {
+    final finder = find.text(label);
+    await tester.scrollUntilVisible(
+      finder,
+      200.0,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      finder.hitTestable(),
+      findsOneWidget,
+      reason: 'label $label harus terlihat agar bisa diketuk',
+    );
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('ketuk batang mingguan → rincian pribadi & grup hari itu', (
+    tester,
+  ) async {
+    await pumpWeekly(tester);
+
+    // Sebelum diketuk, rincian belum ada.
+    expect(find.byType(DailyReadingDetailCard), findsNothing);
+
+    // Ketuk label menit batang "Sel" (15 pribadi + 25 grup = 40m). Seluruh
+    // slot kini menangkap ketukan — dulu hanya area batang, sehingga angka
+    // menit yang wajar diketuk orang justru tidak merespons.
+    await tapMinuteLabel(tester, '40m');
+
+    // Rincian muncul dengan angka pribadi & grup yang terpisah.
+    expect(find.byType(DailyReadingDetailCard), findsOneWidget);
+    expect(find.text('Pribadi'), findsWidgets);
+    expect(find.text('Grup'), findsWidgets);
+    expect(find.text('15'), findsOneWidget); // menit pribadi
+    expect(find.text('25'), findsOneWidget); // menit grup
+    expect(find.text('Total 40 menit'), findsOneWidget);
+    // Tanggal lengkap hari terpilih ikut disebut.
+    expect(find.textContaining('September 2026'), findsWidgets);
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rincian tampil DI DALAM kartu grafik', (tester) async {
+    await pumpWeekly(tester);
+    await tapMinuteLabel(tester, '40m');
+
+    // Rincian berada di dalam ReadingBarChart, bukan kartu terpisah di
+    // bawahnya: satu permukaan, satu alur baca.
+    expect(
+      find.descendant(
+        of: find.byType(ReadingBarChart),
+        matching: find.byType(DailyReadingDetailCard),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('ketuk batang yang sama lagi → rincian tertutup', (tester) async {
+    await pumpWeekly(tester);
+
+    await tapMinuteLabel(tester, '40m');
+    expect(find.byType(DailyReadingDetailCard), findsOneWidget);
+
+    // Ketuk lagi di label yang sama → pilihan dilepas.
+    await tester.tap(find.text('40m').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.byType(DailyReadingDetailCard), findsNothing);
+  });
+
+  testWidgets('rincian hari tanpa bacaan menampilkan "tanpa bacaan"', (
+    tester,
+  ) async {
+    await pumpWeekly(tester);
+
+    // Bar "Sen": 20 menit pribadi, grup 0 → labelnya "20m".
+    await tapMinuteLabel(tester, '20m');
+
+    expect(find.byType(DailyReadingDetailCard), findsOneWidget);
+    expect(find.text('20'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('tanpa bacaan'), findsOneWidget);
+
+    expect(tester.takeException(), isNull);
+  });
 }
 
 final _analyticsData = AnalyticsData(
@@ -306,7 +414,15 @@ final _analyticsData = AnalyticsData(
           minutes: 15,
           hours: 0.3,
         ),
+        // Segmen grup sengaja diisi agar pemisahan pribadi vs grup pada kartu
+        // rincian harian bisa diuji dengan angka yang berbeda.
+        groupDuration: const AnalyticsDuration(
+          seconds: 1500,
+          minutes: 25,
+          hours: 0.4,
+        ),
         pagesRead: 6,
+        groupPagesRead: 4,
         isTargetMet: true,
         isToday: true,
       ),

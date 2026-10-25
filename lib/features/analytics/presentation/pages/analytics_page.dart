@@ -29,6 +29,7 @@ import '../widgets/analytics_empty_state.dart';
 import '../widgets/analytics_hero_card.dart';
 import '../widgets/analytics_paywall_overlay.dart';
 import '../widgets/analytics_skeleton.dart';
+import '../widgets/daily_reading_detail_card.dart';
 import '../widgets/day_activity_sheet.dart';
 import '../widgets/monthly_breakdown_card.dart';
 import '../widgets/monthly_comparison_card.dart';
@@ -71,6 +72,13 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   int _weekOffset = 0;
   int _selectedMonth = DateTime.now().month;
   int _monthYear = DateTime.now().year;
+
+  /// Indeks batang grafik mingguan yang sedang dipilih (diketuk pengguna).
+  ///
+  /// `null` = tak ada yang dipilih, sehingga kartu rincian harian tidak
+  /// dirender. Disimpan di sini (bukan di dalam chart) supaya kartu rincian
+  /// bisa diletakkan **di bawah** grafik sebagai bagian dari alur halaman.
+  int? _selectedBarIndex;
 
   /// Sekali saja: hindari dispatch berulang tiap kali entitlement berubah.
   bool _didRequestLoad = false;
@@ -317,6 +325,40 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     );
   }
 
+  /// Indeks batang terpilih yang masih menunjuk hari yang ada pada data
+  /// **sekarang**.
+  ///
+  /// Indeks disimpan di state halaman, sedangkan jumlah batang bisa berubah
+  /// ketika pekan berganti. Tanpa pemeriksaan ini, pilihan lama bisa menunjuk
+  /// di luar jangkauan dan rincian menampilkan hari yang salah — atau melempar.
+  int? _validBarIndex(AnalyticsData data) {
+    final count = data.weekly?.bars.length ?? 0;
+    final index = _selectedBarIndex;
+    if (index == null || index < 0 || index >= count) return null;
+    return index;
+  }
+
+  /// Kartu rincian untuk batang ke-[index].
+  ///
+  /// Angka diambil langsung dari [WeeklyBarItem] (bukan dari grafik), supaya
+  /// menit pribadi dan grup di sini persis sama dengan yang dikirim server.
+  Widget _buildSelectedDayDetail(AnalyticsData data, int index) {
+    final bars = data.weekly?.bars ?? const <WeeklyBarItem>[];
+    if (index < 0 || index >= bars.length) return const SizedBox.shrink();
+    final bar = bars[index];
+
+    return DailyReadingDetailCard(
+      date: bar.date,
+      personalMinutes: bar.duration.minutes,
+      groupMinutes: bar.groupDuration.minutes,
+      personalPages: bar.pagesRead,
+      groupPages: bar.groupPagesRead,
+      targetMinutes: data.weekly?.dailyTargetMinutes ?? 0,
+      isTargetMet: bar.isTargetMet,
+      isToday: bar.isToday,
+    );
+  }
+
   // --- 1. MINGGU INI VIEW ---
   Widget _buildWeeklyView(AnalyticsData data) {
     final hero = AnalyticsUiMapper.mapWeeklyHero(data);
@@ -368,6 +410,25 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           points: weeklyPoints,
           targetMinutes: data.dailyTargetMinutes ?? 0,
           groupMinutes: weeklyGroupMinutes,
+          // Batang bisa diketuk untuk membuka rincian hari itu. Pilihan
+          // dipertahankan hanya selama indeksnya masih valid — setelah pindah
+          // pekan, jumlah batang bisa berubah dan indeks lama menunjuk hari
+          // yang salah.
+          selectedIndex: _validBarIndex(data),
+          onBarTap: (i) => setState(() {
+            // Ketuk batang yang sama sekali lagi untuk menutup rincian.
+            // Dibandingkan dengan `_selectedBarIndex` langsung — bukan hasil
+            // `_validBarIndex`, yang sudah membaca state lama dan bisa
+            // mengembalikan `null` ketika data belum cocok.
+            _selectedBarIndex = _selectedBarIndex == i ? null : i;
+          }),
+          // Rincian dirender **di dalam** kartu grafik (di bawah garis target),
+          // bukan sebagai kartu terpisah di bawahnya — satu permukaan, satu
+          // alur baca.
+          detail: switch (_validBarIndex(data)) {
+            final index? => _buildSelectedDayDetail(data, index),
+            null => null,
+          },
         ),
         // Hari yang benar-benar mencapai target, sebagai deret penanda. Angka
         // ini sudah dikirim server (`isTargetMet`) tapi sebelumnya terbuang.
