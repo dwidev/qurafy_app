@@ -28,10 +28,5 @@ class KhatamArchiveDetail extends Equatable {
       readingDays.where((day) => day.hasReflection).length;
 
   @override
-  List<Object?> get props => [
-    archive,
-    readingDays,
-    prayerDistribution,
-    totals,
-  ];
+  List<Object?> get props => [archive, readingDays, prayerDistribution, totals];
 }

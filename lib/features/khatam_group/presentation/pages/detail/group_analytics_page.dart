@@ -10,8 +10,10 @@ import '../../../../../core/router/app_router.dart';
 import '../../../../../core/utils/date_formatters.dart';
 import '../../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../../../../../core/widgets/cards/qf_section_label.dart';
+import '../../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../../core/widgets/period_navigator_header.dart';
 
+import '../../../../analytics/presentation/widgets/analytics_section_card.dart';
 import '../../../../analytics/presentation/widgets/qurafy_consistency_calendar.dart';
 import '../../../domain/entities/khatam_group.dart';
 import '../../../domain/entities/khatam_group_analytics.dart';
@@ -140,19 +142,96 @@ class _GroupAnalyticsView extends StatelessWidget {
       body: BlocBuilder<GroupAnalyticsBloc, GroupAnalyticsState>(
         builder: (context, analyticsState) {
           final analytics = analyticsState.analytics;
-          if (analyticsState.isLoading || analytics == null) {
+
+          if (analytics == null) {
+            // Gagal tanpa data sebelumnya: sebelumnya keadaan ini menampilkan
+            // skeleton **selamanya** karena `error` tak pernah dibaca. Sekarang
+            // ada pesan + tombol coba lagi.
+            if (analyticsState.error != null && !analyticsState.isLoading) {
+              return _AnalyticsError(
+                message: analyticsState.error!,
+                onRetry: () => context.read<GroupAnalyticsBloc>().add(
+                  const LoadGroupAnalytics(),
+                ),
+              );
+            }
             return const GroupAnalyticsSkeleton();
           }
-          return _AnalyticsBody(
-            groupId: groupId,
-            groupName: groupName,
-            mode: mode,
-            memberCount: memberCount,
-            viewerIsHost: viewerIsHost,
-            analytics: analytics,
-            isCalendarLoading: analyticsState.isCalendarLoading,
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              final bloc = context.read<GroupAnalyticsBloc>();
+              // Event `RefreshGroupAnalytics` sudah ada sejak lama tetapi tak
+              // pernah dipancarkan dari UI — tidak ada cara menyegarkan
+              // analitik selain keluar-masuk halaman.
+              bloc.add(const RefreshGroupAnalytics());
+              await bloc.stream.firstWhere(
+                (s) => !s.isLoading && !s.isCalendarLoading,
+              );
+            },
+            child: _AnalyticsBody(
+              groupId: groupId,
+              groupName: groupName,
+              mode: mode,
+              memberCount: memberCount,
+              viewerIsHost: viewerIsHost,
+              analytics: analytics,
+              isCalendarLoading: analyticsState.isCalendarLoading,
+            ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Keadaan gagal muat tanpa data: satu pesan jujur + tombol coba lagi.
+class _AnalyticsError extends StatelessWidget {
+  const _AnalyticsError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(QurafySpacing.space6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(LucideIcons.cloudOff, size: 28.0, color: colors.faint),
+            const SizedBox(height: QurafySpacing.space3),
+            Text(
+              'Analitik grup gagal dimuat',
+              textAlign: TextAlign.center,
+              style: typography.body.copyWith(
+                color: colors.ink,
+                fontWeight: FontWeight.w600,
+                fontSize: 14.0,
+              ),
+            ),
+            const SizedBox(height: 4.0),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 12.0,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: QurafySpacing.space4),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(LucideIcons.refreshCw, size: 15.0),
+              label: const Text('Coba lagi'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -263,8 +342,10 @@ class _AnalyticsBody extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space5),
 
         // ── KONSISTENSI: kalender hari aktif grup (satu bulan) ─────────
-        const _SectionTitle(title: 'Konsistensi grup'),
-        const SizedBox(height: QurafySpacing.space3),
+        // Judul seksi kini ikut ke **dalam** kartu (lihat `heading` pada
+        // `QurafyConsistencyCalendar`), supaya judul, panah bulan, grid, dan
+        // ringkasan menit terbaca sebagai satu kartu — bukan tiga blok yang
+        // mengambang di atas dan di bawah kartu.
         _GroupConsistencySection(
           analytics: analytics,
           isCalendarLoading: isCalendarLoading,
@@ -781,17 +862,13 @@ class _ProgressChart extends StatelessWidget {
       fontSize: 10.5,
     );
 
-    return Container(
+    return QfSurfaceCard(
+      radius: 20.0,
       padding: const EdgeInsets.fromLTRB(
         QurafySpacing.space4,
         QurafySpacing.space4,
         QurafySpacing.space4,
         QurafySpacing.space3,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1268,13 +1345,9 @@ class _SlotBreakdown extends StatelessWidget {
       _LegendItem('Terlewat', breakdown.missed, colors.faint),
     ];
 
-    return Container(
+    return QfSurfaceCard(
+      radius: 20.0,
       padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-      ),
       child: total == 0
           ? Text(
               'Belum ada porsi terjadwal.',
@@ -1437,9 +1510,10 @@ class _LegendRow extends StatelessWidget {
 /// mengulang informasi anggota yang sama; di sini keduanya disatukan per orang
 /// supaya tak perlu menggulir dua kali untuk memahami satu anggota.
 ///
-/// [contributions] dipetakan lewat **id anggota**; anggota yang hanya muncul di
-/// satu sisi tetap ditampilkan (kolom yang tidak ada cukup disembunyikan),
-/// sehingga tak ada orang yang hilang karena sumbernya tak sinkron.
+/// [contributions] dipetakan lewat **id anggota** dan angkanya dipakai sebagai
+/// sumber utama porsi. Daftar mengikuti `memberDetails` (roster resmi); anggota
+/// yang hanya ada di `contributions` **tidak** dirender, jadi keduanya memang
+/// bisa berbeda — bukan klaim "tak ada orang yang hilang" seperti dokumen lama.
 class _MemberList extends StatelessWidget {
   final String groupId;
   final List<KhatamMemberDetail> details;
@@ -1462,15 +1536,17 @@ class _MemberList extends StatelessWidget {
 
     return Column(
       children: [
-        for (final detail in details) ...[
+        for (var i = 0; i < details.length; i++) ...[
           _MemberCard(
             groupId: groupId,
-            detail: detail,
-            contribution: byId[detail.member.id],
+            detail: details[i],
+            contribution: byId[details[i].member.id],
             totalPortions: totalPortions,
             viewerIsHost: viewerIsHost,
           ),
-          if (detail != details.last)
+          // Pemisah berbasis indeks, bukan `detail != details.last`: dua
+          // anggota bernilai sama tak boleh membuat baris pemisah hilang.
+          if (i < details.length - 1)
             const SizedBox(height: QurafySpacing.space3),
         ],
       ],
@@ -1510,100 +1586,103 @@ class _MemberCard extends StatelessWidget {
     final isMe = member.isMe;
     final hidden = detail.isHidden(viewerIsHost: viewerIsHost);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-          onTap: () => _openDetail(context),
-          child: Padding(
-            padding: const EdgeInsets.all(QurafySpacing.space4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    // Satu kali hitung, dipakai nama, subtitle, dan baris porsi.
+    final progress = member.visibleProgress(viewerIsHost: viewerIsHost);
+    final portionsDone = contribution?.portionsDone ?? detail.portionsDone;
+    final portionsTaken = contribution?.portionsTaken ?? detail.portionsTaken;
+
+    // Kartu anggota memakai shell yang sama dengan kartu lain di halaman ini
+    // (radius 20, border rambut, bayangan tipis dari design system) — bukan
+    // `BoxDecoration` yang ditulis ulang dengan radius 12 dan bayangan sendiri,
+    // yang membuat daftar anggota terbaca sebagai keluarga kartu berbeda.
+    return AnalyticsSectionCard(
+      onTap: () => _openDetail(context),
+      padding: const EdgeInsets.all(QurafySpacing.space4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _InitialAvatar(member: member, isMe: isMe, hidden: hidden),
+              const SizedBox(width: QurafySpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _InitialAvatar(member: member, isMe: isMe, hidden: hidden),
-                    const SizedBox(width: QurafySpacing.space3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  isMe ? 'Kamu' : member.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: typography.body.copyWith(
-                                    color: colors.ink,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 14.5,
-                                  ),
-                                ),
-                              ),
-                              if (member.isHost) ...[
-                                const SizedBox(width: 6.0),
-                                const _HostTag(),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 3.0),
-                          Text(
-                            _subtitle(detail),
-                            style: typography.caption.copyWith(
-                              color: hidden ? colors.faint : colors.muted,
-                              fontSize: 12.0,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            isMe ? 'Kamu' : member.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: typography.body.copyWith(
+                              color: colors.ink,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14.5,
                             ),
                           ),
+                        ),
+                        if (member.isHost) ...[
+                          const SizedBox(width: 6.0),
+                          const _HostTag(),
                         ],
+                        // Anggota yang sudah diundang tapi belum
+                        // menerima undangan tak lagi tampak sama dengan
+                        // anggota aktif — sebelumnya tak bisa dibedakan.
+                        if (member.isPending) ...[
+                          const SizedBox(width: 6.0),
+                          const _PendingTag(),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3.0),
+                    Text(
+                      _subtitle(detail, progress: progress),
+                      style: typography.caption.copyWith(
+                        color: hidden ? colors.faint : colors.muted,
+                        fontSize: 12.0,
                       ),
                     ),
-                    const SizedBox(width: QurafySpacing.space2),
-                    if (hidden)
-                      Icon(LucideIcons.eyeOff, size: 16.0, color: colors.faint)
-                    else
-                      Icon(
-                        LucideIcons.chevronRight,
-                        size: 18.0,
-                        color: colors.faint,
-                      ),
                   ],
                 ),
-                // ── Bar porsi (bila ada) — bagian kontribusi anggota ──
-                if (!hidden && contribution != null) ...[
-                  const SizedBox(height: QurafySpacing.space3),
-                  _PortionBar(
-                    done: contribution!.portionsDone,
-                    total: totalPortions,
-                  ),
-                  const SizedBox(height: 5.0),
+              ),
+              const SizedBox(width: QurafySpacing.space2),
+              if (hidden)
+                Icon(LucideIcons.eyeOff, size: 16.0, color: colors.faint)
+              else ...[
+                // Progres pribadi anggota (§3.20.14 `progressPercent`) —
+                // dulu di-parse lalu dibuang; kini jadi angka penegas
+                // sebelum chevron.
+                if (progress != null)
                   Text(
-                    '${contribution!.portionsDone} porsi tuntas · '
-                    '${contribution!.portionsTaken} diambil',
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 11.5,
+                    '$progress%',
+                    style: typography.body.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.0,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                ],
+                const SizedBox(width: 2.0),
+                Icon(LucideIcons.chevronRight, size: 18.0, color: colors.faint),
               ],
-            ),
+            ],
           ),
-        ),
+          // ── Bar porsi (bila ada) — bagian kontribusi anggota ──
+          if (!hidden && portionsDone > 0) ...[
+            const SizedBox(height: QurafySpacing.space3),
+            _PortionBar(done: portionsDone, total: totalPortions),
+            const SizedBox(height: 5.0),
+            Text(
+              '$portionsDone porsi tuntas · $portionsTaken diambil',
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 11.5,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -1617,13 +1696,23 @@ class _MemberCard extends StatelessWidget {
     );
   }
 
-  String _subtitle(KhatamMemberDetail detail) {
+  /// Baris ringkas di bawah nama.
+  ///
+  /// Angka porsi diambil dari jumlah porsi yang benar-benar tuntas atas
+  /// **jumlah bacaan yang dipegang**, bukan atas `readings.length` seperti
+  /// sebelumnya — pembagi lama membandingkan dua kuantitas berbeda sehingga
+  /// muncul "5/9 porsi tuntas" untuk anggota yang hanya memegang 5 porsi.
+  String _subtitle(KhatamMemberDetail detail, {required int? progress}) {
     if (detail.isHidden(viewerIsHost: viewerIsHost)) {
       return 'Progres disembunyikan';
     }
     if (detail.readings.isEmpty) return 'Belum ada bacaan tercatat';
-    return '${detail.portionsDone}/${detail.readings.length} porsi tuntas · '
-        '${detail.versesRead} ayat';
+
+    final held = detail.portionsDone + detail.portionsTaken;
+    final portions = held > 0
+        ? '${detail.portionsDone}/$held porsi tuntas'
+        : '${detail.portionsDone} porsi tuntas';
+    return '$portions · ${detail.versesRead} ayat';
   }
 }
 
@@ -1654,7 +1743,13 @@ class _PortionBar extends StatelessWidget {
   }
 }
 
-/// Avatar inisial kecil. Anggota tersembunyi → ikon mata, bukan inisial.
+/// Avatar anggota: foto profil bila ada, inisial bila tidak. Anggota tersembunyi
+/// → ikon mata, bukan inisial.
+///
+/// `member.image` (§3.20.0) sudah lama di-parse tetapi tak pernah dipakai —
+/// selalu inisial, padahal sebagian besar anggota punya foto. Foto dimuat
+/// dengan penjaga: bila URL gagal, inisial tetap tampil, jadi kartu tak pernah
+/// kosong karena jaringan.
 class _InitialAvatar extends StatelessWidget {
   final KhatamGroupMember member;
   final bool isMe;
@@ -1671,24 +1766,44 @@ class _InitialAvatar extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
+    const size = 36.0;
+    final imageUrl = member.image;
+
     return Container(
-      width: 36.0,
-      height: 36.0,
+      width: size,
+      height: size,
       alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: isMe ? colors.accentSoft : colors.edgeSoft,
         shape: BoxShape.circle,
       ),
       child: hidden
           ? Icon(LucideIcons.eyeOff, size: 14.0, color: colors.faint)
-          : Text(
-              member.initials,
-              style: typography.caption.copyWith(
-                color: isMe ? colors.accent : colors.muted,
-                fontWeight: FontWeight.w700,
-                fontSize: 12.5,
-              ),
+          : (imageUrl == null || imageUrl.isEmpty)
+          ? _initials(colors, typography)
+          : Image.network(
+              imageUrl,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              // Jangan tampilkan apa pun selama memuat — inisial di belakang
+              // lebih tenang daripada kotak abu-abu berkedip.
+              loadingBuilder: (_, child, progress) =>
+                  progress == null ? child : _initials(colors, typography),
+              errorBuilder: (_, _, _) => _initials(colors, typography),
             ),
+    );
+  }
+
+  Widget _initials(dynamic colors, dynamic typography) {
+    return Text(
+      member.initials,
+      style: typography.caption.copyWith(
+        color: isMe ? colors.accent : colors.muted,
+        fontWeight: FontWeight.w700,
+        fontSize: 12.5,
+      ),
     );
   }
 }
@@ -1720,74 +1835,122 @@ class _HostTag extends StatelessWidget {
   }
 }
 
+/// Penanda "Menunggu" untuk anggota yang belum menerima undangan.
+///
+/// Memakai `membershipStatus` (§3.20.0) yang selama ini di-parse tapi tak
+/// pernah dirender, sehingga anggota `pending` tak bisa dibedakan dari anggota
+/// aktif — padahal angka kontribusinya pasti kosong dan itu membingungkan.
+class _PendingTag extends StatelessWidget {
+  const _PendingTag();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
+      decoration: BoxDecoration(
+        color: colors.paper,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
+      ),
+      child: Text(
+        'Menunggu',
+        style: typography.caption.copyWith(
+          color: colors.faint,
+          fontWeight: FontWeight.w500,
+          fontSize: 10.5,
+        ),
+      ),
+    );
+  }
+}
+
 /// Seksi **Aktivitas mingguan** — baris judul di luar kartu (dengan label
 /// rentang pekan), lalu kartu menit grup per hari.
 ///
 /// Server mengirim **satu pekan berjalan** (§3.20.14 `WeeklyActivityGroup`),
 /// jadi tak ada navigasi minggu — label [KhatamWeeklyActivityGroup.weekRange]
 /// langsung dipakai di judul.
-class _WeeklyActivitySection extends StatelessWidget {
+///
+/// Mengetuk sebuah bar menyebut **tanggal lengkapnya** di bawah judul. Bar
+/// hanya berlabel satu huruf hari (`S`, `S`, `R`…), sehingga tanpa ini pekan
+/// mana pun terbaca sama dan `bars[].date` dari server tak berguna.
+class _WeeklyActivitySection extends StatefulWidget {
   final KhatamGroupAnalytics analytics;
 
   const _WeeklyActivitySection({required this.analytics});
 
   @override
+  State<_WeeklyActivitySection> createState() => _WeeklyActivitySectionState();
+}
+
+class _WeeklyActivitySectionState extends State<_WeeklyActivitySection> {
+  /// Indeks bar yang dipilih pengguna, `null` bila belum ada.
+  int? _selectedIndex;
+
+  @override
   Widget build(BuildContext context) {
-    final activity = analytics.weeklyActivity;
+    final activity = widget.analytics.weeklyActivity;
 
     // Tanpa data: tetap tampilkan judul seksi + kartu pesan jujur.
     if (activity == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
-          _SectionTitle(title: 'Aktivitas mingguan'),
-          SizedBox(height: QurafySpacing.space3),
-          _EmptyWeeklyActivityCard(),
+        children: [
+          const _SectionTitle(title: 'Aktivitas mingguan'),
+          const SizedBox(height: QurafySpacing.space3),
+          GroupWeeklyActivityCard.emptyState(context),
         ],
       );
     }
 
+    final bars = activity.bars;
+    // Pertahankan pilihan hanya selama indeksnya masih valid.
+    final selected = (_selectedIndex != null && _selectedIndex! < bars.length)
+        ? _selectedIndex
+        : null;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionTitle(
-          title: 'Aktivitas mingguan',
-          trailing: Text(
-            activity.weekRange,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.typography.caption.copyWith(
-              color: context.colors.faint,
-              fontSize: 10.5,
-            ),
+        _SectionTitle(title: 'Aktivitas mingguan', hint: activity.weekRange),
+        const SizedBox(height: QurafySpacing.space3),
+        GroupWeeklyActivityCard(
+          activity: activity,
+          selectedIndex: selected,
+          onBarTap: (i) => setState(
+            // Ketuk bar yang sama sekali lagi untuk melepas pilihan.
+            () => _selectedIndex = selected == i ? null : i,
           ),
         ),
-        const SizedBox(height: QurafySpacing.space3),
-        GroupWeeklyActivityCard(activity: activity),
+        if (selected != null) ...[
+          const SizedBox(height: 6.0),
+          Row(
+            children: [
+              Icon(
+                LucideIcons.calendarDays,
+                size: 12.0,
+                color: context.colors.faint,
+              ),
+              const SizedBox(width: 5.0),
+              Expanded(
+                child: Text(
+                  '${GroupWeeklyActivityCard.dateLabelOf(bars[selected])} · '
+                  '${bars[selected].duration.minutes} menit',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typography.caption.copyWith(
+                    color: context.colors.muted,
+                    fontSize: 11.0,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
-    );
-  }
-}
-
-/// Kartu pesan jujur saat belum ada menit membaca tercatat.
-class _EmptyWeeklyActivityCard extends StatelessWidget {
-  const _EmptyWeeklyActivityCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    return Container(
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-      ),
-      child: Text(
-        'Belum ada catatan menit membaca.',
-        style: typography.caption.copyWith(color: colors.muted, fontSize: 12.5),
-      ),
     );
   }
 }
@@ -1896,8 +2059,6 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
     final calendar = widget.calendar;
 
     final weeks = GroupConsistencyCalendar.weeksFromServer(calendar);
@@ -1905,85 +2066,141 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
     // Batas atas = bulan berjalan; tak boleh maju ke masa depan.
     final now = DateTime.now();
     final isCurrentMonth = _year == now.year && _month == now.month;
-    final monthLabel = '${indoMonthName(_month)} $_year';
+
+    // Label bulan memakai `monthLabel` dari server (§3.20.14) — sebelumnya
+    // dibuang lalu dibangun ulang di klien dari nama bulan Indonesia, sehingga
+    // dua sumber kebenaran bisa berbeda.
+    //
+    // Tapi selama bulan yang dipilih masih menunggu server, `calendar` masih
+    // milik bulan **sebelumnya** — memakai labelnya akan membuat panah terasa
+    // tak merespons (label tak bergeser). Karena itu penanda tugas: selama
+    // `isLoading`, label dibangun dari `_month`/`_year` lokal yang sudah
+    // bergeser seketika di `_applyMonth`.
+    final serverMonth = calendar.month;
+    final serverYear = calendar.year;
+    final labelIsForSelectedMonth =
+        serverMonth == _month && serverYear == _year;
+
+    final monthLabel = labelIsForSelectedMonth && calendar.monthLabel.isNotEmpty
+        ? calendar.monthLabel
+        : '${indoMonthName(_month)} $_year';
 
     final prev = _shiftMonth(_month, _year, -1);
     final next = _shiftMonth(_month, _year, 1);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return QurafyConsistencyCalendar(
+      // Judul, navigasi bulan, dan ringkasan menit semuanya masuk ke dalam
+      // kartu — satu seksi, satu permukaan.
+      heading: const _SectionTitle(title: 'Konsistensi grup'),
+      periodNavigator: PeriodNavigatorHeader(
+        label: monthLabel,
+        previousTooltip: 'Bulan sebelumnya',
+        nextTooltip: 'Bulan berikutnya',
+        isNextDisabled: widget.isLoading || isCurrentMonth,
+        onPreviousTap: () => _applyMonth(prev.$1, prev.$2),
+        onPrevious: () => _requestMonth(prev.$1, prev.$2),
+        onNextTap: isCurrentMonth ? null : () => _applyMonth(next.$1, next.$2),
+        onNext: isCurrentMonth ? null : () => _requestMonth(next.$1, next.$2),
+      ),
+      monthTitle: monthLabel,
+      streakDays: calendar.activeDays,
+      targetDays: GroupConsistencyCalendar.daysElapsedFor(_month, _year),
+      weeks: weeks,
+      // Grup tak punya mode jeda...
+      showPausedLegend: false,
+      // ...tapi punya status "sebagian" (ada tilawah, target harian belum
+      // tercapai) yang sebelumnya muncul di grid tanpa penjelasan.
+      showPartialLegend: true,
+      // Saat memuat bulan lain, tanggalnya dikosongkan lalu memudar masuk —
+      // bukan bar tipis di atas kartu. Kartu tak berubah tinggi dan panah
+      // tetap bisa ditekan (kedua arah), jadi pengguna tidak tertahan
+      // menunggu. `isLoading` berlaku sama untuk panah kiri maupun kanan.
+      isLoading: widget.isLoading,
+      // Ringkasan menit & hari aktif (dari server) sebagai kaki kartu, bukan
+      // teks lepas di bawahnya.
+      footer: _CalendarSummaryFooter(
+        minutes: calendar.totalDuration.minutes,
+        activeDays: calendar.activeDays,
+      ),
+    );
+  }
+
+  /// Geser [month]/[year] sebesar [delta] bulan (boleh negatif).
+  ///
+  /// Diserahkan ke `DateTime`, yang sudah menormalkan bulan di luar 1–12 —
+  /// bukan tiga `while` yang menghitung ulang aturan kalender sendiri.
+  (int, int) _shiftMonth(int month, int year, int delta) {
+    final shifted = DateTime(year, month + delta);
+    return (shifted.month, shifted.year);
+  }
+}
+
+/// Kaki kartu kalender: total menit baca dan jumlah hari aktif bulan itu.
+///
+/// Dua angka ini sebelumnya menempel sebagai satu baris teks lepas di bawah
+/// kartu (`"690 menit · 11 hari aktif"`), sehingga terbaca seperti keterangan
+/// halaman. Di dalam kartu keduanya diberi label sendiri agar tak perlu
+/// ditebak — dan angkanya memakai figur tabular supaya tidak "bergoyang" saat
+/// berpindah bulan.
+class _CalendarSummaryFooter extends StatelessWidget {
+  final int minutes;
+  final int activeDays;
+
+  const _CalendarSummaryFooter({
+    required this.minutes,
+    required this.activeDays,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Row(
       children: [
-        // ── Navigasi bulan (reusable, debounce internal) ────────────────
-        PeriodNavigatorHeader(
-          label: monthLabel,
-          previousTooltip: 'Bulan sebelumnya',
-          nextTooltip: 'Bulan berikutnya',
-          isNextDisabled: widget.isLoading || isCurrentMonth,
-          onPreviousTap: widget.isLoading
-              ? null
-              : () => _applyMonth(prev.$1, prev.$2),
-          onPrevious: widget.isLoading
-              ? null
-              : () => _requestMonth(prev.$1, prev.$2),
-          onNextTap: (widget.isLoading || isCurrentMonth)
-              ? null
-              : () => _applyMonth(next.$1, next.$2),
-          onNext: (widget.isLoading || isCurrentMonth)
-              ? null
-              : () => _requestMonth(next.$1, next.$2),
-        ),
-        const SizedBox(height: QurafySpacing.space3),
-        // Indikator tipis saat memuat bulan tetangga — tak me-reload halaman.
-        if (widget.isLoading) ...[
-          const LinearProgressIndicator(minHeight: 2.0),
-          const SizedBox(height: QurafySpacing.space3),
-        ],
-        AnimatedOpacity(
-          opacity: widget.isLoading ? 0.4 : 1.0,
-          duration: const Duration(milliseconds: 150),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              QurafyConsistencyCalendar(
-                monthTitle: monthLabel,
-                streakDays: calendar.activeDays,
-                targetDays: GroupConsistencyCalendar.daysElapsedFor(
-                  _month,
-                  _year,
-                ),
-                weeks: weeks,
-                showPausedLegend: false,
-              ),
-              const SizedBox(height: QurafySpacing.space3),
-              // ── Ringkas total menit & hari aktif (dari server) ─────────
-              Text(
-                '${calendar.totalDuration.minutes} menit · '
-                '${calendar.activeDays} hari aktif',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 12.0,
-                ),
-              ),
-            ],
+        Expanded(child: _footerStat(context, '$minutes', 'menit baca')),
+        Container(width: 1, height: 26, color: colors.edgeSoft),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 14),
+            child: _footerStat(context, '$activeDays', 'hari aktif'),
           ),
         ),
       ],
     );
   }
 
-  /// Geser [month]/[year] sebesar [delta] bulan (boleh negatif).
-  (int, int) _shiftMonth(int month, int year, int delta) {
-    var m = month + delta;
-    var y = year;
-    while (m < 1) {
-      m += 12;
-      y -= 1;
-    }
-    while (m > 12) {
-      m -= 12;
-      y += 1;
-    }
-    return (m, y);
+  Widget _footerStat(BuildContext context, String value, String label) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: typography.body.copyWith(
+            color: colors.ink,
+            fontWeight: FontWeight.w600,
+            fontSize: 14.0,
+            letterSpacing: -0.1,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: typography.caption.copyWith(
+            color: colors.faint,
+            fontSize: 10.5,
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -1993,37 +2210,35 @@ class _ServerCalendarSectionState extends State<_ServerCalendarSection> {
 /// (sentence case, `muted`, w500). Sebelumnya kelas ini menulis sendiri huruf
 /// kapital berspasi 0.8 dengan bobot bold, yang membuat tiap judul bagian
 /// berteriak melebihi angka di bawahnya.
+///
+/// Jalur `trailing` (widget kustom) sudah dihapus: satu-satunya pemakainya
+/// menulis ulang gaya `hint` dengan ukuran huruf berbeda, sehingga label
+/// rentang tanggal dan rentang pekan tampil tidak seragam di halaman yang sama.
 class _SectionTitle extends StatelessWidget {
   final String title;
   final String? hint;
 
-  /// Widget kustom di ujung kanan (mis. navigasi panah + periode minggu).
-  /// Bila diisi, [hint] diabaikan.
-  final Widget? trailing;
-
-  const _SectionTitle({required this.title, this.hint, this.trailing});
+  const _SectionTitle({required this.title, this.hint});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    // Keterangan kanan: widget kustom bila ada, jika tidak teks `hint`.
-    final side =
-        trailing ??
-        (hint == null
-            ? null
-            : Text(
-                hint!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: typography.caption.copyWith(
-                  color: colors.faint,
-                  fontSize: 11.0,
-                ),
-              ));
-
-    return QfSectionLabel(title, trailing: side);
+    return QfSectionLabel(
+      title,
+      trailing: hint == null
+          ? null
+          : Text(
+              hint!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: typography.caption.copyWith(
+                color: colors.faint,
+                fontSize: 11.0,
+              ),
+            ),
+    );
   }
 }

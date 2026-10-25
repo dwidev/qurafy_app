@@ -428,35 +428,41 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     final historyItems = AnalyticsUiMapper.mapRecentSessions(data);
     final metrics = AnalyticsUiMapper.mapMonthlyMetrics(data);
 
-    // Cabang bulanan selalu ada saat tab `month` aktif. Bila server tidak
-    // mengirimnya, seluruh turunan di bawah memakai nilai kosong supaya layar
-    // tetap tergambar alih-alih melempar.
     final monthly = data.monthly;
     final calendar = monthly?.calendar ?? const <MonthlyCalendarDayItem>[];
     final daysInMonth = calendar.length;
 
-    // Nilai bulan/tahun prev & next dihitung **sekali** di sini (snapshot dari
-    // state saat build). Kedua callback — tap segera & request setelah debounce —
-    // wajib memakai nilai yang sama. Jika dihitung ulang di dalam `onPrevious`/
-    // `onNext`, nilainya akan salah karena `_applyMonth` sudah memutasi state
-    // lebih dulu (double-decrement / double-increment).
     final prevMonth = _selectedMonth == 1 ? 12 : _selectedMonth - 1;
     final prevYear = _selectedMonth == 1 ? _monthYear - 1 : _monthYear;
     final nextMonth = _selectedMonth == 12 ? 1 : _selectedMonth + 1;
     final nextYear = _selectedMonth == 12 ? _monthYear + 1 : _monthYear;
+
+    final now = DateTime.now();
+    final isCurrentMonth =
+        _monthYear == now.year && _selectedMonth >= now.month;
+
+    // Data server masih milik bulan lama → kalender sedang memuat bulan baru.
+    final serverMonth = int.tryParse(monthly?.month ?? '') ?? _selectedMonth;
+    final serverYear = monthly?.year ?? _monthYear;
+    final isCalendarLoading =
+        serverMonth != _selectedMonth || serverYear != _monthYear;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PeriodNavigatorHeader(
           label: monthYearLabel(_selectedMonth, _monthYear),
+          previousTooltip: 'Bulan sebelumnya',
+          nextTooltip: 'Bulan berikutnya',
+          isNextDisabled: isCurrentMonth,
           onPreviousTap: () => _applyMonth(prevMonth, prevYear),
           onPrevious: () => _requestMonth(context, prevMonth, prevYear),
-          onNextTap: () => _applyMonth(nextMonth, nextYear),
-          onNext: () => _requestMonth(context, nextMonth, nextYear),
-          isNextDisabled:
-              _monthYear == DateTime.now().year &&
-              _selectedMonth >= DateTime.now().month,
+          onNextTap: isCurrentMonth
+              ? null
+              : () => _applyMonth(nextMonth, nextYear),
+          onNext: isCurrentMonth
+              ? null
+              : () => _requestMonth(context, nextMonth, nextYear),
         ),
         AnalyticsHeroCard(
           dateRange: hero.dateRange,
@@ -474,10 +480,11 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
         ),
         const SizedBox(height: QurafySpacing.space5),
         QurafyConsistencyCalendar(
-          monthTitle: 'Kalender konsistensi',
+          monthTitle: monthYearLabel(_selectedMonth, _monthYear),
           streakDays: monthly?.completionPercentage ?? 0,
           targetDays: daysInMonth,
           weeks: calendarWeeks,
+          isLoading: isCalendarLoading,
           onDayTapped: (date) {
             DayActivitySheet.show(
               context,

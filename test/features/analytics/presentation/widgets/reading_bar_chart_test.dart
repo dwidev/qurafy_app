@@ -22,7 +22,11 @@ void main() {
     await tester.pumpWidget(wrap(const ReadingBarChart(points: points)));
     await tester.pumpAndSettle();
 
-    expect(find.text('AKTIVITAS MEMBACA MINGGU INI'), findsOneWidget);
+    // Sentence case: judul ini adalah anak hierarki di dalam kartu, bukan
+    // label seksi. Huruf kapital berspasi membuatnya berteriak melebihi
+    // judul kartu di atasnya.
+    expect(find.text('Aktivitas minggu ini'), findsOneWidget);
+    expect(find.text('AKTIVITAS MEMBACA MINGGU INI'), findsNothing);
   });
 
   testWidgets('title kustom menggantikan judul bawaan', (tester) async {

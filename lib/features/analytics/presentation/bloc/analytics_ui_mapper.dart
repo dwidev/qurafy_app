@@ -204,8 +204,8 @@ class AnalyticsUiMapper {
     final endedAt = session.endedAt;
     if (endedAt == null) return date;
 
-    final start = DateFormat('HH:mm').format(session.startedAt);
-    final end = DateFormat('HH:mm').format(endedAt);
+    final start = DateFormat('HH:mm').format(session.startedAt.toLocal());
+    final end = DateFormat('HH:mm').format(endedAt.toLocal());
     if (start == end) return date;
     return '$date, $start - $end';
   }
@@ -334,6 +334,7 @@ class AnalyticsUiMapper {
           state: state,
           isCurrentMonth: true,
           hasActivity: calItem.pagesRead > 0 || calItem.duration.minutes > 0,
+          minutes: calItem.duration.minutes,
         ),
       );
     }

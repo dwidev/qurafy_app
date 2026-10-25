@@ -238,7 +238,7 @@ class _ReadingBarChartState extends State<ReadingBarChart>
     final effectiveMax = _effectiveMax;
     // Legenda pribadi/grup hanya relevan pada mode gabungan (personal).
     final hasGroup = widget.groupMinutes != null && !widget.groupOnly;
-    final headerTitle = widget.title ?? 'AKTIVITAS MEMBACA MINGGU INI';
+    final headerTitle = widget.title ?? 'Aktivitas minggu ini';
     final targetMinutes = widget.targetMinutes;
     final targetHeightFactor = targetMinutes != null && targetMinutes > 0
         ? (targetMinutes / effectiveMax).clamp(0.05, 1.0)
@@ -261,10 +261,13 @@ class _ReadingBarChartState extends State<ReadingBarChart>
                     headerTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    // Sentence case, w500: judul ini duduk di bawah judul kartu
+                    // lain di halaman yang sama. Huruf kapital berspasi 0.8
+                    // membuatnya berteriak melebihi hierarki di atasnya.
                     style: typography.caption.copyWith(
                       color: colors.faint,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
+                      fontSize: 11.0,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 )

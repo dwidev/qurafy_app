@@ -43,7 +43,7 @@ class QfSectionLabel extends StatelessWidget {
         // diberi kelonggaran sendiri supaya widget kanan yang lebar (mis.
         // navigator periode) tidak memaksa baris meluber.
         Expanded(child: label),
-        const SizedBox(width: 8.0),
+        const Spacer(),
         Flexible(child: trailing!),
       ],
     );

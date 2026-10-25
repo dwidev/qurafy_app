@@ -454,9 +454,13 @@ void main() {
     await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
     // Judul seksi tetap tampil (di luar kartu); kartu hanya membawa pesan
-    // jujur, bukan grafik kosong.
+    // jujur, bukan grafik kosong. Pesan ini sekarang satu-satunya sumber:
+    // sebelumnya ditulis dua kali (di halaman dan di kartu mingguan).
     expect(find.text('Aktivitas mingguan'), findsOneWidget);
-    expect(find.text('Belum ada catatan menit membaca.'), findsOneWidget);
+    expect(
+      find.text('Belum ada catatan menit membaca pekan ini.'),
+      findsOneWidget,
+    );
     // Seksi yang memang ada tetap tampil.
     expect(find.text('Sebaran porsi'), findsOneWidget);
   });
@@ -662,11 +666,16 @@ void main() {
 
       await pump(tester, groupName: 'Khatam A', mode: 'estafet');
 
-      // Ringkasan total menit & hari aktif dari server.
-      expect(find.text('840 menit · 6 hari aktif'), findsOneWidget);
+      // Ringkasan total menit & hari aktif dari server. Kini dua statistik
+      // berlabel di kaki kartu kalender — sebelumnya satu baris teks lepas
+      // "840 menit · 6 hari aktif" di luar kartu.
+      expect(find.text('840'), findsOneWidget);
+      expect(find.text('menit baca'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
+      expect(find.text('hari aktif'), findsOneWidget);
       // Label bulan dari server tampil (judul kalender + baris navigasi).
       expect(find.text('Oktober 2026'), findsWidgets);
-      // Panah navigasi bulan tersedia.
+      // Panah navigasi bulan tersedia — kini di dalam kartu kalender.
       expect(find.byTooltip('Bulan sebelumnya'), findsOneWidget);
       expect(find.byTooltip('Bulan berikutnya'), findsOneWidget);
     },
@@ -727,15 +736,85 @@ void main() {
     ); // debounce (400ms) fires
     await tester.pump(); // frame untuk merender state isCalendarLoading
 
-    // Hanya indikator kalender yang tampil — bukan spinner halaman penuh.
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    // Saat memuat bulan lain, grid tanggal dikosongkan (sel jadi `SizedBox`
+    // tanpa angka) lalu `AnimatedSwitcher` memudarkan grid baru masuk.
+    // Tidak ada `LinearProgressIndicator` atau `CircularProgressIndicator`.
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    // Grid saat loading tak menampilkan angka tanggal — dicek lewat
+    // `AnimatedSwitcher` yang seharusnya memuat grid kosong.
+    expect(find.byType(AnimatedSwitcher), findsWidgets);
+
     // Isi halaman (judul grup) tetap tampil selama ganti bulan.
     expect(find.text('Khatam A'), findsWidgets);
 
-    // Lepaskan gate → pemuatan selesai, indikator kalender hilang.
+    // Lepaskan gate → pemuatan selesai, grid tanggal memudar masuk.
     repo.analyticsGate!.complete();
     await tester.pumpAndSettle();
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+
+    // `AnimatedSwitcher` masih ada, tapi grid sekarang bertanggal.
+    expect(find.byType(AnimatedSwitcher), findsWidgets);
+  });
+
+  /// Panah **kiri** harus memicu fade yang sama seperti panah kanan: tanggal
+  /// dikosongkan, label bulan bergeser seketika, lalu tanggal memudar masuk.
+  testWidgets('panah sebelumnya → fade tanggal + label bergeser', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 12000);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Oktober 2026 → September 2026 tersedia di kiri.
+    final repo = FakeKhatamGroupRepository()
+      ..analytics = analyticsWithServerCalendar(month: 10);
+    registerAnalytics(repo);
+
+    await pump(tester, groupName: 'Khatam A', mode: 'estafet');
+
+    repo.analyticsGate = Completer<void>();
+    await tester.tap(find.byTooltip('Bulan sebelumnya'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+
+    // Label bergeser seketika walau server belum jawab.
+    expect(find.text('September 2026'), findsWidgets);
+    // Grid dianimasikan lewat AnimatedSwitcher.
+    expect(find.byType(AnimatedSwitcher), findsWidgets);
+
+    repo.analyticsGate!.complete();
+    await tester.pumpAndSettle();
+  });
+
+  /// Sama untuk arah sebaliknya.
+  testWidgets('panah berikutnya → fade tanggal + label bergeser', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 12000);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Mulai dari September 2026 (bukan bulan berjalan — hari ini Oktober 2026)
+    // supaya panah kanan aktif; Oktober adalah batas atas yang tak boleh
+    // dilewati.
+    final repo = FakeKhatamGroupRepository()
+      ..analytics = analyticsWithServerCalendar(month: 9);
+    registerAnalytics(repo);
+
+    await pump(tester, groupName: 'Khatam A', mode: 'estafet');
+
+    repo.analyticsGate = Completer<void>();
+    await tester.tap(find.byTooltip('Bulan berikutnya'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+
+    expect(find.text('Oktober 2026'), findsWidgets);
+    expect(find.byType(AnimatedSwitcher), findsWidgets);
+
+    repo.analyticsGate!.complete();
+    await tester.pumpAndSettle();
   });
 }
