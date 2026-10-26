@@ -584,11 +584,17 @@ class _DayChartDetail extends StatelessWidget {
     // Ringkasan ini menyebut satu rentang saja, jadi ia memakai jadwal
     // personal (bila ada) — jadwal grup punya blok rinciannya sendiri di
     // kartu hari. Hari yang hanya dibaca lewat grup jatuh ke entri grup.
-    final headlineSchedule = day.personalSchedule ?? day.groupSchedule;
+    //
+    // Hanya jadwal yang terlihat yang dihitung: entri kosong ("0 menit ·
+    // 0 halaman") tidak boleh menyumbang rentang atau jumlah sesi.
+    final visible = day.visibleSchedules;
+    final headlineSchedule = visible.isEmpty
+        ? null
+        : visible.firstWhere((s) => !s.isGroup, orElse: () => visible.first);
     final surahRange = headlineSchedule?.formattedVerseRange ?? '';
     final surahRangeAr = headlineSchedule?.formattedArabicRange ?? '';
     final dayProgress = headlineSchedule?.dayProgressLabel ?? '';
-    final totalSessionCount = day.schedules.fold<int>(
+    final totalSessionCount = visible.fold<int>(
       0,
       (sum, s) =>
           sum + (s.sessionCount > 0 ? s.sessionCount : s.sessions.length),
@@ -850,7 +856,10 @@ class _DayCard extends StatelessWidget {
           // Identitas plan sengaja tinggal di dalam blok, bukan di atas kartu:
           // menaruhnya di level hari membuat aktivitas grup tampak bagian dari
           // plan personal.
-          for (final schedule in day.schedules) ...[
+          //
+          // Hanya jadwal yang terlihat yang dirender: entri "0 menit ·
+          // 0 halaman" tidak menambah informasi apa pun.
+          for (final schedule in day.visibleSchedules) ...[
             const SizedBox(height: 10),
             Container(height: 1.0, color: colors.edgeSoft),
             const SizedBox(height: 10),

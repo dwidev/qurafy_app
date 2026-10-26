@@ -401,6 +401,113 @@ WeeklyRecap _recapWithMismatchedActiveDays() {
   });
 }
 
+/// Rekap dua jadwal: personal berisi, dan grup **kosong** (0 menit,
+/// 0 halaman, tanpa sesi). Dipakai memastikan blok kosong tidak dirender.
+WeeklyRecap _recapWithEmptyGroupSchedule() => _recapTwoSchedules(
+  groupDuration: 0,
+  groupPages: 0,
+  groupSessions: 0,
+  groupSessionCount: 0,
+);
+
+/// Rekap dua jadwal dengan grup yang halamannya terbaca tetapi durasinya tidak
+/// tercatat (`seconds == 0`, contract §8.3).
+WeeklyRecap _recapWithUntimedGroup() => _recapTwoSchedules(
+  groupDuration: 0,
+  groupPages: 6,
+  groupSessions: 1,
+  groupSessionCount: 1,
+);
+
+WeeklyRecap _recapTwoSchedules({
+  required int groupDuration,
+  required int groupPages,
+  required int groupSessions,
+  required int groupSessionCount,
+}) {
+  Map<String, dynamic> dur(int minutes) => {
+    'seconds': minutes * 60,
+    'minutes': minutes,
+    'hours': (minutes / 60 * 10).round() / 10,
+  };
+  Map<String, dynamic> pos(int page, int verse) => {
+    'page': page,
+    'surah': 5,
+    'verse': verse,
+    'juz': 6,
+    'surahNameId': "Al-Ma'idah",
+    'surahNameArabic': 'المائدة',
+  };
+
+  return WeeklyRecapModel.fromJson({
+    'weekStart': '2026-09-28',
+    'weekEnd': '2026-10-04',
+    'weekLabel': '28 Sep - 4 Okt 2026',
+    'isEmpty': false,
+    'totalReading': dur(20 + groupDuration),
+    'totalPersonalReading': dur(20),
+    'totalGroupReading': dur(groupDuration),
+    'totalPagesRead': 24 + groupPages,
+    'activeDays': 1,
+    'completedDays': 1,
+    'targetMetDays': 1,
+    'missedDays': 0,
+    'pausedDays': 0,
+    'dailyBreakdown': [
+      {
+        'date': '2026-09-28',
+        'dayName': 'Sen',
+        'status': 'completed',
+        'duration': dur(20),
+        if (groupDuration > 0) 'groupDuration': dur(groupDuration),
+        'pagesRead': 24,
+        if (groupPages > 0) 'groupPagesRead': groupPages,
+        'isTargetMet': true,
+        'schedules': [
+          {
+            'scope': 'personal',
+            'planName': 'Khatam Ramadhan #1',
+            'dayNumber': 1,
+            'totalDays': 30,
+            'duration': dur(20),
+            'pagesRead': 24,
+            'sessionCount': 1,
+          },
+          {
+            'scope': 'group',
+            'planName': 'Khatam Bareng Keluarga',
+            'duration': dur(groupDuration),
+            'pagesRead': groupPages,
+            'sessionCount': groupSessionCount,
+            if (groupSessions > 0)
+              'sessions': [
+                for (int j = 0; j < groupSessions; j++)
+                  {
+                    'sessionId': 'g$j',
+                    'scope': 'group',
+                    'startedAt': '2026-09-28T20:0$j:00+07:00',
+                    'endedAt': '2026-09-28T20:1$j:00+07:00',
+                    'duration': {'seconds': 0, 'minutes': 0, 'hours': 0.0},
+                    'startPosition': pos(112, 41),
+                    'endPosition': pos(115, 60),
+                  },
+              ],
+          },
+        ],
+      },
+      for (int i = 1; i < 7; i++)
+        {
+          'date': '2026-09-${28 + i}',
+          'dayName': ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][i],
+          'status': 'upcoming',
+          'duration': dur(0),
+          'pagesRead': 0,
+          'isTargetMet': false,
+        },
+    ],
+  });
+}
+
 void _schedulesGroup() {
   group('WeeklyRecapDetailPage daftar jadwal', () {
     testWidgets('hari dengan personal + grup menampilkan dua blok jadwal', (
@@ -456,6 +563,37 @@ void _schedulesGroup() {
       expect(find.textContaining('2 sesi'), findsWidgets);
       // Sesi grup tunggal tidak menambah baris ringkasan.
       expect(find.textContaining('1 sesi'), findsNothing);
+    });
+  });
+
+  group('WeeklyRecapDetailPage jadwal kosong', () {
+    testWidgets('blok jadwal 0 menit & 0 halaman disembunyikan', (
+      tester,
+    ) async {
+      await _pump(tester, _recapWithEmptyGroupSchedule());
+
+      // Blok personal tetap tampil.
+      expect(find.text('Khatam Ramadhan #1'), findsOneWidget);
+      // Blok grup kosong tidak dirender sama sekali.
+      expect(find.text('Khatam Bareng Keluarga'), findsNothing);
+      expect(find.text('Grup'), findsNothing);
+      // Angka "0 menit · 0 halaman" hanya boleh muncul pada hari-hari tanpa
+      // jadwal (upcoming), tidak pada blok jadwal yang sudah dibuang. Karena
+      // itu dihitung di dalam blok jadwal saja: satu baris per hari kosong
+      // (6 hari), bukan 7.
+      expect(find.text('0 menit · 0 halaman'), findsNWidgets(6));
+    });
+
+    testWidgets('jadwal dengan halaman tetapi durasi 0 tetap tampil', (
+      tester,
+    ) async {
+      // Contract §8.3: `pagesRead > 0` dengan `seconds == 0` (timer tidak
+      // tercatat) adalah bacaan nyata. Menilai dari menit saja akan
+      // menghapusnya dari layar.
+      await _pump(tester, _recapWithUntimedGroup());
+
+      expect(find.text('Khatam Bareng Keluarga'), findsOneWidget);
+      expect(find.text('0 menit · 6 halaman'), findsOneWidget);
     });
   });
 }

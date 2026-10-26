@@ -232,6 +232,22 @@ class WeeklyDaySchedule extends Equatable {
 
   bool get hasSessions => sessions.isNotEmpty;
 
+  /// Apakah jadwal ini layak dirender.
+  ///
+  /// Blok dengan menit **dan** halaman nol tidak berguna di layar: barisnya
+  /// hanya akan berbunyi "0 menit · 0 halaman". Menyembunyikannya membuat hari
+  /// yang cuma dibaca lewat satu scope tampil ringkas.
+  ///
+  /// Patokannya bukan `minutes > 0` saja: contract §8.3 mencatat sesi dengan
+  /// `pagesRead > 0` tetapi `seconds == 0` (timer tidak tercatat) — bacaan
+  /// seperti itu nyata, dan menilai dari menit akan menghapusnya dari layar.
+  /// Karena itu halaman dan jumlah sesi ikut dihitung.
+  bool get isVisible =>
+      duration.minutes > 0 ||
+      pagesRead > 0 ||
+      sessionCount > 0 ||
+      sessions.isNotEmpty;
+
   /// Label progres hari ("Hari 1 dari 30"), kosong bila salah satu bagian
   /// tidak dikirim server.
   String get dayProgressLabel {
@@ -363,6 +379,11 @@ class WeeklyDayBreakdown extends Equatable {
   }
 
   bool get hasSchedules => schedules.isNotEmpty;
+
+  /// Jadwal yang perlu ditampilkan — entri kosong ("0 menit · 0 halaman")
+  /// dibuang. Lihat [WeeklyDaySchedule.isVisible].
+  List<WeeklyDaySchedule> get visibleSchedules =>
+      schedules.where((s) => s.isVisible).toList();
 
   /// Refleksi hari itu ada di entri **personal** (contract §8.3), bukan di
   /// level hari.
