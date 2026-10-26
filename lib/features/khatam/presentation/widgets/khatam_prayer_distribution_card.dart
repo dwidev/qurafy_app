@@ -294,17 +294,9 @@ class KhatamTotalsCard extends StatelessWidget {
 
   /// Durasi server diringkas menjadi bentuk paling pendek yang tetap jujur.
   ///
-  /// Memakai [ReadingDuration.minutes] dari backend — klien tidak memecah
-  /// detik sendiri. Cabang `<1 menit` hanya untuk durasi yang memang
-  /// sub-menit menurut server (`minutes == 0` tetapi `seconds > 0`).
-  static String _formatReadingDuration(ReadingDuration duration) {
-    if (duration.isEmpty) return '0 menit';
-    if (duration.minutes <= 0) return '<1 menit';
-    final hours = duration.minutes ~/ 60;
-    final minutes = duration.minutes % 60;
-    if (hours > 0) {
-      return minutes > 0 ? '$hours jam $minutes menit' : '$hours jam';
-    }
-    return '$minutes menit';
-  }
+  /// Mendelegasikan ke [formatReadingDurationVerbose] — satu pintu untuk teks
+  /// "X jam Y menit" di seluruh app, supaya kartu ini dan kartu arsip tidak
+  /// punya dua cara memecah durasi yang sama.
+  static String _formatReadingDuration(ReadingDuration duration) =>
+      formatReadingDurationVerbose(duration);
 }

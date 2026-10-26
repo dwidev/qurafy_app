@@ -54,7 +54,8 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
       'd MMMM yyyy',
       'id_ID',
     ).format(summary.completedAt.toLocal());
-    // Jam & menit dibaca dari objek durasi server — tidak dipecah dari detik.
+    // Teks "X jam Y menit" memakai formatter bersama, supaya angka yang
+    // dibagikan sama persis dengan yang tampil di layar.
     final readingLabel = formatReadingDurationVerbose(summary.totalReading);
     final text = [
       'Perjalanan khatam selesai',

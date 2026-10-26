@@ -33,14 +33,22 @@ String formatKhatamDuration(int hours, int minutes) {
 
 /// Versi [formatKhatamDuration] yang membaca **objek durasi server**.
 ///
-/// `hours` pada contract hanya 1 desimal, jadi untuk bentuk "X jam Y menit"
-/// jamnya diambil dari pembagian `minutes` server — bukan dari `hours`, yang
-/// akan membulatkan 25 menit menjadi 0,4 jam. Tidak ada konversi detik→menit
-/// di sini: [ReadingDuration.minutes] sudah dihitung backend.
+/// Bentuk "X jam Y menit" butuh jam **bulat** dan sisa menit, yang tidak bisa
+/// diambil dari [ReadingDuration.hours] (contract membulatkannya ke 1 desimal:
+/// 25 menit menjadi `0,4`). Nilai itu juga tidak bisa diturunkan dari
+/// [ReadingDuration.minutes] karena `minutes` sudah dibulatkan duluan —
+/// 59 detik tampil `1 menit`, sehingga sisa menitnya ikut meleset.
+///
+/// Karena itu pemecahannya memakai [ReadingDuration.seconds]: satu-satunya
+/// satuan yang tidak pernah dibulatkan server. Ini bukan menghitung ulang
+/// durasi, melainkan memecah satu total yang sudah benar menjadi dua satuan
+/// tampilan — 45000 detik tetap tampil "12 jam 30 menit".
 String formatReadingDurationVerbose(ReadingDuration duration) {
-  if (duration.minutes <= 0) return '0 menit';
-  final hours = duration.minutes ~/ 60;
-  final minutes = duration.minutes % 60;
+  if (duration.isNotEmpty == false) return '0 menit';
+  final hours = duration.seconds ~/ 3600;
+  final minutes = (duration.seconds % 3600) ~/ 60;
+  // Durasi sub-menit tetap jujur sebagai "<1 menit", bukan "0 menit".
+  if (hours == 0 && minutes == 0) return '<1 menit';
   return formatKhatamDuration(hours, minutes);
 }
 
