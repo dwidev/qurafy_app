@@ -373,4 +373,82 @@ void main() {
     expect(day.personalSchedule!.reflection!.feelingLabel, 'Tenang');
     expect(day.groupSchedule!.reflection!.feelingLabel, 'Biasa');
   });
+
+  test('menit grup memakai groupDuration, bukan entri jadwal', () {
+    // Contract §8.3 menjamin `totalReading.seconds` = jumlah
+    // `dailyBreakdown[].duration.seconds` + `groupDuration.seconds`.
+    //
+    // `schedules[group].duration` bisa LEBIH KECIL dari `groupDuration` hari
+    // itu, karena entri jadwal hanya memuat sesi milik jadwal tersebut,
+    // sedangkan level hari memuat semua sesi grup yang `startedAt`-nya jatuh
+    // pada tanggal itu — termasuk sesi porsi hari lain yang dikerjakan lewat
+    // tengah malam.
+    //
+    // Kasus nyata: Sabtu punya `groupDuration` 334s (6 menit) tetapi entri
+    // jadwal grup hanya 324s (5 menit); selisih 10s berasal dari dua sesi
+    // Jumat yang dikerjakan pada 24 Okt.
+    //
+    // Memakai entri jadwal untuk grafik akan merusak jaminan itu: jumlah
+    // kolom pekan tidak lagi sama dengan `totalReading`, sehingga pengguna
+    // yang menjumlahkan sendiri menemukan ketidakcocokan.
+    final model = WeeklyRecapModel.fromJson({
+      'weekStart': '2026-10-24',
+      'weekEnd': '2026-10-30',
+      'weekLabel': '24 - 30 Okt 2026',
+      'isEmpty': false,
+      'totalReading': {'seconds': 1254, 'minutes': 21, 'hours': 0.3},
+      'totalPersonalReading': {'seconds': 920, 'minutes': 15, 'hours': 0.3},
+      'totalGroupReading': {'seconds': 334, 'minutes': 6, 'hours': 0.1},
+      'totalPagesRead': 25,
+      'activeDays': 1,
+      'targetMetDays': 1,
+      'missedDays': 0,
+      'pausedDays': 0,
+      'dailyBreakdown': [
+        {
+          'date': '2026-10-24',
+          'dayName': 'Sab',
+          'status': 'completed',
+          'duration': {'seconds': 920, 'minutes': 15, 'hours': 0.3},
+          'groupDuration': {'seconds': 334, 'minutes': 6, 'hours': 0.1},
+          'pagesRead': 7,
+          'groupPagesRead': 18,
+          'isTargetMet': true,
+          'schedules': [
+            {
+              'scope': 'personal',
+              'duration': {'seconds': 920, 'minutes': 15, 'hours': 0.3},
+              'pagesRead': 7,
+              'sessionCount': 1,
+            },
+            {
+              'scope': 'group',
+              'duration': {'seconds': 324, 'minutes': 5, 'hours': 0.1},
+              'pagesRead': 18,
+              'sessionCount': 1,
+            },
+          ],
+        },
+      ],
+    });
+
+    final day = model.dailyBreakdown.first;
+
+    // Yang dipakai UI adalah angka level hari, yang menjumlah ke total.
+    expect(day.groupMinutes, 6);
+    expect(day.groupMinutes, day.groupDuration.minutes);
+
+    // Entri jadwal tetap tersedia dan memang berbeda — blok jadwal memakainya
+    // apa adanya, dan selisih itu disengaja.
+    expect(day.groupSchedule!.duration.minutes, 5);
+
+    // Jaminan contract: jumlah segmen hari itu sama dengan total pekan.
+    final totalSeconds = day.duration.seconds + day.groupDuration.seconds;
+    expect(totalSeconds, model.totalReading.seconds);
+
+    // Bila UI memakai entri jadwal, jumlahnya jadi lebih kecil dari total.
+    final ifScheduleUsed =
+        day.duration.seconds + day.groupSchedule!.duration.seconds;
+    expect(ifScheduleUsed, isNot(model.totalReading.seconds));
+  });
 }
