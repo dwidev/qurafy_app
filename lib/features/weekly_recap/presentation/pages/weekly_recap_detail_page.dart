@@ -7,6 +7,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/utils/reading_duration.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
@@ -343,6 +344,46 @@ class _RecapHeroCard extends StatelessWidget {
             ),
           ),
 
+          // ── Pecahan personal vs Khatam Bareng ─────────────────────────
+          // Angka besar di atas adalah gabungan keduanya. Tanpa pecahan ini,
+          // pengguna tidak tahu berapa yang dibaca sendiri dan berapa yang
+          // terbaca bersama grup — pertanyaan yang sama dijawab rincian
+          // batang di halaman Statistik.
+          //
+          // Baris ini hanya muncul bila pekan itu memang punya bacaan grup;
+          // pekan personal murni tidak perlu dipecah menjadi satu angka.
+          if (recap.hasGroupReading) ...[
+            const SizedBox(height: 12),
+            Container(height: 1.0, color: colors.edgeSoft),
+            const SizedBox(height: 10),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _WeekSegment(
+                      label: 'Pribadi',
+                      duration: recap.totalPersonalReading,
+                      pages: recap.totalPersonalPages,
+                    ),
+                  ),
+                  Container(
+                    width: 1.0,
+                    margin: const EdgeInsets.symmetric(horizontal: 14.0),
+                    color: colors.edgeSoft,
+                  ),
+                  Expanded(
+                    child: _WeekSegment(
+                      label: 'Grup',
+                      duration: recap.totalGroupReading,
+                      pages: recap.totalGroupPages,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           // ── Plan yang menandai pekan itu ──────────────────────────────
           if ((recap.planName ?? '').trim().isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -437,10 +478,25 @@ class _WeeklyBarChart extends StatelessWidget {
       for (final day in days)
         DailyReadingPoint(
           dayLabel: day.dayName,
+          // **Personal saja.** `ReadingBarChart` sendiri yang menambahkan
+          // `groupMinutes` saat menggambar (`_displayAt` = menit titik +
+          // menit grup). Mengoper total di sini akan menghitung segmen grup
+          // dua kali dan membuat batang terlalu tinggi.
           minutesRead: day.durationMinutes,
           isTargetMet: day.isTargetMet,
         ),
     ];
+
+    // Menit grup per hari, paralel dengan `points`.
+    //
+    // Sengaja `null` bila pekan itu tidak punya bacaan grup sama sekali:
+    // `ReadingBarChart` menampilkan legenda "Pribadi / Grup" begitu
+    // `groupMinutes` tidak null, dan legenda yang menyebut grup pada pekan
+    // personal murni hanya membingungkan.
+    final hasGroup = days.any((day) => day.hasGroupReading);
+    final groupMinutes = hasGroup
+        ? [for (final day in days) day.groupMinutes]
+        : null;
 
     // `selectedIndex` hanya bermakna bila indeksnya masih menunjuk hari yang
     // ada. Jumlah hari seharusnya selalu tujuh, tetapi menjaga di sini murah
@@ -453,6 +509,7 @@ class _WeeklyBarChart extends StatelessWidget {
     return ReadingBarChart(
       points: points,
       showHeader: false,
+      groupMinutes: groupMinutes,
       selectedIndex: validIndex,
       onBarTap: onBarTap,
       detail: validIndex == null
@@ -549,59 +606,97 @@ class _DayChartDetail extends StatelessWidget {
         const SizedBox(height: 10.0),
 
         // ── Angka harian ─────────────────────────────────────────────
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              '${day.durationMinutes}',
-              style: typography.body.copyWith(
-                color: hasReading ? colors.ink : colors.faint,
-                fontSize: 20.0,
-                fontWeight: FontWeight.w600,
-                height: 1.0,
-                letterSpacing: -0.3,
-              ),
+        // Hari bisa berisi bacaan personal, Khatam Bareng, atau keduanya.
+        // Menampilkan satu angka gabungan menyembunyikan asal menitnya —
+        // persis masalah yang dipecahkan rincian batang di halaman Statistik.
+        // Karena itu bentuknya disamakan: dua kolom berdampingan dengan garis
+        // rambut di antaranya, dan kolom dengan menit lebih banyak ditebalkan.
+        //
+        // Segmen grup hanya muncul bila hari itu memang punya bacaan grup;
+        // hari personal murni tampil sebagai satu angka seperti sebelumnya.
+        if (day.hasGroupReading)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _DaySegment(
+                    label: 'Pribadi',
+                    minutes: day.durationMinutes,
+                    pages: day.pagesRead,
+                    emphasized: day.durationMinutes >= day.groupMinutes,
+                  ),
+                ),
+                Container(
+                  width: 1.0,
+                  margin: const EdgeInsets.symmetric(horizontal: 14.0),
+                  color: colors.edgeSoft,
+                ),
+                Expanded(
+                  child: _DaySegment(
+                    label: 'Grup',
+                    minutes: day.groupMinutes,
+                    pages: day.groupPagesRead,
+                    emphasized: day.groupMinutes > day.durationMinutes,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 3.0),
-            Text(
-              'menit',
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontSize: 10.5,
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '${day.durationMinutes}',
+                style: typography.body.copyWith(
+                  color: hasReading ? colors.ink : colors.faint,
+                  fontSize: 20.0,
+                  fontWeight: FontWeight.w600,
+                  height: 1.0,
+                  letterSpacing: -0.3,
+                ),
               ),
-            ),
-            const SizedBox(width: 10.0),
-            Text(
-              '${day.pagesRead}',
-              style: typography.body.copyWith(
-                color: hasReading ? colors.ink : colors.faint,
-                fontSize: 20.0,
-                fontWeight: FontWeight.w600,
-                height: 1.0,
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(width: 3.0),
-            Expanded(
-              child: Text(
-                'halaman',
+              const SizedBox(width: 3.0),
+              Text(
+                'menit',
                 style: typography.caption.copyWith(
                   color: colors.muted,
                   fontSize: 10.5,
                 ),
               ),
-            ),
-            if (day.shouldShowSessions)
+              const SizedBox(width: 10.0),
               Text(
-                '${day.sessions.length} sesi',
-                style: typography.caption.copyWith(
-                  color: colors.faint,
-                  fontSize: 10.5,
+                '${day.pagesRead}',
+                style: typography.body.copyWith(
+                  color: hasReading ? colors.ink : colors.faint,
+                  fontSize: 20.0,
+                  fontWeight: FontWeight.w600,
+                  height: 1.0,
+                  letterSpacing: -0.3,
                 ),
               ),
-          ],
-        ),
+              const SizedBox(width: 3.0),
+              Expanded(
+                child: Text(
+                  'halaman',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ),
+              if (day.shouldShowSessions)
+                Text(
+                  '${day.sessions.length} sesi',
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontSize: 10.5,
+                  ),
+                ),
+            ],
+          ),
 
         // ── Posisi bacaan ────────────────────────────────────────────
         if (surahRange.isNotEmpty) ...[
@@ -864,6 +959,173 @@ class _PositionRow extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Satu kolom pecahan pekan (Pribadi / Grup) pada kartu hero.
+///
+/// Menampilkan menit sebagai angka utama dan halaman sebagai keterangan —
+/// sama seperti `_MinutesColumn` di halaman Statistik, supaya kedua layar
+/// menyajikan perbandingan yang sama dengan tata letak yang sama.
+///
+/// Tidak ada penebalan "kolom dominan" di sini: pada tingkat pekan kedua angka
+/// sama-sama bermakna dan tidak saling mengalahkan, berbeda dari rincian satu
+/// hari di mana salah satu segmen biasanya menonjol.
+class _WeekSegment extends StatelessWidget {
+  const _WeekSegment({
+    required this.label,
+    required this.duration,
+    required this.pages,
+  });
+
+  final String label;
+  final ReadingDuration duration;
+  final int pages;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 10.5,
+          ),
+        ),
+        const SizedBox(height: 3.0),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${duration.minutes}',
+                  maxLines: 1,
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontSize: 20.0,
+                    fontWeight: FontWeight.w600,
+                    height: 1.0,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 3.0),
+            Text(
+              'mnt',
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 10.5,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2.0),
+        Text(
+          pages > 0 ? '$pages halaman' : 'tanpa bacaan',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: typography.caption.copyWith(
+            color: colors.faint,
+            fontSize: 10.0,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Satu kolom segmen pada rincian hari: label kecil, menit besar, halaman.
+///
+/// Bentuknya mengikuti `_MinutesColumn` pada `DailyReadingDetailCard` di
+/// halaman Statistik — dua tempat yang menampilkan hal yang sama tidak boleh
+/// punya dua tata letak berbeda.
+class _DaySegment extends StatelessWidget {
+  const _DaySegment({
+    required this.label,
+    required this.minutes,
+    required this.pages,
+    required this.emphasized,
+  });
+
+  final String label;
+  final int minutes;
+  final int pages;
+
+  /// Kolom dengan menit lebih banyak diberi tinta penuh; yang lebih sedikit
+  /// diredupkan — supaya mata langsung tahu mana yang dominan hari itu.
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 10.5,
+          ),
+        ),
+        const SizedBox(height: 3.0),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '$minutes',
+                  maxLines: 1,
+                  style: typography.body.copyWith(
+                    color: emphasized ? colors.ink : colors.body,
+                    fontSize: 20.0,
+                    fontWeight: FontWeight.w600,
+                    height: 1.0,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 3.0),
+            Text(
+              'mnt',
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 10.5,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2.0),
+        Text(
+          pages > 0 ? '$pages halaman' : 'tanpa bacaan',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: typography.caption.copyWith(
+            color: colors.faint,
+            fontSize: 10.0,
+          ),
+        ),
       ],
     );
   }

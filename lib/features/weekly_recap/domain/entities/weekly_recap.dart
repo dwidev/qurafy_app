@@ -151,8 +151,19 @@ class WeeklyDayBreakdown extends Equatable {
   /// Seluruh satuan sudah dihitung backend; klien tidak membulatkan ulang.
   /// Hari tanpa bacaan tetap mengirim objek berisi nol, sehingga UI dapat
   /// merender "belum ada bacaan" tanpa menebak.
+  /// Menit & halaman **personal** hari itu (`duration`, `pagesRead`).
   final ReadingDuration duration;
+
+  /// Menit & halaman **Khatam Bareng** hari itu (`groupDuration`,
+  /// `groupPagesRead`). Bernilai nol bila hari itu tanpa bacaan grup.
+  ///
+  /// Dipisah dari [duration]/[pagesRead] supaya grafik bisa menggambar dua
+  /// segmen bertumpuk dan rincian hari bisa menyebut asal menitnya — persis
+  /// bentuk `WeeklyBar` pada analitik (§9).
+  final ReadingDuration groupDuration;
+
   final int pagesRead;
+  final int groupPagesRead;
   final bool isTargetMet;
 
   /// Kontrak §8.3 — flat label per hari (omitempty, fallback bila position null).
@@ -178,7 +189,9 @@ class WeeklyDayBreakdown extends Equatable {
     required this.dayName,
     required this.status,
     required this.duration,
+    this.groupDuration = ReadingDuration.zero,
     required this.pagesRead,
+    this.groupPagesRead = 0,
     required this.isTargetMet,
     this.planName,
     this.surahNameId,
@@ -197,14 +210,28 @@ class WeeklyDayBreakdown extends Equatable {
 
   bool get shouldShowSessions => sessions.length > 1;
 
-  /// Menit baca hari itu untuk ditampilkan (sudah dibulatkan server).
+  /// Menit baca **personal** hari itu untuk ditampilkan (sudah dibulatkan
+  /// server). Rincian hari dan kartu harian memakai angka ini karena target
+  /// harian adalah disiplin pribadi.
   int get durationMinutes => duration.minutes;
 
-  /// `true` bila hari itu punya bacaan terukur.
+  /// Menit baca **grup** hari itu, sudah dibulatkan server.
+  int get groupMinutes => groupDuration.minutes;
+
+  /// Apakah hari itu punya segmen grup yang perlu digambar/disebut.
+  bool get hasGroupReading => groupDuration.isNotEmpty || groupPagesRead > 0;
+
+  /// `true` bila hari itu punya bacaan terukur — personal **atau** grup.
   ///
   /// Memakai `seconds`, bukan `minutes`: bacaan di bawah 30 detik menghasilkan
-  /// `minutes: 0` namun tetap aktivitas nyata (contract §8.3).
-  bool get hasReading => duration.isNotEmpty || pagesRead > 0;
+  /// `minutes: 0` namun tetap aktivitas nyata (contract §8.3). Bacaan grup
+  /// juga dihitung: hari yang hanya berisi Khatam Bareng tetap hari aktif,
+  /// walau tidak memenuhi target harian pribadi.
+  bool get hasReading =>
+      duration.isNotEmpty ||
+      groupDuration.isNotEmpty ||
+      pagesRead > 0 ||
+      groupPagesRead > 0;
 
   /// Label progres hari ("Hari 1 dari 30"), kosong bila salah satu bagian
   /// tidak dikirim server — hari tanpa jadwal memang tidak punya nomor hari.
@@ -221,7 +248,9 @@ class WeeklyDayBreakdown extends Equatable {
       dayName: dayName,
       status: status,
       duration: duration,
+      groupDuration: groupDuration,
       pagesRead: pagesRead,
+      groupPagesRead: groupPagesRead,
       isTargetMet: isTargetMet,
       planName: planName,
       surahNameId: surahNameId,
@@ -265,7 +294,9 @@ class WeeklyDayBreakdown extends Equatable {
     dayName,
     status,
     duration,
+    groupDuration,
     pagesRead,
+    groupPagesRead,
     isTargetMet,
     planName,
     surahNameId,
@@ -286,13 +317,24 @@ class WeeklyRecap extends Equatable {
   final bool isEmpty;
 
   /// Total durasi baca pekan itu dari server (`totalReading` di contract
-  /// §8.3). Seluruh satuan sudah dihitung backend.
+  /// §8.3) — **gabungan personal + grup**.
   ///
   /// [ReadingDuration.seconds] dijamin sama dengan jumlah
-  /// `dailyBreakdown[].duration.seconds`; menjumlahkan `minutes` per hari bisa
-  /// berbeda <1 menit karena pembulatan.
+  /// `dailyBreakdown[].duration.seconds + groupDuration.seconds`; menjumlahkan
+  /// `minutes` per hari bisa berbeda <1 menit karena pembulatan.
   final ReadingDuration totalReading;
+
+  /// Total pekan untuk tiap segmen. `totalPersonalReading.seconds +
+  /// totalGroupReading.seconds` **selalu sama persis** dengan
+  /// [totalReading].seconds, karena backend menjumlah dari detik mentah lalu
+  /// membulatkan sekali.
+  final ReadingDuration totalPersonalReading;
+  final ReadingDuration totalGroupReading;
+
+  /// Halaman gabungan personal + grup.
   final int totalPagesRead;
+  final int totalPersonalPages;
+  final int totalGroupPages;
   final int activeDays;
   final int targetMetDays;
   final int missedDays;
@@ -317,7 +359,11 @@ class WeeklyRecap extends Equatable {
     required this.weekLabel,
     required this.isEmpty,
     required this.totalReading,
+    this.totalPersonalReading = ReadingDuration.zero,
+    this.totalGroupReading = ReadingDuration.zero,
     required this.totalPagesRead,
+    this.totalPersonalPages = 0,
+    this.totalGroupPages = 0,
     required this.activeDays,
     required this.targetMetDays,
     required this.missedDays,
@@ -330,6 +376,16 @@ class WeeklyRecap extends Equatable {
   int get reflectionsCount =>
       dailyBreakdown.where((d) => d.hasReflection).length;
 
+  /// Apakah pekan itu punya bacaan Khatam Bareng sama sekali.
+  ///
+  /// Dipakai untuk memutuskan apakah grafik perlu digambar sebagai batang
+  /// bertumpuk dan apakah kartu memuat baris "grup". Diakses dari `seconds`
+  /// agar pekan yang hanya berisi bacaan grup singkat tetap terdeteksi.
+  bool get hasGroupReading =>
+      totalGroupReading.isNotEmpty ||
+      totalGroupPages > 0 ||
+      dailyBreakdown.any((d) => d.hasGroupReading);
+
   WeeklyRecap copyWith({List<WeeklyDayBreakdown>? dailyBreakdown}) {
     return WeeklyRecap(
       weekStart: weekStart,
@@ -337,7 +393,11 @@ class WeeklyRecap extends Equatable {
       weekLabel: weekLabel,
       isEmpty: isEmpty,
       totalReading: totalReading,
+      totalPersonalReading: totalPersonalReading,
+      totalGroupReading: totalGroupReading,
       totalPagesRead: totalPagesRead,
+      totalPersonalPages: totalPersonalPages,
+      totalGroupPages: totalGroupPages,
       activeDays: activeDays,
       targetMetDays: targetMetDays,
       missedDays: missedDays,
@@ -385,7 +445,11 @@ class WeeklyRecap extends Equatable {
     weekLabel,
     isEmpty,
     totalReading,
+    totalPersonalReading,
+    totalGroupReading,
     totalPagesRead,
+    totalPersonalPages,
+    totalGroupPages,
     activeDays,
     targetMetDays,
     missedDays,

@@ -8,7 +8,9 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
     'weekEnd': '2026-10-04',
     'weekLabel': '28 Sep - 4 Okt 2026',
     'isEmpty': isEmpty,
-    'totalReading': isEmpty ? { "seconds": 0, "minutes": 0, "hours": 0.0 } : { "seconds": 8100, "minutes": 135, "hours": 2.2 },
+    'totalReading': isEmpty
+        ? {"seconds": 0, "minutes": 0, "hours": 0.0}
+        : {"seconds": 8100, "minutes": 135, "hours": 2.2},
     'totalPagesRead': isEmpty ? 0 : 30,
     'activeDays': isEmpty ? 0 : 5,
     'targetMetDays': isEmpty ? 0 : 4,
@@ -21,7 +23,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-09-${28 + i}',
               'dayName': dayNames[i],
               'status': i == 0 ? 'today' : 'upcoming',
-              'duration': { "seconds": 0, "minutes": 0, "hours": 0.0 },
+              'duration': {"seconds": 0, "minutes": 0, "hours": 0.0},
               'pagesRead': 0,
               'isTargetMet': false,
             };
@@ -31,7 +33,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-09-28',
               'dayName': 'Sen',
               'status': 'completed',
-              'duration': { "seconds": 1500, "minutes": 25, "hours": 0.4 },
+              'duration': {"seconds": 1500, "minutes": 25, "hours": 0.4},
               'pagesRead': 6,
               'isTargetMet': true,
             },
@@ -39,7 +41,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-09-29',
               'dayName': 'Sel',
               'status': 'completed',
-              'duration': { "seconds": 1200, "minutes": 20, "hours": 0.3 },
+              'duration': {"seconds": 1200, "minutes": 20, "hours": 0.3},
               'pagesRead': 5,
               'isTargetMet': true,
             },
@@ -47,7 +49,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-09-30',
               'dayName': 'Rab',
               'status': 'paused',
-              'duration': { "seconds": 0, "minutes": 0, "hours": 0.0 },
+              'duration': {"seconds": 0, "minutes": 0, "hours": 0.0},
               'pagesRead': 0,
               'isTargetMet': false,
             },
@@ -55,7 +57,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-10-01',
               'dayName': 'Kam',
               'status': 'missed',
-              'duration': { "seconds": 0, "minutes": 0, "hours": 0.0 },
+              'duration': {"seconds": 0, "minutes": 0, "hours": 0.0},
               'pagesRead': 0,
               'isTargetMet': false,
             },
@@ -63,7 +65,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-10-02',
               'dayName': 'Jum',
               'status': 'completed',
-              'duration': { "seconds": 1800, "minutes": 30, "hours": 0.5 },
+              'duration': {"seconds": 1800, "minutes": 30, "hours": 0.5},
               'pagesRead': 7,
               'isTargetMet': true,
             },
@@ -71,7 +73,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-10-03',
               'dayName': 'Sab',
               'status': 'completed',
-              'duration': { "seconds": 2100, "minutes": 35, "hours": 0.6 },
+              'duration': {"seconds": 2100, "minutes": 35, "hours": 0.6},
               'pagesRead': 8,
               'isTargetMet': false,
             },
@@ -79,7 +81,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-10-04',
               'dayName': 'Min',
               'status': 'completed',
-              'duration': { "seconds": 1500, "minutes": 25, "hours": 0.4 },
+              'duration': {"seconds": 1500, "minutes": 25, "hours": 0.4},
               'pagesRead': 4,
               'isTargetMet': true,
             },
@@ -146,7 +148,7 @@ void main() {
       {
         'startedAt': '2026-09-28T05:10:00+07:00',
         'endedAt': '2026-09-28T05:20:00+07:00',
-        'duration': { "seconds": 600, "minutes": 10, "hours": 0.2 },
+        'duration': {"seconds": 600, "minutes": 10, "hours": 0.2},
         'startPosition': {
           'page': 106,
           'surah': 5,
@@ -167,7 +169,7 @@ void main() {
       {
         'startedAt': '2026-09-28T20:05:00+07:00',
         'endedAt': '2026-09-28T20:20:00+07:00',
-        'duration': { "seconds": 900, "minutes": 15, "hours": 0.2 },
+        'duration': {"seconds": 900, "minutes": 15, "hours": 0.2},
         'startPosition': {
           'page': 109,
           'surah': 5,
@@ -210,7 +212,7 @@ void main() {
       {
         'startedAt': '2026-09-28T05:10:00+07:00',
         'endedAt': '2026-09-28T05:20:00+07:00',
-        'duration': { "seconds": 600, "minutes": 10, "hours": 0.2 },
+        'duration': {"seconds": 600, "minutes": 10, "hours": 0.2},
       },
     ];
 

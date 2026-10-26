@@ -122,6 +122,116 @@ void main() {
     });
   });
 
+  group('weekly recap personal vs grup', () {
+    Map<String, dynamic> dur(int sec) => {
+      'seconds': sec,
+      'minutes': (sec / 60).round(),
+      'hours': ((sec / 60).round() / 60 * 10).round() / 10,
+    };
+
+    Map<String, dynamic> payload({
+      required int personalSec,
+      required int groupSec,
+      int personalPages = 3,
+      int groupPages = 0,
+    }) => {
+      'weekStart': '2026-09-28',
+      'weekEnd': '2026-10-04',
+      'weekLabel': 'x',
+      'isEmpty': false,
+      'totalReading': dur(personalSec + groupSec),
+      'totalPersonalReading': dur(personalSec),
+      'totalGroupReading': dur(groupSec),
+      'totalPagesRead': personalPages + groupPages,
+      'totalPersonalPages': personalPages,
+      'totalGroupPages': groupPages,
+      'activeDays': 1,
+      'targetMetDays': 1,
+      'missedDays': 0,
+      'pausedDays': 0,
+      'dailyBreakdown': [
+        {
+          'date': '2026-09-28',
+          'dayName': 'Sen',
+          'status': 'completed',
+          'duration': dur(personalSec),
+          'groupDuration': dur(groupSec),
+          'pagesRead': personalPages,
+          'groupPagesRead': groupPages,
+          'isTargetMet': true,
+        },
+      ],
+    };
+
+    test('memisahkan total personal dan grup pekan', () {
+      final recap = WeeklyRecapModel.fromJson(
+        payload(personalSec: 1200, groupSec: 300, groupPages: 6),
+      );
+      expect(recap.totalPersonalReading.seconds, 1200);
+      expect(recap.totalGroupReading.seconds, 300);
+      expect(recap.totalReading.seconds, 1500);
+      expect(recap.totalPersonalPages, 3);
+      expect(recap.totalGroupPages, 6);
+    });
+
+    test('hari membawa segmen grup terpisah', () {
+      final day = WeeklyRecapModel.fromJson(
+        payload(personalSec: 1200, groupSec: 300, groupPages: 6),
+      ).dailyBreakdown.first;
+
+      expect(day.durationMinutes, 20, reason: 'segmen personal');
+      expect(day.groupMinutes, 5, reason: 'segmen grup');
+      expect(day.groupPagesRead, 6);
+      expect(day.hasGroupReading, isTrue);
+    });
+
+    test('hari personal murni tidak punya segmen grup', () {
+      final day = WeeklyRecapModel.fromJson(
+        payload(personalSec: 1200, groupSec: 0),
+      ).dailyBreakdown.first;
+
+      expect(day.hasGroupReading, isFalse);
+      expect(day.groupMinutes, 0);
+    });
+
+    test('hari yang hanya berisi bacaan grup tetap hari aktif', () {
+      // Grup tidak memenuhi target harian pribadi, tapi bukan hari kosong.
+      final day = WeeklyRecapModel.fromJson(
+        payload(personalSec: 0, groupSec: 600, personalPages: 0, groupPages: 4),
+      ).dailyBreakdown.first;
+
+      expect(day.durationMinutes, 0);
+      expect(day.hasReading, isTrue);
+    });
+
+    test('pekan tanpa grup: hasGroupReading false', () {
+      final recap = WeeklyRecapModel.fromJson(
+        payload(personalSec: 1200, groupSec: 0),
+      );
+      expect(recap.hasGroupReading, isFalse);
+    });
+
+    test('toJson mempertahankan field grup', () {
+      final recap = WeeklyRecapModel.fromJson(
+        payload(personalSec: 1200, groupSec: 300, groupPages: 6),
+      );
+      final out = recap.toJson();
+      expect(out['totalPersonalReading'], isA<Map<String, dynamic>>());
+      expect(out['totalGroupReading'], isA<Map<String, dynamic>>());
+      expect(out['totalGroupPages'], 6);
+      final day = (out['dailyBreakdown'] as List).first as Map<String, dynamic>;
+      expect(day['groupDuration'], isA<Map<String, dynamic>>());
+      expect(day['groupPagesRead'], 6);
+    });
+
+    test('round-trip setara', () {
+      final recap = WeeklyRecapModel.fromJson(
+        payload(personalSec: 1200, groupSec: 300, groupPages: 6),
+      );
+      expect(WeeklyRecapModel.fromJson(recap.toJson()), equals(recap));
+    });
+  });
+
   test('WeeklyDayStatus paused tetap terparse', () {
     expect(weeklyDayStatusFromJson('paused'), WeeklyDayStatus.paused);
   });

@@ -40,6 +40,18 @@ class WeeklyRecapBanner extends StatelessWidget {
     required this.onTapDetail,
   });
 
+  /// Keterangan di samping angka menit.
+  ///
+  /// Menyebut pecahan grup hanya bila pekan itu memang punya bacaan Khatam
+  /// Bareng. Kartu ini sengaja satu baris: menambahkan baris kedua untuk
+  /// pecahan akan mengubahnya dari ringkasan menjadi tabel, padahal rincian
+  /// lengkapnya sudah ada di halaman rekap.
+  String get _subtitle {
+    if (!recap.hasGroupReading) return 'menit baca \u00b7 ${recap.weekLabel}';
+    final group = recap.totalGroupReading.minutes;
+    return 'menit baca \u00b7 $group mnt bersama grup \u00b7 ${recap.weekLabel}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -96,7 +108,7 @@ class WeeklyRecapBanner extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  'menit baca \u00b7 ${recap.weekLabel}',
+                  _subtitle,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.5,
