@@ -17,7 +17,12 @@ import '../../../home/presentation/widgets/home_card.dart';
 ///
 /// Tampil **setiap hari** (bukan hanya Senin) supaya pengguna Free tetap sadar
 /// fiturnya ada dan terdorong naik paket. Ajakan dibuat tenang, bukan paksaan:
-/// satu kalimat manfaat + satu jalan ke paywall, tanpa ancaman kehilangan.
+/// satu kalimat manfaat, tanpa ancaman kehilangan.
+///
+/// Tidak ada tombol atau tautan CTA di kaki kartu. Dulu ada baris "Lihat Paket
+/// Pro" di bawah grafik, tetapi ia mengulang badge PRO di kanan atas dan
+/// membuat kartu punya dua pintu yang menuju tempat yang sama. Sekarang satu
+/// pintu saja: seluruh permukaan kartu.
 ///
 /// Memakai [HomeCard] agar menyatu dengan kartu dashboard lain: putih, garis
 /// tepi tipis, tanpa bayangan. Seluruh kartu dapat diketuk untuk membuka
@@ -82,22 +87,6 @@ class WeeklyRecapUpsellBanner extends StatelessWidget {
           // Bukan data sungguhan — hanya bentuk pekan agar pengguna
           // membayangkan laporannya. Data asli hanya muncul untuk Pro.
           const _DummyDayBars(),
-
-          const SizedBox(height: QurafySpacing.space3),
-          Row(
-            children: [
-              Text(
-                'Lihat Paket Pro',
-                style: typography.caption.copyWith(
-                  color: colors.accent,
-                  fontSize: 12.0,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(width: 2),
-              Icon(LucideIcons.chevronRight, size: 14, color: colors.accent),
-            ],
-          ),
         ],
       ),
     );
@@ -108,8 +97,14 @@ class WeeklyRecapUpsellBanner extends StatelessWidget {
 ///
 /// Bentuknya meniru grafik [WeeklyRecapBanner] agar pengguna Free membayangkan
 /// seperti apa laporan pekannya. Tinggi tiap batang sudah ditentukan (pola yang
-/// terasa alami), dan seluruh baris diwarnai satu gradasi hijau pudar yang sama
-/// dengan laporan sungguhan — cukup menggoda, tanpa membeberkan data apa pun.
+/// terasa alami), dan seluruh baris diwarnai gradasi yang sama persis dengan
+/// laporan sungguhan — cukup menggoda, tanpa membeberkan data apa pun.
+///
+/// "Sama persis" itu bukan basa-basi: versi sebelumnya memakai dua stop
+/// (`accent` 40% → 72%) sementara laporan asli memakai tiga stop yang berakhir
+/// di `accentDeep`. Akibatnya batang contoh tampak lebih pucat dan rata, dan
+/// pengguna Free melihat gradasi yang tidak akan pernah ia dapat. Kedua gradient
+/// harus diubah bersama; kalau salah satu disetel, yang lain ikut.
 class _DummyDayBars extends StatelessWidget {
   const _DummyDayBars();
 
@@ -129,9 +124,11 @@ class _DummyDayBars extends StatelessWidget {
       begin: Alignment.centerLeft,
       end: Alignment.centerRight,
       colors: [
-        colors.accent.withValues(alpha: 0.40),
-        colors.accent.withValues(alpha: 0.72),
+        colors.accent.withValues(alpha: 0.28),
+        colors.accent.withValues(alpha: 0.85),
+        colors.accentDeep,
       ],
+      stops: const [0.0, 0.55, 1.0],
     );
 
     final bars = SizedBox(
