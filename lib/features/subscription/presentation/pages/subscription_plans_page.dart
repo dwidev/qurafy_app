@@ -339,7 +339,7 @@ class _CatalogViewState extends State<_CatalogView> {
               width: pageWidth,
             ),
           ),
-
+          const SizedBox(height: QurafySpacing.space3),
           _PlanCarousel(
             plans: plans,
             controller: _pageController,
@@ -348,9 +348,7 @@ class _CatalogViewState extends State<_CatalogView> {
             onPageChanged: (index) => setState(() => _currentPage = index),
           ),
           const SizedBox(height: QurafySpacing.space3),
-
           _PlanDots(count: plans.length, currentIndex: safeIndex),
-
           const SizedBox(height: QurafySpacing.space5),
           const _TrustNote(),
         ],
@@ -435,7 +433,7 @@ class _PlanCarousel extends StatelessWidget {
     }
 
     return SizedBox(
-      height: resolvedHeight,
+      height: resolvedHeight + 20,
       child: PageView.builder(
         controller: controller,
         onPageChanged: onPageChanged,
@@ -456,11 +454,17 @@ class _PlanCarousel extends StatelessWidget {
                 scale = isActive ? 1.0 : 0.95;
               }
 
-              return Center(
-                child: Transform.scale(
-                  scale: scale,
-                  alignment: Alignment.center,
-                  child: Opacity(opacity: isActive ? 1.0 : 0.55, child: child),
+              return Container(
+                padding: EdgeInsets.only(bottom: 20),
+                child: Center(
+                  child: Transform.scale(
+                    scale: scale,
+                    alignment: Alignment.center,
+                    child: Opacity(
+                      opacity: isActive ? 1.0 : 0.55,
+                      child: child,
+                    ),
+                  ),
                 ),
               );
             },
