@@ -38,7 +38,11 @@ class WeeklyBarModel extends WeeklyBarItem {
     required super.day,
     required super.date,
     required super.duration,
-    super.groupDuration,
+    super.groupDuration = const AnalyticsDurationModel(
+      seconds: 0,
+      minutes: 0,
+      hours: 0,
+    ),
     required super.pagesRead,
     super.groupPagesRead,
     required super.isTargetMet,

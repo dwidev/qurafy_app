@@ -1,3 +1,4 @@
+import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_session_created_result.dart';
@@ -1357,7 +1358,7 @@ Future<void> _emitSession(
       start: pos,
       startedAt: startedAt,
       endedAt: endedAt,
-      durationSeconds: durationSeconds,
+      duration: ReadingDuration(seconds: 3600, minutes: 60, hours: 1.0),
     ),
     slot: slot,
     collectiveProgressPercent: 50,

@@ -128,8 +128,9 @@ class _WeeklyRecapDetailViewState extends State<_WeeklyRecapDetailView> {
             if (state is WeeklyRecapError) {
               if (state.code == weeklyRecapProRequiredCode) {
                 return _ProRequiredView(
-                  onRetry: () =>
-                      context.read<WeeklyRecapCubit>().load(weekStart: weekStart),
+                  onRetry: () => context.read<WeeklyRecapCubit>().load(
+                    weekStart: weekStart,
+                  ),
                 );
               }
               return _ErrorView(
@@ -216,15 +217,20 @@ class _RecapHeroCard extends StatelessWidget {
 
   const _RecapHeroCard({required this.recap});
 
-  /// Pecahan hari yang benar-benar ada bacanya (menit > 0).
-  int get _activeDays =>
-      recap.dailyBreakdown.where((d) => d.durationMinutes > 0).length;
+  /// Pecahan hari yang benar-benar ada bacanya.
+  ///
+  /// Diukur dari `seconds`, bukan menit: bacaan di bawah 30 detik dibulatkan
+  /// server menjadi 0 menit namun tetap hari yang aktif (contract §8.3).
+  int get _activeDays => recap.dailyBreakdown.where((d) => d.hasReading).length;
 
-  /// Rata-rata menit per hari aktif. Dibulatkan; `—` bila tak ada hari aktif.
+  /// Rata-rata menit per hari aktif.
+  ///
+  /// Dihitung dari total **detik** lalu dibagi jumlah hari aktif, supaya
+  /// pembulatan per hari tidak menumpuk. `—` bila tak ada hari aktif.
   String get _averagePerActiveDay {
     final active = _activeDays;
     if (active == 0) return '—';
-    return '${(recap.totalDurationMinutes / active).round()} mnt';
+    return '${(recap.totalReading.seconds / active / 60).round()} mnt';
   }
 
   /// Persentase hari yang targetnya tercapai, dari hari **yang punya bacaan**.
@@ -302,7 +308,7 @@ class _RecapHeroCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '${recap.totalDurationMinutes}',
+                    '${recap.totalReading.minutes}',
                     maxLines: 1,
                     style: typography.fontVoice.copyWith(
                       fontSize: 42.0,
@@ -353,11 +359,7 @@ class _RecapHeroCard extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                Icon(
-                  LucideIcons.bookOpenText,
-                  size: 13,
-                  color: colors.faint,
-                ),
+                Icon(LucideIcons.bookOpenText, size: 13, color: colors.faint),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -513,7 +515,9 @@ class _DayChartDetail extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    final hasReading = day.durationMinutes > 0 || day.pagesRead > 0;
+    // Diukur dari `seconds`: hari dengan bacaan <30 detik tetap punya aktivitas
+    // walau menitnya dibulatkan server menjadi 0.
+    final hasReading = day.hasReading;
     final surahRange = day.formattedVerseRange;
     final surahRangeAr = day.formattedArabicRange;
     final dayProgress = day.dayProgressLabel;
@@ -1335,12 +1339,20 @@ class _RecapSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Hero
-          const QfSkeleton(width: double.infinity, height: 250, borderRadius: 20),
+          const QfSkeleton(
+            width: double.infinity,
+            height: 250,
+            borderRadius: 20,
+          ),
           const SizedBox(height: QurafySpacing.space5),
           const QfSkeleton(width: 90, height: 13),
           const SizedBox(height: QurafySpacing.space2),
           // Grafik
-          const QfSkeleton(width: double.infinity, height: 180, borderRadius: 20),
+          const QfSkeleton(
+            width: double.infinity,
+            height: 180,
+            borderRadius: 20,
+          ),
           const SizedBox(height: QurafySpacing.space5),
           const QfSkeleton(width: 110, height: 13),
           const SizedBox(height: QurafySpacing.space2),

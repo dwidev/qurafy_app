@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/reading_duration.dart';
 import '../../../quran/domain/entities/position.dart';
 
 enum WeeklyDayStatus { completed, paused, missed, today, upcoming }
@@ -88,24 +89,28 @@ String _verseRangeLabel(WeeklyRecapPosition? start, WeeklyRecapPosition? end) {
 
 /// One reading session inside a day of the weekly recap.
 /// BE note: optional per-day `sessions[]` in `dailyBreakdown` —
-/// `{ startedAt, endedAt, durationSeconds, startPosition, endPosition }`.
+/// `{ startedAt, endedAt, duration, startPosition, endPosition }`.
 /// `sessionNumber` is auto-assigned by index (1-based) when rendering.
+///
+/// `duration` boleh hilang (`omitempty`) pada sesi yang durasinya tidak
+/// tercatat; dalam hal itu nilainya [ReadingDuration.zero].
 class WeeklyDaySession extends Equatable {
   final String startedAt;
   final String endedAt;
-  final int durationSeconds;
+  final ReadingDuration duration;
   final WeeklyRecapPosition? startPosition;
   final WeeklyRecapPosition? endPosition;
 
   const WeeklyDaySession({
     required this.startedAt,
     required this.endedAt,
-    required this.durationSeconds,
+    required this.duration,
     this.startPosition,
     this.endPosition,
   });
 
-  int get durationMinutes => (durationSeconds / 60).ceil();
+  /// Menit untuk ditampilkan. Server sudah membulatkan; klien hanya meneruskan.
+  int get durationMinutes => duration.minutes;
 
   /// Formats `HH:mm – HH:mm`; accepts raw `HH:mm` or ISO timestamps.
   String get timeRange {
@@ -130,7 +135,7 @@ class WeeklyDaySession extends Equatable {
   List<Object?> get props => [
     startedAt,
     endedAt,
-    durationSeconds,
+    duration,
     startPosition,
     endPosition,
   ];
@@ -140,7 +145,13 @@ class WeeklyDayBreakdown extends Equatable {
   final String date;
   final String dayName;
   final WeeklyDayStatus status;
-  final int durationMinutes;
+
+  /// Durasi baca hari itu dari server (`duration` di contract §8.3).
+  ///
+  /// Seluruh satuan sudah dihitung backend; klien tidak membulatkan ulang.
+  /// Hari tanpa bacaan tetap mengirim objek berisi nol, sehingga UI dapat
+  /// merender "belum ada bacaan" tanpa menebak.
+  final ReadingDuration duration;
   final int pagesRead;
   final bool isTargetMet;
 
@@ -166,7 +177,7 @@ class WeeklyDayBreakdown extends Equatable {
     required this.date,
     required this.dayName,
     required this.status,
-    required this.durationMinutes,
+    required this.duration,
     required this.pagesRead,
     required this.isTargetMet,
     this.planName,
@@ -186,6 +197,15 @@ class WeeklyDayBreakdown extends Equatable {
 
   bool get shouldShowSessions => sessions.length > 1;
 
+  /// Menit baca hari itu untuk ditampilkan (sudah dibulatkan server).
+  int get durationMinutes => duration.minutes;
+
+  /// `true` bila hari itu punya bacaan terukur.
+  ///
+  /// Memakai `seconds`, bukan `minutes`: bacaan di bawah 30 detik menghasilkan
+  /// `minutes: 0` namun tetap aktivitas nyata (contract §8.3).
+  bool get hasReading => duration.isNotEmpty || pagesRead > 0;
+
   /// Label progres hari ("Hari 1 dari 30"), kosong bila salah satu bagian
   /// tidak dikirim server — hari tanpa jadwal memang tidak punya nomor hari.
   String get dayProgressLabel {
@@ -200,7 +220,7 @@ class WeeklyDayBreakdown extends Equatable {
       date: date,
       dayName: dayName,
       status: status,
-      durationMinutes: durationMinutes,
+      duration: duration,
       pagesRead: pagesRead,
       isTargetMet: isTargetMet,
       planName: planName,
@@ -244,7 +264,7 @@ class WeeklyDayBreakdown extends Equatable {
     date,
     dayName,
     status,
-    durationMinutes,
+    duration,
     pagesRead,
     isTargetMet,
     planName,
@@ -264,7 +284,14 @@ class WeeklyRecap extends Equatable {
   final String weekEnd;
   final String weekLabel;
   final bool isEmpty;
-  final int totalDurationMinutes;
+
+  /// Total durasi baca pekan itu dari server (`totalReading` di contract
+  /// §8.3). Seluruh satuan sudah dihitung backend.
+  ///
+  /// [ReadingDuration.seconds] dijamin sama dengan jumlah
+  /// `dailyBreakdown[].duration.seconds`; menjumlahkan `minutes` per hari bisa
+  /// berbeda <1 menit karena pembulatan.
+  final ReadingDuration totalReading;
   final int totalPagesRead;
   final int activeDays;
   final int targetMetDays;
@@ -289,7 +316,7 @@ class WeeklyRecap extends Equatable {
     required this.weekEnd,
     required this.weekLabel,
     required this.isEmpty,
-    required this.totalDurationMinutes,
+    required this.totalReading,
     required this.totalPagesRead,
     required this.activeDays,
     required this.targetMetDays,
@@ -309,7 +336,7 @@ class WeeklyRecap extends Equatable {
       weekEnd: weekEnd,
       weekLabel: weekLabel,
       isEmpty: isEmpty,
-      totalDurationMinutes: totalDurationMinutes,
+      totalReading: totalReading,
       totalPagesRead: totalPagesRead,
       activeDays: activeDays,
       targetMetDays: targetMetDays,
@@ -357,7 +384,7 @@ class WeeklyRecap extends Equatable {
     weekEnd,
     weekLabel,
     isEmpty,
-    totalDurationMinutes,
+    totalReading,
     totalPagesRead,
     activeDays,
     targetMetDays,

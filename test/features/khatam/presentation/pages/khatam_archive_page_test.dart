@@ -1,3 +1,4 @@
+import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -356,7 +357,11 @@ void main() {
           startDate: DateTime(2026, 9, 6),
           completedAt: DateTime.utc(2026, 10, 6),
           totalDays: 30,
-          totalReadingSeconds: 45000,
+          totalReading: ReadingDuration(
+            seconds: 45000,
+            minutes: 750,
+            hours: 12.5,
+          ),
           pagesRead: 604,
           startingSurah: const KhatamStartingSurah(number: 4, name: 'An-Nisa'),
           adjustmentCount: null,

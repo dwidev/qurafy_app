@@ -34,7 +34,11 @@ WeeklyRecap _recapWithMinutes(List<int> minutes) {
     'weekEnd': '2026-10-04',
     'weekLabel': '28 Sep - 4 Okt 2026',
     'isEmpty': false,
-    'totalDurationMinutes': minutes.fold(0, (a, b) => a + b),
+    'totalReading': {
+      'seconds': minutes.fold<int>(0, (a, b) => a + b) * 60,
+      'minutes': minutes.fold<int>(0, (a, b) => a + b),
+      'hours': (minutes.fold<int>(0, (a, b) => a + b) / 60 * 10).round() / 10,
+    },
     'totalPagesRead': 30,
     'activeDays': minutes.where((m) => m > 0).length,
     'targetMetDays': 4,
@@ -45,7 +49,11 @@ WeeklyRecap _recapWithMinutes(List<int> minutes) {
         'date': '2026-09-${28 + i}',
         'dayName': ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][i],
         'status': minutes[i] == 0 ? 'missed' : 'completed',
-        'durationMinutes': minutes[i],
+        'duration': {
+          'seconds': minutes[i] * 60,
+          'minutes': minutes[i],
+          'hours': (minutes[i] / 60 * 10).round() / 10,
+        },
         'pagesRead': 3,
         'isTargetMet': minutes[i] > 0,
       };

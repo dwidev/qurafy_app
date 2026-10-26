@@ -304,7 +304,7 @@ class _ArchiveTotalsCard extends StatelessWidget {
     final totalDays = archives.fold<int>(0, (sum, a) => sum + a.totalDays);
     final totalSeconds = archives.fold<int>(
       0,
-      (sum, a) => sum + a.totalReadingSeconds,
+      (sum, a) => sum + a.totalReading.seconds,
     );
 
     final hours = totalSeconds / 3600;

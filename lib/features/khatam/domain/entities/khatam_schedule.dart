@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/data/quran_data.dart';
+import '../../../../core/utils/reading_duration.dart';
 import '../../../quran/domain/entities/position.dart';
 import 'reading_session.dart';
 import 'complete_schedule_result.dart';
@@ -101,10 +102,21 @@ class KhatamSchedule extends Equatable {
 
   int get sessionCount => sessionSummary?.sessionCount ?? sessions.length;
 
-  int get totalSessionMinutes => sessionSummary != null
-      ? sessionSummary!.totalDurationMinutes
-      : (sessions.fold<int>(0, (sum, s) => sum + s.durationSeconds) / 60)
-            .ceil();
+  /// Total menit sesi pada schedule ini, sudah dibulatkan server.
+  ///
+  /// Saat server mengirim `sessionSummary`, nilainya dipakai apa adanya. Bila
+  /// tidak ada, menit dihitung dari jumlah **detik** sesi dengan aturan yang
+  /// sama seperti backend (`round`, tanpa minimum 1) — bukan `.ceil()` yang
+  /// membuat 10 detik tampil 1 menit.
+  int get totalSessionMinutes {
+    final summary = sessionSummary;
+    if (summary != null) return summary.totalDurationMinutes;
+    final totalSeconds = sessions.fold<int>(
+      0,
+      (sum, s) => sum + s.duration.seconds,
+    );
+    return (totalSeconds / 60).round();
+  }
 
   Position? get lastReadPosition =>
       sessionSummary?.lastReadPosition ??
@@ -253,14 +265,24 @@ extension KhatamScheduleMutationX on KhatamSchedule {
 
     final prevSummary = sessionSummary;
     final newCount = (prevSummary?.sessionCount ?? sessions.length) + 1;
+
+    // Dijumlahkan pada `seconds` — satu-satunya satuan yang presisi — lalu
+    // diturunkan ulang mengikuti aturan contract (`minutes` = round(sec/60),
+    // `hours` = round(minutes/60)). Klien tidak pernah membulatkan sendiri
+    // untuk payload yang datang dari server.
     final newDurationSeconds =
-        (prevSummary?.totalDurationSeconds ??
-            sessions.fold<int>(0, (sum, s) => sum + s.durationSeconds)) +
-        session.durationSeconds;
+        (prevSummary?.totalDuration.seconds ??
+            sessions.fold<int>(0, (sum, s) => sum + s.duration.seconds)) +
+        session.duration.seconds;
+    final newMinutes = (newDurationSeconds / 60).round();
 
     final updatedSummary = SessionSummary(
       sessionCount: newCount,
-      totalDurationSeconds: newDurationSeconds,
+      totalDuration: ReadingDuration(
+        seconds: newDurationSeconds,
+        minutes: newMinutes,
+        hours: double.parse((newMinutes / 60).toStringAsFixed(1)),
+      ),
       lastReadPosition: session.endPosition,
     );
 
@@ -275,7 +297,7 @@ extension KhatamScheduleMutationX on KhatamSchedule {
 
     final updatedSummary = SessionSummary(
       sessionCount: sessionCount > 0 ? sessionCount : 1,
-      totalDurationSeconds: sessionSummary?.totalDurationSeconds ?? 0,
+      totalDuration: sessionSummary?.totalDuration ?? ReadingDuration.zero,
       lastReadPosition: endPosition,
     );
 

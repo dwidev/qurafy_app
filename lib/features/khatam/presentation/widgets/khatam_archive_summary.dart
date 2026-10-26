@@ -77,7 +77,7 @@ class KhatamArchiveHeroCard extends StatelessWidget {
       KhatamSummaryMetric(
         icon: Icons.schedule_outlined,
         label: 'Waktu baca',
-        value: _formatDuration(archive.totalReadingSeconds),
+        value: _formatDuration(archive.totalReading.seconds),
       ),
       ...extraMetrics,
     ];

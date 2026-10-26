@@ -1,3 +1,4 @@
+import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -34,7 +35,11 @@ void main() {
     endPosition: position(number * 2 + 2),
     startedAt: startedAt,
     endedAt: startedAt.add(Duration(minutes: minutes)),
-    durationSeconds: minutes * 60,
+    duration: ReadingDuration(
+      seconds: minutes * 60,
+      minutes: minutes,
+      hours: (minutes / 60 * 10).round() / 10,
+    ),
     prayerWindow: prayerWindow,
   );
 

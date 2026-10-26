@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
@@ -29,7 +30,7 @@ void main() {
       ),
       startedAt: now.subtract(const Duration(minutes: 10)),
       endedAt: now,
-      durationSeconds: 600,
+      duration: ReadingDuration(seconds: 600, minutes: 10, hours: 0.2),
     );
 
     test('calculates duration in minutes correctly', () {
@@ -39,7 +40,11 @@ void main() {
     test('SessionSummary calculates total duration minutes correctly', () {
       const summary = SessionSummary(
         sessionCount: 2,
-        totalDurationSeconds: 1080,
+        totalDuration: ReadingDuration(
+          seconds: 1080,
+          minutes: 18,
+          hours: 0.3,
+        ),
         lastReadPosition: Position(
           page: 4,
           surah: 2,
@@ -90,7 +95,11 @@ void main() {
       final scheduleWithSessions = scheduleWithoutSessions.copyWith(
         sessionSummary: () => const SessionSummary(
           sessionCount: 2,
-          totalDurationSeconds: 1080,
+          totalDuration: ReadingDuration(
+          seconds: 1080,
+          minutes: 18,
+          hours: 0.3,
+        ),
           lastReadPosition: Position(
             page: 4,
             surah: 2,
@@ -158,7 +167,7 @@ void main() {
       ),
       startedAt: DateTime.now().subtract(const Duration(minutes: 5)),
       endedAt: DateTime.now(),
-      durationSeconds: 300,
+      duration: ReadingDuration(seconds: 300, minutes: 5, hours: 0.1),
     );
 
     test(
@@ -197,7 +206,7 @@ void main() {
         ),
         startedAt: DateTime.now(),
         endedAt: DateTime.now(),
-        durationSeconds: 100,
+        duration: ReadingDuration(seconds: 100, minutes: 2, hours: 0.0),
       );
 
       final result = schedule.applyReadingSession(foreignSession);

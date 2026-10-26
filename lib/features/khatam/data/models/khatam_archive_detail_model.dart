@@ -1,3 +1,4 @@
+import '../../../../core/data/reading_duration_parser.dart';
 import '../../domain/entities/khatam_archive_day.dart';
 import '../../domain/entities/khatam_archive_detail.dart';
 import '../../domain/entities/khatam_archive_totals.dart';
@@ -107,7 +108,7 @@ class KhatamArchiveSessionModel extends KhatamArchiveSession {
     required super.endPosition,
     required super.startedAt,
     required super.endedAt,
-    required super.durationSeconds,
+    required super.duration,
     super.prayerWindow,
   });
 
@@ -128,7 +129,9 @@ class KhatamArchiveSessionModel extends KhatamArchiveSession {
             ),
       startedAt: DateTime.parse(json['startedAt'] as String),
       endedAt: rawEndedAt == null ? null : DateTime.parse(rawEndedAt as String),
-      durationSeconds: json['durationSeconds'] as int?,
+      duration: json['duration'] == null
+          ? null
+          : readingDurationFromJson(json['duration']),
       prayerWindow: json['prayerWindow'] as String?,
     );
   }

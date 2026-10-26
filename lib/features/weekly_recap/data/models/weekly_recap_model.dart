@@ -1,3 +1,4 @@
+import '../../../../core/data/reading_duration_parser.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/weekly_recap.dart';
 
@@ -63,7 +64,7 @@ class WeeklyDaySessionModel extends WeeklyDaySession {
   const WeeklyDaySessionModel({
     required super.startedAt,
     required super.endedAt,
-    required super.durationSeconds,
+    required super.duration,
     super.startPosition,
     super.endPosition,
   });
@@ -72,7 +73,7 @@ class WeeklyDaySessionModel extends WeeklyDaySession {
     return WeeklyDaySessionModel(
       startedAt: json['startedAt'] as String? ?? '',
       endedAt: json['endedAt'] as String? ?? '',
-      durationSeconds: json['durationSeconds'] as int? ?? 0,
+      duration: readingDurationFromJson(json['duration']),
       startPosition: json['startPosition'] != null
           ? WeeklyRecapPositionModel.fromJson(
               json['startPosition'] as Map<String, dynamic>,
@@ -90,7 +91,7 @@ class WeeklyDaySessionModel extends WeeklyDaySession {
     return {
       'startedAt': startedAt,
       'endedAt': endedAt,
-      'durationSeconds': durationSeconds,
+      'duration': readingDurationToJson(duration),
       'startPosition': startPosition?.toJson(),
       'endPosition': endPosition?.toJson(),
     };
@@ -102,7 +103,7 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
     required super.date,
     required super.dayName,
     required super.status,
-    required super.durationMinutes,
+    required super.duration,
     required super.pagesRead,
     required super.isTargetMet,
     super.planName,
@@ -121,7 +122,7 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
       date: json['date'] as String? ?? '',
       dayName: json['dayName'] as String? ?? '',
       status: weeklyDayStatusFromJson(json['status'] as String?),
-      durationMinutes: json['durationMinutes'] as int? ?? 0,
+      duration: readingDurationFromJson(json['duration']),
       pagesRead: json['pagesRead'] as int? ?? 0,
       isTargetMet: json['isTargetMet'] as bool? ?? false,
       planName: json['planName'] as String?,
@@ -155,7 +156,7 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
       'date': date,
       'dayName': dayName,
       'status': status.name,
-      'durationMinutes': durationMinutes,
+      'duration': readingDurationToJson(duration),
       'pagesRead': pagesRead,
       'isTargetMet': isTargetMet,
       'planName': planName,
@@ -179,7 +180,7 @@ class WeeklyRecapModel extends WeeklyRecap {
     required super.weekEnd,
     required super.weekLabel,
     required super.isEmpty,
-    required super.totalDurationMinutes,
+    required super.totalReading,
     required super.totalPagesRead,
     required super.activeDays,
     required super.targetMetDays,
@@ -196,7 +197,7 @@ class WeeklyRecapModel extends WeeklyRecap {
       weekEnd: json['weekEnd'] as String? ?? '',
       weekLabel: json['weekLabel'] as String? ?? '',
       isEmpty: json['isEmpty'] as bool? ?? false,
-      totalDurationMinutes: json['totalDurationMinutes'] as int? ?? 0,
+      totalReading: readingDurationFromJson(json['totalReading']),
       totalPagesRead: json['totalPagesRead'] as int? ?? 0,
       activeDays: json['activeDays'] as int? ?? 0,
       targetMetDays: json['targetMetDays'] as int? ?? 0,
@@ -218,7 +219,7 @@ class WeeklyRecapModel extends WeeklyRecap {
       'weekEnd': weekEnd,
       'weekLabel': weekLabel,
       'isEmpty': isEmpty,
-      'totalDurationMinutes': totalDurationMinutes,
+      'totalReading': readingDurationToJson(totalReading),
       'totalPagesRead': totalPagesRead,
       'activeDays': activeDays,
       'targetMetDays': targetMetDays,

@@ -110,13 +110,13 @@ class _ReadingSessionHistorySheetState
       (remoteSessions) {
         if (remoteSessions.isNotEmpty) {
           final mapped = remoteSessions.map(_mapToSessionItem).toList();
-          final totalMins =
-              (remoteSessions.fold<int>(
-                        0,
-                        (sum, s) => sum + s.durationSeconds,
-                      ) /
-                      60)
-                  .ceil();
+          // Dijumlahkan pada detik (satuan presisi), lalu dibulatkan
+          // mengikuti aturan contract: round(sec/60), tanpa minimum 1.
+          final totalSeconds = remoteSessions.fold<int>(
+            0,
+            (sum, s) => sum + s.duration.seconds,
+          );
+          final totalMins = (totalSeconds / 60).round();
 
           setState(() {
             _sessions = mapped;

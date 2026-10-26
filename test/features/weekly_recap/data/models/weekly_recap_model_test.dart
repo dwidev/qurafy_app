@@ -8,7 +8,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
     'weekEnd': '2026-10-04',
     'weekLabel': '28 Sep - 4 Okt 2026',
     'isEmpty': isEmpty,
-    'totalDurationMinutes': isEmpty ? 0 : 135,
+    'totalReading': isEmpty ? { "seconds": 0, "minutes": 0, "hours": 0.0 } : { "seconds": 8100, "minutes": 135, "hours": 2.2 },
     'totalPagesRead': isEmpty ? 0 : 30,
     'activeDays': isEmpty ? 0 : 5,
     'targetMetDays': isEmpty ? 0 : 4,
@@ -21,7 +21,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-09-${28 + i}',
               'dayName': dayNames[i],
               'status': i == 0 ? 'today' : 'upcoming',
-              'durationMinutes': 0,
+              'duration': { "seconds": 0, "minutes": 0, "hours": 0.0 },
               'pagesRead': 0,
               'isTargetMet': false,
             };
@@ -31,7 +31,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-09-28',
               'dayName': 'Sen',
               'status': 'completed',
-              'durationMinutes': 25,
+              'duration': { "seconds": 1500, "minutes": 25, "hours": 0.4 },
               'pagesRead': 6,
               'isTargetMet': true,
             },
@@ -39,7 +39,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-09-29',
               'dayName': 'Sel',
               'status': 'completed',
-              'durationMinutes': 20,
+              'duration': { "seconds": 1200, "minutes": 20, "hours": 0.3 },
               'pagesRead': 5,
               'isTargetMet': true,
             },
@@ -47,7 +47,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-09-30',
               'dayName': 'Rab',
               'status': 'paused',
-              'durationMinutes': 0,
+              'duration': { "seconds": 0, "minutes": 0, "hours": 0.0 },
               'pagesRead': 0,
               'isTargetMet': false,
             },
@@ -55,7 +55,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-10-01',
               'dayName': 'Kam',
               'status': 'missed',
-              'durationMinutes': 0,
+              'duration': { "seconds": 0, "minutes": 0, "hours": 0.0 },
               'pagesRead': 0,
               'isTargetMet': false,
             },
@@ -63,7 +63,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-10-02',
               'dayName': 'Jum',
               'status': 'completed',
-              'durationMinutes': 30,
+              'duration': { "seconds": 1800, "minutes": 30, "hours": 0.5 },
               'pagesRead': 7,
               'isTargetMet': true,
             },
@@ -71,7 +71,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-10-03',
               'dayName': 'Sab',
               'status': 'completed',
-              'durationMinutes': 35,
+              'duration': { "seconds": 2100, "minutes": 35, "hours": 0.6 },
               'pagesRead': 8,
               'isTargetMet': false,
             },
@@ -79,7 +79,7 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-10-04',
               'dayName': 'Min',
               'status': 'completed',
-              'durationMinutes': 25,
+              'duration': { "seconds": 1500, "minutes": 25, "hours": 0.4 },
               'pagesRead': 4,
               'isTargetMet': true,
             },
@@ -95,7 +95,8 @@ void main() {
     expect(model.weekEnd, '2026-10-04');
     expect(model.weekLabel, '28 Sep - 4 Okt 2026');
     expect(model.isEmpty, isFalse);
-    expect(model.totalDurationMinutes, 135);
+    expect(model.totalReading.seconds, 8100);
+    expect(model.totalReading.minutes, 135);
     expect(model.totalPagesRead, 30);
     expect(model.activeDays, 5);
     expect(model.targetMetDays, 4);
@@ -145,7 +146,7 @@ void main() {
       {
         'startedAt': '2026-09-28T05:10:00+07:00',
         'endedAt': '2026-09-28T05:20:00+07:00',
-        'durationSeconds': 600,
+        'duration': { "seconds": 600, "minutes": 10, "hours": 0.2 },
         'startPosition': {
           'page': 106,
           'surah': 5,
@@ -166,7 +167,7 @@ void main() {
       {
         'startedAt': '2026-09-28T20:05:00+07:00',
         'endedAt': '2026-09-28T20:20:00+07:00',
-        'durationSeconds': 900,
+        'duration': { "seconds": 900, "minutes": 15, "hours": 0.2 },
         'startPosition': {
           'page': 109,
           'surah': 5,
@@ -194,8 +195,8 @@ void main() {
     expect(monday.sessions, hasLength(2));
 
     final first = monday.sessions.first;
-    expect(first.durationSeconds, 600);
-    expect(first.durationMinutes, 10);
+    expect(first.duration.seconds, 600);
+    expect(first.duration.minutes, 10);
     expect(first.positionLabel, "Al-Ma'idah 1 → 20");
     expect(first.timeRange, '05:10 – 05:20');
 
@@ -209,7 +210,7 @@ void main() {
       {
         'startedAt': '2026-09-28T05:10:00+07:00',
         'endedAt': '2026-09-28T05:20:00+07:00',
-        'durationSeconds': 600,
+        'duration': { "seconds": 600, "minutes": 10, "hours": 0.2 },
       },
     ];
 

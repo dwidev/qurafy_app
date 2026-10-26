@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/reading_duration.dart';
 import '../../../quran/domain/entities/position.dart';
 
 class KhatamStartingSurah extends Equatable {
@@ -21,7 +22,7 @@ class KhatamArchive extends Equatable {
     required this.startDate,
     required this.completedAt,
     required this.totalDays,
-    required this.totalReadingSeconds,
+    required this.totalReading,
     required this.pagesRead,
     required this.startingSurah,
     required this.adjustmentCount,
@@ -34,7 +35,11 @@ class KhatamArchive extends Equatable {
   final DateTime startDate;
   final DateTime completedAt;
   final int totalDays;
-  final int totalReadingSeconds;
+
+  /// Total durasi baca plan ini (`totalReading` di contract).
+  ///
+  /// Seluruh satuan dihitung server; klien hanya menampilkan.
+  final ReadingDuration totalReading;
   final int pagesRead;
   final KhatamStartingSurah startingSurah;
   final int? adjustmentCount;
@@ -48,7 +53,7 @@ class KhatamArchive extends Equatable {
     startDate,
     completedAt,
     totalDays,
-    totalReadingSeconds,
+    totalReading,
     pagesRead,
     startingSurah,
     adjustmentCount,

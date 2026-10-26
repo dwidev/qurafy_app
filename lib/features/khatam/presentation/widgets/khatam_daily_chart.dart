@@ -31,7 +31,7 @@ class KhatamDailyPoint {
   factory KhatamDailyPoint.fromDay(KhatamArchiveDay day) {
     final seconds = day.sessions.fold<int>(
       0,
-      (sum, session) => sum + (session.durationSeconds ?? 0),
+      (sum, session) => sum + (session.duration?.seconds ?? 0),
     );
     return KhatamDailyPoint(
       dayNumber: day.dayNumber,
@@ -747,9 +747,12 @@ class _SessionTimelineRow extends StatelessWidget {
     final endTime = session.endedAt == null
         ? null
         : DateFormat('HH:mm').format(session.endedAt!.toLocal());
-    final duration = session.durationSeconds == null
+    // Server sudah membulatkan menit; klien hanya menampilkan. Sesi tanpa
+    // durasi (`omitempty`) dibedakan dari sesi berdurasi nol.
+    final sessionDuration = session.duration;
+    final duration = sessionDuration == null
         ? 'durasi tidak tercatat'
-        : '${(session.durationSeconds! / 60).ceil()} menit';
+        : '${sessionDuration.minutes} menit';
 
     final start = _PositionSummary.of(session.startPosition);
     final end = session.endPosition == null

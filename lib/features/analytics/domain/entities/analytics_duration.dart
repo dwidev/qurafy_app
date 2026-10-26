@@ -1,34 +1,22 @@
-import 'package:equatable/equatable.dart';
+import '../../../../core/utils/reading_duration.dart';
 
-/// Objek durasi terpadu dari backend personal analytics (contract §8.1 & §8.2).
+/// Objek durasi terpadu dari backend personal analytics.
 ///
-/// Backend mengirim tiga satuan sekaligus sehingga mobile **tidak perlu
-/// menghitung konversi apa pun**:
+/// Bentuk, satuan, dan aturan pembulatannya identik dengan [ReadingDuration] —
+/// lihat dokumentasi di sana. Tipe ini dipertahankan sebagai nama domain
+/// analytics supaya pemakaian di fitur ini terbaca sesuai konteksnya, dan agar
+/// analitik tetap bisa bergerak sendiri bila bentuk wire-nya berubah.
 ///
-/// ```json
-/// { "seconds": 900, "minutes": 15, "hours": 0.3 }
-/// ```
-///
-/// - [seconds] = total detik (sumber kebenaran).
-/// - [minutes] = `round(seconds/60)`, minimal 1 bila `> 0`.
-/// - [hours]   = float **1 desimal** (`round(seconds/3600 * 10)/10`).
-///
-/// UI yang menampilkan menit memakai [minutes], yang menampilkan jam memakai
-/// [hours], dan perhitungan delta persentase memakai [seconds] (presisi penuh).
-class AnalyticsDuration extends Equatable {
-  final int seconds;
-  final int minutes;
-  final double hours;
-
+/// Ringkasnya: [seconds] adalah sumber kebenaran, [minutes] dan [hours] sudah
+/// dibulatkan server, dan klien **tidak** melakukan konversi apa pun.
+class AnalyticsDuration extends ReadingDuration {
   const AnalyticsDuration({
-    required this.seconds,
-    required this.minutes,
-    required this.hours,
+    required super.seconds,
+    required super.minutes,
+    required super.hours,
   });
 
-  /// Durasi nol — dipakai sebagai fallback saat field hilang dari payload.
+  /// Durasi nol — `static` tidak diwarisi dari induk, jadi dideklarasikan ulang
+  /// di sini agar `AnalyticsDuration.zero` tetap bisa dipakai seperti semula.
   static const zero = AnalyticsDuration(seconds: 0, minutes: 0, hours: 0);
-
-  @override
-  List<Object?> get props => [seconds, minutes, hours];
 }

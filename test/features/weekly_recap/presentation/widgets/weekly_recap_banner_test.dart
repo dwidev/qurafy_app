@@ -11,7 +11,7 @@ WeeklyRecapModel _dummyRecap() {
     'weekEnd': '2026-10-04',
     'weekLabel': '28 Sep - 4 Okt 2026',
     'isEmpty': false,
-    'totalDurationMinutes': 135,
+    'totalReading': { "seconds": 8100, "minutes": 135, "hours": 2.2 },
     'totalPagesRead': 30,
     'activeDays': 5,
     'targetMetDays': 4,
@@ -23,7 +23,7 @@ WeeklyRecapModel _dummyRecap() {
         'date': '2026-09-${28 + i}',
         'dayName': ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][i],
         'status': i == 3 ? 'missed' : 'completed',
-        'durationMinutes': 15,
+        'duration': { "seconds": 900, "minutes": 15, "hours": 0.2 },
         'pagesRead': 3,
         'isTargetMet': i != 3,
         'startPosition': {

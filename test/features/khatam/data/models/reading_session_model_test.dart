@@ -25,7 +25,7 @@ void main() {
       },
       'startedAt': '2026-09-06T08:30:00.000Z',
       'endedAt': '2026-09-06T08:40:00.000Z',
-      'durationSeconds': 600,
+      'duration': { 'seconds': 600, 'minutes': 10, 'hours': 0.2 },
     };
 
     test('parses ReadingSessionModel from JSON correctly', () {
@@ -36,14 +36,14 @@ void main() {
       expect(model.sessionNumber, 1);
       expect(model.startPosition.verse, 1);
       expect(model.endPosition.verse, 10);
-      expect(model.durationSeconds, 600);
+      expect(model.duration.seconds, 600);
       expect(model.durationMinutes, 10);
     });
 
     test('parses SessionSummaryModel from JSON correctly', () {
       const jsonSummary = {
         'sessionCount': 2,
-        'totalDurationSeconds': 1080,
+        'totalDuration': { 'seconds': 1080, 'minutes': 18, 'hours': 0.3 },
         'lastReadPosition': {
           'page': 4,
           'surah': 2,
@@ -57,7 +57,7 @@ void main() {
       final model = SessionSummaryModel.fromJson(jsonSummary);
 
       expect(model.sessionCount, 2);
-      expect(model.totalDurationSeconds, 1080);
+      expect(model.totalDuration.seconds, 1080);
       expect(model.totalDurationMinutes, 18);
       expect(model.lastReadPosition?.verse, 25);
     });

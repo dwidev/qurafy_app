@@ -1,3 +1,4 @@
+import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
@@ -173,7 +174,7 @@ void main() {
     status: 'completed',
     sessionSummary: () => const SessionSummary(
       sessionCount: 1,
-      totalDurationSeconds: 0,
+      totalDuration: ReadingDuration.zero,
       lastReadPosition: Position(
         page: 20,
         surah: 2,

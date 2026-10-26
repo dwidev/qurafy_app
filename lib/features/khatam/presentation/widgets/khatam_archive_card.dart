@@ -98,7 +98,7 @@ class KhatamArchiveCard extends StatelessWidget {
                 ),
                 AnalyticsMetric(
                   label: 'Waktu baca',
-                  value: _formatDuration(archive.totalReadingSeconds),
+                  value: _formatDuration(archive.totalReading.seconds),
                 ),
                 AnalyticsMetric(
                   label: 'Surah awal',

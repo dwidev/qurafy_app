@@ -1,3 +1,4 @@
+import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'dart:async';
 
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_changed_event.dart';
@@ -507,7 +508,13 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
             end: params.end,
             startedAt: params.startedAt,
             endedAt: params.endedAt,
-            durationSeconds: params.durationSeconds,
+            duration: ReadingDuration(
+              seconds: params.durationSeconds,
+              minutes: (params.durationSeconds / 60).round(),
+              hours:
+                  ((params.durationSeconds / 60).round() / 60 * 10).round() /
+                  10,
+            ),
           ),
           slot: sampleSlot(id: params.slotId),
           collectiveProgressPercent: 42,

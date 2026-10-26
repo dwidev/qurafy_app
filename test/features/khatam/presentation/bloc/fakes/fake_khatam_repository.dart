@@ -1,3 +1,4 @@
+import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'dart:async';
 
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
@@ -51,7 +52,13 @@ KhatamArchive sampleArchive({
   startDate: startDate ?? DateTime(2026, 9, 6),
   completedAt: completedAt ?? DateTime.utc(2026, 10, 6),
   totalDays: totalDays,
-  totalReadingSeconds: totalReadingSeconds,
+  // Test tetap memberi detik (lebih mudah ditulis); diubah ke objek durasi
+  // memakai aturan contract: minutes = round(sec/60), hours = round(min/60).
+  totalReading: ReadingDuration(
+    seconds: totalReadingSeconds,
+    minutes: (totalReadingSeconds / 60).round(),
+    hours: ((totalReadingSeconds / 60).round() / 60 * 10).round() / 10,
+  ),
   pagesRead: pagesRead,
   startingSurah: KhatamStartingSurah(number: 1, name: startingSurahName),
   adjustmentCount: adjustmentCount,
@@ -143,6 +150,7 @@ class FakeKhatamRepository implements KhatamRepository {
           startDate: DateTime(2026, 9, 6),
           completedAt: DateTime(2026, 10, 6),
           totalDays: 30,
+          // Share summary TIDAK ikut berubah di contract: masih integer.
           totalReadingSeconds: 45000,
           pagesRead: 604,
           startingSurah: const KhatamStartingSurah(

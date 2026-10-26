@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/reading_duration.dart';
 import '../../../quran/domain/entities/position.dart';
 import 'schedule_reflection.dart';
 
@@ -55,7 +56,7 @@ class KhatamArchiveSession extends Equatable {
     required this.endPosition,
     required this.startedAt,
     required this.endedAt,
-    required this.durationSeconds,
+    required this.duration,
     this.prayerWindow,
   });
 
@@ -65,7 +66,10 @@ class KhatamArchiveSession extends Equatable {
   final Position? endPosition;
   final DateTime startedAt;
   final DateTime? endedAt;
-  final int? durationSeconds;
+
+  /// Durasi sesi (`duration` di contract). `null` bila tidak tercatat —
+  /// blok `duration` memang dihilangkan (`omitempty`), bukan dikirim nol.
+  final ReadingDuration? duration;
 
   /// Window sholat saat sesi **dimulai**, dihitung server dari [startedAt] pada
   /// timezone pengguna: `subuh`, `dhuha`, `dzuhur`, `ashar`, `maghrib`,
@@ -80,7 +84,7 @@ class KhatamArchiveSession extends Equatable {
     endPosition,
     startedAt,
     endedAt,
-    durationSeconds,
+    duration,
     prayerWindow,
   ];
 }

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/reading_duration.dart';
 import '../../../quran/domain/entities/position.dart';
 
 /// Satu sesi bacaan grup (hasil catat bacaan bersama).
@@ -14,7 +15,11 @@ class KhatamGroupReadingSession extends Equatable {
   final Position? end;
   final DateTime startedAt;
   final DateTime? endedAt;
-  final int durationSeconds;
+
+  /// Durasi sesi dari server. Memakai [ReadingDuration] karena response
+  /// memakai objek `duration` (contract §3.20.20) — berbeda dari *request*
+  /// pembuatan sesi yang masih mengirim `durationSeconds` (integer).
+  final ReadingDuration duration;
   final DateTime? createdAt;
 
   const KhatamGroupReadingSession({
@@ -25,7 +30,7 @@ class KhatamGroupReadingSession extends Equatable {
     this.end,
     required this.startedAt,
     this.endedAt,
-    required this.durationSeconds,
+    required this.duration,
     this.createdAt,
   });
 
@@ -38,7 +43,7 @@ class KhatamGroupReadingSession extends Equatable {
     end,
     startedAt,
     endedAt,
-    durationSeconds,
+    duration,
     createdAt,
   ];
 }

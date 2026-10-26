@@ -1,3 +1,4 @@
+import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/features/khatam_group/data/datasources/khatam_group_remote_data_source.dart';
@@ -234,7 +235,7 @@ void main() {
           surahNameArabic: 'الفاتحة',
         ),
         startedAt: DateTime(2026, 9, 6),
-        durationSeconds: 60,
+        duration: ReadingDuration(seconds: 60, minutes: 1, hours: 0.0),
       ),
       slot: KhatamRelaySlot(
         id: 'slot-1',
@@ -274,6 +275,9 @@ void main() {
         ),
         startedAt: DateTime(2026, 9, 6),
         endedAt: DateTime(2026, 9, 6, 0, 1),
+        // Request pembuatan sesi grup tetap memakai `durationSeconds`
+        // (integer) sesuai contract §3.20.20 — hanya *response* yang berupa
+        // objek `duration`.
         durationSeconds: 60,
       ),
     );

@@ -84,7 +84,7 @@ class WeeklyRecapBanner extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                '${recap.totalDurationMinutes}',
+                '${recap.totalReading.minutes}',
                 style: typography.heading.copyWith(
                   fontWeight: FontWeight.w700,
                   color: colors.ink,
@@ -178,9 +178,12 @@ class _DayBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    final maxMinutes = days.fold<int>(
+    // Skala memakai `seconds`, bukan menit: hari dengan bacaan singkat
+    // (mis. 40 detik) dibulatkan menjadi 0 menit oleh server, dan bila menit
+    // yang dipakai sebagai skala seluruh batangnya akan rata menjadi nol.
+    final maxSeconds = days.fold<int>(
       0,
-      (max, d) => d.durationMinutes > max ? d.durationMinutes : max,
+      (max, d) => d.duration.seconds > max ? d.duration.seconds : max,
     );
 
     // Gradien terang → gelap dalam satu keluarga `accent`. Ujung terangnya
@@ -207,7 +210,7 @@ class _DayBars extends StatelessWidget {
             if (i > 0) const SizedBox(width: _gap),
             // Tiap batang merebut porsi lebar yang sama: itulah yang membuat
             // grafiknya padat dan rata, bukan deret titik di tengah ruang.
-            Expanded(child: _bar(days[i], maxMinutes)),
+            Expanded(child: _bar(days[i], maxSeconds)),
           ],
         ],
       ),
@@ -225,11 +228,11 @@ class _DayBars extends StatelessWidget {
     );
   }
 
-  Widget _bar(WeeklyDayBreakdown day, int maxMinutes) {
-    final double height = maxMinutes == 0
+  Widget _bar(WeeklyDayBreakdown day, int maxSeconds) {
+    final double height = maxSeconds == 0
         ? _minHeight
         : _minHeight +
-              (_maxHeight - _minHeight) * (day.durationMinutes / maxMinutes);
+              (_maxHeight - _minHeight) * (day.duration.seconds / maxSeconds);
 
     return Container(
       height: height,

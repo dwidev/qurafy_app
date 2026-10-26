@@ -46,7 +46,7 @@ void main() {
             },
             'startedAt': '2026-09-06T08:30:00Z',
             'endedAt': '2026-09-06T08:40:00Z',
-            'durationSeconds': 600,
+            'duration': { 'seconds': 600, 'minutes': 10, 'hours': 0.2 },
             'createdAt': '2026-09-06T08:40:05Z',
           },
         };
@@ -94,7 +94,7 @@ void main() {
         expect(result.id, 'ses-123');
         expect(result.scheduleId, 'sch-1');
         expect(result.sessionNumber, 1);
-        expect(result.durationSeconds, 600);
+        expect(result.duration.seconds, 600);
         expect(result.durationMinutes, 10);
         expect(result.endPosition.verse, 25);
       },
@@ -132,7 +132,7 @@ void main() {
                 },
                 'startedAt': '2026-09-06T08:30:00Z',
                 'endedAt': '2026-09-06T08:40:00Z',
-                'durationSeconds': 600,
+                'duration': { 'seconds': 600, 'minutes': 10, 'hours': 0.2 },
               },
               {
                 'id': 'ses-2',
@@ -155,7 +155,7 @@ void main() {
                 },
                 'startedAt': '2026-09-06T12:15:00Z',
                 'endedAt': '2026-09-06T12:23:00Z',
-                'durationSeconds': 480,
+                'duration': { 'seconds': 480, 'minutes': 8, 'hours': 0.1 },
               },
             ],
           },
