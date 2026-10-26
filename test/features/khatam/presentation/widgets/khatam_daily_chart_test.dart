@@ -23,6 +23,48 @@ void main() {
         surahNameArabic: 'الفاتحة',
       );
 
+  group('KhatamDailyPoint.fromDay — pembulatan menit', () {
+    KhatamArchiveDay dayWithSeconds(int seconds) => KhatamArchiveDay(
+      scheduleId: 'sch-1',
+      dayNumber: 1,
+      scheduledDate: DateTime(2026, 9, 6),
+      startPosition: position(1),
+      endPosition: position(2),
+      status: 'completed',
+      sessions: [
+        KhatamArchiveSession(
+          sessionId: 's1',
+          sessionNumber: 1,
+          startPosition: position(1),
+          endPosition: position(2),
+          startedAt: DateTime(2026, 9, 6, 5),
+          endedAt: DateTime(2026, 9, 6, 5, 1),
+          duration: ReadingDuration(
+            seconds: seconds,
+            minutes: (seconds / 60).round(),
+            hours: 0.0,
+          ),
+        ),
+      ],
+    );
+
+    test('mengikuti round seperti backend, bukan ceil', () {
+      // `.ceil()` lama: 10 detik → 1 menit. Backend bilang 0, jadi grafik
+      // harian tidak boleh menampilkan angka yang berbeda dari rekap.
+      expect(KhatamDailyPoint.fromDay(dayWithSeconds(10)).minutesRead, 0);
+      expect(KhatamDailyPoint.fromDay(dayWithSeconds(29)).minutesRead, 0);
+    });
+
+    test('tetap membulatkan ke bawah dan ke atas pada batas 30 detik', () {
+      expect(KhatamDailyPoint.fromDay(dayWithSeconds(30)).minutesRead, 1);
+      expect(KhatamDailyPoint.fromDay(dayWithSeconds(90)).minutesRead, 2);
+    });
+
+    test('61 detik jadi 1 menit, sama dengan server', () {
+      expect(KhatamDailyPoint.fromDay(dayWithSeconds(61)).minutesRead, 1);
+    });
+  });
+
   KhatamArchiveSession session(
     int number,
     DateTime startedAt,

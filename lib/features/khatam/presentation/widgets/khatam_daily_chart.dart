@@ -28,6 +28,10 @@ class KhatamDailyPoint {
 
   /// Menit dibaca per hari dihitung dari sesi yang tercatat — angka yang sama
   /// dengan yang dipakai rekap mingguan, supaya tidak ada dua definisi "menit".
+  ///
+  /// Memakai pembulatan yang sama dengan backend (`round`, tanpa minimum 1
+  /// menit). `.ceil()` lama membuat sesi 10 detik tampil 1 menit, berbeda dari
+  /// angka yang dikirim server untuk rekap dan analitik.
   factory KhatamDailyPoint.fromDay(KhatamArchiveDay day) {
     final seconds = day.sessions.fold<int>(
       0,
@@ -36,7 +40,7 @@ class KhatamDailyPoint {
     return KhatamDailyPoint(
       dayNumber: day.dayNumber,
       date: day.scheduledDate,
-      minutesRead: (seconds / 60).ceil(),
+      minutesRead: (seconds / 60).round(),
       sessionCount: day.sessions.length,
       isCompleted: day.status == 'completed' || day.status == 'done',
     );
