@@ -11,6 +11,7 @@ import '../../../../core/utils/reading_duration.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
+import '../../../../core/widgets/inputs/qf_field_surface.dart';
 import '../../../../core/widgets/chips/qf_chip.dart';
 import '../../../../core/widgets/inputs/qf_number_badge.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
@@ -1494,13 +1495,16 @@ class _ReflectionRow extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(11.0, 9.0, 11.0, 10.0),
       decoration: BoxDecoration(
-        // `accentFaint`, bukan `accentSoft`: latarnya harus terbaca sebagai
-        // "sedikit berbeda dari kartu", bukan sebagai blok hijau. Kartu hari
-        // sudah memuat beberapa bagian; satu kotak berwarna kuat akan menarik
-        // perhatian lebih dari isinya.
-        color: colors.accentFaint,
+        // Bahan yang sama dengan bidang isian di halaman create, tetapi
+        // memudar **ke kanan** ([QfFieldSurface.horizontalFadeGradientOf]).
+        //
+        // Hijau sengaja tidak dipakai: kotak ini duduk di bawah chip status
+        // dan angka menit yang sudah berwarna, dan latar berwarna membuatnya
+        // bersaing dengan keduanya. Gradasi netral yang habis menjadi
+        // `surface` membuat kotak menyatu dengan kartu di sisi kanan — terbaca
+        // sebagai catatan yang mengalir, bukan bingkai tambahan.
+        gradient: QfFieldSurface.horizontalFadeGradientOf(context),
         borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

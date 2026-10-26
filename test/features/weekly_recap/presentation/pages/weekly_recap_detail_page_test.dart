@@ -677,5 +677,31 @@ void _schedulesGroup() {
       expect(find.text('Catatan Refleksi'), findsOneWidget);
       expect(find.text('Tenang & Bersyukur'), findsOneWidget);
     });
+
+    testWidgets('kotak refleksi bergradasi horizontal, bukan blok berwarna', (
+      tester,
+    ) async {
+      await _pump(tester, _recapWithSchedules());
+
+      // Kotak dibedakan lewat gradasi, bukan latar hijau: warna solid akan
+      // bersaing dengan chip status dan angka menit di atasnya.
+      final gradient = tester
+          .widgetList<Container>(find.byType(Container))
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .map((d) => d.gradient)
+          .whereType<LinearGradient>()
+          .firstWhere(
+            (g) =>
+                g.begin == Alignment.centerLeft &&
+                g.end == Alignment.centerRight,
+          );
+
+      // Memudar ke kanan: berangkat dari `edgeSoft`, berakhir di permukaan
+      // kartu sehingga sisi kanan menyatu.
+      expect(gradient.colors, hasLength(2));
+      expect(gradient.colors.last.a, 1.0);
+      expect(find.text('Catatan Refleksi'), findsOneWidget);
+    });
   });
 }

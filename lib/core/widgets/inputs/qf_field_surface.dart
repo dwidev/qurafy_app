@@ -61,6 +61,28 @@ class QfFieldSurface extends StatelessWidget {
     );
   }
 
+  /// Varian **horizontal** dari [gradientOf]: mulai `edgeSoft` di kiri, habis
+  /// menjadi `surface` di kanan.
+  ///
+  /// Dipakai oleh bidang lebar yang isinya mengalir seperti teks (mis. kotak
+  /// catatan refleksi), bukan kotak isian pendek. Pada bidang selebar itu
+  /// gradasi diagonal membuat sudut kanan-bawah terlihat lebih gelap dari
+  /// bagian tengahnya — kesan yang salah, karena tidak ada sudut yang perlu
+  /// ditonjolkan. Memudar ke kanan saja terbaca sebagai "teks mengalir keluar".
+  static LinearGradient horizontalFadeGradientOf(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return LinearGradient(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      colors: [
+        colors.edgeSoft.withValues(alpha: isDark ? 0.55 : 0.70),
+        colors.surface,
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
