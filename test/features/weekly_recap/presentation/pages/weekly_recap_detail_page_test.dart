@@ -508,6 +508,52 @@ WeeklyRecap _recapTwoSchedules({
   });
 }
 
+/// Rekap yang catatan refleksinya sudah didekripsi (ada `note`).
+///
+/// `note` diisi langsung di entity, tidak lewat JSON: `note` adalah hasil
+/// dekripsi sisi klien dan sengaja tidak ikut `toJson()` (yang hanya
+/// menyimpan bentuk wire). Inilah objek yang benar-benar sampai ke UI.
+WeeklyRecap _recapWithDecryptedNote() {
+  final base = _recapWithSchedules();
+  final day = base.dailyBreakdown.first;
+  final personal = day.personalSchedule!;
+  return WeeklyRecapModel(
+    weekStart: base.weekStart,
+    weekEnd: base.weekEnd,
+    weekLabel: base.weekLabel,
+    isEmpty: base.isEmpty,
+    totalReading: base.totalReading,
+    totalPersonalReading: base.totalPersonalReading,
+    totalGroupReading: base.totalGroupReading,
+    totalPagesRead: base.totalPagesRead,
+    totalPersonalPages: base.totalPersonalPages,
+    totalGroupPages: base.totalGroupPages,
+    activeDays: base.activeDays,
+    completedDays: base.completedDays,
+    targetMetDays: base.targetMetDays,
+    missedDays: base.missedDays,
+    pausedDays: base.pausedDays,
+    dailyBreakdown: [
+      day.copyWith(
+        schedules: [
+          for (final schedule in day.schedules)
+            identical(schedule, personal)
+                ? schedule.copyWith(
+                    reflection: personal.reflection!.copyWith(
+                      note:
+                          'Alhamdulillah hari ini terasa lebih ringan. Bacaan '
+                          "Al-Ma'idah bagian awal banyak bercerita tentang "
+                          'nikmat yang sering terlupa.',
+                    ),
+                  )
+                : schedule,
+        ],
+      ),
+      ...base.dailyBreakdown.skip(1),
+    ],
+  );
+}
+
 void _schedulesGroup() {
   group('WeeklyRecapDetailPage daftar jadwal', () {
     testWidgets('hari dengan personal + grup menampilkan dua blok jadwal', (
@@ -594,6 +640,42 @@ void _schedulesGroup() {
 
       expect(find.text('Khatam Bareng Keluarga'), findsOneWidget);
       expect(find.text('0 menit · 6 halaman'), findsOneWidget);
+    });
+  });
+
+  group('WeeklyRecapDetailPage kotak refleksi', () {
+    testWidgets('refleksi tampil dalam kotak berjudul Catatan Refleksi', (
+      tester,
+    ) async {
+      await _pump(tester, _recapWithSchedules());
+
+      // Judul memberi konteks bahwa isi di bawahnya catatan pribadi, bukan
+      // angka bacaan.
+      expect(find.text('Catatan Refleksi'), findsOneWidget);
+      expect(find.text('Tenang & Bersyukur'), findsOneWidget);
+    });
+
+    testWidgets('catatan hasil dekripsi ikut tampil di dalam kotak', (
+      tester,
+    ) async {
+      await _pump(tester, _recapWithDecryptedNote());
+
+      expect(find.text('Catatan Refleksi'), findsOneWidget);
+      expect(
+        find.textContaining('Alhamdulillah hari ini terasa lebih ringan'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('judul tetap tampil walau catatan gagal didekripsi', (
+      tester,
+    ) async {
+      // Payload punya ciphertext (mood saja), tanpa `note`. Kotak harus tetap
+      // ada supaya pengguna melihat perasaannya, bukan kotak kosong.
+      await _pump(tester, _recapWithSchedules());
+
+      expect(find.text('Catatan Refleksi'), findsOneWidget);
+      expect(find.text('Tenang & Bersyukur'), findsOneWidget);
     });
   });
 }

@@ -1457,59 +1457,87 @@ class _ReflectionRow extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final note = reflection.note?.trim();
+    final hasNote = note != null && note.isNotEmpty;
 
-    final feelingStyle = typography.caption.copyWith(
-      color: colors.accentDeep,
-      fontWeight: FontWeight.w600,
-      fontSize: 11.0,
-      // `height` disamakan dengan emoji di kiri supaya kedua glyph punya
-      // kotak baris yang identik dan pusatnya bertemu.
-      height: 1.4,
-    );
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Emoji & label perasaan dibungkus satu baris sendiri, lalu
-          // dipusatkan di dalamnya. Dengan begitu keduanya sejajar **satu
-          // dengan yang lain**, tanpa ikut terpusat terhadap catatan panjang
-          // di bawahnya — yang akan membuat emoji melayang di tengah blok.
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Tinggi baris emoji dibuat sepadan dengan label (11 × 1.4
-                    // ≈ 15.4), sehingga kotak baris keduanya setinggi dan
-                    // pusatnya bertemu.
-                    Text(
-                      reflection.feelingEmoji,
-                      style: const TextStyle(fontSize: 14.0, height: 1.1),
-                    ),
-                    const SizedBox(width: 7.0),
-                    Flexible(
-                      child: Text(reflection.feelingLabel, style: feelingStyle),
-                    ),
-                  ],
-                ),
-                if (note != null && note.isNotEmpty) ...[
-                  const SizedBox(height: 3.0),
-                  Text(
-                    note,
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 11.0,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
-              ],
+    // Emoji & label perasaan dibungkus satu baris sendiri, lalu dipusatkan di
+    // dalamnya. Dengan begitu keduanya sejajar **satu dengan yang lain**,
+    // tanpa ikut terpusat terhadap catatan panjang di bawahnya — yang akan
+    // membuat emoji melayang di tengah blok.
+    final mood = Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        // Tinggi baris emoji dibuat sepadan dengan label (11 × 1.4 ≈ 15.4),
+        // sehingga kotak baris keduanya setinggi dan pusatnya bertemu.
+        Text(
+          reflection.feelingEmoji,
+          style: const TextStyle(fontSize: 14.0, height: 1.1),
+        ),
+        const SizedBox(width: 7.0),
+        Flexible(
+          child: Text(
+            reflection.feelingLabel,
+            style: typography.caption.copyWith(
+              // Satu-satunya aksen warna di kotak ini. `accent` dipakai alih-
+              // alih `accentDeep` supaya terbaca sebagai penanda lembut, bukan
+              // sebagai label yang berteriak di tengah latar netral.
+              color: colors.accent,
+              fontWeight: FontWeight.w600,
+              fontSize: 11.0,
+              height: 1.4,
             ),
           ),
+        ),
+      ],
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(11.0, 9.0, 11.0, 10.0),
+      decoration: BoxDecoration(
+        // `accentFaint`, bukan `accentSoft`: latarnya harus terbaca sebagai
+        // "sedikit berbeda dari kartu", bukan sebagai blok hijau. Kartu hari
+        // sudah memuat beberapa bagian; satu kotak berwarna kuat akan menarik
+        // perhatian lebih dari isinya.
+        color: colors.accentFaint,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Judul kecil di dalam kotak: memberi konteks bahwa isi di bawahnya
+          // adalah catatan pribadi, bukan bagian dari angka bacaan.
+          Row(
+            children: [
+              Icon(LucideIcons.penLine, size: 11.0, color: colors.faint),
+              const SizedBox(width: 5.0),
+              Text(
+                'Catatan Refleksi',
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 10.0,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7.0),
+          mood,
+          if (hasNote) ...[
+            const SizedBox(height: 6.0),
+            // Catatan hasil dekripsi E2E. `muted` membuatnya terbaca sebagai
+            // isi, sementara judul dan mood tetap jadi jangkar warna.
+            Text(
+              note,
+              style: typography.caption.copyWith(
+                color: colors.body,
+                fontSize: 11.0,
+                height: 1.5,
+              ),
+            ),
+          ],
         ],
       ),
     );
