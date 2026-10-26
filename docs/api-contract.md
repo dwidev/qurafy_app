@@ -850,7 +850,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
       "lockReason": null,
       "sessionSummary": {
         "sessionCount": 2,
-        "totalDurationSeconds": 1080,
+        "totalDuration": {
+          "seconds": 1080,
+          "minutes": 18,
+          "hours": 0.3
+        },
         "lastReadPosition": {
           "page": 4,
           "surah": 2,
@@ -967,7 +971,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
       "lockReason": null,
       "sessionSummary": {
         "sessionCount": 2,
-        "totalDurationSeconds": 1080,
+        "totalDuration": {
+          "seconds": 1080,
+          "minutes": 18,
+          "hours": 0.3
+        },
         "lastReadPosition": {
           "page": 4,
           "surah": 2,
@@ -1013,7 +1021,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
         },
         "sessionSummary": {
           "sessionCount": 2,
-          "totalDurationSeconds": 1080,
+          "totalDuration": {
+            "seconds": 1080,
+            "minutes": 18,
+            "hours": 0.3
+          },
           "lastReadPosition": {
             "page": 21,
             "surah": 2,
@@ -1111,7 +1123,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
     "pausedUntil": null,
     "sessionSummary": {
       "sessionCount": 2,
-      "totalDurationSeconds": 1080,
+      "totalDuration": {
+        "seconds": 1080,
+        "minutes": 18,
+        "hours": 0.3
+      },
       "lastReadPosition": {
         "page": 4,
         "surah": 2,
@@ -1247,7 +1263,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
       "surahNameId": "Al-Baqarah",
       "surahNameArabic": "البقرة"
     },
-    "durationSeconds": 600,
+    "duration": {
+      "seconds": 600,
+      "minutes": 10,
+      "hours": 0.2
+    },
     "createdAt": "2026-09-06T08:40:05Z"
   }
 }
@@ -1267,7 +1287,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
   "data": {
     "scheduleId": "s1234567-1234-5678-90ab-cdef12345678",
     "totalSessions": 2,
-    "totalDurationSeconds": 1080,
+    "totalDuration": {
+      "seconds": 1080,
+      "minutes": 18,
+      "hours": 0.3
+    },
     "sessions": [
       {
         "id": "ses-1",
@@ -1290,7 +1314,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
         },
         "startedAt": "2026-09-06T08:30:00Z",
         "endedAt": "2026-09-06T08:40:00Z",
-        "durationSeconds": 600
+        "duration": {
+          "seconds": 600,
+          "minutes": 10,
+          "hours": 0.2
+        }
       },
       {
         "id": "ses-2",
@@ -1313,7 +1341,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
         },
         "startedAt": "2026-09-06T12:15:00Z",
         "endedAt": "2026-09-06T12:23:00Z",
-        "durationSeconds": 480
+        "duration": {
+          "seconds": 480,
+          "minutes": 8,
+          "hours": 0.1
+        }
       }
     ]
   }
@@ -1671,7 +1703,11 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
               },
               "startedAt": "2026-09-06T08:30:00Z",
               "endedAt": "2026-09-06T08:40:00Z",
-              "durationSeconds": 600,
+              "duration": {
+                "seconds": 600,
+                "minutes": 10,
+                "hours": 0.2
+              },
               "prayerWindow": "subuh"
             }
           ]
@@ -1747,7 +1783,7 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
 }
 ```
 
-`days` diurutkan `scheduledDate` lalu `dayNumber`; `sessions` diurutkan `startedAt` lalu waktu pembuatan. Semua schedule yang masih tersimpan untuk plan disertakan, termasuk yang tidak memiliki sesi. `status` hanya mencerminkan nilai persisted (`completed`, `missed`, atau `null`); status turunan `paused` tidak ditambahkan pada arsip historis. `endedAt`, `durationSeconds`, `endPosition`, `prayerWindow`, dan `reflection` dapat `null`/kosong bila tidak tercatat.
+`days` diurutkan `scheduledDate` lalu `dayNumber`; `sessions` diurutkan `startedAt` lalu waktu pembuatan. Semua schedule yang masih tersimpan untuk plan disertakan, termasuk yang tidak memiliki sesi. `status` hanya mencerminkan nilai persisted (`completed`, `missed`, atau `null`); status turunan `paused` tidak ditambahkan pada arsip historis. `endedAt`, `duration`, `endPosition`, `prayerWindow`, dan `reflection` dapat `null`/kosong bila tidak tercatat.
 
 - `reflection` adalah tadabbur milik **hari** (schedule) dan berada di level `day`, bukan di tiap sesi — reflection unik per hari, jadi muncul sekali per hari. `encryptedContent` dan `encryptionIv` dikirim **apa adanya** (end-to-end terenkripsi); server tidak pernah mendekripsi. Bila tidak ada, field `reflection` dihilangkan (`omitempty`).
 - `prayerWindow` pada tiap sesi adalah window sholat saat sesi dimulai (dihitung dari `startedAt` pada timezone pengguna): `subuh`, `dhuha`, `dzuhur`, `ashar`, `maghrib`, `isya`, atau `night`.
@@ -2159,10 +2195,15 @@ Sumber tunggal layar **Analitik grup** (§3.20.14).
 > **Struktur durasi `{ seconds, minutes, hours }`:** seluruh metrik durasi di
 > analitik grup memakai objek `Duration` berisi tiga satuan sekaligus, sehingga
 > mobile **tidak perlu menghitung konversi apa pun**. `seconds` = total detik
-> (sumber kebenaran), `minutes` = `round(seconds/60)` minimal 1 bila `> 0`
-> (`timeutil.SecondsToMinutes`), `hours` = float **1 desimal**. Field lama
+> (sumber kebenaran), `minutes` = `round(seconds/60)` **tanpa minimum 1 menit**,
+> `hours` = `round(minutes/60)` float **1 desimal**. Field lama
 > (`totalSeconds`, `totalMinutes`, `totalDurationMinutes`, `durationMinutes`)
 > **dihapus**.
+>
+> Aturan pembulatan yang sama berlaku untuk analitik personal, kalender, dan
+> weekly recap. Bacaan di bawah 30 detik menghasilkan `minutes: 0`; klien
+> mendeteksi "ada aktivitas" dari `seconds > 0`, bukan dari `minutes`. `hours`
+> diturunkan dari `minutes` agar kedua nilai tidak pernah bertentangan.
 
 | Field             | Tipe       | Catatan                                                                                                                                                |
 | ----------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -3259,7 +3300,11 @@ penulis status `done`, dan yang membuat `collectiveProgressPercent` bergerak.
       },
       "startedAt": "2026-09-12T08:00:00Z",
       "endedAt": "2026-09-12T08:10:00Z",
-      "durationSeconds": 600,
+      "duration": {
+        "seconds": 600,
+        "minutes": 10,
+        "hours": 0.2
+      },
       "createdAt": "2026-09-12T08:10:01Z"
     },
     "slot": {
@@ -3317,7 +3362,7 @@ pada hari yang sama; **streak pribadi tidak tersentuh** (`BR-GROUP-12`).
         "end": { "...": "" },
         "startedAt": "2026-09-12T08:00:00Z",
         "endedAt": "2026-09-12T08:10:00Z",
-        "durationSeconds": 600,
+        "duration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
         "createdAt": "2026-09-12T08:10:01Z"
       }
     ]
@@ -4288,7 +4333,7 @@ Satu endpoint untuk keempat tab statistik. `period` wajib dan menentukan tab sek
 >
 > - **Semua field durasi kini memakai objek `Duration`** berisi tiga satuan sekaligus, sehingga mobile **tidak perlu menghitung konversi apa pun**:
 >   ```json
->   { "seconds": 900, "minutes": 15, "hours": 0.3 }
+>   { "seconds": 900, "minutes": 15, "hours": 0.2 }
 >   ```
 > - `seconds` = total detik (sumber kebenaran); `minutes` = `round(seconds/60)` minimal 1 bila `> 0` (helper `timeutil.SecondsToMinutes`); `hours` = float **1 desimal** (`round(seconds/3600 * 10)/10`).
 > - Field durasi lama (`totalReadingSeconds`, `totalDurationSeconds`, `durationSeconds`, `durationMinutes`, `groupDurationMinutes`, `groupMinutes`, `totalReadingMinutes`, `totalGroupDurationSeconds`) **dihapus**. Nama objek baru mengikuti metriknya: `totalReading`, `duration`, `totalDuration`.
@@ -4392,7 +4437,7 @@ Satu endpoint untuk keempat tab statistik. `period` wajib dan menentukan tab sek
           {
             "day": "Sab",
             "date": "2026-09-20",
-            "duration": { "seconds": 900, "minutes": 15, "hours": 0.3 },
+            "duration": { "seconds": 900, "minutes": 15, "hours": 0.2 },
             "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
             "pagesRead": 6,
             "groupPagesRead": 0,
@@ -4888,7 +4933,7 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
     "weekLabel": "28 Sep - 4 Okt 2026",
     "planName": "Khatam Ramadhan #1",
     "isEmpty": false,
-    "totalDurationMinutes": 135,
+    "totalReading": { "seconds": 1500, "minutes": 25, "hours": 0.4 },
     "totalPagesRead": 30,
     "activeDays": 5,
     "targetMetDays": 4,
@@ -4899,7 +4944,7 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
         "date": "2026-09-28",
         "dayName": "Sen",
         "status": "completed",
-        "durationMinutes": 25,
+        "duration": { "seconds": 1500, "minutes": 25, "hours": 0.4 },
         "pagesRead": 6,
         "isTargetMet": true,
         "planName": "Khatam Ramadhan #1",
@@ -4941,7 +4986,7 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
               "surahNameId": "Al-Ma'idah",
               "surahNameArabic": "المائدة"
             },
-            "durationSeconds": 600,
+            "duration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
             "startedAt": "2026-09-28T05:10:00+07:00",
             "endedAt": "2026-09-28T05:20:00+07:00"
           },
@@ -4962,7 +5007,7 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
               "surahNameId": "Al-Ma'idah",
               "surahNameArabic": "المائدة"
             },
-            "durationSeconds": 900,
+            "duration": { "seconds": 900, "minutes": 15, "hours": 0.2 },
             "startedAt": "2026-09-28T20:05:00+07:00",
             "endedAt": "2026-09-28T20:20:00+07:00"
           }
@@ -4978,7 +5023,7 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
         "date": "2026-09-29",
         "dayName": "Sel",
         "status": "missed",
-        "durationMinutes": 0,
+        "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
         "pagesRead": 0,
         "isTargetMet": false
       }
@@ -4999,7 +5044,24 @@ _`startPosition` dan `endPosition` adalah rentang **sesi baca aktual** hari itu 
 
 > **Perubahan kontrak (posisi terpadu):** seluruh objek posisi (`startPosition`, `endPosition`, `resumeFrom`, `lastReadPosition`, `start`, `end` pada `RelaySlot`/`MemberReading`, `resumedFrom`, `mySlots`) memakai **satu bentuk yang sama**: `page`, `surah`, `verse`, `juz`, `surahNameId`, `surahNameArabic` — keenam field selalu hadir (tanpa `omitempty`). Bentuk lama yang memakai `surahName` (dan `surahNameAr` pada recap) sudah tidak dipakai lagi.
 
-_`sessions` berisi seluruh sesi baca hari itu (muncul saat user membaca satu sesi atau lebih), masing-masing `startPosition`, `endPosition`, `durationSeconds`, `startedAt`, dan `endedAt`. Bila hari itu tanpa sesi, `startPosition`/`endPosition`/`sessions` tidak disertakan._
+_`sessions` berisi seluruh sesi baca hari itu (muncul saat user membaca satu sesi atau lebih), masing-masing `startPosition`, `endPosition`, `duration`, `startedAt`, dan `endedAt`. Bila hari itu tanpa sesi, `startPosition`/`endPosition`/`sessions` tidak disertakan. Sesi yang durasinya tidak tercatat menghilangkan blok `duration` (`omitempty`), bukan mengirim nol._
+
+**Objek durasi (`duration`, `totalReading`):**
+
+Seluruh durasi pada endpoint ini — per sesi, per hari, dan total pekan — memakai satu bentuk yang sama dengan endpoint analitik lain:
+
+| Field     | Tipe               | Arti                                      |
+| --------- | ------------------ | ----------------------------------------- |
+| `seconds` | integer            | Sumber kebenaran, tidak pernah dibulatkan |
+| `minutes` | integer            | `round(seconds / 60)`                     |
+| `hours`   | number (1 desimal) | `round(minutes / 60)`                     |
+
+Aturan pembulatan:
+
+- `minutes` **tidak** memakai aturan "minimum 1 menit". Bacaan 6 detik menghasilkan `{"seconds":6,"minutes":0,"hours":0}`. Untuk mendeteksi "ada aktivitas", klien memakai `seconds > 0`, bukan `minutes > 0`.
+- `hours` dibulatkan dari `minutes`, bukan dari `seconds`, agar tidak bertentangan dengan `minutes` (mis. 3540 detik tidak boleh tampil `59 menit` sekaligus `1.0 jam`). Karena hanya 1 desimal, rentang 57–62 menit tampil sebagai `1.0`.
+- **`seconds` adalah satu-satunya nilai yang dijamin akurat.** `totalReading.seconds` selalu sama persis dengan jumlah `dailyBreakdown[].duration.seconds`. Membulatkan tiap hari lalu menjumlahkannya bisa berbeda kurang dari 1 menit dari pembulatan total — itu konsekuensi pembulatan, bukan data hilang. Klien yang butuh presisi memakai `seconds`.
+- Durasi 0 (hari tanpa bacaan) mengirim `duration` dengan ketiga nilai 0, sehingga klien dapat merender "belum ada bacaan".
 
 _`reflection` adalah refleksi hari itu, muncul hanya kalau hari itu punya jadwal dengan refleksi tersimpan. Isinya dua bagian dengan sifat privasi berbeda: `feelingEmoji` + `feelingLabel` adalah **mood plaintext** — disimpan terbuka sesuai `docs/khatam/schedule-reflections.md` §1 nomor 3 supaya app bisa memvisualisasikan dan memfilternya — sedangkan `encryptedContent` + `encryptionIv` adalah ciphertext badan refleksi apa adanya, yang backend **tidak pernah mendekripsi** (E2E, lihat `docs/khatam/schedule-reflections.md`). Klien yang bertanggung jawab mendekripsi badan tersebut. Alasan jeda (`pauseReason`) dan distribusi waktu tetap tidak pernah disertakan.)_
 
@@ -5087,7 +5149,7 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
         "totals": {
           "seconds": 900,
           "minutes": 15,
-          "hours": 0.3,
+          "hours": 0.2,
           "pagesRead": 4,
           "isTargetMet": true
         }
@@ -5233,7 +5295,7 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
         },
         "verseCount": 35,
         "estimatedReading": "9 mnt",
-        "readingDuration": { "seconds": 900, "minutes": 15, "hours": 0.3 },
+        "readingDuration": { "seconds": 900, "minutes": 15, "hours": 0.2 },
         "juz": { "label": "Juz 2", "juz": 2 },
         "isMine": true,
         "isOpenForRelay": false,
@@ -5313,7 +5375,7 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
     "totals": {
       "seconds": 900,
       "minutes": 15,
-      "hours": 0.3,
+      "hours": 0.2,
       "pagesRead": 4,
       "isTargetMet": true
     }
