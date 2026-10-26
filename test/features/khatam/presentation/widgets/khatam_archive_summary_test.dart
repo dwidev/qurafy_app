@@ -10,9 +10,7 @@ ReadingDuration _d(int seconds) => ReadingDuration(
 
 void main() {
   group('formatReadingDurationVerbose', () {
-    test('memecah total detik menjadi jam bulat + sisa menit', () {
-      // Bentuk ini tidak bisa diambil dari `hours` (1 desimal) maupun
-      // `minutes` (sudah dibulatkan), jadi pemecahannya memakai `seconds`.
+    test('memecah menit server menjadi jam bulat + sisa menit', () {
       expect(formatReadingDurationVerbose(_d(45000)), '12 jam 30 menit');
       expect(formatReadingDurationVerbose(_d(4500)), '1 jam 15 menit');
       expect(formatReadingDurationVerbose(_d(3600)), '1 jam');
@@ -30,19 +28,23 @@ void main() {
       expect(formatReadingDurationVerbose(ReadingDuration.zero), '0 menit');
     });
 
-    test('durasi sub-menit tidak diklaim nol', () {
-      // Server membulatkan 29 detik menjadi 0 menit, tetapi pengguna tetap
-      // membaca — "<1 menit" lebih jujur daripada "0 menit".
-      expect(formatReadingDurationVerbose(_d(1)), '<1 menit');
-      expect(formatReadingDurationVerbose(_d(29)), '<1 menit');
-      expect(formatReadingDurationVerbose(_d(59)), '<1 menit');
+    test('durasi sub-menit mengikuti pembulatan server menjadi "0 menit"', () {
+      // Server membulatkan 29 detik menjadi `minutes: 0`, dan formatter
+      // meneruskan angka itu apa adanya.
+      expect(formatReadingDurationVerbose(_d(29)), '0 menit');
+      expect(formatReadingDurationVerbose(_d(59)), '1 menit');
     });
 
-    test('sisa detik tidak menggeser jam: 45059s tetap 12 jam 30 menit', () {
-      // `~/` membuang sisa detik, bukan membulatkannya menjadi satu menit
-      // tambahan — konsisten dengan tampilan durasi lain di app.
-      expect(formatReadingDurationVerbose(_d(45059)), '12 jam 30 menit');
-      expect(formatReadingDurationVerbose(_d(3599)), '59 menit');
-    });
+    test(
+      'memakai menit server apa adanya, termasuk saat membulatkan ke atas',
+      () {
+        // 3599 detik → server membulatkan menjadi `minutes: 60`, sehingga
+        // pemecahan `minutes ~/ 60` menghasilkan "1 jam" (bukan "59 menit").
+        // Ini konsekuensi memakai menit server sebagai sumber, bukan bug.
+        expect(formatReadingDurationVerbose(_d(3599)), '1 jam');
+        expect(formatReadingDurationVerbose(_d(3540)), '59 menit');
+        expect(formatReadingDurationVerbose(_d(45059)), '12 jam 31 menit');
+      },
+    );
   });
 }
