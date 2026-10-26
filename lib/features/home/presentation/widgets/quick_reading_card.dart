@@ -399,68 +399,26 @@ class QuickReadingCard extends StatelessWidget {
     if (isLocked) {
       return [
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: colors.edgeSoft,
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
-            border: Border.all(color: colors.edge, width: 1),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 1.0),
-                child: Icon(LucideIcons.lock, size: 15, color: colors.muted),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Ada jadwal tilawah yang terlewat. Sesuaikan jadwal agar target '
-                  'khatam tetap tercapai.',
-                  style: typography.caption.copyWith(
-                    color: colors.body,
-                    fontSize: 11.5,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        _StateSurface(
+          icon: LucideIcons.lock,
+          text:
+              'Ada jadwal tilawah yang terlewat. Sesuaikan jadwal agar target '
+              'khatam tetap tercapai.',
+          colors: colors,
+          typography: typography,
         ),
       ];
     }
     if (isPaused) {
       return [
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: colors.edgeSoft,
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
-            border: Border.all(color: colors.edge, width: 1),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 1.0),
-                child: Icon(LucideIcons.pause, size: 15, color: colors.muted),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Perjalananmu dijeda. Bacaan tetap boleh kapan saja, dan tidak ada '
-                  'yang hilang.',
-                  style: typography.caption.copyWith(
-                    color: colors.body,
-                    fontSize: 11.5,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        _StateSurface(
+          icon: LucideIcons.pause,
+          text:
+              'Perjalananmu dijeda. Bacaan tetap boleh kapan saja, dan tidak ada '
+              'yang hilang.',
+          colors: colors,
+          typography: typography,
         ),
       ];
     }
@@ -477,12 +435,8 @@ class QuickReadingCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: colors.accentSoft.withValues(alpha: 0.5),
+                gradient: kQfSoftSurfaceGradient(colors),
                 borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
-                border: Border.all(
-                  color: colors.accent.withValues(alpha: 0.15),
-                  width: 1,
-                ),
               ),
               child: Row(
                 children: [
@@ -561,6 +515,79 @@ class QuickReadingCard extends StatelessWidget {
       icon: LucideIcons.bookOpen,
       label: sessionCount > 0 ? 'Lanjutkan Membaca' : 'Mulai Membaca',
       onPressed: onTap,
+    );
+  }
+}
+
+/// Latar lembut untuk catatan informasi di kartu ini.
+///
+/// Gradasi `edgeSoft` 70% di kiri-atas memudar ke `surface` di kanan-bawah,
+/// sama persis dengan kartu template di halaman Buat Habit. Dipakai bersama
+/// oleh strip sesi, catatan terkunci, dan catatan jeda supaya ketiganya terbaca
+/// sebagai satu bahan yang sama — bukan tiga kotak abu yang masing-masing punya
+/// garis tepi sendiri.
+///
+/// Tanpa border: yang memisahkan elemen dari kartu adalah nada gradasinya,
+/// bukan garis. Kartu ini sudah punya bilah progres dan tombol sebagai penanda
+/// yang cukup; menambah bingkai hanya membuatnya terasa berlapis.
+///
+/// Sengaja **tidak** dipakai elemen aksi (tombol dan [_QuietStrip]): gradient di
+/// sini menandai "ini informasi", sedangkan aksi tetap memakai warna solid agar
+/// batas antara keduanya jelas.
+LinearGradient kQfSoftSurfaceGradient(QurafyColors colors) {
+  return LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [colors.edgeSoft.withValues(alpha: 0.70), colors.surface],
+  );
+}
+
+/// Catatan keadaan yang menjelaskan mengapa aksi utama tidak tersedia.
+///
+/// Dipakai untuk jadwal terkunci dan jadwal yang dijeda. Keduanya bukan ajakan
+/// bertindak, jadi nadanya tenang: latar bergradasi lembut, ikon `muted`, teks
+/// `body` — bukan blok hijau yang justru terlihat seperti tawaran.
+class _StateSurface extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final QurafyColors colors;
+  final QurafyTypography typography;
+
+  const _StateSurface({
+    required this.icon,
+    required this.text,
+    required this.colors,
+    required this.typography,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: kQfSoftSurfaceGradient(colors),
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1.0),
+            child: Icon(icon, size: 15, color: colors.muted),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: typography.caption.copyWith(
+                color: colors.body,
+                fontSize: 11.5,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -651,6 +678,11 @@ class _PrimaryButton extends StatelessWidget {
 }
 
 /// Strip tenang untuk keadaan selesai atau belum waktunya (hari esok).
+///
+/// Ini elemen aksi, bukan card info — jadi ia sengaja tidak memakai
+/// [kQfSoftSurfaceGradient]. Gradient hanya dipakai catatan informasi (terkunci,
+/// dijeda, sesi aktif); strip di sini tetap berupa pill berwarna solid dengan
+/// garis tepi tipis.
 class _QuietStrip extends StatelessWidget {
   final IconData icon;
   final String title;
