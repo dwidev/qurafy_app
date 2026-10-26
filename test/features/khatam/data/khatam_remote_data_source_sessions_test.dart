@@ -46,7 +46,7 @@ void main() {
             },
             'startedAt': '2026-09-06T08:30:00Z',
             'endedAt': '2026-09-06T08:40:00Z',
-            'duration': { 'seconds': 600, 'minutes': 10, 'hours': 0.2 },
+            'duration': {'seconds': 600, 'minutes': 10, 'hours': 0.2},
             'createdAt': '2026-09-06T08:40:05Z',
           },
         };
@@ -132,7 +132,7 @@ void main() {
                 },
                 'startedAt': '2026-09-06T08:30:00Z',
                 'endedAt': '2026-09-06T08:40:00Z',
-                'duration': { 'seconds': 600, 'minutes': 10, 'hours': 0.2 },
+                'duration': {'seconds': 600, 'minutes': 10, 'hours': 0.2},
               },
               {
                 'id': 'ses-2',
@@ -155,7 +155,7 @@ void main() {
                 },
                 'startedAt': '2026-09-06T12:15:00Z',
                 'endedAt': '2026-09-06T12:23:00Z',
-                'duration': { 'seconds': 480, 'minutes': 8, 'hours': 0.1 },
+                'duration': {'seconds': 480, 'minutes': 8, 'hours': 0.1},
               },
             ],
           },

@@ -25,7 +25,7 @@ void main() {
       },
       'startedAt': '2026-09-06T08:30:00.000Z',
       'endedAt': '2026-09-06T08:40:00.000Z',
-      'duration': { 'seconds': 600, 'minutes': 10, 'hours': 0.2 },
+      'duration': {'seconds': 600, 'minutes': 10, 'hours': 0.2},
     };
 
     test('parses ReadingSessionModel from JSON correctly', () {
@@ -43,7 +43,7 @@ void main() {
     test('parses SessionSummaryModel from JSON correctly', () {
       const jsonSummary = {
         'sessionCount': 2,
-        'totalDuration': { 'seconds': 1080, 'minutes': 18, 'hours': 0.3 },
+        'totalDuration': {'seconds': 1080, 'minutes': 18, 'hours': 0.3},
         'lastReadPosition': {
           'page': 4,
           'surah': 2,

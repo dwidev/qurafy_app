@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/reading_duration.dart';
+
 /// Ringkasan satu window sholat pada arsip khatam: berapa sesi, berapa detik,
 /// berapa halaman, dan porsinya terhadap total plan.
 ///
@@ -56,11 +58,11 @@ class KhatamArchiveTotals extends Equatable {
     required this.missedDays,
     required this.unrecordedDays,
     required this.sessions,
-    required this.readingSeconds,
+    required this.totalReading,
     required this.pagesRead,
     required this.reflections,
-    required this.avgSessionSeconds,
-    required this.longestSessionSeconds,
+    required this.avgSession,
+    required this.longestSession,
     required this.mostReadWindow,
   });
 
@@ -69,14 +71,20 @@ class KhatamArchiveTotals extends Equatable {
   final int missedDays;
   final int unrecordedDays;
   final int sessions;
-  final int readingSeconds;
+
+  /// Total durasi baca plan ini (`totalReading` di contract §3.16).
+  final ReadingDuration totalReading;
   final int pagesRead;
 
   /// Banyak hari yang punya refleksi. Dihitung sekali per hari, bukan per sesi.
   final int reflections;
 
-  final int avgSessionSeconds;
-  final int longestSessionSeconds;
+  /// Rata-rata dan sesi terpanjang (`avgSession`, `longestSession`).
+  ///
+  /// Sudah dihitung backend sebagai objek durasi; UI memformatnya dari
+  /// [ReadingDuration.seconds] seperti sebelumnya.
+  final ReadingDuration avgSession;
+  final ReadingDuration longestSession;
 
   /// Window sholat dengan bacaan terbanyak, mis. `subuh`. `null` bila tidak
   /// ada sesi sama sekali.
@@ -89,11 +97,11 @@ class KhatamArchiveTotals extends Equatable {
     missedDays,
     unrecordedDays,
     sessions,
-    readingSeconds,
+    totalReading,
     pagesRead,
     reflections,
-    avgSessionSeconds,
-    longestSessionSeconds,
+    avgSession,
+    longestSession,
     mostReadWindow,
   ];
 }

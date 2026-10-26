@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/utils/reading_duration.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 import '../../domain/entities/khatam_archive_totals.dart';
@@ -174,6 +175,12 @@ class _WindowBar extends StatelessWidget {
   }
 
   /// Detik diringkas: "1 j 30 m", "45 m", atau "<1 m" untuk durasi sangat kecil.
+  ///
+  /// Satu-satunya tempat yang masih memecah detik, karena
+  /// `prayerDistribution.<window>` pada contract §3.16 memang **hanya** mengirim
+  /// `seconds` — tidak ada `minutes`/`hours` per window. Bila backend kelak
+  /// menambahkan objek durasi di sana, ganti pemanggilnya ke
+  /// [_formatReadingDuration].
   String _formatSeconds(int totalSeconds) {
     if (totalSeconds <= 0) return '0 m';
     final hours = totalSeconds ~/ 3600;
@@ -226,12 +233,12 @@ class KhatamTotalsCard extends StatelessWidget {
       KhatamSummaryMetric(
         icon: Icons.hourglass_bottom,
         label: 'Sesi terlama',
-        value: _formatSeconds(totals.longestSessionSeconds),
+        value: _formatReadingDuration(totals.longestSession),
       ),
       KhatamSummaryMetric(
         icon: Icons.schedule,
         label: 'Total waktu',
-        value: _formatSeconds(totals.readingSeconds),
+        value: _formatReadingDuration(totals.totalReading),
       ),
     ];
 
@@ -285,14 +292,19 @@ class KhatamTotalsCard extends StatelessWidget {
     );
   }
 
-  /// Detik diringkas menjadi bentuk paling pendek yang tetap jujur.
-  static String _formatSeconds(int totalSeconds) {
-    if (totalSeconds <= 0) return '0 menit';
-    final hours = totalSeconds ~/ 3600;
-    final minutes = (totalSeconds % 3600) ~/ 60;
+  /// Durasi server diringkas menjadi bentuk paling pendek yang tetap jujur.
+  ///
+  /// Memakai [ReadingDuration.minutes] dari backend — klien tidak memecah
+  /// detik sendiri. Cabang `<1 menit` hanya untuk durasi yang memang
+  /// sub-menit menurut server (`minutes == 0` tetapi `seconds > 0`).
+  static String _formatReadingDuration(ReadingDuration duration) {
+    if (duration.isEmpty) return '0 menit';
+    if (duration.minutes <= 0) return '<1 menit';
+    final hours = duration.minutes ~/ 60;
+    final minutes = duration.minutes % 60;
     if (hours > 0) {
       return minutes > 0 ? '$hours jam $minutes menit' : '$hours jam';
     }
-    return minutes > 0 ? '$minutes menit' : '<1 menit';
+    return '$minutes menit';
   }
 }

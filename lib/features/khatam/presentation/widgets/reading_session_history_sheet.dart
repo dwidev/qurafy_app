@@ -110,17 +110,16 @@ class _ReadingSessionHistorySheetState
       (remoteSessions) {
         if (remoteSessions.isNotEmpty) {
           final mapped = remoteSessions.map(_mapToSessionItem).toList();
-          // Dijumlahkan pada detik (satuan presisi), lalu dibulatkan
-          // mengikuti aturan contract: round(sec/60), tanpa minimum 1.
-          final totalSeconds = remoteSessions.fold<int>(
-            0,
-            (sum, s) => sum + s.duration.seconds,
-          );
-          final totalMins = (totalSeconds / 60).round();
 
+          // Total menit **tidak** dijumlah ulang di sini.
+          //
+          // `widget.totalDurationMinutes` berasal dari
+          // `schedule.sessionSummary.totalDuration.minutes` — angka yang sudah
+          // dibulatkan server. Menjumlah detik tiap sesi lalu membulatkan
+          // sendiri menghasilkan definisi menit kedua, yang bisa berbeda dari
+          // angka di kartu jadwal dan rekap untuk durasi yang sama.
           setState(() {
             _sessions = mapped;
-            _totalDurationMinutes = totalMins;
             _isLoading = false;
           });
         } else {

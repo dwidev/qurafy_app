@@ -1,7 +1,41 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/khatam/data/models/khatam_archive_detail_model.dart';
+import 'package:qurafy_app/features/khatam/data/models/khatam_archive_share_summary_model.dart';
 
 void main() {
+  // §3.18 sebelumnya memakai `totalReadingSeconds` (integer). Contract kini
+  // memakai objek durasi yang sama dengan endpoint lain.
+  group('KhatamArchiveShareSummaryModel', () {
+    Map<String, dynamic> shareJson() => {
+      'startDate': '2026-09-06',
+      'completedAt': '2026-10-06T12:30:00Z',
+      'totalDays': 30,
+      'totalReading': {'seconds': 45000, 'minutes': 750, 'hours': 12.5},
+      'pagesRead': 604,
+      'startingSurah': {'number': 1, 'name': 'Al-Fatihah'},
+    };
+
+    test('mem-parse totalReading sebagai objek durasi', () {
+      final summary = KhatamArchiveShareSummaryModel.fromJson(shareJson());
+
+      expect(summary.totalReading.seconds, 45000);
+      expect(summary.totalReading.minutes, 750);
+      expect(summary.totalReading.hours, 12.5);
+      // Tanggal tetap tanggal kalender, tanpa geser zona waktu.
+      expect(summary.startDate, DateTime(2026, 9, 6));
+      expect(summary.totalDays, 30);
+      expect(summary.pagesRead, 604);
+    });
+
+    test('totalReading hilang → nol, bukan crash', () {
+      final json = shareJson()..remove('totalReading');
+      final summary = KhatamArchiveShareSummaryModel.fromJson(json);
+
+      expect(summary.totalReading.seconds, 0);
+      expect(summary.totalReading.minutes, 0);
+    });
+  });
+
   group('KhatamArchiveDetailModel', () {
     /// Payload persis seperti contoh di `docs/api-contract.md` §3.16, termasuk
     /// `reflection` di level hari, `prayerWindow` di tiap sesi,
@@ -25,7 +59,7 @@ void main() {
           'startDate': '2026-09-06',
           'completedAt': '2026-10-06T12:30:00Z',
           'totalDays': 30,
-          'totalReading': { 'seconds': 45000, 'minutes': 750, 'hours': 12.5 },
+          'totalReading': {'seconds': 45000, 'minutes': 750, 'hours': 12.5},
           'pagesRead': 604,
           'startingSurah': {'number': 1, 'name': 'Al-Fatihah'},
           'adjustmentCount': null,
@@ -87,7 +121,7 @@ void main() {
                   },
                   'startedAt': '2026-09-06T08:30:00Z',
                   'endedAt': '2026-09-06T08:40:00Z',
-                  'duration': { 'seconds': 600, 'minutes': 10, 'hours': 0.2 },
+                  'duration': {'seconds': 600, 'minutes': 10, 'hours': 0.2},
                   'prayerWindow': 'subuh',
                 },
               ],
@@ -153,15 +187,45 @@ void main() {
           'missedDays': 2,
           'unrecordedDays': 0,
           'sessions': 30,
-          'readingSeconds': 14400,
+          'totalReading': {'seconds': 14400, 'minutes': 240, 'hours': 4.0},
           'pagesRead': 472,
           'reflections': 18,
-          'avgSessionSeconds': 480,
-          'longestSessionSeconds': 1500,
+          'avgSession': {'seconds': 480, 'minutes': 8, 'hours': 0.1},
+          'longestSession': {'seconds': 1500, 'minutes': 25, 'hours': 0.4},
           'mostReadWindow': 'subuh',
         },
       },
     };
+
+    test('mem-parse totals sebagai objek durasi', () {
+      final detail = KhatamArchiveDetailModel.fromJson(
+        contractJson()['data'] as Map<String, dynamic>,
+      );
+
+      final totals = detail.totals!;
+      // Angka diambil dari `seconds` server, bukan dihitung ulang di klien.
+      expect(totals.totalReading.seconds, 14400);
+      expect(totals.totalReading.minutes, 240);
+      expect(totals.avgSession.seconds, 480);
+      expect(totals.avgSession.minutes, 8);
+      expect(totals.longestSession.seconds, 1500);
+      expect(totals.longestSession.minutes, 25);
+    });
+
+    test('avgSession dan longestSession hilang → durasi nol, bukan crash', () {
+      // Keduanya `omitempty` di contract: plan tanpa sesi tidak mengirimnya.
+      final json = contractJson()['data'] as Map<String, dynamic>;
+      final totalsJson =
+          Map<String, dynamic>.from(json['totals'] as Map<String, dynamic>)
+            ..remove('avgSession')
+            ..remove('longestSession');
+      json['totals'] = totalsJson;
+
+      final totals = KhatamArchiveDetailModel.fromJson(json).totals!;
+      expect(totals.avgSession.seconds, 0);
+      expect(totals.longestSession.seconds, 0);
+      expect(totals.totalReading.seconds, 14400);
+    });
 
     test('mem-parse reflection di level hari, bukan di sesi', () {
       final detail = KhatamArchiveDetailModel.fromJson(

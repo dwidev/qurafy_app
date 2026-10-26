@@ -168,11 +168,11 @@ class KhatamArchiveTotalsModel extends KhatamArchiveTotals {
     required super.missedDays,
     required super.unrecordedDays,
     required super.sessions,
-    required super.readingSeconds,
+    required super.totalReading,
     required super.pagesRead,
     required super.reflections,
-    required super.avgSessionSeconds,
-    required super.longestSessionSeconds,
+    required super.avgSession,
+    required super.longestSession,
     required super.mostReadWindow,
   });
 
@@ -183,11 +183,11 @@ class KhatamArchiveTotalsModel extends KhatamArchiveTotals {
       missedDays: _asInt(json['missedDays']),
       unrecordedDays: _asInt(json['unrecordedDays']),
       sessions: _asInt(json['sessions']),
-      readingSeconds: _asInt(json['readingSeconds']),
+      totalReading: readingDurationFromJson(json['totalReading']),
       pagesRead: _asInt(json['pagesRead']),
       reflections: _asInt(json['reflections']),
-      avgSessionSeconds: _asInt(json['avgSessionSeconds']),
-      longestSessionSeconds: _asInt(json['longestSessionSeconds']),
+      avgSession: readingDurationFromJson(json['avgSession']),
+      longestSession: readingDurationFromJson(json['longestSession']),
       mostReadWindow: json['mostReadWindow'] as String?,
     );
   }

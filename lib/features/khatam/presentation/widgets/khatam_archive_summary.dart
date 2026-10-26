@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/utils/reading_duration.dart';
 import '../../../../core/widgets/cards/qf_form_card.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
@@ -28,6 +29,19 @@ String formatKhatamDuration(int hours, int minutes) {
   if (hours == 0) return '$minutes menit';
   if (minutes == 0) return '$hours jam';
   return '$hours jam $minutes menit';
+}
+
+/// Versi [formatKhatamDuration] yang membaca **objek durasi server**.
+///
+/// `hours` pada contract hanya 1 desimal, jadi untuk bentuk "X jam Y menit"
+/// jamnya diambil dari pembagian `minutes` server — bukan dari `hours`, yang
+/// akan membulatkan 25 menit menjadi 0,4 jam. Tidak ada konversi detik→menit
+/// di sini: [ReadingDuration.minutes] sudah dihitung backend.
+String formatReadingDurationVerbose(ReadingDuration duration) {
+  if (duration.minutes <= 0) return '0 menit';
+  final hours = duration.minutes ~/ 60;
+  final minutes = duration.minutes % 60;
+  return formatKhatamDuration(hours, minutes);
 }
 
 /// Satu kartu ringkasan arsip: tanggal, durasi, seluruh angka, dan titik mulai.
@@ -77,7 +91,7 @@ class KhatamArchiveHeroCard extends StatelessWidget {
       KhatamSummaryMetric(
         icon: Icons.schedule_outlined,
         label: 'Waktu baca',
-        value: _formatDuration(archive.totalReading.seconds),
+        value: formatReadingDurationVerbose(archive.totalReading),
       ),
       ...extraMetrics,
     ];
@@ -190,13 +204,6 @@ class KhatamArchiveHeroCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  /// Detik ke bentuk paling pendek yang tetap jujur.
-  static String _formatDuration(int totalSeconds) {
-    final hours = totalSeconds ~/ 3600;
-    final minutes = (totalSeconds % 3600) ~/ 60;
-    return formatKhatamDuration(hours, minutes);
   }
 
   /// Satu kalimat tentang asal titik mulai, termasuk penyesuaian jadwal bila

@@ -302,15 +302,18 @@ class _ArchiveTotalsCard extends StatelessWidget {
 
     final totalPages = archives.fold<int>(0, (sum, a) => sum + a.pagesRead);
     final totalDays = archives.fold<int>(0, (sum, a) => sum + a.totalDays);
-    final totalSeconds = archives.fold<int>(
-      0,
-      (sum, a) => sum + a.totalReading.seconds,
-    );
 
-    final hours = totalSeconds / 3600;
-    final hoursText = totalSeconds <= 0
+    // Dijumlah dari `hours` yang dikirim server per arsip — klien tidak
+    // membagi detik sendiri. Contract tidak menyediakan total gabungan lintas
+    // arsip, jadi penjumlahan ini memang tugas klien, tetapi satuannya tetap
+    // satuan yang sudah dihitung backend.
+    final totalHours = archives.fold<double>(
+      0,
+      (sum, a) => sum + a.totalReading.hours,
+    );
+    final hoursText = totalHours <= 0
         ? '—'
-        : hours.toStringAsFixed(1).replaceAll('.', ',');
+        : totalHours.toStringAsFixed(1).replaceAll('.', ',');
 
     return AnalyticsSectionCard(
       child: Column(

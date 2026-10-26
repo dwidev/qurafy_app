@@ -54,15 +54,15 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
       'd MMMM yyyy',
       'id_ID',
     ).format(summary.completedAt.toLocal());
-    final hours = summary.totalReadingSeconds ~/ 3600;
-    final minutes = (summary.totalReadingSeconds % 3600) ~/ 60;
+    // Jam & menit dibaca dari objek durasi server — tidak dipecah dari detik.
+    final readingLabel = formatReadingDurationVerbose(summary.totalReading);
     final text = [
       'Perjalanan khatam selesai',
       '$startDate — $completedDate',
       '${summary.totalDays} hari',
       '${summary.pagesRead} halaman dibaca',
       '${summary.startingSurah.name} sebagai titik mulai',
-      'Waktu membaca: ${formatKhatamDuration(hours, minutes)}',
+      'Waktu membaca: $readingLabel',
     ].join('\n');
 
     try {
@@ -421,23 +421,16 @@ class _DetailMessageView extends StatelessWidget {
 List<KhatamSummaryMetric> _detailMetrics(KhatamArchiveTotals? totals) {
   if (totals == null) return const [];
   final metrics = <KhatamSummaryMetric>[];
-  if (totals.avgSessionSeconds > 0) {
+  if (totals.avgSession.isNotEmpty) {
     metrics.add(
       KhatamSummaryMetric(
         icon: LucideIcons.timer,
         label: 'Rata-rata sesi',
-        value: _formatSeconds(totals.avgSessionSeconds),
+        value: formatReadingDurationVerbose(totals.avgSession),
       ),
     );
   }
   return metrics;
-}
-
-/// Detik ke bentuk paling pendek yang tetap jujur.
-String _formatSeconds(int totalSeconds) {
-  final hours = totalSeconds ~/ 3600;
-  final minutes = (totalSeconds % 3600) ~/ 60;
-  return formatKhatamDuration(hours, minutes);
 }
 
 String _formatPosition(Position position) {

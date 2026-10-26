@@ -102,21 +102,15 @@ class KhatamSchedule extends Equatable {
 
   int get sessionCount => sessionSummary?.sessionCount ?? sessions.length;
 
-  /// Total menit sesi pada schedule ini, sudah dibulatkan server.
+  /// Total menit sesi pada schedule ini — **selalu** dari server.
   ///
-  /// Saat server mengirim `sessionSummary`, nilainya dipakai apa adanya. Bila
-  /// tidak ada, menit dihitung dari jumlah **detik** sesi dengan aturan yang
-  /// sama seperti backend (`round`, tanpa minimum 1) — bukan `.ceil()` yang
-  /// membuat 10 detik tampil 1 menit.
-  int get totalSessionMinutes {
-    final summary = sessionSummary;
-    if (summary != null) return summary.totalDurationMinutes;
-    final totalSeconds = sessions.fold<int>(
-      0,
-      (sum, s) => sum + s.duration.seconds,
-    );
-    return (totalSeconds / 60).round();
-  }
+  /// `sessionSummary.totalDuration.minutes` sudah dibulatkan backend. Klien
+  /// tidak menghitung `round(seconds / 60)` sendiri: angka turunan lokal bisa
+  /// berbeda dari yang tampil di rekap harian, analitik, dan halaman arsip
+  /// untuk durasi yang sama.
+  ///
+  /// Bila server tidak mengirim `sessionSummary` (belum ada sesi), hasilnya 0.
+  int get totalSessionMinutes => sessionSummary?.totalDuration.minutes ?? 0;
 
   Position? get lastReadPosition =>
       sessionSummary?.lastReadPosition ??
@@ -266,10 +260,16 @@ extension KhatamScheduleMutationX on KhatamSchedule {
     final prevSummary = sessionSummary;
     final newCount = (prevSummary?.sessionCount ?? sessions.length) + 1;
 
-    // Dijumlahkan pada `seconds` — satu-satunya satuan yang presisi — lalu
-    // diturunkan ulang mengikuti aturan contract (`minutes` = round(sec/60),
-    // `hours` = round(minutes/60)). Klien tidak pernah membulatkan sendiri
-    // untuk payload yang datang dari server.
+    // Satu-satunya tempat menit/jam diturunkan lokal, dan alasannya spesifik:
+    // ini pembaruan **optimistis** — sesi baru baru saja selesai dibaca dan
+    // server belum sempat mengirim `sessionSummary` yang diperbarui. Bila
+    // menitnya dibiarkan menunjuk nilai lama, sesi pertama akan tampil "0
+    // menit" sampai refresh, yang terasa seperti bug.
+    //
+    // Nilainya digantikan angka server begitu `sessionSummary` baru tiba
+    // (`applyScheduleCompleted`/refresh), jadi tidak pernah menjadi sumber
+    // kebenaran permanen. Di semua jalur lain — total harian, rekap, arsip,
+    // analitik — menit dibaca langsung dari server.
     final newDurationSeconds =
         (prevSummary?.totalDuration.seconds ??
             sessions.fold<int>(0, (sum, s) => sum + s.duration.seconds)) +

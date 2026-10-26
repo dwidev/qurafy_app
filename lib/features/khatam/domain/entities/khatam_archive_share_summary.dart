@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/reading_duration.dart';
 import 'khatam_archive.dart';
 
 class KhatamArchiveShareSummary extends Equatable {
@@ -7,7 +8,7 @@ class KhatamArchiveShareSummary extends Equatable {
     required this.startDate,
     required this.completedAt,
     required this.totalDays,
-    required this.totalReadingSeconds,
+    required this.totalReading,
     required this.pagesRead,
     required this.startingSurah,
   });
@@ -15,7 +16,10 @@ class KhatamArchiveShareSummary extends Equatable {
   final DateTime startDate;
   final DateTime completedAt;
   final int totalDays;
-  final int totalReadingSeconds;
+
+  /// Total durasi baca plan (`totalReading` di contract §3.18).
+  final ReadingDuration totalReading;
+
   final int pagesRead;
   final KhatamStartingSurah startingSurah;
 
@@ -24,7 +28,7 @@ class KhatamArchiveShareSummary extends Equatable {
     startDate,
     completedAt,
     totalDays,
-    totalReadingSeconds,
+    totalReading,
     pagesRead,
     startingSurah,
   ];

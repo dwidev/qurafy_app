@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/utils/reading_duration.dart';
 import '../../../analytics/presentation/widgets/analytics_section_card.dart';
 import '../../domain/entities/khatam_archive.dart';
 
@@ -98,7 +99,7 @@ class KhatamArchiveCard extends StatelessWidget {
                 ),
                 AnalyticsMetric(
                   label: 'Waktu baca',
-                  value: _formatDuration(archive.totalReading.seconds),
+                  value: _formatDuration(archive.totalReading),
                 ),
                 AnalyticsMetric(
                   label: 'Surah awal',
@@ -140,11 +141,13 @@ class KhatamArchiveCard extends StatelessWidget {
   /// Kurang dari satu jam → menit ("42 mnt"); selebihnya jam dengan satu
   /// desimal ("3,5 jam"). Nol ditulis "—" supaya tak terlihat seperti data
   /// yang gagal dimuat.
-  static String _formatDuration(int seconds) {
-    if (seconds <= 0) return '—';
-    final minutes = seconds ~/ 60;
-    if (minutes < 60) return '$minutes mnt';
-    final hours = seconds / 3600;
-    return '${hours.toStringAsFixed(1).replaceAll('.', ',')} jam';
+  /// Durasi ringkas untuk kartu: "45 mnt" atau "12,5 jam".
+  ///
+  /// Jam & menit dibaca dari objek durasi server; klien tidak membagi detik
+  /// sendiri.
+  static String _formatDuration(ReadingDuration duration) {
+    if (duration.isEmpty) return '—';
+    if (duration.minutes < 60) return '${duration.minutes} mnt';
+    return '${duration.hours.toStringAsFixed(1).replaceAll('.', ',')} jam';
   }
 }

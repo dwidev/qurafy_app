@@ -26,21 +26,22 @@ class KhatamDailyPoint {
     required this.isCompleted,
   });
 
-  /// Menit dibaca per hari dihitung dari sesi yang tercatat — angka yang sama
-  /// dengan yang dipakai rekap mingguan, supaya tidak ada dua definisi "menit".
+  /// Menit dibaca per hari, **dijumlah dari `minutes` yang dikirim server**
+  /// untuk tiap sesi.
   ///
-  /// Memakai pembulatan yang sama dengan backend (`round`, tanpa minimum 1
-  /// menit). `.ceil()` lama membuat sesi 10 detik tampil 1 menit, berbeda dari
-  /// angka yang dikirim server untuk rekap dan analitik.
+  /// Klien tidak mengonversi detik ke menit sendiri. Sesi tanpa durasi
+  /// (`omitempty`) menyumbang 0. Menjumlahkan `minutes` per sesi bisa berbeda
+  /// <1 menit dari pembulatan total harian, tetapi setiap angka yang
+  /// ditampilkan tetap berasal dari server — bukan definisi menit versi klien.
   factory KhatamDailyPoint.fromDay(KhatamArchiveDay day) {
-    final seconds = day.sessions.fold<int>(
+    final minutes = day.sessions.fold<int>(
       0,
-      (sum, session) => sum + (session.duration?.seconds ?? 0),
+      (sum, session) => sum + (session.duration?.minutes ?? 0),
     );
     return KhatamDailyPoint(
       dayNumber: day.dayNumber,
       date: day.scheduledDate,
-      minutesRead: (seconds / 60).round(),
+      minutesRead: minutes,
       sessionCount: day.sessions.length,
       isCompleted: day.status == 'completed' || day.status == 'done',
     );

@@ -1,4 +1,5 @@
 import 'package:qurafy_app/core/utils/reading_duration.dart';
+
 import 'dart:async';
 
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_changed_event.dart';

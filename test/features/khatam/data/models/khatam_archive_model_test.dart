@@ -19,7 +19,7 @@ void main() {
     'startDate': '2026-09-06',
     'completedAt': '2026-10-06T12:30:00Z',
     'totalDays': 30,
-    'totalReading': { 'seconds': 45000, 'minutes': 750, 'hours': 12.5 },
+    'totalReading': {'seconds': 45000, 'minutes': 750, 'hours': 12.5},
     'pagesRead': 604,
     'startingSurah': {'number': 1, 'name': 'Al-Fatihah'},
     'adjustmentCount': null,

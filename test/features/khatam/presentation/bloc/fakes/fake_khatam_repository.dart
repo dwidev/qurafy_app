@@ -1,4 +1,5 @@
 import 'package:qurafy_app/core/utils/reading_duration.dart';
+
 import 'dart:async';
 
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
@@ -150,8 +151,12 @@ class FakeKhatamRepository implements KhatamRepository {
           startDate: DateTime(2026, 9, 6),
           completedAt: DateTime(2026, 10, 6),
           totalDays: 30,
-          // Share summary TIDAK ikut berubah di contract: masih integer.
-          totalReadingSeconds: 45000,
+          // Share summary (§3.18) kini juga memakai objek durasi.
+          totalReading: const ReadingDuration(
+            seconds: 45000,
+            minutes: 750,
+            hours: 12.5,
+          ),
           pagesRead: 604,
           startingSurah: const KhatamStartingSurah(
             number: 1,

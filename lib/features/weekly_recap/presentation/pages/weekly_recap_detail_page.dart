@@ -226,12 +226,13 @@ class _RecapHeroCard extends StatelessWidget {
 
   /// Rata-rata menit per hari aktif.
   ///
-  /// Dihitung dari total **detik** lalu dibagi jumlah hari aktif, supaya
-  /// pembulatan per hari tidak menumpuk. `—` bila tak ada hari aktif.
+  /// Angka dasarnya `totalReading.minutes` — sudah dibulatkan server. Klien
+  /// hanya membagi dengan jumlah hari aktif; ia tidak mengonversi detik
+  /// menjadi menit sendiri. `—` bila tak ada hari aktif.
   String get _averagePerActiveDay {
     final active = _activeDays;
     if (active == 0) return '—';
-    return '${(recap.totalReading.seconds / active / 60).round()} mnt';
+    return '${(recap.totalReading.minutes / active).round()} mnt';
   }
 
   /// Persentase hari yang targetnya tercapai, dari hari **yang punya bacaan**.

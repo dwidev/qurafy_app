@@ -40,11 +40,7 @@ void main() {
     test('SessionSummary calculates total duration minutes correctly', () {
       const summary = SessionSummary(
         sessionCount: 2,
-        totalDuration: ReadingDuration(
-          seconds: 1080,
-          minutes: 18,
-          hours: 0.3,
-        ),
+        totalDuration: ReadingDuration(seconds: 1080, minutes: 18, hours: 0.3),
         lastReadPosition: Position(
           page: 4,
           surah: 2,
@@ -96,10 +92,10 @@ void main() {
         sessionSummary: () => const SessionSummary(
           sessionCount: 2,
           totalDuration: ReadingDuration(
-          seconds: 1080,
-          minutes: 18,
-          hours: 0.3,
-        ),
+            seconds: 1080,
+            minutes: 18,
+            hours: 0.3,
+          ),
           lastReadPosition: Position(
             page: 4,
             surah: 2,
@@ -169,6 +165,34 @@ void main() {
       endedAt: DateTime.now(),
       duration: ReadingDuration(seconds: 300, minutes: 5, hours: 0.1),
     );
+
+    test(
+      'totalSessionMinutes dibaca dari server, bukan dihitung dari sesi',
+      () {
+        // Server bilang 18 menit walau jumlah detik sesi tidak persis 1080 —
+        // angka server yang menang.
+        final fromServer = schedule.copyWith(
+          sessionSummary: () => const SessionSummary(
+            sessionCount: 2,
+            totalDuration: ReadingDuration(
+              seconds: 1080,
+              minutes: 18,
+              hours: 0.3,
+            ),
+          ),
+          sessions: [session],
+        );
+        expect(fromServer.totalSessionMinutes, 18);
+      },
+    );
+
+    test('tanpa sessionSummary, menit 0 — tidak menebak dari sesi', () {
+      // Schedule tanpa ringkasan server tidak boleh mengarang menit dengan
+      // membagi detik sendiri; angka 0 lebih jujur daripada angka beda.
+      final noSummary = schedule.copyWith(sessions: [session]);
+      expect(noSummary.sessionSummary, isNull);
+      expect(noSummary.totalSessionMinutes, 0);
+    });
 
     test(
       'KhatamSchedule.applyReadingSession updates summary and appends session',

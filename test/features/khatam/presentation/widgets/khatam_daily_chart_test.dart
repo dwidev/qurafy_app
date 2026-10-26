@@ -48,11 +48,43 @@ void main() {
       ],
     );
 
-    test('mengikuti round seperti backend, bukan ceil', () {
-      // `.ceil()` lama: 10 detik → 1 menit. Backend bilang 0, jadi grafik
-      // harian tidak boleh menampilkan angka yang berbeda dari rekap.
+    test('memakai menit dari server, bukan konversi detik di klien', () {
+      // Sesi 10 detik: server bilang 0 menit. Kalau klien mengonversi sendiri
+      // dengan `.ceil()` hasilnya 1 menit — berbeda dari rekap dan analitik.
       expect(KhatamDailyPoint.fromDay(dayWithSeconds(10)).minutesRead, 0);
       expect(KhatamDailyPoint.fromDay(dayWithSeconds(29)).minutesRead, 0);
+    });
+
+    test('menjumlah `minutes` server, bukan membulatkan total detik', () {
+      // Dua sesi 90 detik: masing-masing 2 menit menurut server (round 1,5→2).
+      // Menjumlah detik dulu (180s) lalu round juga 3 — tapi yang diuji di
+      // sini adalah bahwa sumbernya `minutes` per sesi dari server.
+      final day = KhatamArchiveDay(
+        scheduleId: 'sch-1',
+        dayNumber: 1,
+        scheduledDate: DateTime(2026, 9, 6),
+        startPosition: position(1),
+        endPosition: position(2),
+        status: 'completed',
+        sessions: [
+          for (var i = 0; i < 2; i++)
+            KhatamArchiveSession(
+              sessionId: 's$i',
+              sessionNumber: i + 1,
+              startPosition: position(1),
+              endPosition: position(2),
+              startedAt: DateTime(2026, 9, 6, 5, i * 10),
+              endedAt: DateTime(2026, 9, 6, 5, i * 10 + 5),
+              duration: const ReadingDuration(
+                seconds: 90,
+                minutes: 2,
+                hours: 0.0,
+              ),
+            ),
+        ],
+      );
+
+      expect(KhatamDailyPoint.fromDay(day).minutesRead, 4);
     });
 
     test('tetap membulatkan ke bawah dan ke atas pada batas 30 detik', () {
