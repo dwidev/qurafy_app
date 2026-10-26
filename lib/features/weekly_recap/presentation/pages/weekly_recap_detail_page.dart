@@ -7,13 +7,52 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
+import '../../../../core/widgets/chips/qf_chip.dart';
+import '../../../../core/widgets/inputs/qf_number_badge.dart';
+import '../../../../core/widgets/qf_skeleton.dart';
+import '../../../analytics/presentation/widgets/analytics_section_card.dart';
 import '../../../analytics/presentation/widgets/reading_bar_chart.dart';
 import '../../domain/entities/weekly_recap.dart';
 import '../../domain/entities/weekly_recap_helpers.dart';
 import '../cubit/weekly_recap_cubit.dart';
 import '../cubit/weekly_recap_state.dart';
 
+/// Halaman rekap mingguan — laporan lengkap satu pekan yang sudah lewat.
+///
+/// ## Satu bahasa dengan halaman Statistik
+///
+/// Halaman ini memakai **komponen yang sama** dengan halaman Analitik
+/// ([AnalyticsSectionCard], [AnalyticsCardHeading], [AnalyticsMetricGrid],
+/// [AnalyticsCardRule], [ReadingBarChart]) alih-alih menyusun kartu sendiri.
+/// Alasannya bukan sekadar selera: kedua halaman menjawab pertanyaan yang
+/// sama — "bagaimana bacaan saya di rentang waktu ini?" — dan pengguna
+/// berpindah di antara keduanya. Bila bentuk kartunya berbeda, angkanya
+/// terasa seperti berasal dari dua aplikasi berbeda.
+///
+/// Urutan baca mengikuti hierarki yang sama dengan tab Mingguan di Statistik:
+///
+/// 1. **Hero** — satu angka utama (menit baca), selisih pekan lalu, lalu grid
+///    metrik berisi seluruh angka pendukung.
+/// 2. **Grafik batang** — tujuh hari, bisa diketuk untuk melihat rincian hari.
+/// 3. **Rincian harian** — kartu per hari: status, halaman, posisi, sesi, dan
+///    refleksi.
+///
+/// ## Kenapa rincian harian jadi kartu, bukan baris
+///
+/// Sebelumnya tujuh hari dijejalkan ke dalam satu kartu bertumpuk garis. Itu
+/// hemat ruang, tetapi setiap hari membawa cukup banyak keterangan (status,
+/// menit, halaman, rentang surah Latin + Arab, nomor hari plan, sesi, dan
+/// refleksi) sehingga baris-barisnya saling menempel dan sulit dipindai.
+/// Sebagai kartu, tiap hari punya permukaannya sendiri — sama seperti tile
+/// riwayat sesi di Statistik — dan daftarnya terbaca sebagai kumpulan hari,
+/// bukan tabel padat.
+///
+/// Seluruh data kontrak §8.3 ditampilkan; tidak ada angka yang dibuang demi
+/// kerapian. Yang dijaga bukan jumlah informasi, melainkan hierarkinya: angka
+/// utama besar, pendukung kecil, keterangan panjang redup.
 class WeeklyRecapDetailPage extends StatelessWidget {
   final String? weekStart;
 
@@ -32,14 +71,29 @@ class WeeklyRecapDetailPage extends StatelessWidget {
   }
 }
 
-class _WeeklyRecapDetailView extends StatelessWidget {
+class _WeeklyRecapDetailView extends StatefulWidget {
   final String weekStart;
 
   const _WeeklyRecapDetailView({required this.weekStart});
 
   @override
+  State<_WeeklyRecapDetailView> createState() => _WeeklyRecapDetailViewState();
+}
+
+class _WeeklyRecapDetailViewState extends State<_WeeklyRecapDetailView> {
+  /// Indeks batang grafik yang sedang diketuk pengguna.
+  ///
+  /// `null` = tak ada yang dipilih. Disimpan di halaman (bukan di dalam
+  /// grafik) karena rinciannya dirender sebagai slot `detail` milik kartu
+  /// grafik — pola yang sama dengan halaman Statistik, sehingga batang yang
+  /// diketuk langsung membuka rincian hari itu di bawah grafik.
+  int? _selectedBarIndex;
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final typography = context.typography;
+    final weekStart = widget.weekStart;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -47,15 +101,15 @@ class _WeeklyRecapDetailView extends StatelessWidget {
         backgroundColor: colors.paper,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        centerTitle: true,
+        centerTitle: false,
         leading: IconButton(
-          icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20.0),
+          icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20),
           onPressed: () => context.pop(),
         ),
         title: Text(
           'Rekap Mingguan',
-          style: context.typography.heading.copyWith(
-            fontWeight: FontWeight.w700,
+          style: typography.heading.copyWith(
+            fontWeight: FontWeight.bold,
             color: colors.ink,
             fontSize: 18.0,
           ),
@@ -64,17 +118,18 @@ class _WeeklyRecapDetailView extends StatelessWidget {
       body: SafeArea(
         child: BlocBuilder<WeeklyRecapCubit, WeeklyRecapState>(
           builder: (context, state) {
-            if (state is WeeklyRecapLoading) {
-              return const Center(child: CircularProgressIndicator());
+            if (state is WeeklyRecapLoading || state is WeeklyRecapInitial) {
+              return const SingleChildScrollView(
+                padding: _pagePadding,
+                child: _RecapSkeleton(),
+              );
             }
 
             if (state is WeeklyRecapError) {
-              final isProRequired = state.code == weeklyRecapProRequiredCode;
-              if (isProRequired) {
+              if (state.code == weeklyRecapProRequiredCode) {
                 return _ProRequiredView(
-                  onRetry: () {
-                    context.read<WeeklyRecapCubit>().load(weekStart: weekStart);
-                  },
+                  onRetry: () =>
+                      context.read<WeeklyRecapCubit>().load(weekStart: weekStart),
                 );
               }
               return _ErrorView(
@@ -90,38 +145,1007 @@ class _WeeklyRecapDetailView extends StatelessWidget {
               _ => null,
             };
 
-            if (recap != null) {
+            if (recap == null) return const SizedBox.shrink();
+
+            if (recap.isEmpty) {
               return SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  QurafySpacing.space4,
-                  QurafySpacing.space2,
-                  QurafySpacing.space4,
-                  QurafySpacing.space8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (recap.isEmpty)
-                      _EmptyWeekView()
-                    else ...[
-                      _WeekSummary(recap: recap),
-                      const SizedBox(height: QurafySpacing.space6),
-                      _WeeklyBarChart(days: recap.dailyBreakdown),
-                      const SizedBox(height: QurafySpacing.space6),
-                      _DailyBreakdownList(days: recap.dailyBreakdown),
-                    ],
-                  ],
-                ),
+                padding: _pagePadding,
+                child: _EmptyWeekView(weekLabel: recap.weekLabel),
               );
             }
 
-            return const SizedBox.shrink();
+            return SingleChildScrollView(
+              padding: _pagePadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _RecapHeroCard(recap: recap),
+                  const SizedBox(height: QurafySpacing.space5),
+                  // Grafik berdiri sendiri tanpa judul di atasnya: ia sudah
+                  // terbaca sebagai grafik tujuh hari dari label harinya
+                  // sendiri, dan hero di atasnya sudah menyebut konteks
+                  // pekannya. Judul "Pola pekan" hanya mengulang.
+                  //
+                  // Ketukan pada batang membuka rincian hari itu **di dalam**
+                  // kartu grafik (slot `detail`), satu permukaan dan satu alur
+                  // baca — persis perilaku grafik di halaman Statistik.
+                  _WeeklyBarChart(
+                    days: recap.dailyBreakdown,
+                    selectedIndex: _selectedBarIndex,
+                    onBarTap: (i) => setState(() {
+                      // Ketuk batang yang sama sekali lagi untuk menutup
+                      // rincian — satu-satunya cara menutup tanpa tombol.
+                      _selectedBarIndex = _selectedBarIndex == i ? null : i;
+                    }),
+                  ),
+                  const SizedBox(height: QurafySpacing.space5),
+                  const QfSectionLabel('Rincian harian'),
+                  const SizedBox(height: QurafySpacing.space2),
+                  for (final day in recap.dailyBreakdown) ...[
+                    _DayCard(day: day),
+                    const SizedBox(height: QurafySpacing.space2),
+                  ],
+                  const SizedBox(height: QurafySpacing.space4),
+                ],
+              ),
+            );
           },
         ),
       ),
     );
   }
+
+  /// Padding isi halaman — identik dengan halaman Statistik supaya kedua
+  /// layar punya tepi yang sama saat berpindah tab.
+  static const EdgeInsets _pagePadding = EdgeInsets.symmetric(
+    horizontal: QurafySpacing.space4,
+    vertical: QurafySpacing.space2,
+  );
 }
+
+// ── Hero ───────────────────────────────────────────────────────────────────
+
+/// Kartu puncak: menit baca pekan itu, selisih terhadap pekan sebelumnya,
+/// lalu seluruh angka pendukung dalam grid metrik dua kolom.
+///
+/// Angka utama memakai huruf suara (Lora) 42px seperti hero di halaman
+/// Statistik dan kartu arsip khatam. Satu-satunya warna di kartu ini adalah
+/// indikator selisih — halaman rekap, seperti Statistik, memang monokrom.
+class _RecapHeroCard extends StatelessWidget {
+  final WeeklyRecap recap;
+
+  const _RecapHeroCard({required this.recap});
+
+  /// Pecahan hari yang benar-benar ada bacanya (menit > 0).
+  int get _activeDays =>
+      recap.dailyBreakdown.where((d) => d.durationMinutes > 0).length;
+
+  /// Rata-rata menit per hari aktif. Dibulatkan; `—` bila tak ada hari aktif.
+  String get _averagePerActiveDay {
+    final active = _activeDays;
+    if (active == 0) return '—';
+    return '${(recap.totalDurationMinutes / active).round()} mnt';
+  }
+
+  /// Persentase hari yang targetnya tercapai, dari hari **yang punya bacaan**.
+  /// Bila tak ada hari aktif, kartunya menampilkan `—` alih-alih `0%` yang
+  /// terbaca seperti kegagalan.
+  String get _targetRate {
+    final active = _activeDays;
+    if (active == 0) return '—';
+    return '${(recap.targetMetDays / active * 100).round()}%';
+  }
+
+  List<AnalyticsMetric> get _metrics => [
+    AnalyticsMetric(label: 'Halaman dibaca', value: '${recap.totalPagesRead}'),
+    AnalyticsMetric(label: 'Hari aktif', value: '$_activeDays dari 7'),
+    AnalyticsMetric(label: 'Target tercapai', value: '${recap.targetMetDays}'),
+    AnalyticsMetric(label: 'Rata-rata / hari', value: _averagePerActiveDay),
+    AnalyticsMetric(label: 'Rasio target', value: _targetRate),
+    AnalyticsMetric(
+      label: 'Hari terlewat',
+      value: '${recap.missedDays + recap.pausedDays}',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return AnalyticsSectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Identitas pekan ────────────────────────────────────────────
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  recap.weekLabel,
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 11.0,
+                    letterSpacing: 0.2,
+                    height: 1.3,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              QfChip(
+                label: '$_activeDays/7 hari',
+                // Hijau hanya bila ketujuh hari terisi — satu-satunya keadaan
+                // yang layak disorot; selebihnya netral seperti Statistik.
+                variant: _activeDays >= 7
+                    ? QfChipVariant.completed
+                    : QfChipVariant.neutral,
+                shape: QfChipShape.square,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // ── Angka utama ────────────────────────────────────────────────
+          // Angka boleh menyusut (FittedBox) sementara satuan tetap utuh:
+          // pekan yang sangat aktif bisa menyentuh ratusan menit, dan angka
+          // Lora 42px selebar itu akan mendorong satuan keluar dari kartu.
+          // Yang tidak boleh hilang justru satuannya — tanpa "menit baca",
+          // angka besar itu tidak berarti apa-apa.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${recap.totalDurationMinutes}',
+                    maxLines: 1,
+                    style: typography.fontVoice.copyWith(
+                      fontSize: 42.0,
+                      fontWeight: FontWeight.w600,
+                      color: colors.ink,
+                      height: 1.0,
+                      letterSpacing: -0.8,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6.0),
+                child: Text(
+                  'menit baca',
+                  style: typography.body.copyWith(
+                    fontSize: 15.0,
+                    color: colors.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Total waktu tilawah pekan lalu',
+            style: typography.body.copyWith(
+              fontSize: 13.0,
+              height: 1.5,
+              color: colors.muted,
+            ),
+          ),
+
+          // ── Plan yang menandai pekan itu ──────────────────────────────
+          if ((recap.planName ?? '').trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            QfChip(
+              label: recap.planName!.trim(),
+              variant: QfChipVariant.neutral,
+              shape: QfChipShape.pill,
+              icon: const Icon(LucideIcons.target, size: 11),
+            ),
+          ],
+
+          // ── Rentang surah pekan ───────────────────────────────────────
+          if (recap.weekSurahRangeLabel.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  LucideIcons.bookOpenText,
+                  size: 13,
+                  color: colors.faint,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    recap.weekSurahRangeLabel,
+                    style: typography.caption.copyWith(
+                      color: colors.body,
+                      fontSize: 12.5,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (recap.weekSurahRangeLabelAr.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    recap.weekSurahRangeLabelAr,
+                    textDirection: TextDirection.rtl,
+                    style: typography.arabic.copyWith(
+                      color: colors.muted,
+                      fontSize: 20.0,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+
+          // ── Grid metrik ───────────────────────────────────────────────
+          const AnalyticsCardRule(),
+          AnalyticsMetricGrid(metrics: _metrics),
+          const AnalyticsCardRule(verticalPadding: 0),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Grafik ─────────────────────────────────────────────────────────────────
+
+/// Grafik batang vertikal menit baca tujuh hari, memakai [ReadingBarChart]
+/// yang sama dengan halaman Analitik — jadi bahasanya konsisten: batang naik
+/// ke atas, angka menit di puncaknya, nama hari di bawah.
+///
+/// Rekap §8.3 tidak mengirim target menit harian, jadi [ReadingBarChart] dipakai
+/// **tanpa** `targetMinutes` — tidak ada garis target yang dikarang. `isToday`
+/// juga tak pernah diisi: pekan rekap sudah lewat seluruhnya, tidak ada hari
+/// yang berstatus "hari ini" di dalamnya.
+///
+/// `showHeader: false` karena grafiknya berdiri langsung di bawah hero —
+/// judul "Aktivitas minggu ini" hanya akan mengulang konteks yang sama.
+///
+/// ## Batang bisa diketuk
+///
+/// [onBarTap] diteruskan ke [ReadingBarChart], yang membungkus **seluruh slot**
+/// tiap hari (label menit, batang, dan nama hari) dengan `GestureDetector`.
+/// Jadi ketukan pada angka "25m" atau huruf "Sen" ikut memilih hari itu —
+/// bukan hanya area batang yang sempit. Hari yang dipilih ditandai lewat
+/// [selectedIndex]: batangnya berwarna penuh sementara yang lain diredupkan,
+/// dan rinciannya muncul di slot `detail` di dalam kartu yang sama.
+class _WeeklyBarChart extends StatelessWidget {
+  final List<WeeklyDayBreakdown> days;
+  final int? selectedIndex;
+  final ValueChanged<int>? onBarTap;
+
+  const _WeeklyBarChart({
+    required this.days,
+    this.selectedIndex,
+    this.onBarTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final points = [
+      for (final day in days)
+        DailyReadingPoint(
+          dayLabel: day.dayName,
+          minutesRead: day.durationMinutes,
+          isTargetMet: day.isTargetMet,
+        ),
+    ];
+
+    // `selectedIndex` hanya bermakna bila indeksnya masih menunjuk hari yang
+    // ada. Jumlah hari seharusnya selalu tujuh, tetapi menjaga di sini murah
+    // dan mencegah rincian menampilkan hari yang salah bila data berubah.
+    final index = selectedIndex;
+    final validIndex = index != null && index >= 0 && index < days.length
+        ? index
+        : null;
+
+    return ReadingBarChart(
+      points: points,
+      showHeader: false,
+      selectedIndex: validIndex,
+      onBarTap: onBarTap,
+      detail: validIndex == null
+          ? null
+          : _DayChartDetail(day: days[validIndex]),
+    );
+  }
+}
+
+/// Rincian ringkas hari yang batangnya diketuk, dirender **di dalam** kartu
+/// grafik.
+///
+/// Bukan kartu: latar, sudut, dan bayangan sudah disediakan [ReadingBarChart].
+/// Isinya sengaja hanya yang bisa dibaca sekilas — tanggal lengkap, status,
+/// menit & halaman, rentang bacaan, dan jumlah sesi. Rincian penuh hari itu
+/// (termasuk refleksi) tetap ada di kartu "Rincian harian" di bawah, sehingga
+/// panel ini tidak menduplikasi seluruh isi kartu tersebut.
+class _DayChartDetail extends StatelessWidget {
+  final WeeklyDayBreakdown day;
+
+  const _DayChartDetail({required this.day});
+
+  /// Tanggal lengkap ("Senin, 28 September 2026") dari `date` ISO `yyyy-mm-dd`.
+  ///
+  /// Dihitung dari string, bukan `DateTime.parse` yang menerima zona waktu:
+  /// nilai `date` di kontrak adalah tanggal kalender, dan mem-parse-nya sebagai
+  /// UTC bisa menggeser hari saat dikonversi ke lokal.
+  String get _dateLabel {
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    final parts = day.date.split('-');
+    if (parts.length != 3) return day.formattedVerseRange;
+    final year = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final dayOfMonth = int.tryParse(parts[2]);
+    if (year == null ||
+        month == null ||
+        dayOfMonth == null ||
+        month < 1 ||
+        month > 12) {
+      return day.dayName;
+    }
+    return '${day.dayName}, $dayOfMonth ${months[month - 1]} $year';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final hasReading = day.durationMinutes > 0 || day.pagesRead > 0;
+    final surahRange = day.formattedVerseRange;
+    final surahRangeAr = day.formattedArabicRange;
+    final dayProgress = day.dayProgressLabel;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ── Tanggal + status ──────────────────────────────────────────
+        Row(
+          children: [
+            Icon(LucideIcons.calendarDays, size: 13.0, color: colors.faint),
+            const SizedBox(width: 6.0),
+            Expanded(
+              child: Text(
+                _dateLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 11.5,
+                  letterSpacing: 0.1,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6.0),
+            _StatusTag(status: day.status),
+          ],
+        ),
+        const SizedBox(height: 10.0),
+
+        // ── Angka harian ─────────────────────────────────────────────
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              '${day.durationMinutes}',
+              style: typography.body.copyWith(
+                color: hasReading ? colors.ink : colors.faint,
+                fontSize: 20.0,
+                fontWeight: FontWeight.w600,
+                height: 1.0,
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(width: 3.0),
+            Text(
+              'menit',
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 10.5,
+              ),
+            ),
+            const SizedBox(width: 10.0),
+            Text(
+              '${day.pagesRead}',
+              style: typography.body.copyWith(
+                color: hasReading ? colors.ink : colors.faint,
+                fontSize: 20.0,
+                fontWeight: FontWeight.w600,
+                height: 1.0,
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(width: 3.0),
+            Expanded(
+              child: Text(
+                'halaman',
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontSize: 10.5,
+                ),
+              ),
+            ),
+            if (day.shouldShowSessions)
+              Text(
+                '${day.sessions.length} sesi',
+                style: typography.caption.copyWith(
+                  color: colors.faint,
+                  fontSize: 10.5,
+                ),
+              ),
+          ],
+        ),
+
+        // ── Posisi bacaan ────────────────────────────────────────────
+        if (surahRange.isNotEmpty) ...[
+          const SizedBox(height: 6.0),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  surahRange,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 11.0,
+                  ),
+                ),
+              ),
+              if (surahRangeAr.isNotEmpty) ...[
+                const SizedBox(width: 8.0),
+                Text(
+                  surahRangeAr,
+                  textDirection: TextDirection.rtl,
+                  style: typography.arabic.copyWith(
+                    color: colors.faint,
+                    fontSize: 18.0,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+        if (dayProgress.isNotEmpty) ...[
+          const SizedBox(height: 2.0),
+          Text(
+            dayProgress,
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontSize: 10.5,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ── Rincian harian ─────────────────────────────────────────────────────────
+
+/// Satu hari sebagai satu kartu.
+///
+/// Isinya mengikuti urutan kepentingan: **status** (chip) dan **angka harian**
+/// (menit · halaman) lebih dulu, lalu posisi bacaan Latin + Arab, keterangan
+/// plan, sesi, dan refleksi. Semua bagian opsional hilang sendiri saat
+/// datanya tidak dikirim server, sehingga kartu hari libur tetap ringkas.
+class _DayCard extends StatelessWidget {
+  final WeeklyDayBreakdown day;
+
+  const _DayCard({required this.day});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final meta = [
+      '${day.durationMinutes} menit',
+      '${day.pagesRead} halaman',
+      if (day.status == WeeklyDayStatus.completed && !day.isTargetMet)
+        'di bawah target',
+    ].join(' · ');
+
+    return QfSurfaceCard(
+      radius: 16.0,
+      // Padding sama dengan [AnalyticsSectionCard] (16, 15, 16, 14) supaya
+      // isi kartu di halaman ini punya tepi yang persis sama dengan kartu di
+      // halaman Statistik — kedua layar dibuka bergantian, dan tepi yang
+      // bergeser beberapa piksel terasa sebagai lompatan.
+      padding: const EdgeInsets.fromLTRB(16.0, 15.0, 16.0, 14.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Plan khatam ────────────────────────────────────────────
+          // Di paling atas kartu, sebelum nama hari: ia konteks untuk seluruh
+          // isi kartu ("bacaan hari ini bagian dari plan mana"), bukan
+          // keterangan tambahan di bawah. Menempatkannya di sini juga membuat
+          // kartu-kartu hari terbaca sebagai satu rangkaian plan yang sama.
+          if ((day.planName ?? '').trim().isNotEmpty) ...[
+            _PlanLine(name: day.planName!.trim()),
+            const SizedBox(height: 10),
+          ],
+
+          // ── Judul hari + status ─────────────────────────────────────
+          Row(
+            children: [
+              // Tanggal sebagai badge nomor kecil: pengganti ikon, dan
+              // langsung memberi konteks tanggal tanpa harus membaca teks.
+              //
+              // Warnanya netral untuk semua hari — termasuk hari yang ada
+              // bacanya. Hijau di sini akan bersaing dengan chip status di
+              // kanan, padahal status itulah yang menyatakan hasil harinya;
+              // tanggal hanya jangkar waktu, bukan penilaian.
+              QfNumberBadge(
+                label: day.date.split('-').last,
+                size: 32.0,
+                radius: 10.0,
+                fontSize: 13.0,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      day.dayName,
+                      style: typography.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: colors.ink,
+                        fontSize: 13.5,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _StatusTag(status: day.status),
+            ],
+          ),
+
+          // ── Rentang bacaan pekan itu ────────────────────────────────
+          if (day.formattedVerseRange.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(height: 1.0, color: colors.edgeSoft),
+            const SizedBox(height: 10),
+            _PositionRow(
+              latin: day.formattedVerseRange,
+              arabic: day.formattedArabicRange,
+              dayProgress: day.dayProgressLabel,
+            ),
+          ],
+
+          // ── Sesi & refleksi ────────────────────────────────────────
+          if (day.shouldShowSessions || day.hasReflection) ...[
+            const SizedBox(height: 10),
+            Container(height: 1.0, color: colors.edgeSoft),
+            const SizedBox(height: 10),
+            if (day.shouldShowSessions) _SessionSection(sessions: day.sessions),
+            if (day.hasReflection) _ReflectionRow(reflection: day.reflection!),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Baris keterangan kecil berikon di **paling atas** kartu hari: nama plan
+/// khatam yang menaungi bacaan hari itu.
+///
+/// Sengaja **bukan** chip. Sebagai chip berlatar abu, nama plan terbaca
+/// seperti tombol yang bisa ditekan. Yang dibutuhkan di sini hanyalah konteks
+/// ("bacaan ini bagian dari plan mana"), dan konteks cukup disampaikan dengan
+/// teks redup berikon. Bentuknya mengikuti baris meta lain di aplikasi: ikon
+/// `faint` 12px, teks `muted` 11px, satu baris.
+class _PlanLine extends StatelessWidget {
+  final String name;
+
+  const _PlanLine({required this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Row(
+      children: [
+        Icon(LucideIcons.target, size: 12.0, color: colors.faint),
+        const SizedBox(width: 6.0),
+        Expanded(
+          child: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 11.0,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Baris posisi bacaan: rentang Latin di kiri, Arab di kanan, dan nomor hari
+/// plan ("Hari 3 dari 30") di bawahnya bila ada.
+class _PositionRow extends StatelessWidget {
+  final String latin;
+  final String arabic;
+  final String dayProgress;
+
+  const _PositionRow({
+    required this.latin,
+    required this.arabic,
+    required this.dayProgress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                latin,
+                style: typography.caption.copyWith(
+                  color: colors.body,
+                  fontSize: 12.0,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (arabic.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Text(
+                arabic,
+                textDirection: TextDirection.rtl,
+                style: typography.arabic.copyWith(
+                  color: colors.muted,
+                  fontSize: 19.0,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (dayProgress.isNotEmpty) ...[
+          const SizedBox(height: 3),
+          Text(
+            dayProgress,
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontSize: 10.5,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Penanda hasil satu hari, berupa **ikon saja tanpa teks**.
+///
+/// Chip bertulisan "Selesai"/"Terlewat" mengulang hal yang sudah terbaca dari
+/// angkanya sendiri, dan tujuh kartu berturut-turut akan berisi tujuh label
+/// yang sama. Satu ikon di ujung baris cukup: **ceklis bertumpuk** hijau untuk
+/// hari yang terisi, dan ikon netral untuk hari yang tidak. Warna hanya dipakai
+/// pada keadaan yang layak disorot (selesai); hari terlewat/dijeda tetap abu,
+/// tidak dihukum merah.
+///
+/// Semua ikon disamakan ukurannya supaya kolom kanan kartu tetap lurus.
+class _StatusTag extends StatelessWidget {
+  final WeeklyDayStatus status;
+
+  const _StatusTag({required this.status});
+
+  static const double _size = 16.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    final (IconData icon, Color color) = switch (status) {
+      // Ceklis bertumpuk (double check) — bukan ceklis di dalam bulatan.
+      // Bentuknya lebih ringan dan terbaca sebagai "sudah dikerjakan", bukan
+      // sebagai lencana status bulat yang menarik perhatian berlebih.
+      WeeklyDayStatus.completed => (LucideIcons.checkCheck, colors.accent),
+      WeeklyDayStatus.today => (LucideIcons.circleDot, colors.accent),
+      // Dijeda & terlewat: garis datar, pasangan netral dari ceklis. Bulatan
+      // bertanda coret terbaca sebagai "dilarang", padahal sekadar tidak ada
+      // bacaan hari itu.
+      WeeklyDayStatus.paused => (LucideIcons.minus, colors.faint),
+      WeeklyDayStatus.missed => (LucideIcons.minus, colors.faint),
+      WeeklyDayStatus.upcoming => (LucideIcons.minus, colors.faint),
+    };
+
+    // `Semantics` memberi nama status untuk pembaca layar: ikon tanpa teks
+    // tidak akan terbaca apa pun tanpa ini.
+    return Semantics(
+      label: _semanticLabel,
+      child: Icon(icon, size: _size, color: color),
+    );
+  }
+
+  String get _semanticLabel => switch (status) {
+    WeeklyDayStatus.completed => 'Selesai',
+    WeeklyDayStatus.today => 'Hari ini',
+    WeeklyDayStatus.paused => 'Dijeda',
+    WeeklyDayStatus.missed => 'Terlewat',
+    WeeklyDayStatus.upcoming => 'Mendatang',
+  };
+}
+
+// ── Sesi ───────────────────────────────────────────────────────────────────
+
+/// Daftar sesi baca satu hari, bisa dibuka–ditutup.
+///
+/// Hanya dirender bila hari itu punya **lebih dari satu** sesi
+/// ([WeeklyDayBreakdown.shouldShowSessions]); satu sesi sudah terwakili oleh
+/// angka menit di kepala kartu, jadi tidak perlu baris tambahan.
+class _SessionSection extends StatefulWidget {
+  final List<WeeklyDaySession> sessions;
+
+  const _SessionSection({required this.sessions});
+
+  @override
+  State<_SessionSection> createState() => _SessionSectionState();
+}
+
+class _SessionSectionState extends State<_SessionSection> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final sessions = widget.sessions;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: () => setState(() => _expanded = !_expanded),
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2.0),
+            child: Row(
+              children: [
+                Icon(LucideIcons.layers, size: 12.0, color: colors.faint),
+                const SizedBox(width: 6.0),
+                Expanded(
+                  child: Text(
+                    '${sessions.length} sesi baca',
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 11.0,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Icon(
+                  _expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                  color: colors.faint,
+                  size: 14.0,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_expanded) ...[
+          const SizedBox(height: 8),
+          for (int i = 0; i < sessions.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            _SessionRow(session: sessions[i], index: i + 1),
+          ],
+        ],
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+/// Satu sesi: nomor, posisi yang dibaca, jam, dan durasinya.
+class _SessionRow extends StatelessWidget {
+  final WeeklyDaySession session;
+  final int index;
+
+  const _SessionRow({required this.session, required this.index});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final pos = session.positionLabel;
+    final tr = session.timeRange;
+    final title = pos.isNotEmpty ? pos : tr;
+    final subtitle = pos.isNotEmpty ? tr : '';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8.0),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        border: Border.all(color: colors.edgeSoft, width: 1),
+      ),
+      child: Row(
+        children: [
+          QfNumberBadge(
+            label: '$index',
+            size: 20.0,
+            radius: 6.0,
+            fontSize: 10.0,
+          ),
+          const SizedBox(width: 10.0),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title.isNotEmpty)
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typography.caption.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11.0,
+                    ),
+                  ),
+                if (subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 1.0),
+                  Text(
+                    subtitle,
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8.0),
+          Text(
+            '${session.durationMinutes} mnt',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontWeight: FontWeight.w600,
+              fontSize: 10.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Refleksi ───────────────────────────────────────────────────────────────
+
+/// Refleksi hati hari itu: emoji, label perasaan, dan catatan (bila ada).
+///
+/// ## Emoji & label duduk di satu garis
+///
+/// Emoji adalah glyph 14px, sedangkan label perasaan 11px. Dibariskan dengan
+/// `CrossAxisAlignment.start` keduanya mulai dari titik yang sama tetapi
+/// **berakhir** di ketinggian berbeda — emoji menggantung lebih tinggi dan
+/// labelnya terlihat melorot. Di sini keduanya dipusatkan pada satu baris
+/// ([CrossAxisAlignment.center]) dan emoji diberi tinggi baris yang sama
+/// dengan labelnya, sehingga pasangan "🙂 Tenang" terbaca sebagai satu unit.
+///
+/// Catatan (bila ada) turun ke baris kedua selebar teks label — bukan selebar
+/// emoji + label — lewat kolom yang sudah di-`Expanded`.
+class _ReflectionRow extends StatelessWidget {
+  final WeeklyDayReflection reflection;
+
+  const _ReflectionRow({required this.reflection});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final note = reflection.note?.trim();
+
+    final feelingStyle = typography.caption.copyWith(
+      color: colors.accentDeep,
+      fontWeight: FontWeight.w600,
+      fontSize: 11.0,
+      // `height` disamakan dengan emoji di kiri supaya kedua glyph punya
+      // kotak baris yang identik dan pusatnya bertemu.
+      height: 1.4,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Emoji & label perasaan dibungkus satu baris sendiri, lalu
+          // dipusatkan di dalamnya. Dengan begitu keduanya sejajar **satu
+          // dengan yang lain**, tanpa ikut terpusat terhadap catatan panjang
+          // di bawahnya — yang akan membuat emoji melayang di tengah blok.
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // Tinggi baris emoji dibuat sepadan dengan label (11 × 1.4
+                    // ≈ 15.4), sehingga kotak baris keduanya setinggi dan
+                    // pusatnya bertemu.
+                    Text(
+                      reflection.feelingEmoji,
+                      style: const TextStyle(fontSize: 14.0, height: 1.1),
+                    ),
+                    const SizedBox(width: 7.0),
+                    Flexible(
+                      child: Text(reflection.feelingLabel, style: feelingStyle),
+                    ),
+                  ],
+                ),
+                if (note != null && note.isNotEmpty) ...[
+                  const SizedBox(height: 3.0),
+                  Text(
+                    note,
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 11.0,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Keadaan kosong / galat / terkunci ──────────────────────────────────────
 
 class _ProRequiredView extends StatelessWidget {
   final VoidCallback onRetry;
@@ -158,29 +1182,18 @@ class _ProRequiredView extends StatelessWidget {
           ),
           const SizedBox(height: QurafySpacing.space2),
           Text(
-            'Rekap mingguan adalah fitur Qurafy Pro. Upgrade untuk melihat riwayat bacaan harian dan statistik pekan.',
+            'Rekap mingguan adalah fitur Qurafy Pro. Upgrade untuk melihat '
+            'riwayat bacaan harian dan statistik pekan.',
             style: typography.body.copyWith(color: colors.muted, height: 1.5),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: QurafySpacing.space4),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: FilledButton(
-              onPressed: () => context.push(AppRouter.subscriptionPlansPath),
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.accent,
-                foregroundColor: colors.onAccent,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Lihat Paket Pro',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
-              ),
-            ),
+          const SizedBox(height: QurafySpacing.space5),
+          QfButton(
+            label: 'Lihat Paket Pro',
+            variant: QfButtonVariant.primary,
+            size: QfButtonSize.lg,
+            expand: true,
+            onPressed: () => context.push(AppRouter.subscriptionPlansPath),
           ),
           const SizedBox(height: QurafySpacing.space3),
           Text(
@@ -234,11 +1247,11 @@ class _ErrorView extends StatelessWidget {
             style: typography.body.copyWith(color: colors.muted, height: 1.5),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: QurafySpacing.space4),
-          OutlinedButton.icon(
+          const SizedBox(height: QurafySpacing.space5),
+          QfButton(
+            label: 'Coba Lagi',
+            icon: LucideIcons.refreshCw,
             onPressed: onRetry,
-            icon: const Icon(LucideIcons.refreshCw, size: 16.0),
-            label: const Text('Coba Lagi'),
           ),
         ],
       ),
@@ -247,13 +1260,17 @@ class _ErrorView extends StatelessWidget {
 }
 
 class _EmptyWeekView extends StatelessWidget {
+  final String weekLabel;
+
+  const _EmptyWeekView({required this.weekLabel});
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
     return QfSurfaceCard(
-      radius: 16.0,
+      radius: 20.0,
       padding: const EdgeInsets.symmetric(
         horizontal: QurafySpacing.space6,
         vertical: QurafySpacing.space8,
@@ -264,23 +1281,32 @@ class _EmptyWeekView extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: colors.edgeSoft.withValues(alpha: 0.5),
+              color: colors.edgeSoft,
               borderRadius: BorderRadius.circular(QurafySpacing.radiusLg),
             ),
             child: Icon(LucideIcons.bookOpen, color: colors.faint, size: 28),
           ),
           const SizedBox(height: QurafySpacing.space4),
           Text(
-            'Belum ada bacaan pekan ini',
+            'Belum ada bacaan',
             style: typography.body.copyWith(
               color: colors.ink,
               fontWeight: FontWeight.w600,
               fontSize: 15.0,
             ),
           ),
+          const SizedBox(height: QurafySpacing.space1),
+          Text(
+            weekLabel,
+            style: typography.caption.copyWith(
+              color: colors.faint,
+              fontSize: 11.5,
+            ),
+          ),
           const SizedBox(height: QurafySpacing.space2),
           Text(
-            'Rekap mingguan akan terisi otomatis setelah kamu menyelesaikan jadwal baca.',
+            'Rekap mingguan akan terisi otomatis setelah kamu menyelesaikan '
+            'jadwal baca.',
             style: typography.caption.copyWith(
               color: colors.muted,
               height: 1.5,
@@ -294,509 +1320,41 @@ class _EmptyWeekView extends StatelessWidget {
   }
 }
 
-class _WeekSummary extends StatelessWidget {
-  final WeeklyRecap recap;
+// ── Kerangka muat ──────────────────────────────────────────────────────────
 
-  const _WeekSummary({required this.recap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              '${recap.totalDurationMinutes}',
-              style: typography.heading.copyWith(
-                fontWeight: FontWeight.bold,
-                color: colors.ink,
-                fontSize: 28.0,
-                letterSpacing: -0.5,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                'menit baca pekan ini',
-                style: typography.body.copyWith(
-                  color: colors.muted,
-                  fontSize: 13.5,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (recap.planName != null) ...[
-          const SizedBox(height: QurafySpacing.space2),
-          Text(
-            recap.planName!,
-            style: typography.body.copyWith(
-              color: colors.ink,
-              fontWeight: FontWeight.w600,
-              fontSize: 13.5,
-            ),
-          ),
-        ],
-        if (recap.weekSurahRangeLabel.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  recap.weekSurahRangeLabel,
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 15.0,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (recap.weekSurahRangeLabelAr.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                Text(
-                  recap.weekSurahRangeLabelAr,
-                  textDirection: TextDirection.rtl,
-                  style: typography.arabic.copyWith(
-                    color: colors.faint,
-                    fontSize: 25.0,
-                    height: 1.2,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-        const SizedBox(height: QurafySpacing.space4),
-        Divider(
-          height: 1,
-          thickness: 1,
-          color: colors.edgeSoft.withValues(alpha: 0.7),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          '${recap.totalPagesRead} halaman \u00b7 ${recap.activeDays} hari aktif \u00b7 ${recap.targetMetDays} target tercapai',
-          style: typography.caption.copyWith(
-            color: colors.muted,
-            fontSize: 11.5,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Grafik batang vertikal menit baca tujuh hari, memakai [ReadingBarChart]
-/// yang sama dengan halaman Analitik — jadi bahasanya konsisten: batang naik
-/// ke atas, angka menit di puncaknya, nama hari di bawah.
-///
-/// Rekap §8.3 tidak mengirim target menit harian, jadi [ReadingBarChart] dipakai
-/// **tanpa** `targetMinutes` — tidak ada garis target yang dikarang. `isToday`
-/// juga tak pernah diisi: pekan rekap sudah lewat seluruhnya, tidak ada hari
-/// yang berstatus "hari ini" di dalamnya.
-class _WeeklyBarChart extends StatelessWidget {
-  final List<WeeklyDayBreakdown> days;
-
-  const _WeeklyBarChart({required this.days});
+/// Kerangka bergaya halaman ini sendiri: hero setinggi kartu aslinya, kartu
+/// grafik, lalu dua kartu hari. Bukan spinner di tengah layar — bentuk yang
+/// akan muncul sudah terbaca sejak detik pertama.
+class _RecapSkeleton extends StatelessWidget {
+  const _RecapSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    final points = [
-      for (final day in days)
-        DailyReadingPoint(
-          dayLabel: day.dayName,
-          minutesRead: day.durationMinutes,
-          isTargetMet: day.isTargetMet,
-        ),
-    ];
-
-    return ReadingBarChart(points: points, showHeader: false);
-  }
-}
-
-class _DailyBreakdownList extends StatelessWidget {
-  final List<WeeklyDayBreakdown> days;
-
-  const _DailyBreakdownList({required this.days});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return QfSurfaceCard(
-      radius: 16.0,
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              QurafySpacing.space4,
-              QurafySpacing.space4,
-              QurafySpacing.space4,
-              QurafySpacing.space2,
-            ),
-            child: Text(
-              'Rincian harian',
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontSize: 11.5,
-              ),
-            ),
-          ),
-          for (int i = 0; i < days.length; i++) ...[
-            if (i > 0)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: QurafySpacing.space4,
-                ),
-                child: Container(height: 1, color: colors.edgeSoft),
-              ),
-            _DailyRow(day: days[i]),
-          ],
-          const SizedBox(height: QurafySpacing.space1),
-        ],
-      ),
-    );
-  }
-}
-
-class _DailyRow extends StatelessWidget {
-  final WeeklyDayBreakdown day;
-
-  const _DailyRow({required this.day});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final String statusLabel = switch (day.status) {
-      WeeklyDayStatus.completed => 'Selesai',
-      WeeklyDayStatus.paused => 'Dijeda',
-      WeeklyDayStatus.missed => 'Terlewat',
-      WeeklyDayStatus.today => 'Hari ini',
-      WeeklyDayStatus.upcoming => 'Mendatang',
-    };
-
-    final (Color chipBg, Color chipFg) = switch (day.status) {
-      WeeklyDayStatus.completed => (colors.accentSoft, colors.accent),
-      WeeklyDayStatus.paused => (colors.edgeSoft, colors.muted),
-      WeeklyDayStatus.missed => (colors.edgeSoft, colors.muted),
-      WeeklyDayStatus.today => (colors.accentSoft, colors.accent),
-      WeeklyDayStatus.upcoming => (
-        colors.edgeSoft.withValues(alpha: 0.5),
-        colors.faint,
-      ),
-    };
-
-    final surahRange = day.formattedVerseRange;
-    final surahRangeAr = day.formattedArabicRange;
-    final showBelowTarget =
-        day.status == WeeklyDayStatus.completed && !day.isTargetMet;
-    final dayProgress = day.dayProgressLabel;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space4,
-        vertical: QurafySpacing.space3,
-      ),
+    return QfShimmer(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${day.dayName} \u00b7 ${day.date.split('-').last}',
-                  style: typography.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.ink,
-                    fontSize: 13.0,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7.0,
-                  vertical: 2.5,
-                ),
-                decoration: BoxDecoration(
-                  color: chipBg,
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-                ),
-                child: Text(
-                  statusLabel,
-                  style: typography.caption.copyWith(
-                    color: chipFg,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 10.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            '${day.durationMinutes} menit \u00b7 ${day.pagesRead} halaman'
-            '${showBelowTarget ? ' \u00b7 di bawah target' : ''}',
-            style: typography.caption.copyWith(
-              color: colors.muted,
-              fontSize: 11.0,
+          // Hero
+          const QfSkeleton(width: double.infinity, height: 250, borderRadius: 20),
+          const SizedBox(height: QurafySpacing.space5),
+          const QfSkeleton(width: 90, height: 13),
+          const SizedBox(height: QurafySpacing.space2),
+          // Grafik
+          const QfSkeleton(width: double.infinity, height: 180, borderRadius: 20),
+          const SizedBox(height: QurafySpacing.space5),
+          const QfSkeleton(width: 110, height: 13),
+          const SizedBox(height: QurafySpacing.space2),
+          // Dua kartu hari
+          for (var i = 0; i < 2; i++) ...[
+            const QfSkeleton(
+              width: double.infinity,
+              height: 96,
+              borderRadius: 16,
             ),
-          ),
-          // Progres hari plan ("Hari 1 dari 30", §8.3) — hanya muncul saat
-          // hari itu punya jadwal khatam; hari tanpa jadwal melewatkannya.
-          if (dayProgress.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              dayProgress,
-              style: typography.caption.copyWith(
-                color: colors.faint,
-                fontSize: 10.5,
-              ),
-            ),
-          ],
-          if (surahRange.isNotEmpty) ...[
-            const SizedBox(height: 3),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    surahRange,
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 11.0,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (surahRangeAr.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    surahRangeAr,
-                    textDirection: TextDirection.rtl,
-                    style: typography.arabic.copyWith(
-                      color: colors.faint,
-                      fontSize: 23.0,
-                      height: 1.2,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-          if (day.shouldShowSessions) ...[
-            const SizedBox(height: 6),
-            _SessionSection(sessions: day.sessions),
-          ],
-          if (day.hasReflection) ...[
-            const SizedBox(height: 8),
-            _ReflectionRow(reflection: day.reflection!),
+            const SizedBox(height: QurafySpacing.space2),
           ],
         ],
       ),
-    );
-  }
-}
-
-class _SessionSection extends StatefulWidget {
-  final List<WeeklyDaySession> sessions;
-
-  const _SessionSection({required this.sessions});
-
-  @override
-  State<_SessionSection> createState() => _SessionSectionState();
-}
-
-class _SessionSectionState extends State<_SessionSection> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final sessions = widget.sessions;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          onTap: () => setState(() => _expanded = !_expanded),
-          borderRadius: BorderRadius.circular(8),
-          child: Row(
-            children: [
-              Text(
-                '${sessions.length} sesi baca',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 11.0,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: 2),
-              Icon(
-                _expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                color: colors.faint,
-                size: 14.0,
-              ),
-            ],
-          ),
-        ),
-        if (_expanded) ...[
-          const SizedBox(height: 8),
-          for (int i = 0; i < sessions.length; i++) ...[
-            if (i > 0) const SizedBox(height: 6),
-            _SessionRow(session: sessions[i], index: i + 1),
-          ],
-        ],
-      ],
-    );
-  }
-}
-
-class _SessionRow extends StatelessWidget {
-  final WeeklyDaySession session;
-  final int index;
-
-  const _SessionRow({required this.session, required this.index});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    final pos = session.positionLabel;
-    final tr = session.timeRange;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 22,
-            height: 22,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.edgeSoft,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              '$index',
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontWeight: FontWeight.w700,
-                fontSize: 10.0,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (pos.isNotEmpty)
-                  Text(
-                    pos,
-                    style: typography.caption.copyWith(
-                      color: colors.ink,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 11.0,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  )
-                else if (tr.isNotEmpty)
-                  Text(
-                    tr,
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 11.0,
-                    ),
-                  ),
-                if (pos.isNotEmpty && tr.isNotEmpty) ...[
-                  const SizedBox(height: 1),
-                  Text(
-                    tr,
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 10.5,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${session.durationMinutes} mnt',
-            style: typography.caption.copyWith(
-              color: colors.faint,
-              fontWeight: FontWeight.w600,
-              fontSize: 10.0,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReflectionRow extends StatelessWidget {
-  final WeeklyDayReflection reflection;
-
-  const _ReflectionRow({required this.reflection});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final note = reflection.note?.trim();
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(reflection.feelingEmoji, style: const TextStyle(fontSize: 13.0)),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                reflection.feelingLabel,
-                style: typography.label.copyWith(
-                  color: colors.accent,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 11.0,
-                ),
-              ),
-              if (note != null && note.isNotEmpty) ...[
-                const SizedBox(height: 1),
-                Text(
-                  note,
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 11.0,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
