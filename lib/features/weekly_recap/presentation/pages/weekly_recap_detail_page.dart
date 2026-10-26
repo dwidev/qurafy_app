@@ -220,9 +220,13 @@ class _RecapHeroCard extends StatelessWidget {
 
   /// Pecahan hari yang benar-benar ada bacanya.
   ///
-  /// Diukur dari `seconds`, bukan menit: bacaan di bawah 30 detik dibulatkan
-  /// server menjadi 0 menit namun tetap hari yang aktif (contract §8.3).
-  int get _activeDays => recap.dailyBreakdown.where((d) => d.hasReading).length;
+  /// Dibaca dari `activeDays` server, bukan dihitung dari `dailyBreakdown`.
+  ///
+  /// Server menghitungnya sebagai hari dengan **aktivitas apa pun** — termasuk
+  /// bacaan di bawah ambang 30 detik yang menitnya dibulatkan menjadi 0
+  /// (contract §8.3). Menghitung ulang di klien hanya menciptakan definisi
+  /// kedua yang bisa berbeda dari headline backend.
+  int get _activeDays => recap.activeDays;
 
   /// Rata-rata menit per hari aktif.
   ///
@@ -554,7 +558,7 @@ class _DayChartDetail extends StatelessWidget {
       'Desember',
     ];
     final parts = day.date.split('-');
-    if (parts.length != 3) return day.formattedVerseRange;
+    if (parts.length != 3) return day.dayName;
     final year = int.tryParse(parts[0]);
     final month = int.tryParse(parts[1]);
     final dayOfMonth = int.tryParse(parts[2]);
@@ -576,9 +580,19 @@ class _DayChartDetail extends StatelessWidget {
     // Diukur dari `seconds`: hari dengan bacaan <30 detik tetap punya aktivitas
     // walau menitnya dibulatkan server menjadi 0.
     final hasReading = day.hasReading;
-    final surahRange = day.formattedVerseRange;
-    final surahRangeAr = day.formattedArabicRange;
-    final dayProgress = day.dayProgressLabel;
+
+    // Ringkasan ini menyebut satu rentang saja, jadi ia memakai jadwal
+    // personal (bila ada) — jadwal grup punya blok rinciannya sendiri di
+    // kartu hari. Hari yang hanya dibaca lewat grup jatuh ke entri grup.
+    final headlineSchedule = day.personalSchedule ?? day.groupSchedule;
+    final surahRange = headlineSchedule?.formattedVerseRange ?? '';
+    final surahRangeAr = headlineSchedule?.formattedArabicRange ?? '';
+    final dayProgress = headlineSchedule?.dayProgressLabel ?? '';
+    final totalSessionCount = day.schedules.fold<int>(
+      0,
+      (sum, s) =>
+          sum + (s.sessionCount > 0 ? s.sessionCount : s.sessions.length),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -688,9 +702,9 @@ class _DayChartDetail extends StatelessWidget {
                   ),
                 ),
               ),
-              if (day.shouldShowSessions)
+              if (totalSessionCount > 1)
                 Text(
-                  '${day.sessions.length} sesi',
+                  '$totalSessionCount sesi',
                   style: typography.caption.copyWith(
                     color: colors.faint,
                     fontSize: 10.5,
@@ -780,16 +794,6 @@ class _DayCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Plan khatam ────────────────────────────────────────────
-          // Di paling atas kartu, sebelum nama hari: ia konteks untuk seluruh
-          // isi kartu ("bacaan hari ini bagian dari plan mana"), bukan
-          // keterangan tambahan di bawah. Menempatkannya di sini juga membuat
-          // kartu-kartu hari terbaca sebagai satu rangkaian plan yang sama.
-          if ((day.planName ?? '').trim().isNotEmpty) ...[
-            _PlanLine(name: day.planName!.trim()),
-            const SizedBox(height: 10),
-          ],
-
           // ── Judul hari + status ─────────────────────────────────────
           Row(
             children: [
@@ -838,25 +842,19 @@ class _DayCard extends StatelessWidget {
             ],
           ),
 
-          // ── Rentang bacaan pekan itu ────────────────────────────────
-          if (day.formattedVerseRange.isNotEmpty) ...[
+          // ── Jadwal hari itu ────────────────────────────────────────
+          // Satu blok per jadwal (`schedules[]`): hari yang dibaca personal
+          // dan ikut Khatam Bareng punya dua blok terpisah, masing-masing
+          // dengan plan, rentang, sesi, dan refleksinya sendiri.
+          //
+          // Identitas plan sengaja tinggal di dalam blok, bukan di atas kartu:
+          // menaruhnya di level hari membuat aktivitas grup tampak bagian dari
+          // plan personal.
+          for (final schedule in day.schedules) ...[
             const SizedBox(height: 10),
             Container(height: 1.0, color: colors.edgeSoft),
             const SizedBox(height: 10),
-            _PositionRow(
-              latin: day.formattedVerseRange,
-              arabic: day.formattedArabicRange,
-              dayProgress: day.dayProgressLabel,
-            ),
-          ],
-
-          // ── Sesi & refleksi ────────────────────────────────────────
-          if (day.shouldShowSessions || day.hasReflection) ...[
-            const SizedBox(height: 10),
-            Container(height: 1.0, color: colors.edgeSoft),
-            const SizedBox(height: 10),
-            if (day.shouldShowSessions) _SessionSection(sessions: day.sessions),
-            if (day.hasReflection) _ReflectionRow(reflection: day.reflection!),
+            _ScheduleBlock(schedule: schedule),
           ],
         ],
       ),
@@ -864,39 +862,102 @@ class _DayCard extends StatelessWidget {
   }
 }
 
-/// Baris keterangan kecil berikon di **paling atas** kartu hari: nama plan
-/// khatam yang menaungi bacaan hari itu.
+/// Satu **jadwal** di dalam kartu hari: plan (atau grup), rentang yang
+/// dijadwalkan, sesi yang dikerjakan, dan refleksinya.
 ///
-/// Sengaja **bukan** chip. Sebagai chip berlatar abu, nama plan terbaca
-/// seperti tombol yang bisa ditekan. Yang dibutuhkan di sini hanyalah konteks
-/// ("bacaan ini bagian dari plan mana"), dan konteks cukup disampaikan dengan
-/// teks redup berikon. Bentuknya mengikuti baris meta lain di aplikasi: ikon
-/// `faint` 12px, teks `muted` 11px, satu baris.
-class _PlanLine extends StatelessWidget {
-  final String name;
+/// Dipisah dari [_DayCard] karena satu hari bisa memuat beberapa jadwal
+/// sekaligus (personal + Khatam Bareng). Setiap blok membaca datanya sendiri
+/// dari [WeeklyDaySchedule], sehingga tidak ada lagi field plan/rentang di
+/// level hari yang bisa "dipinjam" antar jadwal.
+class _ScheduleBlock extends StatelessWidget {
+  final WeeklyDaySchedule schedule;
 
-  const _PlanLine({required this.name});
+  const _ScheduleBlock({required this.schedule});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Row(
+    final planName = (schedule.planName ?? '').trim();
+    final range = schedule.formattedVerseRange;
+    final arabic = schedule.formattedArabicRange;
+    final dayProgress = schedule.dayProgressLabel;
+    final sessionCount = schedule.sessionCount > 0
+        ? schedule.sessionCount
+        : schedule.sessions.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(LucideIcons.target, size: 12.0, color: colors.faint),
-        const SizedBox(width: 6.0),
-        Expanded(
-          child: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        // Nama plan/grup + penanda scope. Grup diberi label supaya dua blok
+        // pada hari yang sama tidak terbaca sebagai dua plan personal.
+        if (planName.isNotEmpty || schedule.isGroup)
+          Row(
+            children: [
+              Icon(
+                schedule.isGroup ? LucideIcons.users : LucideIcons.bookOpen,
+                size: 12.0,
+                color: colors.faint,
+              ),
+              const SizedBox(width: 6.0),
+              Expanded(
+                child: Text(
+                  planName.isNotEmpty ? planName : 'Khatam Bareng',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 11.0,
+                  ),
+                ),
+              ),
+              if (schedule.isGroup) ...[
+                const SizedBox(width: 6.0),
+                const _ScopeTag(),
+              ],
+            ],
+          ),
+
+        if (range.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          _PositionRow(latin: range, arabic: arabic, dayProgress: dayProgress),
+        ] else if (dayProgress.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            dayProgress,
             style: typography.caption.copyWith(
-              color: colors.muted,
-              fontSize: 11.0,
+              color: colors.faint,
+              fontSize: 10.5,
             ),
           ),
+        ],
+
+        // Angka jadwal ini — jumlah seluruh sesinya, dari server.
+        const SizedBox(height: 4),
+        Text(
+          [
+            '${schedule.duration.minutes} menit',
+            '${schedule.pagesRead} halaman',
+            if (sessionCount > 1) '$sessionCount sesi',
+          ].join(' · '),
+          style: typography.caption.copyWith(
+            color: colors.faint,
+            fontSize: 10.5,
+          ),
         ),
+
+        // Sesi rinci hanya ditampilkan bila lebih dari satu: satu sesi sudah
+        // terwakili angka di atas.
+        if (sessionCount > 1 && schedule.hasSessions) ...[
+          const SizedBox(height: 8),
+          _SessionSection(sessions: schedule.sessions),
+        ],
+
+        if (schedule.hasReflection) ...[
+          const SizedBox(height: 8),
+          _ReflectionRow(reflection: schedule.reflection!),
+        ],
       ],
     );
   }
@@ -1158,6 +1219,9 @@ class _StatusTag extends StatelessWidget {
       // Bentuknya lebih ringan dan terbaca sebagai "sudah dikerjakan", bukan
       // sebagai lencana status bulat yang menarik perhatian berlebih.
       WeeklyDayStatus.completed => (LucideIcons.checkCheck, colors.accent),
+      // Ada aktivitas, tetapi ada scope di bawah ambang 30 detik. Ceklis
+      // tunggal: pekerjaan berjalan, belum tuntas.
+      WeeklyDayStatus.incomplete => (LucideIcons.check, colors.muted),
       WeeklyDayStatus.today => (LucideIcons.circleDot, colors.accent),
       // Dijeda & terlewat: garis datar, pasangan netral dari ceklis. Bulatan
       // bertanda coret terbaca sebagai "dilarang", padahal sekadar tidak ada
@@ -1177,6 +1241,7 @@ class _StatusTag extends StatelessWidget {
 
   String get _semanticLabel => switch (status) {
     WeeklyDayStatus.completed => 'Selesai',
+    WeeklyDayStatus.incomplete => 'Belum tuntas',
     WeeklyDayStatus.today => 'Hari ini',
     WeeklyDayStatus.paused => 'Dijeda',
     WeeklyDayStatus.missed => 'Terlewat',
@@ -1184,13 +1249,43 @@ class _StatusTag extends StatelessWidget {
   };
 }
 
+/// Penanda kecil bahwa sebuah blok jadwal berasal dari **Khatam Bareng**.
+///
+/// Hanya dirender untuk scope grup. Blok personal tidak butuh label — ia
+/// bentuk default, dan menandai keduanya membuat tiap baris penuh chip.
+class _ScopeTag extends StatelessWidget {
+  const _ScopeTag();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5.0, vertical: 1.0),
+      decoration: BoxDecoration(
+        color: colors.edgeSoft,
+        borderRadius: BorderRadius.circular(4.0),
+      ),
+      child: Text(
+        'Grup',
+        style: typography.caption.copyWith(
+          color: colors.body,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w600,
+          height: 1.2,
+        ),
+      ),
+    );
+  }
+}
+
 // ── Sesi ───────────────────────────────────────────────────────────────────
 
-/// Daftar sesi baca satu hari, bisa dibuka–ditutup.
+/// Daftar sesi baca satu jadwal, bisa dibuka–ditutup.
 ///
-/// Hanya dirender bila hari itu punya **lebih dari satu** sesi
-/// ([WeeklyDayBreakdown.shouldShowSessions]); satu sesi sudah terwakili oleh
-/// angka menit di kepala kartu, jadi tidak perlu baris tambahan.
+/// Hanya dirender bila jadwal itu punya **lebih dari satu** sesi; satu sesi
+/// sudah terwakili oleh angka menit di blok jadwal, jadi tidak perlu baris
+/// tambahan.
 class _SessionSection extends StatefulWidget {
   final List<WeeklyDaySession> sessions;
 

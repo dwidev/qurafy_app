@@ -142,50 +142,63 @@ void main() {
     expect(WeeklyRecapModel.fromJson(json), equals(model));
   });
 
-  test('parses sessions inside dailyBreakdown when provided', () {
+  test('parses sessions inside a schedule when provided', () {
     final json = _sampleJson();
-    (json['dailyBreakdown'] as List).first['sessions'] = [
+    (json['dailyBreakdown'] as List).first['schedules'] = [
       {
-        'startedAt': '2026-09-28T05:10:00+07:00',
-        'endedAt': '2026-09-28T05:20:00+07:00',
-        'duration': {"seconds": 600, "minutes": 10, "hours": 0.2},
-        'startPosition': {
-          'page': 106,
-          'surah': 5,
-          'verse': 1,
-          'juz': 6,
-          'surahNameId': "Al-Ma'idah",
-          'surahNameArabic': 'المائدة',
-        },
-        'endPosition': {
-          'page': 109,
-          'surah': 5,
-          'verse': 20,
-          'juz': 6,
-          'surahNameId': "Al-Ma'idah",
-          'surahNameArabic': 'المائدة',
-        },
-      },
-      {
-        'startedAt': '2026-09-28T20:05:00+07:00',
-        'endedAt': '2026-09-28T20:20:00+07:00',
-        'duration': {"seconds": 900, "minutes": 15, "hours": 0.2},
-        'startPosition': {
-          'page': 109,
-          'surah': 5,
-          'verse': 20,
-          'juz': 6,
-          'surahNameId': "Al-Ma'idah",
-          'surahNameArabic': 'المائدة',
-        },
-        'endPosition': {
-          'page': 112,
-          'surah': 5,
-          'verse': 40,
-          'juz': 6,
-          'surahNameId': "Al-Ma'idah",
-          'surahNameArabic': 'المائدة',
-        },
+        'scope': 'personal',
+        'planName': 'Khatam Ramadhan #1',
+        'duration': {"seconds": 1500, "minutes": 25, "hours": 0.4},
+        'pagesRead': 6,
+        'sessionCount': 2,
+        'sessions': [
+          {
+            'sessionId': 's1',
+            'scope': 'personal',
+            'startedAt': '2026-09-28T05:10:00+07:00',
+            'endedAt': '2026-09-28T05:20:00+07:00',
+            'duration': {"seconds": 600, "minutes": 10, "hours": 0.2},
+            'startPosition': {
+              'page': 106,
+              'surah': 5,
+              'verse': 1,
+              'juz': 6,
+              'surahNameId': "Al-Ma'idah",
+              'surahNameArabic': 'المائدة',
+            },
+            'endPosition': {
+              'page': 109,
+              'surah': 5,
+              'verse': 20,
+              'juz': 6,
+              'surahNameId': "Al-Ma'idah",
+              'surahNameArabic': 'المائدة',
+            },
+          },
+          {
+            'sessionId': 's2',
+            'scope': 'personal',
+            'startedAt': '2026-09-28T20:05:00+07:00',
+            'endedAt': '2026-09-28T20:20:00+07:00',
+            'duration': {"seconds": 900, "minutes": 15, "hours": 0.2},
+            'startPosition': {
+              'page': 109,
+              'surah': 5,
+              'verse': 20,
+              'juz': 6,
+              'surahNameId': "Al-Ma'idah",
+              'surahNameArabic': 'المائدة',
+            },
+            'endPosition': {
+              'page': 112,
+              'surah': 5,
+              'verse': 40,
+              'juz': 6,
+              'surahNameId': "Al-Ma'idah",
+              'surahNameArabic': 'المائدة',
+            },
+          },
+        ],
       },
     ];
 
@@ -193,10 +206,14 @@ void main() {
     final monday = model.dailyBreakdown.first;
 
     expect(monday.hasSessions, isTrue);
-    expect(monday.shouldShowSessions, isTrue);
-    expect(monday.sessions, hasLength(2));
+    final schedule = monday.personalSchedule!;
+    expect(schedule.planName, 'Khatam Ramadhan #1');
+    expect(schedule.sessionCount, 2);
+    expect(schedule.duration.minutes, 25);
+    expect(schedule.pagesRead, 6);
+    expect(schedule.sessions, hasLength(2));
 
-    final first = monday.sessions.first;
+    final first = schedule.sessions.first;
     expect(first.duration.seconds, 600);
     expect(first.duration.minutes, 10);
     expect(first.positionLabel, "Al-Ma'idah 1 → 20");
@@ -206,13 +223,21 @@ void main() {
     expect(roundTripped, equals(model));
   });
 
-  test('single session day stays collapsed in UI', () {
+  test('single session schedule has sessionCount 1', () {
     final json = _sampleJson();
-    (json['dailyBreakdown'] as List).first['sessions'] = [
+    (json['dailyBreakdown'] as List).first['schedules'] = [
       {
-        'startedAt': '2026-09-28T05:10:00+07:00',
-        'endedAt': '2026-09-28T05:20:00+07:00',
-        'duration': {"seconds": 600, "minutes": 10, "hours": 0.2},
+        'scope': 'personal',
+        'sessionCount': 1,
+        'sessions': [
+          {
+            'sessionId': 's1',
+            'scope': 'personal',
+            'startedAt': '2026-09-28T05:10:00+07:00',
+            'endedAt': '2026-09-28T05:20:00+07:00',
+            'duration': {"seconds": 600, "minutes": 10, "hours": 0.2},
+          },
+        ],
       },
     ];
 
@@ -220,52 +245,132 @@ void main() {
     final monday = model.dailyBreakdown.first;
 
     expect(monday.hasSessions, isTrue);
-    expect(monday.shouldShowSessions, isFalse);
+    final schedule = monday.personalSchedule!;
+    expect(schedule.sessionCount, 1);
+    expect(schedule.sessions, hasLength(1));
+    expect(schedule.sessions.single.sessionId, 's1');
+    expect(schedule.sessions.single.scope, WeeklyRecapScope.personal);
   });
 
-  test('uses flat surah fields as fallback when positions are absent', () {
+  test('uses surah name as fallback when positions are absent', () {
     final json = _sampleJson();
     final first =
         (json['dailyBreakdown'] as List).first as Map<String, dynamic>;
-    first['surahNameId'] = "Al-Ma'idah";
-    first['surahNameArabic'] = 'المائدة';
+    first['schedules'] = [
+      {
+        'scope': 'personal',
+        'surahNameId': "Al-Ma'idah",
+        'surahNameArabic': 'المائدة',
+      },
+    ];
 
     final model = WeeklyRecapModel.fromJson(json);
-    final monday = model.dailyBreakdown.first;
+    final schedule = model.dailyBreakdown.first.personalSchedule!;
 
-    expect(monday.formattedVerseRange, "Al-Ma'idah");
-    expect(monday.formattedArabicRange, 'المائدة');
+    expect(schedule.formattedVerseRange, "Al-Ma'idah");
+    expect(schedule.formattedArabicRange, 'المائدة');
   });
 
-  test('parses per-day plan progress (dayNumber, totalDays, planName)', () {
+  test('parses plan progress inside a schedule (dayNumber, totalDays)', () {
     final json = _sampleJson();
     final first =
         (json['dailyBreakdown'] as List).first as Map<String, dynamic>;
-    first['planName'] = 'Khatam Ramadhan #1';
-    first['dayNumber'] = 1;
-    first['totalDays'] = 30;
+    first['schedules'] = [
+      {
+        'scope': 'personal',
+        'planName': 'Khatam Ramadhan #1',
+        'dayNumber': 1,
+        'totalDays': 30,
+      },
+    ];
 
     final model = WeeklyRecapModel.fromJson(json);
-    final monday = model.dailyBreakdown.first;
+    final schedule = model.dailyBreakdown.first.personalSchedule!;
 
-    expect(monday.planName, 'Khatam Ramadhan #1');
-    expect(monday.dayNumber, 1);
-    expect(monday.totalDays, 30);
-    expect(monday.dayProgressLabel, 'Hari 1 dari 30');
+    expect(schedule.planName, 'Khatam Ramadhan #1');
+    expect(schedule.dayNumber, 1);
+    expect(schedule.totalDays, 30);
+    expect(schedule.dayProgressLabel, 'Hari 1 dari 30');
 
-    // Hari tanpa jadwal tidak membawa nomor hari (§8.3 omitempty).
-    expect(model.dailyBreakdown[1].dayNumber, isNull);
-    expect(model.dailyBreakdown[1].dayProgressLabel, '');
+    // Hari tanpa jadwal tidak membawa `schedules` sama sekali (§8.3 omitempty).
+    expect(model.dailyBreakdown[1].schedules, isEmpty);
+    expect(model.dailyBreakdown[1].personalSchedule, isNull);
 
     final roundTripped = WeeklyRecapModel.fromJson(model.toJson());
     expect(roundTripped, equals(model));
   });
 
-  test('days without sessions default to empty list', () {
+  test('days without schedules default to empty list', () {
     final model = WeeklyRecapModel.fromJson(_sampleJson());
     for (final day in model.dailyBreakdown) {
       expect(day.hasSessions, isFalse);
-      expect(day.sessions, isEmpty);
+      expect(day.schedules, isEmpty);
     }
+  });
+
+  test('parses status incomplete dan completedDays (contract §8.3)', () {
+    final json = _sampleJson();
+    json['completedDays'] = 4;
+    final first =
+        (json['dailyBreakdown'] as List).first as Map<String, dynamic>;
+    first['status'] = 'incomplete';
+
+    final model = WeeklyRecapModel.fromJson(json);
+
+    expect(model.completedDays, 4);
+    expect(model.dailyBreakdown.first.status, WeeklyDayStatus.incomplete);
+
+    final roundTripped = WeeklyRecapModel.fromJson(model.toJson());
+    expect(roundTripped, equals(model));
+  });
+
+  test('scope sesi terbaca group, bukan ditebak dari field lain', () {
+    final json = _sampleJson();
+    (json['dailyBreakdown'] as List).first['schedules'] = [
+      {
+        'scope': 'group',
+        'planName': 'Khatam Bareng Keluarga',
+        'sessionCount': 1,
+        'sessions': [
+          {
+            'sessionId': 'g1',
+            'scope': 'group',
+            'startedAt': '2026-09-28T20:05:00+07:00',
+            'endedAt': '2026-09-28T20:10:00+07:00',
+            'duration': {"seconds": 300, "minutes": 5, "hours": 0.1},
+          },
+        ],
+      },
+    ];
+
+    final model = WeeklyRecapModel.fromJson(json);
+    final schedule = model.dailyBreakdown.first.groupSchedule!;
+
+    expect(schedule.isGroup, isTrue);
+    expect(schedule.planName, 'Khatam Bareng Keluarga');
+    expect(schedule.sessions.single.scope, WeeklyRecapScope.group);
+    // Entri grup tidak pernah punya personalSchedule.
+    expect(model.dailyBreakdown.first.personalSchedule, isNull);
+  });
+
+  test('reflection hanya dibaca dari entri personal, tidak dari grup', () {
+    final json = _sampleJson();
+    (json['dailyBreakdown'] as List).first['schedules'] = [
+      {
+        'scope': 'group',
+        'reflection': {'feelingEmoji': '🙂', 'feelingLabel': 'Biasa'},
+      },
+      {
+        'scope': 'personal',
+        'reflection': {'feelingEmoji': '🤲', 'feelingLabel': 'Tenang'},
+      },
+    ];
+
+    final model = WeeklyRecapModel.fromJson(json);
+    final day = model.dailyBreakdown.first;
+
+    expect(day.hasReflection, isTrue);
+    expect(day.personalSchedule!.reflection!.feelingLabel, 'Tenang');
+    expect(day.groupSchedule!.reflection!.feelingLabel, 'Biasa');
   });
 }

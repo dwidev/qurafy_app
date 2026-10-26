@@ -62,6 +62,8 @@ class WeeklyDayReflectionModel extends WeeklyDayReflection {
 
 class WeeklyDaySessionModel extends WeeklyDaySession {
   const WeeklyDaySessionModel({
+    super.sessionId,
+    super.scope,
     required super.startedAt,
     required super.endedAt,
     required super.duration,
@@ -71,6 +73,8 @@ class WeeklyDaySessionModel extends WeeklyDaySession {
 
   factory WeeklyDaySessionModel.fromJson(Map<String, dynamic> json) {
     return WeeklyDaySessionModel(
+      sessionId: json['sessionId'] as String?,
+      scope: weeklyRecapScopeFromJson(json['scope'] as String?),
       startedAt: json['startedAt'] as String? ?? '',
       endedAt: json['endedAt'] as String? ?? '',
       duration: readingDurationFromJson(json['duration']),
@@ -89,11 +93,86 @@ class WeeklyDaySessionModel extends WeeklyDaySession {
 
   Map<String, dynamic> toJson() {
     return {
+      'sessionId': sessionId,
+      'scope': scope.name,
       'startedAt': startedAt,
       'endedAt': endedAt,
       'duration': readingDurationToJson(duration),
       'startPosition': startPosition?.toJson(),
       'endPosition': endPosition?.toJson(),
+    };
+  }
+}
+
+class WeeklyDayScheduleModel extends WeeklyDaySchedule {
+  const WeeklyDayScheduleModel({
+    required super.scope,
+    super.planName,
+    super.dayNumber,
+    super.totalDays,
+    super.surahNameId,
+    super.surahNameArabic,
+    super.startPosition,
+    super.endPosition,
+    super.duration,
+    super.pagesRead,
+    super.sessionCount,
+    super.reflection,
+    super.sessions,
+  });
+
+  factory WeeklyDayScheduleModel.fromJson(Map<String, dynamic> json) {
+    final sessions = (json['sessions'] as List<dynamic>? ?? [])
+        .map((e) => WeeklyDaySessionModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+    return WeeklyDayScheduleModel(
+      scope: weeklyRecapScopeFromJson(json['scope'] as String?),
+      planName: json['planName'] as String?,
+      dayNumber: json['dayNumber'] as int?,
+      totalDays: json['totalDays'] as int?,
+      surahNameId: json['surahNameId'] as String?,
+      surahNameArabic: json['surahNameArabic'] as String?,
+      startPosition: json['startPosition'] != null
+          ? WeeklyRecapPositionModel.fromJson(
+              json['startPosition'] as Map<String, dynamic>,
+            )
+          : null,
+      endPosition: json['endPosition'] != null
+          ? WeeklyRecapPositionModel.fromJson(
+              json['endPosition'] as Map<String, dynamic>,
+            )
+          : null,
+      duration: readingDurationFromJson(json['duration']),
+      pagesRead: json['pagesRead'] as int? ?? 0,
+      // `sessionCount` boleh hilang; jatuh ke jumlah sesi yang benar-benar
+      // dikirim agar UI tetap bisa menyebut "N sesi" tanpa angka nol palsu.
+      sessionCount: json['sessionCount'] as int? ?? sessions.length,
+      reflection: json['reflection'] != null
+          ? WeeklyDayReflectionModel.fromJson(
+              json['reflection'] as Map<String, dynamic>,
+            )
+          : null,
+      sessions: sessions,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'scope': scope.name,
+      'planName': planName,
+      'dayNumber': dayNumber,
+      'totalDays': totalDays,
+      'surahNameId': surahNameId,
+      'surahNameArabic': surahNameArabic,
+      'startPosition': startPosition?.toJson(),
+      'endPosition': endPosition?.toJson(),
+      'duration': readingDurationToJson(duration),
+      'pagesRead': pagesRead,
+      'sessionCount': sessionCount,
+      'reflection': (reflection as WeeklyDayReflectionModel?)?.toJson(),
+      'sessions': sessions
+          .map((e) => (e as WeeklyDaySessionModel).toJson())
+          .toList(),
     };
   }
 }
@@ -108,15 +187,7 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
     required super.pagesRead,
     super.groupPagesRead,
     required super.isTargetMet,
-    super.planName,
-    super.surahNameId,
-    super.surahNameArabic,
-    super.dayNumber,
-    super.totalDays,
-    super.startPosition,
-    super.endPosition,
-    super.reflection,
-    super.sessions,
+    super.schedules,
   });
 
   factory WeeklyDayBreakdownModel.fromJson(Map<String, dynamic> json) {
@@ -131,28 +202,11 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
       pagesRead: json['pagesRead'] as int? ?? 0,
       groupPagesRead: json['groupPagesRead'] as int? ?? 0,
       isTargetMet: json['isTargetMet'] as bool? ?? false,
-      planName: json['planName'] as String?,
-      surahNameId: json['surahNameId'] as String?,
-      surahNameArabic: json['surahNameArabic'] as String?,
-      dayNumber: json['dayNumber'] as int?,
-      totalDays: json['totalDays'] as int?,
-      startPosition: json['startPosition'] != null
-          ? WeeklyRecapPositionModel.fromJson(
-              json['startPosition'] as Map<String, dynamic>,
-            )
-          : null,
-      endPosition: json['endPosition'] != null
-          ? WeeklyRecapPositionModel.fromJson(
-              json['endPosition'] as Map<String, dynamic>,
-            )
-          : null,
-      reflection: json['reflection'] != null
-          ? WeeklyDayReflectionModel.fromJson(
-              json['reflection'] as Map<String, dynamic>,
-            )
-          : null,
-      sessions: (json['sessions'] as List<dynamic>? ?? [])
-          .map((e) => WeeklyDaySessionModel.fromJson(e as Map<String, dynamic>))
+      // Hari tanpa jadwal menghilangkan `schedules` seluruhnya (`omitempty`).
+      schedules: (json['schedules'] as List<dynamic>? ?? [])
+          .map(
+            (e) => WeeklyDayScheduleModel.fromJson(e as Map<String, dynamic>),
+          )
           .toList(),
     );
   }
@@ -167,16 +221,8 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
       'pagesRead': pagesRead,
       'groupPagesRead': groupPagesRead,
       'isTargetMet': isTargetMet,
-      'planName': planName,
-      'surahNameId': surahNameId,
-      'surahNameArabic': surahNameArabic,
-      'dayNumber': dayNumber,
-      'totalDays': totalDays,
-      'startPosition': startPosition?.toJson(),
-      'endPosition': endPosition?.toJson(),
-      'reflection': (reflection as WeeklyDayReflectionModel?)?.toJson(),
-      'sessions': sessions
-          .map((e) => (e as WeeklyDaySessionModel).toJson())
+      'schedules': schedules
+          .map((e) => (e as WeeklyDayScheduleModel).toJson())
           .toList(),
     };
   }
@@ -195,6 +241,7 @@ class WeeklyRecapModel extends WeeklyRecap {
     super.totalPersonalPages,
     super.totalGroupPages,
     required super.activeDays,
+    super.completedDays,
     required super.targetMetDays,
     required super.missedDays,
     required super.pausedDays,
@@ -218,6 +265,7 @@ class WeeklyRecapModel extends WeeklyRecap {
       totalPersonalPages: json['totalPersonalPages'] as int? ?? 0,
       totalGroupPages: json['totalGroupPages'] as int? ?? 0,
       activeDays: json['activeDays'] as int? ?? 0,
+      completedDays: json['completedDays'] as int? ?? 0,
       targetMetDays: json['targetMetDays'] as int? ?? 0,
       missedDays: json['missedDays'] as int? ?? 0,
       pausedDays: json['pausedDays'] as int? ?? 0,
@@ -244,6 +292,7 @@ class WeeklyRecapModel extends WeeklyRecap {
       'totalPersonalPages': totalPersonalPages,
       'totalGroupPages': totalGroupPages,
       'activeDays': activeDays,
+      'completedDays': completedDays,
       'targetMetDays': targetMetDays,
       'missedDays': missedDays,
       'pausedDays': pausedDays,

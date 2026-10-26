@@ -41,7 +41,7 @@ class GetWeeklyRecapUseCase extends UseCase<WeeklyRecap, GetWeeklyRecapParams> {
   /// use case) agar UI tinggal menampilkan [WeeklyDayReflection.note].
   Future<WeeklyRecap> _decryptReflections(WeeklyRecap recap) async {
     final hasEncryptedReflection = recap.dailyBreakdown.any(
-      (day) => _hasEncryptedBody(day.reflection),
+      (day) => day.schedules.any((s) => _hasEncryptedBody(s.reflection)),
     );
     if (!hasEncryptedReflection) return recap;
 
@@ -59,7 +59,9 @@ class GetWeeklyRecapUseCase extends UseCase<WeeklyRecap, GetWeeklyRecapParams> {
     WeeklyDayBreakdown day,
     String? userId,
   ) async {
-    final reflection = day.reflection;
+    // Refleksi hanya ada pada entri jadwal personal (contract §8.3).
+    final personal = day.personalSchedule;
+    final reflection = personal?.reflection;
     final encryptedContent = reflection?.encryptedContent;
     final encryptionIv = reflection?.encryptionIv;
     final canDecrypt =
@@ -83,7 +85,14 @@ class GetWeeklyRecapUseCase extends UseCase<WeeklyRecap, GetWeeklyRecapParams> {
       note = null;
     }
 
-    return day.copyWith(reflection: reflection.copyWith(note: note));
+    return day.copyWith(
+      schedules: [
+        for (final schedule in day.schedules)
+          identical(schedule, personal)
+              ? schedule.copyWith(reflection: reflection.copyWith(note: note))
+              : schedule,
+      ],
+    );
   }
 
   bool _hasEncryptedBody(WeeklyDayReflection? reflection) {

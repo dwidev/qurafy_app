@@ -3,11 +3,17 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/utils/reading_duration.dart';
 import '../../../quran/domain/entities/position.dart';
 
-enum WeeklyDayStatus { completed, paused, missed, today, upcoming }
+/// Status satu hari pada rekap mingguan (contract §8.3).
+///
+/// `incomplete` diperiksa **per scope**: hari yang punya aktivitas tetapi ada
+/// scope di bawah ambang (30 detik) — mis. hanya 25 detik personal padahal
+/// sudah ikut grup — tidak boleh tampil sebagai `completed`.
+enum WeeklyDayStatus { completed, incomplete, paused, missed, today, upcoming }
 
 WeeklyDayStatus weeklyDayStatusFromJson(String? value) {
   return switch (value) {
     'completed' => WeeklyDayStatus.completed,
+    'incomplete' => WeeklyDayStatus.incomplete,
     'paused' => WeeklyDayStatus.paused,
     'today' => WeeklyDayStatus.today,
     'upcoming' => WeeklyDayStatus.upcoming,
@@ -87,14 +93,28 @@ String _verseRangeLabel(WeeklyRecapPosition? start, WeeklyRecapPosition? end) {
   return '$startName $startVerse → $endName $endVerse';
 }
 
+/// Scope sebuah jadwal/sesi pada rekap: bacaan **personal** atau **Khatam
+/// Bareng**.
+///
+/// Server selalu mengirim `scope` (§8.3), jadi klien tidak perlu menebak jenis
+/// sesi dari ada/tidaknya field lain.
+enum WeeklyRecapScope { personal, group }
+
+WeeklyRecapScope weeklyRecapScopeFromJson(String? value) {
+  return value == 'group' ? WeeklyRecapScope.group : WeeklyRecapScope.personal;
+}
+
 /// One reading session inside a day of the weekly recap.
 /// BE note: optional per-day `sessions[]` in `dailyBreakdown` —
-/// `{ startedAt, endedAt, duration, startPosition, endPosition }`.
-/// `sessionNumber` is auto-assigned by index (1-based) when rendering.
+/// `{ sessionId, scope, startedAt, endedAt, duration, startPosition,
+/// endPosition }`.
 ///
 /// `duration` boleh hilang (`omitempty`) pada sesi yang durasinya tidak
 /// tercatat; dalam hal itu nilainya [ReadingDuration.zero].
 class WeeklyDaySession extends Equatable {
+  /// Id sesi di server. Dipakai sebagai identitas stabil saat daftar dirender.
+  final String? sessionId;
+  final WeeklyRecapScope scope;
   final String startedAt;
   final String endedAt;
   final ReadingDuration duration;
@@ -102,6 +122,8 @@ class WeeklyDaySession extends Equatable {
   final WeeklyRecapPosition? endPosition;
 
   const WeeklyDaySession({
+    this.sessionId,
+    this.scope = WeeklyRecapScope.personal,
     required this.startedAt,
     required this.endedAt,
     required this.duration,
@@ -133,11 +155,146 @@ class WeeklyDaySession extends Equatable {
 
   @override
   List<Object?> get props => [
+    sessionId,
+    scope,
     startedAt,
     endedAt,
     duration,
     startPosition,
     endPosition,
+  ];
+}
+
+/// Satu **jadwal** pada sebuah hari rekap (`schedules[]` di contract §8.3).
+///
+/// Satu hari bisa punya beberapa jadwal: bacaan personal pada plan khatam
+/// pribadi **dan** porsi Khatam Bareng. Semua sesi pada jadwal yang sama
+/// digabung menjadi satu entri — dua sesi personal pada plan day yang sama
+/// menjadi satu entri dengan [sessionCount] `2` dan [duration] hasil
+/// penjumlahan.
+///
+/// Identitas plan sengaja berada di sini, bukan di level hari: hari yang
+/// memuat personal dan grup tidak boleh meminjam judul plan personal untuk
+/// aktivitas grup.
+class WeeklyDaySchedule extends Equatable {
+  final WeeklyRecapScope scope;
+
+  /// Nama plan untuk entri personal, nama **grup** untuk entri grup
+  /// (porsi estafet tidak punya plan personal). `omitempty`.
+  final String? planName;
+
+  /// Nomor hari jadwal ini di dalam plan-nya, dan total hari plan itu.
+  /// `omitempty` — entri grup memakai nomor hari porsi estafetnya.
+  final int? dayNumber;
+  final int? totalDays;
+
+  /// Nama surah versi Indonesia dan Arab untuk jadwal ini.
+  final String? surahNameId;
+  final String? surahNameArabic;
+
+  /// Rentang yang **dijadwalkan** untuk jadwal ini.
+  ///
+  /// Berbeda dari [WeeklyDaySession.startPosition]/[endPosition] yang
+  /// mencatat rentang **aktual** sesi.
+  final WeeklyRecapPosition? startPosition;
+  final WeeklyRecapPosition? endPosition;
+
+  /// Total durasi & halaman jadwal ini (jumlah seluruh sesinya).
+  final ReadingDuration duration;
+  final int pagesRead;
+  final int sessionCount;
+
+  /// Refleksi milik bacaan personal ini. Entri grup **tidak pernah** membawa
+  /// refleksi (contract §8.3), karena refleksi tersimpan per schedule personal.
+  final WeeklyDayReflection? reflection;
+
+  final List<WeeklyDaySession> sessions;
+
+  const WeeklyDaySchedule({
+    required this.scope,
+    this.planName,
+    this.dayNumber,
+    this.totalDays,
+    this.surahNameId,
+    this.surahNameArabic,
+    this.startPosition,
+    this.endPosition,
+    this.duration = ReadingDuration.zero,
+    this.pagesRead = 0,
+    this.sessionCount = 0,
+    this.reflection,
+    this.sessions = const [],
+  });
+
+  bool get isGroup => scope == WeeklyRecapScope.group;
+
+  bool get hasReflection => reflection != null;
+
+  bool get hasSessions => sessions.isNotEmpty;
+
+  /// Label progres hari ("Hari 1 dari 30"), kosong bila salah satu bagian
+  /// tidak dikirim server.
+  String get dayProgressLabel {
+    final number = dayNumber;
+    final total = totalDays;
+    if (number == null || total == null) return '';
+    return 'Hari $number dari $total';
+  }
+
+  /// Rentang jadwal dalam bentuk "Al-Ma'idah 1 → 40", atau nama surah saja
+  /// bila posisinya tidak lengkap.
+  String get formattedVerseRange {
+    final label = _verseRangeLabel(startPosition, endPosition);
+    if (label.isNotEmpty) return label;
+    final name = surahNameId?.trim() ?? '';
+    return name;
+  }
+
+  String get formattedArabicRange {
+    final start = startPosition;
+    final end = endPosition;
+    if (start != null && end != null) {
+      if (start.surahNameArabic == end.surahNameArabic) {
+        return start.surahNameArabic;
+      }
+      return '${start.surahNameArabic} → ${end.surahNameArabic}';
+    }
+    return surahNameArabic?.trim() ?? '';
+  }
+
+  WeeklyDaySchedule copyWith({WeeklyDayReflection? reflection}) {
+    return WeeklyDaySchedule(
+      scope: scope,
+      planName: planName,
+      dayNumber: dayNumber,
+      totalDays: totalDays,
+      surahNameId: surahNameId,
+      surahNameArabic: surahNameArabic,
+      startPosition: startPosition,
+      endPosition: endPosition,
+      duration: duration,
+      pagesRead: pagesRead,
+      sessionCount: sessionCount,
+      reflection: reflection ?? this.reflection,
+      sessions: sessions,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    scope,
+    planName,
+    dayNumber,
+    totalDays,
+    surahNameId,
+    surahNameArabic,
+    startPosition,
+    endPosition,
+    duration,
+    pagesRead,
+    sessionCount,
+    reflection,
+    sessions,
   ];
 }
 
@@ -166,23 +323,16 @@ class WeeklyDayBreakdown extends Equatable {
   final int groupPagesRead;
   final bool isTargetMet;
 
-  /// Kontrak §8.3 — flat label per hari (omitempty, fallback bila position null).
-  final String? planName;
-  final String? surahNameId;
-  final String? surahNameArabic;
-
-  /// Nomor hari jadwal ini di dalam plan-nya dan total hari plan itu
-  /// (mis. "Hari 1 dari 30"). Keduanya ikut `omitempty` di wire — hanya
-  /// muncul pada hari yang punya jadwal khatam (lihat §8.3), jadi hari tanpa
-  /// jadwal bernilai `null`.
-  final int? dayNumber;
-  final int? totalDays;
-
-  /// Rentang sesi aktual hari itu (sesi paling awal → paling akhir).
-  final WeeklyRecapPosition? startPosition;
-  final WeeklyRecapPosition? endPosition;
-  final WeeklyDayReflection? reflection;
-  final List<WeeklyDaySession> sessions;
+  /// Jadwal-jadwal yang berlaku hari itu (`schedules[]` di contract §8.3).
+  ///
+  /// Satu entri per jadwal, bukan per sesi: hari yang dibaca personal **dan**
+  /// grup menghasilkan dua entri. Kosong bila hari itu tanpa jadwal sama
+  /// sekali (`omitempty`).
+  ///
+  /// Identitas plan/rentang/refleksi berada di dalam entri ini, bukan di level
+  /// hari — sebelumnya rekap memakai satu set field flat yang membuat hari
+  /// campuran personal+grup meminjam judul plan personal untuk aktivitas grup.
+  final List<WeeklyDaySchedule> schedules;
 
   const WeeklyDayBreakdown({
     required this.date,
@@ -193,22 +343,42 @@ class WeeklyDayBreakdown extends Equatable {
     required this.pagesRead,
     this.groupPagesRead = 0,
     required this.isTargetMet,
-    this.planName,
-    this.surahNameId,
-    this.surahNameArabic,
-    this.dayNumber,
-    this.totalDays,
-    this.startPosition,
-    this.endPosition,
-    this.reflection,
-    this.sessions = const [],
+    this.schedules = const [],
   });
 
-  bool get hasReflection => reflection != null;
+  /// Entri jadwal personal pertama, bila ada.
+  WeeklyDaySchedule? get personalSchedule {
+    for (final s in schedules) {
+      if (!s.isGroup) return s;
+    }
+    return null;
+  }
 
-  bool get hasSessions => sessions.isNotEmpty;
+  /// Entri jadwal grup pertama, bila ada.
+  WeeklyDaySchedule? get groupSchedule {
+    for (final s in schedules) {
+      if (s.isGroup) return s;
+    }
+    return null;
+  }
 
-  bool get shouldShowSessions => sessions.length > 1;
+  bool get hasSchedules => schedules.isNotEmpty;
+
+  /// Refleksi hari itu ada di entri **personal** (contract §8.3), bukan di
+  /// level hari.
+  bool get hasReflection => personalSchedule?.hasReflection ?? false;
+
+  /// Seluruh sesi hari itu dari semua jadwal, urut kronologis.
+  ///
+  /// Dipakai untuk ringkasan "N sesi" dan untuk fallback tampilan bila hari
+  /// punya beberapa jadwal sekaligus.
+  List<WeeklyDaySession> get allSessions {
+    final all = [for (final s in schedules) ...s.sessions];
+    all.sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    return all;
+  }
+
+  bool get hasSessions => schedules.any((s) => s.hasSessions);
 
   /// Menit baca **personal** hari itu untuk ditampilkan (sudah dibulatkan
   /// server). Rincian hari dan kartu harian memakai angka ini karena target
@@ -233,16 +403,7 @@ class WeeklyDayBreakdown extends Equatable {
       pagesRead > 0 ||
       groupPagesRead > 0;
 
-  /// Label progres hari ("Hari 1 dari 30"), kosong bila salah satu bagian
-  /// tidak dikirim server — hari tanpa jadwal memang tidak punya nomor hari.
-  String get dayProgressLabel {
-    final number = dayNumber;
-    final total = totalDays;
-    if (number == null || total == null) return '';
-    return 'Hari $number dari $total';
-  }
-
-  WeeklyDayBreakdown copyWith({WeeklyDayReflection? reflection}) {
+  WeeklyDayBreakdown copyWith({List<WeeklyDaySchedule>? schedules}) {
     return WeeklyDayBreakdown(
       date: date,
       dayName: dayName,
@@ -252,40 +413,8 @@ class WeeklyDayBreakdown extends Equatable {
       pagesRead: pagesRead,
       groupPagesRead: groupPagesRead,
       isTargetMet: isTargetMet,
-      planName: planName,
-      surahNameId: surahNameId,
-      surahNameArabic: surahNameArabic,
-      dayNumber: dayNumber,
-      totalDays: totalDays,
-      startPosition: startPosition,
-      endPosition: endPosition,
-      reflection: reflection ?? this.reflection,
-      sessions: sessions,
+      schedules: schedules ?? this.schedules,
     );
-  }
-
-  String get formattedVerseRange {
-    final label = _verseRangeLabel(startPosition, endPosition);
-    if (label.isNotEmpty) return label;
-    if (surahNameId != null && surahNameId!.trim().isNotEmpty) {
-      return surahNameId!;
-    }
-    return '';
-  }
-
-  String get formattedArabicRange {
-    final start = startPosition;
-    final end = endPosition;
-    if (start != null && end != null) {
-      if (start.surahNameArabic == end.surahNameArabic) {
-        return start.surahNameArabic;
-      }
-      return '${start.surahNameArabic} → ${end.surahNameArabic}';
-    }
-    if (surahNameArabic != null && surahNameArabic!.trim().isNotEmpty) {
-      return surahNameArabic!;
-    }
-    return '';
   }
 
   @override
@@ -298,15 +427,7 @@ class WeeklyDayBreakdown extends Equatable {
     pagesRead,
     groupPagesRead,
     isTargetMet,
-    planName,
-    surahNameId,
-    surahNameArabic,
-    dayNumber,
-    totalDays,
-    startPosition,
-    endPosition,
-    reflection,
-    sessions,
+    schedules,
   ];
 }
 
@@ -335,7 +456,14 @@ class WeeklyRecap extends Equatable {
   final int totalPagesRead;
   final int totalPersonalPages;
   final int totalGroupPages;
+
+  /// Hari dengan **aktivitas apa pun**, termasuk yang belum memenuhi ambang
+  /// 30 detik — headline "X hari membaca" mengukur keterlibatan.
   final int activeDays;
+
+  /// Hari berstatus `completed` (semua scope yang beraktivitas memenuhi
+  /// ambang). Berbeda dari [targetMetDays] yang mengikuti disiplin personal.
+  final int completedDays;
   final int targetMetDays;
   final int missedDays;
   final int pausedDays;
@@ -365,6 +493,7 @@ class WeeklyRecap extends Equatable {
     this.totalPersonalPages = 0,
     this.totalGroupPages = 0,
     required this.activeDays,
+    this.completedDays = 0,
     required this.targetMetDays,
     required this.missedDays,
     required this.pausedDays,
@@ -399,6 +528,7 @@ class WeeklyRecap extends Equatable {
       totalPersonalPages: totalPersonalPages,
       totalGroupPages: totalGroupPages,
       activeDays: activeDays,
+      completedDays: completedDays,
       targetMetDays: targetMetDays,
       missedDays: missedDays,
       pausedDays: pausedDays,
@@ -408,16 +538,24 @@ class WeeklyRecap extends Equatable {
     );
   }
 
+  /// Posisi awal pekan: posisi jadwal paling awal yang punya rentang.
+  ///
+  /// Rentang kini hidup di tiap jadwal, bukan di level hari — satu hari bisa
+  /// memuat personal dan grup dengan rentang berbeda.
   WeeklyRecapPosition? get weekStartPosition {
     for (final d in dailyBreakdown) {
-      if (d.startPosition != null) return d.startPosition;
+      for (final s in d.schedules) {
+        if (s.startPosition != null) return s.startPosition;
+      }
     }
     return null;
   }
 
   WeeklyRecapPosition? get weekEndPosition {
     for (final d in dailyBreakdown.reversed) {
-      if (d.endPosition != null) return d.endPosition;
+      for (final s in d.schedules.reversed) {
+        if (s.endPosition != null) return s.endPosition;
+      }
     }
     return null;
   }
@@ -451,6 +589,7 @@ class WeeklyRecap extends Equatable {
     totalPersonalPages,
     totalGroupPages,
     activeDays,
+    completedDays,
     targetMetDays,
     missedDays,
     pausedDays,

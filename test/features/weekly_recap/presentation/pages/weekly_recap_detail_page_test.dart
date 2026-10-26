@@ -122,6 +122,8 @@ Future<void> _pump(WidgetTester tester, WeeklyRecap recap) async {
 }
 
 void main() {
+  _schedulesGroup();
+
   group('WeeklyRecapDetailPage grafik batang', () {
     testWidgets('menampilkan grafik batang menit tujuh hari', (tester) async {
       await _pump(tester, _recapWithMinutes([20, 30, 15, 0, 40, 10, 20]));
@@ -237,6 +239,223 @@ void main() {
       // Pribadi/Grup di rincian hari, dan tidak ada legenda grafik.
       expect(find.text('Grup'), findsNothing);
       expect(find.text('Pribadi'), findsNothing);
+    });
+  });
+}
+
+/// Rekap satu hari dengan **dua jadwal**: personal dan Khatam Bareng.
+///
+/// Bentuk payload mengikuti §8.3 setelah `schedules[]` diperkenalkan: plan,
+/// rentang, sesi, dan refleksi tinggal di dalam tiap entri jadwal.
+WeeklyRecap _recapWithSchedules() {
+  Map<String, dynamic> dur(int minutes) => {
+    'seconds': minutes * 60,
+    'minutes': minutes,
+    'hours': (minutes / 60 * 10).round() / 10,
+  };
+
+  Map<String, dynamic> pos(int page, int verse, String name) => {
+    'page': page,
+    'surah': 5,
+    'verse': verse,
+    'juz': 6,
+    'surahNameId': name,
+    'surahNameArabic': 'المائدة',
+  };
+
+  return WeeklyRecapModel.fromJson({
+    'weekStart': '2026-09-28',
+    'weekEnd': '2026-10-04',
+    'weekLabel': '28 Sep - 4 Okt 2026',
+    'isEmpty': false,
+    'totalReading': dur(25),
+    'totalPersonalReading': dur(20),
+    'totalGroupReading': dur(5),
+    'totalPagesRead': 30,
+    'totalPersonalPages': 24,
+    'totalGroupPages': 6,
+    'activeDays': 1,
+    'completedDays': 1,
+    'targetMetDays': 1,
+    'missedDays': 0,
+    'pausedDays': 0,
+    'dailyBreakdown': [
+      {
+        'date': '2026-09-28',
+        'dayName': 'Sen',
+        'status': 'completed',
+        'duration': dur(20),
+        'groupDuration': dur(5),
+        'pagesRead': 24,
+        'groupPagesRead': 6,
+        'isTargetMet': true,
+        'schedules': [
+          {
+            'scope': 'personal',
+            'planName': 'Khatam Ramadhan #1',
+            'dayNumber': 1,
+            'totalDays': 30,
+            'surahNameId': "Al-Ma'idah",
+            'surahNameArabic': 'المائدة',
+            'startPosition': pos(106, 1, "Al-Ma'idah"),
+            'endPosition': pos(112, 40, "Al-Ma'idah"),
+            'duration': dur(20),
+            'pagesRead': 24,
+            'sessionCount': 2,
+            'reflection': {
+              'feelingEmoji': '🤲',
+              'feelingLabel': 'Tenang & Bersyukur',
+            },
+            'sessions': [
+              {
+                'sessionId': 's1',
+                'scope': 'personal',
+                'startedAt': '2026-09-28T05:10:00+07:00',
+                'endedAt': '2026-09-28T05:20:00+07:00',
+                'duration': dur(10),
+                'startPosition': pos(106, 1, "Al-Ma'idah"),
+                'endPosition': pos(109, 20, "Al-Ma'idah"),
+              },
+              {
+                'sessionId': 's2',
+                'scope': 'personal',
+                'startedAt': '2026-09-28T12:05:00+07:00',
+                'endedAt': '2026-09-28T12:15:00+07:00',
+                'duration': dur(10),
+                'startPosition': pos(109, 20, "Al-Ma'idah"),
+                'endPosition': pos(112, 40, "Al-Ma'idah"),
+              },
+            ],
+          },
+          {
+            'scope': 'group',
+            'planName': 'Khatam Bareng Keluarga',
+            'dayNumber': 3,
+            'totalDays': 30,
+            'surahNameId': "Al-Ma'idah",
+            'surahNameArabic': 'المائدة',
+            'startPosition': pos(112, 41, "Al-Ma'idah"),
+            'endPosition': pos(115, 60, "Al-Ma'idah"),
+            'duration': dur(5),
+            'pagesRead': 6,
+            'sessionCount': 1,
+            'sessions': [
+              {
+                'sessionId': 's3',
+                'scope': 'group',
+                'startedAt': '2026-09-28T20:05:00+07:00',
+                'endedAt': '2026-09-28T20:10:00+07:00',
+                'duration': dur(5),
+                'startPosition': pos(112, 41, "Al-Ma'idah"),
+                'endPosition': pos(115, 60, "Al-Ma'idah"),
+              },
+            ],
+          },
+        ],
+      },
+      for (int i = 1; i < 7; i++)
+        {
+          'date': '2026-09-${28 + i}',
+          'dayName': ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][i],
+          'status': 'upcoming',
+          'duration': dur(0),
+          'pagesRead': 0,
+          'isTargetMet': false,
+        },
+    ],
+  });
+}
+
+/// Rekap yang `activeDays` servernya (5) sengaja tidak sama dengan jumlah hari
+/// beraktivitas di `dailyBreakdown` (1). Dipakai membuktikan UI membaca angka
+/// server, bukan menghitung ulang.
+WeeklyRecap _recapWithMismatchedActiveDays() {
+  Map<String, dynamic> dur(int minutes) => {
+    'seconds': minutes * 60,
+    'minutes': minutes,
+    'hours': (minutes / 60 * 10).round() / 10,
+  };
+
+  return WeeklyRecapModel.fromJson({
+    'weekStart': '2026-09-28',
+    'weekEnd': '2026-10-04',
+    'weekLabel': '28 Sep - 4 Okt 2026',
+    'isEmpty': false,
+    'totalReading': dur(30),
+    'totalPagesRead': 30,
+    'activeDays': 5,
+    'completedDays': 4,
+    'targetMetDays': 4,
+    'missedDays': 1,
+    'pausedDays': 1,
+    'dailyBreakdown': List.generate(7, (i) {
+      return {
+        'date': '2026-09-${28 + i}',
+        'dayName': ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][i],
+        'status': i == 0 ? 'completed' : 'upcoming',
+        'duration': dur(i == 0 ? 30 : 0),
+        'pagesRead': i == 0 ? 3 : 0,
+        'isTargetMet': i == 0,
+      };
+    }),
+  });
+}
+
+void _schedulesGroup() {
+  group('WeeklyRecapDetailPage daftar jadwal', () {
+    testWidgets('hari dengan personal + grup menampilkan dua blok jadwal', (
+      tester,
+    ) async {
+      await _pump(tester, _recapWithSchedules());
+
+      // Kedua nama jadwal tampil, masing-masing dengan identitasnya sendiri.
+      expect(find.text('Khatam Ramadhan #1'), findsOneWidget);
+      expect(find.text('Khatam Bareng Keluarga'), findsOneWidget);
+
+      // Progres hari dibaca dari entri jadwalnya, bukan dari level hari.
+      expect(find.text('Hari 1 dari 30'), findsOneWidget);
+      expect(find.text('Hari 3 dari 30'), findsOneWidget);
+
+      // Penanda scope (chip kecil berfont 9.5) hanya muncul pada blok grup,
+      // bukan pada blok personal. Label "Grup" di hero dan kolom angka harian
+      // berukuran lain, jadi disaring lewat ukuran font.
+      final scopeTags = find.byWidgetPredicate(
+        (w) => w is Text && w.data == 'Grup' && w.style?.fontSize == 9.5,
+      );
+      expect(scopeTags, findsOneWidget);
+    });
+
+    testWidgets('blok grup tidak ikut memakai judul plan personal', (
+      tester,
+    ) async {
+      await _pump(tester, _recapWithSchedules());
+
+      // Judul plan personal harus tepat satu — kalau identitas plan dipinjamkan
+      // ke level hari, teks ini muncul di kedua blok.
+      expect(find.text('Khatam Ramadhan #1'), findsOneWidget);
+    });
+
+    testWidgets('hari aktif memakai angka server, bukan hitungan klien', (
+      tester,
+    ) async {
+      // `activeDays` server sengaja dibuat berbeda dari jumlah hari yang
+      // benar-benar beraktivitas di `dailyBreakdown` (di sini 1). Kalau UI
+      // menghitung sendiri, yang muncul "1 dari 7"; yang benar "5 dari 7".
+      await _pump(tester, _recapWithMismatchedActiveDays());
+
+      expect(find.text('5 dari 7'), findsWidgets);
+      expect(find.text('1 dari 7'), findsNothing);
+    });
+
+    testWidgets('sesi rinci hanya dibuka untuk jadwal dengan >1 sesi', (
+      tester,
+    ) async {
+      await _pump(tester, _recapWithSchedules());
+
+      // Blok personal punya 2 sesi → ringkasan "2 sesi" tampil.
+      expect(find.textContaining('2 sesi'), findsWidgets);
+      // Sesi grup tunggal tidak menambah baris ringkasan.
+      expect(find.textContaining('1 sesi'), findsNothing);
     });
   });
 }
