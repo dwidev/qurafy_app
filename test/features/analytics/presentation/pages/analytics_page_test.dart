@@ -35,17 +35,16 @@ import 'package:qurafy_app/features/analytics/presentation/widgets/streak_card.d
 import 'package:qurafy_app/features/analytics/presentation/widgets/yearly_month_grid.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
-import 'package:qurafy_app/features/subscription/domain/usecases/get_entitlements_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+
+import '../../../khatam/presentation/bloc/fakes/fake_subscription_repository.dart';
+import '../../../subscription/helpers/entitlement_test_helpers.dart';
 
 class MockGetAnalyticsUseCase extends Mock implements GetAnalyticsUseCase {}
 
-class MockGetEntitlementsUseCase extends Mock
-    implements GetEntitlementsUseCase {}
-
 void main() {
   late MockGetAnalyticsUseCase getAnalytics;
-  late MockGetEntitlementsUseCase getEntitlements;
+  late FakeSubscriptionRepository fakeSubscriptionRepository;
 
   setUpAll(() async {
     // Mapper riwayat memformat tanggal dengan locale id_ID.
@@ -68,20 +67,19 @@ void main() {
       });
     });
 
-    getEntitlements = MockGetEntitlementsUseCase();
-    when(() => getEntitlements(any())).thenAnswer(
-      (_) async => Right<Failure, Entitlement>(
-        const Entitlement(
-          tier: SubscriptionTier.pro,
-          status: SubscriptionStatus.active,
-          features: [FeatureKeys.analyticsHistory],
-        ),
+    // `EntitlementCubit` membaca status lewat `ResolveEntitlementUseCase`, yang
+    // memakai repository — bukan use case lama. Jadi Pro/Free disetel di sini.
+    fakeSubscriptionRepository = FakeSubscriptionRepository(
+      entitlement: const Entitlement(
+        tier: SubscriptionTier.pro,
+        status: SubscriptionStatus.active,
+        features: [FeatureKeys.analyticsHistory],
       ),
     );
 
     getIt.registerFactory<AnalyticsBloc>(() => AnalyticsBloc(getAnalytics));
     getIt.registerFactory<EntitlementCubit>(
-      () => EntitlementCubit(getEntitlements),
+      () => buildEntitlementCubit(fakeSubscriptionRepository),
     );
   });
 
@@ -92,7 +90,7 @@ void main() {
   testWidgets('renders AnalyticsPage and switches tabs without runtime error', (
     tester,
   ) async {
-    final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+    final entitlementCubit = getIt<EntitlementCubit>()..start();
 
     await tester.pumpWidget(
       MaterialApp(
@@ -124,7 +122,7 @@ void main() {
   testWidgets(
     'shows yearly hero, streak, month grid and yearly comparison on Tahunan tab',
     (tester) async {
-      final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+      final entitlementCubit = getIt<EntitlementCubit>()..start();
 
       await tester.pumpWidget(
         MaterialApp(
@@ -162,7 +160,7 @@ void main() {
   testWidgets(
     'riwayat sesi tampil di Mingguan & Bulanan, dengan pembeda pribadi/grup',
     (tester) async {
-      final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+      final entitlementCubit = getIt<EntitlementCubit>()..start();
 
       await tester.pumpWidget(
         MaterialApp(
@@ -201,17 +199,13 @@ void main() {
     'Free user does not hit analytics API and sees the paywall overlay',
     (tester) async {
       // Free: tanpa feature analyticsHistory.
-      when(() => getEntitlements(any())).thenAnswer(
-        (_) async => Right<Failure, Entitlement>(
-          const Entitlement(
-            tier: SubscriptionTier.free,
-            status: SubscriptionStatus.none,
-            features: [],
-          ),
-        ),
+      fakeSubscriptionRepository.entitlement = const Entitlement(
+        tier: SubscriptionTier.free,
+        status: SubscriptionStatus.none,
+        features: [],
       );
 
-      final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+      final entitlementCubit = getIt<EntitlementCubit>()..start();
 
       await tester.pumpWidget(
         MaterialApp(
@@ -234,7 +228,7 @@ void main() {
 
   /// Membuka halaman Statistik pada tab Mingguan.
   Future<void> pumpWeekly(WidgetTester tester) async {
-    final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+    final entitlementCubit = getIt<EntitlementCubit>()..start();
     await tester.pumpWidget(
       MaterialApp(
         theme: QurafyTheme.light,

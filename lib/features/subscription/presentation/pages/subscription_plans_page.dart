@@ -59,9 +59,6 @@ class _SubscriptionPlansPageState extends State<SubscriptionPlansPage> {
               >(
                 bloc: _plansCubit,
                 builder: (context, plansState) {
-                  // Ringkasan benefit memakai teks fitur dari katalog server.
-                  // Bila katalog belum/gagal dimuat, daftar benefit
-                  // disembunyikan — lebih baik daripada menampilkan copy basi.
                   final proPlan = plansState is SubscriptionPlansLoaded
                       ? plansState.plans
                             .where((plan) => !plan.isFree)
@@ -226,11 +223,15 @@ class _CatalogViewState extends State<_CatalogView> {
     return [...free, ...paid];
   }
 
+  /// Menentukan kartu yang aktif pertama kali.
+  ///
+  /// Pilihannya adalah paket unggulan (tahunan), bukan Gratis, supaya pengguna
+  /// langsung melihat penawaran terbaik. Bila server tidak menandai paket mana
+  /// pun sebagai unggulan, paket tahunan dipakai; bila itu pun tidak ada,
+  /// daftar dimulai dari kartu pertama.
   @override
   void initState() {
     super.initState();
-    // Kartu aktif awal adalah paket unggulan (tahunan), bukan Gratis, supaya
-    // pengguna langsung melihat penawaran terbaik.
     final plans = _orderedPlans;
     var initial = plans.indexWhere((plan) => plan.highlighted);
     if (initial < 0) {
@@ -263,6 +264,20 @@ class _CatalogViewState extends State<_CatalogView> {
     }
   }
 
+  /// Membangun lembar katalog langganan.
+  ///
+  /// Susunannya dari atas ke bawah: bilah tutup, header editorial yang ringkas,
+  /// probe tersembunyi, carousel kartu, lalu indikator titik. Dua bagian punya
+  /// alasan yang tidak terbaca dari kodenya:
+  ///
+  /// Probe diukur di luar aliran visual (`Align`, bukan `Expanded`) karena
+  /// tujuannya mengukur tinggi alami kartu tertinggi. Lebarnya harus sama
+  /// persis dengan satu halaman `PageView` (0.85 × lebar layar) agar angka yang
+  /// terukur benar-benar tinggi kartu, bukan tinggi hasil peregangan kolom.
+  ///
+  /// Carousel memakai `PageView` karena kartu aktif harus nge-snap ke tengah
+  /// dengan kartu kiri dan kanan mengintip; tiap kartu setinggi kontennya
+  /// sendiri lalu diposisikan di tengah vertikal.
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -283,7 +298,6 @@ class _CatalogViewState extends State<_CatalogView> {
         children: [
           _CloseBar(onClose: () => context.pop()),
 
-          // Header editorial clean & ringkas
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: QurafySpacing.space5,
@@ -317,10 +331,6 @@ class _CatalogViewState extends State<_CatalogView> {
           ),
           const SizedBox(height: QurafySpacing.space5),
 
-          // Probe tersembunyi: mengukur tinggi alami kartu tertinggi. Di-wrap
-          // `Align` supaya tidak ikut ter-stretch selebar kolom — lebarnya harus
-          // sama persis dengan halaman PageView (0.85 × layar) agar tinggi yang
-          // terukur akurat.
           Align(
             alignment: Alignment.topLeft,
             child: _MeasureProbe(
@@ -330,9 +340,6 @@ class _CatalogViewState extends State<_CatalogView> {
             ),
           ),
 
-          // Carousel kartu (PageView): kartu aktif nge-snap ke tengah dengan
-          // kartu kiri/kanan mengintip; tiap kartu setinggi kontennya dan
-          // diposisikan di tengah vertikal.
           _PlanCarousel(
             plans: plans,
             controller: _pageController,
@@ -342,7 +349,6 @@ class _CatalogViewState extends State<_CatalogView> {
           ),
           const SizedBox(height: QurafySpacing.space3),
 
-          // Dots indicator minimalis
           _PlanDots(count: plans.length, currentIndex: safeIndex),
 
           const SizedBox(height: QurafySpacing.space5),
@@ -591,6 +597,11 @@ class _ProStatusView extends StatelessWidget {
     this.featureKeys = const [],
   });
 
+  /// Membangun tampilan status Pro yang sedang aktif.
+  ///
+  /// Header-nya sengaja memakai wordmark dan susunan yang sama dengan paywall
+  /// (`docs/roadmap.md` §11, R-31) supaya identitas di layar paywall dan layar
+  /// status terbaca sebagai satu tempat, bukan dua halaman berbeda.
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -605,8 +616,6 @@ class _ProStatusView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header editorial sama seperti paywall §11 (R-31: identitas
-          // konsisten antara paywall & status).
           Row(
             children: [
               const QfQurafyProWordmark(fontSize: 16.0, badgeSize: 9.5),

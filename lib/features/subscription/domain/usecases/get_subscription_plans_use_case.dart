@@ -11,17 +11,19 @@ class GetSubscriptionPlansUseCase
 
   const GetSubscriptionPlansUseCase(this._repository);
 
+  /// Mengambil katalog paket dan mengembalikannya dalam urutan tampil.
+  ///
+  /// Urutan adalah aturan data (`sortOrder` dari server), jadi diterapkan di
+  /// sini — bukan di widget. `sortOrder` bisa kembar bila server salah isi,
+  /// sehingga `id` dipakai sebagai pemecah seri agar hasilnya deterministik dan
+  /// tidak berubah acak antar build.
   @override
   Future<List<SubscriptionPlan>> processCall(NoParams params) async {
     final plans = await _repository.getPlans();
 
-    // Urutan tampil adalah aturan data (`sortOrder` dari server), jadi
-    // diterapkan di sini — bukan di widget.
     final sorted = [...plans]
       ..sort((a, b) {
         final byOrder = a.sortOrder.compareTo(b.sortOrder);
-        // `sortOrder` bisa kembar bila server salah isi; `id` menjaga hasil
-        // tetap deterministik, bukan acak antar build.
         return byOrder != 0 ? byOrder : a.id.compareTo(b.id);
       });
 

@@ -60,6 +60,34 @@ class EntitlementsModel extends Entitlement {
     _ => fallback,
   };
 
+  /// Kebalikan dari [EntitlementsModel.fromJson], dipakai cache lokal.
+  ///
+  /// Bentuknya sengaja identik dengan response §9.1.1 supaya pembacaan cache
+  /// memakai parser yang sama — satu sumber format, tanpa jalur parsing kedua
+  /// yang bisa menyimpang.
+  Map<String, dynamic> toJson() => {
+    'tier': tier == SubscriptionTier.pro ? 'pro' : 'free',
+    'status': _statusToJson(status),
+    'expiresAt': expiresAt?.toIso8601String(),
+    'cancelAtPeriodEnd': cancelAtPeriodEnd,
+    'features': features,
+    'limits': {
+      'maxDaysPerPause': limits.maxDaysPerPause,
+      'maxPausesPerPlan': limits.maxPausesPerPlan,
+      'maxTotalShiftDays': limits.maxTotalShiftDays,
+      'maxRemindersPerDay': limits.maxRemindersPerDay,
+    },
+  };
+
+  static String _statusToJson(SubscriptionStatus status) => switch (status) {
+    SubscriptionStatus.none => 'none',
+    SubscriptionStatus.active => 'active',
+    SubscriptionStatus.grace => 'grace',
+    SubscriptionStatus.expired => 'expired',
+    SubscriptionStatus.refunded => 'refunded',
+    SubscriptionStatus.revoked => 'revoked',
+  };
+
   static SubscriptionStatus _parseStatus(String? raw) {
     switch (raw) {
       case 'active':

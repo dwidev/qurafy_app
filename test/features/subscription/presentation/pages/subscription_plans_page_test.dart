@@ -7,7 +7,7 @@ import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/subscription_plan.dart';
 import 'package:qurafy_app/features/subscription/domain/repositories/subscription_repository.dart';
-import 'package:qurafy_app/features/subscription/domain/usecases/get_entitlements_use_case.dart';
+
 import 'package:qurafy_app/features/subscription/domain/usecases/get_subscription_plans_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/subscription_plans_cubit.dart';
@@ -15,6 +15,8 @@ import 'package:qurafy_app/features/subscription/presentation/pages/subscription
 import 'package:qurafy_app/features/subscription/presentation/widgets/free_plan_card.dart';
 import 'package:qurafy_app/features/subscription/presentation/widgets/plan_price_placeholder.dart';
 import 'package:qurafy_app/features/subscription/presentation/widgets/subscription_plan_card.dart';
+
+import '../../helpers/entitlement_test_helpers.dart';
 
 /// Repository palsu: katalog & entitlement dikendalikan test, tanpa jaringan.
 class _FakeRepository implements SubscriptionRepository {
@@ -38,6 +40,22 @@ class _FakeRepository implements SubscriptionRepository {
   @override
   Future<Entitlement> getEntitlements() async =>
       entitlement ?? Entitlement.free;
+
+  @override
+  Future<CachedEntitlement?> readCachedEntitlements(String userId) async =>
+      null;
+
+  @override
+  Future<void> cacheEntitlements(
+    String userId,
+    Entitlement entitlement,
+  ) async {}
+
+  @override
+  Future<void> clearCachedEntitlements(String userId) async {}
+
+  @override
+  Future<List<String>> cachedEntitlementUserIds() async => const [];
 }
 
 SubscriptionPlan _freePlan() => const SubscriptionPlan(
@@ -90,7 +108,10 @@ Future<_FakeRepository> _pump(
   final plansCubit = SubscriptionPlansCubit(
     GetSubscriptionPlansUseCase(repository),
   );
-  final entitlementCubit = EntitlementCubit(GetEntitlementsUseCase(repository));
+
+  /// Halaman membaca status lewat `EntitlementCubit`; use case asli dipakai
+  /// supaya sekaligus menguji jalur simpan-cache setelah server menjawab.
+  final entitlementCubit = buildEntitlementCubit(repository)..start();
 
   getIt.registerFactory<SubscriptionPlansCubit>(() => plansCubit);
   getIt.registerFactory<EntitlementCubit>(() => entitlementCubit);

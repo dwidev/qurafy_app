@@ -20,17 +20,15 @@ import 'package:qurafy_app/features/analytics/domain/usecases/get_analytics_use_
 import 'package:qurafy_app/features/analytics/presentation/bloc/analytics_bloc.dart';
 import 'package:qurafy_app/features/analytics/presentation/pages/analytics_page.dart';
 import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
-import 'package:qurafy_app/features/subscription/domain/usecases/get_entitlements_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+
+import '../../../khatam/presentation/bloc/fakes/fake_subscription_repository.dart';
+import '../../../subscription/helpers/entitlement_test_helpers.dart';
 
 class MockGetAnalyticsUseCase extends Mock implements GetAnalyticsUseCase {}
 
-class MockGetEntitlementsUseCase extends Mock
-    implements GetEntitlementsUseCase {}
-
 void main() {
   late MockGetAnalyticsUseCase getAnalytics;
-  late MockGetEntitlementsUseCase getEntitlements;
 
   setUpAll(() {
     registerFallbackValue(const GetAnalyticsParams());
@@ -42,20 +40,19 @@ void main() {
     when(() => getAnalytics(any()))
         .thenAnswer((_) async => Right<Failure, AnalyticsData>(_analyticsData));
 
-    getEntitlements = MockGetEntitlementsUseCase();
-    when(() => getEntitlements(any())).thenAnswer(
-      (_) async => Right<Failure, Entitlement>(
-        const Entitlement(
-          tier: SubscriptionTier.pro,
-          status: SubscriptionStatus.active,
-          features: [FeatureKeys.analyticsHistory],
-        ),
-      ),
-    );
-
+    // Status Pro disetel di repository: `EntitlementCubit` kini membaca lewat
+    // `ResolveEntitlementUseCase`, bukan use case lama.
     getIt.registerFactory(() => AnalyticsBloc(getAnalytics));
     getIt.registerFactory<EntitlementCubit>(
-      () => EntitlementCubit(getEntitlements),
+      () => buildEntitlementCubit(
+        FakeSubscriptionRepository(
+          entitlement: const Entitlement(
+            tier: SubscriptionTier.pro,
+            status: SubscriptionStatus.active,
+            features: [FeatureKeys.analyticsHistory],
+          ),
+        ),
+      ),
     );
   });
 
@@ -66,7 +63,7 @@ void main() {
   testWidgets('weekly backdate sends debounced weekOffset after rapid taps', (
     tester,
   ) async {
-    final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+    final entitlementCubit = getIt<EntitlementCubit>()..start();
 
     await tester.pumpWidget(
       MaterialApp(
@@ -99,7 +96,7 @@ void main() {
   });
 
   testWidgets('next button is disabled at weekOffset 0', (tester) async {
-    final entitlementCubit = getIt<EntitlementCubit>()..refresh();
+    final entitlementCubit = getIt<EntitlementCubit>()..start();
 
     await tester.pumpWidget(
       MaterialApp(

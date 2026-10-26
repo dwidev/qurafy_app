@@ -12,9 +12,9 @@ import 'package:qurafy_app/features/khatam/domain/usecases/get_khatam_archive_us
 import 'package:qurafy_app/features/khatam/domain/usecases/get_khatam_archives_use_case.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_archive/khatam_archive_bloc.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/khatam_archive_page.dart';
-import 'package:qurafy_app/features/subscription/domain/usecases/get_entitlements_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 
+import '../../../subscription/helpers/entitlement_test_helpers.dart';
 import '../bloc/fakes/fake_khatam_repository.dart';
 import '../bloc/fakes/fake_subscription_repository.dart';
 
@@ -46,9 +46,7 @@ void main() {
       ),
     );
     sl.registerFactory<EntitlementCubit>(
-      () => EntitlementCubit(
-        GetEntitlementsUseCase(FakeSubscriptionRepository()),
-      ),
+      () => buildEntitlementCubit(FakeSubscriptionRepository()),
     );
   }
 

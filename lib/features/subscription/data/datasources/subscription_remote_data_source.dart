@@ -25,15 +25,18 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
     return EntitlementsModel.fromJson(data);
   }
 
+  /// Mengambil katalog paket dari server.
+  ///
+  /// Response sebenarnya memakai envelope standar `{code, message, data}`
+  /// dengan katalog di `data.plans`, sedangkan contoh di `docs/api-contract.md`
+  /// §9.1.3 hanya memperlihatkan isi `data` tanpa wrapper. Kedua bentuk
+  /// diterima supaya kontrak yang terdokumentasi dan bentuk nyata sama-sama
+  /// aman.
   @override
   Future<List<SubscriptionPlanModel>> getPlans() async {
     final response = await _client.get(ApiEndpoints.subscriptionPlans);
     final raw = response.data as Map<String, dynamic>;
 
-    // Response sebenarnya memakai envelope standar `{code, message, data}`,
-    // dan katalognya ada di `data.plans`. Contoh di §9.1.3 hanya memperlihatkan
-    // isi `data`, tanpa wrapper-nya — jadi bentuk root `plans` tetap diterima
-    // sebagai fallback agar kedua bentuk aman.
     final body = raw['data'] is Map<String, dynamic>
         ? raw['data'] as Map<String, dynamic>
         : raw;

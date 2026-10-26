@@ -22,6 +22,13 @@ class SubscriptionPlanCard extends StatelessWidget {
 
   const SubscriptionPlanCard({super.key, required this.plan});
 
+  /// Membangun kartu satu paket langganan.
+  ///
+  /// Susunannya dari atas ke bawah: nama paket dari server beserta penanda
+  /// unggulan, harga sebagai fokus kartu (dibungkus `Wrap` agar periode turun
+  /// baris sendiri di layar sempit ketimbang terpotong, dengan harga normal
+  /// dicoret untuk menonjolkan penghematan tahunan), daftar fitur sebagai list
+  /// ber-divider, lalu CTA hitam di dasar kartu.
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -42,7 +49,6 @@ class SubscriptionPlanCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Nama paket dari server + penanda unggulan.
             Row(
               children: [
                 Expanded(
@@ -63,8 +69,6 @@ class SubscriptionPlanCard extends StatelessWidget {
             ),
             const SizedBox(height: 14.0),
 
-            // Harga sebagai fokus kartu. Wrap agar periode turun baris sendiri
-            // di layar sempit ketimbang terpotong.
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.end,
               spacing: 6.0,
@@ -90,7 +94,6 @@ class SubscriptionPlanCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                // Harga normal dicoret untuk menonjolkan penghematan tahunan.
                 if (strikePrice != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 3.0),
@@ -125,7 +128,6 @@ class SubscriptionPlanCard extends StatelessWidget {
 
             const SizedBox(height: 16.0),
 
-            // Daftar fitur sebagai list ber-divider.
             PlanBenefitList(
               items: plan.featureItems,
               featureKeys: plan.features,
@@ -133,7 +135,6 @@ class SubscriptionPlanCard extends StatelessWidget {
 
             const SizedBox(height: 20.0),
 
-            // CTA hitam elegan di dasar kartu.
             QfButton(
               onPressed: () => _onSubscribeTap(context),
               variant: QfButtonVariant.dark,
@@ -154,8 +155,13 @@ class SubscriptionPlanCard extends StatelessWidget {
     return 'Hemat Rp10.000 dari harga normal · berhenti kapan saja';
   }
 
+  /// Belum ada alur pembelian, jadi ketukan ini tidak menjual apa pun.
+  ///
+  /// Yang dikerjakan hanya sinkronisasi paksa: status yang diaktifkan di luar
+  /// aplikasi (admin grant, pembelian lewat toko) langsung terlihat tanpa
+  /// menunggu TTL cache habis.
   void _onSubscribeTap(BuildContext context) {
-    context.read<EntitlementCubit>().refresh();
+    context.read<EntitlementCubit>().refreshNow();
     QfSnackBar.success(
       context,
       'Pembelian akan segera tersedia. Status diperbarui.',

@@ -15,4 +15,14 @@ class StorageKeys {
   static const String focusLockConfig = 'read_focus_lock_config';
   static const String weeklyRecapDismissed = 'weekly_recap_dismissed';
   static const String locationOnboardingDone = 'onboarding_location_done';
+
+  /// Cache snapshot entitlement (`GET /api/v1/me/entitlements`) per pengguna.
+  ///
+  /// Kunci disimpan dengan sufiks `userId` karena satu perangkat bisa dipakai
+  /// lebih dari satu akun: cache akun A tidak boleh terbaca saat akun B masuk.
+  /// Bentuk: `entitlements_cache_<userId>`.
+  static const String entitlementsCachePrefix = 'entitlements_cache_';
+
+  static String entitlementsCache(String userId) =>
+      '$entitlementsCachePrefix$userId';
 }

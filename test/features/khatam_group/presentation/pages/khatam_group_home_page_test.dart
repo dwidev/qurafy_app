@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fpdart/fpdart.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
-import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_archive_summary.dart';
@@ -19,14 +17,11 @@ import 'package:qurafy_app/features/khatam_group/presentation/bloc/history/group
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/invitations/group_invitations_bloc.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/bloc/my_group/my_group_bloc.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/pages/khatam_group_home_page.dart';
-import 'package:qurafy_app/features/subscription/domain/entities/entitlement.dart';
-import 'package:qurafy_app/features/subscription/domain/usecases/get_entitlements_use_case.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 
+import '../../../khatam/presentation/bloc/fakes/fake_subscription_repository.dart';
+import '../../../subscription/helpers/entitlement_test_helpers.dart';
 import '../bloc/fakes/fake_khatam_group_repository.dart';
-
-class MockGetEntitlementsUseCase extends Mock
-    implements GetEntitlementsUseCase {}
 
 /// Layar pembuka tab "Bareng" — keadaan pengguna belum punya grup.
 ///
@@ -80,11 +75,7 @@ void main() {
   /// yang di aplikasi asli disediakan di atas router — di sini disediakan
   /// manual, mengikuti pola test lain.
   Future<void> pump(WidgetTester tester) async {
-    final getEntitlements = MockGetEntitlementsUseCase();
-    when(() => getEntitlements(any())).thenAnswer(
-      (_) async => const Right<Failure, Entitlement>(Entitlement.free),
-    );
-    final entitlements = EntitlementCubit(getEntitlements);
+    final entitlements = buildEntitlementCubit(FakeSubscriptionRepository());
     await tester.pumpWidget(
       MaterialApp(
         theme: QurafyTheme.light,

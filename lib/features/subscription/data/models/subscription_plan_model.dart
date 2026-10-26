@@ -3,12 +3,14 @@ import '../../domain/entities/subscription_plan.dart';
 class PlanFeatureItemModel extends PlanFeatureItem {
   const PlanFeatureItemModel({required super.title, super.subtitle});
 
+  /// Membaca satu butir fitur dari JSON katalog.
+  ///
+  /// Subtitle kosong diperlakukan sama seperti tidak ada, supaya kartu tidak
+  /// merender baris teks kosong.
   factory PlanFeatureItemModel.fromJson(Map<String, dynamic> json) {
     final subtitle = json['subtitle'] as String?;
     return PlanFeatureItemModel(
       title: (json['title'] as String?)?.trim() ?? '',
-      // Subtitle kosong diperlakukan sama seperti tidak ada, supaya kartu
-      // tidak merender baris teks kosong.
       subtitle: (subtitle == null || subtitle.trim().isEmpty)
           ? null
           : subtitle.trim(),
@@ -49,12 +51,15 @@ class SubscriptionPlanModel extends SubscriptionPlan {
     );
   }
 
+  /// Membaca periode tagihan dari JSON katalog.
+  ///
+  /// Paket Gratis mengirim string kosong, dan nilai tak dikenal juga jatuh ke
+  /// [BillingPeriod.none] — paket tetap tampil daripada menghilang dari
+  /// katalog hanya karena periodenya tidak dikenali.
   static BillingPeriod _parseBillingPeriod(String? raw) {
     return switch (raw) {
       'monthly' => BillingPeriod.monthly,
       'yearly' => BillingPeriod.yearly,
-      // Paket Gratis mengirim string kosong; nilai tak dikenal juga jatuh ke
-      // `none` supaya paket tetap tampil, bukan hilang.
       _ => BillingPeriod.none,
     };
   }

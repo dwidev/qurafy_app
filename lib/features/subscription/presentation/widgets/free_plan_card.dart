@@ -18,6 +18,13 @@ class FreePlanCard extends StatelessWidget {
 
   const FreePlanCard({super.key, required this.plan});
 
+  /// Membangun kartu paket Gratis.
+  ///
+  /// Susunannya mengikuti kartu paket berbayar supaya keduanya terbaca sebagai
+  /// satu keluarga: header nama paket dengan penanda paket dasar, harga Rp0
+  /// tanpa periode, daftar fitur sebagai list ber-divider, lalu status bar
+  /// penanda paket aktif setinggi `QfButtonSize.lg` — tinggi yang sama dengan
+  /// CTA di kartu berbayar, agar dasar kedua kartu sejajar.
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -31,7 +38,6 @@ class FreePlanCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header nama paket + penanda paket dasar.
             Row(
               children: [
                 Expanded(
@@ -70,7 +76,6 @@ class FreePlanCard extends StatelessWidget {
             ),
             const SizedBox(height: 14.0),
 
-            // Harga Rp0.
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.end,
               spacing: 6.0,
@@ -109,7 +114,6 @@ class FreePlanCard extends StatelessWidget {
             ),
             const SizedBox(height: 16.0),
 
-            // Daftar fitur paket Gratis sebagai list ber-divider.
             PlanBenefitList(
               items: plan.featureItems,
               featureKeys: plan.features,
@@ -117,7 +121,6 @@ class FreePlanCard extends StatelessWidget {
 
             const SizedBox(height: 20.0),
 
-            // Status bar penanda paket aktif (tinggi 48 menyamai QfButtonSize.lg).
             Container(
               height: 48.0,
               alignment: Alignment.center,

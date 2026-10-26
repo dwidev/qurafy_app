@@ -2,39 +2,181 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/usecase/usecase.dart';
+import '../../../auth/domain/usecases/get_current_user_use_case.dart';
 import '../../domain/entities/entitlement.dart';
-import '../../domain/usecases/get_entitlements_use_case.dart';
+import '../../domain/usecases/resolve_entitlement_use_case.dart';
 import 'entitlement_state.dart';
 
+/// Sumber kebenaran status Pro/Free selama aplikasi berjalan.
+///
+/// Model kerjanya **cache-first**: jawaban server disimpan per pengguna dengan
+/// TTL, lalu cache dipakai sebagai sumber utama sampai kedaluwarsa. Server
+/// tidak dipanggil pada setiap layar dibuka.
+///
+/// Kapan server dipanggil (dan kapan tidak):
+/// - [start] — login / cold start. Cache segar dipakai apa adanya; bila belum
+///   ada atau sudah basi, server dipanggil.
+/// - [refreshIfStale] — dipanggil saat app kembali ke depan. Hanya menembak
+///   server bila cache sudah lewat TTL atau sudah lebih dari
+///   [resumeRefreshInterval] sejak pengecekan terakhir.
+/// - [refreshNow] — sinkronisasi paksa, mengabaikan TTL. Dipakai saat server
+///   menolak aksi Pro (`422`) atau pengguna meminta penyegaran eksplisit.
+/// - [clear] — logout: hapus cache pengguna lalu kembali ke `Initial`.
+///
+/// Identitas pengguna **tidak** disimpan sebagai field cubit. Cubit bisa
+/// dibuat ulang (hot restart, provider baru) sementara sesi pengguna tetap
+/// sama, jadi setiap operasi membaca `userId` dari sesi tersimpan
+/// (`GetCurrentUserUseCase` → cache profil). Dengan begitu tidak ada jendela
+/// di mana cubit "lupa" siapa penggunanya lalu diam-diam menampilkan Gratis.
 @injectable
 class EntitlementCubit extends Cubit<EntitlementState> {
-  final GetEntitlementsUseCase _getEntitlements;
+  final ResolveEntitlementUseCase _resolveEntitlement;
+  final GetCurrentUserUseCase _getCurrentUser;
 
-  EntitlementCubit(this._getEntitlements) : super(const EntitlementInitial());
+  /// Jeda minimum antar-refresh saat app kembali ke depan.
+  ///
+  /// `resumed` bisa terjadi puluhan kali sehari (pindah aplikasi, buka
+  /// notifikasi). Tanpa jeda ini, "cache-first" tidak ada artinya karena
+  /// setiap perpindahan memicu request.
+  static const Duration resumeRefreshInterval = Duration(minutes: 15);
 
-  Entitlement get current {
-    final s = state;
-    if (s is EntitlementLoaded) return s.entitlement;
-    if (s is EntitlementError) return s.fallback;
-    return Entitlement.free;
+  /// Kapan terakhir kali server **dicoba** dihubungi pada sesi cubit ini.
+  ///
+  /// Sengaja mencatat percobaan, bukan keberhasilan: perangkat yang offline
+  /// akan gagal berulang kali, dan jeda harus dihitung dari percobaan terakhir
+  /// supaya `resumed` tidak menjadi badai request.
+  DateTime? _lastFetchAttemptAt;
+
+  EntitlementCubit(this._resolveEntitlement, this._getCurrentUser)
+    : super(const EntitlementInitial());
+
+  Entitlement get current => state.entitlementOrNull ?? Entitlement.free;
+
+  /// Menyiapkan status pengguna yang sedang login (login / cold start).
+  ///
+  /// Seluruh aturan cache-versus-server ada di [ResolveEntitlementUseCase]:
+  /// cache akun lain dibuang, cache segar dipakai apa adanya tanpa memanggil
+  /// server, dan cache basi atau kosong memicu permintaan ke server. Cubit
+  /// hanya menampilkan hasilnya.
+  Future<void> start() async {
+    final userId = await _currentUserId();
+    if (userId == null) return;
+
+    _lastFetchAttemptAt = DateTime.now().toUtc();
+    final outcome = await _resolve(userId);
+    if (isClosed) return;
+    emit(_stateOf(outcome));
   }
 
-  Future<void> refresh() async {
-    final s = state;
-    if (s is EntitlementLoaded) {
-      emit(EntitlementLoading());
-    } else if (s is! EntitlementInitial) {
-      emit(const EntitlementLoading());
-    } else {
-      emit(const EntitlementLoading());
-    }
+  /// Menyegarkan status saat app kembali ke depan.
+  ///
+  /// Bila server baru saja ditanya dalam [resumeRefreshInterval], tidak ada yang
+  /// dikerjakan — perpindahan aplikasi tidak boleh menjadi request berulang.
+  /// Selain itu penyelesaian cache-versus-server diserahkan ke use case, yang
+  /// menjawab dari cache selama TTL-nya masih berlaku.
+  Future<void> refreshIfStale() async {
+    final userId = await _currentUserId();
+    if (userId == null) return;
+    if (!_resumeCheckDue()) return;
 
-    final result = await _getEntitlements(const NoParams());
-    result.fold(
-      (failure) => emit(EntitlementError(failure.message)),
-      (entitlement) => emit(EntitlementLoaded(entitlement)),
+    _lastFetchAttemptAt = DateTime.now().toUtc();
+    final outcome = await _resolve(userId);
+    if (isClosed) return;
+    emit(_stateOf(outcome));
+  }
+
+  /// Sinkronisasi paksa, mengabaikan TTL cache.
+  ///
+  /// Dipakai saat klien punya alasan kuat untuk tidak mempercayai cache-nya:
+  /// pengguna meminta penyegaran eksplisit dari layar langganan. Aturan
+  /// "lewati cache" tetap milik use case lewat `force`, sehingga cubit tidak
+  /// pernah berbicara langsung ke repository.
+  Future<void> refreshNow() async {
+    final userId = await _currentUserId();
+    if (userId == null) return;
+
+    _lastFetchAttemptAt = DateTime.now().toUtc();
+    final outcome = await _resolve(userId, force: true);
+    if (isClosed) return;
+    emit(_stateOf(outcome));
+  }
+
+  /// Melupakan jeda antar-refresh, dipakai saat pengguna baru login.
+  void resetFetchThrottle() => _lastFetchAttemptAt = null;
+
+  /// Logout / sesi berakhir: hapus cache pengguna dan kembalikan status awal.
+  ///
+  /// Harus dipanggil **sebelum** `AuthBloc` membersihkan sesi tersimpan,
+  /// karena `userId` dibaca dari sana. Bila sudah terlanjur kosong, cache
+  /// dibersihkan pada login berikutnya (lihat [start]).
+  Future<void> clear() async {
+    final userId = await _currentUserId();
+    emit(const EntitlementInitial());
+    _lastFetchAttemptAt = null;
+    if (userId != null) await _resolveEntitlement.clearCache(userId);
+  }
+
+  /// `true` bila jeda [resumeRefreshInterval] sudah terlampaui sejak percobaan
+  /// terakhir. Belum pernah mencoba dihitung sebagai "sudah waktunya".
+  bool _resumeCheckDue() {
+    final last = _lastFetchAttemptAt;
+    if (last == null) return true;
+    return DateTime.now().toUtc().difference(last) >= resumeRefreshInterval;
+  }
+
+  /// Memanggil use case dan mengembalikan hasilnya. Kegagalan use case dibaca
+  /// sebagai "tidak ada data", bukan Pro.
+  ///
+  /// Pada [force], use case sengaja tidak membaca cache, jadi kegagalan server
+  /// tidak membawa snapshot apa pun. Nilai yang sedang tampil dipakai sebagai
+  /// gantinya: satu request gagal bukan bukti bahwa langganan sudah berakhir.
+  Future<EntitlementOutcome> _resolve(
+    String userId, {
+    bool force = false,
+  }) async {
+    final result = await _resolveEntitlement(
+      ResolveEntitlementParams(userId, force: force),
+    );
+
+    final outcome = result.getOrElse(
+      (failure) => EntitlementOutcome.failure(failure.message),
+    );
+    if (!force || outcome.entitlement != null) return outcome;
+
+    final previous = state.entitlementOrNull;
+    if (previous == null) return outcome;
+
+    return EntitlementOutcome(
+      entitlement: previous,
+      isStale: true,
+      message: outcome.message,
     );
   }
 
-  void reset() => emit(const EntitlementInitial());
+  /// Menerjemahkan hasil use case menjadi state yang ditampilkan.
+  ///
+  /// Nilai server yang gagal dihubungi tetapi masih punya snapshot lama
+  /// dilaporkan sebagai [EntitlementStale], bukan kegagalan: pengguna Pro tidak
+  /// boleh turun ke Gratis hanya karena satu request gagal.
+  EntitlementState _stateOf(EntitlementOutcome outcome) {
+    final entitlement = outcome.entitlement;
+    if (entitlement == null) {
+      return EntitlementError(
+        outcome.message ?? 'Status langganan tidak diketahui',
+      );
+    }
+
+    if (outcome.isStale) {
+      return EntitlementStale(entitlement, outcome.message ?? 'Offline');
+    }
+
+    return EntitlementLoaded(entitlement);
+  }
+
+  /// `null` bila belum ada sesi tersimpan.
+  Future<String?> _currentUserId() async {
+    final result = await _getCurrentUser(const NoParams());
+    final id = result.getOrElse((_) => null)?.id;
+    return (id == null || id.isEmpty) ? null : id;
+  }
 }

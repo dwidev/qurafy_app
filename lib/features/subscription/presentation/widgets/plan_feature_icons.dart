@@ -39,6 +39,10 @@ class PlanFeatureIcons {
   ///
   /// Diperlukan karena `featureItems` (§9.1.3) hanya membawa teks siap tampil
   /// tanpa feature key, sementara `features` kosong untuk paket Gratis.
+  ///
+  /// "jam" sengaja mendahului "notifikasi": pada copy seperti "Kustom jam
+  /// notifikasi", yang lebih spesifik adalah pengaturannya, bukan kanal
+  /// notifikasinya.
   static const _byKeyword = <(String, IconData)>[
     ('ekspor', LucideIcons.download),
     ('csv', LucideIcons.download),
@@ -49,8 +53,6 @@ class PlanFeatureIcons {
     ('jeda', LucideIcons.infinity),
     ('pulihkan', LucideIcons.refreshCw),
     ('recovery', LucideIcons.refreshCw),
-    // "jam" mendahului "notifikasi": pada copy seperti "Kustom jam
-    // notifikasi", yang lebih spesifik adalah pengaturannya.
     ('jam', LucideIcons.clock),
     ('waktu', LucideIcons.clock),
     ('pengingat', LucideIcons.bellRing),
@@ -83,7 +85,8 @@ class PlanFeatureIcons {
   /// Ikon untuk satu baris fitur.
   ///
   /// Urutan: kata kunci judul (memberi tiap fitur ikon yang berbeda-beda) →
-  /// feature key sebagai fallback → [fallback].
+  /// feature key sebagai fallback bila judul tidak mengandung kata kunci
+  /// dikenal → [fallback].
   ///
   /// Kata kunci didahulukan karena `features` (§9.1.3) adalah daftar datar key
   /// untuk gating — bukan array sejajar dengan `featureItems` — sehingga tidak
@@ -100,7 +103,6 @@ class PlanFeatureIcons {
       }
     }
 
-    // Fallback: feature key bila judul tidak mengandung kata kunci dikenal.
     for (final key in featureKeys) {
       final icon = forFeatureKey(key);
       if (icon != null) return icon;
