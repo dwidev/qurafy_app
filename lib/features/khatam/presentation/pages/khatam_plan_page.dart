@@ -204,13 +204,18 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   int _recordedPauseShift(KhatamPlan plan) =>
       plan.pauses.fold<int>(0, (sum, pause) => sum + pause.shiftDays);
 
-  void _showPauseSheet(KhatamPlan plan, {bool isExtension = false}) {
+  void _showPauseSheet(
+    KhatamPlan plan, {
+    bool isExtension = false,
+    bool isTodayCompleted = false,
+  }) {
     PausePlanSheet.show(
       context,
       plan: plan,
       usedPauseCount: plan.pauses.length,
       recordedShiftDays: _recordedPauseShift(plan),
       isExtension: isExtension,
+      isTodayCompleted: isTodayCompleted,
       pausedUntil: isExtension ? plan.pausedUntil : null,
       onConfirm: (endDate, reason, reasonNote) {
         context.read<KhatamPlanBloc>().add(
@@ -540,6 +545,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                         _PlanAction.pause => _showPauseSheet(
                           plan,
                           isExtension: plan.isPaused,
+                          isTodayCompleted: schedule?.status == 'completed',
                         ),
                         _PlanAction.cancelTarget => _handleCancelPlan(plan),
                       },
