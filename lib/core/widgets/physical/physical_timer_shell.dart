@@ -226,20 +226,14 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
     }
   }
 
+  /// Membersihkan timer, animasi pulse, shield focus-lock, dan Live Activity.
+  /// Pembersihan draft sesi ditangani oleh `_handleExit` dan `handleFinished`
+  /// sebelum widget dibongkar.
   @override
   void dispose() {
     _timer?.cancel();
     _pulse.dispose();
-    // Jaring pengaman terakhir: shield tidak boleh hidup lebih lama dari
-    // sesinya, termasuk kalau halaman ini dibuang tanpa lewat _clearSession().
     _releaseFocusLock();
-    // Keluar lewat gestur/back sistem (bukan tombol) tetap harus membersihkan
-    // sesi tersimpan & Live Activity — kalau tidak, sesi basi ini akan
-    // dipulihkan saat shell dibuka lagi. `_clearSession` idempoten, jadi aman
-    // dipanggil juga setelah penyelesaian normal (`handleFinished`).
-    context.read<ReadingSessionDraftBloc>().add(
-      const ReadingSessionDraftClearRequested(),
-    );
     _liveActivityService.endPhysicalTimer();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
