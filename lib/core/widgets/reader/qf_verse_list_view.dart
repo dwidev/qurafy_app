@@ -145,7 +145,7 @@ class QfVerseListView extends StatelessWidget {
               final verseCard = QfVerseCard(
                 key: cardKey,
                 verseNumber: '${verse.verseNumber}',
-                arabicText: verse.textUthmani,
+                arabicText: verse.textForFont(arabicFontFamily),
                 translation: verse.translationIndo,
                 latinTransliteration: verse.latinTransliteration,
                 words: verse.words,

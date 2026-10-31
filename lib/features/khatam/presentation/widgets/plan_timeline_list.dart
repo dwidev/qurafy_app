@@ -693,6 +693,12 @@ class _RevealableTitleState extends State<_RevealableTitle> {
                           fontSize: 15.0,
                           fontWeight: FontWeight.w600,
                           fontFamily: 'Amiri Quran',
+                          fontFamilyFallback: const [
+                            'KFGQPC Uthmanic Hafs',
+                            'Scheherazade New',
+                            'Noto Naskh Arabic',
+                            'serif',
+                          ],
                           height: 1.2,
                         ),
                         maxLines: 1,

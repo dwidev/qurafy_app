@@ -48,13 +48,15 @@ void main() {
           {
             'position': 1,
             'charTypeName': 'word',
-            'qpcUthmaniHafs': 'بِسْمِ',
+            'textImlaei': 'بِسْمِ',
+            'textIndopak': 'بِسۡمِ',
             'translation': {'text': 'Dengan nama'},
           },
           {
             'position': 2,
             'charTypeName': 'word',
-            'qpcUthmaniHafs': 'ٱللَّهِ',
+            'textImlaei': 'ٱللَّهِ',
+            'textIndopak': 'اللهِ',
             'translation': {'text': 'Allah'},
           },
         ],
@@ -86,7 +88,58 @@ void main() {
       expect(model.words.first.position, 1);
       expect(model.words.first.charTypeName, 'word');
       expect(model.words.first.textUthmani, 'بِسْمِ');
+      expect(model.words.first.textIndopak, 'بِسۡمِ');
       expect(model.words.first.translation, 'Dengan nama');
+    });
+
+    test('WordItem.textForFont memilih varian sesuai preferensi font', () {
+      final json = {
+        'id': 4,
+        'verseNumber': 4,
+        'verseKey': '1:4',
+        'juzNumber': 1,
+        'pageNumber': 1,
+        'textUthmani': 'مَـٰلِكِ يَوْمِ ٱلدِّينِ',
+        'textIndopak': 'مٰلِكِ يَوۡمِ الدِّيۡنِؕ‏',
+        'words': [
+          {
+            'position': 1,
+            'charTypeName': 'word',
+            'textImlaei': 'مَـٰلِكِ',
+            'textIndopak': 'مٰلِكِ',
+          },
+        ],
+      };
+
+      final word = VerseModel.fromJson(json).words.first;
+
+      // Preferensi IndoPak → textIndopak.
+      expect(word.textForFont('indopak'), 'مٰلِكِ');
+      expect(word.textForFont(null), 'مٰلِكِ');
+
+      // Preferensi non-IndoPak → textImlaei (Uthmani).
+      expect(word.textForFont('uthmanic'), 'مَـٰلِكِ');
+      expect(word.textForFont('amiri'), 'مَـٰلِكِ');
+      expect(word.textForFont('scheherazade'), 'مَـٰلِكِ');
+    });
+
+    test('WordItem.textForFont fallback ke textUthmani bila textIndopak kosong',
+        () {
+      final json = {
+        'id': 1,
+        'verseNumber': 1,
+        'verseKey': '1:1',
+        'juzNumber': 1,
+        'pageNumber': 1,
+        'textUthmani': 'بِسْمِ ٱللَّهِ',
+        'words': [
+          {'position': 1, 'charTypeName': 'word', 'textImlaei': 'بِسْمِ'},
+        ],
+      };
+
+      final word = VerseModel.fromJson(json).words.first;
+      // Tidak ada textIndopak → kembali ke textUthmani.
+      expect(word.textForFont('indopak'), 'بِسْمِ');
     });
 
     test('parses ReciterModel from json with sampleAudioUrl', () {

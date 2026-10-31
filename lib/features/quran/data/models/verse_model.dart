@@ -86,6 +86,7 @@ class WordItemModel extends WordItem {
     required super.position,
     super.charTypeName,
     required super.textUthmani,
+    super.textIndopak,
     super.translation,
   });
 
@@ -100,7 +101,8 @@ class WordItemModel extends WordItem {
     return WordItemModel(
       position: json['position'] as int? ?? 0,
       charTypeName: json['charTypeName'] as String?,
-      textUthmani: json['qpcUthmaniHafs'] as String? ?? '',
+      textUthmani: json['textImlaei'] as String? ?? '',
+      textIndopak: json['textIndopak'] as String? ?? '',
       translation: trans,
     );
   }
@@ -108,7 +110,8 @@ class WordItemModel extends WordItem {
   Map<String, dynamic> toJson() => {
     'position': position,
     if (charTypeName != null) 'charTypeName': charTypeName,
-    'qpcUthmaniHafs': textUthmani,
+    'textImlaei': textUthmani,
+    if (textIndopak.isNotEmpty) 'textIndopak': textIndopak,
     if (translation != null) 'translation': {'text': translation},
   };
 }
