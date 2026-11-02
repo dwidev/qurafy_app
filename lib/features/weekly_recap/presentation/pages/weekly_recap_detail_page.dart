@@ -223,10 +223,10 @@ class _RecapHeroCard extends StatelessWidget {
   ///
   /// Dibaca dari `activeDays` server, bukan dihitung dari `dailyBreakdown`.
   ///
-  /// Server menghitungnya sebagai hari dengan **aktivitas apa pun** — termasuk
-  /// bacaan di bawah ambang 30 detik yang menitnya dibulatkan menjadi 0
-  /// (contract §8.3). Menghitung ulang di klien hanya menciptakan definisi
-  /// kedua yang bisa berbeda dari headline backend.
+  /// Server menghitungnya sebagai hari yang punya bacaan **yang lolos ambang
+  /// 60 detik per scope**; hari yang seluruhnya di bawah itu diperlakukan sama
+  /// seperti hari tanpa bacaan (contract §8.3). Menghitung ulang di klien hanya
+  /// menciptakan definisi kedua yang bisa berbeda dari headline backend.
   int get _activeDays => recap.activeDays;
 
   /// Rata-rata menit per hari aktif.
@@ -578,20 +578,19 @@ class _DayChartDetail extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    // Diukur dari `seconds`: hari dengan bacaan <30 detik tetap punya aktivitas
-    // walau menitnya dibulatkan server menjadi 0.
+    // `hasReading` diturunkan dari entri `schedules[]` hari itu. Server sudah
+    // menerapkan ambang 60 detik per scope (contract §8.3), jadi entri yang
+    // sampai ke klien berarti bacaan nyata — tidak perlu menakar ambang lagi.
     final hasReading = day.hasReading;
 
     // Ringkasan ini menyebut satu rentang saja, jadi ia memakai jadwal
     // personal (bila ada) — jadwal grup punya blok rinciannya sendiri di
     // kartu hari. Hari yang hanya dibaca lewat grup jatuh ke entri grup.
     //
-    // Hanya jadwal yang terlihat yang dihitung: entri kosong ("0 menit ·
-    // 0 halaman") tidak boleh menyumbang rentang atau jumlah sesi.
+    // Memakai `personalSchedule`/`groupSchedule` (bukan `firstWhere` berantai)
+    // agar tipenya tetap `WeeklyDaySchedule` dan bebas masalah `orElse`.
     final visible = day.visibleSchedules;
-    final headlineSchedule = visible.isEmpty
-        ? null
-        : visible.firstWhere((s) => !s.isGroup, orElse: () => visible.first);
+    final headlineSchedule = day.personalSchedule ?? day.groupSchedule;
     final surahRange = headlineSchedule?.formattedVerseRange ?? '';
     final surahRangeAr = headlineSchedule?.formattedArabicRange ?? '';
     final dayProgress = headlineSchedule?.dayProgressLabel ?? '';
@@ -784,9 +783,12 @@ class _DayCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
+    // Angka ringkas di header adalah **total hari**, bukan personal saja:
+    // hari yang hanya dibaca lewat Khatam Bareng akan tampil "0 menit ·
+    // 0 halaman" padahal ada bacaannya.
     final meta = [
-      '${day.durationMinutes} menit',
-      '${day.pagesRead} halaman',
+      '${day.totalMinutes} menit',
+      '${day.totalPages} halaman',
       if (day.status == WeeklyDayStatus.completed && !day.isTargetMet)
         'di bawah target',
     ].join(' · ');
@@ -1229,7 +1231,7 @@ class _StatusTag extends StatelessWidget {
       // Bentuknya lebih ringan dan terbaca sebagai "sudah dikerjakan", bukan
       // sebagai lencana status bulat yang menarik perhatian berlebih.
       WeeklyDayStatus.completed => (LucideIcons.checkCheck, colors.accent),
-      // Ada aktivitas, tetapi ada scope di bawah ambang 30 detik. Ceklis
+      // Ada aktivitas, tetapi target harian belum terpenuhi. Ceklis
       // tunggal: pekerjaan berjalan, belum tuntas.
       WeeklyDayStatus.incomplete => (LucideIcons.check, colors.muted),
       WeeklyDayStatus.today => (LucideIcons.circleDot, colors.accent),

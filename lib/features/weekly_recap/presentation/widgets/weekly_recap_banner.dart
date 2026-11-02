@@ -190,12 +190,16 @@ class _DayBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    // Skala memakai `seconds`, bukan menit: hari dengan bacaan singkat
-    // (mis. 40 detik) dibulatkan menjadi 0 menit oleh server, dan bila menit
-    // yang dipakai sebagai skala seluruh batangnya akan rata menjadi nol.
+    // Skala memakai `seconds`, bukan menit: sumbernya `schedules[]` dan
+    // `seconds` adalah nilai mentah yang tidak dibulatkan, jadi batang tidak
+    // kehilangan bentuk karena pembulatan menit.
+    //
+    // Yang diukur adalah **total hari** (personal + grup). Bila hanya personal
+    // yang dipakai, hari yang dibaca lewat Khatam Bareng saja akan tampak
+    // kosong padahal hari itu aktif.
     final maxSeconds = days.fold<int>(
       0,
-      (max, d) => d.duration.seconds > max ? d.duration.seconds : max,
+      (max, d) => _daySeconds(d) > max ? _daySeconds(d) : max,
     );
 
     // Gradien terang → gelap dalam satu keluarga `accent`. Ujung terangnya
@@ -240,11 +244,18 @@ class _DayBars extends StatelessWidget {
     );
   }
 
+  /// Total detik baca hari itu — personal **dan** grup.
+  ///
+  /// Dijumlah dari `schedules[]`, satu-satunya sumber angka harian setelah
+  /// contract §8.3 menghapus field level hari.
+  static int _daySeconds(WeeklyDayBreakdown day) =>
+      day.duration.seconds + day.groupDuration.seconds;
+
   Widget _bar(WeeklyDayBreakdown day, int maxSeconds) {
     final double height = maxSeconds == 0
         ? _minHeight
         : _minHeight +
-              (_maxHeight - _minHeight) * (day.duration.seconds / maxSeconds);
+              (_maxHeight - _minHeight) * (_daySeconds(day) / maxSeconds);
 
     return Container(
       height: height,

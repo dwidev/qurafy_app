@@ -110,8 +110,6 @@ class WeeklyDayScheduleModel extends WeeklyDaySchedule {
     super.planName,
     super.dayNumber,
     super.totalDays,
-    super.surahNameId,
-    super.surahNameArabic,
     super.startPosition,
     super.endPosition,
     super.duration,
@@ -130,8 +128,8 @@ class WeeklyDayScheduleModel extends WeeklyDaySchedule {
       planName: json['planName'] as String?,
       dayNumber: json['dayNumber'] as int?,
       totalDays: json['totalDays'] as int?,
-      surahNameId: json['surahNameId'] as String?,
-      surahNameArabic: json['surahNameArabic'] as String?,
+      // Nama surah dibaca dari posisi, bukan level entri: contract §8.3 hanya
+      // mengirim `surahNameId`/`surahNameArabic` di dalam objek posisi.
       startPosition: json['startPosition'] != null
           ? WeeklyRecapPositionModel.fromJson(
               json['startPosition'] as Map<String, dynamic>,
@@ -162,8 +160,6 @@ class WeeklyDayScheduleModel extends WeeklyDaySchedule {
       'planName': planName,
       'dayNumber': dayNumber,
       'totalDays': totalDays,
-      'surahNameId': surahNameId,
-      'surahNameArabic': surahNameArabic,
       'startPosition': startPosition?.toJson(),
       'endPosition': endPosition?.toJson(),
       'duration': readingDurationToJson(duration),
@@ -182,10 +178,6 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
     required super.date,
     required super.dayName,
     required super.status,
-    required super.duration,
-    super.groupDuration,
-    required super.pagesRead,
-    super.groupPagesRead,
     required super.isTargetMet,
     super.schedules,
   });
@@ -195,14 +187,12 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
       date: json['date'] as String? ?? '',
       dayName: json['dayName'] as String? ?? '',
       status: weeklyDayStatusFromJson(json['status'] as String?),
-      duration: readingDurationFromJson(json['duration']),
-      // `groupDuration` hanya dikirim pada hari yang punya bacaan grup;
-      // hari tanpa grup tidak mengirim field ini (lihat contoh §8.3).
-      groupDuration: readingDurationFromJson(json['groupDuration']),
-      pagesRead: json['pagesRead'] as int? ?? 0,
-      groupPagesRead: json['groupPagesRead'] as int? ?? 0,
       isTargetMet: json['isTargetMet'] as bool? ?? false,
       // Hari tanpa jadwal menghilangkan `schedules` seluruhnya (`omitempty`).
+      // Angka harian **tidak** dibaca dari level hari: contract §8.3 menghapus
+      // `duration`/`groupDuration`/`pagesRead`/`groupPagesRead` di sana supaya
+      // tidak terhitung dua kali. Angka diturunkan dari `schedules[]` lewat
+      // getter di `WeeklyDayBreakdown`.
       schedules: (json['schedules'] as List<dynamic>? ?? [])
           .map(
             (e) => WeeklyDayScheduleModel.fromJson(e as Map<String, dynamic>),
@@ -216,10 +206,6 @@ class WeeklyDayBreakdownModel extends WeeklyDayBreakdown {
       'date': date,
       'dayName': dayName,
       'status': status.name,
-      'duration': readingDurationToJson(duration),
-      'groupDuration': readingDurationToJson(groupDuration),
-      'pagesRead': pagesRead,
-      'groupPagesRead': groupPagesRead,
       'isTargetMet': isTargetMet,
       'schedules': schedules
           .map((e) => (e as WeeklyDayScheduleModel).toJson())
@@ -246,7 +232,6 @@ class WeeklyRecapModel extends WeeklyRecap {
     required super.missedDays,
     required super.pausedDays,
     required super.dailyBreakdown,
-    super.planId,
     super.planName,
   });
 
@@ -269,7 +254,6 @@ class WeeklyRecapModel extends WeeklyRecap {
       targetMetDays: json['targetMetDays'] as int? ?? 0,
       missedDays: json['missedDays'] as int? ?? 0,
       pausedDays: json['pausedDays'] as int? ?? 0,
-      planId: json['planId'] as String?,
       planName: json['planName'] as String?,
       dailyBreakdown: (json['dailyBreakdown'] as List<dynamic>? ?? [])
           .map(
@@ -296,7 +280,6 @@ class WeeklyRecapModel extends WeeklyRecap {
       'targetMetDays': targetMetDays,
       'missedDays': missedDays,
       'pausedDays': pausedDays,
-      'planId': planId,
       'planName': planName,
       'dailyBreakdown': dailyBreakdown
           .map((e) => (e as WeeklyDayBreakdownModel).toJson())

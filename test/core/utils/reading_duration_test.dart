@@ -65,13 +65,20 @@ void main() {
           'date': '2026-09-28',
           'dayName': 'Sen',
           'status': 'completed',
-          'duration': {
-            'seconds': seconds,
-            'minutes': (seconds / 60).round(),
-            'hours': ((seconds / 60).round() / 60 * 10).round() / 10,
-          },
-          'pagesRead': pages,
           'isTargetMet': true,
+          // Angka harian hanya ada di `schedules[]` (contract §8.3).
+          'schedules': [
+            {
+              'scope': 'personal',
+              'duration': {
+                'seconds': seconds,
+                'minutes': (seconds / 60).round(),
+                'hours': ((seconds / 60).round() / 60 * 10).round() / 10,
+              },
+              'pagesRead': pages,
+              'sessionCount': seconds > 0 ? 1 : 0,
+            },
+          ],
         },
       ],
     };
@@ -83,15 +90,13 @@ void main() {
       expect(recap.dailyBreakdown.first.duration.minutes, 25);
     });
 
-    test('hari dengan bacaan 6 detik tetap dihitung punya bacaan', () {
-      final recap = WeeklyRecapModel.fromJson(json(seconds: 6));
+    test('menit harian dijumlah dari schedules[]', () {
+      final recap = WeeklyRecapModel.fromJson(json(seconds: 1500));
       final day = recap.dailyBreakdown.first;
-      expect(day.duration.minutes, 0, reason: 'Dibulatkan server jadi 0 menit');
-      expect(
-        day.hasReading,
-        isTrue,
-        reason: 'Tapi seconds > 0 = ada aktivitas',
-      );
+      expect(day.durationMinutes, 25);
+      expect(day.pagesRead, 1);
+      // Jumlah `seconds` entri jadwal = total pekan — jaminan contract §8.3.
+      expect(day.duration.seconds, recap.totalReading.seconds);
     });
 
     test('hari tanpa bacaan sama sekali tidak dianggap punya bacaan', () {
@@ -99,21 +104,23 @@ void main() {
       expect(recap.dailyBreakdown.first.hasReading, isFalse);
     });
 
-    test('halaman terbaca tanpa durasi tetap dianggap punya bacaan', () {
-      // `hasReading` sengaja memakai OR: halaman terbaca adalah bukti
-      // aktivitas walau timer durasinya tidak tercatat.
-      final recap = WeeklyRecapModel.fromJson(json(seconds: 0, pages: 3));
-      expect(recap.dailyBreakdown.first.hasReading, isTrue);
-    });
-
-    test('toJson mengembalikan bentuk objek, bukan integer lama', () {
+    test('toJson tidak lagi memancarkan field level hari yang dihapus', () {
       final recap = WeeklyRecapModel.fromJson(json(seconds: 1500));
       final out = recap.toJson();
       expect(out.containsKey('totalReading'), isTrue);
       expect(out.containsKey('totalDurationMinutes'), isFalse);
       final day = (out['dailyBreakdown'] as List).first as Map<String, dynamic>;
-      expect(day.containsKey('duration'), isTrue);
-      expect(day.containsKey('durationMinutes'), isFalse);
+      // §8.3 menghapus keempat field ini dari level hari; `toJson` tidak boleh
+      // memfabrikasinya kembali, agar round-trip tidak menyembunyikan regresi.
+      expect(day.containsKey('duration'), isFalse);
+      expect(day.containsKey('groupDuration'), isFalse);
+      expect(day.containsKey('pagesRead'), isFalse);
+      expect(day.containsKey('groupPagesRead'), isFalse);
+      // Angkanya tetap ada, di tempat yang benar.
+      final schedule =
+          (day['schedules'] as List).first as Map<String, dynamic>;
+      expect(schedule.containsKey('duration'), isTrue);
+      expect(schedule['duration']['seconds'], 1500);
     });
 
     test('round-trip setara', () {
@@ -154,11 +161,25 @@ void main() {
           'date': '2026-09-28',
           'dayName': 'Sen',
           'status': 'completed',
-          'duration': dur(personalSec),
-          'groupDuration': dur(groupSec),
-          'pagesRead': personalPages,
-          'groupPagesRead': groupPages,
           'isTargetMet': true,
+          // Angka harian hidup di `schedules[]`. Entri hanya dikirim bila
+          // scope-nya lolos ambang 60 detik (contract §8.3).
+          'schedules': [
+            if (personalSec >= 60)
+              {
+                'scope': 'personal',
+                'duration': dur(personalSec),
+                'pagesRead': personalPages,
+                'sessionCount': 1,
+              },
+            if (groupSec >= 60)
+              {
+                'scope': 'group',
+                'duration': dur(groupSec),
+                'pagesRead': groupPages,
+                'sessionCount': 1,
+              },
+          ],
         },
       ],
     };
@@ -183,6 +204,8 @@ void main() {
       expect(day.groupMinutes, 5, reason: 'segmen grup');
       expect(day.groupPagesRead, 6);
       expect(day.hasGroupReading, isTrue);
+      // Jumlah kedua segmen = total pekan (jaminan §8.3).
+      expect(day.duration.seconds + day.groupDuration.seconds, 1500);
     });
 
     test('hari personal murni tidak punya segmen grup', () {
@@ -201,7 +224,20 @@ void main() {
       ).dailyBreakdown.first;
 
       expect(day.durationMinutes, 0);
+      expect(day.groupMinutes, 10);
       expect(day.hasReading, isTrue);
+    });
+
+    test('scope di bawah ambang 60 detik tidak dikirim server', () {
+      // §8.3: scope dengan total < 60 detik dianggap tidak punya aktivitas —
+      // entrinya hilang seluruhnya, jadi hari itu tidak menampilkan angka.
+      final day = WeeklyRecapModel.fromJson(
+        payload(personalSec: 40, groupSec: 0, personalPages: 5),
+      ).dailyBreakdown.first;
+
+      expect(day.schedules, isEmpty);
+      expect(day.durationMinutes, 0);
+      expect(day.hasReading, isFalse);
     });
 
     test('pekan tanpa grup: hasGroupReading false', () {
@@ -211,7 +247,7 @@ void main() {
       expect(recap.hasGroupReading, isFalse);
     });
 
-    test('toJson mempertahankan field grup', () {
+    test('toJson mempertahankan total pekan & angka di schedules[]', () {
       final recap = WeeklyRecapModel.fromJson(
         payload(personalSec: 1200, groupSec: 300, groupPages: 6),
       );
@@ -220,8 +256,15 @@ void main() {
       expect(out['totalGroupReading'], isA<Map<String, dynamic>>());
       expect(out['totalGroupPages'], 6);
       final day = (out['dailyBreakdown'] as List).first as Map<String, dynamic>;
-      expect(day['groupDuration'], isA<Map<String, dynamic>>());
-      expect(day['groupPagesRead'], 6);
+      // Field level hari tidak lagi dipancarkan; angka grup ada di entri jadwal.
+      expect(day.containsKey('groupDuration'), isFalse);
+      expect(day.containsKey('groupPagesRead'), isFalse);
+      final groupSchedule = (day['schedules'] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((s) => s['scope'] == 'group');
+      expect(groupSchedule['duration'], isA<Map<String, dynamic>>());
+      expect(groupSchedule['duration']['seconds'], 300);
+      expect(groupSchedule['pagesRead'], 6);
     });
 
     test('round-trip setara', () {

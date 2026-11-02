@@ -42,6 +42,28 @@ class ReadingDuration extends Equatable {
   /// Durasi nol — dipakai sebagai fallback saat field hilang dari payload.
   static const zero = ReadingDuration(seconds: 0, minutes: 0, hours: 0);
 
+  /// Bangun durasi dari detik mentah, memakai **aturan pembulatan contract**.
+  ///
+  /// Dipakai saat klien harus menjumlah beberapa segmen menjadi satu nilai
+  /// (mis. angka harian weekly recap yang dijumlah dari `schedules[]`, §8.3).
+  /// Jumlahkan `seconds` lebih dulu, baru turunkan `minutes` dan `hours` —
+  /// menjumlahkan `minutes` per segmen yang sudah dibulatkan bisa melenceng
+  /// kurang dari 1 menit dari total sebenarnya.
+  ///
+  /// `minutes` = `round(seconds / 60)` tanpa minimum 1 menit; `hours` =
+  /// `round(minutes / 60)` dalam 1 desimal, diturunkan dari `minutes` agar
+  /// keduanya tak pernah bertentangan.
+  factory ReadingDuration.fromSeconds(int seconds) {
+    if (seconds <= 0) return zero;
+    final minutes = (seconds / 60).round();
+    final hours = (minutes / 60 * 10).round() / 10;
+    return ReadingDuration(
+      seconds: seconds,
+      minutes: minutes,
+      hours: hours,
+    );
+  }
+
   /// `true` bila ada aktivitas terukur, walau kurang dari satu menit.
   bool get isNotEmpty => seconds > 0;
 

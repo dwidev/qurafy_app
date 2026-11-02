@@ -28,7 +28,17 @@ class _FakeCubit extends Cubit<WeeklyRecapState> implements WeeklyRecapCubit {
   Future<bool> isDismissed(String weekStart) async => false;
 }
 
+/// Rekap dengan menit tertentu per hari.
+///
+/// Angka harian ditempatkan di `schedules[]`, sesuai contract §8.3 — level
+/// hari tidak lagi membawa `duration`/`pagesRead`.
 WeeklyRecap _recapWithMinutes(List<int> minutes) {
+  Map<String, dynamic> dur(int m) => {
+    'seconds': m * 60,
+    'minutes': m,
+    'hours': (m / 60 * 10).round() / 10,
+  };
+
   return WeeklyRecapModel.fromJson({
     'weekStart': '2026-09-28',
     'weekEnd': '2026-10-04',
@@ -49,13 +59,17 @@ WeeklyRecap _recapWithMinutes(List<int> minutes) {
         'date': '2026-09-${28 + i}',
         'dayName': ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][i],
         'status': minutes[i] == 0 ? 'missed' : 'completed',
-        'duration': {
-          'seconds': minutes[i] * 60,
-          'minutes': minutes[i],
-          'hours': (minutes[i] / 60 * 10).round() / 10,
-        },
-        'pagesRead': 3,
         'isTargetMet': minutes[i] > 0,
+        // Hari tanpa bacaan tidak mengirim `schedules` (§8.3 omitempty).
+        if (minutes[i] > 0)
+          'schedules': [
+            {
+              'scope': 'personal',
+              'duration': dur(minutes[i]),
+              'pagesRead': 3,
+              'sessionCount': 1,
+            },
+          ],
       };
     }),
   });
@@ -64,7 +78,7 @@ WeeklyRecap _recapWithMinutes(List<int> minutes) {
 /// Rekap dengan segmen **personal dan grup terpisah** per hari.
 ///
 /// `personal[i]` & `group[i]` adalah menit; bentuk payload mengikuti §8.3
-/// (termasuk `totalPersonalReading` / `totalGroupReading` sepekan).
+/// (angka per hari hanya di `schedules[]`, total pekan tetap di level atas).
 WeeklyRecap _recapMixed(List<int> personal, List<int> group) {
   int sum(List<int> xs) => xs.fold<int>(0, (a, b) => a + b);
   Map<String, dynamic> dur(int minutes) => {
@@ -92,16 +106,27 @@ WeeklyRecap _recapMixed(List<int> personal, List<int> group) {
     'missedDays': 1,
     'pausedDays': 1,
     'dailyBreakdown': List.generate(7, (i) {
-      final hasGroup = group[i] > 0;
       return {
         'date': '2026-09-${28 + i}',
         'dayName': ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][i],
         'status': (personal[i] + group[i]) == 0 ? 'missed' : 'completed',
-        'duration': dur(personal[i]),
-        if (hasGroup) 'groupDuration': dur(group[i]),
-        'pagesRead': personal[i] > 0 ? 3 : 0,
-        if (hasGroup) 'groupPagesRead': 2,
         'isTargetMet': personal[i] > 0,
+        'schedules': [
+          if (personal[i] > 0)
+            {
+              'scope': 'personal',
+              'duration': dur(personal[i]),
+              'pagesRead': 3,
+              'sessionCount': 1,
+            },
+          if (group[i] > 0)
+            {
+              'scope': 'group',
+              'duration': dur(group[i]),
+              'pagesRead': 2,
+              'sessionCount': 1,
+            },
+        ],
       };
     }),
   });
@@ -154,6 +179,78 @@ void main() {
   });
 
   group('WeeklyRecapDetailPage personal vs grup', () {
+    testWidgets('hari yang hanya dibaca grup menampilkan angkanya di header', (
+      tester,
+    ) async {
+      // Regresi: header kartu harian dulu memakai menit & halaman **personal**
+      // saja, sehingga hari yang hanya berisi Khatam Bareng tampil
+      // "0 menit · 0 halaman" padahal blok jadwalnya di bawah menyebut angka
+      // yang benar. Payload ini meniru respons nyata untuk hari seperti itu.
+      final recap = WeeklyRecapModel.fromJson({
+        'weekStart': '2026-10-24',
+        'weekEnd': '2026-10-30',
+        'weekLabel': '24 - 30 Okt 2026',
+        'isEmpty': false,
+        'totalReading': {'seconds': 61, 'minutes': 1, 'hours': 0},
+        'totalGroupReading': {'seconds': 61, 'minutes': 1, 'hours': 0},
+        'totalPersonalReading': {'seconds': 0, 'minutes': 0, 'hours': 0},
+        'totalPagesRead': 3,
+        'totalGroupPages': 3,
+        'totalPersonalPages': 0,
+        'activeDays': 1,
+        'targetMetDays': 0,
+        'missedDays': 6,
+        'pausedDays': 0,
+        'dailyBreakdown': [
+          {
+            'date': '2026-10-30',
+            'dayName': 'Jum',
+            'status': 'completed',
+            'isTargetMet': false,
+            'schedules': [
+              {
+                'scope': 'group',
+                'planName': 'Khatam Bersama',
+                'startPosition': {
+                  'page': 455,
+                  'surah': 38,
+                  'verse': 29,
+                  'juz': 23,
+                  'surahNameId': 'Sad',
+                  'surahNameArabic': 'ص',
+                },
+                'endPosition': {
+                  'page': 457,
+                  'surah': 38,
+                  'verse': 78,
+                  'juz': 23,
+                  'surahNameId': 'Sad',
+                  'surahNameArabic': 'ص',
+                },
+                'duration': {'seconds': 61, 'minutes': 1, 'hours': 0},
+                'pagesRead': 3,
+                'sessionCount': 1,
+                'sessions': const <Map<String, dynamic>>[],
+              },
+            ],
+          },
+        ],
+      });
+
+      await _pump(tester, recap);
+
+      // Header ringkas memakai total hari (personal + grup).
+      expect(
+        find.text('1 menit · 3 halaman · di bawah target'),
+        findsOneWidget,
+      );
+      // Angka nol palsu tidak boleh muncul di header hari itu.
+      expect(find.text('0 menit · 0 halaman'), findsNothing);
+      // Blok jadwal grup tetap benar dan tetap tampil.
+      expect(find.text('Khatam Bersama'), findsOneWidget);
+      expect(find.text('1 menit · 3 halaman'), findsOneWidget);
+    });
+
     testWidgets('menit grup diteruskan ke grafik sebagai batang bertumpuk', (
       tester,
     ) async {
@@ -330,10 +427,8 @@ WeeklyRecap _recapWithSchedules() {
           {
             'scope': 'group',
             'planName': 'Khatam Bareng Keluarga',
-            'dayNumber': 3,
-            'totalDays': 30,
-            'surahNameId': "Al-Ma'idah",
-            'surahNameArabic': 'المائدة',
+            // Tanpa `dayNumber`/`totalDays`: contract §8.3 menyatakan keduanya
+            // hanya ada pada entri personal, dan nama surah hanya di posisi.
             'startPosition': pos(112, 41, "Al-Ma'idah"),
             'endPosition': pos(115, 60, "Al-Ma'idah"),
             'duration': dur(5),
@@ -566,8 +661,11 @@ void _schedulesGroup() {
       expect(find.text('Khatam Bareng Keluarga'), findsOneWidget);
 
       // Progres hari dibaca dari entri jadwalnya, bukan dari level hari.
+      // Hanya entri personal yang punya label ini: contract §8.3 menyatakan
+      // `dayNumber`/`totalDays` hanya milik entri personal, jadi entri grup
+      // tidak boleh menampilkan "Hari N dari M".
       expect(find.text('Hari 1 dari 30'), findsOneWidget);
-      expect(find.text('Hari 3 dari 30'), findsOneWidget);
+      expect(find.text('Hari 3 dari 30'), findsNothing);
 
       // Penanda scope (chip kecil berfont 9.5) hanya muncul pada blok grup,
       // bukan pada blok personal. Label "Grup" di hero dan kolom angka harian
@@ -612,30 +710,22 @@ void _schedulesGroup() {
     });
   });
 
-  group('WeeklyRecapDetailPage jadwal kosong', () {
-    testWidgets('blok jadwal 0 menit & 0 halaman disembunyikan', (
+  group('WeeklyRecapDetailPage jadwal tanpa angka', () {
+    testWidgets('entri tanpa bacaan tetap tampil agar hari bisa dilabeli', (
       tester,
     ) async {
       await _pump(tester, _recapWithEmptyGroupSchedule());
 
-      // Blok personal tetap tampil.
+      // Contract §8.3: entri personal dikirim **meski belum ada bacaan** justru
+      // supaya app bisa melabeli hari `missed`/`upcoming` dengan nama plan,
+      // nomor hari, dan rentang surah. Menyaringnya menghilangkan konteks itu.
       expect(find.text('Khatam Ramadhan #1'), findsOneWidget);
-      // Blok grup kosong tidak dirender sama sekali.
-      expect(find.text('Khatam Bareng Keluarga'), findsNothing);
-      expect(find.text('Grup'), findsNothing);
-      // Angka "0 menit · 0 halaman" hanya boleh muncul pada hari-hari tanpa
-      // jadwal (upcoming), tidak pada blok jadwal yang sudah dibuang. Karena
-      // itu dihitung di dalam blok jadwal saja: satu baris per hari kosong
-      // (6 hari), bukan 7.
-      expect(find.text('0 menit · 0 halaman'), findsNWidgets(6));
+      expect(find.text('Khatam Bareng Keluarga'), findsOneWidget);
     });
 
-    testWidgets('jadwal dengan halaman tetapi durasi 0 tetap tampil', (
+    testWidgets('entri dengan halaman tetapi durasi 0 menampilkan angkanya', (
       tester,
     ) async {
-      // Contract §8.3: `pagesRead > 0` dengan `seconds == 0` (timer tidak
-      // tercatat) adalah bacaan nyata. Menilai dari menit saja akan
-      // menghapusnya dari layar.
       await _pump(tester, _recapWithUntimedGroup());
 
       expect(find.text('Khatam Bareng Keluarga'), findsOneWidget);

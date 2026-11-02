@@ -6,8 +6,11 @@ import '../../../quran/domain/entities/position.dart';
 /// Status satu hari pada rekap mingguan (contract §8.3).
 ///
 /// `incomplete` diperiksa **per scope**: hari yang punya aktivitas tetapi ada
-/// scope di bawah ambang (30 detik) — mis. hanya 25 detik personal padahal
-/// sudah ikut grup — tidak boleh tampil sebagai `completed`.
+/// scope yang belum memenuhi target — mis. personal 5 menit sementara target
+/// harian belum tercapai. Perhatikan ambang laporan server: scope dengan total
+/// di bawah **60 detik** tidak dianggap punya aktivitas sama sekali dan
+/// entrinya tidak dikirim (contract §8.3), jadi scope seperti itu tidak pernah
+/// menjadi penyebab `incomplete`.
 enum WeeklyDayStatus { completed, incomplete, paused, missed, today, upcoming }
 
 WeeklyDayStatus weeklyDayStatusFromJson(String? value) {
@@ -184,13 +187,12 @@ class WeeklyDaySchedule extends Equatable {
   final String? planName;
 
   /// Nomor hari jadwal ini di dalam plan-nya, dan total hari plan itu.
-  /// `omitempty` — entri grup memakai nomor hari porsi estafetnya.
+  ///
+  /// `omitempty` dan **hanya ada pada entri personal** (contract §8.3): porsi
+  /// estafet grup tidak punya nomor hari plan, jadi entri grup tidak pernah
+  /// mengirim keduanya. [dayProgressLabel] sudah menegakkan aturan ini.
   final int? dayNumber;
   final int? totalDays;
-
-  /// Nama surah versi Indonesia dan Arab untuk jadwal ini.
-  final String? surahNameId;
-  final String? surahNameArabic;
 
   /// Rentang yang **dijadwalkan** untuk jadwal ini.
   ///
@@ -215,8 +217,6 @@ class WeeklyDaySchedule extends Equatable {
     this.planName,
     this.dayNumber,
     this.totalDays,
-    this.surahNameId,
-    this.surahNameArabic,
     this.startPosition,
     this.endPosition,
     this.duration = ReadingDuration.zero,
@@ -232,50 +232,48 @@ class WeeklyDaySchedule extends Equatable {
 
   bool get hasSessions => sessions.isNotEmpty;
 
-  /// Apakah jadwal ini layak dirender.
+  /// Apakah jadwal ini punya angka bacaan untuk ditampilkan.
   ///
-  /// Blok dengan menit **dan** halaman nol tidak berguna di layar: barisnya
-  /// hanya akan berbunyi "0 menit · 0 halaman". Menyembunyikannya membuat hari
-  /// yang cuma dibaca lewat satu scope tampil ringkas.
-  ///
-  /// Patokannya bukan `minutes > 0` saja: contract §8.3 mencatat sesi dengan
-  /// `pagesRead > 0` tetapi `seconds == 0` (timer tidak tercatat) — bacaan
-  /// seperti itu nyata, dan menilai dari menit akan menghapusnya dari layar.
-  /// Karena itu halaman dan jumlah sesi ikut dihitung.
+  /// Entri tanpa angka **tetap dirender**: contract §8.3 mengirim entri
+  /// personal meski belum ada bacaan agar hari `missed`/`upcoming` tetap
+  /// berlabel plan, nomor hari, dan rentang surah. Getter ini dipakai untuk
+  /// memutuskan perlu-tidaknya baris angka, bukan untuk menyembunyikan entri.
   bool get isVisible =>
       duration.minutes > 0 ||
       pagesRead > 0 ||
       sessionCount > 0 ||
       sessions.isNotEmpty;
 
-  /// Label progres hari ("Hari 1 dari 30"), kosong bila salah satu bagian
-  /// tidak dikirim server.
+  /// Label progres hari ("Hari 1 dari 30").
+  ///
+  /// Kosong bila salah satu bagian tidak dikirim. Entri **grup** selalu
+  /// kosong: contract §8.3 menyatakan `dayNumber`/`totalDays` hanya milik
+  /// entri personal — porsi estafet tidak punya nomor hari plan.
   String get dayProgressLabel {
+    if (isGroup) return '';
     final number = dayNumber;
     final total = totalDays;
     if (number == null || total == null) return '';
     return 'Hari $number dari $total';
   }
 
-  /// Rentang jadwal dalam bentuk "Al-Ma'idah 1 → 40", atau nama surah saja
-  /// bila posisinya tidak lengkap.
-  String get formattedVerseRange {
-    final label = _verseRangeLabel(startPosition, endPosition);
-    if (label.isNotEmpty) return label;
-    final name = surahNameId?.trim() ?? '';
-    return name;
-  }
+  /// Rentang jadwal dalam bentuk "Al-Ma'idah 1 → 40".
+  ///
+  /// Nama surah **hanya** diambil dari `startPosition`/`endPosition`: contract
+  /// §8.3 tidak lagi mengirim `surahNameId` di level entri, jadi posisi adalah
+  /// satu-satunya sumber. Kosong bila posisi tidak tersedia (mis. entri grup
+  /// fallback yang dibangun dari total tanpa baris jadwal).
+  String get formattedVerseRange =>
+      _verseRangeLabel(startPosition, endPosition);
 
   String get formattedArabicRange {
     final start = startPosition;
     final end = endPosition;
-    if (start != null && end != null) {
-      if (start.surahNameArabic == end.surahNameArabic) {
-        return start.surahNameArabic;
-      }
-      return '${start.surahNameArabic} → ${end.surahNameArabic}';
+    if (start == null || end == null) return '';
+    if (start.surahNameArabic == end.surahNameArabic) {
+      return start.surahNameArabic;
     }
-    return surahNameArabic?.trim() ?? '';
+    return '${start.surahNameArabic} → ${end.surahNameArabic}';
   }
 
   WeeklyDaySchedule copyWith({WeeklyDayReflection? reflection}) {
@@ -284,8 +282,6 @@ class WeeklyDaySchedule extends Equatable {
       planName: planName,
       dayNumber: dayNumber,
       totalDays: totalDays,
-      surahNameId: surahNameId,
-      surahNameArabic: surahNameArabic,
       startPosition: startPosition,
       endPosition: endPosition,
       duration: duration,
@@ -302,8 +298,6 @@ class WeeklyDaySchedule extends Equatable {
     planName,
     dayNumber,
     totalDays,
-    surahNameId,
-    surahNameArabic,
     startPosition,
     endPosition,
     duration,
@@ -318,46 +312,25 @@ class WeeklyDayBreakdown extends Equatable {
   final String date;
   final String dayName;
   final WeeklyDayStatus status;
-
-  /// Durasi baca hari itu dari server (`duration` di contract §8.3).
-  ///
-  /// Seluruh satuan sudah dihitung backend; klien tidak membulatkan ulang.
-  /// Hari tanpa bacaan tetap mengirim objek berisi nol, sehingga UI dapat
-  /// merender "belum ada bacaan" tanpa menebak.
-  /// Menit & halaman **personal** hari itu (`duration`, `pagesRead`).
-  final ReadingDuration duration;
-
-  /// Menit & halaman **Khatam Bareng** hari itu (`groupDuration`,
-  /// `groupPagesRead`). Bernilai nol bila hari itu tanpa bacaan grup.
-  ///
-  /// Dipisah dari [duration]/[pagesRead] supaya grafik bisa menggambar dua
-  /// segmen bertumpuk dan rincian hari bisa menyebut asal menitnya — persis
-  /// bentuk `WeeklyBar` pada analitik (§9).
-  final ReadingDuration groupDuration;
-
-  final int pagesRead;
-  final int groupPagesRead;
   final bool isTargetMet;
 
   /// Jadwal-jadwal yang berlaku hari itu (`schedules[]` di contract §8.3).
   ///
   /// Satu entri per jadwal, bukan per sesi: hari yang dibaca personal **dan**
   /// grup menghasilkan dua entri. Kosong bila hari itu tanpa jadwal sama
-  /// sekali (`omitempty`).
+  /// sekali (`omitempty`) — termasuk hari yang bacaannya di bawah ambang
+  /// 60 detik, karena scope seperti itu gugur di server.
   ///
-  /// Identitas plan/rentang/refleksi berada di dalam entri ini, bukan di level
-  /// hari — sebelumnya rekap memakai satu set field flat yang membuat hari
-  /// campuran personal+grup meminjam judul plan personal untuk aktivitas grup.
+  /// **Ini satu-satunya sumber angka per hari.** Contract §8.3 menghapus
+  /// `duration`, `groupDuration`, `pagesRead`, dan `groupPagesRead` dari level
+  /// hari supaya angka tidak terhitung dua kali; semua angka harian di kelas
+  /// ini adalah getter turunan dari [schedules].
   final List<WeeklyDaySchedule> schedules;
 
   const WeeklyDayBreakdown({
     required this.date,
     required this.dayName,
     required this.status,
-    required this.duration,
-    this.groupDuration = ReadingDuration.zero,
-    required this.pagesRead,
-    this.groupPagesRead = 0,
     required this.isTargetMet,
     this.schedules = const [],
   });
@@ -380,10 +353,13 @@ class WeeklyDayBreakdown extends Equatable {
 
   bool get hasSchedules => schedules.isNotEmpty;
 
-  /// Jadwal yang perlu ditampilkan — entri kosong ("0 menit · 0 halaman")
-  /// dibuang. Lihat [WeeklyDaySchedule.isVisible].
-  List<WeeklyDaySchedule> get visibleSchedules =>
-      schedules.where((s) => s.isVisible).toList();
+  /// Seluruh jadwal hari itu, termasuk entri tanpa bacaan.
+  ///
+  /// Entri tanpa bacaan tetap dirender: contract §8.3 menyatakan entri personal
+  /// dikirim **meski belum ada bacaan** justru agar app dapat melabeli hari
+  /// `missed`/`upcoming` dengan nama plan, nomor hari, dan rentang surah.
+  /// Menyaringnya akan menghilangkan konteks itu.
+  List<WeeklyDaySchedule> get visibleSchedules => schedules;
 
   /// Refleksi hari itu ada di entri **personal** (contract §8.3), bukan di
   /// level hari.
@@ -401,55 +377,81 @@ class WeeklyDayBreakdown extends Equatable {
 
   bool get hasSessions => schedules.any((s) => s.hasSessions);
 
-  /// Menit baca **personal** hari itu untuk ditampilkan (sudah dibulatkan
-  /// server). Rincian hari dan kartu harian memakai angka ini karena target
-  /// harian adalah disiplin pribadi.
-  int get durationMinutes => duration.minutes;
+  /// Durasi per scope, dijumlah dari `schedules[]`.
+  ///
+  /// Dijumlah di level `seconds` lalu dibulatkan sekali, mengikuti aturan
+  /// contract §8.3: `minutes` dan `hours` diturunkan dari `seconds`, bukan
+  /// dijumlah per entri yang sudah dibulatkan.
+  ReadingDuration _durationForScope({required bool group}) {
+    var seconds = 0;
+    for (final s in schedules) {
+      if (s.isGroup == group) seconds += s.duration.seconds;
+    }
+    return ReadingDuration.fromSeconds(seconds);
+  }
 
-  /// Menit baca **grup** hari itu, sudah dibulatkan server.
-  int get groupMinutes => groupDuration.minutes;
+  /// Menit baca **personal** hari itu, dijumlah dari entri `scope: personal`.
+  int get durationMinutes => _durationForScope(group: false).minutes;
+
+  /// Menit baca **grup** hari itu, dijumlah dari entri `scope: group`.
+  int get groupMinutes => _durationForScope(group: true).minutes;
+
+  /// Durasi personal hari itu (dijumlah dari `schedules[]`).
+  ReadingDuration get duration => _durationForScope(group: false);
+
+  /// Durasi grup hari itu (dijumlah dari `schedules[]`).
+  ReadingDuration get groupDuration => _durationForScope(group: true);
+
+  /// Halaman personal hari itu.
+  int get pagesRead {
+    var total = 0;
+    for (final s in schedules) {
+      if (!s.isGroup) total += s.pagesRead;
+    }
+    return total;
+  }
+
+  /// Halaman grup hari itu.
+  int get groupPagesRead {
+    var total = 0;
+    for (final s in schedules) {
+      if (s.isGroup) total += s.pagesRead;
+    }
+    return total;
+  }
 
   /// Apakah hari itu punya segmen grup yang perlu digambar/disebut.
-  bool get hasGroupReading => groupDuration.isNotEmpty || groupPagesRead > 0;
+  bool get hasGroupReading => schedules.any((s) => s.isGroup);
+
+  /// Total menit hari itu — personal **dan** grup.
+  ///
+  /// Dipakai ringkasan yang menyebut satu angka untuk seluruh hari (mis. header
+  /// kartu harian). Memakai [durationMinutes] saja akan menampilkan `0` pada
+  /// hari yang hanya dibaca lewat Khatam Bareng.
+  int get totalMinutes => durationMinutes + groupMinutes;
+
+  /// Total halaman hari itu — personal **dan** grup. Lihat [totalMinutes].
+  int get totalPages => pagesRead + groupPagesRead;
 
   /// `true` bila hari itu punya bacaan terukur — personal **atau** grup.
   ///
-  /// Memakai `seconds`, bukan `minutes`: bacaan di bawah 30 detik menghasilkan
-  /// `minutes: 0` namun tetap aktivitas nyata (contract §8.3). Bacaan grup
-  /// juga dihitung: hari yang hanya berisi Khatam Bareng tetap hari aktif,
-  /// walau tidak memenuhi target harian pribadi.
-  bool get hasReading =>
-      duration.isNotEmpty ||
-      groupDuration.isNotEmpty ||
-      pagesRead > 0 ||
-      groupPagesRead > 0;
+  /// Cukup memeriksa keberadaan entri: contract §8.3 menerapkan ambang
+  /// `seconds >= 60` **di server**, sehingga scope di bawah satu menit sudah
+  /// gugur sebelum sampai ke klien. Tidak perlu menakar ulang ambang di sini.
+  bool get hasReading => schedules.any((s) => s.isVisible);
 
   WeeklyDayBreakdown copyWith({List<WeeklyDaySchedule>? schedules}) {
     return WeeklyDayBreakdown(
       date: date,
       dayName: dayName,
       status: status,
-      duration: duration,
-      groupDuration: groupDuration,
-      pagesRead: pagesRead,
-      groupPagesRead: groupPagesRead,
       isTargetMet: isTargetMet,
       schedules: schedules ?? this.schedules,
     );
   }
 
   @override
-  List<Object?> get props => [
-    date,
-    dayName,
-    status,
-    duration,
-    groupDuration,
-    pagesRead,
-    groupPagesRead,
-    isTargetMet,
-    schedules,
-  ];
+  List<Object?> get props => [date, dayName, status, isTargetMet, schedules];
 }
 
 class WeeklyRecap extends Equatable {
@@ -461,9 +463,10 @@ class WeeklyRecap extends Equatable {
   /// Total durasi baca pekan itu dari server (`totalReading` di contract
   /// §8.3) — **gabungan personal + grup**.
   ///
-  /// [ReadingDuration.seconds] dijamin sama dengan jumlah
-  /// `dailyBreakdown[].duration.seconds + groupDuration.seconds`; menjumlahkan
-  /// `minutes` per hari bisa berbeda <1 menit karena pembulatan.
+  /// [ReadingDuration.seconds] dijamin sama dengan jumlah **seluruh**
+  /// `dailyBreakdown[].schedules[].duration.seconds` di pekan itu (contract
+  /// §8.3). Menjumlahkan `minutes` per entri bisa berbeda <1 menit karena
+  /// pembulatan, jadi penjumlahan yang butuh presisi memakai `seconds`.
   final ReadingDuration totalReading;
 
   /// Total pekan untuk tiap segmen. `totalPersonalReading.seconds +
@@ -478,8 +481,11 @@ class WeeklyRecap extends Equatable {
   final int totalPersonalPages;
   final int totalGroupPages;
 
-  /// Hari dengan **aktivitas apa pun**, termasuk yang belum memenuhi ambang
-  /// 30 detik — headline "X hari membaca" mengukur keterlibatan.
+  /// Hari yang punya bacaan **yang lolos ambang** 60 detik per scope.
+  ///
+  /// Hari yang seluruhnya di bawah satu menit tidak menaikkan angka ini, tidak
+  /// mengubah `status`, dan tidak masuk total pekan — perilakunya sama dengan
+  /// hari tanpa bacaan sama sekali (contract §8.3).
   final int activeDays;
 
   /// Hari berstatus `completed` (semua scope yang beraktivitas memenuhi
@@ -497,9 +503,6 @@ class WeeklyRecap extends Equatable {
   /// pekan ini: Khatam Ramadhan #1") tanpa fetch tambahan. `null` / kosong bila
   /// tidak ada jadwal sama sekali di pekan itu.
   ///
-  /// [planId] dipertahankan untuk kompatibilitas parser lama, tetapi §8.3
-  /// **tidak** lagi mengirim field itu — nilainya `null`.
-  final String? planId;
   final String? planName;
 
   const WeeklyRecap({
@@ -519,7 +522,6 @@ class WeeklyRecap extends Equatable {
     required this.missedDays,
     required this.pausedDays,
     required this.dailyBreakdown,
-    this.planId,
     this.planName,
   });
 
@@ -554,7 +556,6 @@ class WeeklyRecap extends Equatable {
       missedDays: missedDays,
       pausedDays: pausedDays,
       dailyBreakdown: dailyBreakdown ?? this.dailyBreakdown,
-      planId: planId,
       planName: planName,
     );
   }
@@ -615,7 +616,6 @@ class WeeklyRecap extends Equatable {
     missedDays,
     pausedDays,
     dailyBreakdown,
-    planId,
     planName,
   ];
 }

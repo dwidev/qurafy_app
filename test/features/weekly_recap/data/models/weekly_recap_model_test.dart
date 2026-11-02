@@ -2,6 +2,50 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/weekly_recap/data/models/weekly_recap_model.dart';
 import 'package:qurafy_app/features/weekly_recap/domain/entities/weekly_recap.dart';
 
+/// Entri jadwal personal untuk fixture hari.
+///
+/// Angka harian **hanya** hidup di sini: contract §8.3 menghapus `duration`,
+/// `groupDuration`, `pagesRead`, dan `groupPagesRead` dari level hari.
+Map<String, dynamic> _personalSchedule({
+  required int seconds,
+  required int pages,
+  int? dayNumber,
+  int? totalDays,
+}) {
+  final entry = <String, dynamic>{
+    'scope': 'personal',
+    'planName': 'Khatam Ramadhan #1',
+    'startPosition': {
+      'page': 106,
+      'surah': 5,
+      'verse': 1,
+      'juz': 6,
+      'surahNameId': "Al-Ma'idah",
+      'surahNameArabic': 'المائدة',
+    },
+    'endPosition': {
+      'page': 112,
+      'surah': 5,
+      'verse': 40,
+      'juz': 6,
+      'surahNameId': "Al-Ma'idah",
+      'surahNameArabic': 'المائدة',
+    },
+    'duration': {
+      'seconds': seconds,
+      'minutes': (seconds / 60).round(),
+      'hours': (seconds / 3600 * 10).round() / 10,
+    },
+    'pagesRead': pages,
+    'sessionCount': seconds > 0 ? 1 : 0,
+    'sessions': const <Map<String, dynamic>>[],
+  };
+  // `dayNumber`/`totalDays` hanya ada pada entri personal dan ikut omitempty.
+  if (dayNumber != null) entry['dayNumber'] = dayNumber;
+  if (totalDays != null) entry['totalDays'] = totalDays;
+  return entry;
+}
+
 Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
   return {
     'weekStart': '2026-09-28',
@@ -23,8 +67,6 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-09-${28 + i}',
               'dayName': dayNames[i],
               'status': i == 0 ? 'today' : 'upcoming',
-              'duration': {"seconds": 0, "minutes": 0, "hours": 0.0},
-              'pagesRead': 0,
               'isTargetMet': false,
             };
           })
@@ -33,57 +75,48 @@ Map<String, dynamic> _sampleJson({bool isEmpty = false}) {
               'date': '2026-09-28',
               'dayName': 'Sen',
               'status': 'completed',
-              'duration': {"seconds": 1500, "minutes": 25, "hours": 0.4},
-              'pagesRead': 6,
               'isTargetMet': true,
+              'schedules': [_personalSchedule(seconds: 1500, pages: 6)],
             },
             {
               'date': '2026-09-29',
               'dayName': 'Sel',
               'status': 'completed',
-              'duration': {"seconds": 1200, "minutes": 20, "hours": 0.3},
-              'pagesRead': 5,
               'isTargetMet': true,
+              'schedules': [_personalSchedule(seconds: 1200, pages: 5)],
             },
             {
               'date': '2026-09-30',
               'dayName': 'Rab',
               'status': 'paused',
-              'duration': {"seconds": 0, "minutes": 0, "hours": 0.0},
-              'pagesRead': 0,
               'isTargetMet': false,
             },
             {
               'date': '2026-10-01',
               'dayName': 'Kam',
               'status': 'missed',
-              'duration': {"seconds": 0, "minutes": 0, "hours": 0.0},
-              'pagesRead': 0,
               'isTargetMet': false,
             },
             {
               'date': '2026-10-02',
               'dayName': 'Jum',
               'status': 'completed',
-              'duration': {"seconds": 1800, "minutes": 30, "hours": 0.5},
-              'pagesRead': 7,
               'isTargetMet': true,
+              'schedules': [_personalSchedule(seconds: 1800, pages: 7)],
             },
             {
               'date': '2026-10-03',
               'dayName': 'Sab',
               'status': 'completed',
-              'duration': {"seconds": 2100, "minutes": 35, "hours": 0.6},
-              'pagesRead': 8,
               'isTargetMet': false,
+              'schedules': [_personalSchedule(seconds: 2100, pages: 8)],
             },
             {
               'date': '2026-10-04',
               'dayName': 'Min',
               'status': 'completed',
-              'duration': {"seconds": 1500, "minutes": 25, "hours": 0.4},
-              'pagesRead': 4,
               'isTargetMet': true,
+              'schedules': [_personalSchedule(seconds: 1500, pages: 4)],
             },
           ],
   };
@@ -252,23 +285,59 @@ void main() {
     expect(schedule.sessions.single.scope, WeeklyRecapScope.personal);
   });
 
-  test('uses surah name as fallback when positions are absent', () {
+  test('nama surah hanya dibaca dari posisi, bukan level entri (§8.3)', () {
     final json = _sampleJson();
     final first =
         (json['dailyBreakdown'] as List).first as Map<String, dynamic>;
+    // Kontrak mengirim nama surah **di dalam** posisi saja. Field level entri
+    // sudah dihapus; bila server lama masih mengirimnya, nilainya harus
+    // diabaikan agar tidak ada dua sumber kebenaran.
     first['schedules'] = [
       {
         'scope': 'personal',
-        'surahNameId': "Al-Ma'idah",
-        'surahNameArabic': 'المائدة',
+        'surahNameId': 'Nama Salah',
+        'surahNameArabic': 'خطأ',
+        'startPosition': {
+          'page': 106,
+          'surah': 5,
+          'verse': 1,
+          'juz': 6,
+          'surahNameId': "Al-Ma'idah",
+          'surahNameArabic': 'المائدة',
+        },
+        'endPosition': {
+          'page': 112,
+          'surah': 5,
+          'verse': 40,
+          'juz': 6,
+          'surahNameId': "Al-Ma'idah",
+          'surahNameArabic': 'المائدة',
+        },
       },
     ];
 
     final model = WeeklyRecapModel.fromJson(json);
     final schedule = model.dailyBreakdown.first.personalSchedule!;
 
-    expect(schedule.formattedVerseRange, "Al-Ma'idah");
+    expect(schedule.formattedVerseRange, "Al-Ma'idah 1 → 40");
     expect(schedule.formattedArabicRange, 'المائدة');
+  });
+
+  test('entri tanpa posisi tidak mengarang nama surah', () {
+    final json = _sampleJson();
+    final first =
+        (json['dailyBreakdown'] as List).first as Map<String, dynamic>;
+    // Entri grup fallback (dibangun dari total tanpa baris jadwal) memang
+    // tidak membawa posisi. Namanya tidak boleh dikarang dari mana pun.
+    first['schedules'] = [
+      {'scope': 'group', 'pagesRead': 6, 'sessionCount': 0},
+    ];
+
+    final model = WeeklyRecapModel.fromJson(json);
+    final schedule = model.dailyBreakdown.first.groupSchedule!;
+
+    expect(schedule.formattedVerseRange, '');
+    expect(schedule.formattedArabicRange, '');
   });
 
   test('parses plan progress inside a schedule (dayNumber, totalDays)', () {
@@ -293,15 +362,18 @@ void main() {
     expect(schedule.dayProgressLabel, 'Hari 1 dari 30');
 
     // Hari tanpa jadwal tidak membawa `schedules` sama sekali (§8.3 omitempty).
-    expect(model.dailyBreakdown[1].schedules, isEmpty);
-    expect(model.dailyBreakdown[1].personalSchedule, isNull);
+    // Indeks 2 & 3 adalah hari `paused`/`missed` di fixture.
+    expect(model.dailyBreakdown[2].schedules, isEmpty);
+    expect(model.dailyBreakdown[2].personalSchedule, isNull);
+    expect(model.dailyBreakdown[3].schedules, isEmpty);
 
     final roundTripped = WeeklyRecapModel.fromJson(model.toJson());
     expect(roundTripped, equals(model));
   });
 
   test('days without schedules default to empty list', () {
-    final model = WeeklyRecapModel.fromJson(_sampleJson());
+    // Pekan kosong: tidak ada hari yang punya jadwal sama sekali.
+    final model = WeeklyRecapModel.fromJson(_sampleJson(isEmpty: true));
     for (final day in model.dailyBreakdown) {
       expect(day.hasSessions, isFalse);
       expect(day.schedules, isEmpty);
@@ -374,31 +446,22 @@ void main() {
     expect(day.groupSchedule!.reflection!.feelingLabel, 'Biasa');
   });
 
-  test('menit grup memakai groupDuration, bukan entri jadwal', () {
-    // Contract §8.3 menjamin `totalReading.seconds` = jumlah
-    // `dailyBreakdown[].duration.seconds` + `groupDuration.seconds`.
+  test('angka harian dijumlah dari schedules[], bukan field level hari', () {
+    // Contract §8.3 menghapus `duration`/`groupDuration`/`pagesRead`/
+    // `groupPagesRead` dari level hari. Satu-satunya sumber angka per hari
+    // adalah `schedules[]`, dan `totalReading.seconds` dijamin sama dengan
+    // jumlah **seluruh** `schedules[].duration.seconds` sepekan.
     //
-    // `schedules[group].duration` bisa LEBIH KECIL dari `groupDuration` hari
-    // itu, karena entri jadwal hanya memuat sesi milik jadwal tersebut,
-    // sedangkan level hari memuat semua sesi grup yang `startedAt`-nya jatuh
-    // pada tanggal itu — termasuk sesi porsi hari lain yang dikerjakan lewat
-    // tengah malam.
-    //
-    // Kasus nyata: Sabtu punya `groupDuration` 334s (6 menit) tetapi entri
-    // jadwal grup hanya 324s (5 menit); selisih 10s berasal dari dua sesi
-    // Jumat yang dikerjakan pada 24 Okt.
-    //
-    // Memakai entri jadwal untuk grafik akan merusak jaminan itu: jumlah
-    // kolom pekan tidak lagi sama dengan `totalReading`, sehingga pengguna
-    // yang menjumlahkan sendiri menemukan ketidakcocokan.
+    // Payload di bawah sengaja masih membawa field level hari berisi angka
+    // **palsu** (999 detik) untuk membuktikan field itu benar-benar diabaikan.
     final model = WeeklyRecapModel.fromJson({
       'weekStart': '2026-10-24',
       'weekEnd': '2026-10-30',
       'weekLabel': '24 - 30 Okt 2026',
       'isEmpty': false,
-      'totalReading': {'seconds': 1254, 'minutes': 21, 'hours': 0.3},
+      'totalReading': {'seconds': 1244, 'minutes': 21, 'hours': 0.3},
       'totalPersonalReading': {'seconds': 920, 'minutes': 15, 'hours': 0.3},
-      'totalGroupReading': {'seconds': 334, 'minutes': 6, 'hours': 0.1},
+      'totalGroupReading': {'seconds': 324, 'minutes': 5, 'hours': 0.1},
       'totalPagesRead': 25,
       'activeDays': 1,
       'targetMetDays': 1,
@@ -409,11 +472,12 @@ void main() {
           'date': '2026-10-24',
           'dayName': 'Sab',
           'status': 'completed',
-          'duration': {'seconds': 920, 'minutes': 15, 'hours': 0.3},
-          'groupDuration': {'seconds': 334, 'minutes': 6, 'hours': 0.1},
-          'pagesRead': 7,
-          'groupPagesRead': 18,
           'isTargetMet': true,
+          // Angka level hari yang sudah tidak dipakai kontrak — harus diabaikan.
+          'duration': {'seconds': 999, 'minutes': 17, 'hours': 0.3},
+          'groupDuration': {'seconds': 999, 'minutes': 17, 'hours': 0.3},
+          'pagesRead': 99,
+          'groupPagesRead': 99,
           'schedules': [
             {
               'scope': 'personal',
@@ -434,21 +498,90 @@ void main() {
 
     final day = model.dailyBreakdown.first;
 
-    // Yang dipakai UI adalah angka level hari, yang menjumlah ke total.
-    expect(day.groupMinutes, 6);
-    expect(day.groupMinutes, day.groupDuration.minutes);
+    // Angka personal & grup dijumlah dari entri jadwal, bukan dari field lama.
+    expect(day.durationMinutes, 15);
+    expect(day.groupMinutes, 5);
+    expect(day.pagesRead, 7);
+    expect(day.groupPagesRead, 18);
 
-    // Entri jadwal tetap tersedia dan memang berbeda — blok jadwal memakainya
-    // apa adanya, dan selisih itu disengaja.
-    expect(day.groupSchedule!.duration.minutes, 5);
+    // `groupMinutes` sekarang turunan, jadi konsisten dengan entri jadwal.
+    expect(day.groupMinutes, day.groupSchedule!.duration.minutes);
 
-    // Jaminan contract: jumlah segmen hari itu sama dengan total pekan.
-    final totalSeconds = day.duration.seconds + day.groupDuration.seconds;
-    expect(totalSeconds, model.totalReading.seconds);
+    // Jaminan contract §8.3: jumlah seluruh segmen = total pekan.
+    final sumOfSchedules = day.schedules.fold<int>(
+      0,
+      (sum, s) => sum + s.duration.seconds,
+    );
+    expect(sumOfSchedules, model.totalReading.seconds);
+    expect(day.duration.seconds + day.groupDuration.seconds, 1244);
+  });
 
-    // Bila UI memakai entri jadwal, jumlahnya jadi lebih kecil dari total.
-    final ifScheduleUsed =
-        day.duration.seconds + day.groupSchedule!.duration.seconds;
-    expect(ifScheduleUsed, isNot(model.totalReading.seconds));
+  test('hari tanpa entri jadwal tidak punya angka, tapi tidak crash', () {
+    final model = WeeklyRecapModel.fromJson(_sampleJson());
+    // Hari `paused`/`missed` tidak mengirim `schedules` (§8.3 omitempty).
+    final pausedDay = model.dailyBreakdown[2];
+
+    expect(pausedDay.schedules, isEmpty);
+    expect(pausedDay.durationMinutes, 0);
+    expect(pausedDay.groupMinutes, 0);
+    expect(pausedDay.pagesRead, 0);
+    expect(pausedDay.hasReading, isFalse);
+    expect(pausedDay.hasGroupReading, isFalse);
+  });
+
+  test('hari yang hanya dibaca grup tetap dihitung punya bacaan', () {
+    final json = _sampleJson();
+    final first =
+        (json['dailyBreakdown'] as List).first as Map<String, dynamic>;
+    first['schedules'] = [
+      {
+        'scope': 'group',
+        'planName': 'Khatam Bareng Keluarga',
+        'duration': {'seconds': 300, 'minutes': 5, 'hours': 0.1},
+        'pagesRead': 6,
+        'sessionCount': 1,
+      },
+    ];
+
+    final model = WeeklyRecapModel.fromJson(json);
+    final day = model.dailyBreakdown.first;
+
+    expect(day.hasReading, isTrue);
+    expect(day.hasGroupReading, isTrue);
+    expect(day.groupMinutes, 5);
+    // Personal tetap nol: hari itu tidak punya entri personal berangka.
+    expect(day.durationMinutes, 0);
+  });
+
+  test('dayNumber/totalDays hanya berlaku untuk entri personal (§8.3)', () {
+    final json = _sampleJson();
+    final first =
+        (json['dailyBreakdown'] as List).first as Map<String, dynamic>;
+    first['schedules'] = [
+      {
+        'scope': 'personal',
+        'dayNumber': 1,
+        'totalDays': 30,
+        'duration': {'seconds': 600, 'minutes': 10, 'hours': 0.2},
+        'pagesRead': 3,
+        'sessionCount': 1,
+      },
+      {
+        // Server tidak mengirim nomor hari pada entri grup; bila ada pun
+        // labelnya harus kosong karena porsi estafet tidak punya nomor hari.
+        'scope': 'group',
+        'dayNumber': 3,
+        'totalDays': 30,
+        'duration': {'seconds': 300, 'minutes': 5, 'hours': 0.1},
+        'pagesRead': 2,
+        'sessionCount': 1,
+      },
+    ];
+
+    final model = WeeklyRecapModel.fromJson(json);
+    final day = model.dailyBreakdown.first;
+
+    expect(day.personalSchedule!.dayProgressLabel, 'Hari 1 dari 30');
+    expect(day.groupSchedule!.dayProgressLabel, '');
   });
 }
