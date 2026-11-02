@@ -233,7 +233,20 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                         return RefreshIndicator(
                           onRefresh: () async {
                             context.read<AnalyticsBloc>().add(
-                              const LoadAnalyticsEvent(),
+                              RefreshAnalyticsEvent(
+                                weekOffset: _selectedPeriod == DatePeriod.week
+                                    ? _weekOffset
+                                    : null,
+                                month: _selectedPeriod == DatePeriod.month
+                                    ? _selectedMonth
+                                    : null,
+                                year: switch (_selectedPeriod) {
+                                  DatePeriod.month => _monthYear,
+                                  DatePeriod.yearly => _selectedYear,
+                                  _ => null,
+                                },
+                                period: _apiPeriod,
+                              ),
                             );
                           },
                           child: SingleChildScrollView(
