@@ -228,6 +228,7 @@ class _QfMushafViewState extends State<QfMushafView>
 
     return PageView.builder(
       controller: _pageController,
+      reverse: true,
       itemCount: 604,
       onPageChanged: (_) => _dismissOverlay(),
       itemBuilder: (context, index) {
