@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
@@ -18,7 +20,18 @@ import 'mushaf_page_data.dart';
 class QfMushafView extends StatefulWidget {
   final int initialPage;
 
-  const QfMushafView({super.key, this.initialPage = 3});
+  /// Apakah tampilan ini dalam mode target jadwal plan (memiliki timer & progress target).
+  final bool isPlanSchedule;
+
+  /// Judul target bacaan jika dalam mode jadwal plan (mis. "Target Hari Ini: Hlm 3 - 5").
+  final String? planTitle;
+
+  const QfMushafView({
+    super.key,
+    this.initialPage = 3,
+    this.isPlanSchedule = false,
+    this.planTitle,
+  });
 
   @override
   State<QfMushafView> createState() => _QfMushafViewState();
@@ -31,14 +44,21 @@ class _QfMushafViewState extends State<QfMushafView>
   String? _error;
   bool _showOverlay = true;
 
+  late PageController _pageController;
   final TransformationController _transformController =
       TransformationController();
   late AnimationController _animController;
   Animation<Matrix4>? _zoomAnimation;
 
+  // State timer & sesi baca
+  Timer? _sessionTimer;
+  int _secondsElapsed = 0;
+  bool _isTimerRunning = false;
+
   @override
   void initState() {
     super.initState();
+    _pageController = PageController();
     _animController =
         AnimationController(
           vsync: this,
@@ -49,10 +69,42 @@ class _QfMushafViewState extends State<QfMushafView>
           }
         });
     _loadPage();
+    _startSessionTimer();
+  }
+
+  void _startSessionTimer() {
+    _isTimerRunning = true;
+    _sessionTimer?.cancel();
+    _sessionTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (mounted) {
+        setState(() => _secondsElapsed++);
+      }
+    });
+  }
+
+  void _toggleTimer() {
+    setState(() {
+      if (_isTimerRunning) {
+        _sessionTimer?.cancel();
+        _isTimerRunning = false;
+      } else {
+        _startSessionTimer();
+      }
+    });
+  }
+
+  String _formatTimer(int totalSeconds) {
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
+    final mStr = minutes.toString().padLeft(2, '0');
+    final sStr = seconds.toString().padLeft(2, '0');
+    return '$mStr:$sStr';
   }
 
   @override
   void dispose() {
+    _sessionTimer?.cancel();
+    _pageController.dispose();
     _animController.dispose();
     _transformController.dispose();
     super.dispose();
@@ -130,12 +182,13 @@ class _QfMushafViewState extends State<QfMushafView>
                   surahNameArabic:
                       _pageData?.surahsOnPage.firstOrNull?.nameArabic ?? '',
                   pageNumber: _pageData?.pageNumber ?? widget.initialPage,
-                  canGoPrev: false,
-                  canGoNext: false,
-                  onPrev: () {},
-                  onNext: () {},
-                  onMenu: () {},
-                  onShowHint: () => setState(() => _showOverlay = true),
+                  juzNumber: _pageData?.juzNumber ?? 1,
+                  isPlanSchedule: widget.isPlanSchedule,
+                  planTitle: widget.planTitle,
+                  timerText: _formatTimer(_secondsElapsed),
+                  isTimerRunning: _isTimerRunning,
+                  onToggleTimer: _toggleTimer,
+                  onBackPressed: () => context.pop(),
                 ),
                 Expanded(child: _buildBody()),
               ],
@@ -173,42 +226,51 @@ class _QfMushafViewState extends State<QfMushafView>
     final data = _pageData;
     if (data == null) return const SizedBox.shrink();
 
-    return GestureDetector(
-      onDoubleTapDown: _handleDoubleTap,
-      child: InteractiveViewer(
-        transformationController: _transformController,
-        minScale: 1.0,
-        maxScale: 3.5,
-        clipBehavior: Clip.hardEdge,
-        onInteractionStart: (_) => _dismissOverlay(),
-        child: _MushafMadinahPage(pageData: data),
-      ),
+    return PageView.builder(
+      controller: _pageController,
+      itemCount: 604,
+      onPageChanged: (_) => _dismissOverlay(),
+      itemBuilder: (context, index) {
+        return GestureDetector(
+          onDoubleTapDown: _handleDoubleTap,
+          child: InteractiveViewer(
+            transformationController: _transformController,
+            minScale: 1.0,
+            maxScale: 3.5,
+            clipBehavior: Clip.hardEdge,
+            onInteractionStart: (_) => _dismissOverlay(),
+            child: _MushafMadinahPage(pageData: data),
+          ),
+        );
+      },
     );
   }
 }
 
-/// Header reader mushaf.
+/// Header reader mushaf modern: mendukung mode baca langsung dan mode schedule plan dengan timer.
 class _MushafHeader extends StatelessWidget {
   final String surahName;
   final String surahNameArabic;
   final int pageNumber;
-  final bool canGoPrev;
-  final bool canGoNext;
-  final VoidCallback onPrev;
-  final VoidCallback onNext;
-  final VoidCallback onMenu;
-  final VoidCallback onShowHint;
+  final int juzNumber;
+  final bool isPlanSchedule;
+  final String? planTitle;
+  final String timerText;
+  final bool isTimerRunning;
+  final VoidCallback onToggleTimer;
+  final VoidCallback onBackPressed;
 
   const _MushafHeader({
     required this.surahName,
     required this.surahNameArabic,
     required this.pageNumber,
-    required this.canGoPrev,
-    required this.canGoNext,
-    required this.onPrev,
-    required this.onNext,
-    required this.onMenu,
-    required this.onShowHint,
+    required this.juzNumber,
+    required this.isPlanSchedule,
+    this.planTitle,
+    required this.timerText,
+    required this.isTimerRunning,
+    required this.onToggleTimer,
+    required this.onBackPressed,
   });
 
   @override
@@ -217,76 +279,171 @@ class _MushafHeader extends StatelessWidget {
     final typography = context.typography;
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: QurafySpacing.space2,
-        vertical: QurafySpacing.space1,
-      ),
       decoration: BoxDecoration(
         color: colors.paper,
-        border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 0.5)),
+        border: Border(bottom: BorderSide(color: colors.edgeSoft, width: 0.8)),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            icon: Icon(
-              LucideIcons.chevronLeft,
-              color: canGoPrev ? colors.ink : colors.faint,
-              size: 20,
+          // Baris Utama Header
+          Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space3,
             ),
-            onPressed: canGoPrev ? onPrev : null,
-            tooltip: 'Halaman sebelumnya',
-            visualDensity: VisualDensity.compact,
-          ),
-          Expanded(
-            child: Column(
+            child: Row(
               children: [
-                Text(
-                  surahName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: typography.body.copyWith(
-                    fontWeight: FontWeight.w600,
+                IconButton(
+                  icon: Icon(
+                    LucideIcons.chevronLeft,
                     color: colors.ink,
-                    fontSize: 14.0,
+                    size: 22,
+                  ),
+                  onPressed: onBackPressed,
+                  tooltip: 'Kembali',
+                  visualDensity: VisualDensity.compact,
+                ),
+                const SizedBox(width: QurafySpacing.space1),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            surahName,
+                            style: typography.body.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: colors.ink,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                          if (surahNameArabic.isNotEmpty) ...[
+                            const SizedBox(width: QurafySpacing.space2),
+                            Text(
+                              surahNameArabic,
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(
+                                fontFamily: 'Scheherazade New',
+                                fontFamilyFallback: const [
+                                  'Noto Naskh Arabic',
+                                  'serif',
+                                ],
+                                fontSize: 15.0,
+                                color: colors.muted,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Juz $juzNumber  •  Halaman $pageNumber',
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (surahNameArabic.isNotEmpty) ...[
-                  const SizedBox(height: 1),
-                  Text(
-                    surahNameArabic,
-                    textDirection: TextDirection.rtl,
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 13.0,
+                // Pill Timer Sesi Baca (Modern & Elegan)
+                InkWell(
+                  onTap: onToggleTimer,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8.0,
+                      vertical: 4.0,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isTimerRunning
+                            ? colors.accent.withValues(alpha: 0.35)
+                            : colors.edgeSoft,
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isTimerRunning
+                              ? LucideIcons.timer
+                              : LucideIcons.pause,
+                          size: 13,
+                          color: isTimerRunning ? colors.accent : colors.muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          timerText,
+                          style: typography.caption.copyWith(
+                            fontFamily: 'monospace',
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: colors.ink,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ],
             ),
           ),
-          IconButton(
-            icon: Icon(LucideIcons.helpCircle, color: colors.muted, size: 18),
-            onPressed: onShowHint,
-            tooltip: 'Panduan gestur',
-            visualDensity: VisualDensity.compact,
-          ),
-          IconButton(
-            icon: Icon(LucideIcons.moreVertical, color: colors.muted, size: 18),
-            onPressed: onMenu,
-            tooltip: 'Lompat ke halaman',
-            visualDensity: VisualDensity.compact,
-          ),
-          IconButton(
-            icon: Icon(
-              LucideIcons.chevronRight,
-              color: canGoNext ? colors.ink : colors.faint,
-              size: 20,
+          // Sub-bar Target Plan (Khusus jika mode jadwal plan aktif)
+          if (isPlanSchedule)
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: QurafySpacing.space4,
+                vertical: 6.0,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(
+                  top: BorderSide(color: colors.edgeSoft, width: 0.5),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.accentFaint,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      'TARGET JADWAL',
+                      style: typography.caption.copyWith(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: colors.accentDeep,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: QurafySpacing.space2),
+                  Expanded(
+                    child: Text(
+                      planTitle ?? 'Selesaikan target bacaan hari ini',
+                      style: typography.caption.copyWith(
+                        fontSize: 11.5,
+                        color: colors.ink,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            onPressed: canGoNext ? onNext : null,
-            tooltip: 'Halaman berikutnya',
-            visualDensity: VisualDensity.compact,
-          ),
         ],
       ),
     );
