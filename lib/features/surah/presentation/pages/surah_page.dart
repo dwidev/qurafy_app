@@ -65,6 +65,13 @@ class _SurahPageViewState extends State<_SurahPageView> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            icon: Icon(LucideIcons.bookOpen, color: colors.ink, size: 20),
+            tooltip: 'Mode mushaf (pratayang)',
+            onPressed: () => context.push(AppRouter.mushafPreviewPath),
+          ),
+        ],
       ),
       body: Column(
         children: [

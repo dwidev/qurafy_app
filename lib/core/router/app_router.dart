@@ -37,6 +37,7 @@ import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/journey/presentation/pages/journey_calendar_page.dart';
 import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
+import '../../features/quran/presentation/mushaf/qf_mushaf_view.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
@@ -81,6 +82,9 @@ class AppRouter {
   static const String surahPath = '/home/surah';
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
+
+  /// Pratayang reader mushaf teks (data dummy). Sementara, untuk cek manual.
+  static const String mushafPreviewPath = '/mushaf-preview';
 
   /// Halaman izin akses lokasi (sebelum masuk dashboard).
   static const String locationPermissionPath = '/onboarding/location';
@@ -170,6 +174,10 @@ class AppRouter {
             initialVerse: initialVerse,
           );
         },
+      ),
+      GoRoute(
+        path: mushafPreviewPath,
+        builder: (context, state) => const QfMushafView(),
       ),
       GoRoute(
         path: createPlanPath,
