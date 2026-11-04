@@ -37,7 +37,7 @@ import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/journey/presentation/pages/journey_calendar_page.dart';
 import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
-import '../../features/quran/presentation/mushaf/qf_mushaf_view.dart';
+import '../../features/quran/presentation/pages/quran_mushaf_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
@@ -82,8 +82,9 @@ class AppRouter {
   static const String surahPath = '/home/surah';
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
+  static const String quranMushafPath = '/quran/mushaf';
 
-  /// Pratayang reader mushaf teks (data dummy). Sementara, untuk cek manual.
+  /// Rute pembaca mushaf langsung (kompatibilitas backwards).
   static const String mushafPreviewPath = '/mushaf-preview';
 
   /// Halaman izin akses lokasi (sebelum masuk dashboard).
@@ -176,8 +177,57 @@ class AppRouter {
         },
       ),
       GoRoute(
+        path: quranMushafPath,
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          final page = int.tryParse(query['page'] ?? '') ?? 1;
+          final isPlan = query['isPlan'] == 'true';
+          final planTitle = query['planTitle'];
+          final targetTitle = query['targetTitle'];
+          final scheduleId = query['scheduleId'];
+          final startSurah = int.tryParse(query['startSurah'] ?? '');
+          final startVerse = int.tryParse(query['startVerse'] ?? '');
+          final endSurah = int.tryParse(query['endSurah'] ?? '');
+          final endVerse = int.tryParse(query['endVerse'] ?? '');
+          final startPage = int.tryParse(query['startPage'] ?? '');
+          final endPage = int.tryParse(query['endPage'] ?? '');
+
+          return QuranMushafPage(
+            initialPage: page,
+            isPlanSchedule: isPlan,
+            planTitle: planTitle,
+            targetTitle: targetTitle,
+            scheduleId: scheduleId,
+            startPosition: (startSurah != null && startVerse != null)
+                ? Position(
+                    page: startPage ?? page,
+                    surah: startSurah,
+                    verse: startVerse,
+                    juz: 0,
+                    surahNameId: '',
+                    surahNameArabic: '',
+                  )
+                : null,
+            endPosition: (endSurah != null && endVerse != null)
+                ? Position(
+                    page: endPage ?? page,
+                    surah: endSurah,
+                    verse: endVerse,
+                    juz: 0,
+                    surahNameId: '',
+                    surahNameArabic: '',
+                  )
+                : null,
+          );
+        },
+      ),
+      GoRoute(
         path: mushafPreviewPath,
-        builder: (context, state) => const QfMushafView(),
+        builder: (context, state) {
+          final page =
+              int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1;
+          return QuranMushafPage(initialPage: page);
+        },
       ),
       GoRoute(
         path: createPlanPath,

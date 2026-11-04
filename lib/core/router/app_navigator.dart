@@ -3,8 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart';
 
+import '../data/quran_data.dart';
 import '../../features/khatam/domain/entities/khatam_schedule.dart';
 import '../../features/read/presentation/widgets/focus_mode_sheet.dart';
+import '../../features/settings/domain/entities/user_settings.dart';
+import '../../features/settings/presentation/bloc/settings_bloc.dart';
+import '../../features/settings/presentation/bloc/settings_state.dart';
 import 'app_router.dart';
 
 /// Helper navigasi tingkat aplikasi yang membangun URL & membuka sheet.
@@ -108,6 +112,36 @@ class AppNavigator {
       final endPage = schedule.endPosition.page != 0
           ? schedule.endPosition.page
           : startPage;
+      final pTitle = planTitle ?? 'Target Khatam';
+
+      final settingsState = context.read<SettingsBloc>().state;
+      final mode = settingsState is SettingsLoaded
+          ? settingsState.settings.readerMode
+          : const UserSettings().readerMode;
+
+      if (mode == 'mushaf') {
+        final mushafPage = startPage != 0
+            ? startPage
+            : (startSurah >= 1 && startSurah <= 114
+                  ? getSurahStartPage(startSurah)
+                  : 1);
+        final mushafQuery =
+            'page=$mushafPage'
+            '&isPlan=true'
+            '&scheduleId=${schedule.id}'
+            '&planTitle=${Uri.encodeComponent(pTitle)}'
+            '&targetTitle=${Uri.encodeComponent(resumeTitle)}'
+            '&startSurah=$startSurah'
+            '&startVerse=$startVerse'
+            '&startPage=$startPage'
+            '&endSurah=$endSurah'
+            '&endVerse=$endVerse'
+            '&endPage=$endPage';
+        return context.push<String>(
+          '${AppRouter.quranMushafPath}?$mushafQuery',
+        );
+      }
+
       final scheduleQuery =
           '&scheduleId=${schedule.id}'
           '&startSurah=$startSurah'
@@ -118,9 +152,7 @@ class AppNavigator {
           '&endPage=$endPage'
           '&title=${Uri.encodeComponent(schedule.formattedVerseRange)}'
           '&sessionCount=${schedule.sessionCount}'
-          // Judul plan ikut dikirim supaya layar khatam selesai bisa menyebut
-          // plan yang tuntas, siapa pun yang menuntaskannya.
-          '&planTitle=${Uri.encodeComponent(planTitle ?? 'Target Khatam')}';
+          '&planTitle=${Uri.encodeComponent(pTitle)}';
       return context.push<String>(
         '${AppRouter.khatamReaderPath}?focus=$isFocusMode$scheduleQuery',
       );
@@ -393,5 +425,32 @@ class AppNavigator {
         : '?${Uri(queryParameters: queryParams).query}';
 
     return context.push<T>('${AppRouter.createPlanPath}$query', extra: bloc);
+  }
+
+  /// Membuka pembaca Al-Qur'an berdasarkan preferensi [UserSettings.readerMode]:
+  /// jika `'mushaf'` diarahkan ke [AppRouter.quranMushafPath], jika non-mushaf
+  /// diarahkan ke [AppRouter.quranReaderPath].
+  static void openQuranReader(
+    BuildContext context, {
+    required String surahName,
+    required int chapter,
+    int initialVerse = 1,
+    int? page,
+  }) {
+    final settingsState = context.read<SettingsBloc>().state;
+    final mode = settingsState is SettingsLoaded
+        ? settingsState.settings.readerMode
+        : const UserSettings().readerMode;
+
+    if (mode == 'mushaf') {
+      final targetPage =
+          page ??
+          (chapter >= 1 && chapter <= 114 ? getSurahStartPage(chapter) : 1);
+      context.push('${AppRouter.quranMushafPath}?page=$targetPage');
+    } else {
+      context.push(
+        '${AppRouter.quranReaderPath}?surahName=${Uri.encodeComponent(surahName)}&chapter=$chapter&initialVerse=$initialVerse',
+      );
+    }
   }
 }

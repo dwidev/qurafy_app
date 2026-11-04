@@ -2,6 +2,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../models/mushaf_page_model.dart';
 import '../models/quran_metadata_model.dart';
 import '../models/reciter_model.dart';
 import '../models/schedule_verses_model.dart';
@@ -29,6 +30,7 @@ abstract class QuranRemoteDataSource {
     String slotId, {
     int? recitationId,
   });
+  Future<MushafPageModel> getMushafPage(int page);
 }
 
 @LazySingleton(as: QuranRemoteDataSource)
@@ -150,5 +152,11 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
     return GroupRelaySlotVersesModel.fromJson(
       raw['data'] as Map<String, dynamic>,
     );
+  }
+
+  @override
+  Future<MushafPageModel> getMushafPage(int page) async {
+    final response = await _client.get(ApiEndpoints.quranMushafPage(page));
+    return MushafPageModel.fromJson(response.data as Map<String, dynamic>);
   }
 }

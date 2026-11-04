@@ -286,6 +286,8 @@ import '../../features/quran/domain/usecases/get_juz_list_use_case.dart'
     as _i708;
 import '../../features/quran/domain/usecases/get_juz_verses_use_case.dart'
     as _i484;
+import '../../features/quran/domain/usecases/get_mushaf_page_use_case.dart'
+    as _i951;
 import '../../features/quran/domain/usecases/get_quran_metadata_use_case.dart'
     as _i126;
 import '../../features/quran/domain/usecases/get_recitations_use_case.dart'
@@ -294,6 +296,8 @@ import '../../features/quran/domain/usecases/get_schedule_verses_use_case.dart'
     as _i1018;
 import '../../features/quran/presentation/bloc/audio/quran_audio_cubit.dart'
     as _i860;
+import '../../features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart'
+    as _i17;
 import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
     as _i136;
 import '../../features/quran/presentation/bloc/surah_list/surah_list_bloc.dart'
@@ -979,6 +983,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i484.GetJuzVersesUseCase>(
       () => _i484.GetJuzVersesUseCase(gh<_i498.QuranRepository>()),
     );
+    gh.factory<_i951.GetMushafPageUseCase>(
+      () => _i951.GetMushafPageUseCase(gh<_i498.QuranRepository>()),
+    );
     gh.factory<_i126.GetQuranMetadataUseCase>(
       () => _i126.GetQuranMetadataUseCase(gh<_i498.QuranRepository>()),
     );
@@ -1117,6 +1124,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i556.UpdateUserTimezoneUseCase>(
       () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
+    );
+    gh.factory<_i17.MushafPageCubit>(
+      () => _i17.MushafPageCubit(gh<_i951.GetMushafPageUseCase>()),
     );
     gh.factory<_i216.GroupReadingSessionBloc>(
       () => _i216.GroupReadingSessionBloc(

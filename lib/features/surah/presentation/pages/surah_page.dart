@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/router/app_navigator.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_text_field.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_bloc.dart';
@@ -65,13 +64,6 @@ class _SurahPageViewState extends State<_SurahPageView> {
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: Icon(LucideIcons.bookOpen, color: colors.ink, size: 20),
-            tooltip: 'Mode mushaf (pratayang)',
-            onPressed: () => context.push(AppRouter.mushafPreviewPath),
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -195,8 +187,10 @@ class _SurahPageViewState extends State<_SurahPageView> {
                       final surah = state.filteredSurahs[index];
                       return InkWell(
                         onTap: () {
-                          context.push(
-                            '${AppRouter.quranReaderPath}?surahName=${Uri.encodeComponent(surah.name)}&chapter=${surah.number}',
+                          AppNavigator.openQuranReader(
+                            context,
+                            surahName: surah.name,
+                            chapter: surah.number,
                           );
                         },
                         child: Container(

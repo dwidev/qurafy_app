@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
-import '../../../../core/reader/reader_verse_source.dart';
 import '../../../../core/widgets/reader/qf_reader_shell.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../../settings/domain/entities/user_settings.dart';
@@ -13,7 +12,7 @@ import '../bloc/audio/quran_audio_cubit.dart';
 import '../bloc/reader/reader_bloc.dart';
 import '../bloc/reader/reader_state.dart';
 
-/// Thin host for the plain surah reader.
+/// Thin host for the plain surah reader (non-mushaf / per-ayat mode).
 ///
 /// All reader UI, scroll tracking, saved-verse handling, and audio wiring live
 /// in [QfReaderShell]. This page only supplies the [ReaderVerseSource] and the

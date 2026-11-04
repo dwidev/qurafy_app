@@ -374,7 +374,8 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
         {
           "position": 1,
           "charTypeName": "word",
-          "qpcUthmaniHafs": "بِسْمِ",
+          "textImlaei": "بِسْمِ",
+          "textIndopak": "بِسۡمِ",
           "translation": {
             "text": "In (the) name"
           }
@@ -391,6 +392,101 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
   }
 }
 ```
+
+**`words[]` — dua varian teks per kata.** Setiap kata membawa teksnya sendiri
+dalam dua gaya, sehingga mobile cukup memilih field sesuai preferensi font
+pengguna. Backend tidak perlu tahu font yang dipakai.
+
+| Field         | Isi                                                        | Aman untuk font             | Jumlah kata terdampak |
+| ------------- | ---------------------------------------------------------- | --------------------------- | --------------------- |
+| `textImlaei`  | `text_imlaei`, tanpa PUA, tanpa `U+0615`                   | KFGQPC, Amiri, Scheherazade | 77.429                |
+| `textIndopak` | `text_indopak` apa adanya, **mengandung** PUA penanda waqf | IndoPak Nastaleeq saja      | 1.363 memuat PUA      |
+
+Nama field sengaja sama persis dengan nama sumbernya di Content Sync
+(`text_imlaei`, `text_indopak`), jadi tidak ada penerjemahan nama antara
+`qf_raw` dan API.
+
+#### Pemetaan `arabicFontFamily` → font → field
+
+Nilai preferensi disimpan di `user_settings.arabic_font_family` (kolom
+`NOT NULL DEFAULT 'indopak'`, `CHECK` membatasi ke empat nilai — lihat migrasi
+`0006`) dan dikirim kembali ke klien sebagai `arabicFontFamily`. BE memvalidasi
+nilai yang masuk (`PATCH /settings` menolak selain empat ini dengan
+`INVALID_REQUEST`), jadi tidak ada nilai tak dikenal yang bisa tersimpan.
+
+| `arabicFontFamily`  | Nama family di `pubspec.yaml` | Asset font                                             | Field yang dirender |
+| ------------------- | ----------------------------- | ------------------------------------------------------ | ------------------- |
+| `indopak` (default) | `IndoPak Nastaleeq`           | `indopak_nastaleeq.ttf`                                | **`textIndopak`**   |
+| `uthmanic`          | `KFGQPC Uthmanic Hafs`        | `kfgqpc_uthmanic_hafs_regular.otf`                     | **`textImlaei`**    |
+| `amiri`             | `Amiri Quran`                 | `Amiri-Regular.ttf` (+ Bold/Italic)                    | **`textImlaei`**    |
+| `scheherazade`      | `Scheherazade New`            | `ScheherazadeNew-Regular.ttf` (+ Medium/SemiBold/Bold) | **`textImlaei`**    |
+
+Aturan pemilihan sederhana: **hanya `indopak` yang memakai `textIndopak`**,
+tiga sisanya memakai `textImlaei`.
+
+```dart
+final text = arabicFontFamily == 'indopak'
+    ? word.textIndopak   // mengandung PUA — butuh font Nastaleeq
+    : word.textImlaei;   // bebas PUA — aman untuk font Uthmani/Naskh
+```
+
+Alasan pembagian itu: `textIndopak` memuat penanda waqf di Private Use Area
+(U+E003, U+E01A–U+E01C, U+E01E, U+E01F, U+E021, U+E022). Hanya
+`IndoPak Nastaleeq` yang punya glyph-nya; `KFGQPC`, `Amiri`, dan `Scheherazade`
+tidak, sehingga karakter itu tampil sebagai kotak. `textImlaei` tidak memuat
+PUA sama sekali.
+
+**Fallback chain.** Setiap preferensi punya rantai fallback di
+`QurafyTypography.getArabicTextStyle` (`lib/core/design_system/typography.dart`):
+
+| `arabicFontFamily` | Urutan fallback                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| `indopak`          | IndoPak Nastaleeq → KFGQPC Uthmanic Hafs → Amiri Quran → Scheherazade New → Noto Naskh Arabic → serif |
+| `uthmanic`         | KFGQPC Uthmanic Hafs → IndoPak Nastaleeq → Amiri Quran → Scheherazade New → Noto Naskh Arabic → serif |
+| `amiri`            | Amiri Quran → IndoPak Nastaleeq → Scheherazade New → KFGQPC Uthmanic Hafs → Noto Naskh Arabic → serif |
+| `scheherazade`     | Scheherazade New → IndoPak Nastaleeq → KFGQPC Uthmanic Hafs → Amiri Quran → Noto Naskh Arabic → serif |
+
+`textImlaei` sudah bebas PUA dan `U+0615`, jadi `normalizeArabicTextForFont`
+tidak lagi diperlukan untuk field itu. Untuk `textIndopak` fungsi itu juga tidak
+perlu dipanggil — teksnya dipakai apa adanya oleh font Nastaleeq.
+
+> **Kenapa `textImlaei`, bukan `textUthmani`.** Content Sync tidak menyimpan
+> `text_uthmani` pada level kata (0 dari 77.429 record). Mengambilnya dari API
+> publik lalu menyimpannya permanen melanggar ketentuan QF — konten di luar
+> Content Sync tidak boleh disimpan lebih dari 7 hari. Jadi yang dipakai adalah
+> `textImlaei`, varian yang memang tersedia lewat Content Sync dan bebas PUA.
+> Konsekuensinya harakat lebih sedikit daripada Uthmani asli; bentuk huruf dan
+> seluruh tanda baca tetap benar.
+
+#### Varian teks yang tersedia dari QF Content Sync
+
+Untuk konteks saat memilih field mana yang dipakai. Sumber: `quran_core:1`.
+
+| Varian                   | Level `verse` | Level `word`    | PUA                                           |
+| ------------------------ | ------------- | --------------- | --------------------------------------------- |
+| `text_uthmani`           | ✓             | **✗ tidak ada** | —                                             |
+| `text_indopak`           | ✗             | ✓               | 8 codepoint (U+E003–U+E022) — penanda waqf    |
+| `text_indopak_nastaleeq` | ✗             | ✓               | 26 codepoint (U+F500–U+F697) — ligatur + waqf |
+| `text_imlaei`            | ✗             | ✓               | **0 — bersih**                                |
+| `text_uthmani_tajweed`   | ✓             | ✓               | 0, tapi bertanda `<rule class=...>`           |
+
+Karena `text_uthmani` tidak ada di level kata, satu-satunya varian per kata yang
+bebas PUA dan bisa dirender font apa pun adalah `text_imlaei`. Itu sebabnya
+`words[].textImlaei` memakai sumber tersebut.
+
+> **⚠️ BREAKING — `words[].qpcUthmaniHafs` dihapus.**
+> Sebelumnya field itu berisi `text_indopak`: nama "Uthmani" tapi isinya IndoPak,
+> lengkap dengan PUA penanda waqf. Sekarang diganti dua field yang jujur soal
+> isinya. Klien yang masih membaca `qpcUthmaniHafs` di dalam `words[]` akan
+> mendapat `null`/kosong dan harus beralih ke `textIndopak` atau `textImlaei`.
+>
+> | Sebelum                                 | Sesudah                                |
+> | --------------------------------------- | -------------------------------------- |
+> | `words[].qpcUthmaniHafs` (isi: IndoPak) | `words[].textIndopak` (isi sama)       |
+> | —                                       | `words[].textImlaei` (baru, bebas PUA) |
+>
+> Field `qpcUthmaniHafs` di **level ayat** (bukan di dalam `words[]`) tidak
+> berubah dan tetap dikirim.
 
 ### 2.4 Verses by Juz
 
@@ -667,6 +763,92 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
 | 401  | `UNAUTHORIZED`                 | Tak ada Bearer token                                                                |
 | 404  | `RELAY_SLOT_NOT_FOUND`         | Pemanggil bukan anggota aktif, atau porsi tidak ada / bukan milik grup itu          |
 | 409  | `RELAY_SLOT_RANGE_UNAVAILABLE` | Porsi ada & boleh dibaca, tapi rentang ayatnya belum terisi (mis. grup belum mulai) |
+
+### 2.10 Mushaf Page (Madani 15 Lines Layout)
+
+Mengembalikan data satu halaman Al-Qur'an (halaman 1–604) berformat 15 baris mushaf Madinah fisik (cetakan Kompleks Raja Fahd / KFGQPC) berisi hierarki baris dan kata per baris.
+
+- **Endpoint:** `GET /api/v1/quran/pages/{page}`
+- **Auth:** API Security Headers
+- **Cache-Control:** `public, max-age=604800, immutable`
+
+**Path Parameters:**
+
+| Parameter | Type    | Keterangan                               |
+| --------- | ------- | ---------------------------------------- |
+| `page`    | integer | Nomor halaman Al-Qur'an (`1` s.d. `604`) |
+
+**Response `200 OK`:**
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": {
+    "pageNumber": 3,
+    "totalPages": 604,
+    "juzNumber": 1,
+    "surahsOnPage": [
+      {
+        "id": 2,
+        "nameSimple": "Al-Baqarah",
+        "nameArabic": "البقرة",
+        "nameId": "Sapi Betina",
+        "startVerse": 6,
+        "endVerse": 16
+      }
+    ],
+    "lines": [
+      {
+        "lineNumber": 1,
+        "words": [
+          {
+            "wordId": 6905,
+            "codeV1": "ﭑ",
+            "text": "إِنَّ",
+            "verseKey": "2:6",
+            "surahId": 2,
+            "positionInLine": 1,
+            "positionInVerse": 1,
+            "charType": "word",
+            "pageNumber": 3,
+            "lineNumber": 1
+          },
+          {
+            "wordId": 6916,
+            "codeV1": "ﭜ",
+            "text": "٦",
+            "verseKey": "2:6",
+            "surahId": 2,
+            "positionInLine": 3,
+            "positionInVerse": 12,
+            "charType": "end",
+            "ayahNumber": 6,
+            "pageNumber": 3,
+            "lineNumber": 2
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**Keterangan field kata (`words[]`):**
+
+- `codeV1`: Glyph kode QCF V1 (U+FB50+) untuk font ligatur mushaf Madinah. **Ini yang dirender di mode mushaf.**
+- `text`: Teks Arab per kata dari `text_imlaei` — sama persis dengan `quran.verses.words[].textImlaei`, jadi reader mushaf dan reader ayat menampilkan teks identik. Dipakai sebagai fallback bila font QCF belum termuat. Konsekuensi: ham wasl tampil `ا` (bukan `ٱ`) dan harakat lebih sedikit daripada varian Uthmani.
+- `charType`: `"word"` (kata ayat) atau `"end"` (nomor/lingkaran penutup ayat). Untuk `"end"`, `text` sudah berisi angka Arab (`"٦"`).
+- `ayahNumber`: Nomor ayat sebagai integer Latin (`6`), terpisah dari `text` yang berisi angka Arab. Hanya ada bila `charType == "end"`.
+- `positionInLine`: Nomor urut kata dalam baris, **selalu 1..n berurutan** (dihitung ulang saat build, bukan nilai mentah QF).
+- `positionInVerse`: Posisi kata dalam ayatnya (1..n).
+
+**Error:**
+
+| HTTP | Code                    | Kapan                                                        |
+| ---- | ----------------------- | ------------------------------------------------------------ |
+| 400  | `INVALID_REQUEST`       | `page` bukan integer valid atau di luar rentang 1–604        |
+| 404  | `MUSHAF_PAGE_NOT_FOUND` | Halaman valid tapi belum ada di database (build belum jalan) |
 
 ---
 
@@ -1273,6 +1455,14 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
 }
 ```
 
+_(Catatan: `durationSeconds` **minimal 60 detik**. Sesi di bawah satu menit ditolak — bukan diterima lalu dibulatkan — karena baris seperti itu tetap menandai hari sebagai aktif padahal tampil sebagai "0 menit" di riwayat dan rekap. Bila `durationSeconds` tidak dikirim, durasi dihitung dari `startedAt`–`endedAt` dan tunduk pada ambang yang sama. Batas atas tetap 24 jam.)_
+
+**Error tambahan:**
+
+| HTTP  | Code              | Kapan                                                                                                                                                |
+| ----- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `422` | `INVALID_REQUEST` | `durationSeconds` kurang dari 60 atau melebihi 24 jam; `endedAt` sebelum `startedAt`; `startPosition` tidak melanjutkan posisi akhir sesi sebelumnya |
+
 ### 3.11 Get Reading Session History
 
 - **Endpoint:** `GET /api/v1/tracker/khatam/schedules/:id/sessions`
@@ -1375,7 +1565,9 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
 }
 ```
 
-_(Catatan: Field `reflection` bersifat opsional)_
+_(Catatan: `reflection` bersifat opsional — schedule tetap bisa diselesaikan tanpa refleksi. Bila `reflection` dikirim, `encryptedContent`, `feelingEmoji`, dan `feelingLabel` wajib terisi ketiganya.)_
+
+_(Catatan: `durationSeconds` **minimal 60 detik**, sama seperti `POST /schedules/:id/sessions`, karena endpoint ini juga menulis sesi penutup. Nilai di bawah 60 detik ditolak dengan `INVALID_REQUEST`.)_
 
 **Response `200 OK`:**
 
@@ -3286,6 +3478,9 @@ penulis status `done`, dan yang membuat `collectiveProgressPercent` bergerak.
 - Posisi harus **di dalam** rentang ayat porsi, dan `start` **tidak boleh mundur**
   dari akhir sesi sebelumnya pada porsi itu (`422 INVALID_REQUEST`).
 - `startedAt`/`endedAt` RFC3339. `requestId` opsional untuk idempotensi.
+- `durationSeconds` **minimal 60 detik** (`422 INVALID_REQUEST` bila kurang), sama
+  seperti sesi personal: porsi grup dan sesi personal menulis jenis baris yang sama
+  dan keduanya dijumlahkan ke rekap, jadi keduanya memakai satu ambang.
 - `startedAt` **sebaiknya selalu dikirim**: ia menentukan `activityDate` sesi —
   hari yang dipakai untuk streak dan bar analytics. Saat ini `startedAt` kosong
   masih diterima dan jatuh ke waktu sekarang, tetapi dicatat `Warn` di server:
@@ -4973,10 +5168,6 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
         "date": "2026-09-28",
         "dayName": "Sen",
         "status": "completed",
-        "duration": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
-        "groupDuration": { "seconds": 300, "minutes": 5, "hours": 0.1 },
-        "pagesRead": 24,
-        "groupPagesRead": 6,
         "isTargetMet": true,
         "schedules": [
           {
@@ -4984,8 +5175,6 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
             "planName": "Khatam Ramadhan #1",
             "dayNumber": 1,
             "totalDays": 30,
-            "surahNameId": "Al-Ma'idah",
-            "surahNameArabic": "المائدة",
             "startPosition": {
               "page": 106,
               "surah": 5,
@@ -5063,8 +5252,6 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
           {
             "scope": "group",
             "planName": "Khatam Bareng Keluarga",
-            "surahNameId": "Al-Ma'idah",
-            "surahNameArabic": "المائدة",
             "startPosition": {
               "page": 112,
               "surah": 5,
@@ -5116,8 +5303,6 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
         "date": "2026-09-29",
         "dayName": "Sel",
         "status": "missed",
-        "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
-        "pagesRead": 0,
         "isTargetMet": false
       }
     ]
@@ -5127,9 +5312,13 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
 
 _(Catatan: `dailyBreakdown` berisi tepat 7 item dari `weekStart` sampai `weekStart+6`. `status` bernilai salah satu dari `completed`, `incomplete`, `paused`, `missed`, `today`, `upcoming`. Read-model ini dideduplikasi per `user + pekan lokal`. `isEmpty` bernilai `true` saat pekan itu tidak punya aktivitas sama sekali._
 
-_`schedules` berisi **satu entri per jadwal** yang berlaku hari itu — bukan per sesi mentah. Hari yang dibaca personal **dan** grup menghasilkan dua entri terpisah (`scope: "personal"` dan `scope: "group"`); semua sesi pada jadwal yang sama digabung menjadi satu ringkasan di entri itu, jadi dua sesi personal pada plan day yang sama menjadi satu entri dengan `sessionCount: 2` dan `duration` hasil penjumlahan kedua sesi._
+_`schedules` berisi **paling banyak dua entri per hari**: satu `scope: "personal"` dan satu `scope: "group"`. Hari yang dibaca personal **dan** grup menghasilkan dua entri terpisah; hari yang hanya salah satu menghasilkan satu entri. Semua sesi pada scope yang sama digabung menjadi satu ringkasan di entri itu — dua sesi personal pada plan day yang sama menjadi `sessionCount: 2` dengan `duration` hasil penjumlahan._
 
-_Tiap entri berisi `scope`, `planName`, `dayNumber`/`totalDays`, `surahNameId`/`surahNameArabic`, `startPosition`/`endPosition`, `duration`, `pagesRead`, `sessionCount`, `sessions`, dan `reflection` (khusus entri personal). Untuk entri grup, `planName` berisi **nama grup** (porsi estafet tidak punya plan personal), `dayNumber` adalah nomor hari porsi tersebut, dan rentang surah/ayat berasal dari porsi estafet yang dilengkapi `page`, `juz`, serta nama surah._
+_Porsi estafet grup **tidak** memecah entri. Bila user memegang lebih dari satu porsi relay pada hari yang sama (mis. porsi sendiri ditambah porsi lewat tenggat yang ia ambil alih), seluruh sesinya masuk ke `sessions[]` pada entri grup yang sama, urut kronologis: dua sesi dari relay pertama lalu satu sesi dari relay kedua menjadi satu entri `sessionCount: 3`. Entri grup diberi label oleh **relay pertama** hari itu — `startPosition`/`endPosition` dan nama surahnya berasal dari relay tersebut — karena satu entri hanya dapat memuat satu rentang. Rentang aktual tiap relay tetap terbaca dari `startPosition`/`endPosition` pada masing-masing item `sessions[]`._
+
+_Tiap entri berisi `scope`, `planName`, `startPosition`/`endPosition`, `duration`, `pagesRead`, `sessionCount`, `sessions`, dan `reflection` (khusus entri personal). Bentuk ini **sama untuk kedua scope**: `planName` berisi **nama plan** pada entri `scope: "personal"` dan **nama grup** pada entri `scope: "group"` (porsi estafet tidak punya plan personal), sehingga klien dapat memberi label pada entri mana pun tanpa bercabang per `scope`. Nama surah **tidak** dikirim di level entri — baik personal maupun grup — melainkan di dalam `startPosition`/`endPosition` (lihat catatan posisi di bawah). `totalDays` dan `dayNumber` hanya milik plan personal — entri grup **tidak** mengirim keduanya, karena porsi estafet tidak punya nomor hari plan. Pada entri grup, `startPosition`/`endPosition` berasal dari porsi relay, dilengkapi `page`, `juz`, serta nama surah._
+
+_Entri personal muncul dalam dua keadaan. Pertama, hari itu punya jadwal plan — entri tetap dikirim **meski belum ada bacaan** (`duration` nol), karena app memerlukan `planName`, `dayNumber`, dan rentang surah untuk melabeli hari `missed`/`upcoming`. Kedua, hari itu punya total bacaan tersimpan tetapi baris jadwalnya tidak tersedia — entri dibangun dari total tersebut tanpa identitas plan. Hari yang tidak punya jadwal **dan** tidak punya bacaan tidak mengirim entri personal sama sekali._
 
 _`startPosition`/`endPosition` di tiap entri adalah rentang yang **dijadwalkan** untuk jadwal itu, sedangkan `startPosition`/`endPosition` pada tiap item `sessions[]` adalah rentang **aktual** sesi tersebut._
 
@@ -5137,17 +5326,21 @@ _Identitas plan sengaja berada di dalam entri jadwal, bukan di level hari: hari 
 
 _`planName` di level atas (`data.planName`) adalah nama plan yang menandai pekan itu — plan dengan jumlah hari terbanyak di pekan tersebut, dan plan yang lebih tua yang menang bila jumlahnya sama. Field ini memudahkan app memberi judul rekap (mis. "Rekap pekan ini: Khatam Ramadhan #1"). Nilainya kosong (`omitempty`) bila tidak ada jadwal sama sekali di pekan itu. Bila pekan menyeberangi dua plan (satu khatam tutup Kamis, plan berikutnya mulai Jumat), `planName` per hari tetap menyebut plan yang berlaku pada hari itu, sedangkan `planName` level atas menyebut plan yang dominan._
 
-_`dayNumber` dan `totalDays` adalah nomor hari jadwal tersebut di dalam plan-nya dan total hari plan itu — dipakai app untuk menampilkan progres hari (mis. "Hari 1 dari 30"). Keduanya ikut `omitempty` seperti `planName`, jadi tidak muncul pada entri yang tidak memilikinya._
+_`dayNumber` dan `totalDays` adalah nomor hari jadwal tersebut di dalam plan-nya dan total hari plan itu — dipakai app untuk menampilkan progres hari (mis. "Hari 1 dari 30"). Keduanya **hanya ada pada entri personal** dan ikut `omitempty`, jadi tidak muncul pada entri grup maupun entri personal fallback yang dibangun dari total tanpa baris jadwal._
 
-_Setiap objek posisi berisi `page`, `surah`, `verse`, `juz` (nullable — field hilang bila tidak diketahui) plus `surahNameId` (Indonesia) dan `surahNameArabic` (Arab). Nama surah selalu terisi tanpa query tambahan: katalog 114 surah adalah tabel tetap di dalam layanan._
+_Setiap objek posisi berisi `page`, `surah`, `verse`, `juz` (nullable — field hilang bila tidak diketahui) plus `surahNameId` (Indonesia) dan `surahNameArabic` (Arab). Nama surah selalu terisi tanpa query tambahan: katalog 114 surah adalah tabel tetap di dalam layanan. **Inilah satu-satunya tempat nama surah berada**: untuk membaca surah mana yang dicakup sebuah entri, klien membaca `startPosition.surahNameId`/`surahNameArabic` (atau `endPosition`), pada kedua scope._
+
+> **Perubahan kontrak (nama surah hanya di dalam posisi):** field `surahNameId` dan `surahNameArabic` **dihapus dari level entri** `schedules[]` — baik pada entri personal maupun grup. Sebelumnya keduanya dikirim di level entri **dan** di dalam `startPosition`/`endPosition`, sehingga satu entri memuat sumber kebenaran ganda yang bisa berbeda. Klien yang membaca `schedules[].surahNameId` harus beralih ke `schedules[].startPosition.surahNameId`; tidak ada perubahan pada bentuk objek posisi itu sendiri.
 
 > **Perubahan kontrak (posisi terpadu):** seluruh objek posisi (`startPosition`, `endPosition`, `resumeFrom`, `lastReadPosition`, `start`, `end` pada `RelaySlot`/`MemberReading`, `resumedFrom`, `mySlots`) memakai **satu bentuk yang sama**: `page`, `surah`, `verse`, `juz`, `surahNameId`, `surahNameArabic` — keenam field selalu hadir (tanpa `omitempty`). Bentuk lama yang memakai `surahName` (dan `surahNameAr` pada recap) sudah tidak dipakai lagi.
 
-_`sessions[]` di dalam satu entri berisi sesi-sesi jadwal itu saja, urut kronologis (`startedAt` naik). Tiap item berisi `sessionId`, `scope`, `startPosition`, `endPosition`, `duration`, `startedAt`, dan `endedAt`. `scope` selalu ada, jadi klien tidak perlu menebak jenis sesi dari ada/tidaknya field lain. `duration` pada tiap item adalah durasi sesi itu sendiri — bukan total jadwal; total per jadwal ada di `duration` entri, dan total per scope tetap tersedia di `duration` dan `groupDuration` level hari._
+_`sessions[]` di dalam entri personal berisi sesi-sesi jadwal itu saja; pada entri grup berisi **seluruh sesi scope grup hari itu**, termasuk dari porsi relay yang berbeda. Keduanya urut kronologis (`startedAt` naik). Tiap item berisi `sessionId`, `scope`, `startPosition`, `endPosition`, `duration`, `startedAt`, dan `endedAt` (posisi dan waktu hilang bila tidak tersimpan). `scope` selalu ada, jadi klien tidak perlu menebak jenis sesi dari ada/tidaknya field lain. `duration` pada tiap item adalah durasi sesi itu sendiri — bukan total jadwal; total per jadwal ada di `duration` entri._
 
 _Sesi grup yang ditampilkan adalah **porsi milik user itu sendiri** (pemegang porsi estafet), bukan aktivitas anggota lain. Tanggalnya mengikuti tanggal porsi yang dijadwalkan, sehingga sesi yang dikerjakan lewat tengah malam tetap menempel ke hari porsinya._
 
-_Bila sebuah scope punya total di level hari tetapi baris sesinya tidak tersedia, entri tetap muncul dengan ringkasan dari total tersimpan — bacaan yang dilaporkan hari itu tidak pernah hilang dari daftar. Hari yang benar-benar tanpa jadwal menghilangkan `schedules` seluruhnya (`omitempty`). Sesi yang durasinya tidak tercatat menghilangkan blok `duration` (`omitempty`), bukan mengirim nol._
+_Bila sebuah scope punya total di level hari tetapi baris sesinya tidak tersedia, entri tetap muncul dengan ringkasan dari total tersimpan — bacaan yang dilaporkan hari itu tidak pernah hilang dari daftar. Entri grup yang lahir dari jalur ini hanya membawa `scope`, `duration`, `pagesRead`, dan `sessionCount: 0`: nama grup dan surahnya memang tidak tersimpan di jalur total, jadi tidak dikarang. Hari yang benar-benar tanpa jadwal menghilangkan `schedules` seluruhnya (`omitempty`). Sesi yang durasinya tidak tercatat menghilangkan blok `duration` (`omitempty`), bukan mengirim nol._
+
+> **Perubahan kontrak (angka harian hanya di `schedules`):** `duration`, `groupDuration`, `pagesRead`, dan `groupPagesRead` **dihapus dari level hari** (`dailyBreakdown[]`). Sebelumnya durasi grup terkirim dua kali — sebagai `dailyBreakdown[].groupDuration` **dan** sebagai `schedules[].duration` pada entri grup — sehingga klien yang menjumlahkan keduanya melaporkan 61 detik sebagai 122 detik. Sekarang satu-satunya sumber angka per hari adalah `schedules[]`: jumlahkan `duration` pada seluruh entri untuk mendapat total hari itu, dan pisahkan per `scope` bila perlu. Field total pekan (`totalReading`, `totalPersonalReading`, `totalGroupReading`, `totalPagesRead`, `totalPersonalPages`, `totalGroupPages`) **tidak berubah**.
 
 _`reflection` berada di dalam **entri personal**, bukan di level hari. Refleksi tersimpan pada `plan_schedules` (satu baris `schedule_reflections` per schedule personal), jadi ia milik bacaan personal itu. Menaruhnya di level hari akan membuat refleksi tampak mencakup entri grup yang ada di sebelahnya. Konsekuensinya: entri `scope: "group"` **tidak pernah** membawa `reflection`, dan pada hari yang hanya dibaca grup tidak ada `reflection` sama sekali. Body tetap terenkripsi di klien; backend tidak memegang plaintext._
 
@@ -5163,29 +5356,29 @@ Seluruh durasi pada endpoint ini — per sesi, per hari, dan total pekan — mem
 
 Aturan pembulatan:
 
-- `minutes` **tidak** memakai aturan "minimum 1 menit". Bacaan 6 detik menghasilkan `{"seconds":6,"minutes":0,"hours":0}`. Untuk mendeteksi "ada aktivitas", klien memakai `seconds > 0`, bukan `minutes > 0`.
+- `minutes` **tidak** memakai aturan "minimum 1 menit". Bacaan 90 detik menghasilkan `{"seconds":90,"minutes":2,"hours":0}`.
 - `hours` dibulatkan dari `minutes`, bukan dari `seconds`, agar tidak bertentangan dengan `minutes` (mis. 3540 detik tidak boleh tampil `59 menit` sekaligus `1.0 jam`). Karena hanya 1 desimal, rentang 57–62 menit tampil sebagai `1.0`.
-- **`seconds` adalah satu-satunya nilai yang dijamin akurat.** `totalReading.seconds` selalu sama persis dengan jumlah `dailyBreakdown[].duration.seconds` **+ `groupDuration.seconds`**. Membulatkan tiap hari lalu menjumlahkannya bisa berbeda kurang dari 1 menit dari pembulatan total — itu konsekuensi pembulatan, bukan data hilang. Klien yang butuh presisi memakai `seconds`.
-- Durasi 0 (hari tanpa bacaan) mengirim `duration` dengan ketiga nilai 0, sehingga klien dapat merender "belum ada bacaan".
+- **`seconds` adalah satu-satunya nilai yang dijamin akurat.** `totalReading.seconds` selalu sama persis dengan jumlah **seluruh** `schedules[].duration.seconds` di pekan itu. Membulatkan tiap hari lalu menjumlahkannya bisa berbeda kurang dari 1 menit dari pembulatan total — itu konsekuensi pembulatan, bukan data hilang. Klien yang butuh presisi memakai `seconds`.
+- Hari tanpa bacaan tidak mengirim `schedules` sama sekali (`omitempty`), jadi klien merender "belum ada bacaan" dari ketiadaan entri, bukan dari objek durasi bernilai nol.
 
 _`reflection` adalah refleksi hari itu, muncul hanya kalau hari itu punya jadwal dengan refleksi tersimpan. Isinya dua bagian dengan sifat privasi berbeda: `feelingEmoji` + `feelingLabel` adalah **mood plaintext** — disimpan terbuka sesuai `docs/khatam/schedule-reflections.md` §1 nomor 3 supaya app bisa memvisualisasikan dan memfilternya — sedangkan `encryptedContent` + `encryptionIv` adalah ciphertext badan refleksi apa adanya, yang backend **tidak pernah mendekripsi** (E2E, lihat `docs/khatam/schedule-reflections.md`). Klien yang bertanggung jawab mendekripsi badan tersebut. Alasan jeda (`pauseReason`) dan distribusi waktu tetap tidak pernah disertakan.)_
 
 **Pemisahan personal vs grup (sama dengan tab Week analytics):**
 
-Satu hari bisa berisi bacaan **personal** dan **Khatam Bareng** sekaligus. Keduanya dilaporkan terpisah, mengikuti bentuk `WeeklyBar` pada §9:
+Satu hari bisa berisi bacaan **personal** dan **Khatam Bareng** sekaligus. Keduanya dilaporkan terpisah sebagai entri `schedules[]` dengan `scope` berbeda:
 
-| Field                                        | Arti                              |
-| -------------------------------------------- | --------------------------------- |
-| `duration`, `pagesRead`                      | segmen **personal** hari itu      |
-| `groupDuration`, `groupPagesRead`            | segmen **Khatam Bareng** hari itu |
-| `totalReading`, `totalPagesRead`             | **gabungan** personal + grup      |
-| `totalPersonalReading`, `totalPersonalPages` | total personal sepekan            |
-| `totalGroupReading`, `totalGroupPages`       | total grup sepekan                |
+| Field                                                              | Arti                                 |
+| ------------------------------------------------------------------ | ------------------------------------ |
+| `schedules[].duration`, `schedules[].pagesRead` (scope `personal`) | segmen **personal** hari itu         |
+| `schedules[].duration`, `schedules[].pagesRead` (scope `group`)    | segmen **Khatam Bareng** hari itu    |
+| `totalReading`, `totalPagesRead`                                   | **gabungan** personal + grup sepekan |
+| `totalPersonalReading`, `totalPersonalPages`                       | total personal sepekan               |
+| `totalGroupReading`, `totalGroupPages`                             | total grup sepekan                   |
 
 Aturannya:
 
 - `totalPersonalReading.seconds + totalGroupReading.seconds` **selalu sama persis** dengan `totalReading.seconds`, karena semuanya dijumlah dari detik mentah lalu dibulatkan sekali.
-- `totalReading.seconds` juga sama dengan jumlah `dailyBreakdown[].duration.seconds + groupDuration.seconds`.
+- `totalReading.seconds` juga sama dengan jumlah **seluruh** `schedules[].duration.seconds` di sepekan itu. Karena angka harian sudah tidak dikirim di level hari, tidak ada nilai yang bisa terhitung dua kali.
 - `status` diperiksa **per scope** dan hanya `completed` bila **setiap scope yang punya aktivitas memenuhi ambang**:
 
   | Kondisi                                                 | `status`                        |
@@ -5195,17 +5388,18 @@ Aturannya:
   | Tidak ada aktivitas sama sekali, hari lampau            | `missed`                        |
   | Tidak ada aktivitas, hari ini / mendatang / dalam pause | `today` / `upcoming` / `paused` |
   - Scope **tanpa** aktivitas tidak dianggap gagal. User yang hanya membaca personal, atau hanya ikut grup, tetap bisa `completed` dari satu scope itu saja. Hari yang memuat keduanya baru `completed` bila **keduanya** memenuhi ambang.
-  - **Ambang per scope: `seconds >= 30`** (setara `minutes >= 1`, karena pembulatan baru mencapai 1 menit tepat di 30 detik). Bacaan 25 detik tampil `minutes: 0`, jadi berstatus `incomplete` — bukan `completed`. Inilah yang menyamakan grafik (yang tidak menggambar bar 0 menit) dengan daftar sesi.
-  - Sesi dengan `pagesRead > 0` tetapi `seconds == 0` (timer tidak tercatat) dianggap memenuhi ambang.
-
-- `isTargetMet` tetap mengikuti **disiplin personal** saja (sama seperti analytics): hari yang hanya berisi bacaan grup tidak bisa memenuhi target harian.
-- `activeDays` menghitung hari dengan **aktivitas apa pun**, termasuk yang belum memenuhi ambang (mis. 25 detik), sehingga headline "X hari membaca" tetap mengukur keterlibatan. `completedDays` menghitung hari berstatus `completed`.
+  - **Ambang laporan per scope: `seconds >= 60`.** Scope yang totalnya di bawah satu menit penuh dianggap **tidak punya aktivitas**: entri `schedules`-nya hilang seluruhnya, halamannya tidak dihitung, dan sesinya tidak ikut dikirim. Bacaan tanpa timer (`seconds == 0`) juga gugur di ambang ini. Ini yang menjaga rekap tidak pernah menampilkan hari "0 menit" yang tetap dihitung sebagai aktivitas.
+  - `isTargetMet` tetap mengikuti **disiplin personal** saja (sama seperti analytics): hari yang hanya berisi bacaan grup tidak bisa memenuhi target harian.
+  - `activeDays` menghitung hari yang punya bacaan **yang lolos ambang**. Hari yang seluruhnya di bawah satu menit tidak menaikkan `activeDays`, tidak mengubah `status`, dan tidak masuk total pekan — perilakunya sama dengan hari tanpa bacaan sama sekali.
 
 **Error:**
 
-| HTTP  | Code                        | Kapan                                              |
-| ----- | --------------------------- | -------------------------------------------------- |
-| `422` | `WEEKLY_RECAP_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia |
+| HTTP  | Code                        | Kapan                                                |
+| ----- | --------------------------- | ---------------------------------------------------- |
+| `422` | `WEEKLY_RECAP_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia   |
+| `500` | `INTERNAL`                  | Gagal membaca data harian **atau** data jadwal pekan |
+
+> **Perubahan kontrak (jadwal gagal dibaca bukan lagi "degradasi diam-diam"):** sebelumnya kegagalan query jadwal ditelan dan endpoint tetap membalas `200` dengan `schedules` kosong. Karena angka harian kini hanya hidup di `schedules[]`, membalas `200` tanpa jadwal akan membuat semua durasi hari itu tampak nol — jadi kegagalan itu sekarang menjadi `500`.
 
 ---
 
