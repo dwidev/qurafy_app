@@ -10,7 +10,7 @@ import 'reading_session_draft_state.dart';
 
 /// Pintu UI ke persistensi draft sesi baca (mushaf fisik & reader digital).
 ///
-/// Shell (`PhysicalTimerShell`, `QfReaderShell`) hanya berbicara ke bloc ini —
+/// Shell (`PhysicalTimerShell`, `QfVerseReaderShell`) hanya berbicara ke bloc ini —
 /// tidak pernah ke repository/data source secara langsung. Save & clear sengaja
 /// tidak mengubah state ke bentuk baru yang berarti: operasinya fire-and-forget
 /// dan kegagalannya tidak boleh menjatuhkan sesi baca.

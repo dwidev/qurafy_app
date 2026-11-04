@@ -7,7 +7,7 @@ import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
-import '../../../../core/widgets/reader/qf_reader_shell.dart';
+import '../../../../core/widgets/reader/qf_verse_reader_shell.dart';
 import '../../../../features/quran/domain/entities/position.dart';
 import '../../../../features/quran/presentation/reader/verse_sources/schedule_verse_source.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
@@ -20,7 +20,7 @@ import 'reading_session_controller.dart';
 
 /// Thin host for an individual khatam reading session.
 ///
-/// The actual reader UI lives in [QfReaderShell]. This page only supplies the
+/// The actual reader UI lives in [QfVerseReaderShell]. This page only supplies the
 /// feature-specific policies, the session controller, and the BLoC listener
 /// that handles completion / loading / errors.
 class KhatamReaderPage extends StatefulWidget {
@@ -194,7 +194,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
             _onError(context, state.message);
           }
         },
-        child: QfReaderShell.create(
+        child: QfVerseReaderShell.create(
           verseSource: ScheduleVerseSource(
             widget.scheduleId ?? '',
             widget.title,

@@ -5,9 +5,7 @@ import 'package:get_it/get_it.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
-import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/features/quran/domain/entities/mushaf_page.dart';
-import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_mushaf_page_use_case.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart';
 import 'package:qurafy_app/features/quran/presentation/pages/quran_mushaf_page.dart';
@@ -98,7 +96,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: QurafyTheme.light,
-          home: const QuranMushafPage(initialPage: 3, isPlanSchedule: false),
+          home: const QuranMushafPage(initialPage: 3),
         ),
       );
       await tester.pumpAndSettle();
@@ -107,104 +105,6 @@ void main() {
       expect(find.byIcon(LucideIcons.pause), findsNothing);
       expect(find.text('Perbesar Halaman Mushaf'), findsNothing);
       expect(find.text('TARGET JADWAL'), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'mode personal plan schedule: muncul overlay zoom, lalu konfirmasi bacaan, baru timer jalan',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: QurafyTheme.light,
-          home: const QuranMushafPage(
-            initialPage: 3,
-            isPlanSchedule: true,
-            planTitle: 'Target Khatam 30 Hari',
-            targetTitle: 'Al-Baqarah 6 → 16',
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(find.text('Perbesar Halaman Mushaf'), findsOneWidget);
-      expect(find.text('Konfirmasi Target Bacaan'), findsNothing);
-
-      await tester.tap(find.text('Mulai Membaca'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(find.text('Konfirmasi Target Bacaan'), findsOneWidget);
-      expect(find.text('Al-Baqarah 6 → 16'), findsWidgets);
-      expect(find.text('Target Khatam 30 Hari'), findsWidgets);
-
-      final confirmBtn = find.widgetWithText(QfButton, 'Mulai Membaca');
-      expect(confirmBtn, findsOneWidget);
-
-      await tester.tap(confirmBtn);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(find.text('Konfirmasi Target Bacaan'), findsNothing);
-      expect(find.text('TARGET JADWAL'), findsOneWidget);
-      expect(find.byIcon(LucideIcons.timer), findsOneWidget);
-
-      await tester.pump(const Duration(seconds: 2));
-      expect(find.text('00:02'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'mode plan: ayat setelah target di-blur dan muncul banner Target Besok, serta dibatasi pada halaman target',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: QurafyTheme.light,
-          home: const QuranMushafPage(
-            initialPage: 3,
-            isPlanSchedule: true,
-            planTitle: 'Target Khatam 30 Hari',
-            targetTitle: 'Al-Baqarah 10',
-            endPosition: Position(
-              page: 3,
-              surah: 2,
-              verse: 10,
-              juz: 1,
-              surahNameId: 'Al-Baqarah',
-              surahNameArabic: 'البقرة',
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      // Dismiss overlay & dialog
-      await tester.tap(find.text('Mulai Membaca'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      final confirmBtn = find.widgetWithText(QfButton, 'Mulai Membaca');
-      await tester.tap(confirmBtn);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      // Info Bagian Besok dengan ikon gembok muncul karena ada ayat 11 pada halaman 3
-      expect(find.text('Bagian Besok'), findsOneWidget);
-      expect(find.byIcon(LucideIcons.lock), findsOneWidget);
-
-      // Verifikasi ada widget ImageFiltered untuk ayat yang diblur
-      expect(find.byType(ImageFiltered), findsWidgets);
-
-      // Verifikasi pembatasan halaman target: PageView itemCount = 3 (tidak bisa ke page 4)
-      final pageViewFinder = find.byType(PageView);
-      expect(pageViewFinder, findsOneWidget);
-      final pageView = tester.widget<PageView>(pageViewFinder);
-      expect(
-        (pageView.childrenDelegate as SliverChildBuilderDelegate)
-            .estimatedChildCount,
-        3,
-      );
     },
   );
 

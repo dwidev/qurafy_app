@@ -2,7 +2,7 @@ import 'reading_session_draft.dart';
 
 /// Kontrak persist/recovery draft sesi baca (mushaf fisik & reader digital).
 ///
-/// Shell (`PhysicalTimerShell`, `QfReaderShell`) hanya bergantung pada interface
+/// Shell (`PhysicalTimerShell`, `QfVerseReaderShell`) hanya bergantung pada interface
 /// ini — bukan pada data source — supaya layer UI tidak menyentuh penyimpanan
 /// secara langsung. Implementasinya ada di feature `read`
 /// (`ReadingSessionDraftRepositoryImpl`).

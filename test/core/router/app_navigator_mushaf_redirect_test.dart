@@ -47,7 +47,7 @@ void main() {
   );
 
   testWidgets(
-    'navigateToReading mengarahkan ke quranMushafPath saat readerMode adalah mushaf',
+    'navigateToReading mengarahkan ke khatamMushafPath saat readerMode adalah mushaf',
     (tester) async {
       when(() => settingsBloc.state)
           .thenReturn(const SettingsLoaded(UserSettings(readerMode: 'mushaf')));
@@ -84,6 +84,13 @@ void main() {
             },
           ),
           GoRoute(
+            path: AppRouter.khatamMushafPath,
+            builder: (context, state) {
+              pushedLocation = state.uri.toString();
+              return const Scaffold(body: Text('Khatam Mushaf Page'));
+            },
+          ),
+          GoRoute(
             path: AppRouter.khatamReaderPath,
             builder: (context, state) {
               pushedLocation = state.uri.toString();
@@ -104,8 +111,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(pushedLocation, isNotNull);
-      expect(pushedLocation, startsWith(AppRouter.quranMushafPath));
-      expect(pushedLocation, contains('isPlan=true'));
+      expect(pushedLocation, startsWith(AppRouter.khatamMushafPath));
+      expect(pushedLocation, isNot(contains('isPlan=true')));
       expect(pushedLocation, contains('page=10'));
       expect(pushedLocation, contains('scheduleId=sch-123'));
       expect(pushedLocation, contains('planTitle=Target%20Khatam%20Ramadhan'));
@@ -146,6 +153,13 @@ void main() {
             builder: (context, state) {
               pushedLocation = state.uri.toString();
               return const Scaffold(body: Text('Mushaf Page'));
+            },
+          ),
+          GoRoute(
+            path: AppRouter.khatamMushafPath,
+            builder: (context, state) {
+              pushedLocation = state.uri.toString();
+              return const Scaffold(body: Text('Khatam Mushaf Page'));
             },
           ),
           GoRoute(

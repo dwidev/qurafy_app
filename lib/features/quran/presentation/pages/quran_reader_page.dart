@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
-import '../../../../core/widgets/reader/qf_reader_shell.dart';
+import '../../../../core/widgets/reader/qf_verse_reader_shell.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../../settings/domain/entities/user_settings.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
@@ -15,7 +15,7 @@ import '../bloc/reader/reader_state.dart';
 /// Thin host for the plain surah reader (non-mushaf / per-ayat mode).
 ///
 /// All reader UI, scroll tracking, saved-verse handling, and audio wiring live
-/// in [QfReaderShell]. This page only supplies the [ReaderVerseSource] and the
+/// in [QfVerseReaderShell]. This page only supplies the [ReaderVerseSource] and the
 /// play-all toggle callback.
 class QuranReaderPage extends StatelessWidget {
   final String surahName;
@@ -88,7 +88,7 @@ class _QuranReaderHostState extends State<_QuranReaderHost> {
 
   @override
   Widget build(BuildContext context) {
-    return QfReaderShell(
+    return QfVerseReaderShell(
       verseSource: SurahVerseSource(
         widget.chapterNumber,
         widget.surahName,

@@ -15,7 +15,7 @@ import '../reader/group_reader_save_policy.dart';
 /// Host page for a Khatam Bareng (group/relay) physical (mushaf) session.
 ///
 /// Mirrors `GroupReaderPage` (app reader) but hosts [PhysicalTimerShell]
-/// instead of `QfReaderShell`. Group physical sessions have **no completion
+/// instead of `QfVerseReaderShell`. Group physical sessions have **no completion
 /// flow**: finishing simply saves via [GroupReaderSavePolicy] and pops.
 ///
 /// The UI lives in [PhysicalTimerShell]; this page only wires the feature

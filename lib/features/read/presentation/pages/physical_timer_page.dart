@@ -19,7 +19,7 @@ import '../reader/physical_reader_completion_policy.dart';
 /// concerns: the [TodayScheduleBloc] state listener (loading / success / error),
 /// the individual save & completion policies, and the focus-lock bloc.
 ///
-/// Mirrors `KhatamReaderPage` (which hosts `QfReaderShell`).
+/// Mirrors `KhatamReaderPage` (which hosts `QfVerseReaderShell`).
 class PhysicalTimerPage extends StatelessWidget {
   final PhysicalTimerParams params;
 

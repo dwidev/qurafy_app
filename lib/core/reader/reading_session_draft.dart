@@ -9,7 +9,7 @@ enum ReadingSessionKind {
   /// `startedAtMillis` + `accumulatedSeconds`.
   physical,
 
-  /// Reader digital (`QfReaderShell`): durasi counter `durationSeconds` +
+  /// Reader digital (`QfVerseReaderShell`): durasi counter `durationSeconds` +
   /// posisi ayat berjalan (`startPosition`/`currentPosition`/`progressFraction`).
   appReader,
 }

@@ -157,7 +157,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
     );
   }
 
-  /// App reader ([QfReaderShell]) does not call this hook; the host page
+  /// App reader ([QfVerseReaderShell]) does not call this hook; the host page
   /// ([KhatamReaderPage]) drives [finishSession] from its own BlocListener.
   /// Kept as a no-op to satisfy the interface.
   @override

@@ -37,6 +37,7 @@ import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/journey/presentation/pages/journey_calendar_page.dart';
 import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
+import '../../features/khatam/presentation/pages/khatam_mushaf_page.dart';
 import '../../features/quran/presentation/pages/quran_mushaf_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
@@ -83,6 +84,9 @@ class AppRouter {
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
   static const String quranMushafPath = '/quran/mushaf';
+
+  /// Rute reader mushaf mode sesi plan khatam (timer, target, blur ayat).
+  static const String khatamMushafPath = '/khatam/mushaf';
 
   /// Rute pembaca mushaf langsung (kompatibilitas backwards).
   static const String mushafPreviewPath = '/mushaf-preview';
@@ -179,12 +183,16 @@ class AppRouter {
       GoRoute(
         path: quranMushafPath,
         builder: (context, state) {
+          final page =
+              int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1;
+          return QuranMushafPage(initialPage: page);
+        },
+      ),
+      GoRoute(
+        path: khatamMushafPath,
+        builder: (context, state) {
           final query = state.uri.queryParameters;
           final page = int.tryParse(query['page'] ?? '') ?? 1;
-          final isPlan = query['isPlan'] == 'true';
-          final planTitle = query['planTitle'];
-          final targetTitle = query['targetTitle'];
-          final scheduleId = query['scheduleId'];
           final startSurah = int.tryParse(query['startSurah'] ?? '');
           final startVerse = int.tryParse(query['startVerse'] ?? '');
           final endSurah = int.tryParse(query['endSurah'] ?? '');
@@ -192,12 +200,11 @@ class AppRouter {
           final startPage = int.tryParse(query['startPage'] ?? '');
           final endPage = int.tryParse(query['endPage'] ?? '');
 
-          return QuranMushafPage(
+          return KhatamMushafPage(
             initialPage: page,
-            isPlanSchedule: isPlan,
-            planTitle: planTitle,
-            targetTitle: targetTitle,
-            scheduleId: scheduleId,
+            planTitle: query['planTitle'],
+            targetTitle: query['targetTitle'],
+            scheduleId: query['scheduleId'],
             startPosition: (startSurah != null && startVerse != null)
                 ? Position(
                     page: startPage ?? page,

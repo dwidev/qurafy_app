@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../features/quran/domain/utils/surah_bismillah_helper.dart';
-import '../../design_system/spacing.dart';
-import '../../extensions/context_extension.dart';
+import '../../../../features/quran/domain/utils/surah_bismillah_helper.dart';
+import '../../../design_system/spacing.dart';
+import '../../../extensions/context_extension.dart';
 
 /// Pemisah antar surah untuk layar baca: nama surah (Arab + Latin) lalu baris
 /// basmalah Arab — dipakai saat bacaan lintas surah (khatam plan, juz, dll.).

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:scroll_to_index/scroll_to_index.dart';
 
-import '../../../features/quran/domain/entities/verse.dart';
-import '../../../features/quran/domain/utils/surah_bismillah_helper.dart';
-import '../../design_system/spacing.dart';
-import '../../extensions/context_extension.dart';
-import '../qf_skeleton.dart';
-import '../qf_verse_card.dart';
+import '../../../../features/quran/domain/entities/verse.dart';
+import '../../../../features/quran/domain/utils/surah_bismillah_helper.dart';
+import '../../../design_system/spacing.dart';
+import '../../../extensions/context_extension.dart';
+import '../../qf_skeleton.dart';
+import '../../qf_verse_card.dart';
 import 'qf_surah_bismillah_header.dart';
 
 class QfVerseListView extends StatelessWidget {

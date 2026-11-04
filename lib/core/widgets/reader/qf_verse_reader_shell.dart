@@ -41,9 +41,9 @@ import '../../reader/save_context.dart';
 import '../../router/app_router.dart';
 import '../qf_snack_bar.dart';
 import '../qf_verse_card.dart';
-import 'qf_audio_player_bar.dart';
-import 'qf_surah_bismillah_header.dart';
-import 'qf_verse_list_view.dart';
+import 'verse/qf_audio_player_bar.dart';
+import 'verse/qf_surah_bismillah_header.dart';
+import 'verse/qf_verse_list_view.dart';
 
 /// Reusable Quran reader shell.
 ///
@@ -56,7 +56,7 @@ import 'qf_verse_list_view.dart';
 /// list, the timer/finish button, the "ready to read" sheet, scroll tracking,
 /// lifecycle save, and back handling. It never imports any feature-specific
 /// BLoC (TodayScheduleBloc, GroupReadingSessionBloc, ...) or repository.
-class QfReaderShell extends StatefulWidget {
+class QfVerseReaderShell extends StatefulWidget {
   final ReaderVerseSource verseSource;
 
   /// Fallback title used before [ReaderBloc] emits [ReaderLoaded].
@@ -110,7 +110,7 @@ class QfReaderShell extends StatefulWidget {
   /// for wiring the callback to [QuranAudioCubit].
   final VoidCallback? onPlayAllPressed;
 
-  const QfReaderShell({
+  const QfVerseReaderShell({
     super.key,
     required this.verseSource,
     required this.title,
@@ -135,7 +135,7 @@ class QfReaderShell extends StatefulWidget {
   });
 
   @override
-  State<QfReaderShell> createState() => _QfReaderShellState();
+  State<QfVerseReaderShell> createState() => _QfReaderShellState();
 
   /// Membungkus shell dengan [ReadingSessionDraftBloc]-nya sendiri, konsisten
   /// dengan `PhysicalTimerShell.create`.
@@ -170,7 +170,7 @@ class QfReaderShell extends StatefulWidget {
   }) {
     return BlocProvider<ReadingSessionDraftBloc>(
       create: (_) => getIt<ReadingSessionDraftBloc>(),
-      child: QfReaderShell(
+      child: QfVerseReaderShell(
         key: key,
         verseSource: verseSource,
         title: title,
@@ -190,7 +190,7 @@ class QfReaderShell extends StatefulWidget {
   }
 }
 
-class _QfReaderShellState extends State<QfReaderShell>
+class _QfReaderShellState extends State<QfVerseReaderShell>
     with WidgetsBindingObserver {
   late final AutoScrollController _scrollController;
   late final Map<String, GlobalKey> _verseKeys;

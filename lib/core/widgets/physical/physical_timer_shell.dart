@@ -80,7 +80,7 @@ class PhysicalTimerSession {
 ///
 /// It never imports `TodayScheduleBloc`, `GroupReadingSessionBloc`, or any
 /// router type. State listeners (BLoC) live in the host page, exactly like
-/// [QfReaderShell].
+/// [QfVerseReaderShell].
 class PhysicalTimerShell extends StatefulWidget {
   final PhysicalTimerSession session;
 
@@ -264,7 +264,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
   /// Clears the local session (Live Activity, focus-lock) and resets the submit
   /// gate. **Navigation is the host's job**, not the shell's — the host decides
   /// whether to pop or open a post-session screen from its own BLoC listener,
-  /// exactly like `QfReaderShell` hosts do.
+  /// exactly like `QfVerseReaderShell` hosts do.
   void handleFinished() {
     _isSubmitting = false;
     _isCompleting = false;

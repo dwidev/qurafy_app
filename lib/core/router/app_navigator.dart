@@ -127,7 +127,6 @@ class AppNavigator {
                   : 1);
         final mushafQuery =
             'page=$mushafPage'
-            '&isPlan=true'
             '&scheduleId=${schedule.id}'
             '&planTitle=${Uri.encodeComponent(pTitle)}'
             '&targetTitle=${Uri.encodeComponent(resumeTitle)}'
@@ -138,7 +137,7 @@ class AppNavigator {
             '&endVerse=$endVerse'
             '&endPage=$endPage';
         return context.push<String>(
-          '${AppRouter.quranMushafPath}?$mushafQuery',
+          '${AppRouter.khatamMushafPath}?$mushafQuery',
         );
       }
 
