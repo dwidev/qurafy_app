@@ -34,5 +34,8 @@ abstract class QuranRepository {
     int? recitationId,
   });
   Future<List<Juz>> getJuzList();
-  Future<MushafPage> getMushafPage(int page);
+  Future<MushafPage> getMushafPage(int page, {int? recitationId});
+
+  /// URL audio satu ayat untuk qari tertentu (`null` bila tidak tersedia).
+  Future<String?> getAyahAudioUrl(int recitationId, String verseKey);
 }

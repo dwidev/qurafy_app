@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'dart:math' as math;
 import 'dart:ui';
@@ -9,6 +11,7 @@ import '../../../../features/quran/domain/entities/mushaf_page.dart';
 import '../../../../features/quran/domain/entities/position.dart';
 
 import 'mushaf_ornaments.dart';
+import '../qf_flowing_word.dart';
 
 /// Menentukan apakah kata tertentu berada setelah posisi target bacaan hari ini.
 bool isWordAfterTarget(MushafWord word, Position? endPosition) {
@@ -29,25 +32,91 @@ bool isWordAfterTarget(MushafWord word, Position? endPosition) {
 /// Bila lebar teks baris melebihi batas horizontal kontainer, baris diskalakan
 /// proporsional via [FittedBox] agar tidak terjadi overflow tanpa mengubah susunan
 /// dan urutan kata antarbaris mushaf.
-class MushafJustifiedLineRow extends StatelessWidget {
+class MushafJustifiedLineRow extends StatefulWidget {
   final MushafLine line;
   final Position? targetEndPosition;
+
+  /// Dipanggil saat badge nomor ayat diketuk. `surahId` dan `ayahNumber`
+  /// diambil dari kata penanda akhir ayat itu sendiri.
+  final void Function(int surahId, int ayahNumber)? onAyahTap;
+
+  /// `verseKey` ayat yang sedang diputar (murottal), untuk highlight kata.
+  final String? activeVerseKey;
+
+  /// Posisi kata aktif (1..n) di dalam ayat yang sedang diputar.
+  final int? activeWordPosition;
+
+  /// Durasi audio kata aktif, dipakai menyetel kecepatan sapuan flowing word.
+  final Duration? activeWordDuration;
+
+  /// Apakah audio murottal sedang diputar.
+  final bool isAudioPlaying;
+
+  /// Berhenti memutar audio (dipanggil dari nomor ayat yang sedang aktif).
+  final VoidCallback? onStopAudio;
+
+  /// Sinyal pulse badge nomor ayat; badge dengan `verseKey` yang cocok akan
+  /// memainkan animasi mengecil-membesar.
+  final ValueNotifier<String?>? pulseVerseKey;
+
+  /// Surah yang status simpan/favoritnya sedang dimuat; `null` = tanpa penanda.
+  final int? savedSurahId;
+
+  /// Nomor ayat pada [savedSurahId] yang difavoritkan.
+  final Set<int> favoriteAyahs;
+
+  /// Nomor ayat pada [savedSurahId] yang di-bookmark.
+  final Set<int> bookmarkedAyahs;
 
   const MushafJustifiedLineRow({
     super.key,
     required this.line,
     this.targetEndPosition,
+    this.onAyahTap,
+    this.activeVerseKey,
+    this.activeWordPosition,
+    this.activeWordDuration,
+    this.isAudioPlaying = false,
+    this.onStopAudio,
+    this.pulseVerseKey,
+    this.savedSurahId,
+    this.favoriteAyahs = const {},
+    this.bookmarkedAyahs = const {},
   });
 
   @override
-  Widget build(BuildContext context) {
-    if (line.words.isEmpty) {
-      return const SizedBox.shrink();
+  State<MushafJustifiedLineRow> createState() => _MushafJustifiedLineRowState();
+}
+
+class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow> {
+  MushafLine? _layoutLine;
+  TextStyle? _style;
+  List<_MushafWordSpec> _specs = const [];
+  double _wordsTotalWidth = 0.0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _computeLayout();
+  }
+
+  @override
+  void didUpdateWidget(covariant MushafJustifiedLineRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.line != widget.line) {
+      _layoutLine = null;
+      _computeLayout();
     }
+  }
+
+  /// Menghitung ulang lebar tiap kata hanya saat [MushafJustifiedLineRow.line]
+  /// berganti, bukan setiap perubahan posisi audio. TextPainter per kata adalah
+  /// bagian termahal dari render baris, jadi di-cache lintas tick highlight.
+  void _computeLayout() {
+    if (_layoutLine == widget.line) return;
 
     final colors = context.colors;
-
-    final arabicStyle = TextStyle(
+    final style = TextStyle(
       fontSize: 21.0,
       fontFamily: 'Scheherazade New',
       fontFamilyFallback: const ['Noto Naskh Arabic', 'serif'],
@@ -55,36 +124,119 @@ class MushafJustifiedLineRow extends StatelessWidget {
       color: colors.ink,
     );
 
-    final wordWidgets = <Widget>[];
-    double wordsTotalWidth = 0.0;
+    final specs = <_MushafWordSpec>[];
+    double totalWidth = 0.0;
+    for (final word in widget.line.words) {
+      if (word.isAyahEnd) {
+        specs.add(_MushafWordSpec(word, '', true));
+        totalWidth += 29.0;
+        continue;
+      }
+      final cleanText = word.text.replaceAllMapped(
+        RegExp(r'\s+([\u06D6-\u06ED])'),
+        (m) => m.group(1)!,
+      );
+      final tp = TextPainter(
+        text: TextSpan(text: cleanText, style: style),
+        textDirection: TextDirection.rtl,
+      )..layout();
+      specs.add(_MushafWordSpec(word, cleanText, false));
+      totalWidth += tp.width;
+    }
 
-    for (final word in line.words) {
-      final isBlurred = isWordAfterTarget(word, targetEndPosition);
+    _layoutLine = widget.line;
+    _style = style;
+    _specs = specs;
+    _wordsTotalWidth = totalWidth;
+  }
+
+  /// Satu tap dalam ayat membuka lembar ayat, memberi haptic, dan memicu badge
+  /// nomor ayat untuk mengecil-membesar. Kata setelah target hari ini
+  /// (`targetEndPosition`) dikecualikan karena tampil ter-blur.
+  void _handleAyahTap(int surahId, int ayahNumber, String verseKey) {
+    final onAyahTap = widget.onAyahTap;
+    if (onAyahTap == null) return;
+
+    HapticFeedback.selectionClick();
+
+    final pulse = widget.pulseVerseKey;
+    if (pulse != null) {
+      pulse.value = null;
+      pulse.value = verseKey;
+    }
+
+    onAyahTap(surahId, ayahNumber);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _computeLayout();
+    if (_specs.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final colors = context.colors;
+    final style = _style!;
+    final activeKey = widget.activeVerseKey;
+    final activePos = widget.activeWordPosition;
+
+    final wordWidgets = <Widget>[];
+    for (final spec in _specs) {
+      final word = spec.word;
+      final isActivePlaying =
+          spec.isAyahEnd &&
+          widget.isAudioPlaying &&
+          activeKey != null &&
+          activeKey == word.verseKey;
       Widget wordWidget;
 
-      if (word.isAyahEnd) {
-        wordWidget = ModernAyahBadge(ayahNumber: word.ayahNumber ?? 0);
-        wordsTotalWidth += 29.0;
+      if (spec.isAyahEnd) {
+        final ayahNumber = word.ayahNumber ?? 0;
+        final isSavedSurah =
+            widget.savedSurahId != null && word.surahId == widget.savedSurahId;
+        wordWidget = ModernAyahBadge(
+          ayahNumber: ayahNumber,
+          verseKey: word.verseKey,
+          pulseVerseKey: widget.pulseVerseKey,
+          isPlaying: isActivePlaying,
+          isFavorite: isSavedSurah && widget.favoriteAyahs.contains(ayahNumber),
+          isBookmarked:
+              isSavedSurah && widget.bookmarkedAyahs.contains(ayahNumber),
+        );
       } else {
-        final cleanText = word.text.replaceAllMapped(
-          RegExp(r'\s+([\u06D6-\u06ED])'),
-          (m) => m.group(1)!,
-        );
-        wordWidget = Text(
-          cleanText,
-          textDirection: TextDirection.rtl,
-          style: arabicStyle,
-          maxLines: 1,
-          softWrap: false,
-        );
-        final tp = TextPainter(
-          text: TextSpan(text: cleanText, style: arabicStyle),
-          textDirection: TextDirection.rtl,
-        )..layout();
-        wordsTotalWidth += tp.width;
+        final isActiveVerse = activeKey != null && activeKey == word.verseKey;
+        final wordPos = word.positionInVerse ?? 0;
+        final isCurrent =
+            isActiveVerse && activePos != null && wordPos == activePos;
+        final isPast =
+            isActiveVerse && activePos != null && wordPos < activePos;
+
+        if (isCurrent) {
+          // Sapuan disetel ke durasi audio kata aktif supaya isi warnanya
+          // selesai tepat saat kata berganti (tidak berhenti di tengah).
+          wordWidget = QfFlowingWord(
+            text: spec.cleanText,
+            isCurrent: true,
+            isPast: false,
+            duration: widget.activeWordDuration,
+            baseStyle: style,
+            colors: colors,
+            trailingSpace: false,
+          );
+        } else {
+          wordWidget = Text(
+            spec.cleanText,
+            textDirection: TextDirection.rtl,
+            style: isPast ? style.copyWith(color: colors.accent) : style,
+            maxLines: 1,
+            softWrap: false,
+          );
+        }
       }
 
-      if (isBlurred) {
+      final isAfterTarget = isWordAfterTarget(word, widget.targetEndPosition);
+
+      if (isAfterTarget) {
         wordWidget = Opacity(
           opacity: 0.28,
           child: ImageFiltered(
@@ -94,12 +246,31 @@ class MushafJustifiedLineRow extends StatelessWidget {
         );
       }
 
+      if (!isAfterTarget) {
+        if (isActivePlaying) {
+          wordWidget = GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onStopAudio,
+            child: wordWidget,
+          );
+        } else if (widget.onAyahTap != null) {
+          final tappedWord = wordWidget;
+          final ayahNumber = word.ayahNumber ?? 0;
+          wordWidget = GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () =>
+                _handleAyahTap(word.surahId, ayahNumber, word.verseKey),
+            child: tappedWord,
+          );
+        }
+      }
+
       wordWidgets.add(wordWidget);
     }
 
     const double minGap = 2.0;
-    final int gapCount = math.max(0, line.words.length - 1);
-    final double requiredWidth = wordsTotalWidth + (gapCount * minGap);
+    final int gapCount = math.max(0, _specs.length - 1);
+    final double requiredWidth = _wordsTotalWidth + (gapCount * minGap);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -139,44 +310,172 @@ class MushafJustifiedLineRow extends StatelessWidget {
   }
 }
 
+/// Spesifikasi render satu kata yang lebar teksnya sudah dihitung dan di-cache
+/// lintas rebuild highlight audio.
+class _MushafWordSpec {
+  final MushafWord word;
+  final String cleanText;
+  final bool isAyahEnd;
+
+  const _MushafWordSpec(this.word, this.cleanText, this.isAyahEnd);
+}
+
 /// Lencana penanda akhir ayat bergaya medali geometris Islam modern (Rub el Hizb 8 sudut).
-class ModernAyahBadge extends StatelessWidget {
+///
+/// Lencana bersifat presentasional: tap ditangani baris induk
+/// (`_handleAyahTap`). Saat ayat diketuk, badge dengan [verseKey] yang cocok
+/// memainkan animasi mengecil lalu membesar kembali.
+class ModernAyahBadge extends StatefulWidget {
   final int ayahNumber;
 
-  const ModernAyahBadge({super.key, required this.ayahNumber});
+  /// `verseKey` ayat pemilik badge, untuk mencocokkan sinyal pulse.
+  final String verseKey;
+
+  /// Sinyal pulse dari baris induk.
+  final ValueListenable<String?>? pulseVerseKey;
+
+  /// Ayat ini sedang diputar → tampilkan ikon stop menggantikan nomor ayat.
+  final bool isPlaying;
+
+  /// Ayat ini difavoritkan → penanda hati pink.
+  final bool isFavorite;
+
+  /// Ayat ini di-bookmark → penanda bookmark aksen.
+  final bool isBookmarked;
+
+  const ModernAyahBadge({
+    super.key,
+    required this.ayahNumber,
+    required this.verseKey,
+    this.pulseVerseKey,
+    this.isPlaying = false,
+    this.isFavorite = false,
+    this.isBookmarked = false,
+  });
+
+  @override
+  State<ModernAyahBadge> createState() => _ModernAyahBadgeState();
+}
+
+class _ModernAyahBadgeState extends State<ModernAyahBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+    );
+    _scale = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(
+          begin: 1.0,
+          end: 0.82,
+        ).chain(CurveTween(curve: Curves.easeOut)),
+        weight: 40,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(
+          begin: 0.82,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 60,
+      ),
+    ]).animate(_controller);
+    widget.pulseVerseKey?.addListener(_handlePulse);
+  }
+
+  @override
+  void didUpdateWidget(covariant ModernAyahBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pulseVerseKey != widget.pulseVerseKey) {
+      oldWidget.pulseVerseKey?.removeListener(_handlePulse);
+      widget.pulseVerseKey?.addListener(_handlePulse);
+    }
+  }
+
+  void _handlePulse() {
+    if (widget.pulseVerseKey?.value != widget.verseKey) return;
+    _controller.forward(from: 0.0);
+  }
+
+  @override
+  void dispose() {
+    widget.pulseVerseKey?.removeListener(_handlePulse);
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2.0),
-      child: CustomPaint(
-        size: const Size(25.0, 25.0),
-        painter: AyahRosettePainter(
-          fillColor: colors.accentFaint,
-          borderColor: colors.accent.withValues(alpha: 0.50),
-          innerRingColor: colors.accent.withValues(alpha: 0.30),
-          dotColor: colors.accentDeep,
-        ),
-        child: SizedBox(
-          width: 25.0,
-          height: 25.0,
-          child: Center(
-            child: Text(
-              mushafArabicDigits(ayahNumber),
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                fontFamily: 'Scheherazade New',
-                fontFamilyFallback: const ['Noto Naskh Arabic', 'serif'],
-                fontSize: 10.0,
-                fontWeight: FontWeight.w700,
-                height: 1.0,
-                color: colors.ink,
+    return ScaleTransition(
+      scale: _scale,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2.0),
+            child: CustomPaint(
+              size: const Size(25.0, 25.0),
+              painter: AyahRosettePainter(
+                fillColor: colors.accentFaint,
+                borderColor: colors.accent.withValues(alpha: 0.50),
+                innerRingColor: colors.accent.withValues(alpha: 0.30),
+                dotColor: colors.accentDeep,
+              ),
+              child: SizedBox(
+                width: 25.0,
+                height: 25.0,
+                child: Center(
+                  child: widget.isPlaying
+                      ? Icon(
+                          Icons.pause_circle,
+                          size: 14.0,
+                          color: colors.accentDeep,
+                        )
+                      : Text(
+                          mushafArabicDigits(widget.ayahNumber),
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                            fontFamily: 'Scheherazade New',
+                            fontFamilyFallback: const [
+                              'Noto Naskh Arabic',
+                              'serif',
+                            ],
+                            fontSize: 10.0,
+                            fontWeight: FontWeight.w700,
+                            height: 1.0,
+                            color: colors.ink,
+                          ),
+                        ),
+                ),
               ),
             ),
           ),
-        ),
+          if (widget.isFavorite)
+            Positioned(
+              top: -3,
+              left: 20,
+              right: 0,
+              child: const Icon(
+                Icons.favorite,
+                size: 10,
+                color: Color(0xFFFB7185),
+              ),
+            ),
+          if (widget.isBookmarked)
+            Positioned(
+              left: -20,
+              right: 0,
+              bottom: -4,
+              child: Icon(Icons.bookmark, size: 10, color: colors.accent),
+            ),
+        ],
       ),
     );
   }

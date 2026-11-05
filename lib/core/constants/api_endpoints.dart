@@ -18,6 +18,8 @@ class ApiEndpoints {
   static const String quranMetadata = '/api/v1/quran/metadata';
   static const String quranChapters = '/api/v1/quran/chapters';
   static const String quranRecitations = '/api/v1/quran/recitations';
+  static String quranAyahAudio(int recitationId, String verseKey) =>
+      '/api/v1/quran/recitations/$recitationId/verses/$verseKey';
   static String quranChapterVerses(int chapter) =>
       '/api/v1/quran/chapters/$chapter/verses';
   static String quranJuzVerses(int juz) => '/api/v1/quran/juz/$juz/verses';

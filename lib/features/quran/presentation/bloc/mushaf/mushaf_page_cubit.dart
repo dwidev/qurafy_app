@@ -12,18 +12,26 @@ import 'mushaf_page_state.dart';
 @injectable
 class MushafPageCubit extends Cubit<MushafPageState> {
   final GetMushafPageUseCase _getMushafPage;
-  final Map<int, MushafPage> _cache = {};
+  final Map<String, MushafPage> _cache = {};
   int _currentPage = 1;
+  int _currentRecitationId = 7;
 
   MushafPageCubit(this._getMushafPage) : super(const MushafPageInitial());
 
   int get currentPage => _currentPage;
 
-  /// Muat halaman mushaf tertentu. Jika sudah ada di cache, langsung emit.
-  Future<void> loadPage(int page) async {
-    _currentPage = page;
+  String _cacheKey(int page, int recitationId) => '$page:$recitationId';
 
-    final cached = _cache[page];
+  /// Muat halaman mushaf tertentu. Jika sudah ada di cache, langsung emit.
+  ///
+  /// Kunci cache memuat `recitationId` supaya audio + segmen timing qari yang
+  /// dipilih tidak tertukar dengan qari lain.
+  Future<void> loadPage(int page, {int? recitationId}) async {
+    _currentPage = page;
+    _currentRecitationId = recitationId ?? _currentRecitationId;
+    final key = _cacheKey(page, _currentRecitationId);
+
+    final cached = _cache[key];
     if (cached != null) {
       emit(MushafPageLoaded(cached));
       _preloadAdjacent(page);
@@ -31,9 +39,11 @@ class MushafPageCubit extends Cubit<MushafPageState> {
     }
 
     emit(const MushafPageLoading());
-    final result = await _getMushafPage(GetMushafPageParams(page: page));
+    final result = await _getMushafPage(
+      GetMushafPageParams(page: page, recitationId: _currentRecitationId),
+    );
     result.fold((failure) => emit(MushafPageError(failure)), (data) {
-      _cache[page] = data;
+      _cache[key] = data;
       if (_currentPage == page) {
         emit(MushafPageLoaded(data));
       }
@@ -42,14 +52,25 @@ class MushafPageCubit extends Cubit<MushafPageState> {
   }
 
   /// Ambil data halaman dari cache tanpa emit state (untuk PageView builder).
-  MushafPage? getCachedPage(int page) => _cache[page];
+  MushafPage? getCachedPage(int page) =>
+      _cache[_cacheKey(page, _currentRecitationId)];
 
   /// Preload halaman sebelum dan sesudah halaman aktif.
   void _preloadAdjacent(int page) {
     for (final neighbor in [page - 1, page + 1]) {
-      if (neighbor >= 1 && neighbor <= 604 && !_cache.containsKey(neighbor)) {
-        _getMushafPage(GetMushafPageParams(page: neighbor)).then((result) {
-          result.fold((_) {}, (data) => _cache[neighbor] = data);
+      if (neighbor >= 1 &&
+          neighbor <= 604 &&
+          !_cache.containsKey(_cacheKey(neighbor, _currentRecitationId))) {
+        _getMushafPage(
+          GetMushafPageParams(
+            page: neighbor,
+            recitationId: _currentRecitationId,
+          ),
+        ).then((result) {
+          result.fold(
+            (_) {},
+            (data) => _cache[_cacheKey(neighbor, _currentRecitationId)] = data,
+          );
         });
       }
     }

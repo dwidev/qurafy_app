@@ -1,5 +1,71 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/data/quran_data.dart';
+import 'verse.dart';
+
+/// Satu ayat (utuh atau terpotong) pada halaman mushaf, beserta audio murottal
+/// qari terpilih. [audio] berisi `segments` per kata (`wordPosition` cocok
+/// dengan [MushafWord.positionInVerse]) untuk animasi flowing word; `null` bila
+/// qari tidak menyediakan timing.
+class MushafPageVerse extends Equatable {
+  final String verseKey;
+  final VerseAudio? audio;
+  final List<TranslationItem> translations;
+
+  const MushafPageVerse({
+    required this.verseKey,
+    this.audio,
+    this.translations = const [],
+  });
+
+  int get verseNumber {
+    final parts = verseKey.split(':');
+    return parts.length >= 2 ? (int.tryParse(parts[1]) ?? 0) : 0;
+  }
+
+  /// Terjemahan Indonesia (Kemenag, `resourceId` 33) untuk ayat ini.
+  String get translationIndo {
+    for (final t in translations) {
+      if ((t.resourceId == 33 || t.language == 'id') && t.text.isNotEmpty) {
+        return t.text.replaceAll(RegExp(r'<[^>]*>|&[^;]+;'), '');
+      }
+    }
+    return '';
+  }
+
+  /// Merakit [Verse] kanonik untuk subsistem audio dari data ayat halaman.
+  ///
+  /// `textUthmani` dibiarkan kosong: jalur audio hanya membaca `verseKey` dan
+  /// `audio`, tidak pernah teks.
+  Verse toVerse({required int pageNumber, required int juzNumber}) {
+    final parts = verseKey.split(':');
+    final surah = parts.isNotEmpty ? (int.tryParse(parts[0]) ?? 0) : 0;
+    String? surahName;
+    String? surahNameArabic;
+    for (final s in quranSurahs) {
+      if (s.number == surah) {
+        surahName = s.name;
+        surahNameArabic = s.arabicName;
+        break;
+      }
+    }
+    return Verse(
+      id: surah * 1000 + verseNumber,
+      verseNumber: verseNumber,
+      verseKey: verseKey,
+      textUthmani: '',
+      pageNumber: pageNumber,
+      juzNumber: juzNumber,
+      audio: audio,
+      surahName: surahName,
+      surahNameArabic: surahNameArabic,
+    );
+  }
+
+  @override
+  List<Object?> get props => [verseKey, audio, translations];
+}
+
 /// Satu kata pada halaman mushaf (domain entity, pure Dart).
 class MushafWord extends Equatable {
   final int wordId;
@@ -98,6 +164,7 @@ class MushafPage extends Equatable {
   final String? imageUrl;
   final List<SurahOnPage> surahsOnPage;
   final List<MushafLine> lines;
+  final List<MushafPageVerse> verses;
 
   const MushafPage({
     required this.pageNumber,
@@ -106,7 +173,45 @@ class MushafPage extends Equatable {
     this.imageUrl,
     required this.surahsOnPage,
     required this.lines,
+    this.verses = const [],
   });
+
+  /// Merakit teks satu ayat dari kata-kata milik halaman ini.
+  ///
+  /// Mengembalikan `null` bila penanda akhir ayat tidak ada di halaman, artinya
+  /// ayat itu terpotong dan teksnya tidak lengkap.
+  String? ayahText(int surahId, int ayahNumber) {
+    final parts = <String>[];
+    var foundEnd = false;
+
+    for (final line in lines) {
+      for (final word in line.words) {
+        if (word.surahId != surahId) continue;
+        if (word.ayahNumber != ayahNumber) continue;
+        if (word.isAyahEnd) {
+          foundEnd = true;
+          continue;
+        }
+        parts.add(word.text);
+      }
+    }
+
+    if (!foundEnd || parts.isEmpty) return null;
+    return parts.join(' ');
+  }
+
+  /// Terjemahan lengkap ayat dari `verses[]`, atau `null` bila tidak tersedia.
+  ///
+  /// Terjemahan berlaku untuk ayat utuh meski ayat terpotong di batas halaman.
+  String? ayahTranslation(int surahId, int ayahNumber) {
+    final key = '$surahId:$ayahNumber';
+    for (final verse in verses) {
+      if (verse.verseKey != key) continue;
+      final translation = verse.translationIndo;
+      return translation.isEmpty ? null : translation;
+    }
+    return null;
+  }
 
   @override
   List<Object?> get props => [
@@ -116,6 +221,7 @@ class MushafPage extends Equatable {
     imageUrl,
     surahsOnPage,
     lines,
+    verses,
   ];
 
   /// Menghasilkan 15 slot baris fisik standar mushaf Madinah (baris 1 s.d. 15).

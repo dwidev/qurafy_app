@@ -67,11 +67,19 @@ class QuranAudioPlayerService {
 
       final currentMs = pos.inMilliseconds;
       int? activeWord;
-      for (var i = 0; i < segments.length; i++) {
-        final segment = segments[i];
-        if (currentMs >= segment.startMs && currentMs <= segment.endMs) {
-          activeWord = segment.wordPosition;
-          break;
+
+      // Kata aktif = segmen terakhir yang sudah mulai, dan bertahan sampai
+      // kata berikutnya mulai. Dengan begitu highlight tidak berkedip ke null
+      // saat ada jeda kecil antar-segmen.
+      if (currentMs >= segments.first.startMs &&
+          currentMs <= segments.last.endMs) {
+        activeWord = segments.first.wordPosition;
+        for (final segment in segments) {
+          if (currentMs >= segment.startMs) {
+            activeWord = segment.wordPosition;
+          } else {
+            break;
+          }
         }
       }
 

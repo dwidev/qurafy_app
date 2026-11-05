@@ -23,17 +23,33 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
 
   void _initSubscriptions() {
     _playerStateSub = _audioService.playerStateStream.listen((state) {
-      final isPlaying = state.playing;
+      final isCompleted = state.processingState == ProcessingState.completed;
       final isBuffering =
           state.processingState == ProcessingState.buffering ||
           state.processingState == ProcessingState.loading;
-      final isCompleted = state.processingState == ProcessingState.completed;
+
+      // just_audio leaves `playing` true when a playlist runs out, so the
+      // player must be stopped explicitly; otherwise the last badge keeps
+      // showing the stop icon after the recitation ends.
+      if (isCompleted) {
+        _audioService.stop();
+        emit(
+          this.state.copyWith(
+            isPlaying: false,
+            isBuffering: false,
+            isCompleted: true,
+            activeVerse: () => null,
+            activeWordPosition: () => null,
+          ),
+        );
+        return;
+      }
 
       emit(
         this.state.copyWith(
-          isPlaying: isPlaying,
+          isPlaying: state.playing,
           isBuffering: isBuffering,
-          isCompleted: isCompleted,
+          isCompleted: false,
         ),
       );
     });
@@ -83,7 +99,7 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
   }
 
   Future<void> stop() async {
-    await _audioService.stop();
+    if (isClosed) return;
     emit(
       state.copyWith(
         activeVerse: () => null,
@@ -91,6 +107,7 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
         isPlaying: false,
       ),
     );
+    await _audioService.stop();
   }
 
   Future<void> next() async {

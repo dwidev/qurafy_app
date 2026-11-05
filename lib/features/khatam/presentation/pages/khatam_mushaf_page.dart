@@ -1,22 +1,35 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/data/quran_data.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
-import '../../../../core/widgets/reader/qf_mushaf_shell.dart';
-import '../../../quran/domain/entities/position.dart';
+import '../../../../core/widgets/reader/mushaf/mushaf_ayah_save_actions.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_gesture_hint_overlay.dart';
+import '../../../../core/widgets/reader/mushaf/qf_mushaf_ayah_sheet.dart';
 import '../../../../core/widgets/reader/mushaf/qf_mushaf_header.dart';
+import '../../../../core/widgets/reader/qf_mushaf_shell.dart';
+import '../../../../core/widgets/qf_native_confirm_dialog.dart';
+import '../../../saved_verses/presentation/bloc/saved_verses_bloc.dart';
+import '../../../saved_verses/presentation/bloc/saved_verses_event.dart';
+import '../../../saved_verses/presentation/bloc/saved_verses_state.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../quran/domain/entities/position.dart';
+import '../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../settings/presentation/bloc/settings_state.dart';
 
 /// Reader mushaf mode sesi plan khatam.
 ///
 /// Menambahkan perilaku sesi di atas [QfMushafShell]: timer bacaan, panduan
 /// gestur pembuka, modal konfirmasi target, batas halaman target, dan blur ayat
 /// setelah target harian.
-class KhatamMushafPage extends StatefulWidget {
+class KhatamMushafPage extends StatelessWidget {
   final int initialPage;
 
   /// Judul plan (mis. "Target Khatam Ramadhan").
@@ -45,16 +58,56 @@ class KhatamMushafPage extends StatefulWidget {
   });
 
   @override
-  State<KhatamMushafPage> createState() => _KhatamMushafPageState();
+  Widget build(BuildContext context) {
+    // Provider harus di atas State: lembar ayat membaca bloc lewat `context`
+    // milik State, yang berada di bawah provider ini.
+    return BlocProvider<SavedVersesBloc>(
+      create: (_) => getIt<SavedVersesBloc>(),
+      child: _KhatamMushafView(
+        initialPage: initialPage,
+        planTitle: planTitle,
+        targetTitle: targetTitle,
+        scheduleId: scheduleId,
+        startPosition: startPosition,
+        endPosition: endPosition,
+      ),
+    );
+  }
 }
 
-class _KhatamMushafPageState extends State<KhatamMushafPage> {
+class _KhatamMushafView extends StatefulWidget {
+  final int initialPage;
+  final String? planTitle;
+  final String? targetTitle;
+  final String? scheduleId;
+  final Position? startPosition;
+  final Position? endPosition;
+
+  const _KhatamMushafView({
+    required this.initialPage,
+    this.planTitle,
+    this.targetTitle,
+    this.scheduleId,
+    this.startPosition,
+    this.endPosition,
+  });
+
+  @override
+  State<_KhatamMushafView> createState() => _KhatamMushafViewState();
+}
+
+class _KhatamMushafViewState extends State<_KhatamMushafView> {
   Timer? _sessionTimer;
   int _secondsElapsed = 0;
   bool _isTimerRunning = false;
 
   bool _showOverlay = true;
+  late final bool _isGuest;
+  int? _loadedSurah;
   bool _hasConfirmedTarget = false;
+
+  final GlobalKey<QfMushafShellState> _shellKey =
+      GlobalKey<QfMushafShellState>();
 
   late int _activePage;
 
@@ -62,6 +115,15 @@ class _KhatamMushafPageState extends State<KhatamMushafPage> {
   void initState() {
     super.initState();
     _activePage = widget.initialPage;
+    _isGuest = getIt<AuthBloc>().state is! Authenticated;
+
+    final startSurah = widget.startPosition?.surah;
+    if (!_isGuest && startSurah != null) {
+      _loadedSurah = startSurah;
+      context.read<SavedVersesBloc>().add(
+        LoadSurahSavedStatusEvent(startSurah),
+      );
+    }
   }
 
   @override
@@ -230,13 +292,129 @@ class _KhatamMushafPageState extends State<KhatamMushafPage> {
     });
   }
 
+  /// Konfirmasi keluar bergaya native (CupertinoActionSheet di iOS, dialog
+  /// Material di Android) — sama seperti sesi physical timer.
+  Future<bool?> _showExitConfirmDialog() {
+    return QfNativeConfirmDialog.show(
+      context: context,
+      title: 'Keluar Sesi?',
+      message:
+          'Target hari ini: ${widget.targetTitle ?? widget.planTitle ?? 'Halaman $_activePage'}.\n\n'
+          'Waktu baca ${_formatTimer(_secondsElapsed)} akan dihentikan dan '
+          'posisi bacaan plan ini tidak tersimpan.',
+      confirmLabel: 'Keluar',
+      cancelLabel: 'Batal',
+      isDestructive: true,
+    );
+  }
+
+  /// Membuka lembar ayat saat badge nomor ayat diketuk.
+  Future<void> _showAyahSheet(
+    int surahId,
+    int ayahNumber,
+    String? ayahText,
+    String? translation,
+    int juzNumber,
+  ) async {
+    final surah = quranSurahs.firstWhere(
+      (s) => s.number == surahId,
+      orElse: () => quranSurahs.first,
+    );
+
+    if (!_isGuest && surahId != _loadedSurah) {
+      _loadedSurah = surahId;
+      context.read<SavedVersesBloc>().add(LoadSurahSavedStatusEvent(surahId));
+    }
+
+    final saved = context.read<SavedVersesBloc>().state;
+    final isBookmarked = saved.currentSurahBookmarks.contains(ayahNumber);
+    final isFavorite = saved.currentSurahFavorites.contains(ayahNumber);
+
+    final action = await QfMushafAyahSheet.show(
+      context,
+      surahName: surah.name,
+      surahNameArabic: surah.arabicName,
+      ayahNumber: ayahNumber,
+      juzNumber: juzNumber,
+      ayahText: ayahText,
+      translation: translation,
+      isPlaying: _shellKey.currentState?.isAudioPlaying ?? false,
+      isBookmarked: isBookmarked,
+      isFavorite: isFavorite,
+      canSave: !_isGuest,
+    );
+
+    if (!mounted) return;
+
+    switch (action) {
+      case MushafAyahAction.bookmark:
+        context.toggleAyahBookmark(
+          surahNumber: surahId,
+          surahName: surah.name,
+          verseNumber: ayahNumber,
+          isBookmarked: isBookmarked,
+        );
+      case MushafAyahAction.favorite:
+        context.toggleAyahFavorite(
+          surahNumber: surahId,
+          verseNumber: ayahNumber,
+        );
+      case MushafAyahAction.playAudio:
+        _toggleAyahAudio(surahId, ayahNumber);
+      case null:
+        break;
+    }
+  }
+
+  /// Memutar/berhenti audio murottal ayat lewat shell (flowing word ikut
+  /// aktif). Menekan lagi menghentikan pemutaran.
+  void _toggleAyahAudio(int surahId, int ayahNumber) {
+    final shell = _shellKey.currentState;
+    if (shell == null) return;
+
+    if (shell.isAudioPlaying) {
+      shell.stopAudio();
+    } else {
+      shell.playAyah('$surahId:$ayahNumber');
+    }
+  }
+
+  Future<void> _handleBack() async {
+    final hasSession = _isTimerRunning || _secondsElapsed > 0;
+    if (!hasSession) {
+      if (mounted) context.pop();
+      return;
+    }
+
+    final confirm = await _showExitConfirmDialog();
+    if (!mounted) return;
+    if (confirm == true) context.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final saved = context.watch<SavedVersesBloc>().state;
+    return _buildShell(saved);
+  }
+
+  Widget _buildShell(SavedVersesState saved) {
+    final settingsState = context.read<SettingsBloc>().state;
+    final recitationId = settingsState is SettingsLoaded
+        ? settingsState.settings.recitationId
+        : 7;
+
     return QfMushafShell(
+      key: _shellKey,
       initialPage: widget.initialPage,
       maxPage: widget.endPosition?.page ?? 604,
       targetEndPosition: widget.endPosition,
+      recitationId: recitationId,
+      savedSurahId: _loadedSurah,
+      favoriteAyahs: saved.currentSurahFavorites,
+      bookmarkedAyahs: saved.currentSurahBookmarks,
       onUserInteraction: _dismissOverlay,
+      onAyahTap: _showAyahSheet,
+      onBack: _handleBack,
       onPageChanged: (page) {
         if (page != _activePage) setState(() => _activePage = page);
       },
@@ -254,7 +432,7 @@ class _KhatamMushafPageState extends State<KhatamMushafPage> {
           isTimerRunning: _isTimerRunning,
           onToggleTimer: _toggleTimer,
           targetTitle: widget.targetTitle ?? widget.planTitle,
-          onBackPressed: () => context.pop(),
+          onBackPressed: _handleBack,
         );
       },
     );

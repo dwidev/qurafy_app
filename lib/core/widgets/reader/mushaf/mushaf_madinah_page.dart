@@ -19,10 +19,50 @@ class MushafMadinahPage extends StatelessWidget {
   final MushafPage pageData;
   final Position? targetEndPosition;
 
+  /// Dipanggil saat badge nomor ayat diketuk.
+  final void Function(int surahId, int ayahNumber)? onAyahTap;
+
+  /// `verseKey` ayat yang sedang diputar, untuk highlight kata.
+  final String? activeVerseKey;
+
+  /// Posisi kata aktif di dalam ayat yang sedang diputar.
+  final int? activeWordPosition;
+
+  /// Durasi audio kata aktif (untuk kecepatan sapuan flowing word).
+  final Duration? activeWordDuration;
+
+  /// Apakah audio murottal sedang diputar.
+  final bool isAudioPlaying;
+
+  /// Berhenti memutar audio (dipanggil dari nomor ayat yang sedang aktif).
+  final VoidCallback? onStopAudio;
+
+  /// Sinyal pulse badge nomor ayat (lihat `ModernAyahBadge`).
+  final ValueNotifier<String?>? pulseVerseKey;
+
+  /// Surah yang status simpan/favoritnya sedang dimuat; `null` = tanpa penanda.
+  final int? savedSurahId;
+
+  /// Nomor ayat pada [savedSurahId] yang difavoritkan.
+  final Set<int> favoriteAyahs;
+
+  /// Nomor ayat pada [savedSurahId] yang di-bookmark.
+  final Set<int> bookmarkedAyahs;
+
   const MushafMadinahPage({
     super.key,
     required this.pageData,
     this.targetEndPosition,
+    this.onAyahTap,
+    this.activeVerseKey,
+    this.activeWordPosition,
+    this.activeWordDuration,
+    this.isAudioPlaying = false,
+    this.onStopAudio,
+    this.pulseVerseKey,
+    this.savedSurahId,
+    this.favoriteAyahs = const {},
+    this.bookmarkedAyahs = const {},
   });
 
   bool get _hasBlurredContent {
@@ -57,6 +97,16 @@ class MushafMadinahPage extends StatelessWidget {
       MushafSlotType.verse => MushafJustifiedLineRow(
         line: slot.line!,
         targetEndPosition: targetEnd,
+        onAyahTap: onAyahTap,
+        activeVerseKey: activeVerseKey,
+        activeWordPosition: activeWordPosition,
+        activeWordDuration: activeWordDuration,
+        isAudioPlaying: isAudioPlaying,
+        onStopAudio: onStopAudio,
+        pulseVerseKey: pulseVerseKey,
+        savedSurahId: savedSurahId,
+        favoriteAyahs: favoriteAyahs,
+        bookmarkedAyahs: bookmarkedAyahs,
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(
         surahId: slot.surahId ?? 1,
@@ -85,6 +135,16 @@ class MushafMadinahPage extends StatelessWidget {
       return MushafOpeningSpreadPage(
         pageData: pageData,
         targetEndPosition: targetEndPosition,
+        onAyahTap: onAyahTap,
+        activeVerseKey: activeVerseKey,
+        activeWordPosition: activeWordPosition,
+        activeWordDuration: activeWordDuration,
+        isAudioPlaying: isAudioPlaying,
+        onStopAudio: onStopAudio,
+        pulseVerseKey: pulseVerseKey,
+        savedSurahId: savedSurahId,
+        favoriteAyahs: favoriteAyahs,
+        bookmarkedAyahs: bookmarkedAyahs,
       );
     }
 
@@ -199,10 +259,50 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   final MushafPage pageData;
   final Position? targetEndPosition;
 
+  /// Dipanggil saat badge nomor ayat diketuk.
+  final void Function(int surahId, int ayahNumber)? onAyahTap;
+
+  /// `verseKey` ayat yang sedang diputar, untuk highlight kata.
+  final String? activeVerseKey;
+
+  /// Posisi kata aktif di dalam ayat yang sedang diputar.
+  final int? activeWordPosition;
+
+  /// Durasi audio kata aktif (untuk kecepatan sapuan flowing word).
+  final Duration? activeWordDuration;
+
+  /// Apakah audio murottal sedang diputar.
+  final bool isAudioPlaying;
+
+  /// Berhenti memutar audio (dipanggil dari nomor ayat yang sedang aktif).
+  final VoidCallback? onStopAudio;
+
+  /// Sinyal pulse badge nomor ayat (lihat `ModernAyahBadge`).
+  final ValueNotifier<String?>? pulseVerseKey;
+
+  /// Surah yang status simpan/favoritnya sedang dimuat; `null` = tanpa penanda.
+  final int? savedSurahId;
+
+  /// Nomor ayat pada [savedSurahId] yang difavoritkan.
+  final Set<int> favoriteAyahs;
+
+  /// Nomor ayat pada [savedSurahId] yang di-bookmark.
+  final Set<int> bookmarkedAyahs;
+
   const MushafOpeningSpreadPage({
     super.key,
     required this.pageData,
     this.targetEndPosition,
+    this.onAyahTap,
+    this.activeVerseKey,
+    this.activeWordPosition,
+    this.activeWordDuration,
+    this.isAudioPlaying = false,
+    this.onStopAudio,
+    this.pulseVerseKey,
+    this.savedSurahId,
+    this.favoriteAyahs = const {},
+    this.bookmarkedAyahs = const {},
   });
 
   bool get _hasBlurredContent {
@@ -245,6 +345,16 @@ class MushafOpeningSpreadPage extends StatelessWidget {
         child: MushafJustifiedLineRow(
           line: slot.line!,
           targetEndPosition: targetEndPosition,
+          onAyahTap: onAyahTap,
+          activeVerseKey: activeVerseKey,
+          activeWordPosition: activeWordPosition,
+          activeWordDuration: activeWordDuration,
+          isAudioPlaying: isAudioPlaying,
+          onStopAudio: onStopAudio,
+          pulseVerseKey: pulseVerseKey,
+          savedSurahId: savedSurahId,
+          favoriteAyahs: favoriteAyahs,
+          bookmarkedAyahs: bookmarkedAyahs,
         ),
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(

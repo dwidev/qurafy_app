@@ -21,15 +21,19 @@ class GetMushafPageUseCase extends UseCase<MushafPage, GetMushafPageParams> {
         statusCode: 400,
       );
     }
-    return _repository.getMushafPage(params.page);
+    return _repository.getMushafPage(
+      params.page,
+      recitationId: params.recitationId,
+    );
   }
 }
 
 class GetMushafPageParams extends Equatable {
   final int page;
+  final int? recitationId;
 
-  const GetMushafPageParams({required this.page});
+  const GetMushafPageParams({required this.page, this.recitationId});
 
   @override
-  List<Object?> get props => [page];
+  List<Object?> get props => [page, recitationId];
 }

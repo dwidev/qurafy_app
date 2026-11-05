@@ -136,8 +136,13 @@ class QuranRepositoryImpl implements QuranRepository {
   }
 
   @override
-  Future<MushafPage> getMushafPage(int page) {
-    return _remoteDataSource.getMushafPage(page);
+  Future<String?> getAyahAudioUrl(int recitationId, String verseKey) {
+    return _remoteDataSource.getAyahAudioUrl(recitationId, verseKey);
+  }
+
+  @override
+  Future<MushafPage> getMushafPage(int page, {int? recitationId}) {
+    return _remoteDataSource.getMushafPage(page, recitationId: recitationId);
   }
 
   List<Surah> _fallbackLocalSurahs() {

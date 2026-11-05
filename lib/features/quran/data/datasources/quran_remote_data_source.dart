@@ -30,7 +30,10 @@ abstract class QuranRemoteDataSource {
     String slotId, {
     int? recitationId,
   });
-  Future<MushafPageModel> getMushafPage(int page);
+  Future<MushafPageModel> getMushafPage(int page, {int? recitationId});
+
+  /// URL audio satu ayat untuk qari tertentu (`null` bila tidak tersedia).
+  Future<String?> getAyahAudioUrl(int recitationId, String verseKey);
 }
 
 @LazySingleton(as: QuranRemoteDataSource)
@@ -155,8 +158,37 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
   }
 
   @override
-  Future<MushafPageModel> getMushafPage(int page) async {
-    final response = await _client.get(ApiEndpoints.quranMushafPage(page));
+  Future<String?> getAyahAudioUrl(int recitationId, String verseKey) async {
+    final response = await _client.get(
+      ApiEndpoints.quranAyahAudio(recitationId, verseKey),
+    );
+
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'];
+    if (data is! List || data.isEmpty) return null;
+
+    final first = data.first;
+    if (first is! Map<String, dynamic>) return null;
+
+    final audioUrl = first['audioUrl'] as String?;
+    if (audioUrl != null && audioUrl.isNotEmpty) return audioUrl;
+
+    final url = first['url'] as String?;
+    if (url == null || url.isEmpty) return null;
+    return url;
+  }
+
+  @override
+  Future<MushafPageModel> getMushafPage(int page, {int? recitationId}) async {
+    final query = <String, dynamic>{};
+    if (recitationId != null) {
+      query['audio'] = recitationId;
+    }
+
+    final response = await _client.get(
+      ApiEndpoints.quranMushafPage(page),
+      queryParameters: query.isNotEmpty ? query : null,
+    );
     return MushafPageModel.fromJson(response.data as Map<String, dynamic>);
   }
 }

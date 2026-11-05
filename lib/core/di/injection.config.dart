@@ -278,6 +278,8 @@ import '../../features/quran/data/repositories/quran_repository_impl.dart'
     as _i82;
 import '../../features/quran/domain/repositories/quran_repository.dart'
     as _i498;
+import '../../features/quran/domain/usecases/get_ayah_audio_url_use_case.dart'
+    as _i872;
 import '../../features/quran/domain/usecases/get_chapter_verses_use_case.dart'
     as _i387;
 import '../../features/quran/domain/usecases/get_chapters_use_case.dart'
@@ -970,6 +972,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i809.SubscriptionPlansCubit>(
       () =>
           _i809.SubscriptionPlansCubit(gh<_i623.GetSubscriptionPlansUseCase>()),
+    );
+    gh.factory<_i872.GetAyahAudioUrlUseCase>(
+      () => _i872.GetAyahAudioUrlUseCase(gh<_i498.QuranRepository>()),
     );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),

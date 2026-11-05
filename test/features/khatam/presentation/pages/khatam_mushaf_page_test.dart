@@ -187,4 +187,41 @@ void main() {
       );
     },
   );
+
+  testWidgets('back saat sesi berjalan memunculkan dialog konfirmasi keluar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: QurafyTheme.light,
+        home: const KhatamMushafPage(
+          initialPage: 3,
+          planTitle: 'Target Khatam 30 Hari',
+          targetTitle: 'Al-Baqarah 6 -> 16',
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Mulai Membaca'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.widgetWithText(QfButton, 'Mulai Membaca'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.byIcon(LucideIcons.chevronLeft));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Keluar Sesi?'), findsOneWidget);
+    expect(find.text('Batal'), findsOneWidget);
+
+    await tester.tap(find.text('Batal'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Keluar Sesi?'), findsNothing);
+  });
 }

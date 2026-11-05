@@ -1,4 +1,5 @@
 import '../../domain/entities/mushaf_page.dart';
+import 'verse_model.dart';
 
 /// DTO kata mushaf — extends domain entity, menambah deserialisasi JSON.
 class MushafWordModel extends MushafWord {
@@ -58,6 +59,29 @@ class MushafLineModel extends MushafLine {
   }
 }
 
+/// DTO ayat pada halaman mushaf — memuat audio + segmen timing per kata.
+class MushafPageVerseModel extends MushafPageVerse {
+  const MushafPageVerseModel({
+    required super.verseKey,
+    super.audio,
+    super.translations,
+  });
+
+  factory MushafPageVerseModel.fromJson(Map<String, dynamic> json) {
+    final audioJson = json['audio'];
+    return MushafPageVerseModel(
+      verseKey: (json['verseKey'] as String?) ?? '',
+      audio: audioJson is Map<String, dynamic>
+          ? VerseAudioModel.fromJson(audioJson)
+          : null,
+      translations: (json['translations'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(TranslationItemModel.fromJson)
+          .toList(),
+    );
+  }
+}
+
 /// DTO surah yang muncul pada halaman mushaf.
 class SurahOnPageModel extends SurahOnPage {
   const SurahOnPageModel({
@@ -90,6 +114,7 @@ class MushafPageModel extends MushafPage {
     super.imageUrl,
     required super.surahsOnPage,
     required super.lines,
+    super.verses,
   });
 
   factory MushafPageModel.fromJson(Map<String, dynamic> json) {
@@ -109,6 +134,10 @@ class MushafPageModel extends MushafPage {
       lines: (data['lines'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(MushafLineModel.fromJson)
+          .toList(),
+      verses: (data['verses'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(MushafPageVerseModel.fromJson)
           .toList(),
     );
   }
