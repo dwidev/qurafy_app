@@ -45,13 +45,11 @@ class QfSurahBismillahHeader extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    final arabicStyle = arabicFontFamily != null || arabicFontSize != null
-        ? QurafyTypography.getArabicTextStyle(
-            fontFamilyKey: arabicFontFamily,
-            fontSize: arabicFontSize,
-            color: colors.ink,
-          )
-        : typography.arabic.copyWith(color: colors.ink);
+    final arabicStyle = QurafyTypography.getArabicTextStyle(
+      fontFamilyKey: arabicFontFamily,
+      fontSize: arabicFontSize,
+      color: colors.ink,
+    );
 
     final hasArabicName =
         surahNameArabic != null && surahNameArabic!.isNotEmpty;

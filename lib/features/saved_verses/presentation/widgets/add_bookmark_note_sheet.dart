@@ -156,6 +156,7 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
             maxLines: 4,
             autofocus: true,
             style: typography.body.copyWith(color: colors.ink, fontSize: 13.5),
+            onChanged: (_) => setState(() {}),
             // Isian catatan butuh tinggi awal 4 baris, jadi padding vertikal
             // dibuat kecil agar ruang tulis tidak habis oleh bingkai.
             contentPadding: const EdgeInsets.symmetric(
@@ -163,6 +164,16 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
               vertical: 12.0,
             ),
           ),
+          if (_controller.text.trim().isEmpty) ...[
+            const SizedBox(height: 6.0),
+            Text(
+              'Catatan wajib diisi sebelum menyimpan bookmark.',
+              style: typography.caption.copyWith(
+                color: colors.muted,
+                fontSize: 11.5,
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
 
           // Action Save Button
@@ -170,11 +181,13 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
             variant: QfButtonVariant.dark,
             size: QfButtonSize.lg,
             label: 'Simpan Bookmark',
-            onPressed: () {
-              final note = _controller.text.trim();
-              widget.onSave(note);
-              Navigator.pop(context);
-            },
+            onPressed: _controller.text.trim().isEmpty
+                ? null
+                : () {
+                    final note = _controller.text.trim();
+                    widget.onSave(note);
+                    Navigator.pop(context);
+                  },
             expand: true,
           ),
         ],

@@ -11,6 +11,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_ayah_save_actions.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_gesture_hint_overlay.dart';
+import '../../../../core/widgets/reader/mushaf/mushaf_tutorial_prefs.dart';
 import '../../../../core/widgets/reader/mushaf/qf_mushaf_ayah_sheet.dart';
 import '../../../../core/widgets/reader/mushaf/qf_mushaf_header.dart';
 import '../../../../core/widgets/reader/qf_mushaf_shell.dart';
@@ -102,9 +103,9 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   int _secondsElapsed = 0;
   bool _isTimerRunning = false;
 
-  bool _showOverlay = true;
+  bool _showOverlay = false;
   late final bool _isGuest;
-  int? _loadedSurah;
+  final Set<int> _loadedSurahs = {};
   bool _hasConfirmedTarget = false;
 
   /// Timer dijeda otomatis karena audio ayat diputar. Dipakai supaya timer
@@ -124,10 +125,24 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
 
     final startSurah = widget.startPosition?.surah;
     if (!_isGuest && startSurah != null) {
-      _loadedSurah = startSurah;
+      _loadedSurahs.add(startSurah);
       context.read<SavedVersesBloc>().add(
         LoadSurahSavedStatusEvent(startSurah),
       );
+    }
+
+    _loadTutorial();
+  }
+
+  /// Tampilkan panduan gestur hanya sekali per perangkat. Kalau sudah pernah
+  /// dilihat, langsung lanjut ke konfirmasi target.
+  Future<void> _loadTutorial() async {
+    final shouldShow = await MushafTutorialPrefs.shouldShow();
+    if (!mounted) return;
+    if (shouldShow) {
+      setState(() => _showOverlay = true);
+    } else {
+      _showTargetConfirmationDialog();
     }
   }
 
@@ -198,6 +213,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
 
   void _dismissOverlay() {
     if (!_showOverlay) return;
+    MushafTutorialPrefs.markSeen();
     setState(() => _showOverlay = false);
     if (!_hasConfirmedTarget) {
       _showTargetConfirmationDialog();
@@ -343,6 +359,23 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     );
   }
 
+  /// Muat status simpan/favorit untuk tiap surah di halaman, sekali per surah.
+  void _loadSavedStatuses(Iterable<int> surahIds) {
+    if (_isGuest) return;
+
+    final newlyLoaded = surahIds
+        .where((surahId) => _loadedSurahs.add(surahId))
+        .toList();
+    if (newlyLoaded.isEmpty) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final surahId in newlyLoaded) {
+        context.read<SavedVersesBloc>().add(LoadSurahSavedStatusEvent(surahId));
+      }
+    });
+  }
+
   /// Membuka lembar ayat saat badge nomor ayat diketuk.
   Future<void> _showAyahSheet(
     int surahId,
@@ -356,14 +389,13 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       orElse: () => quranSurahs.first,
     );
 
-    if (!_isGuest && surahId != _loadedSurah) {
-      _loadedSurah = surahId;
-      context.read<SavedVersesBloc>().add(LoadSurahSavedStatusEvent(surahId));
-    }
+    _loadSavedStatuses([surahId]);
 
     final saved = context.read<SavedVersesBloc>().state;
-    final isBookmarked = saved.currentSurahBookmarks.contains(ayahNumber);
-    final isFavorite = saved.currentSurahFavorites.contains(ayahNumber);
+    final isBookmarked =
+        saved.bookmarksBySurah[surahId]?.contains(ayahNumber) ?? false;
+    final isFavorite =
+        saved.favoritesBySurah[surahId]?.contains(ayahNumber) ?? false;
 
     final action = await QfMushafAyahSheet.show(
       context,
@@ -444,11 +476,16 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       maxPage: widget.endPosition?.page ?? 604,
       targetEndPosition: widget.endPosition,
       recitationId: recitationId,
-      savedSurahId: _loadedSurah,
-      favoriteAyahs: saved.currentSurahFavorites,
-      bookmarkedAyahs: saved.currentSurahBookmarks,
+      favoriteAyahsBySurah: saved.favoritesBySurah,
+      bookmarkedAyahsBySurah: saved.bookmarksBySurah,
       onUserInteraction: _dismissOverlay,
       onAyahTap: _showAyahSheet,
+      onAyahFavoriteToggle: _isGuest
+          ? null
+          : (surahId, ayahNumber) => context.toggleAyahFavorite(
+              surahNumber: surahId,
+              verseNumber: ayahNumber,
+            ),
       onAudioPlayingChanged: _handleAudioPlayingChanged,
       onBack: _handleBack,
       onPageChanged: (page) {
@@ -458,6 +495,9 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
           ? MushafGestureHintOverlay(onDismiss: _dismissOverlay)
           : null,
       headerBuilder: (context, info) {
+        _loadSavedStatuses(
+          info.page?.surahsOnPage.map((surah) => surah.id) ?? const [],
+        );
         final surah = info.page?.surahsOnPage.firstOrNull;
         return QfMushafHeader(
           surahName: surah?.nameSimple ?? '',

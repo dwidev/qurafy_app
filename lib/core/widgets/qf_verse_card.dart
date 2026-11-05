@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
+import 'package:qurafy_app/core/widgets/reader/qf_animated_saved_icon.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_flowing_word.dart';
 import 'package:qurafy_app/features/quran/domain/entities/verse.dart';
 
@@ -97,6 +98,15 @@ class _QfVerseCardState extends State<QfVerseCard> {
     widget.onPlayPressed?.call();
   }
 
+  /// Ketuk dua kali di kartu ayat = tandai/lepas favorit, sama seperti tombol
+  /// love.
+  void _handleFavoriteDoubleTap() {
+    if (widget.onFavoritePressed == null) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _isFavorite = !_isFavorite);
+    widget.onFavoritePressed!();
+  }
+
   Widget _buildArabicContent(
     BuildContext context,
     TextStyle arabicStyle,
@@ -181,14 +191,11 @@ class _QfVerseCardState extends State<QfVerseCard> {
     final colors = context.colors;
     final typography = context.typography;
 
-    final arabicStyle =
-        widget.arabicFontFamily != null || widget.arabicFontSize != null
-        ? QurafyTypography.getArabicTextStyle(
-            fontFamilyKey: widget.arabicFontFamily,
-            fontSize: widget.arabicFontSize,
-            color: colors.ink,
-          )
-        : typography.arabic.copyWith(color: colors.ink);
+    final arabicStyle = QurafyTypography.getArabicTextStyle(
+      fontFamilyKey: widget.arabicFontFamily,
+      fontSize: widget.arabicFontSize,
+      color: colors.ink,
+    );
 
     final cardBgColor = widget.isActive
         ? colors.accent.withValues(alpha: 0.04)
@@ -240,12 +247,12 @@ class _QfVerseCardState extends State<QfVerseCard> {
                       ),
                     if (widget.onFavoritePressed != null)
                       IconButton(
-                        icon: Icon(
-                          _isFavorite ? Icons.favorite : Icons.favorite_border,
-                          size: 20,
-                          color: _isFavorite
-                              ? const Color(0xFFFB7185) // Soft pink heart
-                              : colors.muted,
+                        icon: QfAnimatedSavedIcon(
+                          type: QfSavedIconType.favorite,
+                          isActive: _isFavorite,
+                          size: 22.0,
+                          activeColor: const Color(0xFFFB7185),
+                          inactiveColor: colors.muted,
                         ),
                         onPressed: () {
                           setState(() {
@@ -256,12 +263,12 @@ class _QfVerseCardState extends State<QfVerseCard> {
                       ),
                     if (widget.onBookmarkPressed != null)
                       IconButton(
-                        icon: Icon(
-                          _isBookmarked
-                              ? Icons.bookmark
-                              : Icons.bookmark_border,
-                          size: 20,
-                          color: _isBookmarked ? colors.accent : colors.muted,
+                        icon: QfAnimatedSavedIcon(
+                          type: QfSavedIconType.bookmark,
+                          isActive: _isBookmarked,
+                          size: 20.0,
+                          activeColor: colors.accent,
+                          inactiveColor: colors.muted,
                         ),
                         onPressed: () {
                           widget.onBookmarkPressed!();
@@ -312,13 +319,18 @@ class _QfVerseCardState extends State<QfVerseCard> {
       ),
     );
 
-    // Satu tap di mana pun pada kartu memutar/menghentikan ayat. Tombol di
-    // dalam kartu (play, favorit, bookmark) tetap menang lewat gesture arena.
+    // Tap kartu memutar/menghentikan ayat; ketuk dua kali menandai favorit.
+    // Tombol di dalam kartu (play, favorit, bookmark) tetap menang lewat
+    // gesture arena.
     Widget result = card;
-    if (widget.isInteractive && widget.onPlayPressed != null) {
+    if (widget.isInteractive &&
+        (widget.onPlayPressed != null || widget.onFavoritePressed != null)) {
       result = GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _handlePlayPressed,
+        onTap: widget.onPlayPressed != null ? _handlePlayPressed : null,
+        onDoubleTap: widget.onFavoritePressed != null
+            ? _handleFavoriteDoubleTap
+            : null,
         child: card,
       );
     }

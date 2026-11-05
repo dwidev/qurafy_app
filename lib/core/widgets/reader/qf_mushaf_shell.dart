@@ -66,15 +66,10 @@ class QfMushafShell extends StatefulWidget {
   /// ID qari murottal untuk mengisi `audioVerses` di response halaman.
   final int recitationId;
 
-  /// Surah yang status simpan/favoritnya sudah dimuat host. `null` = tidak ada
-  /// penanda.
-  final int? savedSurahId;
-
-  /// Nomor ayat (pada [savedSurahId]) yang difavoritkan.
-  final Set<int> favoriteAyahs;
-
-  /// Nomor ayat (pada [savedSurahId]) yang di-bookmark.
-  final Set<int> bookmarkedAyahs;
+  /// Status simpan per surah pada halaman yang sedang tampil. Halaman mushaf
+  /// bisa memuat lebih dari satu surah, jadi penanda dicari per `surahId`.
+  final Map<int, Set<int>> favoriteAyahsBySurah;
+  final Map<int, Set<int>> bookmarkedAyahsBySurah;
 
   /// Builder header. Dipanggil ulang setiap state halaman berubah.
   final Widget Function(BuildContext context, MushafHeaderInfo info)
@@ -92,6 +87,9 @@ class QfMushafShell extends StatefulWidget {
 
   /// Dipanggil saat badge nomor ayat diketuk.
   final MushafAyahTapCallback? onAyahTap;
+
+  /// Ketuk dua kali pada nomor ayat = tandai/lepas favorit. `null` untuk tamu.
+  final void Function(int surahId, int ayahNumber)? onAyahFavoriteToggle;
 
   /// Callback tombol back (header & tombol sistem).
   ///
@@ -111,13 +109,13 @@ class QfMushafShell extends StatefulWidget {
     this.maxPage = 604,
     this.targetEndPosition,
     this.recitationId = 7,
-    this.savedSurahId,
-    this.favoriteAyahs = const {},
-    this.bookmarkedAyahs = const {},
+    this.favoriteAyahsBySurah = const {},
+    this.bookmarkedAyahsBySurah = const {},
     this.overlay,
     this.onPageChanged,
     this.onUserInteraction,
     this.onAyahTap,
+    this.onAyahFavoriteToggle,
     this.onBack,
     this.onAudioPlayingChanged,
   });
@@ -398,9 +396,9 @@ class QfMushafShellState extends State<QfMushafShell>
                     isAudioPlaying: isAudioPlaying,
                     onStopAudio: () => _audioCubit.stop(),
                     pulseVerseKey: _pulseVerseKey,
-                    savedSurahId: widget.savedSurahId,
-                    favoriteAyahs: widget.favoriteAyahs,
-                    bookmarkedAyahs: widget.bookmarkedAyahs,
+                    favoriteAyahsBySurah: widget.favoriteAyahsBySurah,
+                    bookmarkedAyahsBySurah: widget.bookmarkedAyahsBySurah,
+                    onAyahFavoriteToggle: widget.onAyahFavoriteToggle,
                     onAyahTap: (surahId, ayahNumber) => widget.onAyahTap?.call(
                       surahId,
                       ayahNumber,

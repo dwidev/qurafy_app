@@ -40,14 +40,13 @@ class MushafMadinahPage extends StatelessWidget {
   /// Sinyal pulse badge nomor ayat (lihat `ModernAyahBadge`).
   final ValueNotifier<String?>? pulseVerseKey;
 
-  /// Surah yang status simpan/favoritnya sedang dimuat; `null` = tanpa penanda.
-  final int? savedSurahId;
+  /// Status favorit/bookmark per surah; halaman bisa memuat lebih dari satu
+  /// surah, jadi penanda dicari berdasarkan `surahId` tiap kata.
+  final Map<int, Set<int>> favoriteAyahsBySurah;
+  final Map<int, Set<int>> bookmarkedAyahsBySurah;
 
-  /// Nomor ayat pada [savedSurahId] yang difavoritkan.
-  final Set<int> favoriteAyahs;
-
-  /// Nomor ayat pada [savedSurahId] yang di-bookmark.
-  final Set<int> bookmarkedAyahs;
+  /// Ketuk dua kali nomor ayat = favorit (sama seperti tombol love).
+  final void Function(int surahId, int ayahNumber)? onAyahFavoriteToggle;
 
   const MushafMadinahPage({
     super.key,
@@ -60,9 +59,9 @@ class MushafMadinahPage extends StatelessWidget {
     this.isAudioPlaying = false,
     this.onStopAudio,
     this.pulseVerseKey,
-    this.savedSurahId,
-    this.favoriteAyahs = const {},
-    this.bookmarkedAyahs = const {},
+    this.favoriteAyahsBySurah = const {},
+    this.bookmarkedAyahsBySurah = const {},
+    this.onAyahFavoriteToggle,
   });
 
   bool get _hasBlurredContent {
@@ -104,9 +103,9 @@ class MushafMadinahPage extends StatelessWidget {
         isAudioPlaying: isAudioPlaying,
         onStopAudio: onStopAudio,
         pulseVerseKey: pulseVerseKey,
-        savedSurahId: savedSurahId,
-        favoriteAyahs: favoriteAyahs,
-        bookmarkedAyahs: bookmarkedAyahs,
+        favoriteAyahsBySurah: favoriteAyahsBySurah,
+        bookmarkedAyahsBySurah: bookmarkedAyahsBySurah,
+        onAyahFavoriteToggle: onAyahFavoriteToggle,
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(
         surahId: slot.surahId ?? 1,
@@ -142,9 +141,9 @@ class MushafMadinahPage extends StatelessWidget {
         isAudioPlaying: isAudioPlaying,
         onStopAudio: onStopAudio,
         pulseVerseKey: pulseVerseKey,
-        savedSurahId: savedSurahId,
-        favoriteAyahs: favoriteAyahs,
-        bookmarkedAyahs: bookmarkedAyahs,
+        favoriteAyahsBySurah: favoriteAyahsBySurah,
+        bookmarkedAyahsBySurah: bookmarkedAyahsBySurah,
+        onAyahFavoriteToggle: onAyahFavoriteToggle,
       );
     }
 
@@ -280,14 +279,13 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   /// Sinyal pulse badge nomor ayat (lihat `ModernAyahBadge`).
   final ValueNotifier<String?>? pulseVerseKey;
 
-  /// Surah yang status simpan/favoritnya sedang dimuat; `null` = tanpa penanda.
-  final int? savedSurahId;
+  /// Status favorit/bookmark per surah; halaman bisa memuat lebih dari satu
+  /// surah, jadi penanda dicari berdasarkan `surahId` tiap kata.
+  final Map<int, Set<int>> favoriteAyahsBySurah;
+  final Map<int, Set<int>> bookmarkedAyahsBySurah;
 
-  /// Nomor ayat pada [savedSurahId] yang difavoritkan.
-  final Set<int> favoriteAyahs;
-
-  /// Nomor ayat pada [savedSurahId] yang di-bookmark.
-  final Set<int> bookmarkedAyahs;
+  /// Ketuk dua kali nomor ayat = favorit (sama seperti tombol love).
+  final void Function(int surahId, int ayahNumber)? onAyahFavoriteToggle;
 
   const MushafOpeningSpreadPage({
     super.key,
@@ -300,9 +298,9 @@ class MushafOpeningSpreadPage extends StatelessWidget {
     this.isAudioPlaying = false,
     this.onStopAudio,
     this.pulseVerseKey,
-    this.savedSurahId,
-    this.favoriteAyahs = const {},
-    this.bookmarkedAyahs = const {},
+    this.favoriteAyahsBySurah = const {},
+    this.bookmarkedAyahsBySurah = const {},
+    this.onAyahFavoriteToggle,
   });
 
   bool get _hasBlurredContent {
@@ -352,9 +350,9 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           isAudioPlaying: isAudioPlaying,
           onStopAudio: onStopAudio,
           pulseVerseKey: pulseVerseKey,
-          savedSurahId: savedSurahId,
-          favoriteAyahs: favoriteAyahs,
-          bookmarkedAyahs: bookmarkedAyahs,
+          favoriteAyahsBySurah: favoriteAyahsBySurah,
+          bookmarkedAyahsBySurah: bookmarkedAyahsBySurah,
+          onAyahFavoriteToggle: onAyahFavoriteToggle,
         ),
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(

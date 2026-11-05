@@ -11,6 +11,7 @@ import '../../../../features/quran/domain/entities/mushaf_page.dart';
 import '../../../../features/quran/domain/entities/position.dart';
 
 import 'mushaf_ornaments.dart';
+import '../qf_animated_saved_icon.dart';
 import '../qf_flowing_word.dart';
 
 /// Menentukan apakah kata tertentu berada setelah posisi target bacaan hari ini.
@@ -40,6 +41,9 @@ class MushafJustifiedLineRow extends StatefulWidget {
   /// diambil dari kata penanda akhir ayat itu sendiri.
   final void Function(int surahId, int ayahNumber)? onAyahTap;
 
+  /// Ketuk dua kali nomor ayat = tandai/lepas favorit.
+  final void Function(int surahId, int ayahNumber)? onAyahFavoriteToggle;
+
   /// `verseKey` ayat yang sedang diputar (murottal), untuk highlight kata.
   final String? activeVerseKey;
 
@@ -59,29 +63,25 @@ class MushafJustifiedLineRow extends StatefulWidget {
   /// memainkan animasi mengecil-membesar.
   final ValueNotifier<String?>? pulseVerseKey;
 
-  /// Surah yang status simpan/favoritnya sedang dimuat; `null` = tanpa penanda.
-  final int? savedSurahId;
-
-  /// Nomor ayat pada [savedSurahId] yang difavoritkan.
-  final Set<int> favoriteAyahs;
-
-  /// Nomor ayat pada [savedSurahId] yang di-bookmark.
-  final Set<int> bookmarkedAyahs;
+  /// Status favorit/bookmark per surah. Halaman mushaf bisa memuat lebih dari
+  /// satu surah, jadi tiap badge mencari set milik surahnya sendiri.
+  final Map<int, Set<int>> favoriteAyahsBySurah;
+  final Map<int, Set<int>> bookmarkedAyahsBySurah;
 
   const MushafJustifiedLineRow({
     super.key,
     required this.line,
     this.targetEndPosition,
     this.onAyahTap,
+    this.onAyahFavoriteToggle,
     this.activeVerseKey,
     this.activeWordPosition,
     this.activeWordDuration,
     this.isAudioPlaying = false,
     this.onStopAudio,
     this.pulseVerseKey,
-    this.savedSurahId,
-    this.favoriteAyahs = const {},
-    this.bookmarkedAyahs = const {},
+    this.favoriteAyahsBySurah = const {},
+    this.bookmarkedAyahsBySurah = const {},
   });
 
   @override
@@ -192,16 +192,20 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow> {
 
       if (spec.isAyahEnd) {
         final ayahNumber = word.ayahNumber ?? 0;
-        final isSavedSurah =
-            widget.savedSurahId != null && word.surahId == widget.savedSurahId;
+        final favoriteAyahs =
+            widget.favoriteAyahsBySurah[word.surahId] ?? const <int>{};
+        final bookmarkedAyahs =
+            widget.bookmarkedAyahsBySurah[word.surahId] ?? const <int>{};
         wordWidget = ModernAyahBadge(
           ayahNumber: ayahNumber,
           verseKey: word.verseKey,
           pulseVerseKey: widget.pulseVerseKey,
           isPlaying: isActivePlaying,
-          isFavorite: isSavedSurah && widget.favoriteAyahs.contains(ayahNumber),
-          isBookmarked:
-              isSavedSurah && widget.bookmarkedAyahs.contains(ayahNumber),
+          isFavorite: favoriteAyahs.contains(ayahNumber),
+          isBookmarked: bookmarkedAyahs.contains(ayahNumber),
+          onDoubleTapFavorite: widget.onAyahFavoriteToggle == null
+              ? null
+              : () => widget.onAyahFavoriteToggle!(word.surahId, ayahNumber),
         );
       } else {
         final isActiveVerse = activeKey != null && activeKey == word.verseKey;
@@ -343,6 +347,9 @@ class ModernAyahBadge extends StatefulWidget {
   /// Ayat ini di-bookmark → penanda bookmark aksen.
   final bool isBookmarked;
 
+  /// Ketuk dua kali badge = tandai/lepas favorit.
+  final VoidCallback? onDoubleTapFavorite;
+
   const ModernAyahBadge({
     super.key,
     required this.ayahNumber,
@@ -351,6 +358,7 @@ class ModernAyahBadge extends StatefulWidget {
     this.isPlaying = false,
     this.isFavorite = false,
     this.isBookmarked = false,
+    this.onDoubleTapFavorite,
   });
 
   @override
@@ -413,7 +421,7 @@ class _ModernAyahBadgeState extends State<ModernAyahBadge>
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return ScaleTransition(
+    final badge = ScaleTransition(
       scale: _scale,
       child: Stack(
         clipBehavior: Clip.none,
@@ -457,26 +465,45 @@ class _ModernAyahBadgeState extends State<ModernAyahBadge>
               ),
             ),
           ),
-          if (widget.isFavorite)
-            Positioned(
-              top: -3,
-              left: 20,
-              right: 0,
-              child: const Icon(
-                Icons.favorite,
-                size: 10,
-                color: Color(0xFFFB7185),
-              ),
+          // Kedua penanda selalu ada di pohon agar animasi keluar (unfavorite/
+          // unbookmark) tetap terlihat; saat tidak aktif ikonnya tidak digambar.
+          Positioned(
+            top: -3,
+            left: 20,
+            child: QfAnimatedSavedIcon(
+              type: QfSavedIconType.favorite,
+              isActive: widget.isFavorite,
+              size: 10.0,
+              activeColor: const Color(0xFFFB7185),
+              inactiveColor: colors.muted,
+              hideWhenInactive: true,
             ),
-          if (widget.isBookmarked)
-            Positioned(
-              left: -20,
-              right: 0,
-              bottom: -4,
-              child: Icon(Icons.bookmark, size: 10, color: colors.accent),
+          ),
+          Positioned(
+            left: 0,
+            bottom: -4,
+            child: QfAnimatedSavedIcon(
+              type: QfSavedIconType.bookmark,
+              isActive: widget.isBookmarked,
+              size: 10.0,
+              activeColor: colors.accent,
+              inactiveColor: colors.muted,
+              hideWhenInactive: true,
             ),
+          ),
         ],
       ),
+    );
+
+    if (widget.onDoubleTapFavorite == null) return badge;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onDoubleTap: () {
+        HapticFeedback.mediumImpact();
+        widget.onDoubleTapFavorite!();
+      },
+      child: badge,
     );
   }
 }

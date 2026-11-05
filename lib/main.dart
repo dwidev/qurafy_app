@@ -17,12 +17,14 @@ import 'package:qurafy_app/core/services/system_notification_presenter.dart';
 import 'package:qurafy_app/core/services/system_push_notification_service.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_event.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_failure_listener.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_status_refresh.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_event.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
 
@@ -85,47 +87,55 @@ class MyApp extends StatelessWidget {
         ),
         BlocProvider(create: (_) => getIt<EntitlementCubit>()),
       ],
-      child: BlocBuilder<SettingsBloc, SettingsState>(
-        buildWhen: (prev, curr) =>
-            curr is SettingsLoaded &&
-            (prev is! SettingsLoaded ||
-                prev.settings.theme != curr.settings.theme),
-        builder: (context, settingsState) {
-          final themeStr = settingsState is SettingsLoaded
-              ? settingsState.settings.theme
-              : 'light';
+      child: BlocListener<AuthBloc, AuthState>(
+        // Saat keluar dari akun, kembalikan preferensi tamu — jangan biarkan
+        // preferensi user login terbawa ke sesi tanpa login.
+        listenWhen: (previous, current) =>
+            previous is Authenticated && current is Unauthenticated,
+        listener: (context, _) =>
+            context.read<SettingsBloc>().add(const UseGuestSettingsEvent()),
+        child: BlocBuilder<SettingsBloc, SettingsState>(
+          buildWhen: (prev, curr) =>
+              curr is SettingsLoaded &&
+              (prev is! SettingsLoaded ||
+                  prev.settings.theme != curr.settings.theme),
+          builder: (context, settingsState) {
+            final themeStr = settingsState is SettingsLoaded
+                ? settingsState.settings.theme
+                : 'light';
 
-          final ThemeMode themeMode;
-          if (themeStr == 'light') {
-            themeMode = ThemeMode.light;
-          } else if (themeStr == 'dark') {
-            themeMode = ThemeMode.dark;
-          } else {
-            themeMode = ThemeMode.system;
-          }
+            final ThemeMode themeMode;
+            if (themeStr == 'light') {
+              themeMode = ThemeMode.light;
+            } else if (themeStr == 'dark') {
+              themeMode = ThemeMode.dark;
+            } else {
+              themeMode = ThemeMode.system;
+            }
 
-          return OverlaySupport.global(
-            child: MaterialApp.router(
-              debugShowCheckedModeBanner: false,
-              title: 'Qurafy',
-              theme: QurafyTheme.light,
-              darkTheme: QurafyTheme.dark,
-              themeMode: themeMode,
-              routerConfig: AppRouter.router,
-              // Kegagalan kunci aplikasi dipasang/dilepas di luar layar yang
-              // memicunya, jadi pesannya ditampilkan di akar aplikasi supaya
-              // tidak ada lagi penolakan native yang lewat tanpa jejak.
-              // Penyegaran status juga di sini: izin Android hanya berubah di
-              // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
-              // kembali ke depan.
-              builder: (context, child) => FocusLockStatusRefresh(
-                child: FocusLockFailureListener(
-                  child: child ?? const SizedBox.shrink(),
+            return OverlaySupport.global(
+              child: MaterialApp.router(
+                debugShowCheckedModeBanner: false,
+                title: 'Qurafy',
+                theme: QurafyTheme.light,
+                darkTheme: QurafyTheme.dark,
+                themeMode: themeMode,
+                routerConfig: AppRouter.router,
+                // Kegagalan kunci aplikasi dipasang/dilepas di luar layar yang
+                // memicunya, jadi pesannya ditampilkan di akar aplikasi supaya
+                // tidak ada lagi penolakan native yang lewat tanpa jejak.
+                // Penyegaran status juga di sini: izin Android hanya berubah di
+                // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
+                // kembali ke depan.
+                builder: (context, child) => FocusLockStatusRefresh(
+                  child: FocusLockFailureListener(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

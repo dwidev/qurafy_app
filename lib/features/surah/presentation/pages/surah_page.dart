@@ -9,8 +9,6 @@ import 'package:qurafy_app/core/router/app_navigator.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_text_field.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
-import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_bloc.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_event.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/surah_list/surah_list_state.dart';
@@ -69,20 +67,14 @@ class _SurahPageViewState extends State<_SurahPageView> {
           ],
         ),
         actions: [
-          // Tamu memakai preferensi bawaan, jadi ikon hanya untuk yang login.
-          BlocBuilder<AuthBloc, AuthState>(
-            builder: (context, state) {
-              if (state is! Authenticated) return const SizedBox.shrink();
-              return IconButton(
-                icon: Icon(
-                  LucideIcons.slidersHorizontal,
-                  color: colors.ink,
-                  size: 20,
-                ),
-                tooltip: 'Preferensi Bacaan',
-                onPressed: () => context.push(AppRouter.readerPreferencesPath),
-              );
-            },
+          IconButton(
+            icon: Icon(
+              LucideIcons.slidersHorizontal,
+              color: colors.ink,
+              size: 20,
+            ),
+            tooltip: 'Preferensi Bacaan',
+            onPressed: () => context.push(AppRouter.readerPreferencesPath),
           ),
         ],
       ),

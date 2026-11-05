@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_ayah_save_actions.dart';
+import '../../../../core/widgets/reader/mushaf/mushaf_gesture_hint_overlay.dart';
+import '../../../../core/widgets/reader/mushaf/mushaf_tutorial_prefs.dart';
 import '../../../../core/widgets/reader/mushaf/qf_mushaf_ayah_sheet.dart';
 import '../../../../core/widgets/reader/mushaf/qf_mushaf_header.dart';
 import '../../../../core/widgets/reader/qf_mushaf_shell.dart';
@@ -62,7 +64,25 @@ class _QuranMushafView extends StatefulWidget {
 class _QuranMushafViewState extends State<_QuranMushafView> {
   final GlobalKey<QfMushafShellState> _shellKey =
       GlobalKey<QfMushafShellState>();
-  int? _loadedSurah;
+  final Set<int> _loadedSurahs = {};
+  bool _showTutorial = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTutorial();
+  }
+
+  Future<void> _loadTutorial() async {
+    final shouldShow = await MushafTutorialPrefs.shouldShow();
+    if (!mounted) return;
+    setState(() => _showTutorial = shouldShow);
+  }
+
+  void _dismissTutorial() {
+    MushafTutorialPrefs.markSeen();
+    setState(() => _showTutorial = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,12 +92,22 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
       key: _shellKey,
       initialPage: widget.initialPage,
       recitationId: widget.recitationId,
-      savedSurahId: _loadedSurah,
-      favoriteAyahs: saved.currentSurahFavorites,
-      bookmarkedAyahs: saved.currentSurahBookmarks,
+      favoriteAyahsBySurah: saved.favoritesBySurah,
+      bookmarkedAyahsBySurah: saved.bookmarksBySurah,
       onAyahTap: _showAyahSheet,
+      onAyahFavoriteToggle: widget.isGuest
+          ? null
+          : (surahId, ayahNumber) => context.toggleAyahFavorite(
+              surahNumber: surahId,
+              verseNumber: ayahNumber,
+            ),
+      overlay: _showTutorial
+          ? MushafGestureHintOverlay(onDismiss: _dismissTutorial)
+          : null,
       headerBuilder: (context, info) {
-        _loadSavedStatus(info.page?.surahsOnPage.firstOrNull?.id);
+        _loadSavedStatuses(
+          info.page?.surahsOnPage.map((surah) => surah.id) ?? const [],
+        );
         final surah = info.page?.surahsOnPage.firstOrNull;
         return QfMushafHeader(
           surahName: surah?.nameSimple ?? '',
@@ -90,18 +120,24 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
     );
   }
 
-  /// Muat status simpan/favorit untuk surah yang sedang tampil, sekali per
-  /// surah. Header dipanggil setiap halaman berubah, jadi ini juga satu-satunya
-  /// tempat yang tahu surah mana yang aktif.
-  void _loadSavedStatus(int? surahId) {
-    if (widget.isGuest || surahId == null || surahId == _loadedSurah) return;
-    _loadedSurah = surahId;
+  /// Muat status simpan/favorit untuk **semua** surah di halaman, sekali per
+  /// surah. Satu halaman mushaf bisa memuat lebih dari satu surah, jadi
+  /// penanda tidak boleh hanya bergantung pada surah pertama.
+  void _loadSavedStatuses(Iterable<int> surahIds) {
+    if (widget.isGuest) return;
+
+    final newlyLoaded = surahIds
+        .where((surahId) => _loadedSurahs.add(surahId))
+        .toList();
+    if (newlyLoaded.isEmpty) return;
 
     // Ditunda satu frame: header dibangun di tengah build, sedangkan `add`
     // memicu emit state yang akan me-rebuild pohon yang sama.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<SavedVersesBloc>().add(LoadSurahSavedStatusEvent(surahId));
+      for (final surahId in newlyLoaded) {
+        context.read<SavedVersesBloc>().add(LoadSurahSavedStatusEvent(surahId));
+      }
     });
   }
 
@@ -118,8 +154,10 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
     );
 
     final saved = context.read<SavedVersesBloc>().state;
-    final isBookmarked = saved.currentSurahBookmarks.contains(ayahNumber);
-    final isFavorite = saved.currentSurahFavorites.contains(ayahNumber);
+    final isBookmarked =
+        saved.bookmarksBySurah[surahId]?.contains(ayahNumber) ?? false;
+    final isFavorite =
+        saved.favoritesBySurah[surahId]?.contains(ayahNumber) ?? false;
 
     final action = await QfMushafAyahSheet.show(
       context,

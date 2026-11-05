@@ -18,6 +18,8 @@ import 'package:qurafy_app/features/settings/presentation/widgets/reader_mode_se
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_preview_card.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_section_header.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reciter_picker_bottom_sheet.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 
 class ReaderPreferencesPage extends StatelessWidget {
   const ReaderPreferencesPage({super.key});
@@ -42,12 +44,17 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
   UserSettings? _overrideSettings;
   String? _selectedReciterName;
   bool _showAudioPlayer = true;
+  late final bool _isGuest;
 
   @override
   void initState() {
     super.initState();
+    // Tamu tidak punya preferensi tersimpan di server: cukup mulai dari nilai
+    // bawaan dan simpan perubahan di state selama sesi berjalan.
+    _isGuest = context.read<AuthBloc>().state is! Authenticated;
+
     final bloc = context.read<SettingsBloc>();
-    if (bloc.state is SettingsInitial) {
+    if (!_isGuest && bloc.state is SettingsInitial) {
       bloc.add(const LoadSettingsEvent());
     }
   }
@@ -60,9 +67,16 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
 
   void _handleSave(BuildContext context, UserSettings currentSettings) {
     final settingsToSave = _overrideSettings ?? currentSettings;
-    context.read<SettingsBloc>().add(UpdateSettingsEvent(settingsToSave));
+    context.read<SettingsBloc>().add(
+      UpdateSettingsEvent(settingsToSave, persist: !_isGuest),
+    );
     Navigator.of(context).pop();
-    QfSnackBar.success(context, 'Preferensi bacaan berhasil disimpan.');
+    QfSnackBar.success(
+      context,
+      _isGuest
+          ? 'Preferensi disimpan untuk sesi ini.'
+          : 'Preferensi bacaan berhasil disimpan.',
+    );
   }
 
   void _openReciterPicker(

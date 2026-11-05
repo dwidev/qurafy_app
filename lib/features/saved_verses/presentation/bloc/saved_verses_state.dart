@@ -6,19 +6,33 @@ abstract class SavedVersesState extends Equatable {
   final Set<int> currentSurahFavorites;
   final Set<int> currentSurahBookmarks;
 
+  /// Status simpan per surah, dipakai layar yang menampilkan lebih dari satu
+  /// surah sekaligus (mis. halaman mushaf yang melintasi batas surah).
+  final Map<int, Set<int>> favoritesBySurah;
+  final Map<int, Set<int>> bookmarksBySurah;
+
   const SavedVersesState({
     this.currentSurahFavorites = const {},
     this.currentSurahBookmarks = const {},
+    this.favoritesBySurah = const {},
+    this.bookmarksBySurah = const {},
   });
 
   @override
-  List<Object?> get props => [currentSurahFavorites, currentSurahBookmarks];
+  List<Object?> get props => [
+    currentSurahFavorites,
+    currentSurahBookmarks,
+    favoritesBySurah,
+    bookmarksBySurah,
+  ];
 }
 
 class SavedVersesInitial extends SavedVersesState {
   const SavedVersesInitial({
     super.currentSurahFavorites,
     super.currentSurahBookmarks,
+    super.favoritesBySurah,
+    super.bookmarksBySurah,
   });
 }
 
@@ -26,6 +40,8 @@ class SavedVersesLoading extends SavedVersesState {
   const SavedVersesLoading({
     super.currentSurahFavorites,
     super.currentSurahBookmarks,
+    super.favoritesBySurah,
+    super.bookmarksBySurah,
   });
 }
 
@@ -44,6 +60,8 @@ class SavedVersesLoaded extends SavedVersesState {
     this.isLoadingMore = false,
     super.currentSurahFavorites,
     super.currentSurahBookmarks,
+    super.favoritesBySurah,
+    super.bookmarksBySurah,
   });
 
   SavedVersesLoaded copyWith({
@@ -54,6 +72,8 @@ class SavedVersesLoaded extends SavedVersesState {
     bool? isLoadingMore,
     Set<int>? currentSurahFavorites,
     Set<int>? currentSurahBookmarks,
+    Map<int, Set<int>>? favoritesBySurah,
+    Map<int, Set<int>>? bookmarksBySurah,
   }) {
     return SavedVersesLoaded(
       verses: verses ?? this.verses,
@@ -65,6 +85,8 @@ class SavedVersesLoaded extends SavedVersesState {
           currentSurahFavorites ?? this.currentSurahFavorites,
       currentSurahBookmarks:
           currentSurahBookmarks ?? this.currentSurahBookmarks,
+      favoritesBySurah: favoritesBySurah ?? this.favoritesBySurah,
+      bookmarksBySurah: bookmarksBySurah ?? this.bookmarksBySurah,
     );
   }
 
@@ -83,6 +105,8 @@ class SavedVersesLoaded extends SavedVersesState {
     isLoadingMore,
     currentSurahFavorites,
     currentSurahBookmarks,
+    favoritesBySurah,
+    bookmarksBySurah,
   ];
 }
 
@@ -93,6 +117,8 @@ class SavedVersesError extends SavedVersesState {
     this.message, {
     super.currentSurahFavorites,
     super.currentSurahBookmarks,
+    super.favoritesBySurah,
+    super.bookmarksBySurah,
   });
 
   @override
@@ -100,5 +126,7 @@ class SavedVersesError extends SavedVersesState {
     message,
     currentSurahFavorites,
     currentSurahBookmarks,
+    favoritesBySurah,
+    bookmarksBySurah,
   ];
 }

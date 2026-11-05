@@ -126,6 +126,11 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
     statusResult.fold((_) {}, (status) {
       final newFavs = status.favorites.toSet();
       final newBms = status.bookmarked.toSet();
+      final favMap = {...state.favoritesBySurah, event.surahNumber: newFavs};
+      final bookmarkMap = {
+        ...state.bookmarksBySurah,
+        event.surahNumber: newBms,
+      };
 
       final current = state;
       if (current is SavedVersesLoaded) {
@@ -133,6 +138,8 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
           current.copyWith(
             currentSurahFavorites: newFavs,
             currentSurahBookmarks: newBms,
+            favoritesBySurah: favMap,
+            bookmarksBySurah: bookmarkMap,
           ),
         );
       } else {
@@ -140,6 +147,8 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
           SavedVersesInitial(
             currentSurahFavorites: newFavs,
             currentSurahBookmarks: newBms,
+            favoritesBySurah: favMap,
+            bookmarksBySurah: bookmarkMap,
           ),
         );
       }
@@ -150,14 +159,22 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
     ToggleFavoriteVerseEvent event,
     Emitter<SavedVersesState> emit,
   ) async {
-    final isCurrentlyFavorite = state.currentSurahFavorites.contains(
-      event.verseNumber,
-    );
+    final isCurrentlyFavorite =
+        state.favoritesBySurah[event.surahNumber]?.contains(
+          event.verseNumber,
+        ) ??
+        state.currentSurahFavorites.contains(event.verseNumber);
 
     if (isCurrentlyFavorite) {
       // 1. Unfavorite: use DELETE /api/v1/saved-verses?surahNumber=X&verseNumber=Y&type=favorite
       final updatedFavs = Set<int>.from(state.currentSurahFavorites)
         ..remove(event.verseNumber);
+      final updatedFavMap = _updateStatusMap(
+        state.favoritesBySurah,
+        event.surahNumber,
+        event.verseNumber,
+        add: false,
+      );
 
       final current = state;
       if (current is SavedVersesLoaded) {
@@ -172,6 +189,7 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
         emit(
           current.copyWith(
             currentSurahFavorites: updatedFavs,
+            favoritesBySurah: updatedFavMap,
             verses: updatedList,
           ),
         );
@@ -180,6 +198,8 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
           SavedVersesInitial(
             currentSurahFavorites: updatedFavs,
             currentSurahBookmarks: state.currentSurahBookmarks,
+            favoritesBySurah: updatedFavMap,
+            bookmarksBySurah: state.bookmarksBySurah,
           ),
         );
       }
@@ -195,15 +215,28 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
       // 2. Add favorite: use POST /api/v1/saved-verses/favorite
       final updatedFavs = Set<int>.from(state.currentSurahFavorites)
         ..add(event.verseNumber);
+      final updatedFavMap = _updateStatusMap(
+        state.favoritesBySurah,
+        event.surahNumber,
+        event.verseNumber,
+        add: true,
+      );
 
       final current = state;
       if (current is SavedVersesLoaded) {
-        emit(current.copyWith(currentSurahFavorites: updatedFavs));
+        emit(
+          current.copyWith(
+            currentSurahFavorites: updatedFavs,
+            favoritesBySurah: updatedFavMap,
+          ),
+        );
       } else {
         emit(
           SavedVersesInitial(
             currentSurahFavorites: updatedFavs,
             currentSurahBookmarks: state.currentSurahBookmarks,
+            favoritesBySurah: updatedFavMap,
+            bookmarksBySurah: state.bookmarksBySurah,
           ),
         );
       }
@@ -219,14 +252,27 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
         (failure) {
           final rollbackFavs = Set<int>.from(state.currentSurahFavorites)
             ..remove(event.verseNumber);
+          final rollbackFavMap = _updateStatusMap(
+            state.favoritesBySurah,
+            event.surahNumber,
+            event.verseNumber,
+            add: false,
+          );
           final cur = state;
           if (cur is SavedVersesLoaded) {
-            emit(cur.copyWith(currentSurahFavorites: rollbackFavs));
+            emit(
+              cur.copyWith(
+                currentSurahFavorites: rollbackFavs,
+                favoritesBySurah: rollbackFavMap,
+              ),
+            );
           } else {
             emit(
               SavedVersesInitial(
                 currentSurahFavorites: rollbackFavs,
                 currentSurahBookmarks: state.currentSurahBookmarks,
+                favoritesBySurah: rollbackFavMap,
+                bookmarksBySurah: state.bookmarksBySurah,
               ),
             );
           }
@@ -268,14 +314,27 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
   ) async {
     final updatedBms = Set<int>.from(state.currentSurahBookmarks)
       ..add(event.verseNumber);
+    final updatedBmMap = _updateStatusMap(
+      state.bookmarksBySurah,
+      event.surahNumber,
+      event.verseNumber,
+      add: true,
+    );
     final current = state;
     if (current is SavedVersesLoaded) {
-      emit(current.copyWith(currentSurahBookmarks: updatedBms));
+      emit(
+        current.copyWith(
+          currentSurahBookmarks: updatedBms,
+          bookmarksBySurah: updatedBmMap,
+        ),
+      );
     } else {
       emit(
         SavedVersesInitial(
           currentSurahFavorites: state.currentSurahFavorites,
           currentSurahBookmarks: updatedBms,
+          favoritesBySurah: state.favoritesBySurah,
+          bookmarksBySurah: updatedBmMap,
         ),
       );
     }
@@ -292,14 +351,27 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
       (failure) {
         final rollbackBms = Set<int>.from(state.currentSurahBookmarks)
           ..remove(event.verseNumber);
+        final rollbackBmMap = _updateStatusMap(
+          state.bookmarksBySurah,
+          event.surahNumber,
+          event.verseNumber,
+          add: false,
+        );
         final cur = state;
         if (cur is SavedVersesLoaded) {
-          emit(cur.copyWith(currentSurahBookmarks: rollbackBms));
+          emit(
+            cur.copyWith(
+              currentSurahBookmarks: rollbackBms,
+              bookmarksBySurah: rollbackBmMap,
+            ),
+          );
         } else {
           emit(
             SavedVersesInitial(
               currentSurahFavorites: state.currentSurahFavorites,
               currentSurahBookmarks: rollbackBms,
+              favoritesBySurah: state.favoritesBySurah,
+              bookmarksBySurah: rollbackBmMap,
             ),
           );
         }
@@ -322,6 +394,12 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
   ) async {
     final updatedBms = Set<int>.from(state.currentSurahBookmarks)
       ..remove(event.verseNumber);
+    final updatedBmMap = _updateStatusMap(
+      state.bookmarksBySurah,
+      event.surahNumber,
+      event.verseNumber,
+      add: false,
+    );
     final current = state;
 
     if (current is SavedVersesLoaded) {
@@ -336,6 +414,7 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
       emit(
         current.copyWith(
           currentSurahBookmarks: updatedBms,
+          bookmarksBySurah: updatedBmMap,
           verses: updatedList,
         ),
       );
@@ -344,6 +423,8 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
         SavedVersesInitial(
           currentSurahFavorites: state.currentSurahFavorites,
           currentSurahBookmarks: updatedBms,
+          favoritesBySurah: state.favoritesBySurah,
+          bookmarksBySurah: updatedBmMap,
         ),
       );
     }
@@ -410,5 +491,19 @@ class SavedVersesBloc extends Bloc<SavedVersesEvent, SavedVersesState> {
         }
       },
     );
+  }
+
+  /// Salinan peta status dengan satu ayat ditambah/dihapus pada satu surah.
+  Map<int, Set<int>> _updateStatusMap(
+    Map<int, Set<int>> source,
+    int surahNumber,
+    int verseNumber, {
+    required bool add,
+  }) {
+    final next = Map<int, Set<int>>.from(source);
+    final verses = Set<int>.from(next[surahNumber] ?? const <int>{});
+    add ? verses.add(verseNumber) : verses.remove(verseNumber);
+    next[surahNumber] = verses;
+    return next;
   }
 }

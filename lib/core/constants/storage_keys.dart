@@ -16,6 +16,11 @@ class StorageKeys {
   static const String weeklyRecapDismissed = 'weekly_recap_dismissed';
   static const String locationOnboardingDone = 'onboarding_location_done';
 
+  /// Sekali tampil, panduan gestur mushaf tidak ditampilkan lagi di perangkat
+  /// ini — baik dari reader mushaf biasa maupun sesi khatam.
+  static const String mushafGestureTutorialSeen =
+      'mushaf_gesture_tutorial_seen';
+
   /// Cache snapshot entitlement (`GET /api/v1/me/entitlements`) per pengguna.
   ///
   /// Kunci disimpan dengan sufiks `userId` karena satu perangkat bisa dipakai
