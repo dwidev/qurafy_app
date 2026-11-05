@@ -1,3 +1,4 @@
+import '../../../../core/data/reading_duration_parser.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../domain/entities/khatam_archive.dart';
 import 'reading_position_model.dart';
@@ -22,7 +23,7 @@ class KhatamArchiveModel extends KhatamArchive {
     required super.startDate,
     required super.completedAt,
     required super.totalDays,
-    required super.totalReadingSeconds,
+    required super.totalReading,
     required super.pagesRead,
     required super.startingSurah,
     required super.adjustmentCount,
@@ -41,7 +42,7 @@ class KhatamArchiveModel extends KhatamArchive {
       startDate: DateTime(startDate.year, startDate.month, startDate.day),
       completedAt: DateTime.parse(json['completedAt'] as String),
       totalDays: json['totalDays'] as int,
-      totalReadingSeconds: json['totalReadingSeconds'] as int,
+      totalReading: readingDurationFromJson(json['totalReading']),
       pagesRead: json['pagesRead'] as int,
       startingSurah: KhatamStartingSurahModel.fromJson(
         json['startingSurah'] as Map<String, dynamic>,

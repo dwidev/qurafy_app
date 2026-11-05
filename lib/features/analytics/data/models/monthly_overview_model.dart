@@ -95,7 +95,11 @@ class MonthlyCalendarDayModel extends MonthlyCalendarDayItem {
     required super.dayNumber,
     required super.status,
     required super.duration,
-    super.groupDuration,
+    super.groupDuration = const AnalyticsDurationModel(
+      seconds: 0,
+      minutes: 0,
+      hours: 0,
+    ),
     required super.pagesRead,
     super.groupPagesRead,
   });

@@ -69,10 +69,16 @@ void main() {
       final repository = NotificationRepositoryImpl(source);
 
       await repository.getUnreadCount(); // cache terisi: total 4
-      await repository.markRead('n-1', category: NotificationCategory.pencapaian);
+      await repository.markRead(
+        'n-1',
+        category: NotificationCategory.pencapaian,
+      );
 
       expect(repository.cachedUnreadCount!.total, 3);
-      expect(repository.cachedUnreadCount!.of(NotificationCategory.pencapaian), 3);
+      expect(
+        repository.cachedUnreadCount!.of(NotificationCategory.pencapaian),
+        3,
+      );
     });
 
     test(
@@ -92,7 +98,10 @@ void main() {
 
         expect(repository.cachedUnreadCount, isNull);
 
-        await repository.markRead('n-1', category: NotificationCategory.pencapaian);
+        await repository.markRead(
+          'n-1',
+          category: NotificationCategory.pencapaian,
+        );
 
         // Bukan dibiarkan kosong: angka benar-benar dibaca dari server.
         expect(source.getUnreadCountCalls, 1);
@@ -115,40 +124,47 @@ void main() {
       expect(repository.cachedUnreadCount, isNull);
     });
 
-    test('markRead tanpa kategori dengan cache ada tidak menebak per tab',
-        () async {
-      final source = FakeNotificationRemoteDataSource(
-        serverUnread: const NotificationUnreadCountModel(
-          total: 2,
-          byCategory: {
-            NotificationCategory.pencapaian: 1,
-            NotificationCategory.hikmah: 1,
-          },
-        ),
-      );
-      final repository = NotificationRepositoryImpl(source);
-      await repository.getUnreadCount();
+    test(
+      'markRead tanpa kategori dengan cache ada tidak menebak per tab',
+      () async {
+        final source = FakeNotificationRemoteDataSource(
+          serverUnread: const NotificationUnreadCountModel(
+            total: 2,
+            byCategory: {
+              NotificationCategory.pencapaian: 1,
+              NotificationCategory.hikmah: 1,
+            },
+          ),
+        );
+        final repository = NotificationRepositoryImpl(source);
+        await repository.getUnreadCount();
 
-      await repository.markRead('n-1'); // kategori tidak diketahui
+        await repository.markRead('n-1'); // kategori tidak diketahui
 
-      // Angka tidak berubah: menebak kategori akan membuat salah satu tab
-      // menampilkan angka yang salah.
-      expect(repository.cachedUnreadCount!.total, 2);
-      expect(repository.cachedUnreadCount!.of(NotificationCategory.pencapaian), 1);
-    });
+        // Angka tidak berubah: menebak kategori akan membuat salah satu tab
+        // menampilkan angka yang salah.
+        expect(repository.cachedUnreadCount!.total, 2);
+        expect(
+          repository.cachedUnreadCount!.of(NotificationCategory.pencapaian),
+          1,
+        );
+      },
+    );
 
-    test('markAllRead seluruh kategori mengosongkan rincian per kategori',
-        () async {
-      final source = FakeNotificationRemoteDataSource(
-        serverUnread: const NotificationUnreadCountModel(total: 0),
-      );
-      final repository = NotificationRepositoryImpl(source);
+    test(
+      'markAllRead seluruh kategori mengosongkan rincian per kategori',
+      () async {
+        final source = FakeNotificationRemoteDataSource(
+          serverUnread: const NotificationUnreadCountModel(total: 0),
+        );
+        final repository = NotificationRepositoryImpl(source);
 
-      final result = await repository.markAllRead();
+        final result = await repository.markAllRead();
 
-      expect(result.total, 0);
-      expect(result.byCategory, isEmpty);
-    });
+        expect(result.total, 0);
+        expect(result.byCategory, isEmpty);
+      },
+    );
 
     test('markAllRead satu kategori hanya mengosongkan kategori itu', () async {
       final source = FakeNotificationRemoteDataSource(

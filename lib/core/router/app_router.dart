@@ -37,12 +37,15 @@ import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/journey/presentation/pages/journey_calendar_page.dart';
 import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
+import '../../features/khatam/presentation/pages/khatam_mushaf_page.dart';
+import '../../features/quran/presentation/pages/quran_mushaf_page.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
+import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart';
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../monitoring/alice_service.dart';
 import 'params/physical_route_params.dart';
@@ -80,6 +83,13 @@ class AppRouter {
   static const String surahPath = '/home/surah';
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
+  static const String quranMushafPath = '/quran/mushaf';
+
+  /// Rute reader mushaf mode sesi plan khatam (timer, target, blur ayat).
+  static const String khatamMushafPath = '/khatam/mushaf';
+
+  /// Rute pembaca mushaf langsung (kompatibilitas backwards).
+  static const String mushafPreviewPath = '/mushaf-preview';
 
   /// Halaman izin akses lokasi (sebelum masuk dashboard).
   static const String locationPermissionPath = '/onboarding/location';
@@ -106,6 +116,7 @@ class AppRouter {
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
   static const String subscriptionPlansPath = '/subscription/plans';
+  static const String habitTrackerPath = '/habits';
 
   static final GoRouter router = GoRouter(
     navigatorKey: navigatorKey,
@@ -167,6 +178,62 @@ class AppRouter {
             chapterNumber: chapter,
             initialVerse: initialVerse,
           );
+        },
+      ),
+      GoRoute(
+        path: quranMushafPath,
+        builder: (context, state) {
+          final page =
+              int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1;
+          return QuranMushafPage(initialPage: page);
+        },
+      ),
+      GoRoute(
+        path: khatamMushafPath,
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          final page = int.tryParse(query['page'] ?? '') ?? 1;
+          final startSurah = int.tryParse(query['startSurah'] ?? '');
+          final startVerse = int.tryParse(query['startVerse'] ?? '');
+          final endSurah = int.tryParse(query['endSurah'] ?? '');
+          final endVerse = int.tryParse(query['endVerse'] ?? '');
+          final startPage = int.tryParse(query['startPage'] ?? '');
+          final endPage = int.tryParse(query['endPage'] ?? '');
+
+          return KhatamMushafPage(
+            initialPage: page,
+            planTitle: query['planTitle'],
+            targetTitle: query['targetTitle'],
+            scheduleId: query['scheduleId'],
+            startPosition: (startSurah != null && startVerse != null)
+                ? Position(
+                    page: startPage ?? page,
+                    surah: startSurah,
+                    verse: startVerse,
+                    juz: 0,
+                    surahNameId: '',
+                    surahNameArabic: '',
+                  )
+                : null,
+            endPosition: (endSurah != null && endVerse != null)
+                ? Position(
+                    page: endPage ?? page,
+                    surah: endSurah,
+                    verse: endVerse,
+                    juz: 0,
+                    surahNameId: '',
+                    surahNameArabic: '',
+                  )
+                : null,
+          );
+        },
+      ),
+      GoRoute(
+        path: mushafPreviewPath,
+        builder: (context, state) {
+          final page =
+              int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1;
+          return QuranMushafPage(initialPage: page);
         },
       ),
       GoRoute(
@@ -435,6 +502,10 @@ class AppRouter {
       GoRoute(
         path: subscriptionPlansPath,
         builder: (context, state) => const SubscriptionPlansPage(),
+      ),
+      GoRoute(
+        path: habitTrackerPath,
+        builder: (context, state) => const HabitTrackerPage(),
       ),
       GoRoute(
         path: physicalTimerPath,

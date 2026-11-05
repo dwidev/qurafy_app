@@ -49,6 +49,7 @@ abstract class KhatamRemoteDataSource {
     int page = 1,
     int limit = 10,
     String status = 'all',
+    String? from,
   });
   Future<CompleteScheduleResultModel> completeSchedule(
     CompleteScheduleParams params,
@@ -185,6 +186,7 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
     int page = 1,
     int limit = 10,
     String status = 'all',
+    String? from,
   }) async {
     final response = await _client.get(
       ApiEndpoints.khatamPlanSchedules(planId),
@@ -192,6 +194,11 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
         'page': page,
         'limit': limit,
         if (status != 'all') 'status': status,
+        // `from=today` menyaring `scheduled_date >= hari ini` sekaligus
+        // menghitung ulang `meta.totalItems` (contract §3.9). Hanya nilai
+        // `today` yang sah di sisi server, jadi tidak ada nilai lain yang
+        // boleh ikut terkirim.
+        if (from != null && from.isNotEmpty) 'from': from,
       },
     );
 

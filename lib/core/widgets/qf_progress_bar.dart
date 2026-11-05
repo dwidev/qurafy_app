@@ -2,6 +2,29 @@ import 'package:flutter/material.dart';
 
 import '../extensions/context_extension.dart';
 
+/// Hijau segar Qurafy untuk bilah progres: `#22C55E` → `#15803D` di mode
+/// terang, `#86EFAC` → `#22C55E` di mode gelap.
+///
+/// Diekspos sebagai fungsi supaya bagian lain yang ingin "terlihat seperti
+/// progres Qurafy" — mis. batang grafik bacaan — memakai warna yang sama
+/// persis, bukan menyalin nilai hex dan perlahan melenceng.
+///
+/// Arah bawaannya kiri→kanan. Pemakai vertikal (batang grafik) cukup memanggil
+/// dengan [begin]/[end] sendiri.
+LinearGradient qfProgressGradient({
+  required bool isDark,
+  Alignment begin = Alignment.centerLeft,
+  Alignment end = Alignment.centerRight,
+}) {
+  return LinearGradient(
+    begin: begin,
+    end: end,
+    colors: isDark
+        ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
+        : const [Color(0xFF22C55E), Color(0xFF15803D)],
+  );
+}
+
 /// Bilah progres horizontal khas Qurafy dengan gradasi hijau segar.
 ///
 /// Menyajikan visual progres capaian bacaan dengan gradasi emerald segar
@@ -39,15 +62,7 @@ class QfProgressBar extends StatelessWidget {
     final effectiveRadius = borderRadius ?? BorderRadius.circular(100.0);
     final clamped = value.clamp(0.0, 1.0);
 
-    final effectiveGradient =
-        gradient ??
-        LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: isDark
-              ? const [Color(0xFF86EFAC), Color(0xFF22C55E)]
-              : const [Color(0xFF22C55E), Color(0xFF15803D)],
-        );
+    final effectiveGradient = gradient ?? qfProgressGradient(isDark: isDark);
 
     return Container(
       height: height,

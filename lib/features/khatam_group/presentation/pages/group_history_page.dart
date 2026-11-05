@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/inputs/qf_text_field.dart';
 
 import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../bloc/history/group_history_bloc.dart';
@@ -130,7 +131,7 @@ class _GroupHistoryPageState extends State<GroupHistoryPage> {
   }
 }
 
-/// Kolom pencarian riwayat — pil tenang di atas kertas.
+/// Kolom pencarian riwayat — permukaan isian standar, bukan pil bergaris.
 class _SearchField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
@@ -142,39 +143,16 @@ class _SearchField extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edge, width: 1.0),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: QurafySpacing.space4),
-      child: Row(
-        children: [
-          Icon(LucideIcons.search, size: 18.0, color: colors.faint),
-          const SizedBox(width: QurafySpacing.space3),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              textInputAction: TextInputAction.search,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontSize: 14.5,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                hintText: 'Cari grup di riwayat',
-                hintStyle: typography.body.copyWith(
-                  color: colors.faint,
-                  fontSize: 14.5,
-                ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 14.0),
-              ),
-            ),
-          ),
-        ],
+    return QfTextField(
+      controller: controller,
+      onChanged: onChanged,
+      textInputAction: TextInputAction.search,
+      hint: 'Cari grup di riwayat',
+      prefixIcon: Icon(LucideIcons.search, size: 18.0, color: colors.faint),
+      style: typography.body.copyWith(color: colors.ink, fontSize: 14.5),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 12.0,
+        vertical: 13.0,
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../../core/widgets/inputs/qf_text_field.dart';
 
 /// Dialog konfirmasi hapus grup dengan gerbang mengetik "hapus".
 class DeleteGroupDialog extends StatefulWidget {
@@ -83,43 +84,21 @@ class _DeleteGroupDialogState extends State<DeleteGroupDialog> {
             ),
           ),
           const SizedBox(height: QurafySpacing.space2),
-          TextField(
+          QfTextField(
             controller: _controller,
             autofocus: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            textInputAction: TextInputAction.done,
+            // Kata konfirmasi bukan bahasa alami — saran kata justru
+            // mengganggu saat pengguna harus mengetik persis.
+            disableSuggestions: true,
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) {
               if (_canConfirm) Navigator.of(context).pop(true);
             },
+            hint: _keyword,
             style: typography.body.copyWith(color: colors.ink, fontSize: 14.0),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: _keyword,
-              hintStyle: typography.body.copyWith(
-                color: colors.faint,
-                fontSize: 14.0,
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: QurafySpacing.space3,
-                vertical: QurafySpacing.space3,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-                borderSide: BorderSide(color: colors.edge, width: 1.0),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-                borderSide: BorderSide(color: colors.edge, width: 1.0),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-                borderSide: BorderSide(
-                  color: _canConfirm ? destructiveColor : colors.accent,
-                  width: 1.5,
-                ),
-              ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space3,
+              vertical: QurafySpacing.space3,
             ),
           ),
         ],

@@ -19,26 +19,26 @@ class ReadingPositionModel extends Position {
   /// tidak menyertakan posisi (mis. `null`/bukan `Map`). Menjaga field wajib
   /// [Position] tetap terisi sehingga kompilasi & runtime tetap aman.
   const ReadingPositionModel.empty()
-      : super(
-          page: 0,
-          surah: 0,
-          verse: 0,
-          juz: 0,
-          surahNameId: '',
-          surahNameArabic: '',
-        );
+    : super(
+        page: 0,
+        surah: 0,
+        verse: 0,
+        juz: 0,
+        surahNameId: '',
+        surahNameArabic: '',
+      );
 
   /// Konstruktor minimal: hanya nomor halaman diisi, field lain default.
   /// Dipakai sebagai fallback parsial saat parsing data lama.
   const ReadingPositionModel.onlyPage(int page)
-      : super(
-          page: page,
-          surah: 0,
-          verse: 0,
-          juz: 0,
-          surahNameId: '',
-          surahNameArabic: '',
-        );
+    : super(
+        page: page,
+        surah: 0,
+        verse: 0,
+        juz: 0,
+        surahNameId: '',
+        surahNameArabic: '',
+      );
 
   factory ReadingPositionModel.fromJson(Map<String, dynamic> json) {
     return ReadingPositionModel(

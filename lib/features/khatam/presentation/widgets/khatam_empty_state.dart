@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
 import '../utils/khatam_plan_templates.dart';
 
@@ -204,8 +205,9 @@ class _PlanEmptyHero extends StatelessWidget {
 
 /// CTA utama di dalam hero.
 ///
-/// Tombol putih penuh dengan teks gelap dan panah di kanan — kontras tenang di
-/// atas gradasi gelap, sama seperti "Buat grup baru" di layar Khatam Bareng.
+/// Memakai [QfButtonVariant.light] — putih solid dengan teks gelap, varian yang
+/// memang disediakan untuk CTA di atas permukaan gelap. Menghilangkan tiga hex
+/// manual `0xFF0A0A0A`.
 class _HeroCta extends StatelessWidget {
   final VoidCallback? onPressed;
 
@@ -213,45 +215,13 @@ class _HeroCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typography = context.typography;
-
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 15.0),
-          child: Row(
-            children: [
-              const Icon(
-                LucideIcons.plus,
-                size: 18.0,
-                color: Color(0xFF0A0A0A),
-              ),
-              const SizedBox(width: 10.0),
-              Expanded(
-                child: Text(
-                  'Buat rencana khatam',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: typography.body.copyWith(
-                    color: const Color(0xFF0A0A0A),
-                    fontSize: 15.0,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const Icon(
-                LucideIcons.arrowRight,
-                size: 18.0,
-                color: Color(0xFF0A0A0A),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return QfButton(
+      onPressed: onPressed ?? () {},
+      variant: QfButtonVariant.light,
+      size: QfButtonSize.lg,
+      icon: LucideIcons.plus,
+      label: 'Buat rencana khatam',
+      expand: true,
     );
   }
 }
@@ -266,6 +236,7 @@ class _PlanPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final typography = context.typography;
 
     return Container(
@@ -345,9 +316,9 @@ class _PlanPreviewCard extends StatelessWidget {
                   widthFactor: 0.4,
                   child: Container(
                     height: 6.0,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Color(0xFF4ADE80), Color(0xFF16A34A)],
+                        colors: [colors.accent, colors.accentDeep],
                       ),
                     ),
                   ),

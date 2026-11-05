@@ -37,7 +37,10 @@ GroupDetailBloc _buildBloc(FakeKhatamGroupRepository repo) => GroupDetailBloc(
 );
 
 void main() {
-  Future<GroupDetailBloc> pump(WidgetTester tester, FakeKhatamGroupRepository repo) async {
+  Future<GroupDetailBloc> pump(
+    WidgetTester tester,
+    FakeKhatamGroupRepository repo,
+  ) async {
     final bloc = _buildBloc(repo);
     addTearDown(bloc.close);
     await tester.pumpWidget(
@@ -45,9 +48,7 @@ void main() {
         theme: QurafyTheme.light,
         home: BlocProvider<GroupDetailBloc>.value(
           value: bloc,
-          child: const Scaffold(
-            body: GroupDetailView(),
-          ),
+          child: const Scaffold(body: GroupDetailView()),
         ),
       ),
     );
@@ -70,7 +71,11 @@ void main() {
     final before = repo.getDetailCalls;
 
     // Tarik cukup jauh untuk memicu RefreshIndicator.
-    await tester.fling(find.byType(CustomScrollView), const Offset(0, 320), 1000);
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 320),
+      1000,
+    );
     await tester.pumpAndSettle();
 
     // Segarkan meminta satu pemuatan ulang Detail lagi.
@@ -92,7 +97,11 @@ void main() {
     await pump(tester, repo);
     final before = repo.getDetailCalls;
 
-    await tester.fling(find.byType(CustomScrollView), const Offset(0, 320), 1000);
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 320),
+      1000,
+    );
     await tester.pumpAndSettle();
 
     expect(repo.getDetailCalls, greaterThan(before));

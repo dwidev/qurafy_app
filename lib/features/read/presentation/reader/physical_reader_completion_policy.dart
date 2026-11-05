@@ -49,11 +49,7 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
   bool get hasCompletionFlow => true;
 
   @override
-  Future<void> complete(
-    BuildContext context,
-    SaveContext saveContext,
-    dynamic saveResult,
-  ) async {
+  Future<bool> complete(BuildContext context, SaveContext saveContext) async {
     final durationText = saveContext.durationSeconds > 0
         ? _formatDuration(saveContext.durationSeconds)
         : '< 1 mnt';
@@ -61,12 +57,15 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
     final targetText = 'Mushaf Fisik • Hal ${params.endPage}';
     final surahRangeText = params.targetTitle;
 
+    var submitted = false;
+
     await FeelAfterReadOverlay.show(
       context,
       durationText: durationText,
       targetText: targetText,
       surahRangeText: surahRangeText,
       onComplete: (result) {
+        submitted = true;
         _selectedFeelingEmoji = result.feeling.emoji;
         onFeelingSelected?.call(result.feeling.emoji);
         onSubmittingStarted?.call();
@@ -95,6 +94,8 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
         );
       },
     );
+
+    return submitted;
   }
 
   /// Navigates to the khatam completion page (or pops with the emoji) once the

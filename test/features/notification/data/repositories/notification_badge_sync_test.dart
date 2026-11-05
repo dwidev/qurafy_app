@@ -4,7 +4,8 @@ import 'package:qurafy_app/features/notification/data/repositories/notification_
 import 'package:qurafy_app/features/notification/domain/entities/notification_category.dart';
 import 'package:qurafy_app/features/notification/domain/entities/notification_unread_count.dart';
 
-import 'notification_repository_impl_test.dart' show FakeNotificationRemoteDataSource;
+import 'notification_repository_impl_test.dart'
+    show FakeNotificationRemoteDataSource;
 
 void main() {
   group('Lencana reaktif terhadap penandaan baca', () {
@@ -44,31 +45,39 @@ void main() {
       },
     );
 
-    test('penandaan berurutan memancarkan angka yang menurun satu per satu',
-        () async {
-      final source = FakeNotificationRemoteDataSource(
-        serverUnread: const NotificationUnreadCountModel(
-          total: 3,
-          byCategory: {NotificationCategory.pencapaian: 3},
-        ),
-      );
-      final repository = NotificationRepositoryImpl(source);
-      await repository.getUnreadCount();
+    test(
+      'penandaan berurutan memancarkan angka yang menurun satu per satu',
+      () async {
+        final source = FakeNotificationRemoteDataSource(
+          serverUnread: const NotificationUnreadCountModel(
+            total: 3,
+            byCategory: {NotificationCategory.pencapaian: 3},
+          ),
+        );
+        final repository = NotificationRepositoryImpl(source);
+        await repository.getUnreadCount();
 
-      final received = <int>[];
-      final subscription = repository.onUnreadCountChanged.listen(
-        (count) => received.add(count.total),
-      );
+        final received = <int>[];
+        final subscription = repository.onUnreadCountChanged.listen(
+          (count) => received.add(count.total),
+        );
 
-      await repository.markRead('a', category: NotificationCategory.pencapaian);
-      await repository.markRead('b', category: NotificationCategory.pencapaian);
-      await Future<void>.delayed(Duration.zero);
+        await repository.markRead(
+          'a',
+          category: NotificationCategory.pencapaian,
+        );
+        await repository.markRead(
+          'b',
+          category: NotificationCategory.pencapaian,
+        );
+        await Future<void>.delayed(Duration.zero);
 
-      // Menurun mulus tanpa perlu ada yang memuat ulang.
-      expect(received, [2, 1]);
+        // Menurun mulus tanpa perlu ada yang memuat ulang.
+        expect(received, [2, 1]);
 
-      await subscription.cancel();
-    });
+        await subscription.cancel();
+      },
+    );
 
     test('tidak pernah memancarkan angka negatif', () async {
       // Server bisa mengembalikan angka yang lebih kecil daripada yang
@@ -86,7 +95,10 @@ void main() {
       await repository.markRead('a', category: NotificationCategory.pencapaian);
 
       expect(repository.cachedUnreadCount!.total, 0);
-      expect(repository.cachedUnreadCount!.of(NotificationCategory.pencapaian), 0);
+      expect(
+        repository.cachedUnreadCount!.of(NotificationCategory.pencapaian),
+        0,
+      );
     });
   });
 }

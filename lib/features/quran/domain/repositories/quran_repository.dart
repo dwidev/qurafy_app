@@ -1,4 +1,5 @@
 import '../entities/juz.dart';
+import '../entities/mushaf_page.dart';
 import '../entities/quran_metadata.dart';
 import '../entities/reciter.dart';
 import '../entities/schedule_verses.dart';
@@ -33,4 +34,8 @@ abstract class QuranRepository {
     int? recitationId,
   });
   Future<List<Juz>> getJuzList();
+  Future<MushafPage> getMushafPage(int page, {int? recitationId});
+
+  /// URL audio satu ayat untuk qari tertentu (`null` bila tidak tersedia).
+  Future<String?> getAyahAudioUrl(int recitationId, String verseKey);
 }

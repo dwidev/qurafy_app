@@ -10,6 +10,10 @@ class QfFlowingWord extends StatefulWidget {
   final TextStyle baseStyle;
   final QurafyColors colors;
 
+  /// Tambahkan spasi setelah teks (dipakai `Wrap` di reader ayat). Matikan
+  /// untuk layout justified mushaf yang mengatur jarak antar kata sendiri.
+  final bool trailingSpace;
+
   const QfFlowingWord({
     super.key,
     required this.text,
@@ -18,6 +22,7 @@ class QfFlowingWord extends StatefulWidget {
     this.duration,
     required this.baseStyle,
     required this.colors,
+    this.trailingSpace = true,
   });
 
   @override
@@ -80,10 +85,12 @@ class _QfFlowingWordState extends State<QfFlowingWord>
 
   @override
   Widget build(BuildContext context) {
+    final text = widget.trailingSpace ? '${widget.text} ' : widget.text;
+
     // 1. Kata yang belum aktif sama sekali: Render Text murni tanpa ShaderMask
     if (!widget.isCurrent && !widget.isPast) {
       return Text(
-        '${widget.text} ',
+        text,
         style: widget.baseStyle.copyWith(color: widget.colors.ink),
         textDirection: TextDirection.rtl,
       );
@@ -92,7 +99,7 @@ class _QfFlowingWordState extends State<QfFlowingWord>
     // 2. Kata yang sudah selesai dibaca: Render Text murni warna aksen
     if (widget.isPast) {
       return Text(
-        '${widget.text} ',
+        text,
         style: widget.baseStyle.copyWith(color: widget.colors.accent),
         textDirection: TextDirection.rtl,
       );
@@ -124,7 +131,7 @@ class _QfFlowingWordState extends State<QfFlowingWord>
           },
           blendMode: BlendMode.srcIn,
           child: Text(
-            '${widget.text} ',
+            text,
             style: widget.baseStyle,
             textDirection: TextDirection.rtl,
           ),

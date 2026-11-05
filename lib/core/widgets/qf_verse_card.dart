@@ -113,7 +113,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
               key: ValueKey(
                 'word_${widget.verseNumber}_${word.position}_$index',
               ),
-              text: word.textUthmani,
+              text: word.textForFont(widget.arabicFontFamily),
               isCurrent: isCurrent,
               isPast: isPast,
               duration: segmentDuration,

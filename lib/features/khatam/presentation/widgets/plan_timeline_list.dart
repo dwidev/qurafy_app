@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import '../../domain/entities/khatam_schedule.dart';
 import '../../domain/entities/plan_pause.dart';
@@ -72,80 +75,10 @@ class PlanTimelineList extends StatelessWidget {
       );
     }
 
-    return ListView.separated(
+    return ListView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: schedules.length,
-      separatorBuilder: (context, index) {
-        final current = schedules[index];
-        final next = schedules[index + 1];
-
-        // Milestone separator saat berganti Juz
-        final currentJuz = current.startPosition.juz;
-        final nextJuz = next.startPosition.juz;
-        final isJuzTransition = currentJuz != nextJuz;
-
-        if (isJuzTransition) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 2.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 1.0,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          colors.edgeSoft.withValues(alpha: 0.1),
-                          colors.edge,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10.0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.bookmark,
-                        size: 10.0,
-                        color: colors.accent,
-                      ),
-                      const SizedBox(width: 4.0),
-                      Text(
-                        'Masuk Juz $nextJuz',
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontSize: 10.0,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.7,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Container(
-                    height: 1.0,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          colors.edge,
-                          colors.edgeSoft.withValues(alpha: 0.1),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
-        return const SizedBox(height: 6.0);
-      },
       itemBuilder: (context, index) {
         final schedule = schedules[index];
         final isCompleted = schedule.isCompleted;
@@ -155,25 +88,105 @@ class PlanTimelineList extends StatelessWidget {
             schedule.status == 'today' ||
             (schedule.status == null && _isDateToday(schedule.scheduledDate));
 
-        // Bacaan yang benar-benar diselesaikan tetap "Selesai" walau harinya
-        // berada di dalam rentang jeda (Mode Jeda §9).
+        // Bacaan selesai tetap "Selesai" walau di dalam jeda (Mode Jeda).
         final isPausedDay =
             !isCompleted &&
             (schedule.status == 'paused' ||
                 _isPausedDay(schedule.scheduledDate));
 
-        return _buildCompactCard(
-          context: context,
-          schedule: schedule,
-          isToday: isToday,
-          isCompleted: isCompleted,
-          isMissed: isMissed,
-          isPaused: isPausedDay,
-          colors: colors,
-          typography: typography,
-          isDark: isDark,
+        // Pembatas "Masuk Juz X" sebelum card yang memasuki juz baru.
+        final currStartJuz = schedule.startPosition.juz;
+        final prevEndJuz = index > 0 ? schedules[index - 1].endPosition.juz : 0;
+
+        final newJuz = index == 0
+            ? currStartJuz
+            : (currStartJuz > prevEndJuz ? currStartJuz : prevEndJuz + 1);
+
+        final showJuzDivider = newJuz > 0 && schedule.endPosition.juz >= newJuz;
+
+        return Column(
+          // Key per jadwal, bukan per posisi. Tanpa ini, mengganti filter
+          // ("Hari ini" → "Semua Jadwal") membuat Flutter memakai ulang State
+          // milik baris ke-N yang lama untuk jadwal yang berbeda — termasuk
+          // status judul Arab/Indonesia di `_RevealableTitle`.
+          key: ValueKey(schedule.id),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showJuzDivider)
+              _buildJuzDivider(newJuz, colors: colors, typography: typography),
+            // Jarak antar card dalam kelompok juz yang sama.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12.0),
+              child: _buildCompactCard(
+                context: context,
+                schedule: schedule,
+                isToday: isToday,
+                isCompleted: isCompleted,
+                isMissed: isMissed,
+                isPaused: isPausedDay,
+                colors: colors,
+                typography: typography,
+                isDark: isDark,
+              ),
+            ),
+          ],
         );
       },
+    );
+  }
+
+  /// Pembatas "Masuk Juz X" — garis + label di tengah, penanda ganti juz.
+  Widget _buildJuzDivider(
+    int juz, {
+    required dynamic colors,
+    required dynamic typography,
+  }) {
+    return Padding(
+      // Jarak atas besar untuk memisahkan antar kelompok juz.
+      padding: const EdgeInsets.fromLTRB(2.0, 22.0, 2.0, 8.0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 1.0,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [colors.edgeSoft.withValues(alpha: 0.1), colors.edge],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10.0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(LucideIcons.bookmark, size: 10.0, color: colors.accent),
+                const SizedBox(width: 4.0),
+                Text(
+                  'Masuk Juz $juz',
+                  style: typography.caption.copyWith(
+                    color: colors.muted,
+                    fontSize: 10.0,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Container(
+              height: 1.0,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [colors.edge, colors.edgeSoft.withValues(alpha: 0.1)],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -190,7 +203,6 @@ class PlanTimelineList extends StatelessWidget {
   }) {
     final startPage = schedule.startPosition.page;
     final endPage = schedule.endPosition.page;
-    final pageCount = (endPage - startPage + 1).clamp(1, 604);
     final startJuz = schedule.startPosition.juz;
     final endJuz = schedule.endPosition.juz;
     final juzText = (startJuz > 0 && endJuz > 0 && startJuz != endJuz)
@@ -198,83 +210,72 @@ class PlanTimelineList extends StatelessWidget {
         : (startJuz > 0 ? "Juz $startJuz" : null);
 
     final isUpcoming = !isCompleted && !isMissed && !isToday && !isPaused;
+    final hasPartialProgress =
+        isMissed && schedule.formattedLastReadPosition != null;
 
-    return Container(
-      decoration: BoxDecoration(
+    // Warna aksen status (titik + emblem).
+    final statusColor = isCompleted
+        ? colors.accent
+        : isMissed
+        ? colors.danger
+        : isToday
+        ? colors.accent
+        : colors.muted;
+
+    final cardSurface = isToday ? colors.accentFaint : colors.surface;
+
+    return QfSurfaceCard(
+      radius: 18.0,
+      color: cardSurface,
+      border: Border.all(
         color: isToday
-            ? (isDark ? const Color(0xFF1B221E) : const Color(0xFFF4FAF6))
-            : colors.surface,
-        borderRadius: BorderRadius.circular(14.0),
-        border: Border.all(
-          color: isToday
-              ? colors.accent.withValues(alpha: isDark ? 0.6 : 0.45)
-              : (isCompleted
-                    ? colors.edgeSoft
-                    : colors.edge.withValues(alpha: isDark ? 0.6 : 0.4)),
-          width: isToday ? 1.2 : 1.0,
-        ),
-        boxShadow: isToday
-            ? [
-                BoxShadow(
-                  color: colors.accent.withValues(alpha: isDark ? 0.10 : 0.05),
-                  blurRadius: 10.0,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.12 : 0.02),
-                  blurRadius: 4.0,
-                  offset: const Offset(0, 1),
-                ),
-              ],
+            ? colors.accent.withValues(alpha: isDark ? 0.5 : 0.4)
+            : colors.edge.withValues(alpha: isDark ? 0.4 : 0.5),
+        width: 1.0,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+      // Kartu "hari ini" tetap diberi nadanya sendiri — aksen hijau, bukan
+      // hitam — agar terbaca sebagai penanda, bukan sekadar kartu yang lebih
+      // tebal. Tingginya tetap mengikuti `qfCardShadow` seperti kartu lain.
+      shadow: isToday
+          ? [
+              BoxShadow(
+                color: colors.accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                blurRadius: 20.0,
+                offset: const Offset(0, 8),
+              ),
+            ]
+          : null,
+      padding: const EdgeInsets.fromLTRB(18.0, 16.0, 18.0, 14.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row: Day info + Verse title + Status/Estimate Badge
+          // Baris utama: titik status + judul + emblem.
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Minimalist Day Indicator
+              // Titik status.
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 7.0,
-                  vertical: 2.5,
-                ),
+                width: 7.0,
+                height: 7.0,
                 decoration: BoxDecoration(
-                  color: isToday
-                      ? colors.accent.withValues(alpha: isDark ? 0.25 : 0.15)
-                      : colors.edgeSoft.withValues(alpha: isDark ? 0.6 : 0.8),
-                  borderRadius: BorderRadius.circular(6.0),
-                ),
-                child: Text(
-                  'HARI ${schedule.dayNumber}',
-                  style: typography.caption.copyWith(
-                    color: isToday ? colors.accent : colors.muted,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                  ),
+                  color: statusColor,
+                  shape: BoxShape.circle,
                 ),
               ),
               const SizedBox(width: 8.0),
-              // Surah & Verse Range
+              // Judul: "Hari X · ayat" (tap untuk ganti ke Arab).
               Expanded(
-                child: Text(
-                  schedule.formattedVerseRange,
-                  style: typography.body.copyWith(
-                    color: isMissed ? colors.muted : colors.ink,
-                    fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
-                    fontSize: 13.5,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: _RevealableTitle(
+                  schedule: schedule,
+                  isToday: isToday,
+                  isMissed: isMissed,
+                  colors: colors,
+                  typography: typography,
                 ),
               ),
+              const SizedBox(width: 10.0),
+              // Refleksi (emoji) di samping emblem.
               if (schedule.reflection != null) ...[
-                const SizedBox(width: 6.0),
                 ReflectionBadge(
                   emoji: schedule.reflection!.feelingEmoji,
                   label: schedule.reflection!.feelingLabel,
@@ -287,9 +288,8 @@ class PlanTimelineList extends StatelessWidget {
                     );
                   },
                 ),
+                const SizedBox(width: 10.0),
               ],
-              const SizedBox(width: 8.0),
-              // Trailing Status / Est. Pill
               _buildTrailingEmblem(
                 schedule: schedule,
                 isToday: isToday,
@@ -304,75 +304,80 @@ class PlanTimelineList extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 8.0),
+          // "Terakhir dibaca ..." untuk hari terlewat yang sempat dibaca sebagian.
+          if (hasPartialProgress) ...[
+            const SizedBox(height: 10.0),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10.0,
+                vertical: 5.0,
+              ),
+              decoration: BoxDecoration(
+                color: colors.edgeSoft.withValues(alpha: isDark ? 0.6 : 0.8),
+                borderRadius: BorderRadius.circular(8.0),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(LucideIcons.arrowRight, size: 12.0, color: colors.muted),
+                  const SizedBox(width: 5.0),
+                  Text(
+                    'Terakhir dibaca ${schedule.formattedLastReadPosition}',
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 11.0,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
-          // Footer Row: Clean Meta with Lucide Icons
+          const SizedBox(height: 12.0),
+
+          // Garis pemisah.
+          Container(
+            height: 1.0,
+            color: colors.edge.withValues(alpha: isDark ? 0.5 : 0.6),
+          ),
+
+          const SizedBox(height: 10.0),
+
+          // Footer meta + tanggal di ujung.
           Row(
             children: [
-              if (juzText != null) ...[
-                Icon(
-                  LucideIcons.bookmark,
-                  size: 11.5,
-                  color: isToday ? colors.accent : colors.muted,
-                ),
-                const SizedBox(width: 3.5),
-                Text(
-                  juzText,
-                  style: typography.caption.copyWith(
-                    color: isToday ? colors.accent : colors.muted,
-                    fontSize: 11.0,
-                    fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-                Text(
-                  '  •  ',
-                  style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontSize: 10.0,
-                  ),
-                ),
-              ],
-              Icon(LucideIcons.bookOpen, size: 11.5, color: colors.muted),
-              const SizedBox(width: 3.5),
-              Text(
-                'Hal. $startPage–$endPage ($pageCount hal)',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 11.0,
-                  fontWeight: FontWeight.w500,
+              Expanded(
+                child: Wrap(
+                  spacing: 14.0,
+                  runSpacing: 4.0,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (juzText != null)
+                      _MetaItem(
+                        icon: LucideIcons.bookmark,
+                        label: juzText,
+                        color: isToday ? colors.accent : colors.muted,
+                      ),
+                    _MetaItem(
+                      icon: LucideIcons.bookOpen,
+                      label: 'Hal. $startPage–$endPage',
+                      color: colors.muted,
+                    ),
+                    if (schedule.verseCount != null && schedule.verseCount! > 0)
+                      _MetaItem(
+                        icon: LucideIcons.listOrdered,
+                        label: '${schedule.verseCount} ayat',
+                        color: colors.muted,
+                      ),
+                  ],
                 ),
               ),
-              if (schedule.verseCount != null && schedule.verseCount! > 0) ...[
-                Text(
-                  '  •  ',
-                  style: typography.caption.copyWith(
-                    color: colors.faint,
-                    fontSize: 10.0,
-                  ),
-                ),
-                Text(
-                  '${schedule.verseCount} ayat',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 11.0,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-              const Spacer(),
-              Icon(
-                LucideIcons.calendar,
-                size: 11.0,
+              const SizedBox(width: 8.0),
+              _MetaItem(
+                icon: LucideIcons.calendar,
+                label: _formatDate(schedule.scheduledDate),
                 color: isToday ? colors.accent : colors.faint,
-              ),
-              const SizedBox(width: 3.5),
-              Text(
-                _formatDate(schedule.scheduledDate),
-                style: typography.caption.copyWith(
-                  color: isToday ? colors.accent : colors.faint,
-                  fontSize: 10.5,
-                  fontWeight: isToday ? FontWeight.w600 : FontWeight.normal,
-                ),
               ),
             ],
           ),
@@ -396,7 +401,24 @@ class PlanTimelineList extends StatelessWidget {
       return Container(
         width: 22.0,
         height: 22.0,
-        decoration: BoxDecoration(color: colors.accent, shape: BoxShape.circle),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          // Gradasi hijau senada dengan checkmark habit & kalender konsistensi.
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [colors.accent, colors.chart]
+                : [colors.chart, colors.accentDeep],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.accent.withValues(alpha: isDark ? 0.22 : 0.30),
+              blurRadius: 4.5,
+              offset: const Offset(0, 1.5),
+            ),
+          ],
+        ),
         child: Icon(LucideIcons.check, size: 12.0, color: colors.onAccent),
       );
     }
@@ -437,7 +459,7 @@ class PlanTimelineList extends StatelessWidget {
       );
     }
 
-    // Hari jeda bukan hari gagal: label netral, tanpa warna peringatan.
+    // Hari jeda bukan hari gagal: label netral.
     if (isPaused) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
@@ -465,17 +487,17 @@ class PlanTimelineList extends StatelessWidget {
 
     if (isMissed) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
+        padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.5),
         decoration: BoxDecoration(
-          color: colors.edgeSoft,
-          borderRadius: BorderRadius.circular(5.0),
+          color: colors.miss,
+          borderRadius: BorderRadius.circular(6.0),
         ),
         child: Text(
           'Terlewat',
           style: typography.caption.copyWith(
-            color: colors.muted,
+            color: colors.danger,
             fontSize: 10.0,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
         ),
       );
@@ -512,5 +534,194 @@ class PlanTimelineList extends StatelessWidget {
     }
 
     return const SizedBox.shrink();
+  }
+}
+
+/// Item meta footer (ikon + teks kecil).
+class _MetaItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _MetaItem({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 11.5, color: color),
+        const SizedBox(width: 4.0),
+        Text(
+          label,
+          style: typography.caption.copyWith(
+            color: color,
+            fontSize: 11.0,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Judul "Hari X · ayat" yang berganti ke nama surah Arab saat diketuk.
+class _RevealableTitle extends StatefulWidget {
+  final KhatamSchedule schedule;
+  final bool isToday;
+  final bool isMissed;
+  final dynamic colors;
+  final dynamic typography;
+
+  const _RevealableTitle({
+    required this.schedule,
+    required this.isToday,
+    required this.isMissed,
+    required this.colors,
+    required this.typography,
+  });
+
+  @override
+  State<_RevealableTitle> createState() => _RevealableTitleState();
+}
+
+class _RevealableTitleState extends State<_RevealableTitle> {
+  bool _showArabic = false;
+  Timer? _autoToggleTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _startAutoToggleIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RevealableTitle oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Baris yang sama bisa berpindah jadwal saat filter berganti. Tanpa reset,
+    // judul mewarisi status Arab/Indonesia dari jadwal sebelumnya — dan timer
+    // lama tetap berjalan untuk hari yang sudah tidak ditampilkan.
+    final scheduleChanged = oldWidget.schedule.id != widget.schedule.id;
+    final todayChanged = oldWidget.isToday != widget.isToday;
+    if (scheduleChanged || todayChanged) {
+      _autoToggleTimer?.cancel();
+      _autoToggleTimer = null;
+      _showArabic = false;
+      _startAutoToggleIfNeeded();
+    }
+  }
+
+  @override
+  void dispose() {
+    _autoToggleTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Untuk card hari ini, judul otomatis berganti tiap beberapa detik.
+  void _startAutoToggleIfNeeded() {
+    if (_autoToggleTimer != null) return;
+    final arabicName = widget.schedule.formattedArabicSurahName;
+    if (!widget.isToday || arabicName.isEmpty) return;
+    _autoToggleTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (mounted) {
+        setState(() => _showArabic = !_showArabic);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final schedule = widget.schedule;
+    final colors = widget.colors;
+    final typography = widget.typography;
+    final isToday = widget.isToday;
+    final isMissed = widget.isMissed;
+    final arabicName = schedule.formattedArabicSurahName;
+    final canToggle = arabicName.isNotEmpty;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: canToggle
+          ? () => setState(() => _showArabic = !_showArabic)
+          : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // "Hari X · " — statis.
+          Text(
+            'Hari ${schedule.dayNumber}   ·   ',
+            style: typography.caption.copyWith(
+              color: isToday ? colors.accent : colors.muted,
+              fontSize: 12.0,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+              height: 1.2,
+            ),
+          ),
+          // Bagian ayat — ganti Indonesia <-> Arab.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                layoutBuilder: (currentChild, previousChildren) {
+                  return Align(
+                    alignment: Alignment.centerLeft,
+                    child: Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [...previousChildren, ?currentChild],
+                    ),
+                  );
+                },
+                transitionBuilder: (child, animation) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+                child: _showArabic
+                    ? Text(
+                        arabicName,
+                        key: const ValueKey('arabic'),
+                        textDirection: TextDirection.rtl,
+                        style: typography.arabic.copyWith(
+                          color: isMissed ? colors.muted : colors.ink,
+                          fontSize: 15.0,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'Amiri Quran',
+                          fontFamilyFallback: const [
+                            'KFGQPC Uthmanic Hafs',
+                            'Scheherazade New',
+                            'Noto Naskh Arabic',
+                            'serif',
+                          ],
+                          height: 1.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    : Text(
+                        schedule.formattedVerseRange,
+                        key: const ValueKey('id'),
+                        style: typography.body.copyWith(
+                          color: isMissed ? colors.muted : colors.ink,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                          letterSpacing: -0.2,
+                          height: 1.2,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

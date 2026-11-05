@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/settings_widgets.dart';
 
-Widget _wrap(Widget child) =>
-    MaterialApp(theme: QurafyTheme.light, home: Scaffold(body: child));
+Widget _wrap(Widget child) => MaterialApp(
+  theme: QurafyTheme.light,
+  home: Scaffold(body: child),
+);
 
 void main() {
   group('ProfileCard — inisial', () {
@@ -56,7 +58,9 @@ void main() {
 
     // Inti keluhan sebelumnya: foto harus memenuhi kotak, bukan berhenti di
     // tengah dan menyisakan celah gelap di tepinya.
-    testWidgets('kotak avatar TIDAK dilonggarkan saat ada foto', (tester) async {
+    testWidgets('kotak avatar TIDAK dilonggarkan saat ada foto', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrap(
           const ProfileCard(
@@ -99,7 +103,9 @@ void main() {
       );
     });
 
-    testWidgets('sudut dibulatkan (clip 12), bukan kotak tajam', (tester) async {
+    testWidgets('sudut dibulatkan (clip 12), bukan kotak tajam', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrap(
           const ProfileCard(

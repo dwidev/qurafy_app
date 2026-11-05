@@ -10,8 +10,22 @@ class ReadingHistoryItem {
   /// Judul sesi — nama plan (pribadi) atau "Khatam Bareng" (grup).
   final String title;
 
-  /// Teks tanggal/waktu relatif, mis. "Hari ini, 06:15".
+  /// Teks tanggal/waktu relatif, mis. "Hari ini, 06:15" atau rentang
+  /// "Hari ini, 06:15 - 07:00" bila jam selesai tersedia.
   final String dateText;
+
+  /// Halaman yang dibaca sesi ini, mis. "10 hal".
+  ///
+  /// Dipertahankan terpisah dari [pagesOrVerses] karena keduanya berbeda:
+  /// `pagesOrVerses` adalah rentang posisi ("Hal 120 - 130"), sedangkan ini
+  /// jumlah halaman sesi menurut server. Sebelumnya yang kedua tertutup.
+  final String? pagesReadText;
+
+  /// Nomor hari rencana, mis. "Hari ke-12". Kosong untuk sesi grup.
+  final String? dayLabel;
+
+  /// Juz yang disentuh sesi, mis. "Juz 7". Kosong bila posisi tidak dikirim.
+  final String? juzLabel;
 
   /// Durasi dalam menit (dari `duration.minutes` backend).
   final int durationMinutes;
@@ -35,9 +49,21 @@ class ReadingHistoryItem {
     required this.isCompleted,
     this.scope = RecentSessionScope.personal,
     this.positionRange,
+    this.pagesReadText,
+    this.dayLabel,
+    this.juzLabel,
   });
 
   bool get isGroup => scope == RecentSessionScope.group;
+}
+
+/// Menggabungkan keterangan kecil yang tersedia menjadi satu baris bertitik.
+///
+/// Semua bagian opsional: bila server tidak mengirim posisi atau nomor hari,
+/// baris ini tidak dirender sama sekali agar tidak menyisakan teks kosong.
+String? _metaLine(ReadingHistoryItem item) {
+  final parts = [?item.dayLabel, ?item.juzLabel, ?item.pagesReadText];
+  return parts.isEmpty ? null : parts.join(' · ');
 }
 
 class ReadingHistoryTile extends StatelessWidget {
@@ -134,6 +160,20 @@ class ReadingHistoryTile extends StatelessWidget {
                           style: typography.caption.copyWith(
                             color: colors.faint,
                             fontSize: 11.0,
+                          ),
+                        ),
+                      ],
+                      // Keterangan tambahan yang sebelumnya tidak tampil:
+                      // nomor hari rencana, juz, dan jumlah halaman sesi.
+                      if (_metaLine(item) case final meta?) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          meta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: typography.caption.copyWith(
+                            color: colors.faint,
+                            fontSize: 10.5,
                           ),
                         ),
                       ],

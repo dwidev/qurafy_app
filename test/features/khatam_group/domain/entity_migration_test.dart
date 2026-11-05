@@ -9,20 +9,15 @@ import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 /// Fixture posisi surah/ayat ringkas — cukup untuk menguji pemetaan tanpa I/O.
 /// [juz] dan [page] kini wajib non-nullable di [Position]; bila tak diisi
 /// digunakan nilai default yang masuk akal.
-Position _pos(
-  int surah,
-  int verse,
-  String name, {
-  int? juz,
-  int? page,
-}) => Position(
-  surah: surah,
-  verse: verse,
-  surahNameId: name,
-  surahNameArabic: 'ع',
-  juz: juz ?? 1,
-  page: page ?? 1,
-);
+Position _pos(int surah, int verse, String name, {int? juz, int? page}) =>
+    Position(
+      surah: surah,
+      verse: verse,
+      surahNameId: name,
+      surahNameArabic: 'ع',
+      juz: juz ?? 1,
+      page: page ?? 1,
+    );
 
 void main() {
   group('Position', () {
@@ -116,7 +111,10 @@ void main() {
         KhatamReadingStatus.fromWire('scheduled'),
         KhatamReadingStatus.scheduled,
       );
-      expect(KhatamReadingStatus.fromWire('missed'), KhatamReadingStatus.missed);
+      expect(
+        KhatamReadingStatus.fromWire('missed'),
+        KhatamReadingStatus.missed,
+      );
       // Nilai `open` (payload lama) & nilai tak dikenal → scheduled.
       expect(
         KhatamReadingStatus.fromWire('open'),

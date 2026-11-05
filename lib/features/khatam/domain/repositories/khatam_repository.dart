@@ -129,6 +129,7 @@ abstract class KhatamRepository {
     int page = 1,
     int limit = 10,
     String status = 'all',
+    String? from,
   });
   Future<CompleteScheduleResult> completeSchedule(
     CompleteScheduleParams params,

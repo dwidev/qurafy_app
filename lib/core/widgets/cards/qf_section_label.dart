@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+
+import 'package:qurafy_app/core/extensions/context_extension.dart';
+
+/// Judul kecil di atas satu kelompok isian atau daftar.
+///
+/// Satu bentuk untuk seluruh aplikasi: **sentence case, `muted`, w500** — tanpa
+/// `toUpperCase()` dan tanpa `letterSpacing`. Ini menggantikan label bergaya
+/// "eyebrow" yang sebelumnya ditulis ulang di banyak layar dengan huruf kapital
+/// 10px, tracking 0.3–0.8, dan bobot bold. Gaya itu menambah tekanan visual
+/// pada teks yang isinya cuma penunjuk arah, dan membuat tinggi baris berbeda
+/// antar layar.
+///
+/// Bila butuh keterangan tambahan di kanan (mis. "12 grup"), isi [trailing];
+/// keduanya akan sebaris dengan label di kiri.
+class QfSectionLabel extends StatelessWidget {
+  final String text;
+
+  /// Widget kecil di ujung kanan baris, mis. jumlah item.
+  final Widget? trailing;
+
+  const QfSectionLabel(this.text, {super.key, this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final label = Text(
+      text,
+      style: typography.body.copyWith(
+        color: colors.muted,
+        fontSize: 13.0,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+
+    if (trailing == null) return label;
+
+    return Row(
+      children: [
+        // Label mengambil sisa ruang dan memendek lebih dulu; `trailing`
+        // diberi kelonggaran sendiri supaya widget kanan yang lebar (mis.
+        // navigator periode) tidak memaksa baris meluber.
+        Expanded(child: label),
+        const Spacer(),
+        Flexible(child: trailing!),
+      ],
+    );
+  }
+}

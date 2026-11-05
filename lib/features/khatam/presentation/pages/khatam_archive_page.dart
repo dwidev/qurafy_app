@@ -13,6 +13,8 @@ import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
+import '../../../analytics/presentation/widgets/analytics_section_card.dart';
+import '../../domain/entities/khatam_archive.dart';
 import '../bloc/khatam_archive/khatam_archive_bloc.dart';
 import '../bloc/khatam_archive/khatam_archive_event.dart';
 import '../bloc/khatam_archive/khatam_archive_state.dart';
@@ -121,7 +123,7 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
       builder: (context, state) {
         final archives = state is KhatamArchiveLoaded
             ? state.archives
-            : const [];
+            : const <KhatamArchive>[];
         final initialLoading =
             state is KhatamArchiveInitial || state is KhatamArchiveLoading;
         final initialError = state is KhatamArchiveError;
@@ -129,7 +131,9 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
         final loaded = state is KhatamArchiveLoaded ? state : null;
 
         return Scaffold(
+          backgroundColor: colors.paper,
           appBar: AppBar(
+            backgroundColor: colors.paper,
             title: Text(
               'Arsip Khatam',
               style: typography.heading.copyWith(
@@ -171,18 +175,30 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                 'Perjalanan yang telah selesai',
                                 style: typography.body.copyWith(
                                   color: colors.ink,
-                                  fontSize: 16.0,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15.0,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: -0.2,
                                 ),
                               ),
-                              const SizedBox(height: QurafySpacing.space1),
+                              const SizedBox(height: 2.0),
                               Text(
-                                'Ringkasan setiap khatam yang berhasil dituntaskan.',
-                                style: typography.caption.copyWith(
+                                'Ringkasan setiap khatam yang berhasil '
+                                'dituntaskan.',
+                                style: typography.body.copyWith(
                                   color: colors.muted,
+                                  fontSize: 12.5,
+                                  height: 1.45,
                                 ),
                               ),
                               const SizedBox(height: QurafySpacing.space4),
+                              // Ringkasan agregat seluruh arsip — satu kartu
+                              // di puncak daftar, supaya halaman ini punya
+                              // "angka pembuka" seperti halaman Statistik
+                              // alih-alih langsung menumpuk kartu.
+                              if (archives.length > 1) ...[
+                                _ArchiveTotalsCard(archives: archives),
+                                const SizedBox(height: QurafySpacing.space4),
+                              ],
                               for (
                                 var index = 0;
                                 index < archives.length;
@@ -195,7 +211,7 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
                                   ),
                                 ),
                                 if (index < archives.length - 1)
-                                  const SizedBox(height: QurafySpacing.space3),
+                                  const SizedBox(height: QurafySpacing.space4),
                               ],
                               if (loaded?.listError != null) ...[
                                 const SizedBox(height: QurafySpacing.space3),
@@ -269,6 +285,114 @@ class _KhatamArchivePageViewState extends State<_KhatamArchivePageView> {
   }
 }
 
+/// Ringkasan agregat seluruh arsip yang sudah dimuat.
+///
+/// Satu kartu di puncak daftar: total khatam, total halaman, total hari, dan
+/// total waktu baca. Tujuannya memberi konteks sebelum masuk ke daftar —
+/// pola yang sama dengan kartu hero di halaman Statistik.
+class _ArchiveTotalsCard extends StatelessWidget {
+  const _ArchiveTotalsCard({required this.archives});
+
+  final List<KhatamArchive> archives;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    final totalPages = archives.fold<int>(0, (sum, a) => sum + a.pagesRead);
+    final totalDays = archives.fold<int>(0, (sum, a) => sum + a.totalDays);
+
+    // Dijumlah dari `hours` yang dikirim server per arsip — klien tidak
+    // membagi detik sendiri. Contract tidak menyediakan total gabungan lintas
+    // arsip, jadi penjumlahan ini memang tugas klien, tetapi satuannya tetap
+    // satuan yang sudah dihitung backend.
+    final totalHours = archives.fold<double>(
+      0,
+      (sum, a) => sum + a.totalReading.hours,
+    );
+    final hoursText = totalHours <= 0
+        ? '—'
+        : totalHours.toStringAsFixed(1).replaceAll('.', ',');
+
+    return AnalyticsSectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Total perjalanan',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 11.0,
+              letterSpacing: 0.2,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          // Angka utama memakai huruf suara (serif) seperti hero Statistik:
+          // satu angka besar yang menenangkan halaman.
+          //
+          // Angka dibungkus `Flexible` dan labelnya `Expanded`: pada ponsel
+          // sempit angka besar bisa memakan seluruh lebar, dan tanpa ini baris
+          // terpotong (overflow) sejak hitungan puluhan arsip. Label yang
+          // mengalah lebih dulu — angkanya tetap utuh karena itulah inti kartu.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${archives.length}',
+                    maxLines: 1,
+                    style: typography.fontVoice.copyWith(
+                      color: colors.ink,
+                      fontSize: 42.0,
+                      fontWeight: FontWeight.w600,
+                      height: 1.0,
+                      letterSpacing: -0.8,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8.0),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 6.0),
+                  child: Text(
+                    'khatam selesai',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typography.body.copyWith(
+                      color: colors.muted,
+                      fontSize: 15.0,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const AnalyticsCardRule(),
+          AnalyticsMetricGrid(
+            metrics: [
+              AnalyticsMetric(label: 'Halaman dibaca', value: '$totalPages'),
+              AnalyticsMetric(label: 'Hari membaca', value: '$totalDays'),
+              AnalyticsMetric(label: 'Jam membaca', value: hoursText),
+              AnalyticsMetric(
+                label: 'Rata-rata hari',
+                value: archives.isEmpty
+                    ? '—'
+                    : (totalDays / archives.length).round().toString(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ArchiveEmptyView extends StatelessWidget {
   const _ArchiveEmptyView();
 
@@ -326,6 +450,12 @@ class _ArchiveLoadingView extends StatelessWidget {
   }
 }
 
+/// Kerangka kartu arsip saat data belum tiba.
+///
+/// Tinggi & sudutnya mengikuti `AnalyticsSectionCard` (radius 20), bukan kartu
+/// lama (radius 12), supaya skeleton tidak "melompat" ke bentuk lain ketika
+/// data muncul. Susunan blok di dalamnya meniru kartu aslinya — judul, tanggal,
+/// garis, lalu dua baris metrik.
 class _ArchiveLoadingRow extends StatelessWidget {
   const _ArchiveLoadingRow({this.color});
 
@@ -333,11 +463,53 @@ class _ArchiveLoadingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final bg = color ?? colors.edgeSoft;
+
+    Widget block({required double width, required double height}) {
+      return Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(4.0),
+        ),
+      );
+    }
+
     return Container(
-      height: 132.0,
       decoration: BoxDecoration(
-        color: color ?? context.colors.edgeSoft,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20.0),
+        border: Border.all(color: colors.edgeSoft),
+      ),
+      padding: const EdgeInsets.fromLTRB(16.0, 15.0, 16.0, 14.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          block(width: 148.0, height: 13.0),
+          const SizedBox(height: 7.0),
+          block(width: 188.0, height: 10.0),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.0),
+            child: SizedBox(height: 1.0),
+          ),
+          Row(
+            children: [
+              Expanded(child: block(width: double.infinity, height: 30.0)),
+              const SizedBox(width: 28.0),
+              Expanded(child: block(width: double.infinity, height: 30.0)),
+            ],
+          ),
+          const SizedBox(height: 12.0),
+          Row(
+            children: [
+              Expanded(child: block(width: double.infinity, height: 30.0)),
+              const SizedBox(width: 28.0),
+              Expanded(child: block(width: double.infinity, height: 30.0)),
+            ],
+          ),
+        ],
       ),
     );
   }

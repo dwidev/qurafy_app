@@ -1,3 +1,4 @@
+import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart';
@@ -117,7 +118,7 @@ void main() {
           ),
           startedAt: DateTime.now().subtract(const Duration(minutes: 5)),
           endedAt: DateTime.now(),
-          durationSeconds: 300,
+          duration: ReadingDuration(seconds: 300, minutes: 5, hours: 0.1),
         );
 
         final updated = overview.applyReadingSession(session);

@@ -1,3 +1,4 @@
+import '../../../../core/data/reading_duration_parser.dart';
 import '../../domain/entities/reading_session.dart';
 import 'reading_position_model.dart';
 
@@ -10,7 +11,7 @@ class ReadingSessionModel extends ReadingSession {
     required super.endPosition,
     required super.startedAt,
     required super.endedAt,
-    required super.durationSeconds,
+    required super.duration,
   });
 
   factory ReadingSessionModel.fromJson(Map<String, dynamic> json) {
@@ -38,7 +39,7 @@ class ReadingSessionModel extends ReadingSession {
           DateTime.now(),
       endedAt:
           DateTime.tryParse(json['endedAt'] as String? ?? '') ?? DateTime.now(),
-      durationSeconds: json['durationSeconds'] as int? ?? 0,
+      duration: readingDurationFromJson(json['duration']),
     );
   }
 
@@ -51,7 +52,7 @@ class ReadingSessionModel extends ReadingSession {
       'endPosition': (endPosition as ReadingPositionModel).toJson(),
       'startedAt': startedAt.toIso8601String(),
       'endedAt': endedAt.toIso8601String(),
-      'durationSeconds': durationSeconds,
+      'duration': readingDurationToJson(duration),
     };
   }
 }
@@ -59,7 +60,7 @@ class ReadingSessionModel extends ReadingSession {
 class SessionSummaryModel extends SessionSummary {
   const SessionSummaryModel({
     required super.sessionCount,
-    required super.totalDurationSeconds,
+    required super.totalDuration,
     super.lastReadPosition,
   });
 
@@ -73,7 +74,7 @@ class SessionSummaryModel extends SessionSummary {
 
     return SessionSummaryModel(
       sessionCount: json['sessionCount'] as int? ?? 0,
-      totalDurationSeconds: json['totalDurationSeconds'] as int? ?? 0,
+      totalDuration: readingDurationFromJson(json['totalDuration']),
       lastReadPosition: lastPos,
     );
   }
@@ -81,7 +82,7 @@ class SessionSummaryModel extends SessionSummary {
   Map<String, dynamic> toJson() {
     return {
       'sessionCount': sessionCount,
-      'totalDurationSeconds': totalDurationSeconds,
+      'totalDuration': readingDurationToJson(totalDuration),
       if (lastReadPosition != null)
         'lastReadPosition': (lastReadPosition as ReadingPositionModel).toJson(),
     };

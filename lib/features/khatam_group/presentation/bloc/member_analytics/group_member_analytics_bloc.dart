@@ -61,9 +61,9 @@ class GroupMemberAnalyticsBloc
   GroupMemberAnalyticsBloc(
     @factoryParam GroupMemberAnalyticsParams param,
     this._getMemberAnalytics,
-  )   : groupId = param.groupId,
-        userId = param.userId,
-        super(const GroupMemberAnalyticsState()) {
+  ) : groupId = param.groupId,
+      userId = param.userId,
+      super(const GroupMemberAnalyticsState()) {
     on<LoadMemberAnalytics>(_onLoad);
   }
 
@@ -84,7 +84,11 @@ class GroupMemberAnalyticsBloc
         ),
       ),
       (analytics) => emit(
-        state.copyWith(isLoading: false, analytics: analytics, clearError: true),
+        state.copyWith(
+          isLoading: false,
+          analytics: analytics,
+          clearError: true,
+        ),
       ),
     );
   }

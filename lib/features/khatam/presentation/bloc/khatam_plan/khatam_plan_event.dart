@@ -30,13 +30,26 @@ class LoadPlanOverviewEvent extends KhatamPlanEvent {
   List<Object?> get props => [planId];
 }
 
+/// Mengganti filter timeline.
+///
+/// [filter] adalah nilai tampilan: `'all'`, `'today'`, `'upcoming'`, atau
+/// `'completed'`. Nilai `'today'` diterjemahkan BLoC menjadi `from=today`
+/// dengan `status=all` (§3.9) — bukan status jadwal.
 class ChangeSchedulesFilterEvent extends KhatamPlanEvent {
-  final String status; // 'all', 'upcoming', 'completed'
+  final String filter;
 
-  const ChangeSchedulesFilterEvent(this.status);
+  const ChangeSchedulesFilterEvent(this.filter);
 
   @override
-  List<Object?> get props => [status];
+  List<Object?> get props => [filter];
+}
+
+/// Menutup chip "Hari ini": kembali ke seluruh jadwal.
+class ClearTodayFilterEvent extends KhatamPlanEvent {
+  const ClearTodayFilterEvent();
+
+  @override
+  List<Object?> get props => [];
 }
 
 class LoadMoreSchedulesEvent extends KhatamPlanEvent {

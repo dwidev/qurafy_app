@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../design_system/spacing.dart';
-import '../extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
 
 /// Periode tanggal yang dipilih pada pemilih rentang waktu (mingguan / bulanan /
 /// tahunan / semua).
 enum DatePeriod { week, month, yearly, allTime }
 
-/// Pemilih periode tanggal reusable: kapsul dengan segmen "Mingguan / Bulanan /
-/// Tahunan / Semua", indikator meluncur halus mengikuti pilihan aktif.
+/// Pemilih periode tanggal reusable: "Mingguan / Bulanan / Tahunan / Semua".
 ///
-/// Tidak terikat fitur apa pun — dipakai oleh layar analitik personal maupun
-/// grup untuk mengganti granularitas rentang waktu.
+/// Tampilannya sepenuhnya diserahkan ke [QfSegmentedTabs] — tab slider baku
+/// aplikasi. Sebelumnya widget ini punya resep sendiri (track `edgeSoft` datar,
+/// penanda bergaris `edge`, label `w700`), sehingga di layar statistik ada dua
+/// gaya tab yang berdampingan.
+///
+/// Tidak terikat fitur apa pun — dipakai layar analitik personal maupun grup.
 class DatePeriodTabs extends StatelessWidget {
   final DatePeriod selectedPeriod;
   final ValueChanged<DatePeriod> onPeriodChanged;
@@ -32,71 +34,10 @@ class DatePeriodTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typo = context.typography;
-
-    final currentIndex = _periods.indexOf(selectedPeriod);
-
-    return Container(
-      height: 38.0,
-      padding: const EdgeInsets.all(3.0),
-      decoration: BoxDecoration(
-        color: colors.edgeSoft,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final tabWidth = constraints.maxWidth / _labels.length;
-          final alignX = _labels.length == 1
-              ? 0.0
-              : (currentIndex / (_labels.length - 1)) * 2 - 1;
-
-          return Stack(
-            children: [
-              AnimatedAlign(
-                alignment: Alignment(alignX, 0.0),
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeInOutCubic,
-                child: Container(
-                  width: tabWidth,
-                  height: double.infinity,
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(
-                      QurafySpacing.radiusPill,
-                    ),
-                    border: Border.all(color: colors.edge, width: 1.0),
-                  ),
-                ),
-              ),
-              Row(
-                children: List.generate(_labels.length, (index) {
-                  final isSelected = index == currentIndex;
-                  return Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onPeriodChanged(_periods[index]),
-                      child: Center(
-                        child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 200),
-                          style: typo.label.copyWith(
-                            fontSize: 12.0,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: isSelected ? colors.ink : colors.muted,
-                          ),
-                          child: Text(_labels[index]),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ],
-          );
-        },
-      ),
+    return QfSegmentedTabs(
+      labels: _labels,
+      selectedIndex: _periods.indexOf(selectedPeriod),
+      onChanged: (index) => onPeriodChanged(_periods[index]),
     );
   }
 }

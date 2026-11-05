@@ -110,10 +110,20 @@ class JourneyTimelineView extends StatelessWidget {
 
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 32.0),
-      itemCount: schedules.length,
+      itemCount: schedules.length + 1,
       itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16.0),
+            child: _DailySummaryCard(
+              day: day,
+              colors: colors,
+              typography: typography,
+            ),
+          );
+        }
         return _TimelineRow(
-          schedule: schedules[index],
+          schedule: schedules[index - 1],
           colors: colors,
           typography: typography,
         );
@@ -344,19 +354,6 @@ class _CleanScheduleCard extends StatelessWidget {
       radius: 16.0,
       padding: EdgeInsets.zero,
       onTap: () => _navigate(context),
-      border: Border.all(color: colors.edgeSoft, width: 0.5),
-      shadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.04),
-          blurRadius: 10.0,
-          offset: const Offset(0, 3.0),
-        ),
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.015),
-          blurRadius: 2.0,
-          offset: const Offset(0, 1.0),
-        ),
-      ],
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -520,7 +517,7 @@ class _CleanScheduleCard extends StatelessWidget {
                 ),
               ),
             ],
-            if (schedule.estimatedReading.isNotEmpty) ...[
+            if (_readingLabel(isDone).isNotEmpty) ...[
               const SizedBox(width: 8.0),
               Container(
                 width: 2.5,
@@ -532,7 +529,7 @@ class _CleanScheduleCard extends StatelessWidget {
               ),
               const SizedBox(width: 6.0),
               Text(
-                schedule.estimatedReading,
+                _readingLabel(isDone),
                 maxLines: 1,
                 style: typography.caption.copyWith(
                   fontSize: 11.0,
@@ -549,6 +546,23 @@ class _CleanScheduleCard extends StatelessWidget {
 
   bool _isDone(CalendarDaySchedule s) =>
       s.status == 'done' || s.status == 'completed';
+
+  /// Label durasi pada baris bawah kartu.
+  ///
+  /// - Selesai & punya durasi aktual → tampilkan hasil ukur (`readingDuration`).
+  /// - Belum selesai (atau selesai tanpa durasi) → tampilkan estimasi dengan `±`.
+  String _readingLabel(bool isDone) {
+    final actual = schedule.readingDuration;
+    if (isDone && actual != null && actual.seconds > 0) {
+      if (actual.hours >= 1) {
+        final h = actual.hours.toStringAsFixed(1).replaceAll('.0', '');
+        return '$h jam';
+      }
+      return '${actual.minutes} mnt';
+    }
+    if (schedule.estimatedReading.isEmpty) return '';
+    return '± ${schedule.estimatedReading}';
+  }
 
   void _navigate(BuildContext context) {
     // Navigasi ke home dengan tab yang sesuai (bukan push) supaya tidak
@@ -604,6 +618,185 @@ class _SystemBadge extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Ringkasan harian — kartu elegan di puncak timeline, merangkum capaian
+/// hari terpilih dari `CalendarDay.totals` (§11.3).
+class _DailySummaryCard extends StatelessWidget {
+  final CalendarDay day;
+  final dynamic colors;
+  final dynamic typography;
+
+  const _DailySummaryCard({
+    required this.day,
+    required this.colors,
+    required this.typography,
+  });
+
+  static const _monthNames = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agt',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
+  String get _dateLabel {
+    final d = day.date;
+    return '${d.day} ${_monthNames[d.month - 1]} ${d.year}';
+  }
+
+  /// Format durasi: "X jam" bila ≥ 1 jam (1 desimal), selain itu "Y mnt".
+  String _formatDuration(CalendarTotals t) {
+    if (t.seconds <= 0) return '0 mnt';
+    if (t.hours >= 1) {
+      final h = t.hours.toStringAsFixed(1).replaceAll('.0', '');
+      return '$h jam';
+    }
+    return '${t.minutes} mnt';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final totals = day.totals;
+    // "Target tercapai" = seluruh bacaan hari itu selesai (tak ada yang
+    // tersisa maupun terlewat) — lebih jujur daripada `isTargetMet` server yang
+    // hanya menghitung segmen personal (§11.0, BR-GROUP-12).
+    final hasTarget =
+        day.total > 0 && day.completed == day.total && day.missed == 0;
+
+    return QfSurfaceCard(
+      radius: 18.0,
+      padding: const EdgeInsets.fromLTRB(20.0, 14.0, 20.0, 14.0),
+      border: Border.all(color: colors.edgeSoft, width: 0.5),
+      shadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.04),
+          blurRadius: 10.0,
+          offset: const Offset(0, 3.0),
+        ),
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.015),
+          blurRadius: 2.0,
+          offset: const Offset(0, 1.0),
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header: label tenang + tanggal, satu napas.
+          Row(
+            children: [
+              Text(
+                'RINGKASAN',
+                style: typography.caption.copyWith(
+                  fontSize: 10.0,
+                  fontWeight: FontWeight.w700,
+                  color: colors.faint,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                _dateLabel,
+                style: typography.caption.copyWith(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: colors.muted,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12.0),
+
+          // Satu baris metrik: durasi • halaman • tuntas — status di kanan.
+          Row(
+            children: [
+              _secondary(_formatDuration(totals), colors, typography),
+              _dot(colors),
+              _secondary('${totals.pagesRead} halaman', colors, typography),
+              _dot(colors),
+              _secondary(
+                '${day.completed}/${day.total} tuntas',
+                colors,
+                typography,
+              ),
+              const Spacer(),
+              _targetStatus(hasTarget, colors, typography),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Teks metrik kecil — tanpa ikon/kotak.
+  Widget _secondary(String text, dynamic colors, dynamic typography) {
+    return Text(
+      text,
+      style: typography.caption.copyWith(
+        fontSize: 12.0,
+        fontWeight: FontWeight.w600,
+        color: colors.body,
+      ),
+    );
+  }
+
+  Widget _dot(dynamic colors) => Container(
+    width: 3.0,
+    height: 3.0,
+    margin: const EdgeInsets.symmetric(horizontal: 8.0),
+    decoration: BoxDecoration(color: colors.faint, shape: BoxShape.circle),
+  );
+
+  /// Status target: ceklis kecil hijau + teks, atau jumlah sisa yang informatif.
+  Widget _targetStatus(bool hasTarget, dynamic colors, dynamic typography) {
+    if (hasTarget) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(LucideIcons.check, size: 13.0, color: colors.accent),
+          const SizedBox(width: 4.0),
+          Text(
+            'Tercapai',
+            style: typography.caption.copyWith(
+              fontSize: 12.0,
+              fontWeight: FontWeight.w600,
+              color: colors.accent,
+            ),
+          ),
+        ],
+      );
+    }
+    // Belum tuntas: tampilkan apa yang masih kurang — sisa bacaan dan/atau
+    // jadwal terlewat, supaya statusnya jelas, bukan sekadar "belum".
+    final remaining = day.remaining;
+    final missed = day.missed;
+    final String text;
+    if (missed > 0 && remaining > 0) {
+      text = '$remaining tersisa · $missed terlewat';
+    } else if (missed > 0) {
+      text = '$missed terlewat';
+    } else {
+      text = '$remaining tersisa';
+    }
+    return Text(
+      text,
+      style: typography.caption.copyWith(
+        fontSize: 12.0,
+        fontWeight: FontWeight.w500,
+        color: missed > 0 ? colors.miss : colors.muted,
       ),
     );
   }

@@ -4,9 +4,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/constants/feature_keys.dart';
 import '../../../../core/design_system/spacing.dart';
-import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_form_card.dart';
+import '../../../../core/widgets/chips/qf_pill.dart';
+import '../../../../core/widgets/inputs/qf_text_field.dart';
 import '../../../../features/subscription/domain/entities/entitlement.dart';
 import '../../../../features/subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../../features/subscription/presentation/cubit/entitlement_state.dart';
@@ -30,18 +32,6 @@ const List<String> _monthNames = [
   'Des',
 ];
 
-/// Ikon per alasan. Kode dan labelnya milik domain — di sini hanya bentuk
-/// visualnya.
-const Map<PauseReason, IconData> _reasonIcons = {
-  PauseReason.sick: LucideIcons.heartPulse,
-  PauseReason.travel: LucideIcons.plane,
-  PauseReason.work: LucideIcons.briefcase,
-  PauseReason.menstruation: LucideIcons.moon,
-  PauseReason.family: LucideIcons.users,
-  PauseReason.rest: LucideIcons.batteryLow,
-  PauseReason.other: LucideIcons.pencil,
-};
-
 /// Alasan yang ditawarkan sebagai chip, berurutan. Nifas diterima server tetapi
 /// belum punya chip sendiri.
 const List<PauseReason> _selectableReasons = [
@@ -53,6 +43,20 @@ const List<PauseReason> _selectableReasons = [
   PauseReason.rest,
   PauseReason.other,
 ];
+
+/// Ikon per alasan jeda.
+///
+/// Teks saja tidak cukup: daftar alasan dibaca sekilas, dan ikon membuat
+/// "Sakit" atau "Perjalanan" dikenali sebelum labelnya dibaca.
+const Map<PauseReason, IconData> _reasonIcons = {
+  PauseReason.sick: LucideIcons.heartPulse,
+  PauseReason.travel: LucideIcons.plane,
+  PauseReason.work: LucideIcons.briefcase,
+  PauseReason.menstruation: LucideIcons.moon,
+  PauseReason.family: LucideIcons.users,
+  PauseReason.rest: LucideIcons.batteryLow,
+  PauseReason.other: LucideIcons.pencil,
+};
 
 /// Dipanggil saat pengguna menekan "Jeda sekarang". [reason] dan [reasonNote]
 /// bernilai `null` bila alasan dilewati.
@@ -76,6 +80,7 @@ class PausePlanSheet extends StatefulWidget {
   final int usedPauseCount;
   final int recordedShiftDays;
   final bool isExtension;
+  final bool isTodayCompleted;
   final bool isPro;
 
   /// Batas produk dari `/me/entitlements` → `limits` (§9.1.1). Angka di sini
@@ -97,6 +102,7 @@ class PausePlanSheet extends StatefulWidget {
     this.usedPauseCount = 0,
     this.recordedShiftDays = 0,
     this.isExtension = false,
+    this.isTodayCompleted = false,
     this.pausedUntil,
     this.isPro = false,
     this.limits = EntitlementLimits.free,
@@ -109,6 +115,7 @@ class PausePlanSheet extends StatefulWidget {
     int usedPauseCount = 0,
     int recordedShiftDays = 0,
     bool isExtension = false,
+    bool isTodayCompleted = false,
     DateTime? pausedUntil,
   }) {
     final ctx = context;
@@ -131,6 +138,7 @@ class PausePlanSheet extends StatefulWidget {
           usedPauseCount: usedPauseCount,
           recordedShiftDays: recordedShiftDays,
           isExtension: isExtension,
+          isTodayCompleted: isTodayCompleted,
           pausedUntil: pausedUntil,
           isPro: isPro,
           limits: limits,
@@ -146,6 +154,8 @@ class PausePlanSheet extends StatefulWidget {
 class _PausePlanSheetState extends State<PausePlanSheet> {
   late DateTime _pauseStartDate;
   late DateTime _endDate;
+  late DateTime _initialWindowStart;
+  late DateTime _windowStart;
   final TextEditingController _reasonController = TextEditingController();
   PauseReason? _selectedReason;
 
@@ -166,17 +176,11 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   int get _maxTotalShiftDays =>
       widget.isPro ? 0 : widget.limits.maxTotalShiftDays;
 
-  /// Tanggal berakhir paling awal yang masuk akal: **besok** relatif terhadap
-  /// hari mulai jeda. Satu jeda selalu memuat minimal satu malam penuh, jadi
-  /// "berakhir hari ini" — apalagi rentang kosong — tidak pernah ditawarkan.
-  DateTime get _pauseStartDatePlusOne =>
-      _pauseStartDate.add(const Duration(days: 1));
-
   /// Batas atas tanggal jeda. Pro menahan sampai **tanggal target** rencana,
   /// bukan sekadar beberapa hari: menjeda melewati target tidak masuk akal.
   ///
   /// Kalau target sudah lewat/dekat, batasnya dijepit agar tak pernah mendahului
-  /// hari mulai — `showDatePicker` menolak `lastDate < firstDate`.
+  /// hari mulai — date picker menolak `lastDate < firstDate`.
   DateTime get _lastAllowedEndDate {
     final target = PlanPauseCalculator.dateOnly(widget.plan.targetDate);
     if (_maxDaysPerPause == 0) {
@@ -192,19 +196,10 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     return free;
   }
 
-  /// Batas atas yang sudah menghormati "minimal besok".
-  ///
-  /// Batas bawah selalu menang saat keduanya bentrok: kalau target rencana
-  /// sudah lewat atau jatuh besok, `_lastAllowedEndDate` bisa berada di atau
-  /// sebelum besok. Membiarkannya begitu akan menghasilkan
-  /// `lastDate < firstDate` dan `showDatePicker` menolaknya, jadi batas atas
-  /// dinaikkan ke besok — jeda boleh melewati target lama, dan tanggal target
-  /// memang baru digeser server saat resume.
+  /// Batas atas yang sudah menghormati titik mulai jeda.
   DateTime get _effectiveLastAllowedEndDate {
     final last = _lastAllowedEndDate;
-    return last.isBefore(_pauseStartDatePlusOne)
-        ? _pauseStartDatePlusOne
-        : last;
+    return last.isBefore(_pauseStartDate) ? _pauseStartDate : last;
   }
 
   @override
@@ -214,17 +209,25 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     final now = DateTime.now();
     final today = PlanPauseCalculator.dateOnly(now);
 
-    // Perpanjangan jeda: mulai dari akhir jeda yang sedang berjalan, bukan dari
-    // hari ini. End date lama (pausedUntil) dan sebelumnya tak boleh dipilih.
     final until = widget.isExtension ? widget.pausedUntil : null;
-    _pauseStartDate = until != null ? PlanPauseCalculator.dateOnly(until) : today;
+    if (until != null) {
+      final baseUntil = PlanPauseCalculator.dateOnly(until);
+      _pauseStartDate = baseUntil.isBefore(today)
+          ? today
+          : baseUntil.add(const Duration(days: 1));
+    } else if (widget.isTodayCompleted) {
+      _pauseStartDate = today.add(const Duration(days: 1));
+    } else {
+      _pauseStartDate = today;
+    }
 
-    // Free default 3 hari; Pro default 3 hari juga (awal yang tenang), tetapi
-    // pengguna Pro bebas memanjangkan sampai tanggal target. Dijepit ke batas
-    // atas kalau targetnya lebih pendek.
-    final defaultEnd = _pauseStartDatePlusOne.add(const Duration(days: 1));
+    final defaultEnd = _pauseStartDate.add(const Duration(days: 2));
     final lastAllowed = _effectiveLastAllowedEndDate;
     _endDate = defaultEnd.isAfter(lastAllowed) ? lastAllowed : defaultEnd;
+
+    final weekday = (_pauseStartDate.weekday - DateTime.monday) % 7;
+    _initialWindowStart = _pauseStartDate.subtract(Duration(days: weekday));
+    _windowStart = _initialWindowStart;
   }
 
   int get _pauseLength => PlanPauseCalculator.pauseLengthInDays(
@@ -254,26 +257,59 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
     totalShiftDays: widget.recordedShiftDays + _pauseLength,
   );
 
-  Future<void> _pickEndDate() async {
-    // Batas bawah = besok: "berakhir hari ini" (rentang 0–1 hari) tidak pernah
-    // ditawarkan. Batas atas tetap menghormati target & kuota paket.
-    final firstAllowed = _pauseStartDatePlusOne;
+  void _onDayTapped(DateTime day) {
+    final dateOnly = PlanPauseCalculator.dateOnly(day);
+    final firstAllowed = _pauseStartDate;
     final lastAllowed = _effectiveLastAllowedEndDate;
-
-    final initial = _endDate.isBefore(firstAllowed)
-        ? firstAllowed
-        : (_endDate.isAfter(lastAllowed) ? lastAllowed : _endDate);
-
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: firstAllowed,
-      lastDate: lastAllowed,
-    );
-
-    if (picked != null) {
-      setState(() => _endDate = PlanPauseCalculator.dateOnly(picked));
+    if (dateOnly.isBefore(firstAllowed) || dateOnly.isAfter(lastAllowed)) {
+      return;
     }
+    setState(() => _endDate = dateOnly);
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  bool get _canGoBack {
+    final now = DateTime.now();
+    final prevStart = _windowStart.subtract(const Duration(days: 14));
+    if (prevStart.year < now.year) return false;
+    if (prevStart.year == now.year && prevStart.month < now.month) return false;
+    if (!_windowStart.isAfter(_initialWindowStart)) return false;
+    return true;
+  }
+
+  bool get _canGoNext {
+    if (!widget.isPro) return false;
+    final nextStart = _windowStart.add(const Duration(days: 14));
+    return !nextStart.isAfter(_effectiveLastAllowedEndDate);
+  }
+
+  void _goToPreviousWindow() {
+    if (!_canGoBack) return;
+    setState(() {
+      _windowStart = _windowStart.subtract(const Duration(days: 14));
+    });
+  }
+
+  void _goToNextWindow() {
+    if (!_canGoNext) return;
+    setState(() {
+      _windowStart = _windowStart.add(const Duration(days: 14));
+    });
+  }
+
+  String get _windowLabel {
+    final end = _windowStart.add(const Duration(days: 13));
+    if (_windowStart.month == end.month) {
+      return '${_monthNames[_windowStart.month - 1]} ${_windowStart.year}';
+    }
+    if (_windowStart.year == end.year) {
+      return '${_monthNames[_windowStart.month - 1]} – '
+          '${_monthNames[end.month - 1]} ${end.year}';
+    }
+    return '${_monthNames[_windowStart.month - 1]} ${_windowStart.year} – '
+        '${_monthNames[end.month - 1]} ${end.year}';
   }
 
   String _formatDate(DateTime date) =>
@@ -281,14 +317,6 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
 
   String _formatShortDate(DateTime date) =>
       '${date.day} ${_monthNames[date.month - 1]}';
-
-  /// Tanggal jatuh hari ini — beri aksen hijau seperti `_DateField` form grup.
-  bool _isToday(DateTime date) {
-    final now = DateTime.now();
-    return date.year == now.year &&
-        date.month == now.month &&
-        date.day == now.day;
-  }
 
   /// Catatan hanya bermakna untuk pilihan bebas teks; untuk pilihan lain yang
   /// dikirim cukup kodenya.
@@ -338,7 +366,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
               overflow: TextOverflow.ellipsis,
               style: typography.heading.copyWith(
                 color: colors.ink,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 fontSize: 18.0,
               ),
             ),
@@ -365,22 +393,69 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
             QurafySpacing.space8,
           ),
           children: [
-            // ── Kartu 1: sampai kapan ────────────────────────────────────
-            _FormCard(
+            // ── Kartu 1: kalender rentang jeda ──────────────────────────
+            QfFormCard(
               title: 'Sampai kapan?',
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GestureDetector(
+                    onTap: _canGoBack ? _goToPreviousWindow : null,
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4.0),
+                      child: Icon(
+                        LucideIcons.chevronLeft,
+                        size: 14.0,
+                        color: _canGoBack
+                            ? colors.muted
+                            : colors.faint.withValues(alpha: 0.35),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                    child: Text(
+                      _windowLabel,
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: _canGoNext ? _goToNextWindow : null,
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4.0),
+                      child: Icon(
+                        LucideIcons.chevronRight,
+                        size: 14.0,
+                        color: _canGoNext
+                            ? colors.muted
+                            : colors.faint.withValues(alpha: 0.35),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               children: [
-                _DateField(
-                  label: 'Berakhir',
-                  value: _formatDate(_endDate),
-                  isToday: _isToday(_endDate),
-                  onTap: _pickEndDate,
+                _PauseRangeCalendar(
+                  windowStart: _windowStart,
+                  pauseStart: _pauseStartDate,
+                  endDate: _endDate,
+                  firstAllowed: _pauseStartDate,
+                  lastAllowed: _effectiveLastAllowedEndDate,
+                  onDayTapped: _onDayTapped,
                 ),
                 const SizedBox(height: QurafySpacing.space3),
                 _InfoRow(
                   icon: LucideIcons.calendarRange,
-                  text:
-                      '${_formatShortDate(_pauseStartDate)} → '
-                      '${_formatShortDate(_endDate)} · $_pauseLength hari',
+                  text: _isSameDay(_pauseStartDate, _endDate)
+                      ? '${_formatShortDate(_endDate)} · $_pauseLength hari'
+                      : '${_formatShortDate(_pauseStartDate)} → '
+                            '${_formatShortDate(_endDate)} · $_pauseLength hari',
                 ),
                 if (!widget.isPro) ...[
                   const SizedBox(height: QurafySpacing.space2),
@@ -397,7 +472,7 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
             const SizedBox(height: QurafySpacing.space4),
 
             // ── Kartu 2: alasan (opsional) ──────────────────────────────
-            _FormCard(
+            QfFormCard(
               title: 'Alasan menjeda',
               children: [
                 Text(
@@ -411,45 +486,48 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                 Wrap(
                   spacing: QurafySpacing.space2,
                   runSpacing: QurafySpacing.space2,
-                  children: _selectableReasons
-                      .map(
-                        (reason) => _buildReasonChip(context, reason: reason),
-                      )
-                      .toList(),
+                  children: [
+                    for (final reason in _selectableReasons)
+                      QfPill(
+                        label: reason.label,
+                        isSelected: _selectedReason == reason,
+                        // Ikon mengembalikan pemindaian cepat: pengguna
+                        // mengenali "Sakit" dari denyut jantungnya sebelum
+                        // membaca labelnya.
+                        leading: Icon(
+                          _reasonIcons[reason] ?? LucideIcons.circleHelp,
+                          size: 13.5,
+                          color: _selectedReason == reason
+                              ? colors.accent
+                              : colors.muted,
+                        ),
+                        onTap: () {
+                          setState(() {
+                            // Menekan pilihan yang sama membatalkan alasan:
+                            // semuanya opsional, jadi harus ada jalan kembali
+                            // ke "tanpa alasan".
+                            _selectedReason = _selectedReason == reason
+                                ? null
+                                : reason;
+                          });
+                        },
+                      ),
+                  ],
                 ),
                 if (_selectedReason == PauseReason.other) ...[
                   const SizedBox(height: QurafySpacing.space3),
-                  TextField(
+                  QfTextField(
                     controller: _reasonController,
                     maxLines: 3,
-                    minLines: 2,
                     maxLength: maxPauseReasonNoteLength,
+                    // Alasan punya batas panjang nyata — penghitungnya
+                    // membantu pengguna tahu sisa ruang sebelum terpotong.
+                    showCounter: true,
                     textCapitalization: TextCapitalization.sentences,
+                    hint: 'Tulis alasannya di sini…',
                     style: typography.body.copyWith(
                       color: colors.ink,
                       fontSize: 14.5,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Tulis alasannya di sini…',
-                      hintStyle: TextStyle(color: colors.faint, fontSize: 14.5),
-                      counterStyle: typography.caption.copyWith(
-                        color: colors.faint,
-                        fontSize: 11.0,
-                      ),
-                      filled: true,
-                      fillColor: colors.surface,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14.0,
-                        vertical: 14.0,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12.0),
-                        borderSide: BorderSide(color: colors.edge, width: 1.0),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12.0),
-                        borderSide: BorderSide(color: colors.ink, width: 1.4),
-                      ),
                     ),
                   ),
                 ],
@@ -511,65 +589,6 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
                   ),
                 ),
               ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildReasonChip(BuildContext context, {required PauseReason reason}) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final isSelected = _selectedReason == reason;
-
-    return InkWell(
-      onTap: () {
-        setState(() {
-          // Menekan pilihan yang sama membatalkan alasan: semuanya opsional,
-          // jadi harus ada jalan kembali ke "tanpa alasan".
-          _selectedReason = isSelected ? null : reason;
-        });
-      },
-      borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-      child: AnimatedContainer(
-        duration: QurafyTheme.motionFast,
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: QurafySpacing.space2,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.accentSoft : colors.paper,
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-          border: Border.all(
-            color: isSelected
-                ? colors.accent.withValues(alpha: 0.5)
-                : colors.edge,
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              _reasonIcons[reason] ?? LucideIcons.circleHelp,
-              size: 13.5,
-              color: isSelected ? colors.accent : colors.muted,
-            ),
-            const SizedBox(width: QurafySpacing.space2),
-            // Label boleh panjang ("Safar & perjalanan"): di dalam kartu yang
-            // sempit, `Flexible` + ellipsis menjaga chip tetap di barisnya.
-            Flexible(
-              child: Text(
-                reason.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: typography.caption.copyWith(
-                  color: isSelected ? colors.accent : colors.body,
-                  fontSize: 12.0,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
             ),
           ],
         ),
@@ -692,160 +711,6 @@ class _PausePlanSheetState extends State<PausePlanSheet> {
   }
 }
 
-/// Kartu putih lembut yang membungkus satu kelompok isian.
-///
-/// Bahasa visual "clean & modern": permukaan `surface` ber-radius 20, tanpa
-/// border keras, dengan bayangan sangat halus agar terangkat tipis dari kertas.
-/// Salinan pola yang sama seperti form Khatam Bareng supaya kedua permukaan
-/// terasa satu keluarga.
-class _FormCard extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-
-  const _FormCard({required this.title, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: typography.heading.copyWith(
-              color: colors.ink,
-              fontSize: 15.0,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-/// Kolom tanggal bergaya form Khatam Bareng: label kecil + nilai + pil
-/// "Hari ini" saat tanggalnya jatuh hari ini.
-class _DateField extends StatelessWidget {
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-  final bool isToday;
-
-  const _DateField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.isToday = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: 11.0,
-        ),
-        decoration: BoxDecoration(
-          color: isToday ? colors.accentSoft : colors.paper,
-          borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(
-            color: isToday ? colors.accent.withValues(alpha: 0.5) : colors.edge,
-            width: 1.0,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  LucideIcons.calendar,
-                  size: 12.5,
-                  color: isToday ? colors.accent : colors.faint,
-                ),
-                const SizedBox(width: 5.0),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.caption.copyWith(
-                      color: isToday ? colors.accent : colors.faint,
-                      fontSize: 11.0,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (isToday) ...[
-                  const SizedBox(width: 5.0),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6.0,
-                      vertical: 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      borderRadius: BorderRadius.circular(100.0),
-                    ),
-                    child: Text(
-                      'Hari ini',
-                      style: typography.caption.copyWith(
-                        color: colors.paper,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 3.0),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Baris keterangan tenang: ikon kecil + teks.
 class _InfoRow extends StatelessWidget {
   final IconData icon;
@@ -877,6 +742,202 @@ class _InfoRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Kalender inline 2 minggu pemilih rentang jeda.
+///
+/// Menampilkan tepat 14 hari (2 baris × 7 kolom, Senin–Minggu) mulai dari
+/// [windowStart]. Rentang terpilih ditandai latar `accentFaint` dengan ujung
+/// start dan end berupa lingkaran `accentSoft`. Navigasi bulan dikelola
+/// pemanggil lewat `QfFormCard.trailing`.
+class _PauseRangeCalendar extends StatelessWidget {
+  final DateTime windowStart;
+  final DateTime pauseStart;
+  final DateTime endDate;
+  final DateTime firstAllowed;
+  final DateTime lastAllowed;
+  final ValueChanged<DateTime> onDayTapped;
+
+  const _PauseRangeCalendar({
+    required this.windowStart,
+    required this.pauseStart,
+    required this.endDate,
+    required this.firstAllowed,
+    required this.lastAllowed,
+    required this.onDayTapped,
+  });
+
+  static const _dayLabels = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+  static const _cellSize = 34.0;
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Column(
+      children: [
+        Row(
+          children: _dayLabels.map((label) {
+            return Expanded(
+              child: Center(
+                child: Text(
+                  label,
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 6.0),
+        for (var row = 0; row < 2; row++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2.0),
+            child: Row(
+              children: List.generate(7, (col) {
+                final day = windowStart.add(Duration(days: row * 7 + col));
+                return Expanded(
+                  child: _buildDayCell(day, col, colors, typography),
+                );
+              }),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildDayCell(
+    DateTime day,
+    int col,
+    dynamic colors,
+    dynamic typography,
+  ) {
+    final isStart = _isSameDay(day, pauseStart);
+    final isEnd = _isSameDay(day, endDate);
+    final isMiddle = day.isAfter(pauseStart) && day.isBefore(endDate);
+    final isSelectable =
+        !day.isBefore(firstAllowed) && !day.isAfter(lastAllowed);
+    final isInRange = isStart || isEnd || isMiddle;
+    final hasRange = !_isSameDay(pauseStart, endDate);
+
+    final now = DateTime.now();
+    final isToday =
+        day.year == now.year && day.month == now.month && day.day == now.day;
+
+    Color textColor;
+    Color? circleFill;
+    Border? circleBorder;
+
+    if (isStart || isEnd) {
+      circleFill = colors.accentSoft as Color;
+      textColor = colors.accent as Color;
+    } else if (isMiddle) {
+      textColor = colors.accent as Color;
+    } else if (!isSelectable) {
+      textColor = (colors.faint as Color).withValues(alpha: 0.4);
+    } else {
+      textColor = colors.muted as Color;
+    }
+
+    if (isToday && !isStart && !isEnd) {
+      if (isSelectable) {
+        circleBorder = Border.all(
+          color: colors.accentDeep as Color,
+          width: 1.5,
+        );
+        textColor = colors.accentDeep as Color;
+      } else {
+        circleBorder = Border.all(
+          color: (colors.accentDeep as Color).withValues(alpha: 0.35),
+          width: 1.0,
+        );
+        textColor = (colors.faint as Color).withValues(alpha: 0.4);
+      }
+    }
+
+    final isMonday = col == 0;
+    final isSunday = col == 6;
+
+    final dayWidget = SizedBox(
+      height: _cellSize,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (isInRange && hasRange)
+            Positioned.fill(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: (isMiddle || isEnd)
+                            ? colors.accentFaint as Color
+                            : Colors.transparent,
+                        borderRadius: (isMiddle || isEnd) && isMonday
+                            ? const BorderRadius.horizontal(
+                                left: Radius.circular(17.0),
+                              )
+                            : BorderRadius.zero,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: (isMiddle || isStart)
+                            ? colors.accentFaint as Color
+                            : Colors.transparent,
+                        borderRadius: (isMiddle || isStart) && isSunday
+                            ? const BorderRadius.horizontal(
+                                right: Radius.circular(17.0),
+                              )
+                            : BorderRadius.zero,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Container(
+            width: _cellSize,
+            height: _cellSize,
+            decoration: BoxDecoration(
+              color: circleFill,
+              shape: BoxShape.circle,
+              border: circleBorder,
+            ),
+            child: Center(
+              child: Text(
+                '${day.day}',
+                style: typography.caption.copyWith(
+                  color: textColor,
+                  fontWeight: isInRange || isToday
+                      ? FontWeight.w600
+                      : FontWeight.normal,
+                  fontSize: 12.0,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!isSelectable && !isStart) return dayWidget;
+
+    return GestureDetector(
+      onTap: () => onDayTapped(day),
+      behavior: HitTestBehavior.opaque,
+      child: dayWidget,
     );
   }
 }

@@ -19,7 +19,9 @@ KhatamRelaySlot _slot({
   timeRange: '05:00 – 14:00',
   verseRange: 'Al-Baqarah 41 – 60',
   status: status,
-  member: holder == null ? null : RelaySlotMember(id: 'u-$holder', name: holder),
+  member: holder == null
+      ? null
+      : RelaySlotMember(id: 'u-$holder', name: holder),
   isMe: isMe,
   isOpenForRelay: open,
 );
@@ -54,7 +56,11 @@ void main() {
 
     test('porsi BESOK → diabaikan', () {
       final board = KhatamRelayBoard([
-        _slot(id: 'tomorrow', date: now.add(const Duration(days: 1)), open: true),
+        _slot(
+          id: 'tomorrow',
+          date: now.add(const Duration(days: 1)),
+          open: true,
+        ),
       ]);
 
       expect(board.todaySlotForOthers(now: now), isNull);
@@ -82,16 +88,20 @@ void main() {
       expect(board.todaySlotForOthers(now: now)?.id, 'open');
     });
 
-    test('porsi HARI INI belum dipegang (member null) → tetap dikembalikan', () {
-      final board = KhatamRelayBoard([
-        _slot(id: 'unheld', date: now),
-      ]);
+    test(
+      'porsi HARI INI belum dipegang (member null) → tetap dikembalikan',
+      () {
+        final board = KhatamRelayBoard([_slot(id: 'unheld', date: now)]);
 
-      expect(board.todaySlotForOthers(now: now)?.id, 'unheld');
-    });
+        expect(board.todaySlotForOthers(now: now)?.id, 'unheld');
+      },
+    );
 
     test('tak ada porsi hari ini → null', () {
-      expect(const KhatamRelayBoard.empty().todaySlotForOthers(now: now), isNull);
+      expect(
+        const KhatamRelayBoard.empty().todaySlotForOthers(now: now),
+        isNull,
+      );
     });
   });
 
@@ -99,23 +109,10 @@ void main() {
     test('porsi belum selesai (scheduled/taken) HARI INI & setelahnya', () {
       final board = KhatamRelayBoard([
         _slot(id: 'today-scheduled', date: now),
-        _slot(
-          id: 'today-taken',
-          date: now,
-          status: RelayStatus.taken,
-        ),
-        _slot(
-          id: 'tomorrow',
-          date: now.add(const Duration(days: 1)),
-        ),
-        _slot(
-          id: 'dayafter',
-          date: now.add(const Duration(days: 2)),
-        ),
-        _slot(
-          id: 'past',
-          date: now.subtract(const Duration(days: 1)),
-        ),
+        _slot(id: 'today-taken', date: now, status: RelayStatus.taken),
+        _slot(id: 'tomorrow', date: now.add(const Duration(days: 1))),
+        _slot(id: 'dayafter', date: now.add(const Duration(days: 2))),
+        _slot(id: 'past', date: now.subtract(const Duration(days: 1))),
       ]);
 
       final ids = board.upcomingReads(now: now).map((s) => s.id).toList();
@@ -187,15 +184,16 @@ void main() {
 
       expect(slot.isToday(now: now), isTrue);
       expect(slot.isTomorrow(now: now), isFalse);
-      expect(
-        slot.isTomorrow(now: DateTime(2026, 10, 5, 23)),
-        isTrue,
-      );
+      expect(slot.isTomorrow(now: DateTime(2026, 10, 5, 23)), isTrue);
     });
 
     test('readActionLabel per status', () {
       expect(
-        _slot(id: 's', date: now, status: RelayStatus.scheduled).readActionLabel,
+        _slot(
+          id: 's',
+          date: now,
+          status: RelayStatus.scheduled,
+        ).readActionLabel,
         'Mulai baca',
       );
       expect(

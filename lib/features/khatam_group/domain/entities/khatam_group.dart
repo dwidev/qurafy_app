@@ -117,8 +117,7 @@ class KhatamGroup extends Equatable {
   /// level grup namun roster tetap memuatnya — tanpa ini, host akan tampak
   /// sebagai anggota biasa (progres anggota lain ikut terblur). Roster selalu
   /// ikut di Detail, jadi sinyal ini praktis tak pernah absen.
-  bool get viewerIsHost =>
-      isHost || members.any((m) => m.isMe && m.isHost);
+  bool get viewerIsHost => isHost || members.any((m) => m.isMe && m.isHost);
 
   /// Grup berjadwal mulai di hari yang belum tiba — belum berjalan & terkunci.
   ///

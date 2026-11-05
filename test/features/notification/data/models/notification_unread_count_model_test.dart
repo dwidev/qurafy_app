@@ -85,7 +85,13 @@ void main() {
     test('mengenal seluruh kategori yang sah menurut kontrak §5.1', () {
       // Daftar ini harus sama persis dengan §5.1/§5.3 di api-contract. Bila
       // server menambah kategori baru, inilah tempat yang menangkapnya.
-      const wireValues = ['reminder', 'pencapaian', 'hikmah', 'recap', 'kelompok'];
+      const wireValues = [
+        'reminder',
+        'pencapaian',
+        'hikmah',
+        'recap',
+        'kelompok',
+      ];
 
       for (final wire in wireValues) {
         expect(

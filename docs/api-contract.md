@@ -99,7 +99,7 @@ Business rule di balik tiap endpoint (kenapa suatu validasi ada, bagaimana cara 
   - [7.6 Batch Verse Status Check](#76-batch-verse-status-check)
 - [8. Analytics (`/api/v1/analytics`)](#8-analytics-apiv1analytics)
   - [8.1 Get Global Analytics](#81-get-global-analytics)
-  - [8.2 Get Yearly Analytics](#82-get-yearly-analytics)
+  - [8.2 Analytics Tahunan (`overview.type = "yearly"`)](#82-analytics-tahunan-overviewtype--yearly)
   - [8.3 Get Weekly Recap](#83-get-weekly-recap)
 - [11. Calendar (`/api/v1/calendar`)](#11-calendar-apiv1calendar)
   - [11.0 Aturan data bersama](#110-aturan-data-bersama)
@@ -374,7 +374,8 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
         {
           "position": 1,
           "charTypeName": "word",
-          "qpcUthmaniHafs": "بِسْمِ",
+          "textImlaei": "بِسْمِ",
+          "textIndopak": "بِسۡمِ",
           "translation": {
             "text": "In (the) name"
           }
@@ -391,6 +392,101 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
   }
 }
 ```
+
+**`words[]` — dua varian teks per kata.** Setiap kata membawa teksnya sendiri
+dalam dua gaya, sehingga mobile cukup memilih field sesuai preferensi font
+pengguna. Backend tidak perlu tahu font yang dipakai.
+
+| Field         | Isi                                                        | Aman untuk font             | Jumlah kata terdampak |
+| ------------- | ---------------------------------------------------------- | --------------------------- | --------------------- |
+| `textImlaei`  | `text_imlaei`, tanpa PUA, tanpa `U+0615`                   | KFGQPC, Amiri, Scheherazade | 77.429                |
+| `textIndopak` | `text_indopak` apa adanya, **mengandung** PUA penanda waqf | IndoPak Nastaleeq saja      | 1.363 memuat PUA      |
+
+Nama field sengaja sama persis dengan nama sumbernya di Content Sync
+(`text_imlaei`, `text_indopak`), jadi tidak ada penerjemahan nama antara
+`qf_raw` dan API.
+
+#### Pemetaan `arabicFontFamily` → font → field
+
+Nilai preferensi disimpan di `user_settings.arabic_font_family` (kolom
+`NOT NULL DEFAULT 'indopak'`, `CHECK` membatasi ke empat nilai — lihat migrasi
+`0006`) dan dikirim kembali ke klien sebagai `arabicFontFamily`. BE memvalidasi
+nilai yang masuk (`PATCH /settings` menolak selain empat ini dengan
+`INVALID_REQUEST`), jadi tidak ada nilai tak dikenal yang bisa tersimpan.
+
+| `arabicFontFamily`  | Nama family di `pubspec.yaml` | Asset font                                             | Field yang dirender |
+| ------------------- | ----------------------------- | ------------------------------------------------------ | ------------------- |
+| `indopak` (default) | `IndoPak Nastaleeq`           | `indopak_nastaleeq.ttf`                                | **`textIndopak`**   |
+| `uthmanic`          | `KFGQPC Uthmanic Hafs`        | `kfgqpc_uthmanic_hafs_regular.otf`                     | **`textImlaei`**    |
+| `amiri`             | `Amiri Quran`                 | `Amiri-Regular.ttf` (+ Bold/Italic)                    | **`textImlaei`**    |
+| `scheherazade`      | `Scheherazade New`            | `ScheherazadeNew-Regular.ttf` (+ Medium/SemiBold/Bold) | **`textImlaei`**    |
+
+Aturan pemilihan sederhana: **hanya `indopak` yang memakai `textIndopak`**,
+tiga sisanya memakai `textImlaei`.
+
+```dart
+final text = arabicFontFamily == 'indopak'
+    ? word.textIndopak   // mengandung PUA — butuh font Nastaleeq
+    : word.textImlaei;   // bebas PUA — aman untuk font Uthmani/Naskh
+```
+
+Alasan pembagian itu: `textIndopak` memuat penanda waqf di Private Use Area
+(U+E003, U+E01A–U+E01C, U+E01E, U+E01F, U+E021, U+E022). Hanya
+`IndoPak Nastaleeq` yang punya glyph-nya; `KFGQPC`, `Amiri`, dan `Scheherazade`
+tidak, sehingga karakter itu tampil sebagai kotak. `textImlaei` tidak memuat
+PUA sama sekali.
+
+**Fallback chain.** Setiap preferensi punya rantai fallback di
+`QurafyTypography.getArabicTextStyle` (`lib/core/design_system/typography.dart`):
+
+| `arabicFontFamily` | Urutan fallback                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| `indopak`          | IndoPak Nastaleeq → KFGQPC Uthmanic Hafs → Amiri Quran → Scheherazade New → Noto Naskh Arabic → serif |
+| `uthmanic`         | KFGQPC Uthmanic Hafs → IndoPak Nastaleeq → Amiri Quran → Scheherazade New → Noto Naskh Arabic → serif |
+| `amiri`            | Amiri Quran → IndoPak Nastaleeq → Scheherazade New → KFGQPC Uthmanic Hafs → Noto Naskh Arabic → serif |
+| `scheherazade`     | Scheherazade New → IndoPak Nastaleeq → KFGQPC Uthmanic Hafs → Amiri Quran → Noto Naskh Arabic → serif |
+
+`textImlaei` sudah bebas PUA dan `U+0615`, jadi `normalizeArabicTextForFont`
+tidak lagi diperlukan untuk field itu. Untuk `textIndopak` fungsi itu juga tidak
+perlu dipanggil — teksnya dipakai apa adanya oleh font Nastaleeq.
+
+> **Kenapa `textImlaei`, bukan `textUthmani`.** Content Sync tidak menyimpan
+> `text_uthmani` pada level kata (0 dari 77.429 record). Mengambilnya dari API
+> publik lalu menyimpannya permanen melanggar ketentuan QF — konten di luar
+> Content Sync tidak boleh disimpan lebih dari 7 hari. Jadi yang dipakai adalah
+> `textImlaei`, varian yang memang tersedia lewat Content Sync dan bebas PUA.
+> Konsekuensinya harakat lebih sedikit daripada Uthmani asli; bentuk huruf dan
+> seluruh tanda baca tetap benar.
+
+#### Varian teks yang tersedia dari QF Content Sync
+
+Untuk konteks saat memilih field mana yang dipakai. Sumber: `quran_core:1`.
+
+| Varian                   | Level `verse` | Level `word`    | PUA                                           |
+| ------------------------ | ------------- | --------------- | --------------------------------------------- |
+| `text_uthmani`           | ✓             | **✗ tidak ada** | —                                             |
+| `text_indopak`           | ✗             | ✓               | 8 codepoint (U+E003–U+E022) — penanda waqf    |
+| `text_indopak_nastaleeq` | ✗             | ✓               | 26 codepoint (U+F500–U+F697) — ligatur + waqf |
+| `text_imlaei`            | ✗             | ✓               | **0 — bersih**                                |
+| `text_uthmani_tajweed`   | ✓             | ✓               | 0, tapi bertanda `<rule class=...>`           |
+
+Karena `text_uthmani` tidak ada di level kata, satu-satunya varian per kata yang
+bebas PUA dan bisa dirender font apa pun adalah `text_imlaei`. Itu sebabnya
+`words[].textImlaei` memakai sumber tersebut.
+
+> **⚠️ BREAKING — `words[].qpcUthmaniHafs` dihapus.**
+> Sebelumnya field itu berisi `text_indopak`: nama "Uthmani" tapi isinya IndoPak,
+> lengkap dengan PUA penanda waqf. Sekarang diganti dua field yang jujur soal
+> isinya. Klien yang masih membaca `qpcUthmaniHafs` di dalam `words[]` akan
+> mendapat `null`/kosong dan harus beralih ke `textIndopak` atau `textImlaei`.
+>
+> | Sebelum                                 | Sesudah                                |
+> | --------------------------------------- | -------------------------------------- |
+> | `words[].qpcUthmaniHafs` (isi: IndoPak) | `words[].textIndopak` (isi sama)       |
+> | —                                       | `words[].textImlaei` (baru, bebas PUA) |
+>
+> Field `qpcUthmaniHafs` di **level ayat** (bukan di dalam `words[]`) tidak
+> berubah dan tetap dikirim.
 
 ### 2.4 Verses by Juz
 
@@ -668,6 +764,132 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
 | 404  | `RELAY_SLOT_NOT_FOUND`         | Pemanggil bukan anggota aktif, atau porsi tidak ada / bukan milik grup itu          |
 | 409  | `RELAY_SLOT_RANGE_UNAVAILABLE` | Porsi ada & boleh dibaca, tapi rentang ayatnya belum terisi (mis. grup belum mulai) |
 
+### 2.10 Mushaf Page (Madani 15 Lines Layout)
+
+Mengembalikan data satu halaman Al-Qur'an (halaman 1–604) berformat 15 baris mushaf Madinah fisik (cetakan Kompleks Raja Fahd / KFGQPC) berisi hierarki baris dan kata per baris.
+
+- **Endpoint:** `GET /api/v1/quran/pages/{page}`
+- **Auth:** API Security Headers
+- **Cache-Control:** `public, max-age=604800, immutable`
+
+**Path Parameters:**
+
+| Parameter | Type    | Keterangan                               |
+| --------- | ------- | ---------------------------------------- |
+| `page`    | integer | Nomor halaman Al-Qur'an (`1` s.d. `604`) |
+
+**Query Parameters:**
+
+| Parameter | Type    | Default       | Keterangan                                                               |
+| --------- | ------- | ------------- | ------------------------------------------------------------------------ |
+| `audio`   | integer | `7` (Alafasy) | ID qari untuk mengisi `audioVerses`. Nilai tidak valid jatuh ke default. |
+
+**Response `200 OK`:**
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": {
+    "pageNumber": 3,
+    "totalPages": 604,
+    "juzNumber": 1,
+    "surahsOnPage": [
+      {
+        "id": 2,
+        "nameSimple": "Al-Baqarah",
+        "nameArabic": "البقرة",
+        "nameId": "Sapi Betina",
+        "startVerse": 6,
+        "endVerse": 16
+      }
+    ],
+    "lines": [
+      {
+        "lineNumber": 1,
+        "words": [
+          {
+            "wordId": 6905,
+            "codeV1": "ﭑ",
+            "text": "إِنَّ",
+            "verseKey": "2:6",
+            "surahId": 2,
+            "positionInLine": 1,
+            "positionInVerse": 1,
+            "charType": "word",
+            "pageNumber": 3,
+            "lineNumber": 1
+          },
+          {
+            "wordId": 6916,
+            "codeV1": "ﭜ",
+            "text": "٦",
+            "verseKey": "2:6",
+            "surahId": 2,
+            "positionInLine": 3,
+            "positionInVerse": 12,
+            "charType": "end",
+            "ayahNumber": 6,
+            "pageNumber": 3,
+            "lineNumber": 2
+          }
+        ]
+      }
+    ],
+    "verses": [
+      {
+        "verseKey": "2:6",
+        "translations": [
+          {
+            "resourceId": 33,
+            "language": "id",
+            "name": "Kemenag RI",
+            "text": "Sesungguhnya orang-orang kafir ..."
+          },
+          {
+            "resourceId": 20,
+            "language": "en",
+            "name": "Saheeh International",
+            "text": "Indeed, those who disbelieve ..."
+          }
+        ],
+        "audio": {
+          "url": "https://verses.quran.com/Alafasy/mp3/002006.mp3",
+          "audioUrl": "https://verses.quran.com/Alafasy/mp3/002006.mp3",
+          "segments": [
+            [1, 0, 420],
+            [2, 420, 900]
+          ]
+        }
+      }
+    ]
+  }
+}
+```
+
+**Keterangan `verses[]`:**
+
+- Berisi satu entri per ayat yang punya kata di halaman ini, urut sesuai kemunculan di `lines`. Satu halaman bisa mencakup sampai tiga surah.
+- `translations[]` memakai bentuk yang sama dengan verse list (§2.3): selalu dua entri (`resourceId` 33 Kemenag RI / `id`, dan 20 Saheeh International / `en`). Bila terjemahan tidak tersedia, entri tetap dikirim dengan `text` kosong.
+- `audio` memakai bentuk yang sama dengan `audio` di verse list (§2.3): `segments` adalah `[wordPosition, startMs, endMs]` **relatif terhadap awal audio ayat itu**. `wordPosition` cocok dengan `words[].positionInVerse`. Ayat tanpa timing tetap disertakan dengan `segments: []` supaya urutan putar di mobile tidak bolong.
+- Terjemahan berlaku untuk ayat utuh. Bila ayat terpotong di batas halaman, mobile tetap menerima terjemahan lengkapnya.
+
+**Keterangan field kata (`words[]`):**
+
+- `codeV1`: Glyph kode QCF V1 (U+FB50+) untuk font ligatur mushaf Madinah. **Ini yang dirender di mode mushaf.**
+- `text`: Teks Arab per kata dari `text_imlaei` — sama persis dengan `quran.verses.words[].textImlaei`, jadi reader mushaf dan reader ayat menampilkan teks identik. Dipakai sebagai fallback bila font QCF belum termuat. Konsekuensi: ham wasl tampil `ا` (bukan `ٱ`) dan harakat lebih sedikit daripada varian Uthmani.
+- `charType`: `"word"` (kata ayat) atau `"end"` (nomor/lingkaran penutup ayat). Untuk `"end"`, `text` sudah berisi angka Arab (`"٦"`).
+- `ayahNumber`: Nomor ayat sebagai integer Latin (`6`), terpisah dari `text` yang berisi angka Arab. Hanya ada bila `charType == "end"`.
+- `positionInLine`: Nomor urut kata dalam baris, **selalu 1..n berurutan** (dihitung ulang saat build, bukan nilai mentah QF).
+- `positionInVerse`: Posisi kata dalam ayatnya (1..n).
+
+**Error:**
+
+| HTTP | Code                    | Kapan                                                        |
+| ---- | ----------------------- | ------------------------------------------------------------ |
+| 400  | `INVALID_REQUEST`       | `page` bukan integer valid atau di luar rentang 1–604        |
+| 404  | `MUSHAF_PAGE_NOT_FOUND` | Halaman valid tapi belum ada di database (build belum jalan) |
+
 ---
 
 ## 3. Khatam Tracker (`/api/v1/tracker/khatam`)
@@ -850,7 +1072,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
       "lockReason": null,
       "sessionSummary": {
         "sessionCount": 2,
-        "totalDurationSeconds": 1080,
+        "totalDuration": {
+          "seconds": 1080,
+          "minutes": 18,
+          "hours": 0.3
+        },
         "lastReadPosition": {
           "page": 4,
           "surah": 2,
@@ -885,6 +1111,27 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
 - **Endpoint:** `GET /api/v1/tracker/khatam/plans/:id/overview`
 - **Description:** Aggregate read model khusus untuk screen Plan Detail Flutter (progress card, today card, full journey list, consistency calendar). Mencakup `sessionSummary` pada objek `today` dan elemen `schedules[]`. `plan.status` pada response ini mengikuti aturan status turunan yang sama dengan §3.3–§3.4: `upcoming` saat `startDate` masih di masa depan (lihat **Catatan status plan** di §3.2).
 
+**Catatan `schedules[]` (sejak filter `from=today`):** `schedules[]` memuat maksimal **10 hari mulai hari ini** (`scheduled_date >= today`), bukan 10 hari pertama plan. Hari yang sudah lewat — termasuk yang berstatus `missed` — tidak dikirim, sehingga baris pertama selalu hari ini atau hari terjadwal berikutnya. Konsekuensinya:
+
+- Untuk plan yang baru dimulai, `schedules[]` setara dengan hari 1..10.
+- Untuk plan yang sudah berjalan lebih dari 10 hari, `schedules[]` **hanya berisi 10 hari ke depan**. Sisa perjalanan diambil lewat §3.9 dengan filter yang sama.
+- Pagination klien **wajib** memakai `from=today` di §3.9 agar offset sejajar dengan himpunan yang sama. Memanggil §3.9 tanpa `from` akan menghitung offset terhadap seluruh plan, sehingga barisnya bergeser.
+- `progress.totalDays`, `schedulesSummary`, dan `consistency` tetap dihitung atas **seluruh** plan, bukan hanya 10 baris yang dikirim.
+
+**Field `schedulesSummary.remaining` dan `schedulesSummary.hasNext`:** dua field ini yang dipakai untuk mengemudikan pagination mode "hari ini" — nilai tidak perlu dihitung sendiri oleh client.
+
+| Field       | Arti                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| `total`     | jumlah seluruh hari plan, **termasuk** hari yang sudah lewat                                      |
+| `upcoming`  | hari yang belum `completed`, atas seluruh plan                                                    |
+| `completed` | hari yang sudah `completed`                                                                       |
+| `remaining` | jumlah hari **mulai hari ini** sampai `targetDate` — inilah batas atas pagination mode "hari ini" |
+| `hasNext`   | `true` bila `schedules[]` belum memuat seluruh `remaining`, artinya masih ada halaman berikutnya  |
+
+`hasNext` bernilai `false` ketika `remaining <= 10` (seluruh sisa hari sudah dikirim pada `schedules[]`). Mobile dapat berhenti memanggil §3.9 selama `hasNext` masih `true`, dengan `from=today` dan `limit` yang sama seperti `schedules[]`.
+
+> Contoh di bawah memakai plan yang baru dimulai (`startDate` = hari ini), sehingga `schedules[]` kebetulan sama dengan hari 1..10. **Jangan** mengandalkan itu: untuk plan yang sudah berjalan, `dayNumber` baris pertama bisa jauh lebih besar dari 1. Saat plan sedang dijeda, tidak ada baris untuk tanggal-tanggal di dalam rentang jeda, sehingga baris pertama bisa bertanggal setelah hari ini.
+
 **Response `200 OK`:**
 
 ```json
@@ -916,7 +1163,9 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
     "schedulesSummary": {
       "total": 30,
       "upcoming": 29,
-      "completed": 1
+      "completed": 1,
+      "remaining": 29,
+      "hasNext": true
     },
     "today": {
       "id": "s1234567-1234-5678-90ab-cdef12345678",
@@ -944,7 +1193,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
       "lockReason": null,
       "sessionSummary": {
         "sessionCount": 2,
-        "totalDurationSeconds": 1080,
+        "totalDuration": {
+          "seconds": 1080,
+          "minutes": 18,
+          "hours": 0.3
+        },
         "lastReadPosition": {
           "page": 4,
           "surah": 2,
@@ -990,7 +1243,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
         },
         "sessionSummary": {
           "sessionCount": 2,
-          "totalDurationSeconds": 1080,
+          "totalDuration": {
+            "seconds": 1080,
+            "minutes": 18,
+            "hours": 0.3
+          },
           "lastReadPosition": {
             "page": 21,
             "surah": 2,
@@ -1088,7 +1345,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
     "pausedUntil": null,
     "sessionSummary": {
       "sessionCount": 2,
-      "totalDurationSeconds": 1080,
+      "totalDuration": {
+        "seconds": 1080,
+        "minutes": 18,
+        "hours": 0.3
+      },
       "lastReadPosition": {
         "page": 4,
         "surah": 2,
@@ -1109,6 +1370,19 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
   - `page` (optional, default: `1`, min: `1`)
   - `limit` (optional, default: `10`, max: `50`)
   - `status` (optional string, enum: `all`, `upcoming`, `completed`, default: `all`)
+  - `from` (optional string, enum: `today`, default: kosong = tanpa filter). `from=today` menyaring `scheduled_date >= hari ini`, sehingga response hanya berisi sisa perjalanan mulai hari ini sampai `targetDate`. `meta.totalItems` ikut menyesuaikan, jadi pagination dihitung ulang terhadap himpunan yang sudah tersaring. Hari yang sudah lewat (termasuk `missed`) tidak ikut dikembalikan.
+
+**Contoh:** `GET /api/v1/tracker/khatam/plans/:id/schedules?from=today&status=upcoming&limit=20`
+
+**Catatan:** `from` hanya menerima `today`. Nilai lain menghasilkan `400` (`from must be: today`). Tanpa `from`, perilaku identik dengan sebelumnya sehingga client lama tidak terpengaruh.
+
+**Batas atas pagination "sisa hari":** untuk mode "hari ini", nilai ini **sudah tersedia tanpa panggilan tambahan** di `schedulesSummary.remaining` dan `schedulesSummary.hasNext` dari §3.5. Kalau client memanggil endpoint ini langsung, `meta.totalItems` dihitung oleh query yang sama dengan pengambilan data, jadi juga benar-benar jumlah hari tersisa.
+
+- `meta.totalItems` → jumlah sisa hari; `meta.totalPages` → jumlah halaman sisa. Keduanya bisa langsung dipakai untuk menghentikan pagination di halaman terakhir (`meta.hasNextPage == false`).
+- **Jangan** memakai `schedulesSummary.total` (§3.5) sebagai batas: field itu menghitung **seluruh** plan termasuk hari yang sudah lewat. Pakai `schedulesSummary.remaining`.
+- **Jangan** memakai `progress.daysRemaining` (§3.5) sebagai jumlah item: itu selisih hari kalender ke `targetDate`, sehingga berbeda dengan jumlah baris saat plan punya jeda/pause.
+- `limit` harus tetap sama di sepanjang satu sesi pagination. Mengubah `limit` di tengah jalan membuat `totalPages` dan `offset` bergeser.
+- `meta.totalItems` dan `schedulesSummary.remaining` mengukur hal yang sama, jadi keduanya harus sama besar bila dipanggil dengan `from=today`.
 
 **Response `200 OK`:**
 
@@ -1211,11 +1485,23 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
       "surahNameId": "Al-Baqarah",
       "surahNameArabic": "البقرة"
     },
-    "durationSeconds": 600,
+    "duration": {
+      "seconds": 600,
+      "minutes": 10,
+      "hours": 0.2
+    },
     "createdAt": "2026-09-06T08:40:05Z"
   }
 }
 ```
+
+_(Catatan: `durationSeconds` **minimal 60 detik**. Sesi di bawah satu menit ditolak — bukan diterima lalu dibulatkan — karena baris seperti itu tetap menandai hari sebagai aktif padahal tampil sebagai "0 menit" di riwayat dan rekap. Bila `durationSeconds` tidak dikirim, durasi dihitung dari `startedAt`–`endedAt` dan tunduk pada ambang yang sama. Batas atas tetap 24 jam.)_
+
+**Error tambahan:**
+
+| HTTP  | Code              | Kapan                                                                                                                                                |
+| ----- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `422` | `INVALID_REQUEST` | `durationSeconds` kurang dari 60 atau melebihi 24 jam; `endedAt` sebelum `startedAt`; `startPosition` tidak melanjutkan posisi akhir sesi sebelumnya |
 
 ### 3.11 Get Reading Session History
 
@@ -1231,7 +1517,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
   "data": {
     "scheduleId": "s1234567-1234-5678-90ab-cdef12345678",
     "totalSessions": 2,
-    "totalDurationSeconds": 1080,
+    "totalDuration": {
+      "seconds": 1080,
+      "minutes": 18,
+      "hours": 0.3
+    },
     "sessions": [
       {
         "id": "ses-1",
@@ -1254,7 +1544,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
         },
         "startedAt": "2026-09-06T08:30:00Z",
         "endedAt": "2026-09-06T08:40:00Z",
-        "durationSeconds": 600
+        "duration": {
+          "seconds": 600,
+          "minutes": 10,
+          "hours": 0.2
+        }
       },
       {
         "id": "ses-2",
@@ -1277,7 +1571,11 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
         },
         "startedAt": "2026-09-06T12:15:00Z",
         "endedAt": "2026-09-06T12:23:00Z",
-        "durationSeconds": 480
+        "duration": {
+          "seconds": 480,
+          "minutes": 8,
+          "hours": 0.1
+        }
       }
     ]
   }
@@ -1307,7 +1605,9 @@ _(Catatan: `plan.status` pada response create mengikuti aturan status turunan ya
 }
 ```
 
-_(Catatan: Field `reflection` bersifat opsional)_
+_(Catatan: `reflection` bersifat opsional — schedule tetap bisa diselesaikan tanpa refleksi. Bila `reflection` dikirim, `encryptedContent`, `feelingEmoji`, dan `feelingLabel` wajib terisi ketiganya.)_
+
+_(Catatan: `durationSeconds` **minimal 60 detik**, sama seperti `POST /schedules/:id/sessions`, karena endpoint ini juga menulis sesi penutup. Nilai di bawah 60 detik ditolak dengan `INVALID_REQUEST`.)_
 
 **Response `200 OK`:**
 
@@ -1522,7 +1822,11 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
       "startDate": "2026-09-06",
       "completedAt": "2026-10-06T12:30:00Z",
       "totalDays": 30,
-      "totalReadingSeconds": 45000,
+      "totalReading": {
+        "seconds": 45000,
+        "minutes": 750,
+        "hours": 12.5
+      },
       "pagesRead": 604,
       "startingSurah": {
         "number": 1,
@@ -1549,7 +1853,7 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
 
 - **Endpoint:** `GET /api/v1/tracker/khatam/plans/:id/archive`
 - **Auth:** API Security Headers + Bearer Token.
-- **Description:** Ringkasan dasar dan history bacaan satu plan completed milik pengguna. Gratis.
+- **Description:** Ringkasan lengkap satu plan completed milik pengguna: ringkasan archive, history bacaan per hari (beserta sesi dan reflection-nya), distribusi waktu per window sholat, dan total agregat. Gratis.
 
 **Response `200 OK`:**
 
@@ -1573,7 +1877,11 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
       "startDate": "2026-09-06",
       "completedAt": "2026-10-06T12:30:00Z",
       "totalDays": 30,
-      "totalReadingSeconds": 45000,
+      "totalReading": {
+        "seconds": 45000,
+        "minutes": 750,
+        "hours": 12.5
+      },
       "pagesRead": 604,
       "startingSurah": { "number": 1, "name": "Al-Fatihah" },
       "adjustmentCount": null
@@ -1601,6 +1909,18 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
             "surahNameArabic": "البقرة"
           },
           "status": "completed",
+          "reflection": {
+            "id": "r1234567-1234-5678-90ab-cdef12345678",
+            "scheduleId": "s1234567-1234-5678-90ab-cdef12345678",
+            "planId": "f8c3b2a1-1234-5678-90ab-cdef12345678",
+            "userId": "u1234567-1234-5678-90ab-cdef12345678",
+            "feelingEmoji": "😊",
+            "feelingLabel": "Tenang",
+            "encryptedContent": "base64-ciphertext...",
+            "encryptionIv": "base64-iv...",
+            "createdAt": "2026-09-06T08:45:00Z",
+            "updatedAt": "2026-09-06T08:45:00Z"
+          },
           "sessions": [
             {
               "sessionId": "ses-1234567-1234-5678-90ab-cdef12345678",
@@ -1623,7 +1943,12 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
               },
               "startedAt": "2026-09-06T08:30:00Z",
               "endedAt": "2026-09-06T08:40:00Z",
-              "durationSeconds": 600
+              "duration": {
+                "seconds": 600,
+                "minutes": 10,
+                "hours": 0.2
+              },
+              "prayerWindow": "subuh"
             }
           ]
         },
@@ -1651,12 +1976,72 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
           "sessions": []
         }
       ]
+    },
+    "prayerDistribution": {
+      "subuh": {
+        "key": "subuh",
+        "label": "Ba'da Subuh",
+        "sessions": 12,
+        "seconds": 5400,
+        "pages": 180,
+        "sessionsPct": 40,
+        "secondsPct": 38
+      },
+      "dzuhur": {
+        "key": "dzuhur",
+        "label": "Dzuhur / Siang",
+        "sessions": 8,
+        "seconds": 4200,
+        "pages": 140,
+        "sessionsPct": 26,
+        "secondsPct": 29
+      },
+      "isya": {
+        "key": "isya",
+        "label": "Isya / Malam",
+        "sessions": 10,
+        "seconds": 4800,
+        "pages": 152,
+        "sessionsPct": 33,
+        "secondsPct": 33
+      }
+    },
+    "totals": {
+      "days": 30,
+      "completedDays": 28,
+      "missedDays": 2,
+      "unrecordedDays": 0,
+      "sessions": 30,
+      "totalReading": {
+        "seconds": 14400,
+        "minutes": 240,
+        "hours": 4.0
+      },
+      "pagesRead": 472,
+      "reflections": 18,
+      "avgSession": {
+        "seconds": 480,
+        "minutes": 8,
+        "hours": 0.1
+      },
+      "longestSession": {
+        "seconds": 1500,
+        "minutes": 25,
+        "hours": 0.4
+      },
+      "mostReadWindow": "subuh"
     }
   }
 }
 ```
 
-`days` diurutkan `scheduledDate` lalu `dayNumber`; `sessions` diurutkan `startedAt` lalu waktu pembuatan. Semua schedule yang masih tersimpan untuk plan disertakan, termasuk yang tidak memiliki sesi. `status` hanya mencerminkan nilai persisted (`completed`, `missed`, atau `null`); status turunan `paused` tidak ditambahkan pada arsip historis. `endedAt`, `durationSeconds`, dan `endPosition` dapat `null` bila tidak tercatat. History hanya berisi jadwal dan sesi, tanpa reflection, catatan, atau alasan pause.
+`days` diurutkan `scheduledDate` lalu `dayNumber`; `sessions` diurutkan `startedAt` lalu waktu pembuatan. Semua schedule yang masih tersimpan untuk plan disertakan, termasuk yang tidak memiliki sesi. `status` hanya mencerminkan nilai persisted (`completed`, `missed`, atau `null`); status turunan `paused` tidak ditambahkan pada arsip historis. `endedAt`, `duration`, `endPosition`, `prayerWindow`, dan `reflection` dapat `null`/kosong bila tidak tercatat.
+
+- `reflection` adalah tadabbur milik **hari** (schedule) dan berada di level `day`, bukan di tiap sesi — reflection unik per hari, jadi muncul sekali per hari. `encryptedContent` dan `encryptionIv` dikirim **apa adanya** (end-to-end terenkripsi); server tidak pernah mendekripsi. Bila tidak ada, field `reflection` dihilangkan (`omitempty`).
+- `prayerWindow` pada tiap sesi adalah window sholat saat sesi dimulai (dihitung dari `startedAt` pada timezone pengguna): `subuh`, `dhuha`, `dzuhur`, `ashar`, `maghrib`, `isya`, atau `night`.
+- `prayerDistribution` adalah objek ber-key window sholat, hanya memuat window yang benar-benar ada bacaan. `sessionsPct`/`secondsPct` dihitung dari total plan (dibulatkan ke bawah).
+- `totals.pagesRead` adalah jumlah halaman sesi (dihitung dari posisi), berbeda dari `archive.pagesRead` yang menghitung halaman unik pada rentang plan. `totals.reflections` menghitung reflection sekali per hari.
+- Data dirakit dengan 2 query konstan (header+history, lalu satu query batch reflection), berapa pun jumlah hari/sesi.
 
 - **Error:** `404 KHATAM_ARCHIVE_NOT_FOUND` bila plan tidak ada, bukan milik pengguna, belum completed, atau tidak memiliki waktu completion yang valid. Semua kondisi tersebut menggunakan respons sama.
 
@@ -1692,7 +2077,11 @@ _(Catatan: `schedules` berisi deretan jadwal baru dari hari resume sampai `targe
     "startDate": "2026-09-06",
     "completedAt": "2026-10-06T12:30:00Z",
     "totalDays": 30,
-    "totalReadingSeconds": 45000,
+    "totalReading": {
+      "seconds": 45000,
+      "minutes": 750,
+      "hours": 12.5
+    },
     "pagesRead": 604,
     "startingSurah": {
       "number": 1,
@@ -2062,10 +2451,15 @@ Sumber tunggal layar **Analitik grup** (§3.20.14).
 > **Struktur durasi `{ seconds, minutes, hours }`:** seluruh metrik durasi di
 > analitik grup memakai objek `Duration` berisi tiga satuan sekaligus, sehingga
 > mobile **tidak perlu menghitung konversi apa pun**. `seconds` = total detik
-> (sumber kebenaran), `minutes` = `round(seconds/60)` minimal 1 bila `> 0`
-> (`timeutil.SecondsToMinutes`), `hours` = float **1 desimal**. Field lama
+> (sumber kebenaran), `minutes` = `round(seconds/60)` **tanpa minimum 1 menit**,
+> `hours` = `round(minutes/60)` float **1 desimal**. Field lama
 > (`totalSeconds`, `totalMinutes`, `totalDurationMinutes`, `durationMinutes`)
 > **dihapus**.
+>
+> Aturan pembulatan yang sama berlaku untuk analitik personal, kalender, dan
+> weekly recap. Bacaan di bawah 30 detik menghasilkan `minutes: 0`; klien
+> mendeteksi "ada aktivitas" dari `seconds > 0`, bukan dari `minutes`. `hours`
+> diturunkan dari `minutes` agar kedua nilai tidak pernah bertentangan.
 
 | Field             | Tipe       | Catatan                                                                                                                                                |
 | ----------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -3124,6 +3518,9 @@ penulis status `done`, dan yang membuat `collectiveProgressPercent` bergerak.
 - Posisi harus **di dalam** rentang ayat porsi, dan `start` **tidak boleh mundur**
   dari akhir sesi sebelumnya pada porsi itu (`422 INVALID_REQUEST`).
 - `startedAt`/`endedAt` RFC3339. `requestId` opsional untuk idempotensi.
+- `durationSeconds` **minimal 60 detik** (`422 INVALID_REQUEST` bila kurang), sama
+  seperti sesi personal: porsi grup dan sesi personal menulis jenis baris yang sama
+  dan keduanya dijumlahkan ke rekap, jadi keduanya memakai satu ambang.
 - `startedAt` **sebaiknya selalu dikirim**: ia menentukan `activityDate` sesi —
   hari yang dipakai untuk streak dan bar analytics. Saat ini `startedAt` kosong
   masih diterima dan jatuh ke waktu sekarang, tetapi dicatat `Warn` di server:
@@ -3162,7 +3559,11 @@ penulis status `done`, dan yang membuat `collectiveProgressPercent` bergerak.
       },
       "startedAt": "2026-09-12T08:00:00Z",
       "endedAt": "2026-09-12T08:10:00Z",
-      "durationSeconds": 600,
+      "duration": {
+        "seconds": 600,
+        "minutes": 10,
+        "hours": 0.2
+      },
       "createdAt": "2026-09-12T08:10:01Z"
     },
     "slot": {
@@ -3220,7 +3621,7 @@ pada hari yang sama; **streak pribadi tidak tersentuh** (`BR-GROUP-12`).
         "end": { "...": "" },
         "startedAt": "2026-09-12T08:00:00Z",
         "endedAt": "2026-09-12T08:10:00Z",
-        "durationSeconds": 600,
+        "duration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
         "createdAt": "2026-09-12T08:10:01Z"
       }
     ]
@@ -4161,7 +4562,7 @@ Mengambil seluruh nomor ayat yang difavoritkan & dibookmark pada 1 surah tertent
 
 ### 8.1 Get Global Analytics
 
-Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly overview dengan kalender dan breakdown mingguan, speed insight, komparasi periode, sesi terbaru, dan plan khatam).
+Satu endpoint untuk keempat tab statistik. `period` wajib dan menentukan tab sekaligus bentuk `overview` yang dikirim: `weekly` (grafik 7 hari), `monthly` (kalender + breakdown mingguan), `yearly` (12 bucket bulan), atau `allTime` (tanpa rincian rentang). Setiap respons juga membawa `summary`, `speedInsight` (rentangnya sama dengan `overview`), dan `range` tanggal yang diwakili. Field yang tidak relevan untuk tab itu **tidak dikirim**.
 
 - **Endpoint:** `GET /api/v1/analytics`
 - **Auth:** Bearer Token
@@ -4172,14 +4573,26 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
   - `weekOffset` (integer, opsional, default: 0; `0` = minggu ini, `1` = minggu lalu, dst. Nilai negatif di-clamp ke 0)
   - `days` (integer, opsional, default: 35, min: 7, max: 90)
   - `recentLimit` (integer, opsional, default: 5, max: 20)
+  - `period` (string, **wajib**: `week` | `month` | `year` | `all`). Memilih tab **dan** bentuk `overview` yang dikirim. `week` = minggu aktif (Senin–hari ini, atau Senin–Minggu penuh bila `weekOffset > 0`); `month` = bulan `month`/`year` terpilih; `year` = tahun kalender `year` sebagai **12 bucket bulan**; `all` = sepanjang waktu. Nilai kosong/tak dikenal dinormalisasi ke `all`. Rentang yang dipakai `speedInsight` **selalu sama** dengan rentang `overview`, jadi tab kosong menghasilkan distribusi semua `0`.
 
 > **Backdate:** kirim `month` + `year` untuk melihat bulan lampau (mis. `?month=3&year=2025`) dan/atau `weekOffset` untuk melihat minggu lampau (mis. `?weekOffset=1`). Bulan/minggu lampau dirender sebagai periode penuh (bulan penuh / Senin–Minggu penuh), dan objek `comparison` mengikuti periode yang dipilih.
+
+> **Prayer distribution per periode:** `speedInsight.timeDistribution` selalu mewakili rentang `period` yang diminta (mis. `?period=week&weekOffset=1` → minggu lalu, `?period=month` → bulan ini, `?period=year` → tahun ini, `?period=all` → sepanjang waktu). `week` mengikuti `weekOffset`, jadi minggu kosong menghasilkan distribusi semua 0 dan `primeTimeWindow` kosong. Tidak ada lagi mode "gabungan": periode selalu eksplisit. Dihitung dari rollup harian dalam rentang itu dengan satu query agregat terindex.
+
+> **Bentuk respons per tab (`overview`):** `overview.type` menentukan cabang yang terisi — `weekly` (`overview.weekly`: 7 bar), `monthly` (`overview.monthly`: kalender + `weeksBreakdown`), `yearly` (`overview.yearly`: 12 bucket bulan), atau `allTime` (tanpa rincian rentang). **Field yang tidak relevan tidak dikirim sama sekali (bukan `null`)**, jadi:
+>
+> - `comparison` hanya ada pada `week` dan `month`.
+> - `recentSessions` hanya ada pada `week`.
+> - `completedPlans` hanya ada pada `all`.
+> - `overview.weekly` / `overview.monthly` / `overview.yearly` hanya salah satu yang hadir.
+>
+> Top-level selalu berisi `period`, `range` (`{ start, end }`), `summary`, `speedInsight`, dan `overview`. Server hanya meng-query dan menghitung cabang yang dipilih, sehingga tab `week` tidak membayar 12 bucket tahunan.
 
 > **Catatan Durasi untuk Klien Mobile:**
 >
 > - **Semua field durasi kini memakai objek `Duration`** berisi tiga satuan sekaligus, sehingga mobile **tidak perlu menghitung konversi apa pun**:
 >   ```json
->   { "seconds": 900, "minutes": 15, "hours": 0.3 }
+>   { "seconds": 900, "minutes": 15, "hours": 0.2 }
 >   ```
 > - `seconds` = total detik (sumber kebenaran); `minutes` = `round(seconds/60)` minimal 1 bila `> 0` (helper `timeutil.SecondsToMinutes`); `hours` = float **1 desimal** (`round(seconds/3600 * 10)/10`).
 > - Field durasi lama (`totalReadingSeconds`, `totalDurationSeconds`, `durationSeconds`, `durationMinutes`, `groupDurationMinutes`, `groupMinutes`, `totalReadingMinutes`, `totalGroupDurationSeconds`) **dihapus**. Nama objek baru mengikuti metriknya: `totalReading`, `duration`, `totalDuration`.
@@ -4201,6 +4614,8 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
   "code": "200",
   "message": "success",
   "data": {
+    "period": "week",
+    "range": { "start": "2026-09-15", "end": "2026-09-21" },
     "summary": {
       "totalReading": {
         "seconds": 259200,
@@ -4216,178 +4631,90 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
       "longestStreak": 14,
       "lastActiveDate": "2026-09-18"
     },
-    "weeklyOverview": {
-      "weekRange": "15 - 21 Sep 2026",
-      "totalDuration": {
-        "seconds": 15480,
-        "minutes": 258,
-        "hours": 4.3
-      },
-      "totalPagesRead": 86,
-      "dailyTargetMinutes": 20,
-      "bars": [
-        {
-          "day": "Sen",
-          "date": "2026-09-15",
-          "duration": { "seconds": 1500, "minutes": 25, "hours": 0.4 },
-          "groupDuration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
-          "pagesRead": 10,
-          "groupPagesRead": 4,
-          "isTargetMet": true,
-          "isToday": false
+    "overview": {
+      "type": "weekly",
+      "weekly": {
+        "weekRange": "15 - 21 Sep 2026",
+        "totalDuration": {
+          "seconds": 15480,
+          "minutes": 258,
+          "hours": 4.3
         },
-        {
-          "day": "Sel",
-          "date": "2026-09-16",
-          "duration": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
-          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "pagesRead": 8,
-          "groupPagesRead": 0,
-          "isTargetMet": true,
-          "isToday": false
-        },
-        {
-          "day": "Rab",
-          "date": "2026-09-17",
-          "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "pagesRead": 0,
-          "groupPagesRead": 0,
-          "isTargetMet": false,
-          "isToday": false
-        },
-        {
-          "day": "Kam",
-          "date": "2026-09-18",
-          "duration": { "seconds": 2700, "minutes": 45, "hours": 0.8 },
-          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "pagesRead": 18,
-          "groupPagesRead": 0,
-          "isTargetMet": true,
-          "isToday": false
-        },
-        {
-          "day": "Jum",
-          "date": "2026-09-19",
-          "duration": { "seconds": 1800, "minutes": 30, "hours": 0.5 },
-          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "pagesRead": 12,
-          "groupPagesRead": 0,
-          "isTargetMet": true,
-          "isToday": false
-        },
-        {
-          "day": "Sab",
-          "date": "2026-09-20",
-          "duration": { "seconds": 900, "minutes": 15, "hours": 0.3 },
-          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "pagesRead": 6,
-          "groupPagesRead": 0,
-          "isTargetMet": false,
-          "isToday": false
-        },
-        {
-          "day": "Min",
-          "date": "2026-09-21",
-          "duration": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
-          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "pagesRead": 8,
-          "groupPagesRead": 0,
-          "isTargetMet": true,
-          "isToday": true
-        }
-      ]
-    },
-    "monthlyOverview": {
-      "month": "September",
-      "year": 2026,
-      "monthLabel": "1 - 30 September 2026",
-      "totalDuration": {
-        "seconds": 66600,
-        "minutes": 1110,
-        "hours": 18.5
-      },
-      "totalPagesRead": 255,
-      "totalVersesRead": 1820,
-      "juzEstimate": 12.8,
-      "completionPercentage": 42,
-      "weeksBreakdown": [
-        {
-          "weekNumber": 1,
-          "label": "1 - 7 Sep",
-          "pagesRead": 66,
-          "duration": { "seconds": 12600, "minutes": 210, "hours": 3.5 },
-          "activeDays": 7
-        },
-        {
-          "weekNumber": 2,
-          "label": "8 - 14 Sep",
-          "pagesRead": 65,
-          "duration": { "seconds": 12600, "minutes": 210, "hours": 3.5 },
-          "activeDays": 6
-        },
-        {
-          "weekNumber": 3,
-          "label": "15 - 21 Sep",
-          "pagesRead": 70,
-          "duration": { "seconds": 12600, "minutes": 210, "hours": 3.5 },
-          "activeDays": 6
-        },
-        {
-          "weekNumber": 4,
-          "label": "22 - 30 Sep",
-          "pagesRead": 70,
-          "duration": { "seconds": 12600, "minutes": 210, "hours": 3.5 },
-          "activeDays": 5
-        }
-      ],
-      "calendar": [
-        {
-          "date": "2026-09-01",
-          "dayNumber": 1,
-          "status": "completed",
-          "duration": { "seconds": 1500, "minutes": 25, "hours": 0.4 },
-          "groupDuration": { "seconds": 300, "minutes": 5, "hours": 0.1 },
-          "pagesRead": 8,
-          "groupPagesRead": 2
-        },
-        {
-          "date": "2026-09-02",
-          "dayNumber": 2,
-          "status": "missed",
-          "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "pagesRead": 0,
-          "groupPagesRead": 0
-        },
-        {
-          "date": "2026-09-21",
-          "dayNumber": 21,
-          "status": "today",
-          "duration": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
-          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "pagesRead": 8,
-          "groupPagesRead": 0
-        },
-        {
-          "date": "2026-09-22",
-          "dayNumber": 22,
-          "status": "upcoming",
-          "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "pagesRead": 0,
-          "groupPagesRead": 0
-        },
-        {
-          "date": "2026-09-23",
-          "dayNumber": 23,
-          "status": "paused",
-          "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
-          "pagesRead": 0,
-          "groupPagesRead": 0
-        }
-      ]
+        "totalPagesRead": 86,
+        "dailyTargetMinutes": 20,
+        "bars": [
+          {
+            "day": "Sen",
+            "date": "2026-09-15",
+            "duration": { "seconds": 1500, "minutes": 25, "hours": 0.4 },
+            "groupDuration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
+            "pagesRead": 10,
+            "groupPagesRead": 4,
+            "isTargetMet": true,
+            "isToday": false
+          },
+          {
+            "day": "Sel",
+            "date": "2026-09-16",
+            "duration": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
+            "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
+            "pagesRead": 8,
+            "groupPagesRead": 0,
+            "isTargetMet": true,
+            "isToday": false
+          },
+          {
+            "day": "Rab",
+            "date": "2026-09-17",
+            "duration": { "seconds": 0, "minutes": 0, "hours": 0 },
+            "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
+            "pagesRead": 0,
+            "groupPagesRead": 0,
+            "isTargetMet": false,
+            "isToday": false
+          },
+          {
+            "day": "Kam",
+            "date": "2026-09-18",
+            "duration": { "seconds": 2700, "minutes": 45, "hours": 0.8 },
+            "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
+            "pagesRead": 18,
+            "groupPagesRead": 0,
+            "isTargetMet": true,
+            "isToday": false
+          },
+          {
+            "day": "Jum",
+            "date": "2026-09-19",
+            "duration": { "seconds": 1800, "minutes": 30, "hours": 0.5 },
+            "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
+            "pagesRead": 12,
+            "groupPagesRead": 0,
+            "isTargetMet": true,
+            "isToday": false
+          },
+          {
+            "day": "Sab",
+            "date": "2026-09-20",
+            "duration": { "seconds": 900, "minutes": 15, "hours": 0.2 },
+            "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
+            "pagesRead": 6,
+            "groupPagesRead": 0,
+            "isTargetMet": false,
+            "isToday": false
+          },
+          {
+            "day": "Min",
+            "date": "2026-09-21",
+            "duration": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
+            "groupDuration": { "seconds": 0, "minutes": 0, "hours": 0 },
+            "pagesRead": 8,
+            "groupPagesRead": 0,
+            "isTargetMet": true,
+            "isToday": true
+          }
+        ]
+      }
     },
     "speedInsight": {
       "averageMinutesPerPage": 3.5,
@@ -4485,7 +4812,137 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
         "versesRead": 46,
         "isCompleted": true
       }
-    ],
+    ]
+  }
+}
+```
+
+**Response `200 OK` — tab bulan (`?period=month&month=9&year=2026`):**
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": {
+    "period": "month",
+    "range": { "start": "2026-09-01", "end": "2026-09-30" },
+    "summary": {
+      "totalReading": { "seconds": 259200, "minutes": 4320, "hours": 72 },
+      "totalPagesRead": 1812,
+      "totalVersesRead": 15400,
+      "totalSessionsCount": 148,
+      "totalKhatamCompleted": 3,
+      "totalActiveDays": 104,
+      "currentStreak": 7,
+      "longestStreak": 14,
+      "lastActiveDate": "2026-09-18"
+    },
+    "overview": {
+      "type": "monthly",
+      "monthly": {
+        "month": "September",
+        "year": 2026,
+        "monthLabel": "1 - 30 September 2026",
+        "totalDuration": { "seconds": 66600, "minutes": 1110, "hours": 18.5 },
+        "totalPagesRead": 255,
+        "totalVersesRead": 1820,
+        "juzEstimate": 12.8,
+        "completionPercentage": 42,
+        "weeksBreakdown": [
+          {
+            "weekNumber": 1,
+            "label": "1 - 7 Sep",
+            "pagesRead": 62,
+            "duration": { "seconds": 16200, "minutes": 270, "hours": 4.5 },
+            "activeDays": 6
+          }
+        ],
+        "calendar": [
+          {
+            "date": "2026-09-15",
+            "dayNumber": 15,
+            "status": "completed",
+            "duration": { "seconds": 1500, "minutes": 25, "hours": 0.4 },
+            "groupDuration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
+            "pagesRead": 10,
+            "groupPagesRead": 4
+          }
+        ]
+      }
+    },
+    "speedInsight": {
+      "averageMinutesPerPage": 4.4,
+      "primeTimeWindow": "Ba'da Subuh",
+      "timeDistribution": {
+        "subuh": 40,
+        "dhuha": 10,
+        "dzuhur": 15,
+        "ashar": 10,
+        "maghrib": 20,
+        "isya": 5,
+        "night": 0
+      }
+    },
+    "comparison": {
+      "thisWeek": {
+        "duration": { "seconds": 15480, "minutes": 258, "hours": 4.3 },
+        "pagesRead": 86,
+        "sessionCount": 12
+      },
+      "lastWeek": {
+        "duration": { "seconds": 12000, "minutes": 200, "hours": 3.3 },
+        "pagesRead": 70,
+        "sessionCount": 10
+      },
+      "thisMonth": {
+        "duration": { "seconds": 66600, "minutes": 1110, "hours": 18.5 },
+        "pagesRead": 255,
+        "sessionCount": 30
+      },
+      "lastMonth": {
+        "duration": { "seconds": 54000, "minutes": 900, "hours": 15 },
+        "pagesRead": 210,
+        "sessionCount": 26
+      }
+    }
+  }
+}
+```
+
+**Response `200 OK` — tab sepanjang waktu (`?period=all`):**
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": {
+    "period": "all",
+    "range": { "start": "0001-01-01", "end": "9999-12-31" },
+    "summary": {
+      "totalReading": { "seconds": 259200, "minutes": 4320, "hours": 72 },
+      "totalPagesRead": 1812,
+      "totalVersesRead": 15400,
+      "totalSessionsCount": 148,
+      "totalKhatamCompleted": 3,
+      "totalActiveDays": 104,
+      "currentStreak": 7,
+      "longestStreak": 14,
+      "lastActiveDate": "2026-09-18"
+    },
+    "overview": { "type": "allTime" },
+    "speedInsight": {
+      "averageMinutesPerPage": 3.5,
+      "primeTimeWindow": "Ba'da Subuh",
+      "timeDistribution": {
+        "subuh": 40,
+        "dhuha": 15,
+        "dzuhur": 10,
+        "ashar": 5,
+        "maghrib": 25,
+        "isya": 5,
+        "night": 0
+      }
+    },
     "completedPlans": [
       {
         "id": "plan-completed-001",
@@ -4499,61 +4956,219 @@ Mengembalikan ringkasan statistik tilawah teragregasi (weekly overview, monthly 
 }
 ```
 
-### 8.2 Get Yearly Analytics
+**Field per tab:**
 
-Mengembalikan agregasi tilawah per bulan kalender untuk satu tahun. Dibatasi ke Pro.
+| Field                       | `week`   | `month`   | `year`   | `all`     | Keterangan                                                                                                                                                    |
+| --------------------------- | -------- | --------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `period`                    | ✓        | ✓         | ✓        | ✓         | Periode efektif (setelah normalisasi).                                                                                                                        |
+| `range.start` / `range.end` | ✓        | ✓         | ✓        | ✓         | Rentang tanggal inklusif yang diwakili payload (`YYYY-MM-DD`). `all` memakai batas terbuka.                                                                   |
+| `summary`                   | ✓        | ✓         | ✓        | ✓         | Akumulasi personal + group; streak/hari aktif tetap personal.                                                                                                 |
+| `speedInsight`              | ✓        | ✓         | ✓        | ✓         | Dihitung dari rentang `period` itu saja (satu query agregat terindex).                                                                                        |
+| `overview.type`             | `weekly` | `monthly` | `yearly` | `allTime` | Diskriminator bentuk `overview`.                                                                                                                              |
+| `overview.weekly`           | ✓        | —         | —        | —         | `weekRange`, `totalDuration`, `totalPagesRead`, `dailyTargetMinutes`, `bars[]`.                                                                               |
+| `overview.monthly`          | —        | ✓         | —        | —         | `month`, `year`, `monthLabel`, `totalDuration`, `totalPagesRead`, `totalVersesRead`, `juzEstimate`, `completionPercentage`, `weeksBreakdown[]`, `calendar[]`. |
+| `overview.yearly`           | —        | —         | ✓        | —         | `year`, `totals`, `months[]` (tepat 12). Lihat §8.2.                                                                                                          |
+| `comparison`                | ✓        | ✓         | —        | —         | `thisWeek`/`lastWeek`/`thisMonth`/`lastMonth`.                                                                                                                |
+| `recentSessions`            | ✓        | —         | —        | —         | Maksimum `recentLimit` sesi terakhir.                                                                                                                         |
+| `completedPlans`            | —        | —         | —        | ✓         | Riwayat khatam selesai.                                                                                                                                       |
 
-- **Endpoint:** `GET /api/v1/analytics/yearly`
+_(Tanda `—` berarti key **tidak dikirim sama sekali**, bukan `null`. `overview.monthly.calendar[].status` dapat bernilai `completed`, `partial`, `missed`, atau `paused`; `paused` menandai hari dalam rentang jeda rencana khatam.)_
+
+### 8.2 Analytics Tahunan (`overview.type = "yearly"`)
+
+Tab tahunan **tidak lagi memakai endpoint terpisah**. `GET /api/v1/analytics/yearly` **dihapus**; gunakan endpoint yang sama dengan `period=year`:
+
+- **Endpoint:** `GET /api/v1/analytics?period=year&year=YYYY`
 - **Auth:** Bearer Token
 - **Headers:** `X-Timezone: Asia/Jakarta` (opsional, default: Asia/Jakarta)
 - **Query Parameters:**
-  - `year` (integer, opsional, default: tahun berjalan menurut `X-Timezone`)
+  - `period=year` (**wajib** untuk tab tahunan)
+  - `year` (integer, opsional, default: tahun berjalan menurut `X-Timezone`; tahun masa depan ditolak `422 INVALID_REQUEST`)
 
-**Response `200 OK`:**
+**Response `200 OK` (lengkap):**
 
 ```json
 {
   "code": "200",
   "message": "success",
   "data": {
-    "year": 2026,
-    "totals": {
-      "totalDuration": { "seconds": 86400, "minutes": 1440, "hours": 24 },
-      "totalPagesRead": 240,
-      "totalSessionsCount": 120,
-      "activeDays": 96
+    "period": "year",
+    "range": { "start": "2026-01-01", "end": "2026-12-31" },
+    "summary": {
+      "totalReading": { "seconds": 259200, "minutes": 4320, "hours": 72 },
+      "totalPagesRead": 1812,
+      "totalVersesRead": 15400,
+      "totalSessionsCount": 148,
+      "totalKhatamCompleted": 3,
+      "totalActiveDays": 104,
+      "currentStreak": 7,
+      "longestStreak": 14,
+      "lastActiveDate": "2026-10-21"
     },
-    "months": [
-      {
-        "monthNumber": 10,
-        "month": "Oktober",
-        "isAvailable": true,
-        "totalDuration": { "seconds": 3600, "minutes": 60, "hours": 1 },
-        "totalPagesRead": 20,
-        "totalSessionsCount": 5,
-        "activeDays": 4
-      },
-      {
-        "monthNumber": 11,
-        "month": "November",
-        "isAvailable": false,
-        "totalDuration": null,
-        "totalPagesRead": null,
-        "totalSessionsCount": null,
-        "activeDays": null
+    "speedInsight": {
+      "averageMinutesPerPage": 2.4,
+      "primeTimeWindow": "Ba'da Subuh",
+      "timeDistribution": {
+        "subuh": 40,
+        "dhuha": 10,
+        "dzuhur": 15,
+        "ashar": 10,
+        "maghrib": 20,
+        "isya": 5,
+        "night": 0
       }
-    ]
+    },
+    "overview": {
+      "type": "yearly",
+      "yearly": {
+        "year": 2026,
+        "totals": {
+          "totalDuration": { "seconds": 43200, "minutes": 720, "hours": 12 },
+          "totalPagesRead": 288,
+          "totalSessionsCount": 72,
+          "activeDays": 49
+        },
+        "months": [
+          {
+            "monthNumber": 1,
+            "month": "Januari",
+            "isAvailable": true,
+            "totalDuration": { "seconds": 3900, "minutes": 65, "hours": 1.1 },
+            "totalPagesRead": 26,
+            "totalSessionsCount": 6,
+            "activeDays": 4
+          },
+          {
+            "monthNumber": 2,
+            "month": "Februari",
+            "isAvailable": true,
+            "totalDuration": { "seconds": 4200, "minutes": 70, "hours": 1.2 },
+            "totalPagesRead": 28,
+            "totalSessionsCount": 7,
+            "activeDays": 5
+          },
+          {
+            "monthNumber": 3,
+            "month": "Maret",
+            "isAvailable": true,
+            "totalDuration": { "seconds": 5100, "minutes": 85, "hours": 1.4 },
+            "totalPagesRead": 34,
+            "totalSessionsCount": 9,
+            "activeDays": 6
+          },
+          {
+            "monthNumber": 4,
+            "month": "April",
+            "isAvailable": true,
+            "totalDuration": { "seconds": 4650, "minutes": 78, "hours": 1.3 },
+            "totalPagesRead": 31,
+            "totalSessionsCount": 8,
+            "activeDays": 5
+          },
+          {
+            "monthNumber": 5,
+            "month": "Mei",
+            "isAvailable": true,
+            "totalDuration": { "seconds": 3900, "minutes": 65, "hours": 1.1 },
+            "totalPagesRead": 26,
+            "totalSessionsCount": 6,
+            "activeDays": 4
+          },
+          {
+            "monthNumber": 6,
+            "month": "Juni",
+            "isAvailable": true,
+            "totalDuration": { "seconds": 4350, "minutes": 72, "hours": 1.2 },
+            "totalPagesRead": 29,
+            "totalSessionsCount": 7,
+            "activeDays": 5
+          },
+          {
+            "monthNumber": 7,
+            "month": "Juli",
+            "isAvailable": true,
+            "totalDuration": { "seconds": 4200, "minutes": 70, "hours": 1.2 },
+            "totalPagesRead": 28,
+            "totalSessionsCount": 7,
+            "activeDays": 5
+          },
+          {
+            "monthNumber": 8,
+            "month": "Agustus",
+            "isAvailable": true,
+            "totalDuration": { "seconds": 4800, "minutes": 80, "hours": 1.3 },
+            "totalPagesRead": 32,
+            "totalSessionsCount": 8,
+            "activeDays": 6
+          },
+          {
+            "monthNumber": 9,
+            "month": "September",
+            "isAvailable": true,
+            "totalDuration": { "seconds": 4500, "minutes": 75, "hours": 1.2 },
+            "totalPagesRead": 30,
+            "totalSessionsCount": 8,
+            "activeDays": 5
+          },
+          {
+            "monthNumber": 10,
+            "month": "Oktober",
+            "isAvailable": true,
+            "totalDuration": { "seconds": 3600, "minutes": 60, "hours": 1 },
+            "totalPagesRead": 24,
+            "totalSessionsCount": 6,
+            "activeDays": 4
+          },
+          {
+            "monthNumber": 11,
+            "month": "November",
+            "isAvailable": false,
+            "totalDuration": null,
+            "totalPagesRead": null,
+            "totalSessionsCount": null,
+            "activeDays": null
+          },
+          {
+            "monthNumber": 12,
+            "month": "Desember",
+            "isAvailable": false,
+            "totalDuration": null,
+            "totalPagesRead": null,
+            "totalSessionsCount": null,
+            "activeDays": null
+          }
+        ]
+      }
+    }
   }
 }
 ```
 
-_(Catatan: `months` selalu berisi tepat 12 entri (`1`–`12`). Saat `isAvailable` bernilai `false` — bulan yang belum berjalan — seluruh field metriknya bernilai `null`, sehingga bulan depan tidak pernah dihitung sebagai terlewat. `?year` yang dihilangkan berdefault tahun berjalan menurut `X-Timezone`.)_
+_(Catatan: `overview.yearly.months` selalu berisi tepat 12 entri (`1`–`12`). Saat `isAvailable` bernilai `false` — bulan yang belum berjalan — seluruh field metriknya bernilai `null`, sehingga bulan depan tidak pernah dihitung sebagai terlewat. `totals` hanya menjumlahkan bulan yang `isAvailable: true`, jadi angkanya sama dengan penjumlahan manual seluruh bulan tersedia pada contoh di atas. Pada tab tahunan, `comparison`, `recentSessions`, dan `completedPlans` **tidak dikirim** karena tidak relevan — `period`, `range`, `summary`, `speedInsight`, dan `overview` selalu ada.)_
+
+**Field `overview.yearly`:**
+
+| Field                         | Tipe               | Keterangan                                                       |
+| ----------------------------- | ------------------ | ---------------------------------------------------------------- |
+| `year`                        | integer            | Tahun kalender yang dirangkum.                                   |
+| `totals.totalDuration`        | `Duration`         | Total durasi bulan-bulan yang sudah berjalan (personal + group). |
+| `totals.totalPagesRead`       | integer            | Total halaman bulan-bulan yang sudah berjalan.                   |
+| `totals.totalSessionsCount`   | integer            | Total sesi bulan-bulan yang sudah berjalan.                      |
+| `totals.activeDays`           | integer            | Hari dengan bacaan (`duration > 0` atau `pagesRead > 0`).        |
+| `months[].monthNumber`        | integer            | `1`–`12`, urut menaik dan selalu lengkap.                        |
+| `months[].month`              | string             | Nama bulan Bahasa Indonesia (mis. `"Oktober"`).                  |
+| `months[].isAvailable`        | boolean            | `false` untuk bulan yang belum berjalan di tahun berjalan.       |
+| `months[].totalDuration`      | `Duration \| null` | `null` bila `isAvailable:false`.                                 |
+| `months[].totalPagesRead`     | integer `\| null`  | `null` bila `isAvailable:false`.                                 |
+| `months[].totalSessionsCount` | integer `\| null`  | `null` bila `isAvailable:false`.                                 |
+| `months[].activeDays`         | integer `\| null`  | `null` bila `isAvailable:false`.                                 |
 
 **Error:**
 
 | HTTP  | Code                     | Kapan                                              |
 | ----- | ------------------------ | -------------------------------------------------- |
 | `422` | `ANALYTICS_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia |
+| `422` | `INVALID_REQUEST`        | `year` adalah tahun masa depan                     |
 
 ### 8.3 Get Weekly Recap
 
@@ -4577,9 +5192,14 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
     "weekLabel": "28 Sep - 4 Okt 2026",
     "planName": "Khatam Ramadhan #1",
     "isEmpty": false,
-    "totalDurationMinutes": 135,
+    "totalReading": { "seconds": 1500, "minutes": 25, "hours": 0.4 },
+    "totalPersonalReading": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
+    "totalGroupReading": { "seconds": 300, "minutes": 5, "hours": 0.1 },
     "totalPagesRead": 30,
+    "totalPersonalPages": 24,
+    "totalGroupPages": 6,
     "activeDays": 5,
+    "completedDays": 4,
     "targetMetDays": 4,
     "missedDays": 1,
     "pausedDays": 1,
@@ -4588,57 +5208,17 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
         "date": "2026-09-28",
         "dayName": "Sen",
         "status": "completed",
-        "durationMinutes": 25,
-        "pagesRead": 6,
         "isTargetMet": true,
-        "planName": "Khatam Ramadhan #1",
-        "dayNumber": 1,
-        "totalDays": 30,
-        "surahNameId": "Al-Ma'idah",
-        "surahNameArabic": "المائدة",
-        "startPosition": {
-          "page": 106,
-          "surah": 5,
-          "verse": 1,
-          "juz": 6,
-          "surahNameId": "Al-Ma'idah",
-          "surahNameArabic": "المائدة"
-        },
-        "endPosition": {
-          "page": 112,
-          "surah": 5,
-          "verse": 40,
-          "juz": 6,
-          "surahNameId": "Al-Ma'idah",
-          "surahNameArabic": "المائدة"
-        },
-        "sessions": [
+        "schedules": [
           {
+            "scope": "personal",
+            "planName": "Khatam Ramadhan #1",
+            "dayNumber": 1,
+            "totalDays": 30,
             "startPosition": {
               "page": 106,
               "surah": 5,
               "verse": 1,
-              "juz": 6,
-              "surahNameId": "Al-Ma'idah",
-              "surahNameArabic": "المائدة"
-            },
-            "endPosition": {
-              "page": 109,
-              "surah": 5,
-              "verse": 20,
-              "juz": 6,
-              "surahNameId": "Al-Ma'idah",
-              "surahNameArabic": "المائدة"
-            },
-            "durationSeconds": 600,
-            "startedAt": "2026-09-28T05:10:00+07:00",
-            "endedAt": "2026-09-28T05:20:00+07:00"
-          },
-          {
-            "startPosition": {
-              "page": 109,
-              "surah": 5,
-              "verse": 20,
               "juz": 6,
               "surahNameId": "Al-Ma'idah",
               "surahNameArabic": "المائدة"
@@ -4651,24 +5231,118 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
               "surahNameId": "Al-Ma'idah",
               "surahNameArabic": "المائدة"
             },
-            "durationSeconds": 900,
-            "startedAt": "2026-09-28T20:05:00+07:00",
-            "endedAt": "2026-09-28T20:20:00+07:00"
+            "duration": { "seconds": 1200, "minutes": 20, "hours": 0.3 },
+            "pagesRead": 24,
+            "sessionCount": 2,
+            "reflection": {
+              "feelingEmoji": "🤲",
+              "feelingLabel": "Tenang & Bersyukur",
+              "encryptedContent": "U2FsdGVkX1+vupppZksvRf5pq5g5XjFRIipRkw++0019uqYsXIPL...",
+              "encryptionIv": "dGVzdC1pdi12aXZ2YWx1ZQ=="
+            },
+            "sessions": [
+              {
+                "sessionId": "8f14e45f-ceea-467f-a1f0-4b1d1f0f0001",
+                "scope": "personal",
+                "startPosition": {
+                  "page": 106,
+                  "surah": 5,
+                  "verse": 1,
+                  "juz": 6,
+                  "surahNameId": "Al-Ma'idah",
+                  "surahNameArabic": "المائدة"
+                },
+                "endPosition": {
+                  "page": 109,
+                  "surah": 5,
+                  "verse": 20,
+                  "juz": 6,
+                  "surahNameId": "Al-Ma'idah",
+                  "surahNameArabic": "المائدة"
+                },
+                "duration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
+                "startedAt": "2026-09-28T05:10:00+07:00",
+                "endedAt": "2026-09-28T05:20:00+07:00"
+              },
+              {
+                "sessionId": "8f14e45f-ceea-467f-a1f0-4b1d1f0f0002",
+                "scope": "personal",
+                "startPosition": {
+                  "page": 109,
+                  "surah": 5,
+                  "verse": 20,
+                  "juz": 6,
+                  "surahNameId": "Al-Ma'idah",
+                  "surahNameArabic": "المائدة"
+                },
+                "endPosition": {
+                  "page": 112,
+                  "surah": 5,
+                  "verse": 40,
+                  "juz": 6,
+                  "surahNameId": "Al-Ma'idah",
+                  "surahNameArabic": "المائدة"
+                },
+                "duration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
+                "startedAt": "2026-09-28T12:05:00+07:00",
+                "endedAt": "2026-09-28T12:15:00+07:00"
+              }
+            ]
+          },
+          {
+            "scope": "group",
+            "planName": "Khatam Bareng Keluarga",
+            "startPosition": {
+              "page": 112,
+              "surah": 5,
+              "verse": 41,
+              "juz": 6,
+              "surahNameId": "Al-Ma'idah",
+              "surahNameArabic": "المائدة"
+            },
+            "endPosition": {
+              "page": 115,
+              "surah": 5,
+              "verse": 60,
+              "juz": 6,
+              "surahNameId": "Al-Ma'idah",
+              "surahNameArabic": "المائدة"
+            },
+            "duration": { "seconds": 300, "minutes": 5, "hours": 0.1 },
+            "pagesRead": 6,
+            "sessionCount": 1,
+            "sessions": [
+              {
+                "sessionId": "8f14e45f-ceea-467f-a1f0-4b1d1f0f0003",
+                "scope": "group",
+                "startPosition": {
+                  "page": 112,
+                  "surah": 5,
+                  "verse": 41,
+                  "juz": 6,
+                  "surahNameId": "Al-Ma'idah",
+                  "surahNameArabic": "المائدة"
+                },
+                "endPosition": {
+                  "page": 115,
+                  "surah": 5,
+                  "verse": 60,
+                  "juz": 6,
+                  "surahNameId": "Al-Ma'idah",
+                  "surahNameArabic": "المائدة"
+                },
+                "duration": { "seconds": 300, "minutes": 5, "hours": 0.1 },
+                "startedAt": "2026-09-28T20:05:00+07:00",
+                "endedAt": "2026-09-28T20:10:00+07:00"
+              }
+            ]
           }
-        ],
-        "reflection": {
-          "feelingEmoji": "🤲",
-          "feelingLabel": "Tenang & Bersyukur",
-          "encryptedContent": "U2FsdGVkX1+vupppZksvRf5pq5g5XjFRIipRkw++0019uqYsXIPL...",
-          "encryptionIv": "dGVzdC1pdi12aXZ2YWx1ZQ=="
-        }
+        ]
       },
       {
         "date": "2026-09-29",
         "dayName": "Sel",
         "status": "missed",
-        "durationMinutes": 0,
-        "pagesRead": 0,
         "isTargetMet": false
       }
     ]
@@ -4676,27 +5350,96 @@ Read-model rekap mingguan untuk ditampilkan Senin pagi. Dibatasi ke Pro.
 }
 ```
 
-_(Catatan: `dailyBreakdown` berisi tepat 7 item dari `weekStart` sampai `weekStart+6`. `status` bernilai salah satu dari `completed`, `paused`, `missed`, `today`, `upcoming`. Read-model ini dideduplikasi per `user + pekan lokal`. `isEmpty` bernilai `true` saat pekan itu tidak punya aktivitas sama sekali._
+_(Catatan: `dailyBreakdown` berisi tepat 7 item dari `weekStart` sampai `weekStart+6`. `status` bernilai salah satu dari `completed`, `incomplete`, `paused`, `missed`, `today`, `upcoming`. Read-model ini dideduplikasi per `user + pekan lokal`. `isEmpty` bernilai `true` saat pekan itu tidak punya aktivitas sama sekali._
 
-_Field `planName`, `dayNumber`, `totalDays`, `surahNameId`, `surahNameArabic` bersifat opsional dan hanya muncul saat hari itu punya jadwal khatam; hari tanpa jadwal menghilangkannya (`omitempty`). Saat satu tanggal punya lebih dari satu jadwal, jadwal dengan `dayNumber` terkecil yang dipakai. `surahNameId` adalah nama surah versi Indonesia dan `surahNameArabic` versi Arab._
+_`schedules` berisi **paling banyak dua entri per hari**: satu `scope: "personal"` dan satu `scope: "group"`. Hari yang dibaca personal **dan** grup menghasilkan dua entri terpisah; hari yang hanya salah satu menghasilkan satu entri. Semua sesi pada scope yang sama digabung menjadi satu ringkasan di entri itu — dua sesi personal pada plan day yang sama menjadi `sessionCount: 2` dengan `duration` hasil penjumlahan._
+
+_Porsi estafet grup **tidak** memecah entri. Bila user memegang lebih dari satu porsi relay pada hari yang sama (mis. porsi sendiri ditambah porsi lewat tenggat yang ia ambil alih), seluruh sesinya masuk ke `sessions[]` pada entri grup yang sama, urut kronologis: dua sesi dari relay pertama lalu satu sesi dari relay kedua menjadi satu entri `sessionCount: 3`. Entri grup diberi label oleh **relay pertama** hari itu — `startPosition`/`endPosition` dan nama surahnya berasal dari relay tersebut — karena satu entri hanya dapat memuat satu rentang. Rentang aktual tiap relay tetap terbaca dari `startPosition`/`endPosition` pada masing-masing item `sessions[]`._
+
+_Tiap entri berisi `scope`, `planName`, `startPosition`/`endPosition`, `duration`, `pagesRead`, `sessionCount`, `sessions`, dan `reflection` (khusus entri personal). Bentuk ini **sama untuk kedua scope**: `planName` berisi **nama plan** pada entri `scope: "personal"` dan **nama grup** pada entri `scope: "group"` (porsi estafet tidak punya plan personal), sehingga klien dapat memberi label pada entri mana pun tanpa bercabang per `scope`. Nama surah **tidak** dikirim di level entri — baik personal maupun grup — melainkan di dalam `startPosition`/`endPosition` (lihat catatan posisi di bawah). `totalDays` dan `dayNumber` hanya milik plan personal — entri grup **tidak** mengirim keduanya, karena porsi estafet tidak punya nomor hari plan. Pada entri grup, `startPosition`/`endPosition` berasal dari porsi relay, dilengkapi `page`, `juz`, serta nama surah._
+
+_Entri personal muncul dalam dua keadaan. Pertama, hari itu punya jadwal plan — entri tetap dikirim **meski belum ada bacaan** (`duration` nol), karena app memerlukan `planName`, `dayNumber`, dan rentang surah untuk melabeli hari `missed`/`upcoming`. Kedua, hari itu punya total bacaan tersimpan tetapi baris jadwalnya tidak tersedia — entri dibangun dari total tersebut tanpa identitas plan. Hari yang tidak punya jadwal **dan** tidak punya bacaan tidak mengirim entri personal sama sekali._
+
+_`startPosition`/`endPosition` di tiap entri adalah rentang yang **dijadwalkan** untuk jadwal itu, sedangkan `startPosition`/`endPosition` pada tiap item `sessions[]` adalah rentang **aktual** sesi tersebut._
+
+_Identitas plan sengaja berada di dalam entri jadwal, bukan di level hari: hari yang memuat personal dan grup tidak boleh meminjam judul plan personal untuk aktivitas grup._
 
 _`planName` di level atas (`data.planName`) adalah nama plan yang menandai pekan itu — plan dengan jumlah hari terbanyak di pekan tersebut, dan plan yang lebih tua yang menang bila jumlahnya sama. Field ini memudahkan app memberi judul rekap (mis. "Rekap pekan ini: Khatam Ramadhan #1"). Nilainya kosong (`omitempty`) bila tidak ada jadwal sama sekali di pekan itu. Bila pekan menyeberangi dua plan (satu khatam tutup Kamis, plan berikutnya mulai Jumat), `planName` per hari tetap menyebut plan yang berlaku pada hari itu, sedangkan `planName` level atas menyebut plan yang dominan._
 
-_`dayNumber` dan `totalDays` adalah nomor hari jadwal tersebut di dalam plan-nya dan total hari plan itu — dipakai app untuk menampilkan progres hari (mis. "Hari 1 dari 30"). Keduanya ikut `omitempty` seperti `planName`, jadi tidak muncul pada hari tanpa jadwal._
+_`dayNumber` dan `totalDays` adalah nomor hari jadwal tersebut di dalam plan-nya dan total hari plan itu — dipakai app untuk menampilkan progres hari (mis. "Hari 1 dari 30"). Keduanya **hanya ada pada entri personal** dan ikut `omitempty`, jadi tidak muncul pada entri grup maupun entri personal fallback yang dibangun dari total tanpa baris jadwal._
 
-_`startPosition` dan `endPosition` adalah rentang **sesi baca aktual** hari itu (bukan yang dijadwalkan): `startPosition` = sesi paling awal, `endPosition` = sesi paling akhir. Keduanya hanya muncul kalau ada sesi baca. Setiap posisi berisi `page`, `surah`, `verse`, `juz` (nullable — field hilang bila tidak diketahui) plus `surahNameId` (Indonesia) dan `surahNameArabic` (Arab)._
+_Setiap objek posisi berisi `page`, `surah`, `verse`, `juz` (nullable — field hilang bila tidak diketahui) plus `surahNameId` (Indonesia) dan `surahNameArabic` (Arab). Nama surah selalu terisi tanpa query tambahan: katalog 114 surah adalah tabel tetap di dalam layanan. **Inilah satu-satunya tempat nama surah berada**: untuk membaca surah mana yang dicakup sebuah entri, klien membaca `startPosition.surahNameId`/`surahNameArabic` (atau `endPosition`), pada kedua scope._
+
+> **Perubahan kontrak (nama surah hanya di dalam posisi):** field `surahNameId` dan `surahNameArabic` **dihapus dari level entri** `schedules[]` — baik pada entri personal maupun grup. Sebelumnya keduanya dikirim di level entri **dan** di dalam `startPosition`/`endPosition`, sehingga satu entri memuat sumber kebenaran ganda yang bisa berbeda. Klien yang membaca `schedules[].surahNameId` harus beralih ke `schedules[].startPosition.surahNameId`; tidak ada perubahan pada bentuk objek posisi itu sendiri.
 
 > **Perubahan kontrak (posisi terpadu):** seluruh objek posisi (`startPosition`, `endPosition`, `resumeFrom`, `lastReadPosition`, `start`, `end` pada `RelaySlot`/`MemberReading`, `resumedFrom`, `mySlots`) memakai **satu bentuk yang sama**: `page`, `surah`, `verse`, `juz`, `surahNameId`, `surahNameArabic` — keenam field selalu hadir (tanpa `omitempty`). Bentuk lama yang memakai `surahName` (dan `surahNameAr` pada recap) sudah tidak dipakai lagi.
 
-_`sessions` berisi seluruh sesi baca hari itu (muncul saat user membaca satu sesi atau lebih), masing-masing `startPosition`, `endPosition`, `durationSeconds`, `startedAt`, dan `endedAt`. Bila hari itu tanpa sesi, `startPosition`/`endPosition`/`sessions` tidak disertakan._
+_`sessions[]` di dalam entri personal berisi sesi-sesi jadwal itu saja; pada entri grup berisi **seluruh sesi scope grup hari itu**, termasuk dari porsi relay yang berbeda. Keduanya urut kronologis (`startedAt` naik). Tiap item berisi `sessionId`, `scope`, `startPosition`, `endPosition`, `duration`, `startedAt`, dan `endedAt` (posisi dan waktu hilang bila tidak tersimpan). `scope` selalu ada, jadi klien tidak perlu menebak jenis sesi dari ada/tidaknya field lain. `duration` pada tiap item adalah durasi sesi itu sendiri — bukan total jadwal; total per jadwal ada di `duration` entri._
+
+_Sesi grup yang ditampilkan adalah **porsi milik user itu sendiri** (pemegang porsi estafet), bukan aktivitas anggota lain. Tanggalnya mengikuti tanggal porsi yang dijadwalkan, sehingga sesi yang dikerjakan lewat tengah malam tetap menempel ke hari porsinya._
+
+_Bila sebuah scope punya total di level hari tetapi baris sesinya tidak tersedia, entri tetap muncul dengan ringkasan dari total tersimpan — bacaan yang dilaporkan hari itu tidak pernah hilang dari daftar. Entri grup yang lahir dari jalur ini hanya membawa `scope`, `duration`, `pagesRead`, dan `sessionCount: 0`: nama grup dan surahnya memang tidak tersimpan di jalur total, jadi tidak dikarang. Hari yang benar-benar tanpa jadwal menghilangkan `schedules` seluruhnya (`omitempty`). Sesi yang durasinya tidak tercatat menghilangkan blok `duration` (`omitempty`), bukan mengirim nol._
+
+> **Perubahan kontrak (angka harian hanya di `schedules`):** `duration`, `groupDuration`, `pagesRead`, dan `groupPagesRead` **dihapus dari level hari** (`dailyBreakdown[]`). Sebelumnya durasi grup terkirim dua kali — sebagai `dailyBreakdown[].groupDuration` **dan** sebagai `schedules[].duration` pada entri grup — sehingga klien yang menjumlahkan keduanya melaporkan 61 detik sebagai 122 detik. Sekarang satu-satunya sumber angka per hari adalah `schedules[]`: jumlahkan `duration` pada seluruh entri untuk mendapat total hari itu, dan pisahkan per `scope` bila perlu. Field total pekan (`totalReading`, `totalPersonalReading`, `totalGroupReading`, `totalPagesRead`, `totalPersonalPages`, `totalGroupPages`) **tidak berubah**.
+
+_`reflection` berada di dalam **entri personal**, bukan di level hari. Refleksi tersimpan pada `plan_schedules` (satu baris `schedule_reflections` per schedule personal), jadi ia milik bacaan personal itu. Menaruhnya di level hari akan membuat refleksi tampak mencakup entri grup yang ada di sebelahnya. Konsekuensinya: entri `scope: "group"` **tidak pernah** membawa `reflection`, dan pada hari yang hanya dibaca grup tidak ada `reflection` sama sekali. Body tetap terenkripsi di klien; backend tidak memegang plaintext._
+
+**Objek durasi (`duration`, `totalReading`):**
+
+Seluruh durasi pada endpoint ini — per sesi, per hari, dan total pekan — memakai satu bentuk yang sama dengan endpoint analitik lain:
+
+| Field     | Tipe               | Arti                                      |
+| --------- | ------------------ | ----------------------------------------- |
+| `seconds` | integer            | Sumber kebenaran, tidak pernah dibulatkan |
+| `minutes` | integer            | `round(seconds / 60)`                     |
+| `hours`   | number (1 desimal) | `round(minutes / 60)`                     |
+
+Aturan pembulatan:
+
+- `minutes` **tidak** memakai aturan "minimum 1 menit". Bacaan 90 detik menghasilkan `{"seconds":90,"minutes":2,"hours":0}`.
+- `hours` dibulatkan dari `minutes`, bukan dari `seconds`, agar tidak bertentangan dengan `minutes` (mis. 3540 detik tidak boleh tampil `59 menit` sekaligus `1.0 jam`). Karena hanya 1 desimal, rentang 57–62 menit tampil sebagai `1.0`.
+- **`seconds` adalah satu-satunya nilai yang dijamin akurat.** `totalReading.seconds` selalu sama persis dengan jumlah **seluruh** `schedules[].duration.seconds` di pekan itu. Membulatkan tiap hari lalu menjumlahkannya bisa berbeda kurang dari 1 menit dari pembulatan total — itu konsekuensi pembulatan, bukan data hilang. Klien yang butuh presisi memakai `seconds`.
+- Hari tanpa bacaan tidak mengirim `schedules` sama sekali (`omitempty`), jadi klien merender "belum ada bacaan" dari ketiadaan entri, bukan dari objek durasi bernilai nol.
 
 _`reflection` adalah refleksi hari itu, muncul hanya kalau hari itu punya jadwal dengan refleksi tersimpan. Isinya dua bagian dengan sifat privasi berbeda: `feelingEmoji` + `feelingLabel` adalah **mood plaintext** — disimpan terbuka sesuai `docs/khatam/schedule-reflections.md` §1 nomor 3 supaya app bisa memvisualisasikan dan memfilternya — sedangkan `encryptedContent` + `encryptionIv` adalah ciphertext badan refleksi apa adanya, yang backend **tidak pernah mendekripsi** (E2E, lihat `docs/khatam/schedule-reflections.md`). Klien yang bertanggung jawab mendekripsi badan tersebut. Alasan jeda (`pauseReason`) dan distribusi waktu tetap tidak pernah disertakan.)_
 
+**Pemisahan personal vs grup (sama dengan tab Week analytics):**
+
+Satu hari bisa berisi bacaan **personal** dan **Khatam Bareng** sekaligus. Keduanya dilaporkan terpisah sebagai entri `schedules[]` dengan `scope` berbeda:
+
+| Field                                                              | Arti                                 |
+| ------------------------------------------------------------------ | ------------------------------------ |
+| `schedules[].duration`, `schedules[].pagesRead` (scope `personal`) | segmen **personal** hari itu         |
+| `schedules[].duration`, `schedules[].pagesRead` (scope `group`)    | segmen **Khatam Bareng** hari itu    |
+| `totalReading`, `totalPagesRead`                                   | **gabungan** personal + grup sepekan |
+| `totalPersonalReading`, `totalPersonalPages`                       | total personal sepekan               |
+| `totalGroupReading`, `totalGroupPages`                             | total grup sepekan                   |
+
+Aturannya:
+
+- `totalPersonalReading.seconds + totalGroupReading.seconds` **selalu sama persis** dengan `totalReading.seconds`, karena semuanya dijumlah dari detik mentah lalu dibulatkan sekali.
+- `totalReading.seconds` juga sama dengan jumlah **seluruh** `schedules[].duration.seconds` di sepekan itu. Karena angka harian sudah tidak dikirim di level hari, tidak ada nilai yang bisa terhitung dua kali.
+- `status` diperiksa **per scope** dan hanya `completed` bila **setiap scope yang punya aktivitas memenuhi ambang**:
+
+  | Kondisi                                                 | `status`                        |
+  | ------------------------------------------------------- | ------------------------------- |
+  | Semua scope beraktivitas & memenuhi ambang              | `completed`                     |
+  | Ada aktivitas, tapi ada scope di bawah ambang           | `incomplete`                    |
+  | Tidak ada aktivitas sama sekali, hari lampau            | `missed`                        |
+  | Tidak ada aktivitas, hari ini / mendatang / dalam pause | `today` / `upcoming` / `paused` |
+  - Scope **tanpa** aktivitas tidak dianggap gagal. User yang hanya membaca personal, atau hanya ikut grup, tetap bisa `completed` dari satu scope itu saja. Hari yang memuat keduanya baru `completed` bila **keduanya** memenuhi ambang.
+  - **Ambang laporan per scope: `seconds >= 60`.** Scope yang totalnya di bawah satu menit penuh dianggap **tidak punya aktivitas**: entri `schedules`-nya hilang seluruhnya, halamannya tidak dihitung, dan sesinya tidak ikut dikirim. Bacaan tanpa timer (`seconds == 0`) juga gugur di ambang ini. Ini yang menjaga rekap tidak pernah menampilkan hari "0 menit" yang tetap dihitung sebagai aktivitas.
+  - `isTargetMet` tetap mengikuti **disiplin personal** saja (sama seperti analytics): hari yang hanya berisi bacaan grup tidak bisa memenuhi target harian.
+  - `activeDays` menghitung hari yang punya bacaan **yang lolos ambang**. Hari yang seluruhnya di bawah satu menit tidak menaikkan `activeDays`, tidak mengubah `status`, dan tidak masuk total pekan — perilakunya sama dengan hari tanpa bacaan sama sekali.
+
 **Error:**
 
-| HTTP  | Code                        | Kapan                                              |
-| ----- | --------------------------- | -------------------------------------------------- |
-| `422` | `WEEKLY_RECAP_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia |
+| HTTP  | Code                        | Kapan                                                |
+| ----- | --------------------------- | ---------------------------------------------------- |
+| `422` | `WEEKLY_RECAP_PRO_REQUIRED` | Pengguna bukan Pro atau entitlement belum tersedia   |
+| `500` | `INTERNAL`                  | Gagal membaca data harian **atau** data jadwal pekan |
+
+> **Perubahan kontrak (jadwal gagal dibaca bukan lagi "degradasi diam-diam"):** sebelumnya kegagalan query jadwal ditelan dan endpoint tetap membalas `200` dengan `schedules` kosong. Karena angka harian kini hanya hidup di `schedules[]`, membalas `200` tanpa jadwal akan membuat semua durasi hari itu tampak nol — jadi kegagalan itu sekarang menjadi `500`.
 
 ---
 
@@ -4710,19 +5453,19 @@ Tiga endpoint, semuanya `GET` dan read-only. Business rule: BR-CAL-1…10 di
 
 Berlaku di ketiga endpoint.
 
-| Aturan                 | Detail                                                                                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plan personal          | Hanya `khatam_plans.status = 'active'`. Plan `cancelled`/`completed` **tidak pernah** muncul                                                   |
-| Grup                   | Hanya `khatam_groups.status = 'active'`; grup `completed`/`archived` tidak muncul                                                              |
-| Grup yang diikuti      | Anggota `membership_status = 'active'` **atau** pemegang porsi `done` (porsi tuntas tetap tampil setelah keluar grup)                          |
-| Porsi yang dipancarkan | Porsi milik pembaca, atau porsi `open_for_relay = true`                                                                                        |
-| Status personal        | `completed`/`missed` tersimpan dipakai apa adanya; sisanya diturunkan dari tanggal — lampau → `missed`, hari ini → `today`, depan → `upcoming` |
-| Status grup            | Belum mulai → `paused`; semua `done` → `completed`; sebagian → `partial`; lampau → `missed`; hari ini → `today`; depan → `upcoming`            |
-| Jeda (`plan_pauses`)   | Tanggal dalam rentang jeda → `paused`, **menimpa** `missed`                                                                                    |
-| Strip juz              | Hanya bila slot dimulai tepat di ayat pertama sebuah juz; selain itu `juz: null`                                                               |
-| Jam slot personal      | Selalu `null`. Hanya `prayerWindow` (key saja, tanpa label)                                                                                    |
-| Zona waktu             | Header `X-Timezone` → `users.timezone` → `Asia/Jakarta`. Header invalid **diabaikan**, bukan `400`                                             |
-| Tulis                  | Kalender tidak pernah menulis; `Idempotency-Key` tidak berefek                                                                                 |
+| Aturan                 | Detail                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plan personal          | Hanya `khatam_plans.status = 'active'`. Plan `cancelled`/`completed` **tidak pernah** muncul                                                                 |
+| Grup                   | Hanya `khatam_groups.status = 'active'`; grup `completed`/`archived` tidak muncul                                                                            |
+| Grup yang diikuti      | Anggota `membership_status = 'active'` **atau** pemegang porsi `done` (porsi tuntas tetap tampil setelah keluar grup)                                        |
+| Porsi yang dipancarkan | Porsi milik pembaca, atau porsi `open_for_relay = true`                                                                                                      |
+| Status personal        | `completed`/`missed` tersimpan dipakai apa adanya; sisanya diturunkan dari tanggal — lampau → `missed`, hari ini → `today`, depan → `upcoming`               |
+| Status grup            | Belum mulai → `paused`; semua `done` → `completed`; sebagian → `partial`; lampau → `missed`; hari ini → `today`; depan → `upcoming`                          |
+| Jeda (`plan_pauses`)   | Tanggal dalam rentang jeda → `paused`, **menimpa** `missed`                                                                                                  |
+| Strip juz              | Menunjuk juz yang memuat **ayat awal** slot, untuk ayat mana pun (bukan hanya batas juz). `null` hanya bila posisi tidak diketahui (porsi grup belum dibagi) |
+| Jam slot personal      | Selalu `null`. Hanya `prayerWindow` (key saja, tanpa label)                                                                                                  |
+| Zona waktu             | Header `X-Timezone` → `users.timezone` → `Asia/Jakarta`. Header invalid **diabaikan**, bukan `400`                                                           |
+| Tulis                  | Kalender tidak pernah menulis; `Idempotency-Key` tidak berefek                                                                                               |
 
 **Nilai `system`:** `personalPlan` (plan khatam pribadi), `group` (Khatam Bareng).
 `habit` **dicadangkan** di kontrak tetapi belum pernah dipancarkan (belum ada sumber data habit).
@@ -4776,7 +5519,7 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
         "totals": {
           "seconds": 900,
           "minutes": 15,
-          "hours": 0.3,
+          "hours": 0.2,
           "pagesRead": 4,
           "isTargetMet": true
         }
@@ -4922,6 +5665,7 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
         },
         "verseCount": 35,
         "estimatedReading": "9 mnt",
+        "readingDuration": { "seconds": 900, "minutes": 15, "hours": 0.2 },
         "juz": { "label": "Juz 2", "juz": 2 },
         "isMine": true,
         "isOpenForRelay": false,
@@ -5001,7 +5745,7 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
     "totals": {
       "seconds": 900,
       "minutes": 15,
-      "hours": 0.3,
+      "hours": 0.2,
       "pagesRead": 4,
       "isTargetMet": true
     }
@@ -5011,23 +5755,24 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
 
 **Field `schedules[]`:**
 
-| Field                             | personal                                         | group                                                                    | Keterangan                                                |
-| --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------- |
-| `id`                              | `scheduleId`                                     | `slotId`                                                                 |                                                           |
-| `system`                          | `personalPlan`                                   | `group`                                                                  | `habit` dicadangkan                                       |
-| `sourceId` / `sourceName`         | `planId` / nama plan                             | `groupId` / nama grup                                                    |                                                           |
-| `title`                           | `Hal. 29–32`                                     | `Porsi 3`                                                                | Diturunkan, bukan teks bebas                              |
-| `status`                          | `completed`/`missed`/`today`/`upcoming`/`paused` | `scheduled`/`taken`/`done`/`missed`, plus `paused` bila grup belum mulai |                                                           |
-| `startTime` / `endTime`           | **selalu `null`**                                | `HH:mm` bila porsi punya jam                                             |                                                           |
-| `prayerWindow`                    | key `subuh`…`night` atau `null`                  | idem                                                                     | **Key saja**, tanpa label                                 |
-| `start` / `end`                   | `Position`                                       | `Position`                                                               | `surah: 0` bila porsi belum dibagi                        |
-| `verseCount` / `estimatedReading` | dari rentang ayat                                | dari rentang ayat                                                        |                                                           |
-| `juz`                             | strip atau `null`                                | strip atau `null`                                                        |                                                           |
-| `isMine`                          | `true`                                           | `assignee_id == aku`                                                     | Klien wajib memakai ini untuk "giliranmu", bukan `status` |
-| `isOpenForRelay`                  | `false`                                          | `open_for_relay`                                                         | Bisa `true` bersamaan `isMine`                            |
-| `isOverdue`                       | `false`                                          | tanggal < hari ini & belum `done`                                        |                                                           |
-| `member`                          | `null`                                           | `{ id, name, image }` atau `null`                                        |                                                           |
-| `deepLink`                        | `{ kind: "personalSchedule", scheduleId }`       | `{ kind: "groupSlot", groupId, slotId }`                                 |                                                           |
+| Field                             | personal                                         | group                                                                    | Keterangan                                                                                                                                                                                       |
+| --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                              | `scheduleId`                                     | `slotId`                                                                 |                                                                                                                                                                                                  |
+| `system`                          | `personalPlan`                                   | `group`                                                                  | `habit` dicadangkan                                                                                                                                                                              |
+| `sourceId` / `sourceName`         | `planId` / nama plan                             | `groupId` / nama grup                                                    |                                                                                                                                                                                                  |
+| `title`                           | `Hal. 29–32`                                     | `Porsi 3`                                                                | Diturunkan, bukan teks bebas                                                                                                                                                                     |
+| `status`                          | `completed`/`missed`/`today`/`upcoming`/`paused` | `scheduled`/`taken`/`done`/`missed`, plus `paused` bila grup belum mulai |                                                                                                                                                                                                  |
+| `startTime` / `endTime`           | **selalu `null`**                                | `HH:mm` bila porsi punya jam                                             |                                                                                                                                                                                                  |
+| `prayerWindow`                    | key `subuh`…`night` atau `null`                  | idem                                                                     | **Key saja**, tanpa label                                                                                                                                                                        |
+| `start` / `end`                   | `Position`                                       | `Position`                                                               | `surah: 0` bila porsi belum dibagi                                                                                                                                                               |
+| `verseCount` / `estimatedReading` | dari rentang ayat                                | dari rentang ayat                                                        | Estimasi, bukan hasil ukur                                                                                                                                                                       |
+| `readingDuration`                 | `seconds`/`minutes`/`hours` baca **aktual**      | selalu nol                                                               | `SUM(reading_sessions.duration_seconds)` item itu, bukan selisih `startedAt`→`endedAt` (selisih ikut menghitung jeda antar sesi). Nol bila belum dibaca. Porsi grup tidak punya durasi per-porsi |
+| `juz`                             | strip atau `null`                                | strip atau `null`                                                        |                                                                                                                                                                                                  |
+| `isMine`                          | `true`                                           | `assignee_id == aku`                                                     | Klien wajib memakai ini untuk "giliranmu", bukan `status`                                                                                                                                        |
+| `isOpenForRelay`                  | `false`                                          | `open_for_relay`                                                         | Bisa `true` bersamaan `isMine`                                                                                                                                                                   |
+| `isOverdue`                       | `false`                                          | tanggal < hari ini & belum `done`                                        |                                                                                                                                                                                                  |
+| `member`                          | `null`                                           | `{ id, name, image }` atau `null`                                        |                                                                                                                                                                                                  |
+| `deepLink`                        | `{ kind: "personalSchedule", scheduleId }`       | `{ kind: "groupSlot", groupId, slotId }`                                 |                                                                                                                                                                                                  |
 
 **Urutan `schedules[]`:** yang punya `startTime` dulu (naik), lalu personal menurut `startedAt`,
 lalu `sourceId` + `id` naik. Deterministik.
@@ -5134,10 +5879,11 @@ DELETE /api/v1/saved-verses?surahNumber=:surahNumber&verseNumber=:verseNumber&ty
 GET    /api/v1/saved-verses/status?surahNumber=:surahNumber
 
 # Analytics & Statistics
-GET    /api/v1/analytics?days=:days&recentLimit=:recentLimit&month=:month&year=:year&weekOffset=:weekOffset
-GET    /api/v1/analytics/yearly?year=:year
+GET    /api/v1/analytics?period=:period&days=:days&recentLimit=:recentLimit&month=:month&year=:year&weekOffset=:weekOffset
 GET    /api/v1/recaps/weekly?weekStart=:weekStart
-# Bentuk tahunan ada di §8.2, rekap mingguan di §8.3. Keduanya dibatasi ke Pro
+# Satu endpoint untuk semua tab: period=week|month|year|all (§8.1). Tab tahunan
+# = period=year → overview.type "yearly" (§8.2); endpoint /analytics/yearly sudah
+# dihapus. Rekap mingguan di §8.3. Semuanya dibatasi ke Pro
 # (422 ANALYTICS_PRO_REQUIRED / 422 WEEKLY_RECAP_PRO_REQUIRED).
 
 # Calendar (jadwal berjalan: personal + Khatam Bareng, read-only)
@@ -5557,7 +6303,8 @@ Respons error dapat memuat field `data` (opsional) untuk konteks mesin yang dibu
 | `422`       | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`       | Jam kirim custom (`sendHour` bukan default server) memerlukan Qurafy Pro                                                          |
 | `422`       | `ARCHIVE_EXPORT_PRO_REQUIRED`                  | Ekspor archive CSV memerlukan Qurafy Pro                                                                                          |
 | `422`       | `ARCHIVE_SHARE_PRO_REQUIRED`                   | Ringkasan khatam untuk dibagikan memerlukan Qurafy Pro                                                                            |
-| `422`       | `ANALYTICS_PRO_REQUIRED`                       | Historical analytics (weekly/monthly/yearly) memerlukan Qurafy Pro                                                                |
+| `422`       | `ANALYTICS_PRO_REQUIRED`                       | Analytics (`GET /analytics`, semua `period`) memerlukan Qurafy Pro                                                                |
+| `422`       | `INVALID_REQUEST`                              | `GET /analytics?period=year` dengan `year` tahun masa depan                                                                       |
 | `422`       | `WEEKLY_RECAP_PRO_REQUIRED`                    | Weekly recap memerlukan Qurafy Pro                                                                                                |
 | `404`       | `GROUP_NOT_FOUND`                              | Group khatam tidak ditemukan                                                                                                      |
 | `403`       | `GROUP_NOT_MEMBER`                             | Pemanggil bukan anggota group                                                                                                     |

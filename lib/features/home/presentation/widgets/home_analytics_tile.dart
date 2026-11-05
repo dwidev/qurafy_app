@@ -24,30 +24,17 @@ class HomeAnalyticsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
-
-    // Dark mode: surface app sudah gelap (#171717), jadi kartu dinaikkan sedikit
-    // agar tetap terbaca sebagai bidang tersendiri — bukan gradasi pekat yang
-    // justru tenggelam ke latar.
-    final gradientStart = isDark
-        ? const Color(0xFF2A2F36)
-        : const Color(0xFF272C32);
-    final gradientEnd = isDark
-        ? const Color(0xFF1C2024)
-        : const Color(0xFF1A1E23);
 
     final card = HomeCard(
       onTap: onTap,
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [gradientStart, gradientEnd],
+        colors: [colors.planSurfaceStart, colors.planSurfaceEnd],
       ),
-      border: Border.all(
-        color: Colors.white.withValues(alpha: isDark ? 0.16 : 0.12),
-        width: 1,
-      ),
+      border: Border.all(color: colors.planSurfaceBorder, width: 1),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [

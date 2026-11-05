@@ -74,7 +74,7 @@ class QurafyColors extends ThemeExtension<QurafyColors> {
   });
 
   static final QurafyColors light = QurafyColors(
-    paper: const Color(0xFFFFFFFF),
+    paper: const Color(0xFFFAFAFA),
     surface: const Color(0xFFFFFFFF),
     edge: const Color(0xFFE5E5E5),
     edgeSoft: const Color(0xFFF2F2F2),

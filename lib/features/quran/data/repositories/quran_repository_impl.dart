@@ -2,6 +2,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/data/quran_data.dart';
 import '../../domain/entities/juz.dart';
+import '../../domain/entities/mushaf_page.dart';
 import '../../domain/entities/quran_metadata.dart';
 import '../../domain/entities/reciter.dart';
 import '../../domain/entities/schedule_verses.dart';
@@ -132,6 +133,16 @@ class QuranRepositoryImpl implements QuranRepository {
       30,
       (index) => Juz(id: index + 1, juzNumber: index + 1, versesCount: 0),
     );
+  }
+
+  @override
+  Future<String?> getAyahAudioUrl(int recitationId, String verseKey) {
+    return _remoteDataSource.getAyahAudioUrl(recitationId, verseKey);
+  }
+
+  @override
+  Future<MushafPage> getMushafPage(int page, {int? recitationId}) {
+    return _remoteDataSource.getMushafPage(page, recitationId: recitationId);
   }
 
   List<Surah> _fallbackLocalSurahs() {

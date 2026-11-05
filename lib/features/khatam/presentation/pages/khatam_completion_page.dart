@@ -7,6 +7,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../widgets/emoji_rain_animation.dart';
 
 /// Layar khatam selesai: satu-satunya tempat seluruh perjalanan plan ditutup.
@@ -160,13 +161,15 @@ class _HeroBanner extends StatelessWidget {
                   border: Border.all(color: colors.edgeSoft, width: 1.0),
                   borderRadius: BorderRadius.circular(999),
                 ),
+                // Badge kategori (§7.7): sentence case, w500, tanpa tracking —
+                // bentuk yang sama dengan QfSectionLabel, supaya label kecil di
+                // semua layar punya tinggi baris dan nada yang sama.
                 child: Text(
-                  'KHATAM SELESAI',
-                  style: typography.caption.copyWith(
+                  'Khatam selesai',
+                  style: typography.label.copyWith(
                     color: colors.muted,
-                    fontSize: 10.0,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
+                    fontSize: 12.0,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -256,21 +259,11 @@ class _SummaryCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      width: double.infinity,
+    // Kartu putih standar (§5/§7.2) — bukan salinan `BoxDecoration` sendiri,
+    // supaya bayangan, radius, dan border kartu ini tidak menyimpang dari
+    // kartu lain saat token berubah.
+    return QfSurfaceCard(
       padding: const EdgeInsets.all(QurafySpacing.space4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -279,21 +272,21 @@ class _SummaryCard extends StatelessWidget {
               Expanded(
                 child: _StatTile(
                   icon: LucideIcons.calendarCheck,
-                  label: 'HARI',
+                  label: 'Hari',
                   value: '$daysDone',
                 ),
               ),
               Expanded(
                 child: _StatTile(
                   icon: LucideIcons.percent,
-                  label: 'PROGRES',
+                  label: 'Progres',
                   value: '$percentCompleted%',
                 ),
               ),
               Expanded(
                 child: _StatTile(
                   icon: LucideIcons.flame,
-                  label: 'STREAK',
+                  label: 'Streak',
                   value: '$streakDays',
                 ),
               ),
@@ -328,6 +321,11 @@ class _SummaryCard extends StatelessWidget {
       DateFormat('d MMMM yyyy', 'id_ID').format(completedAt.toLocal());
 }
 
+/// Satu tile metrik di dalam [_SummaryCard] (§7.8).
+///
+/// Label dulu kapital 10sp bold bertracking 0.5 — pola yang dilarang karena
+/// tiga huruf kapital berdesakan di 10sp justru paling sulit dibaca. Sekarang
+/// sentence case, w500, 11.5sp: label cukup menunjuk, angkanya yang bicara.
 class _StatTile extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -351,13 +349,16 @@ class _StatTile extends StatelessWidget {
           children: [
             Icon(icon, color: colors.faint, size: 16),
             const SizedBox(width: 4),
-            Text(
-              label,
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontSize: 10.0,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.5,
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: typography.body.copyWith(
+                  color: colors.muted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -365,10 +366,12 @@ class _StatTile extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           value,
+          // w600, bukan w700: nilai tetap jadi hal terberat di tile, tapi
+          // hierarki datang dari ukuran (20sp vs 11.5sp), bukan dari bold.
           style: typography.body.copyWith(
             color: colors.ink,
             fontSize: 20.0,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -393,8 +396,10 @@ class _NewPlanButton extends StatelessWidget {
   }
 }
 
-/// Aksi sekunder: latarnya sengaja transparan supaya tidak bersaing dengan
-/// tombol utama di atasnya.
+/// Aksi sekunder: varian `secondary` sengaja putih ber-border `edge` supaya
+/// tidak bersaing dengan tombol gelap di atasnya. Dulu `OutlinedButton` yang
+/// ditulis tangan (radius 12, teks 15 w600) — kini memakai `QfButton` agar
+/// tinggi, radius, dan ukuran teksnya sama dengan tombol sekunder lain.
 class _AnalyticsButton extends StatelessWidget {
   final VoidCallback onPressed;
 
@@ -402,30 +407,12 @@ class _AnalyticsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
-      child: OutlinedButton(
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: colors.ink,
-          side: BorderSide(color: colors.edge, width: 1.0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: Text(
-          'Lihat Statistik',
-          style: typography.body.copyWith(
-            color: colors.ink,
-            fontSize: 15.0,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
+    return QfButton(
+      onPressed: onPressed,
+      label: 'Lihat Statistik',
+      variant: QfButtonVariant.secondary,
+      size: QfButtonSize.lg,
+      expand: true,
     );
   }
 }

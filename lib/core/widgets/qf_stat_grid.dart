@@ -55,11 +55,15 @@ class QfStatGrid extends StatelessWidget {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            stat.label.toUpperCase(),
+                            // Sentence case, tanpa tracking: label metrik hanya
+                            // penunjuk, bukan judul. Huruf kapital ber-tracking
+                            // di sini membuatnya bersaing dengan angka di
+                            // bawahnya.
+                            stat.label,
                             style: typography.caption.copyWith(
                               color: colors.muted,
-                              letterSpacing: 0.5,
                               fontWeight: FontWeight.w500,
+                              fontSize: 12.0,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

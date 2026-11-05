@@ -3,10 +3,8 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 
 void main() {
   group('KhatamPlan status turunan `upcoming` (§3.2)', () {
-    KhatamPlan planWithStatus(String status) => KhatamPlan(
-      id: 'plan-1',
-      status: status,
-    );
+    KhatamPlan planWithStatus(String status) =>
+        KhatamPlan(id: 'plan-1', status: status);
 
     test('`upcoming` dianggap aktif (menempati slot aktif)', () {
       final plan = planWithStatus('upcoming');

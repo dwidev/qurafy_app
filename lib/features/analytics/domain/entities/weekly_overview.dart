@@ -49,6 +49,16 @@ class WeeklyBarItem extends Equatable {
     required this.isToday,
   });
 
+  /// Ada tilawah pada hari ini, dari segmen personal maupun Khatam Bareng.
+  ///
+  /// Dipakai untuk menghitung "hari aktif" mingguan. Halaman saja tidak cukup:
+  /// sesi grup bisa tercatat tanpa menambah halaman personal.
+  bool get hasActivity =>
+      duration.minutes > 0 ||
+      groupDuration.minutes > 0 ||
+      pagesRead > 0 ||
+      groupPagesRead > 0;
+
   @override
   List<Object?> get props => [
     day,

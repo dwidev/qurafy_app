@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_user.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/create_group_use_case.dart';
@@ -81,7 +83,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Field kembali kosong...
-    final field = tester.widget<TextField>(searchField);
+    // Key menempel di QfTextField (StatelessWidget pembungkus), sedangkan
+    // controller berada di TextField di dalamnya — jadi ambil field dalam
+    // sebagai turunan agar assert tetap mengenai widget isian yang sebenarnya.
+    final field = tester.widget<TextField>(
+      find.descendant(of: searchField, matching: find.byType(TextField)),
+    );
     expect(field.controller!.text, isEmpty);
     // ...dan hasil pencarian bersih (tak ada sisa daftar).
     expect(find.text('Budi Santoso'), findsNothing);
@@ -91,5 +98,217 @@ void main() {
     expect(find.text('1 diundang'), findsOneWidget);
     // Nama lengkapnya tersedia di daftar (mode terbuka).
     expect(find.text('Sari Dewi'), findsOneWidget);
+  });
+
+  /// Membuka halaman create dengan viewport tinggi agar seluruh form muat.
+  Future<FakeKhatamGroupRepository> pumpCreatePage(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repo = FakeKhatamGroupRepository();
+    sl.registerFactory<MyGroupBloc>(
+      () => MyGroupBloc(
+        GetMyGroupUseCase(repo),
+        CreateGroupUseCase(repo),
+        JoinGroupUseCase(repo),
+        LeaveGroupUseCase(repo),
+      ),
+    );
+    sl.registerFactory<UserSearchBloc>(
+      () => UserSearchBloc(SearchGroupUsersUseCase(repo)),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: QurafyTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => CreateGroupPage.show(context),
+                child: const Text('buka'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('buka'));
+    await tester.pumpAndSettle();
+    return repo;
+  }
+
+  testWidgets('opsi Khatam Bersama diberi lencana "Segera hadir"', (
+    tester,
+  ) async {
+    await pumpCreatePage(tester);
+
+    expect(find.text('Cara membaca'), findsOneWidget);
+    expect(find.text('Segera hadir'), findsOneWidget);
+  });
+
+  /// Judul opsi mode yang saat ini berstatus terpilih menurut semantik.
+  ///
+  /// Dibaca dari `Semantics.selected`, bukan dari ikon atau warna: penanda
+  /// visual boleh berubah kapan saja, tapi inilah yang dibacakan ke pembaca
+  /// layar — dan itulah satu-satunya janji yang harus tetap benar.
+  List<String> selectedModeTitles(WidgetTester tester) {
+    return tester
+        .widgetList<Semantics>(
+          find.descendant(
+            of: find.byType(CreateGroupPage),
+            matching: find.byType(Semantics),
+          ),
+        )
+        .where((s) => s.properties.selected ?? false)
+        .map((s) => s.properties.label ?? '')
+        .toList();
+  }
+
+  testWidgets('Khatam Bersama berlabel "Segera hadir" dan tidak bisa dipilih', (
+    tester,
+  ) async {
+    await pumpCreatePage(tester);
+
+    // Mode default adalah Estafet.
+    expect(selectedModeTitles(tester), ['Estafet']);
+    expect(find.text('Segera hadir'), findsOneWidget);
+
+    // Ketuk baris Khatam Bersama: pilihan TIDAK berpindah. Mode `bersama`
+    // ditunda di v1, jadi membiarkannya bisa dipilih berarti grup dibuat
+    // dengan mode yang belum didukung server.
+    await tester.tap(find.text('Khatam Bersama'));
+    await tester.pumpAndSettle();
+
+    expect(selectedModeTitles(tester), ['Estafet']);
+    // Label tetap tampil sebagai penanda bahwa fitur ini belum tersedia.
+    expect(find.text('Segera hadir'), findsOneWidget);
+  });
+
+  testWidgets('Estafet tetap bisa dipilih ulang', (tester) async {
+    await pumpCreatePage(tester);
+
+    await tester.tap(find.text('Estafet'));
+    await tester.pumpAndSettle();
+
+    expect(selectedModeTitles(tester), ['Estafet']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hanya opsi aktif yang menampilkan centang', (tester) async {
+    await pumpCreatePage(tester);
+
+    // Tiap baris menyediakan slot centang; yang tidak aktif ber-opasitas 0
+    // supaya teks di sebelahnya tidak bergeser saat pilihan berubah.
+    final opacities = tester
+        .widgetList<AnimatedOpacity>(
+          find.ancestor(
+            of: find.byIcon(LucideIcons.check),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .map((w) => w.opacity)
+        .toList();
+
+    expect(opacities, [1.0, 0.0]);
+  });
+
+  testWidgets('opsi terkunci dilaporkan nonaktif ke pembaca layar', (
+    tester,
+  ) async {
+    await pumpCreatePage(tester);
+
+    final modeSemantics = tester
+        .widgetList<Semantics>(
+          find.descendant(
+            of: find.byType(CreateGroupPage),
+            matching: find.byType(Semantics),
+          ),
+        )
+        .where(
+          (s) =>
+              (s.properties.label ?? '').contains('Estafet') ||
+              (s.properties.label ?? '').contains('Khatam Bersama'),
+        )
+        .toList();
+
+    expect(modeSemantics.length, 2);
+
+    final estafet = modeSemantics.firstWhere(
+      (s) => (s.properties.label ?? '').contains('Estafet'),
+    );
+    final bersama = modeSemantics.firstWhere(
+      (s) => (s.properties.label ?? '').contains('Khatam Bersama'),
+    );
+
+    // Estafet bisa dipakai; Bersama tidak — dan pembaca layar harus tahu itu,
+    // bukan sekadar melihat warnanya lebih pucat.
+    expect(estafet.properties.enabled, isTrue);
+    expect(bersama.properties.enabled, isFalse);
+  });
+
+  testWidgets('lencana "Segera hadir" memakai nada hijau', (tester) async {
+    await pumpCreatePage(tester);
+
+    final colors = QurafyTheme.light.extension<QurafyColors>()!;
+
+    final badge = tester.widget<Text>(find.text('Segera hadir'));
+    expect(badge.style?.color, colors.accentDeep);
+
+    final container = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('Segera hadir'),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final decoration = container.decoration! as BoxDecoration;
+    expect(decoration.color, colors.accentFaint);
+  });
+
+  testWidgets('kartu mode tidak meluber di layar sempit', (tester) async {
+    // 300pt sempat meluber: judul + lencana "Segera hadir" di satu `Row`
+    // memaksa lebar minimum yang melebihi slotnya.
+    tester.view.physicalSize = const Size(300, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repo = FakeKhatamGroupRepository();
+    sl.registerFactory<MyGroupBloc>(
+      () => MyGroupBloc(
+        GetMyGroupUseCase(repo),
+        CreateGroupUseCase(repo),
+        JoinGroupUseCase(repo),
+        LeaveGroupUseCase(repo),
+      ),
+    );
+    sl.registerFactory<UserSearchBloc>(
+      () => UserSearchBloc(SearchGroupUsersUseCase(repo)),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: QurafyTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => CreateGroupPage.show(context),
+                child: const Text('buka'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('buka'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Segera hadir'), findsOneWidget);
   });
 }

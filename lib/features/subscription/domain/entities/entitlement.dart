@@ -66,7 +66,34 @@ class Entitlement extends Equatable {
 
   static const free = Entitlement();
 
-  bool get isPro => tier == SubscriptionTier.pro;
+  /// Status langganan yang masih memberi hak Pro.
+  ///
+  /// `grace` ikut dihitung: toko masih menagih dan pengguna belum kehilangan
+  /// akses. `expired`/`refunded`/`revoked` tidak.
+  static const Set<SubscriptionStatus> _entitledStatuses = {
+    SubscriptionStatus.active,
+    SubscriptionStatus.grace,
+  };
+
+  /// `true` bila pengguna berhak atas fitur Pro **pada saat [at]**.
+  ///
+  /// Tiga syarat harus terpenuhi bersamaan: tier Pro, status yang masih
+  /// memberi hak, dan masa aktif belum lewat. Memeriksa `expiresAt` di sini
+  /// membuat aturan yang sama berlaku untuk semua jalur — response server,
+  /// cache, maupun data yang sudah lama disimpan — sehingga tidak ada jalur
+  /// yang bisa melewati batas masa aktif.
+  ///
+  /// [at] bisa diisi untuk menguji keadaan pada waktu tertentu; bawaan adalah
+  /// sekarang.
+  bool isEntitledAt(DateTime at) {
+    if (tier != SubscriptionTier.pro) return false;
+    if (!_entitledStatuses.contains(status)) return false;
+    final expiry = expiresAt;
+    return expiry == null || expiry.isAfter(at.toUtc());
+  }
+
+  bool get isPro => isEntitledAt(DateTime.now());
+
   bool hasFeature(String key) => isPro && features.contains(key);
 
   @override

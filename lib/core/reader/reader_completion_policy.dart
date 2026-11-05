@@ -13,13 +13,13 @@ abstract class ReaderCompletionPolicy {
   /// Run the completion UI.
   ///
   /// [saveContext] is the same snapshot that was passed to
-  /// [ReaderSavePolicy.save]. [saveResult] is an opaque value the host can
-  /// pass through if it needs the result of the save operation.
-  Future<void> complete(
-    BuildContext context,
-    SaveContext saveContext,
-    dynamic saveResult,
-  );
+  /// [ReaderSavePolicy.save].
+  ///
+  /// Returns `true` when the user completed the flow (e.g. submitted a
+  /// reflection, confirmed the finish), and `false` when they dismissed it
+  /// without completing — so callers can decide whether to resume a paused
+  /// timer or otherwise reset state.
+  Future<bool> complete(BuildContext context, SaveContext saveContext);
 
   /// Called by the shell once the server confirms the session is finished
   /// (e.g. [TodayScheduleCompleteSuccess]) with the emission [result].

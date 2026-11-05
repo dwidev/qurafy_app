@@ -8,9 +8,13 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/network/timezone_interceptor.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
-import '../../../../core/widgets/inputs/qf_stepper_field.dart';
+import '../../../../core/widgets/cards/qf_form_card.dart';
+import '../../../../core/widgets/inputs/qf_field_surface.dart';
+import '../../../../core/widgets/inputs/qf_stepper_row.dart';
 import '../../../../core/widgets/inputs/qf_surah_inline_picker.dart';
-import '../../../../core/widgets/nav/qf_tab_bar.dart';
+import '../../../../core/widgets/inputs/qf_date_field.dart';
+import '../../../../core/widgets/inputs/qf_text_field.dart';
+import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 
 import '../../domain/entities/group_user.dart';
@@ -20,13 +24,16 @@ import '../bloc/my_group/my_group_bloc.dart';
 import '../bloc/user_search/user_search_bloc.dart';
 import '../widgets/group_member_avatar.dart';
 
-/// Warna error tegas untuk form ini.
+/// Saklar rilis untuk opsi **Khatam Bersama** di bagian "Cara membaca".
 ///
-/// Palet `QurafyColors.miss` terlalu pucat untuk border/teks (merah 10%),
-/// sehingga pesan validasi nyaris tak terlihat. Dua nada solid ini dipakai
-/// khusus agar error jelas terbaca, apa pun temanya.
-const Color _errorBorder = Color(0xFFDC2626);
-const Color _errorFill = Color(0xFFFEF2F2);
+/// Mode `bersama` masih ditunda di v1
+/// (`docs/khatam-group-implementation-roadmap.md` §4) — server belum
+/// mendukungnya. Nilainya `true`, jadi opsi itu tampil berlabel "Segera hadir"
+/// dan **tidak bisa dipilih**.
+///
+/// Disimpan sebagai konstanta bernama, bukan nilai harfiah di pemanggilan,
+/// supaya saat mode ini benar-benar dirilis cukup ubah satu baris di sini.
+const bool kKhatamBersamaDikunci = true;
 
 /// Membungkus [GroupUser] hasil pencarian menjadi [KhatamGroupMember] hanya
 /// untuk keperluan tampilan avatar (foto/inisial). Anggota yang diundang
@@ -350,7 +357,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             overflow: TextOverflow.ellipsis,
             style: typography.heading.copyWith(
               color: colors.ink,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               fontSize: 18.0,
             ),
           ),
@@ -366,10 +373,12 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             // Judul + satu kalimat pengantar. Tanpa blok hero: form yang tenang.
             Text(
               'Satu khatam, dibagi bersama',
+              // Judul halaman: hierarki dari ukuran (22) dan warna `ink`,
+              // bukan dari bobot — sama dengan form Habit Baru.
               style: typography.heading.copyWith(
                 color: colors.ink,
                 fontSize: 22.0,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 height: 1.25,
                 letterSpacing: -0.3,
               ),
@@ -387,13 +396,16 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             const SizedBox(height: QurafySpacing.space5),
 
             // ── Kartu 1: Detail grup ─────────────────────────────────────
-            _FormCard(
+            QfFormCard(
               title: 'Detail grup',
               children: [
-                TextField(
+                QfTextField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.next,
+                  // Nama grup wajib: saat gagal simpan, field ikut ditandai
+                  // merah — bukan hanya mengandalkan banner di bawahnya.
+                  isError: _showNameError,
                   onChanged: (value) {
                     final filled = value.trim().isNotEmpty;
                     if (filled == _nameFilled && !_showNameError) return;
@@ -402,15 +414,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                       if (filled) _showNameError = false;
                     });
                   },
-                  decoration: _inputDecoration(
-                    colors,
-                    hint: 'Nama grup, mis. Khatam Keluarga',
-                    hasError: _showNameError,
-                  ),
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontSize: 15.0,
-                  ),
+                  hint: 'Nama grup, mis. Khatam Keluarga',
                 ),
 
                 // Syarat terpenuhi: checklist kecil yang berubah hijau.
@@ -438,24 +442,28 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                   _InlineError(message: 'Nama grup tidak boleh kosong.'),
                 ],
 
-                const _CardDivider(),
+                const QfCardDivider(),
 
-                // Cara membaca — dua opsi bertumpuk.
+                // Cara membaca — dua baris bertumpuk. Khatam Bersama belum
+                // dirilis resmi, jadi berlabel "Segera hadir" dan dikunci
+                // lewat `kKhatamBersamaDikunci` di atas file.
                 const _FieldLabel('Cara membaca'),
                 const SizedBox(height: QurafySpacing.space2),
                 _ModeOption(
                   title: KhatamGroupMode.estafet.label,
                   description: KhatamGroupMode.estafet.description,
-                  icon: LucideIcons.users,
+                  icon: LucideIcons.repeat2,
                   isSelected: _mode == KhatamGroupMode.estafet,
                   onTap: () => setState(() => _mode = KhatamGroupMode.estafet),
                 ),
-                const SizedBox(height: QurafySpacing.space2),
+                const SizedBox(height: 6.0),
                 _ModeOption(
                   title: KhatamGroupMode.bersama.label,
                   description: KhatamGroupMode.bersama.description,
                   icon: LucideIcons.usersRound,
                   isSelected: _mode == KhatamGroupMode.bersama,
+                  showComingSoonBadge: true,
+                  isDisabled: kKhatamBersamaDikunci,
                   onTap: () => setState(() => _mode = KhatamGroupMode.bersama),
                 ),
                 const SizedBox(height: QurafySpacing.space2),
@@ -484,7 +492,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                   ],
                 ),
 
-                const _CardDivider(),
+                const QfCardDivider(),
 
                 // Rentang bacaan — semua pilihan inline, tanpa sheet.
                 const _FieldLabel('Rentang bacaan'),
@@ -500,13 +508,13 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                       setState(() => _startSurah = surah.number),
                 ),
 
-                const _CardDivider(),
+                const QfCardDivider(),
 
                 // Jadwal — mulai & selesai berdampingan.
                 Row(
                   children: [
                     Expanded(
-                      child: _DateField(
+                      child: QfDateField(
                         label: 'Tanggal mulai',
                         value: _formatLong(_startDate),
                         isToday: _isToday(_startDate),
@@ -515,7 +523,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                     ),
                     const SizedBox(width: QurafySpacing.space3),
                     Expanded(
-                      child: _DateField(
+                      child: QfDateField(
                         label: 'Tanggal selesai',
                         value: isEndToday ? 'Hari ini' : _formatLong(_endDate),
                         isToday: isEndToday,
@@ -530,7 +538,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
             const SizedBox(height: QurafySpacing.space4),
 
             // ── Kartu 2: Undang anggota ──────────────────────────────────
-            _FormCard(
+            QfFormCard(
               title: 'Undang anggota',
               children: [
                 Text(
@@ -547,30 +555,17 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                   value: _autoJoin,
                   onChanged: (v) => setState(() => _autoJoin = v),
                 ),
-                const _CardDivider(),
-                TextField(
+                const QfCardDivider(),
+                QfTextField(
                   key: const Key('createGroup.searchField'),
                   controller: _searchController,
                   onChanged: _onSearchChanged,
                   textInputAction: TextInputAction.search,
-                  decoration:
-                      _inputDecoration(
-                        colors,
-                        hint: 'Cari nama pengguna',
-                      ).copyWith(
-                        prefixIcon: Icon(
-                          LucideIcons.search,
-                          size: 18.0,
-                          color: colors.faint,
-                        ),
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 42.0,
-                          minHeight: 42.0,
-                        ),
-                      ),
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontSize: 15.0,
+                  hint: 'Cari nama pengguna',
+                  prefixIcon: Icon(
+                    LucideIcons.search,
+                    size: 18.0,
+                    color: colors.faint,
                   ),
                 ),
 
@@ -654,105 +649,6 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
       ),
     );
   }
-
-  InputDecoration _inputDecoration(
-    QurafyColors colors, {
-    required String hint,
-    bool hasError = false,
-  }) {
-    return InputDecoration(
-      hintText: hint,
-      filled: true,
-      fillColor: hasError ? _errorFill : colors.surface,
-      hintStyle: TextStyle(color: colors.faint, fontSize: 15.0),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14.0,
-        vertical: 14.0,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        borderSide: BorderSide(
-          color: hasError ? _errorBorder : colors.edge,
-          width: hasError ? 1.5 : 1.0,
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        borderSide: BorderSide(
-          color: hasError ? _errorBorder : colors.ink,
-          width: 1.4,
-        ),
-      ),
-    );
-  }
-}
-
-/// Kartu putih lembut yang membungkus satu kelompok isian.
-///
-/// Bahasa visual "clean & modern": permukaan `surface` ber-radius 20, tanpa
-/// border keras, dengan bayangan sangat halus agar terangkat tipis dari kertas.
-/// Isi kartu dipisah [kartu lain][_CardDivider] alih-alih garis luar per-field.
-class _FormCard extends StatelessWidget {
-  final String title;
-  final List<Widget> children;
-
-  const _FormCard({required this.title, required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(
-        QurafySpacing.space4,
-        QurafySpacing.space4,
-        QurafySpacing.space4,
-        QurafySpacing.space4,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: typography.heading.copyWith(
-              color: colors.ink,
-              fontSize: 15.0,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-            ),
-          ),
-          const SizedBox(height: QurafySpacing.space3),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-/// Garis pemisah tipis antar-blok di dalam [_FormCard].
-class _CardDivider extends StatelessWidget {
-  const _CardDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space4),
-      child: Container(height: 1.0, color: context.colors.edgeSoft),
-    );
-  }
 }
 
 /// Aksi minor "Auto masuk": satu baris tipis — ikon · label · switch kecil.
@@ -791,7 +687,7 @@ class _AutoJoinToggle extends StatelessWidget {
                   style: typography.body.copyWith(
                     color: colors.ink,
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 if (value) ...[
@@ -835,7 +731,9 @@ class _InlineError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -843,19 +741,19 @@ class _InlineError extends StatelessWidget {
         vertical: 10.0,
       ),
       decoration: BoxDecoration(
-        color: _errorFill,
+        color: colors.danger.withValues(alpha: isDark ? 0.15 : 0.08),
         borderRadius: BorderRadius.circular(10.0),
-        border: Border.all(color: _errorBorder, width: 1.0),
+        border: Border.all(color: colors.danger, width: 1.0),
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.alertCircle, size: 16.0, color: _errorBorder),
+          Icon(LucideIcons.alertCircle, size: 16.0, color: colors.danger),
           const SizedBox(width: QurafySpacing.space2),
           Expanded(
             child: Text(
               message,
               style: typography.body.copyWith(
-                color: _errorBorder,
+                color: colors.danger,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -867,114 +765,6 @@ class _InlineError extends StatelessWidget {
   }
 }
 
-/// Field tanggal ringkas: label kecil + nilai tebal + ikon kalender.
-///
-/// Lebar dijaga kecil agar dua field (mulai & selesai) muat berdampingan.
-/// Bila [isToday], field ditandai hijau lembut + pil "Hari ini" agar jelas.
-class _DateField extends StatelessWidget {
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  /// Tanggal jatuh hari ini — beri penekanan hijau + pil "Hari ini".
-  final bool isToday;
-
-  const _DateField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.isToday = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space3,
-          vertical: 11.0,
-        ),
-        decoration: BoxDecoration(
-          color: isToday ? colors.accentSoft : colors.paper,
-          borderRadius: BorderRadius.circular(12.0),
-          border: Border.all(
-            color: isToday ? colors.accent.withValues(alpha: 0.5) : colors.edge,
-            width: 1.0,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  LucideIcons.calendar,
-                  size: 12.5,
-                  color: isToday ? colors.accent : colors.faint,
-                ),
-                const SizedBox(width: 5.0),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.caption.copyWith(
-                      color: isToday ? colors.accent : colors.faint,
-                      fontSize: 11.0,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (isToday) ...[
-                  const SizedBox(width: 5.0),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6.0,
-                      vertical: 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.accent,
-                      borderRadius: BorderRadius.circular(100.0),
-                    ),
-                    child: Text(
-                      'Hari ini',
-                      style: typography.caption.copyWith(
-                        color: colors.paper,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 3.0),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Satu syarat kecil di bawah kolom nama — checklist yang berubah hijau
 /// begitu terpenuhi, abu tenang bila belum.
 class _NameChecklistItem extends StatelessWidget {
   final String text;
@@ -1016,9 +806,15 @@ class _NameChecklistItem extends StatelessWidget {
 
 /// Baris pilihan bertipe "radio": ikon · judul + deskripsi · penanda pilih.
 ///
-/// Sengaja netral — saat terpilih border menggelap ke `ink` dan muncul
-/// centang tegas, **tanpa** latar hijau, supaya layar tetap bersih dan
-/// fokus pada isian.
+/// Memakai **bahan yang sama** dengan kontrol pilihan lain di aplikasi
+/// ([QfFieldSurface]): gradasi `edgeSoft` → `surface` untuk keadaan diam, dan
+/// `accentFaint` → `surface` saat terpilih. Tidak ada garis tepi tebal atau
+/// latar hijau pekat — pilihan aktif ditandai titik accent kecil di kanan,
+/// persis seperti [QfPill]. Dengan begitu form ini terasa satu tangan dengan
+/// isian lain di layar yang sama.
+///
+/// Opsi yang belum dirilis bisa **diberi label** tanpa serta-merta dimatikan —
+/// dua hal itu dipisah supaya alurnya bisa diuji sebelum rilis.
 class _ModeOption extends StatelessWidget {
   final String title;
   final String description;
@@ -1026,12 +822,29 @@ class _ModeOption extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
+  /// Tampilkan lencana "Segera hadir" di samping judul.
+  ///
+  /// Ini murni penanda visual; ia tidak memengaruhi bisa-tidaknya opsi
+  /// diketuk. Lihat [isDisabled] untuk itu.
+  final bool showComingSoonBadge;
+
+  /// Matikan opsi: turun ke nada pucat dan berhenti merespons sentuhan,
+  /// mengikuti perilaku `QfPill(enabled: false)`.
+  ///
+  /// Mode `bersama` ditunda di v1
+  /// (`docs/khatam-group-implementation-roadmap.md` §4). Saat rilis, opsi itu
+  /// harus `isDisabled: true` — kalau tidak, pengguna bisa membuat grup dengan
+  /// mode yang belum didukung server. Selama pengujian nilainya `false`.
+  final bool isDisabled;
+
   const _ModeOption({
     required this.title,
     required this.description,
     required this.icon,
     required this.isSelected,
     required this.onTap,
+    this.showComingSoonBadge = false,
+    this.isDisabled = false,
   });
 
   @override
@@ -1039,94 +852,156 @@ class _ModeOption extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(
-          horizontal: QurafySpacing.space4,
-          vertical: 14.0,
-        ),
-        decoration: BoxDecoration(
-          color: colors.paper,
-          borderRadius: BorderRadius.circular(14.0),
-          border: Border.all(
-            color: isSelected ? colors.ink : colors.edge,
-            width: isSelected ? 1.5 : 1.0,
+    final isActive = isSelected && !isDisabled;
+
+    return Semantics(
+      button: true,
+      selected: isActive,
+      enabled: !isDisabled,
+      label: showComingSoonBadge ? '$title — segera hadir' : title,
+      child: GestureDetector(
+        // `onTap` di-null-kan hanya saat opsi memang dimatikan: baris tetap
+        // terbaca, tapi tidak merespons ketukan.
+        onTap: isDisabled ? null : onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(
+            horizontal: QurafySpacing.space3,
+            vertical: 12.0,
           ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 20.0,
-              color: isSelected ? colors.ink : colors.muted,
-            ),
-            const SizedBox(width: QurafySpacing.space3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typography.body.copyWith(
-                      color: colors.ink,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15.0,
-                    ),
-                  ),
-                  const SizedBox(height: 2.0),
-                  Text(
-                    description,
-                    style: typography.caption.copyWith(
-                      color: colors.muted,
-                      fontSize: 12.5,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
+          decoration: BoxDecoration(
+            // Bahan yang sama dengan pill & isian: gradasi yang berakhir di
+            // `surface`, sehingga tidak terbaca sebagai kotak bergaris.
+            gradient: isActive
+                ? QfFieldSurface.selectedGradientOf(context)
+                : QfFieldSurface.gradientOf(context),
+            borderRadius: BorderRadius.circular(14.0),
+            // Garis setipis mungkin hanya untuk menutup tepi gradasi, bukan
+            // sebagai penanda — sama seperti `QfPill`.
+            border: isActive
+                ? Border.all(
+                    color: colors.accent.withValues(alpha: 0.10),
+                    width: 1.0,
+                  )
+                : null,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 18.0,
+                color: isDisabled
+                    ? colors.faint
+                    : (isActive ? colors.accent : colors.muted),
               ),
-            ),
-            const SizedBox(width: QurafySpacing.space3),
-            _SelectionMark(isSelected: isSelected),
-          ],
+              const SizedBox(width: 12.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Judul + lencana dalam satu baris, tapi keduanya bisa
+                    // menyusut di layar sempit.
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: typography.body.copyWith(
+                              color: isDisabled
+                                  ? colors.muted
+                                  : colors.ink.withValues(alpha: 0.90),
+                              fontWeight: isActive
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              fontSize: 14.0,
+                            ),
+                          ),
+                        ),
+                        if (showComingSoonBadge) ...[
+                          const SizedBox(width: 8.0),
+                          Flexible(child: _ComingSoonBadge()),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2.0),
+                    Text(
+                      description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: typography.caption.copyWith(
+                        color: isDisabled
+                            ? colors.faint
+                            : colors.muted.withValues(alpha: 0.90),
+                        fontSize: 12.0,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Penanda aktif: centang yang muncul/menghilang dengan fade.
+              //
+              // Ruangnya selalu disediakan selebar ikon — kalau `SizedBox`
+              // ikut menyusut, teks di sebelahnya akan bergeser setiap kali
+              // pilihan berubah. Hanya opasitasnya yang dianimasikan, jadi
+              // baris tetap diam di tempat.
+              const SizedBox(width: 10.0),
+              SizedBox(
+                width: 18.0,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  opacity: isActive ? 1.0 : 0.0,
+                  child: Icon(
+                    LucideIcons.check,
+                    size: 18.0,
+                    color: colors.accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Penanda pilihan: lingkaran kosong, atau lingkaran gelap berisi centang.
-class _SelectionMark extends StatelessWidget {
-  final bool isSelected;
-
-  const _SelectionMark({required this.isSelected});
+/// Lencana kecil "Segera hadir" di samping judul opsi yang belum dirilis.
+class _ComingSoonBadge extends StatelessWidget {
+  const _ComingSoonBadge();
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final typography = context.typography;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      width: 22.0,
-      height: 22.0,
-      alignment: Alignment.center,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 1.5),
       decoration: BoxDecoration(
-        color: isSelected ? colors.ink : Colors.transparent,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: isSelected ? colors.ink : colors.edge,
-          width: 1.5,
+        // Hijau pucat + teks hijau pekat: lencana ini menandai sesuatu yang
+        // akan datang, bukan peringatan — jadi warnanya tidak boleh senada
+        // dengan state "redup/tidak tersedia" seperti teks di sekitarnya.
+        // `accentFaint` (bukan `accentSoft`) supaya tetap terbaca sebagai
+        // label kecil, bukan blok warna.
+        color: colors.accentFaint,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+      ),
+      child: Text(
+        'Segera hadir',
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: typography.caption.copyWith(
+          color: colors.accentDeep,
+          fontSize: 10.0,
+          fontWeight: FontWeight.w600,
         ),
       ),
-      child: isSelected
-          ? Icon(LucideIcons.check, size: 13.0, color: colors.paper)
-          : const SizedBox.shrink(),
     );
   }
 }
@@ -1144,10 +1019,12 @@ class _FieldLabel extends StatelessWidget {
 
     return Text(
       text,
+      // Label kelompok kontrol: penanda bagian, bukan judul — cukup warna
+      // `muted` dan ukuran kecil, bobot w400 seperti helper di form lain.
       style: typography.caption.copyWith(
         color: colors.muted,
         fontSize: 12.5,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w400,
       ),
     );
   }
@@ -1180,7 +1057,8 @@ class _RangeInlinePicker extends StatelessWidget {
     required this.onSurahSelected,
   });
 
-  /// Urutan label mengikuti urutan [_RangeMode] — dipakai oleh [QfTabBar].
+  /// Urutan label mengikuti urutan [_RangeMode] — dipakai oleh
+  /// [QfSegmentedTabs].
   static const List<String> _labels = [
     'Khatam penuh',
     'Dari Juz',
@@ -1196,7 +1074,7 @@ class _RangeInlinePicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Tab bar pil — seragam dengan layar rencana individu.
-        QfTabBar(
+        QfSegmentedTabs(
           labels: _labels,
           selectedIndex: mode.index,
           onChanged: (index) => onModeChanged(_RangeMode.values[index]),
@@ -1212,25 +1090,21 @@ class _RangeInlinePicker extends StatelessWidget {
             colors: colors,
             typography: typography,
           ),
-          _RangeMode.juz => Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Juz awal',
-                  style: typography.body.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              QfStepperField(
-                controller: juzController,
-                value: juzValue,
-                min: 1,
-                max: 30,
-                onChanged: onJuzChanged,
-              ),
-            ],
+          _RangeMode.juz => QfStepperRow(
+            label: 'Juz awal',
+            helper: 'Rentang 1–30. Anggota mulai membaca dari juz ini.',
+            controller: juzController,
+            min: 1,
+            max: 30,
+            // Tombol diturunkan otomatis dari min/max oleh QfStepperRow.
+            canDecrement: juzValue > 1,
+            canIncrement: juzValue < 30,
+            onDecrement: () => onJuzChanged((juzValue - 1).clamp(1, 30)),
+            onIncrement: () => onJuzChanged((juzValue + 1).clamp(1, 30)),
+            onChanged: (raw) {
+              final parsed = int.tryParse(raw);
+              if (parsed != null) onJuzChanged(parsed.clamp(1, 30));
+            },
           ),
           _RangeMode.surah => QfSurahInlinePicker(
             selected: selectedSurah,
@@ -1533,7 +1407,7 @@ class _InvitedEntry extends StatelessWidget {
                       style: typography.body.copyWith(
                         color: colors.ink,
                         fontSize: 13.0,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -1790,10 +1664,12 @@ class _ConfirmSheet extends StatelessWidget {
             children: [
               Text(
                 name,
+                // Nama grup adalah nilai utama sheet — ukuran 20 & warna `ink`
+                // sudah menonjolkannya; bobot w600 cukup, tanpa w700.
                 style: typography.heading.copyWith(
                   color: colors.ink,
                   fontSize: 20.0,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: QurafySpacing.space4),

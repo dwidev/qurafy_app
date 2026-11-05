@@ -19,7 +19,7 @@ void main() {
     'startDate': '2026-09-06',
     'completedAt': '2026-10-06T12:30:00Z',
     'totalDays': 30,
-    'totalReadingSeconds': 45000,
+    'totalReading': {'seconds': 45000, 'minutes': 750, 'hours': 12.5},
     'pagesRead': 604,
     'startingSurah': {'number': 1, 'name': 'Al-Fatihah'},
     'adjustmentCount': null,
@@ -76,7 +76,7 @@ void main() {
                 'endPosition': null,
                 'startedAt': '2026-09-06T08:30:00Z',
                 'endedAt': null,
-                'durationSeconds': null,
+                'duration': null,
               },
             ],
           },
@@ -97,7 +97,7 @@ void main() {
     expect(detail.readingDays, hasLength(2));
     expect(detail.readingDays.first.sessions.single.endPosition, isNull);
     expect(detail.readingDays.first.sessions.single.endedAt, isNull);
-    expect(detail.readingDays.first.sessions.single.durationSeconds, isNull);
+    expect(detail.readingDays.first.sessions.single.duration, isNull);
     expect(detail.readingDays.last.status, isNull);
     expect(detail.readingDays.last.sessions, isEmpty);
   });

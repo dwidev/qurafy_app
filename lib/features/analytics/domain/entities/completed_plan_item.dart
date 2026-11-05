@@ -18,11 +18,5 @@ class CompletedPlanItem extends Equatable {
   });
 
   @override
-  List<Object?> get props => [
-    id,
-    title,
-    totalDays,
-    totalReading,
-    completedAt,
-  ];
+  List<Object?> get props => [id, title, totalDays, totalReading, completedAt];
 }

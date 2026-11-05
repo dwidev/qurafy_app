@@ -5,17 +5,34 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../cubit/entitlement_cubit.dart';
 
+/// Kapan listener perlu bereaksi terhadap perubahan state auth.
+///
+/// Hanya dua keadaan yang penting: pengguna masuk ([Authenticated]) dan
+/// pengguna keluar ([Unauthenticated]).
+///
+/// Sengaja **tidak** memeriksa pasangan `prev`/`curr` seperti
+/// `prev is Authenticated && curr is Unauthenticated`. `AuthBloc` melewati
+/// [AuthLoading] saat logout, sehingga ketika `curr` menjadi
+/// `Unauthenticated`, `prev` sudah `AuthLoading` — pasangan itu tidak pernah
+/// cocok dan logout terlewat sepenuhnya, meninggalkan status Pro milik akun
+/// sebelumnya tetap terpakai oleh akun berikutnya.
+bool shouldReactToAuthChange(AuthState previous, AuthState current) =>
+    current is Authenticated || current is Unauthenticated;
+
 /// Mengelola lifecycle entitlement dari layar pertama setelah login.
 ///
 /// Ditempel di `HomePage` (bukan di `main`) karena entitlement hanya relevan
 /// setelah user masuk — sama seperti `SettingsBloc`/`PrayerTimeBloc` yang juga
-/// dibaca pertama kali dari HomePage.
+/// dibaca pertama kali dari HomePage. Splash tetap memulainya lebih dulu
+/// (`EntitlementCubit.start`) supaya dashboard pertama sudah benar.
 ///
 /// Tanggung jawab:
-/// 1. initState: baca entitlement saat layar pertama setelah login.
-/// 2. Lifecycle resumed: refresh saat user kembali ke app (misal baru bayar Pro
-///    di store lalu kembali).
-/// 3. Auth listener: login sukses → refresh, logout/unauth → reset ke Free.
+/// 1. initState: siapkan entitlement saat layar pertama setelah login.
+/// 2. Lifecycle resumed: periksa ulang ke server **hanya bila** cache sudah
+///    basi atau sudah lewat [EntitlementCubit.resumeRefreshInterval], supaya
+///    perpindahan aplikasi tidak menjadi request berulang.
+/// 3. Auth listener: login sukses → start, logout/unauth → hapus cache
+///    pengguna lalu kembali ke state awal.
 ///
 /// Catatan: 422 Pro sentinels ditangani per-feature BLoC (pola
 /// `KhatamArchiveBloc.shareProRequired`), UI memakai `BlocListener` untuk
@@ -38,7 +55,9 @@ class _EntitlementListenerState extends State<EntitlementListener>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _refresh();
+    if (context.read<AuthBloc>().state is Authenticated) {
+      _start();
+    }
   }
 
   @override
@@ -50,30 +69,46 @@ class _EntitlementListenerState extends State<EntitlementListener>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    _refresh();
+    _refreshIfStale();
   }
 
-  void _refresh() {
+  /// Mulai dari cache; server hanya dipanggil bila cache belum ada atau basi.
+  void _start() {
     if (_refreshing || !mounted) return;
-    final authState = context.read<AuthBloc>().state;
-    if (authState is! Authenticated) return;
     _refreshing = true;
-    context.read<EntitlementCubit>().refresh().whenComplete(() {
+    context.read<EntitlementCubit>().start().whenComplete(() {
       _refreshing = false;
     });
   }
 
+  void _refreshIfStale() {
+    if (_refreshing || !mounted) return;
+    if (context.read<AuthBloc>().state is! Authenticated) return;
+    _refreshing = true;
+    context.read<EntitlementCubit>().refreshIfStale().whenComplete(() {
+      _refreshing = false;
+    });
+  }
+
+  /// Mendengarkan transisi auth: login memulai [EntitlementCubit], logout
+  /// mengosongkan state-nya secepatnya supaya tidak ada jendela di mana widget
+  /// masih membaca tier akun sebelumnya.
+  ///
+  /// Pembersihan cache saat logout juga dipasang di `LogoutUseCase`, karena di
+  /// sini profil pengguna bisa saja sudah terhapus sehingga `userId` pemilik
+  /// cache tidak lagi terbaca. Keduanya saling menutupi, bukan duplikasi.
+  ///
+  /// Pemilihan state ada di [shouldReactToAuthChange] supaya bisa diuji tanpa
+  /// membangun widget.
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
-      listenWhen: (prev, curr) =>
-          curr is Authenticated ||
-          (prev is Authenticated && curr is Unauthenticated),
+      listenWhen: shouldReactToAuthChange,
       listener: (context, state) {
         if (state is Authenticated) {
-          context.read<EntitlementCubit>().refresh();
-        } else {
-          context.read<EntitlementCubit>().reset();
+          _start();
+        } else if (state is Unauthenticated) {
+          context.read<EntitlementCubit>().clear();
         }
       },
       child: widget.child,

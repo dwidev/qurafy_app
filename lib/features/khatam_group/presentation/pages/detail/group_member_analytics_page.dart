@@ -44,10 +44,7 @@ class GroupMemberAnalyticsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => GetIt.I<GroupMemberAnalyticsBloc>(
-        param1: GroupMemberAnalyticsParams(
-          groupId: groupId,
-          userId: userId,
-        ),
+        param1: GroupMemberAnalyticsParams(groupId: groupId, userId: userId),
       )..add(const LoadMemberAnalytics()),
       child: _MemberAnalyticsView(
         memberName: memberName,
@@ -264,12 +261,11 @@ class _HostTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(QurafySpacing.radiusSm),
       ),
       child: Text(
-        'HOST',
+        'Host',
         style: typography.caption.copyWith(
           color: colors.muted,
-          fontWeight: FontWeight.w700,
-          fontSize: 9.0,
-          letterSpacing: 0.6,
+          fontWeight: FontWeight.w500,
+          fontSize: 10.5,
         ),
       ),
     );
@@ -351,7 +347,10 @@ class _Stat extends StatelessWidget {
         const SizedBox(height: 1.0),
         Text(
           label,
-          style: typography.caption.copyWith(color: colors.muted, fontSize: 11.0),
+          style: typography.caption.copyWith(
+            color: colors.muted,
+            fontSize: 11.0,
+          ),
         ),
       ],
     );
@@ -417,7 +416,9 @@ class _ReadingTile extends StatelessWidget {
               child: Icon(
                 _statusIcon(reading.status),
                 size: 13.0,
-                color: status.color == colors.edge ? colors.muted : status.color,
+                color: status.color == colors.edge
+                    ? colors.muted
+                    : status.color,
               ),
             ),
           ),

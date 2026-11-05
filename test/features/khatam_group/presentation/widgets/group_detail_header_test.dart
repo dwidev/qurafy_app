@@ -176,31 +176,33 @@ void main() {
       ].reduce((a, b) => a > b ? a : b);
 
       // Tepi kiri label harus di kanan tumpukan (tak ada yang ketutupan).
-      expect(tester.getTopLeft(labelFinder).dx, greaterThanOrEqualTo(stackRight));
+      expect(
+        tester.getTopLeft(labelFinder).dx,
+        greaterThanOrEqualTo(stackRight),
+      );
     },
   );
 
-  testWidgets(
-    'avatar lebih besar saat expanded, mengecil saat header menciut',
-    (tester) async {
-      final controller = ScrollController();
-      await tester.pumpWidget(buildSubject(controller: controller));
-      await tester.pumpAndSettle();
+  testWidgets('avatar lebih besar saat expanded, mengecil saat header menciut', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    await tester.pumpWidget(buildSubject(controller: controller));
+    await tester.pumpAndSettle();
 
-      final avatar = find.byType(GroupMemberAvatar).first;
-      final expandedSize = tester.getSize(avatar).width;
+    final avatar = find.byType(GroupMemberAvatar).first;
+    final expandedSize = tester.getSize(avatar).width;
 
-      // Scroll melewati maxExtent → header collapse.
-      controller.jumpTo(300.0);
-      await tester.pumpAndSettle();
+    // Scroll melewati maxExtent → header collapse.
+    controller.jumpTo(300.0);
+    await tester.pumpAndSettle();
 
-      final collapsedSize = tester.getSize(avatar).width;
+    final collapsedSize = tester.getSize(avatar).width;
 
-      // Saat expanded jelas lebih besar; saat menciut menyusut ke ukuran app bar.
-      expect(expandedSize, greaterThan(collapsedSize));
-      expect(collapsedSize, lessThanOrEqualTo(25.0));
-    },
-  );
+    // Saat expanded jelas lebih besar; saat menciut menyusut ke ukuran app bar.
+    expect(expandedSize, greaterThan(collapsedSize));
+    expect(collapsedSize, lessThanOrEqualTo(25.0));
+  });
 
   testWidgets('mengetuk tombol pengaturan memicu callback onSettings', (
     tester,

@@ -41,11 +41,7 @@ Widget _wrap(GroupDetailBloc bloc, {required VoidCallback onLeaveGroup}) {
     theme: QurafyTheme.light,
     home: BlocProvider<GroupDetailBloc>.value(
       value: bloc,
-      child: Scaffold(
-        body: GroupDetailView(
-          onLeaveGroup: onLeaveGroup,
-        ),
-      ),
+      child: Scaffold(body: GroupDetailView(onLeaveGroup: onLeaveGroup)),
     ),
   );
 }

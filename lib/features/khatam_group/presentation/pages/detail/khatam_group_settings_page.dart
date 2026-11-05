@@ -7,6 +7,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../../core/widgets/cards/qf_surface_card.dart';
+import '../../../../../core/widgets/inputs/qf_text_field.dart';
 import '../../../../../core/widgets/qf_snack_bar.dart';
 
 import '../../bloc/group_settings/group_settings_bloc.dart';
@@ -145,7 +147,7 @@ class _GroupSettingsViewState extends State<_GroupSettingsView> {
           'Pengaturan grup',
           style: typography.heading.copyWith(
             color: colors.ink,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             fontSize: 18.0,
           ),
         ),
@@ -236,12 +238,8 @@ class _NameEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
-      ),
+    return QfSurfaceCard(
+      radius: QurafySpacing.radiusXl,
       padding: const EdgeInsets.fromLTRB(
         QurafySpacing.space4,
         QurafySpacing.space3,
@@ -262,22 +260,25 @@ class _NameEditor extends StatelessWidget {
                     fontSize: 12.0,
                   ),
                 ),
-                TextField(
+                // Kolom nama memakai permukaan isian standar di dalam kartu
+                // bergaris ini; `contentPadding` dirapatkan agar tingginya tetap
+                // serasi dengan tombol "Simpan" di sebelahnya.
+                QfTextField(
                   controller: controller,
                   onChanged: onChanged,
                   onSubmitted: onSubmitted,
                   textInputAction: TextInputAction.done,
                   maxLength: 40,
+                  // Kolom nama adalah field value: teks yang diketik cukup
+                  // w500, dengan ukuran 15 sebagai penanda utamanya.
                   style: context.typography.body.copyWith(
                     color: colors.ink,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     fontSize: 15.0,
                   ),
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    counterText: '',
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.only(top: 2.0),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10.0,
+                    vertical: 9.0,
                   ),
                 ),
               ],
@@ -317,56 +318,46 @@ class _SettingsTile extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edgeSoft, width: 1.0),
+    return QfSurfaceCard(
+      radius: QurafySpacing.radiusXl,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space4,
+        vertical: QurafySpacing.space4,
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QurafySpacing.space4,
-              vertical: QurafySpacing.space4,
-            ),
-            child: Row(
+      child: Row(
+        children: [
+          Icon(icon, size: 20.0, color: colors.muted),
+          const SizedBox(width: QurafySpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, size: 20.0, color: colors.muted),
-                const SizedBox(width: QurafySpacing.space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: typography.body.copyWith(
-                          color: colors.ink,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14.5,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2.0),
-                        Text(
-                          subtitle!,
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                            fontSize: 12.0,
-                          ),
-                        ),
-                      ],
-                    ],
+                Text(
+                  title,
+                  // Teks utama baris pengaturan: hierarki lewat warna
+                  // `ink` + ikon di kiri, bobot cukup w500.
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14.5,
                   ),
                 ),
-                ?trailing,
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2.0),
+                  Text(
+                    subtitle!,
+                    style: typography.caption.copyWith(
+                      color: colors.muted,
+                      fontSize: 12.0,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-        ),
+          ?trailing,
+        ],
       ),
     );
   }

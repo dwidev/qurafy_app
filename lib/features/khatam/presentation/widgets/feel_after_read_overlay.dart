@@ -3,9 +3,25 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/colors.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+
+/// Palet tetap untuk overlay ini: **selalu memakai nilai tema gelap**, apa pun
+/// tema aplikasi yang sedang aktif.
+///
+/// Alasannya struktural, bukan selera: overlay ini duduk di atas barrier
+/// `Colors.black` 75% + blur, jadi latarnya gelap permanen. Kalau warnanya ikut
+/// tema, di mode terang `colors.accent` berisi `#16A34A` — hijau tua yang di
+/// atas latar gelap justru kehilangan kontras, bukan menonjol. Karena itu
+/// sumbernya `QurafyColors.dark` (satu sumber kebenaran), bukan hex yang
+/// disalin ulang: kalau suatu saat hijau gelap digeser, overlay ikut bergeser.
+///
+/// Sengaja tidak ada token baru di `QurafyColors` untuk ini — "hijau untuk
+/// permukaan yang selalu gelap" bukan peran semantik baru, hanya varian gelap
+/// dari aksen yang sudah ada.
+QurafyColors get _overlay => QurafyColors.dark;
 
 class FeelingItem {
   final String id;
@@ -152,6 +168,9 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    // Palet overlay diambil sekali di sini lalu diturunkan ke kedua langkah,
+    // bukan di-resolve ulang per widget di dalam grid.
+    final overlay = _overlay;
 
     return Material(
       color: Colors.transparent,
@@ -308,10 +327,12 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                             child: _currentPage == 0
                                 ? _buildStepOneFeelings(
                                     context,
+                                    overlay: overlay,
                                     key: const ValueKey('step_one'),
                                   )
                                 : _buildStepTwoReflection(
                                     context,
+                                    overlay: overlay,
                                     key: const ValueKey('step_two'),
                                   ),
                           ),
@@ -328,7 +349,11 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
     );
   }
 
-  Widget _buildStepOneFeelings(BuildContext context, {required Key key}) {
+  Widget _buildStepOneFeelings(
+    BuildContext context, {
+    required QurafyColors overlay,
+    required Key key,
+  }) {
     return Column(
       key: key,
       mainAxisSize: MainAxisSize.min,
@@ -409,10 +434,12 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                 children: [
                   Text(
                     widget.durationText,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.0,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF4ADE80),
+                      // Hijau aksen tema gelap — angka durasi tetap terbaca
+                      // sebagai penekanan di atas latar gelap overlay.
+                      color: overlay.accent,
                     ),
                   ),
                   const SizedBox(height: 2.0),
@@ -466,13 +493,15 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 decoration: BoxDecoration(
+                  // Latar pilihan: aksen tema gelap 35% — hijau tipis yang tetap
+                  // terbaca sebagai "terpilih" tanpa menenggelamkan emoji.
                   color: isSelected
-                      ? const Color(0xFF16A34A).withValues(alpha: 0.35)
+                      ? overlay.accent.withValues(alpha: 0.35)
                       : Colors.white.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(14.0),
                   border: Border.all(
                     color: isSelected
-                        ? const Color(0xFF4ADE80)
+                        ? overlay.accent
                         : Colors.white.withValues(alpha: 0.16),
                     width: isSelected ? 1.5 : 1.0,
                   ),
@@ -490,7 +519,7 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                             ? FontWeight.bold
                             : FontWeight.w500,
                         color: isSelected
-                            ? const Color(0xFF4ADE80)
+                            ? overlay.accent
                             : Colors.white.withValues(alpha: 0.88),
                       ),
                       maxLines: 1,
@@ -506,7 +535,11 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
     );
   }
 
-  Widget _buildStepTwoReflection(BuildContext context, {required Key key}) {
+  Widget _buildStepTwoReflection(
+    BuildContext context, {
+    required QurafyColors overlay,
+    required Key key,
+  }) {
     return Column(
       key: key,
       mainAxisSize: MainAxisSize.min,
@@ -523,10 +556,12 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                   vertical: 6.0,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF16A34A).withValues(alpha: 0.25),
+                  // Alpha dipertahankan apa adanya dari versi hex sebelumnya:
+                  // nilainya sudah disetel untuk latar gelap overlay.
+                  color: overlay.accent.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(100.0),
                   border: Border.all(
-                    color: const Color(0xFF4ADE80).withValues(alpha: 0.50),
+                    color: overlay.accent.withValues(alpha: 0.50),
                     width: 1.0,
                   ),
                 ),
@@ -540,17 +575,17 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
                     const SizedBox(width: 6.0),
                     Text(
                       'Hati terasa ${_selectedFeeling!.label.toLowerCase()}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.0,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF4ADE80),
+                        color: overlay.accent,
                       ),
                     ),
                     const SizedBox(width: 4.0),
-                    const Icon(
+                    Icon(
                       LucideIcons.chevronRight,
                       size: 13.0,
-                      color: Color(0xFF4ADE80),
+                      color: overlay.accent,
                     ),
                   ],
                 ),
@@ -590,7 +625,7 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
             color: Colors.white,
             height: 1.4,
           ),
-          cursorColor: const Color(0xFF4ADE80),
+          cursorColor: overlay.accent,
           decoration: InputDecoration(
             isDense: true,
             hintText: 'Tulis refleksi hatimu di sini...',
@@ -620,10 +655,7 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12.0),
-              borderSide: const BorderSide(
-                color: Color(0xFF4ADE80),
-                width: 1.2,
-              ),
+              borderSide: BorderSide(color: overlay.accent, width: 1.2),
             ),
           ),
         ),
@@ -632,7 +664,7 @@ class _FeelAfterReadOverlayState extends State<FeelAfterReadOverlay> {
         // E2E lock notice
         Row(
           children: [
-            const Icon(LucideIcons.lock, size: 11.0, color: Color(0xFF4ADE80)),
+            Icon(LucideIcons.lock, size: 11.0, color: overlay.accent),
             const SizedBox(width: 5.0),
             Expanded(
               child: Text(

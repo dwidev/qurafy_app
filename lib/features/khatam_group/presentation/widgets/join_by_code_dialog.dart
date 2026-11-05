@@ -146,7 +146,10 @@ class _JoinByCodeDialogState extends State<JoinByCodeDialog> {
                   // Satu baris status di bawah kotak: menghubungkan (spinner) /
                   // galat. Karena tak ada tombol, di sinilah umpan baliknya.
                   if (_isSubmitting)
-                    _StatusLine.connecting(colors: colors, typography: typography)
+                    _StatusLine.connecting(
+                      colors: colors,
+                      typography: typography,
+                    )
                   else if (_error != null)
                     _ErrorNotice(message: _error!),
                 ],
@@ -379,9 +382,7 @@ class _OtpCodeFieldState extends State<_OtpCodeField> {
                 maxLength: _codeLength,
                 inputFormatters: [
                   // Hanya huruf/angka dari alfabet kode; buang sisanya.
-                  FilteringTextInputFormatter.allow(
-                    RegExp('[A-Za-z0-9]'),
-                  ),
+                  FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
                   LengthLimitingTextInputFormatter(_codeLength),
                 ],
                 onChanged: (raw) {

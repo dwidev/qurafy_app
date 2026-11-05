@@ -24,10 +24,7 @@ void main() {
     );
   }
 
-  Future<void> pump(
-    WidgetTester tester, {
-    bool visibilityOn = true,
-  }) async {
+  Future<void> pump(WidgetTester tester, {bool visibilityOn = true}) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: QurafyTheme.light,
@@ -40,24 +37,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets(
-    'visibilitas dari rute mengisi sakelar — tanpa GroupDetailBloc',
-    (tester) async {
-      final repo = FakeKhatamGroupRepository();
-      registerPrivacy(repo);
+  testWidgets('visibilitas dari rute mengisi sakelar — tanpa GroupDetailBloc', (
+    tester,
+  ) async {
+    final repo = FakeKhatamGroupRepository();
+    registerPrivacy(repo);
 
-      // visibilityOn:true = terlihat → sakelar OFF (tak menyembunyikan).
-      await pump(tester, visibilityOn: true);
+    // visibilityOn:true = terlihat → sakelar OFF (tak menyembunyikan).
+    await pump(tester, visibilityOn: true);
 
-      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-      expect(
-        find.text('Saat ini anggota lain bisa melihat progresmu.'),
-        findsOneWidget,
-      );
-      // Tak ada Detail yang dimuat hanya demi satu boolean.
-      expect(repo.getDetailCalls, 0);
-    },
-  );
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(
+      find.text('Saat ini anggota lain bisa melihat progresmu.'),
+      findsOneWidget,
+    );
+    // Tak ada Detail yang dimuat hanya demi satu boolean.
+    expect(repo.getDetailCalls, 0);
+  });
 
   testWidgets('visibilitas tersembunyi dari rute → sakelar ON', (tester) async {
     final repo = FakeKhatamGroupRepository();

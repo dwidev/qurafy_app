@@ -57,7 +57,6 @@ class GroupDetailModel extends GroupDetail {
         .toList();
   }
 
-  static KhatamRelaySlot? _slot(Object? raw) => raw is Map<String, dynamic>
-      ? RelaySlotModel.fromJson(raw)
-      : null;
+  static KhatamRelaySlot? _slot(Object? raw) =>
+      raw is Map<String, dynamic> ? RelaySlotModel.fromJson(raw) : null;
 }

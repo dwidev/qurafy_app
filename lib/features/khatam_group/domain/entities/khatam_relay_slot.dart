@@ -152,9 +152,8 @@ class KhatamRelaySlot extends Equatable {
 
   /// Porsi jatuh **besok**, menurut [now].
   bool isTomorrow({DateTime? now}) {
-    final tomorrow = dateOnly(now ?? DateTime.now()).add(
-      const Duration(days: 1),
-    );
+    final tomorrow = dateOnly(now ?? DateTime.now())
+        .add(const Duration(days: 1));
     return isSameCalendarDay(date, tomorrow);
   }
 

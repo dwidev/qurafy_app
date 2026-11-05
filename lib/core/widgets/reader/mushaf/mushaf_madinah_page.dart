@@ -1,0 +1,482 @@
+import 'package:flutter/material.dart';
+
+import 'dart:ui';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../extensions/context_extension.dart';
+import '../../../design_system/spacing.dart';
+
+import '../../../../features/quran/domain/entities/mushaf_page.dart';
+import '../../../../features/quran/domain/entities/position.dart';
+
+import 'mushaf_line_row.dart';
+import 'mushaf_ornaments.dart';
+import 'mushaf_surah_header_line.dart';
+
+/// Satu halaman mushaf Madinah: tepat 15 baris presisi.
+class MushafMadinahPage extends StatelessWidget {
+  final MushafPage pageData;
+  final Position? targetEndPosition;
+
+  /// Dipanggil saat badge nomor ayat diketuk.
+  final void Function(int surahId, int ayahNumber)? onAyahTap;
+
+  /// `verseKey` ayat yang sedang diputar, untuk highlight kata.
+  final String? activeVerseKey;
+
+  /// Posisi kata aktif di dalam ayat yang sedang diputar.
+  final int? activeWordPosition;
+
+  /// Durasi audio kata aktif (untuk kecepatan sapuan flowing word).
+  final Duration? activeWordDuration;
+
+  /// Apakah audio murottal sedang diputar.
+  final bool isAudioPlaying;
+
+  /// Berhenti memutar audio (dipanggil dari nomor ayat yang sedang aktif).
+  final VoidCallback? onStopAudio;
+
+  /// Sinyal pulse badge nomor ayat (lihat `ModernAyahBadge`).
+  final ValueNotifier<String?>? pulseVerseKey;
+
+  /// Surah yang status simpan/favoritnya sedang dimuat; `null` = tanpa penanda.
+  final int? savedSurahId;
+
+  /// Nomor ayat pada [savedSurahId] yang difavoritkan.
+  final Set<int> favoriteAyahs;
+
+  /// Nomor ayat pada [savedSurahId] yang di-bookmark.
+  final Set<int> bookmarkedAyahs;
+
+  const MushafMadinahPage({
+    super.key,
+    required this.pageData,
+    this.targetEndPosition,
+    this.onAyahTap,
+    this.activeVerseKey,
+    this.activeWordPosition,
+    this.activeWordDuration,
+    this.isAudioPlaying = false,
+    this.onStopAudio,
+    this.pulseVerseKey,
+    this.savedSurahId,
+    this.favoriteAyahs = const {},
+    this.bookmarkedAyahs = const {},
+  });
+
+  bool get _hasBlurredContent {
+    if (targetEndPosition == null) return false;
+    if (pageData.pageNumber < targetEndPosition!.page) return false;
+    for (final line in pageData.lines) {
+      for (final word in line.words) {
+        if (isWordAfterTarget(word, targetEndPosition)) {
+          return true;
+        }
+      }
+    }
+    for (final surah in pageData.surahsOnPage) {
+      if (surah.id > targetEndPosition!.surah) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Widget _buildSlotWidget(
+    BuildContext context,
+    MushafPageSlot slot,
+    Position? targetEnd,
+  ) {
+    final isSlotAfterTarget =
+        targetEnd != null &&
+        slot.surahId != null &&
+        slot.surahId! > targetEnd.surah;
+
+    Widget child = switch (slot.type) {
+      MushafSlotType.verse => MushafJustifiedLineRow(
+        line: slot.line!,
+        targetEndPosition: targetEnd,
+        onAyahTap: onAyahTap,
+        activeVerseKey: activeVerseKey,
+        activeWordPosition: activeWordPosition,
+        activeWordDuration: activeWordDuration,
+        isAudioPlaying: isAudioPlaying,
+        onStopAudio: onStopAudio,
+        pulseVerseKey: pulseVerseKey,
+        savedSurahId: savedSurahId,
+        favoriteAyahs: favoriteAyahs,
+        bookmarkedAyahs: bookmarkedAyahs,
+      ),
+      MushafSlotType.surahHeader => MushafSurahHeaderLine(
+        surahId: slot.surahId ?? 1,
+        pageData: pageData,
+      ),
+      MushafSlotType.bismillah => const MushafBismillahLine(),
+      MushafSlotType.blank => const SizedBox.shrink(),
+    };
+
+    if (isSlotAfterTarget && slot.type != MushafSlotType.verse) {
+      child = Opacity(
+        opacity: 0.28,
+        child: ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 2.8, sigmaY: 2.8),
+          child: child,
+        ),
+      );
+    }
+
+    return child;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (pageData.pageNumber == 1 || pageData.pageNumber == 2) {
+      return MushafOpeningSpreadPage(
+        pageData: pageData,
+        targetEndPosition: targetEndPosition,
+        onAyahTap: onAyahTap,
+        activeVerseKey: activeVerseKey,
+        activeWordPosition: activeWordPosition,
+        activeWordDuration: activeWordDuration,
+        isAudioPlaying: isAudioPlaying,
+        onStopAudio: onStopAudio,
+        pulseVerseKey: pulseVerseKey,
+        savedSurahId: savedSurahId,
+        favoriteAyahs: favoriteAyahs,
+        bookmarkedAyahs: bookmarkedAyahs,
+      );
+    }
+
+    final colors = context.colors;
+    final typography = context.typography;
+    final slots = pageData.resolve15Slots();
+    final hasBlur = _hasBlurredContent;
+
+    return Stack(
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: CustomPaint(
+                foregroundPainter: MushafPageFramePainter(
+                  color: colors.accent.withValues(alpha: 0.50),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12.0,
+                    vertical: 10.0,
+                  ),
+                  decoration: BoxDecoration(color: colors.surface),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (int i = 0; i < slots.length; i++)
+                        Expanded(
+                          child: Container(
+                            alignment: Alignment.center,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: slots[i].type == MushafSlotType.verse
+                                  ? 4.0
+                                  : 0.0,
+                            ),
+                            decoration: i < slots.length - 1
+                                ? BoxDecoration(
+                                    border: Border(
+                                      bottom: BorderSide(
+                                        color: colors.accent.withValues(
+                                          alpha: 0.12,
+                                        ),
+                                        width: 0.7,
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                            child: _buildSlotWidget(
+                              context,
+                              slots[i],
+                              targetEndPosition,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            PageNumberFooter(pageNumber: pageData.pageNumber),
+          ],
+        ),
+        if (hasBlur)
+          Positioned(
+            left: QurafySpacing.space6,
+            right: QurafySpacing.space6,
+            bottom: 36.0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: QurafySpacing.space3,
+                  vertical: QurafySpacing.space2,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                  border: Border.all(color: colors.edgeSoft, width: 1.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.lock, size: 14.0, color: colors.muted),
+                    const SizedBox(width: QurafySpacing.space2),
+                    Text(
+                      'Bagian Besok',
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Tampilan khusus modern terbingkai ornamen mushaf untuk Halaman 1 (Al-Fatihah)
+/// dan Halaman 2 (Al-Baqarah 1-5).
+class MushafOpeningSpreadPage extends StatelessWidget {
+  final MushafPage pageData;
+  final Position? targetEndPosition;
+
+  /// Dipanggil saat badge nomor ayat diketuk.
+  final void Function(int surahId, int ayahNumber)? onAyahTap;
+
+  /// `verseKey` ayat yang sedang diputar, untuk highlight kata.
+  final String? activeVerseKey;
+
+  /// Posisi kata aktif di dalam ayat yang sedang diputar.
+  final int? activeWordPosition;
+
+  /// Durasi audio kata aktif (untuk kecepatan sapuan flowing word).
+  final Duration? activeWordDuration;
+
+  /// Apakah audio murottal sedang diputar.
+  final bool isAudioPlaying;
+
+  /// Berhenti memutar audio (dipanggil dari nomor ayat yang sedang aktif).
+  final VoidCallback? onStopAudio;
+
+  /// Sinyal pulse badge nomor ayat (lihat `ModernAyahBadge`).
+  final ValueNotifier<String?>? pulseVerseKey;
+
+  /// Surah yang status simpan/favoritnya sedang dimuat; `null` = tanpa penanda.
+  final int? savedSurahId;
+
+  /// Nomor ayat pada [savedSurahId] yang difavoritkan.
+  final Set<int> favoriteAyahs;
+
+  /// Nomor ayat pada [savedSurahId] yang di-bookmark.
+  final Set<int> bookmarkedAyahs;
+
+  const MushafOpeningSpreadPage({
+    super.key,
+    required this.pageData,
+    this.targetEndPosition,
+    this.onAyahTap,
+    this.activeVerseKey,
+    this.activeWordPosition,
+    this.activeWordDuration,
+    this.isAudioPlaying = false,
+    this.onStopAudio,
+    this.pulseVerseKey,
+    this.savedSurahId,
+    this.favoriteAyahs = const {},
+    this.bookmarkedAyahs = const {},
+  });
+
+  bool get _hasBlurredContent {
+    if (targetEndPosition == null) return false;
+    if (pageData.pageNumber < targetEndPosition!.page) return false;
+    for (final line in pageData.lines) {
+      for (final word in line.words) {
+        if (isWordAfterTarget(word, targetEndPosition)) {
+          return true;
+        }
+      }
+    }
+    for (final surah in pageData.surahsOnPage) {
+      if (surah.id > targetEndPosition!.surah) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Widget _buildOpeningSlot(
+    BuildContext context, {
+    required List<MushafPageSlot> contentSlots,
+    required int index,
+    required int topBlankRows,
+    required int surahId,
+    required Color accent,
+  }) {
+    final int contentIndex = index - topBlankRows;
+
+    if (contentIndex < 0 || contentIndex >= contentSlots.length) {
+      return MushafBlankOrnament(color: accent, alternate: index.isEven);
+    }
+
+    final slot = contentSlots[contentIndex];
+
+    return switch (slot.type) {
+      MushafSlotType.verse => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10.0),
+        child: MushafJustifiedLineRow(
+          line: slot.line!,
+          targetEndPosition: targetEndPosition,
+          onAyahTap: onAyahTap,
+          activeVerseKey: activeVerseKey,
+          activeWordPosition: activeWordPosition,
+          activeWordDuration: activeWordDuration,
+          isAudioPlaying: isAudioPlaying,
+          onStopAudio: onStopAudio,
+          pulseVerseKey: pulseVerseKey,
+          savedSurahId: savedSurahId,
+          favoriteAyahs: favoriteAyahs,
+          bookmarkedAyahs: bookmarkedAyahs,
+        ),
+      ),
+      MushafSlotType.surahHeader => MushafSurahHeaderLine(
+        surahId: slot.surahId ?? surahId,
+        pageData: pageData,
+      ),
+      MushafSlotType.bismillah => const MushafBismillahLine(),
+      MushafSlotType.blank => MushafBlankOrnament(
+        color: accent,
+        alternate: index.isEven,
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final hasBlur = _hasBlurredContent;
+
+    final surahId = pageData.pageNumber == 1 ? 1 : 2;
+    final slots = pageData.resolve15Slots();
+    final contentSlots = slots
+        .where((slot) => slot.type != MushafSlotType.blank)
+        .toList();
+    final int blankRows = (15 - contentSlots.length).clamp(0, 15);
+    final int topBlankRows = blankRows ~/ 2;
+
+    return Stack(
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: CustomPaint(
+                foregroundPainter: MushafPageFramePainter(
+                  color: colors.accent.withValues(alpha: 0.50),
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12.0,
+                    vertical: 10.0,
+                  ),
+                  decoration: BoxDecoration(color: colors.surface),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (int i = 0; i < 15; i++)
+                        Expanded(
+                          child: Container(
+                            alignment: Alignment.center,
+                            decoration: i < 14
+                                ? BoxDecoration(
+                                    border: Border(
+                                      bottom: BorderSide(
+                                        color: colors.accent.withValues(
+                                          alpha: 0.12,
+                                        ),
+                                        width: 0.7,
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                            child: _buildOpeningSlot(
+                              context,
+                              contentSlots: contentSlots,
+                              index: i,
+                              topBlankRows: topBlankRows,
+                              surahId: surahId,
+                              accent: colors.accent,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            PageNumberFooter(pageNumber: pageData.pageNumber),
+          ],
+        ),
+        if (hasBlur)
+          Positioned(
+            left: QurafySpacing.space6,
+            right: QurafySpacing.space6,
+            bottom: 36.0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: QurafySpacing.space3,
+                  vertical: QurafySpacing.space2,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+                  border: Border.all(color: colors.edgeSoft, width: 1.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.lock, size: 14.0, color: colors.muted),
+                    const SizedBox(width: QurafySpacing.space2),
+                    Text(
+                      'Bagian Besok',
+                      style: typography.caption.copyWith(
+                        color: colors.muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

@@ -1,3 +1,4 @@
+import '../../../../core/data/reading_duration_parser.dart';
 import '../../domain/entities/khatam_group_reading_session.dart';
 import 'verse_position_model.dart';
 
@@ -11,7 +12,7 @@ class KhatamGroupReadingSessionModel extends KhatamGroupReadingSession {
     super.end,
     required super.startedAt,
     super.endedAt,
-    required super.durationSeconds,
+    required super.duration,
     super.createdAt,
   });
 
@@ -35,7 +36,7 @@ class KhatamGroupReadingSessionModel extends KhatamGroupReadingSession {
           DateTime.tryParse(json['startedAt'] as String? ?? '') ??
           DateTime.now(),
       endedAt: _tryParseDate(json['endedAt']),
-      durationSeconds: json['durationSeconds'] as int? ?? 0,
+      duration: readingDurationFromJson(json['duration']),
       createdAt: _tryParseDate(json['createdAt']),
     );
   }

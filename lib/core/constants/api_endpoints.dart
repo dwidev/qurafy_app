@@ -12,11 +12,14 @@ class ApiEndpoints {
 
   // Entitlement & Subscription
   static const String entitlements = '/api/v1/me/entitlements';
+  static const String subscriptionPlans = '/api/v1/subscriptions/plans';
 
   // Quran Proxy
   static const String quranMetadata = '/api/v1/quran/metadata';
   static const String quranChapters = '/api/v1/quran/chapters';
   static const String quranRecitations = '/api/v1/quran/recitations';
+  static String quranAyahAudio(int recitationId, String verseKey) =>
+      '/api/v1/quran/recitations/$recitationId/verses/$verseKey';
   static String quranChapterVerses(int chapter) =>
       '/api/v1/quran/chapters/$chapter/verses';
   static String quranJuzVerses(int juz) => '/api/v1/quran/juz/$juz/verses';
@@ -24,6 +27,7 @@ class ApiEndpoints {
       '/api/v1/quran/schedules/$id/verses';
   static String quranGroupRelaySlotVerses(String groupId, String slotId) =>
       '/api/v1/quran/groups/$groupId/relay-slots/$slotId/verses';
+  static String quranMushafPage(int page) => '/api/v1/quran/pages/$page';
   static const String readProgress = '/api/v1/read/progress';
 
   // Khatam Tracker
@@ -126,7 +130,6 @@ class ApiEndpoints {
 
   // Analytics
   static const String analytics = '/api/v1/analytics';
-  static const String analyticsYearly = '/api/v1/analytics/yearly';
 
   // Weekly Recap
   static const String weeklyRecap = '/api/v1/recaps/weekly';

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_destructive_button.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_badge.dart';
 
 class ProfileCard extends StatelessWidget {
@@ -38,19 +39,10 @@ class ProfileCard extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
+    // Permukaan memakai `QfSurfaceCard` — resep kartu putih app ini
+    // (radius 20, border `edgeSoft`, bayangan sangat halus) ada di satu tempat.
+    // Tanpa `padding`: tiap baris di dalamnya mengatur napasnya sendiri.
+    return QfSurfaceCard(
       child: Column(
         children: [
           // Identitas pengguna
@@ -65,12 +57,16 @@ class ProfileCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Nama pemilik akun. Bobot hanya w500: hierarki di sini
+                      // dibawa ukuran (16 vs caption email), bukan ketebalan —
+                      // `bold` membuat dua baris ini berebut perhatian.
                       Text(
                         name,
                         style: typography.body.copyWith(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w500,
                           color: colors.ink,
                           fontSize: 16,
+                          letterSpacing: -0.2,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -86,6 +82,9 @@ class ProfileCard extends StatelessWidget {
           ),
 
           // Baris Pro — satu kesatuan yang bisa di-tap, tanpa tombol tempelan.
+          // `Material` sendiri tidak perlu: `QfSurfaceCard` sudah menyediakan
+          // satu permukaan ink, dan `Material` opaque di dalamnya justru
+          // menutup ripple kartu.
           Divider(height: 1, thickness: 1, color: colors.edgeSoft),
           InkWell(
             onTap: onUpgradeTap,
@@ -184,7 +183,10 @@ class _ProfileAvatar extends StatelessWidget {
         width: _size,
         height: _size,
         alignment: hasPhoto ? null : Alignment.center,
-        color: const Color(0xFF0A0A0A),
+        // Latar kotak avatar memakai `ink`, bukan hex `#0A0A0A`: di light mode
+        // hasilnya sama (tinta paling pekat), di dark mode ia ikut terang
+        // sehingga inisial/ornamenya tetap punya bidang yang terbaca.
+        color: colors.ink,
         child: hasPhoto
             ? SizedBox.expand(
                 child: Image.network(
@@ -201,9 +203,9 @@ class _ProfileAvatar extends StatelessWidget {
   Widget _initials(QurafyTypography typography, QurafyColors colors) => Text(
     name.isNotEmpty ? name[0] : 'U',
     style: typography.fontVoice.copyWith(
-      color: Colors.white,
+      color: colors.surface,
       fontSize: 22,
-      fontWeight: FontWeight.bold,
+      fontWeight: FontWeight.w500,
     ),
   );
 }
@@ -226,25 +228,9 @@ class SettingsGroup extends StatelessWidget {
       }
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Material(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: Column(children: items),
-      ),
-    );
+    // Permukaan kartu diserahkan ke `QfSurfaceCard`; di sini tinggal urusan
+    // isi — deret item yang dipisah garis tipis, hilang di item terakhir.
+    return QfSurfaceCard(child: Column(children: items));
   }
 }
 
@@ -271,67 +257,64 @@ class SettingsItem extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: QurafySpacing.space4,
-            vertical: QurafySpacing.space3 + 1,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  // Ikon dalam badge lembut — lebih modern daripada ikon polos.
-                  Container(
-                    width: 36.0,
-                    height: 36.0,
-                    decoration: BoxDecoration(
-                      color: colors.edgeSoft,
-                      borderRadius: BorderRadius.circular(10.0),
-                    ),
-                    child: Icon(icon, size: 18.0, color: colors.ink),
+    // Tanpa `Material` pembungkus: `QfSurfaceCard` di induknya sudah satu
+    // permukaan ink, jadi tiap baris cukup `InkWell` agar riaknya menyatu.
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: QurafySpacing.space4,
+          vertical: QurafySpacing.space3 + 1,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                // Ikon dalam badge lembut — lebih modern daripada ikon polos.
+                Container(
+                  width: 36.0,
+                  height: 36.0,
+                  decoration: BoxDecoration(
+                    color: colors.edgeSoft,
+                    borderRadius: BorderRadius.circular(10.0),
                   ),
-                  const SizedBox(width: QurafySpacing.space3),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: typography.body.copyWith(
-                        color: colors.ink,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14.5,
-                      ),
+                  child: Icon(icon, size: 18.0, color: colors.ink),
+                ),
+                const SizedBox(width: QurafySpacing.space3),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: typography.body.copyWith(
+                      color: colors.ink,
+                      // w500 (bukan bold): hierarki judul baris dibawa posisi
+                      // dan warna `ink`, bukan ketebalan.
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14.0,
                     ),
                   ),
-                  if (trailingText != null) ...[
-                    Text(
-                      trailingText!,
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                  ],
-                  if (trailingWidget != null)
-                    trailingWidget!
-                  else if (onTap != null)
-                    Icon(
-                      LucideIcons.chevronRight,
-                      size: 16,
-                      color: colors.faint,
-                    ),
+                ),
+                if (trailingText != null) ...[
+                  // `label` 13sp adalah token untuk teks pendek di samping
+                  // judul baris — bukan `caption` dengan ukuran 13 yang
+                  // memaksa ukuran token melampaui skala aslinya.
+                  Text(
+                    trailingText!,
+                    style: typography.label.copyWith(color: colors.muted),
+                  ),
+                  const SizedBox(width: 2),
                 ],
-              ),
-              if (bottomWidget != null) ...[
-                const SizedBox(height: QurafySpacing.space2 + 2),
-                bottomWidget!,
+                if (trailingWidget != null)
+                  trailingWidget!
+                else if (onTap != null)
+                  Icon(LucideIcons.chevronRight, size: 16, color: colors.faint),
               ],
+            ),
+            if (bottomWidget != null) ...[
+              const SizedBox(height: QurafySpacing.space2 + 2),
+              bottomWidget!,
             ],
-          ),
+          ],
         ),
       ),
     );

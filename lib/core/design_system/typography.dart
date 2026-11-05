@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 
 const defaulQuranFont = 'indopak';
 
+// Catatan: fungsi `normalizeArabicTextForFont` sudah dihapus (2026-10-31).
+// BE mengirim dua varian teks per kata: `textImlaei` (aman untuk KFGQPC /
+// Amiri / Scheherazade) dan `textIndopak` (khusus IndoPak Nastaleeq).
+// Mobile cukup memilih field lewat `WordItem.textForFont(fontFamily)`.
+
 class QurafyTypography extends ThemeExtension<QurafyTypography> {
   final TextStyle arabic;
   final TextStyle heading;
@@ -27,6 +32,11 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
     String primaryFont;
     List<String> fallbacks;
 
+    // Font primary per preferensi pengguna. BE mengirim varian teks yang sudah
+    // sesuai — `textImlaei` untuk Uthmani/Amiri/Scheherazade, `textIndopak`
+    // untuk IndoPak (lihat docs/api-contract.md §2.3). Karena itu fallback
+    // chain tidak perlu menyertakan `IndoPak Nastaleeq` di luar preferensi
+    // `indopak`: kalau teks Uthmani jatuh ke font Nastaleeq, gayanya berubah.
     switch (fontFamilyKey?.toLowerCase()) {
       case 'uthmanic':
         primaryFont = 'KFGQPC Uthmanic Hafs';
@@ -57,11 +67,13 @@ class QurafyTypography extends ThemeExtension<QurafyTypography> {
         break;
       case 'indopak':
       default:
-        primaryFont = 'Scheherazade New';
+        // IndoPak: primary memakai font Nastaleeq waqf-lazim (gaya Asia
+        // Selatan). Font ini punya glyph U+E021 (waqf) yang dikirim BE.
+        primaryFont = 'IndoPak Nastaleeq';
         fallbacks = const [
-          'IndoPak',
           'KFGQPC Uthmanic Hafs',
           'Amiri Quran',
+          'Scheherazade New',
           'Noto Naskh Arabic',
           'serif',
         ];

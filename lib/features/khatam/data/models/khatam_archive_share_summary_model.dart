@@ -1,3 +1,4 @@
+import '../../../../core/data/reading_duration_parser.dart';
 import '../../domain/entities/khatam_archive_share_summary.dart';
 import 'khatam_archive_model.dart';
 
@@ -6,7 +7,7 @@ class KhatamArchiveShareSummaryModel extends KhatamArchiveShareSummary {
     required super.startDate,
     required super.completedAt,
     required super.totalDays,
-    required super.totalReadingSeconds,
+    required super.totalReading,
     required super.pagesRead,
     required super.startingSurah,
   });
@@ -17,7 +18,7 @@ class KhatamArchiveShareSummaryModel extends KhatamArchiveShareSummary {
       startDate: DateTime(startDate.year, startDate.month, startDate.day),
       completedAt: DateTime.parse(json['completedAt'] as String),
       totalDays: json['totalDays'] as int,
-      totalReadingSeconds: json['totalReadingSeconds'] as int,
+      totalReading: readingDurationFromJson(json['totalReading']),
       pagesRead: json['pagesRead'] as int,
       startingSurah: KhatamStartingSurahModel.fromJson(
         json['startingSurah'] as Map<String, dynamic>,

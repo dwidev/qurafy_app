@@ -26,11 +26,7 @@ import '../../features/analytics/domain/repositories/analytics_repository.dart'
     as _i1044;
 import '../../features/analytics/domain/usecases/get_analytics_use_case.dart'
     as _i237;
-import '../../features/analytics/domain/usecases/get_yearly_analytics_use_case.dart'
-    as _i373;
 import '../../features/analytics/presentation/bloc/analytics_bloc.dart' as _i70;
-import '../../features/analytics/presentation/bloc/yearly_analytics_bloc.dart'
-    as _i608;
 import '../../features/auth/data/datasources/auth_local_data_source.dart'
     as _i852;
 import '../../features/auth/data/datasources/auth_remote_data_source.dart'
@@ -282,6 +278,8 @@ import '../../features/quran/data/repositories/quran_repository_impl.dart'
     as _i82;
 import '../../features/quran/domain/repositories/quran_repository.dart'
     as _i498;
+import '../../features/quran/domain/usecases/get_ayah_audio_url_use_case.dart'
+    as _i872;
 import '../../features/quran/domain/usecases/get_chapter_verses_use_case.dart'
     as _i387;
 import '../../features/quran/domain/usecases/get_chapters_use_case.dart'
@@ -290,6 +288,8 @@ import '../../features/quran/domain/usecases/get_juz_list_use_case.dart'
     as _i708;
 import '../../features/quran/domain/usecases/get_juz_verses_use_case.dart'
     as _i484;
+import '../../features/quran/domain/usecases/get_mushaf_page_use_case.dart'
+    as _i951;
 import '../../features/quran/domain/usecases/get_quran_metadata_use_case.dart'
     as _i126;
 import '../../features/quran/domain/usecases/get_recitations_use_case.dart'
@@ -298,12 +298,24 @@ import '../../features/quran/domain/usecases/get_schedule_verses_use_case.dart'
     as _i1018;
 import '../../features/quran/presentation/bloc/audio/quran_audio_cubit.dart'
     as _i860;
+import '../../features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart'
+    as _i17;
 import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
     as _i136;
 import '../../features/quran/presentation/bloc/surah_list/surah_list_bloc.dart'
     as _i930;
-import '../../features/read/data/datasources/focus_session_local_data_source.dart'
-    as _i667;
+import '../../features/read/data/datasources/reading_session_draft_local_data_source.dart'
+    as _i310;
+import '../../features/read/data/repositories/reading_session_draft_repository_impl.dart'
+    as _i670;
+import '../../features/read/domain/usecases/clear_reading_session_draft_use_case.dart'
+    as _i812;
+import '../../features/read/domain/usecases/load_reading_session_draft_use_case.dart'
+    as _i437;
+import '../../features/read/domain/usecases/save_reading_session_draft_use_case.dart'
+    as _i827;
+import '../../features/read/presentation/bloc/reading_session_draft_bloc.dart'
+    as _i905;
 import '../../features/reminders/data/datasources/reminder_remote_data_source.dart'
     as _i194;
 import '../../features/reminders/data/repositories/reminder_repository_impl.dart'
@@ -366,16 +378,22 @@ import '../../features/settings/presentation/bloc/reciters/reciters_cubit.dart'
     as _i672;
 import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
 import '../../features/splash/presentation/bloc/splash_bloc.dart' as _i442;
+import '../../features/subscription/data/datasources/entitlement_local_data_source.dart'
+    as _i289;
 import '../../features/subscription/data/datasources/subscription_remote_data_source.dart'
     as _i663;
 import '../../features/subscription/data/repositories/subscription_repository_impl.dart'
     as _i331;
 import '../../features/subscription/domain/repositories/subscription_repository.dart'
     as _i185;
-import '../../features/subscription/domain/usecases/get_entitlements_use_case.dart'
-    as _i346;
+import '../../features/subscription/domain/usecases/get_subscription_plans_use_case.dart'
+    as _i623;
+import '../../features/subscription/domain/usecases/resolve_entitlement_use_case.dart'
+    as _i251;
 import '../../features/subscription/presentation/cubit/entitlement_cubit.dart'
     as _i157;
+import '../../features/subscription/presentation/cubit/subscription_plans_cubit.dart'
+    as _i809;
 import '../../features/weekly_recap/data/datasources/weekly_recap_local_data_source.dart'
     as _i857;
 import '../../features/weekly_recap/data/datasources/weekly_recap_remote_data_source.dart'
@@ -390,6 +408,7 @@ import '../../features/weekly_recap/presentation/cubit/weekly_recap_cubit.dart'
     as _i639;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
+import '../reader/reading_session_draft_repository.dart' as _i103;
 import '../security/reflection_cipher_service.dart' as _i590;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
 import '../services/base_push_notification_service.dart' as _i845;
@@ -466,11 +485,16 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferences>(),
       ),
     );
-    gh.lazySingleton<_i667.FocusSessionLocalDataSource>(
-      () => _i667.FocusSessionLocalDataSource(gh<_i460.SharedPreferences>()),
+    gh.lazySingleton<_i310.ReadingSessionDraftLocalDataSource>(
+      () => _i310.ReadingSessionDraftLocalDataSource(
+        gh<_i460.SharedPreferences>(),
+      ),
     );
     gh.lazySingleton<_i857.WeeklyRecapLocalDataSource>(
       () => _i857.WeeklyRecapLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
+    gh.lazySingleton<_i289.EntitlementLocalDataSource>(
+      () => _i289.EntitlementLocalDataSourceImpl(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
       () => _i912.PrayerTimeLocalDataSourceImpl(),
@@ -481,6 +505,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i900.FocusLockService>(),
       ),
     );
+    gh.lazySingleton<_i103.ReadingSessionDraftRepository>(
+      () => _i670.ReadingSessionDraftRepositoryImpl(
+        gh<_i310.ReadingSessionDraftLocalDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i692.FirebaseAuthRemoteDataSource>(
       () => _i692.FirebaseAuthRemoteDataSourceImpl(
         gh<_i59.FirebaseAuth>(),
@@ -489,6 +518,21 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i666.SecureStorageService>(
       () => _i666.SecureStorageService(gh<_i558.FlutterSecureStorage>()),
+    );
+    gh.factory<_i812.ClearReadingSessionDraftUseCase>(
+      () => _i812.ClearReadingSessionDraftUseCase(
+        gh<_i103.ReadingSessionDraftRepository>(),
+      ),
+    );
+    gh.factory<_i437.LoadReadingSessionDraftUseCase>(
+      () => _i437.LoadReadingSessionDraftUseCase(
+        gh<_i103.ReadingSessionDraftRepository>(),
+      ),
+    );
+    gh.factory<_i827.SaveReadingSessionDraftUseCase>(
+      () => _i827.SaveReadingSessionDraftUseCase(
+        gh<_i103.ReadingSessionDraftRepository>(),
+      ),
     );
     gh.lazySingleton<_i667.DioClient>(
       () => _i667.DioClient(
@@ -572,6 +616,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i194.ReminderRemoteDataSource>(
       () => _i194.ReminderRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i905.ReadingSessionDraftBloc>(
+      () => _i905.ReadingSessionDraftBloc(
+        gh<_i437.LoadReadingSessionDraftUseCase>(),
+        gh<_i827.SaveReadingSessionDraftUseCase>(),
+        gh<_i812.ClearReadingSessionDraftUseCase>(),
+      ),
     );
     gh.factory<_i414.NotificationPushBloc>(
       () => _i414.NotificationPushBloc(
@@ -726,11 +777,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i998.DecryptReflectionUseCase>(
       () => _i998.DecryptReflectionUseCase(gh<_i590.ReflectionCipherService>()),
     );
-    gh.lazySingleton<_i185.SubscriptionRepository>(
-      () => _i331.SubscriptionRepositoryImpl(
-        gh<_i663.SubscriptionRemoteDataSource>(),
-      ),
-    );
     gh.lazySingleton<_i652.KhatamRepository>(
       () => _i361.KhatamRepositoryImpl(gh<_i208.KhatamRemoteDataSource>()),
     );
@@ -802,6 +848,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i932.UpdateSettingsUseCase>(),
       ),
     );
+    gh.lazySingleton<_i185.SubscriptionRepository>(
+      () => _i331.SubscriptionRepositoryImpl(
+        gh<_i663.SubscriptionRemoteDataSource>(),
+        gh<_i289.EntitlementLocalDataSource>(),
+      ),
+    );
     gh.factory<_i11.CalendarBloc>(
       () => _i11.CalendarBloc(
         gh<_i74.GetCalendarMonthUseCase>(),
@@ -828,14 +880,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i711.LogoutUseCase(
         gh<_i787.AuthRepository>(),
         gh<_i652.KhatamRepository>(),
-      ),
-    );
-    gh.singleton<_i797.AuthBloc>(
-      () => _i797.AuthBloc(
-        gh<_i489.CheckAuthStatusUseCase>(),
-        gh<_i75.GetCurrentUserUseCase>(),
-        gh<_i1014.SignInWithGoogleUseCase>(),
-        gh<_i711.LogoutUseCase>(),
+        gh<_i185.SubscriptionRepository>(),
       ),
     );
     gh.factory<_i89.CancelPlanUseCase>(
@@ -903,8 +948,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i782.GetGroupRelaySlotVersesUseCase>(
       () => _i782.GetGroupRelaySlotVersesUseCase(gh<_i498.QuranRepository>()),
     );
-    gh.factory<_i346.GetEntitlementsUseCase>(
-      () => _i346.GetEntitlementsUseCase(gh<_i185.SubscriptionRepository>()),
+    gh.factory<_i623.GetSubscriptionPlansUseCase>(
+      () =>
+          _i623.GetSubscriptionPlansUseCase(gh<_i185.SubscriptionRepository>()),
+    );
+    gh.factory<_i251.ResolveEntitlementUseCase>(
+      () => _i251.ResolveEntitlementUseCase(gh<_i185.SubscriptionRepository>()),
     );
     gh.factory<_i885.SavedVersesBloc>(
       () => _i885.SavedVersesBloc(
@@ -920,11 +969,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i237.GetAnalyticsUseCase>(
       () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
     );
-    gh.factory<_i373.GetYearlyAnalyticsUseCase>(
-      () => _i373.GetYearlyAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
+    gh.factory<_i809.SubscriptionPlansCubit>(
+      () =>
+          _i809.SubscriptionPlansCubit(gh<_i623.GetSubscriptionPlansUseCase>()),
     );
-    gh.factory<_i157.EntitlementCubit>(
-      () => _i157.EntitlementCubit(gh<_i346.GetEntitlementsUseCase>()),
+    gh.factory<_i872.GetAyahAudioUrlUseCase>(
+      () => _i872.GetAyahAudioUrlUseCase(gh<_i498.QuranRepository>()),
     );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),
@@ -937,6 +987,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i484.GetJuzVersesUseCase>(
       () => _i484.GetJuzVersesUseCase(gh<_i498.QuranRepository>()),
+    );
+    gh.factory<_i951.GetMushafPageUseCase>(
+      () => _i951.GetMushafPageUseCase(gh<_i498.QuranRepository>()),
     );
     gh.factory<_i126.GetQuranMetadataUseCase>(
       () => _i126.GetQuranMetadataUseCase(gh<_i498.QuranRepository>()),
@@ -1044,9 +1097,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i989.KhatamGroupRepository>(),
       ),
     );
-    gh.factory<_i608.YearlyAnalyticsBloc>(
-      () => _i608.YearlyAnalyticsBloc(gh<_i373.GetYearlyAnalyticsUseCase>()),
-    );
     gh.factory<_i136.ReaderBloc>(
       () => _i136.ReaderBloc(
         gh<_i387.GetChapterVersesUseCase>(),
@@ -1080,9 +1130,18 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i556.UpdateUserTimezoneUseCase>(
       () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
     );
+    gh.factory<_i17.MushafPageCubit>(
+      () => _i17.MushafPageCubit(gh<_i951.GetMushafPageUseCase>()),
+    );
     gh.factory<_i216.GroupReadingSessionBloc>(
       () => _i216.GroupReadingSessionBloc(
         gh<_i300.CreateGroupReadingSessionUseCase>(),
+      ),
+    );
+    gh.factory<_i157.EntitlementCubit>(
+      () => _i157.EntitlementCubit(
+        gh<_i251.ResolveEntitlementUseCase>(),
+        gh<_i75.GetCurrentUserUseCase>(),
       ),
     );
     gh.factory<_i828.KhatamPlanBloc>(
@@ -1177,6 +1236,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i796.GetMyInvitationsUseCase>(),
         gh<_i796.AcceptGroupInvitationUseCase>(),
         gh<_i796.RejectGroupInvitationUseCase>(),
+      ),
+    );
+    gh.singleton<_i797.AuthBloc>(
+      () => _i797.AuthBloc(
+        gh<_i489.CheckAuthStatusUseCase>(),
+        gh<_i75.GetCurrentUserUseCase>(),
+        gh<_i1014.SignInWithGoogleUseCase>(),
+        gh<_i711.LogoutUseCase>(),
       ),
     );
     gh.factory<_i202.HomeBloc>(

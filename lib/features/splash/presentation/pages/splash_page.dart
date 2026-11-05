@@ -12,6 +12,7 @@ import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_event.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_cubit.dart';
 import '../../../onboarding/presentation/cubit/onboarding_gate_state.dart';
+import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../bloc/splash_bloc.dart';
 import '../bloc/splash_event.dart';
 import '../bloc/splash_state.dart';
@@ -71,11 +72,19 @@ class _SplashPageViewState extends State<_SplashPageView> {
     super.dispose();
   }
 
+  /// Mengarahkan ke layar berikutnya sesuai hasil pemeriksaan sesi.
+  ///
+  /// Saat pengguna terautentikasi, entitlement dimulai **sebelum** dashboard
+  /// tampil: cache pengguna dipakai lebih dulu lalu disegarkan dari server,
+  /// sehingga layar berikutnya membaca [EntitlementCubit] yang sudah terisi.
+  /// Panggilannya sengaja tidak di-`await` supaya navigasi tidak tertahan
+  /// jaringan.
   void _navigate(SplashState state) {
     if (_hasNavigated || !mounted) return;
     _hasNavigated = true;
 
     if (state is SplashAuthenticated) {
+      context.read<EntitlementCubit>().start();
       context.read<OnboardingGateCubit>().resolve();
     } else if (state is SplashUnauthenticated) {
       context.go(AppRouter.loginPath);

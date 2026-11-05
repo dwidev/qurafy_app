@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/data/quran_data.dart';
+import '../../../../core/utils/reading_duration.dart';
 import '../../../quran/domain/entities/position.dart';
 import 'reading_session.dart';
 import 'complete_schedule_result.dart';
@@ -101,10 +102,15 @@ class KhatamSchedule extends Equatable {
 
   int get sessionCount => sessionSummary?.sessionCount ?? sessions.length;
 
-  int get totalSessionMinutes => sessionSummary != null
-      ? sessionSummary!.totalDurationMinutes
-      : (sessions.fold<int>(0, (sum, s) => sum + s.durationSeconds) / 60)
-            .ceil();
+  /// Total menit sesi pada schedule ini — **selalu** dari server.
+  ///
+  /// `sessionSummary.totalDuration.minutes` sudah dibulatkan backend. Klien
+  /// tidak menghitung `round(seconds / 60)` sendiri: angka turunan lokal bisa
+  /// berbeda dari yang tampil di rekap harian, analitik, dan halaman arsip
+  /// untuk durasi yang sama.
+  ///
+  /// Bila server tidak mengirim `sessionSummary` (belum ada sesi), hasilnya 0.
+  int get totalSessionMinutes => sessionSummary?.totalDuration.minutes ?? 0;
 
   Position? get lastReadPosition =>
       sessionSummary?.lastReadPosition ??
@@ -135,19 +141,17 @@ class KhatamSchedule extends Equatable {
       return formattedVerseRange;
     }
     final resume = resumePosition;
-    final resumeSurahName =
-        resume.surahNameId.isNotEmpty
+    final resumeSurahName = resume.surahNameId.isNotEmpty
         ? resume.surahNameId
         : (resume.surah >= 1 && resume.surah <= 114
-            ? quranSurahs[resume.surah - 1].name
-            : 'Al-Fatihah');
+              ? quranSurahs[resume.surah - 1].name
+              : 'Al-Fatihah');
 
-    final endSurahName =
-        endPosition.surahNameId.isNotEmpty
+    final endSurahName = endPosition.surahNameId.isNotEmpty
         ? endPosition.surahNameId
         : (endPosition.surah >= 1 && endPosition.surah <= 114
-            ? quranSurahs[endPosition.surah - 1].name
-            : resumeSurahName);
+              ? quranSurahs[endPosition.surah - 1].name
+              : resumeSurahName);
 
     final resumeVerse = resume.verse > 0 ? resume.verse : 1;
     final endVerse = endPosition.verse > 0 ? endPosition.verse : 1;
@@ -168,13 +172,11 @@ class KhatamSchedule extends Equatable {
     final startSurahNum = startPosition.surah;
     final endSurahNum = endPosition.surah;
 
-    final startArabic =
-        (startSurahNum >= 1 && startSurahNum <= 114)
+    final startArabic = (startSurahNum >= 1 && startSurahNum <= 114)
         ? quranSurahs[startSurahNum - 1].arabicName
         : null;
 
-    final endArabic =
-        (endSurahNum >= 1 && endSurahNum <= 114)
+    final endArabic = (endSurahNum >= 1 && endSurahNum <= 114)
         ? quranSurahs[endSurahNum - 1].arabicName
         : null;
 
@@ -186,19 +188,17 @@ class KhatamSchedule extends Equatable {
   }
 
   String get formattedVerseRange {
-    final startSurahName =
-        startPosition.surahNameId.isNotEmpty
+    final startSurahName = startPosition.surahNameId.isNotEmpty
         ? startPosition.surahNameId
         : (startPosition.surah >= 1 && startPosition.surah <= 114
-            ? quranSurahs[startPosition.surah - 1].name
-            : 'Al-Fatihah');
+              ? quranSurahs[startPosition.surah - 1].name
+              : 'Al-Fatihah');
 
-    final endSurahName =
-        endPosition.surahNameId.isNotEmpty
+    final endSurahName = endPosition.surahNameId.isNotEmpty
         ? endPosition.surahNameId
         : (endPosition.surah >= 1 && endPosition.surah <= 114
-            ? quranSurahs[endPosition.surah - 1].name
-            : startSurahName);
+              ? quranSurahs[endPosition.surah - 1].name
+              : startSurahName);
 
     final startVerse = startPosition.verse > 0 ? startPosition.verse : 1;
     final endVerse = endPosition.verse > 0 ? endPosition.verse : 1;
@@ -212,6 +212,24 @@ class KhatamSchedule extends Equatable {
     } else {
       return '$startSurahName $startVerse → $endSurahName $endVerse';
     }
+  }
+
+  /// Posisi ayat terakhir yang sempat dibaca pada hari ini (untuk meta timeline).
+  ///
+  /// Menampilkan surah + ayat dari [lastReadPosition], mis. "Al-Baqarah 103".
+  /// `null` bila hari ini belum punya sesi baca.
+  String? get formattedLastReadPosition {
+    final last = lastReadPosition;
+    if (last == null || last.verse <= 0) return null;
+
+    final surahName = last.surahNameId.isNotEmpty
+        ? last.surahNameId
+        : (last.surah >= 1 && last.surah <= 114
+              ? quranSurahs[last.surah - 1].name
+              : null);
+
+    if (surahName == null) return null;
+    return '$surahName ${last.verse}';
   }
 
   @override
@@ -241,14 +259,30 @@ extension KhatamScheduleMutationX on KhatamSchedule {
 
     final prevSummary = sessionSummary;
     final newCount = (prevSummary?.sessionCount ?? sessions.length) + 1;
+
+    // Satu-satunya tempat menit/jam diturunkan lokal, dan alasannya spesifik:
+    // ini pembaruan **optimistis** — sesi baru baru saja selesai dibaca dan
+    // server belum sempat mengirim `sessionSummary` yang diperbarui. Bila
+    // menitnya dibiarkan menunjuk nilai lama, sesi pertama akan tampil "0
+    // menit" sampai refresh, yang terasa seperti bug.
+    //
+    // Nilainya digantikan angka server begitu `sessionSummary` baru tiba
+    // (`applyScheduleCompleted`/refresh), jadi tidak pernah menjadi sumber
+    // kebenaran permanen. Di semua jalur lain — total harian, rekap, arsip,
+    // analitik — menit dibaca langsung dari server.
     final newDurationSeconds =
-        (prevSummary?.totalDurationSeconds ??
-            sessions.fold<int>(0, (sum, s) => sum + s.durationSeconds)) +
-        session.durationSeconds;
+        (prevSummary?.totalDuration.seconds ??
+            sessions.fold<int>(0, (sum, s) => sum + s.duration.seconds)) +
+        session.duration.seconds;
+    final newMinutes = (newDurationSeconds / 60).round();
 
     final updatedSummary = SessionSummary(
       sessionCount: newCount,
-      totalDurationSeconds: newDurationSeconds,
+      totalDuration: ReadingDuration(
+        seconds: newDurationSeconds,
+        minutes: newMinutes,
+        hours: double.parse((newMinutes / 60).toStringAsFixed(1)),
+      ),
       lastReadPosition: session.endPosition,
     );
 
@@ -263,7 +297,7 @@ extension KhatamScheduleMutationX on KhatamSchedule {
 
     final updatedSummary = SessionSummary(
       sessionCount: sessionCount > 0 ? sessionCount : 1,
-      totalDurationSeconds: sessionSummary?.totalDurationSeconds ?? 0,
+      totalDuration: sessionSummary?.totalDuration ?? ReadingDuration.zero,
       lastReadPosition: endPosition,
     );
 

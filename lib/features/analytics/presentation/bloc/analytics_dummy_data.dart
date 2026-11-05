@@ -20,11 +20,7 @@ class AnalyticsDummyData {
   static AnalyticsDuration _d(int minutes) {
     final seconds = minutes * 60;
     final hours = (seconds / 3600.0 * 10).round() / 10;
-    return AnalyticsDuration(
-      seconds: seconds,
-      minutes: minutes,
-      hours: hours,
-    );
+    return AnalyticsDuration(seconds: seconds, minutes: minutes, hours: hours);
   }
 
   static AnalyticsData get sample {
@@ -145,9 +141,9 @@ class AnalyticsDummyData {
         title: 'Al-Baqarah 142 - 176',
         dayNumber: 12,
         startedAt: now.subtract(const Duration(hours: 3)),
-        endedAt: now.subtract(const Duration(hours: 3)).add(
-          const Duration(minutes: 22),
-        ),
+        endedAt: now
+            .subtract(const Duration(hours: 3))
+            .add(const Duration(minutes: 22)),
         duration: _d(22),
         startPosition: const Position(
           page: 21,
@@ -311,6 +307,9 @@ class AnalyticsDummyData {
     ];
 
     return AnalyticsData(
+      // Data contoh memuat cabang mingguan sekaligus bulanan; `overviewType`
+      // dipakai UI untuk memilih cabang mana yang dirender.
+      overviewType: 'weekly',
       summary: const AnalyticsSummary(
         totalReading: AnalyticsDuration(
           seconds: 16200,
@@ -350,17 +349,25 @@ class AnalyticsDummyData {
           sessionCount: 10,
         ),
         thisMonth: PeriodComparisonMetric(
-          duration: AnalyticsDuration(seconds: 58500, minutes: 975, hours: 16.3),
+          duration: AnalyticsDuration(
+            seconds: 58500,
+            minutes: 975,
+            hours: 16.3,
+          ),
           pagesRead: 305,
           sessionCount: 40,
         ),
         lastMonth: PeriodComparisonMetric(
-          duration: AnalyticsDuration(seconds: 50000, minutes: 833, hours: 13.9),
+          duration: AnalyticsDuration(
+            seconds: 50000,
+            minutes: 833,
+            hours: 13.9,
+          ),
           pagesRead: 270,
           sessionCount: 36,
         ),
       ),
-      weeklyOverview: WeeklyOverview(
+      weekly: WeeklyOverview(
         weekRange: 'Senin - Minggu ini',
         totalDuration: const AnalyticsDuration(
           seconds: 16200,
@@ -371,7 +378,7 @@ class AnalyticsDummyData {
         dailyTargetMinutes: 30,
         bars: weeklyBars,
       ),
-      monthlyOverview: MonthlyOverview(
+      monthly: MonthlyOverview(
         month: 'Bulan Ini',
         year: now.year,
         monthLabel: 'Ringkasan Bulanan',

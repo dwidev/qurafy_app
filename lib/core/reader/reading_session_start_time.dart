@@ -43,9 +43,11 @@ class ReadingSessionStartTime {
   /// [now] adalah saat sesi disimpan; [secondsElapsed] durasi berjalan;
   /// [earliestPossible] opsional, momen paling awal sesi ini mungkin dimulai.
   ///
-  /// Bila [earliestPossible] berada **setelah** [now] (jam mundur bertingkat,
-  /// atau pemanggil salah memberi acuan), batas "tak boleh melewati [now]"
-  /// yang menang — hasilnya [now], bukan [earliestPossible]. Sesi berdurasi
+  /// Dua batas dijepit berurutan. Bila rekonstruksi tergelincir ke belakang
+  /// karena jam mundur, jam mulai ditarik maju ke [earliestPossible] agar tidak
+  /// lebih awal daripada yang mungkin. Setelah itu sesi tidak boleh dimulai di
+  /// masa depan: invariant ini keras dan menang atas [earliestPossible], jadi
+  /// pemanggil yang salah memberi acuan tetap mendapat [now]. Sesi berdurasi
   /// nol lebih baik daripada sesi yang berakhir sebelum ia dimulai.
   static DateTime startedAtFrom({
     required DateTime now,
@@ -55,13 +57,9 @@ class ReadingSessionStartTime {
     final elapsed = Duration(seconds: secondsElapsed < 0 ? 0 : secondsElapsed);
     var startedAt = now.subtract(elapsed);
 
-    // Jam mundur → rekonstruksi tergelincir ke belakang. Tarik maju ke batas
-    // bawah yang masih masuk akal.
     if (earliestPossible != null && startedAt.isBefore(earliestPossible)) {
       startedAt = earliestPossible;
     }
-    // Sesi tak bisa dimulai di masa depan — invariant keras, menang atas
-    // `earliestPossible`.
     if (startedAt.isAfter(now)) return now;
     return startedAt;
   }
@@ -76,7 +74,8 @@ class ReadingSessionStartTime {
     required DateTime now,
     required int secondsElapsed,
     DateTime? earliestPossible,
-    required SaveContext Function(DateTime startedAt, DateTime endedAt) assemble,
+    required SaveContext Function(DateTime startedAt, DateTime endedAt)
+    assemble,
   }) {
     return assemble(
       startedAtFrom(

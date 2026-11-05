@@ -40,6 +40,18 @@ class WeeklyRecapBanner extends StatelessWidget {
     required this.onTapDetail,
   });
 
+  /// Keterangan di samping angka menit.
+  ///
+  /// Menyebut pecahan grup hanya bila pekan itu memang punya bacaan Khatam
+  /// Bareng. Kartu ini sengaja satu baris: menambahkan baris kedua untuk
+  /// pecahan akan mengubahnya dari ringkasan menjadi tabel, padahal rincian
+  /// lengkapnya sudah ada di halaman rekap.
+  String get _subtitle {
+    if (!recap.hasGroupReading) return 'menit baca \u00b7 ${recap.weekLabel}';
+    final group = recap.totalGroupReading.minutes;
+    return 'menit baca \u00b7 $group mnt bersama grup \u00b7 ${recap.weekLabel}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -84,7 +96,7 @@ class WeeklyRecapBanner extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                '${recap.totalDurationMinutes}',
+                '${recap.totalReading.minutes}',
                 style: typography.heading.copyWith(
                   fontWeight: FontWeight.w700,
                   color: colors.ink,
@@ -96,7 +108,7 @@ class WeeklyRecapBanner extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  'menit baca \u00b7 ${recap.weekLabel}',
+                  _subtitle,
                   style: typography.caption.copyWith(
                     color: colors.muted,
                     fontSize: 12.5,
@@ -138,7 +150,7 @@ class WeeklyRecapBanner extends StatelessWidget {
 /// tetap terlihat sebagai batang pendek — yang kosong justru bagian dari cerita
 /// pekan itu.
 ///
-/// ## Warna: gradasi yang mengalir, tapi dipudarkan
+/// ## Warna: gradasi terang → gelap yang mengalir
 ///
 /// Ketujuh batang **bukan** tujuh warna yang dihitung satu per satu. Seluruh
 /// baris dibungkus **satu** [ShaderMask] berisi gradien horizontal; tiap batang
@@ -146,13 +158,17 @@ class WeeklyRecapBanner extends StatelessWidget {
 /// **mengalir mulus** dari kiri ke kanan, seperti satu bilah yang dipotong-potong
 /// — bukan deret blok warna yang berubah di batas tiap hari.
 ///
-/// Rentang warnanya sengaja **pendek dan pudar**. Versi pertama memakai gradien
-/// bilah progres apa adanya (`#22C55E → #15803D`): dua hijau yang kontrasnya
-/// lebar, sehingga tujuh batang besar terbaca sebagai balok hijau yang menyala —
-/// justru menambah keramaian di kartu yang seharusnya tenang. Di sini gradiennya
-/// tetap satu keluarga hijau `accent`, tetapi ditarik ke arah permukaan kartu
-/// (alpha 0.40 → 0.72) sehingga ia **menyatu dengan putihnya**, bukan menimpa
-/// putihnya. Gradasi tetap terasa; yang hilang hanya teriakannya.
+/// Rentang warnanya kini **terang → gelap**: pekan dimulai dari hijau muda yang
+/// nyaris menyatu dengan permukaan kartu, lalu meruncing ke hijau pekat di ujung
+/// kanan. Arahnya sengaja begitu — hari-hari awal terbaca ringan, dan bobot
+/// warnanya menumpuk di ujung, seperti pekan yang makin mengisi. Hijau pekatnya
+/// tetap satu keluarga `accent` ([colors.accentDeep]), bukan hijau asing, supaya
+/// kartu ini masih terbaca sebagai milik dashboard yang sama.
+///
+/// Tiga berhenti (stop), bukan dua: titik terangnya ditahan sedikit lebih lama
+/// di kiri supaya batang pertama tidak langsung "menyala", dan perpindahannya
+/// baru terasa di paruh kanan. Dua warna saja membuat gradasinya terbagi rata
+/// dan kehilangan rasa "perjalanan" itu.
 ///
 /// Karena shader-nya global, hari **tanpa bacaan** pun ikut gradasi dan bukan
 /// abu: hanya **tinggi** batangnya yang membedakan, dan itu tepat — pekan
@@ -170,29 +186,35 @@ class _DayBars extends StatelessWidget {
   static const double _minHeight = 6.0;
   static const double _maxHeight = 34.0;
 
-  /// Ujung-ujung gradasi, sebagai alpha di atas permukaan kartu. Angkanya
-  /// rendah dengan sengaja: makin pudar, makin menyatu dengan putih.
-  static const double _alphaStart = 0.40;
-  static const double _alphaEnd = 0.72;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    final maxMinutes = days.fold<int>(
+    // Skala memakai `seconds`, bukan menit: sumbernya `schedules[]` dan
+    // `seconds` adalah nilai mentah yang tidak dibulatkan, jadi batang tidak
+    // kehilangan bentuk karena pembulatan menit.
+    //
+    // Yang diukur adalah **total hari** (personal + grup). Bila hanya personal
+    // yang dipakai, hari yang dibaca lewat Khatam Bareng saja akan tampak
+    // kosong padahal hari itu aktif.
+    final maxSeconds = days.fold<int>(
       0,
-      (max, d) => d.durationMinutes > max ? d.durationMinutes : max,
+      (max, d) => _daySeconds(d) > max ? _daySeconds(d) : max,
     );
 
-    // Gradien satu keluarga `accent`, dari yang paling pudar ke yang sedikit
-    // lebih pekat — bukan dari hijau cerah ke hijau gelap.
+    // Gradien terang → gelap dalam satu keluarga `accent`. Ujung terangnya
+    // alpha rendah supaya batang pertama masih terbaca sebagai bagian dari
+    // permukaan kartu; ujung gelapnya memakai `accentDeep` penuh, hijau pekat
+    // yang sama dengan penanda "grup" di grafik lain — bukan hijau baru.
     final gradient = LinearGradient(
       begin: Alignment.centerLeft,
       end: Alignment.centerRight,
       colors: [
-        colors.accent.withValues(alpha: _alphaStart),
-        colors.accent.withValues(alpha: _alphaEnd),
+        colors.accent.withValues(alpha: 0.28),
+        colors.accent.withValues(alpha: 0.85),
+        colors.accentDeep,
       ],
+      stops: const [0.0, 0.55, 1.0],
     );
 
     final bars = SizedBox(
@@ -204,7 +226,7 @@ class _DayBars extends StatelessWidget {
             if (i > 0) const SizedBox(width: _gap),
             // Tiap batang merebut porsi lebar yang sama: itulah yang membuat
             // grafiknya padat dan rata, bukan deret titik di tengah ruang.
-            Expanded(child: _bar(days[i], maxMinutes)),
+            Expanded(child: _bar(days[i], maxSeconds)),
           ],
         ],
       ),
@@ -222,11 +244,18 @@ class _DayBars extends StatelessWidget {
     );
   }
 
-  Widget _bar(WeeklyDayBreakdown day, int maxMinutes) {
-    final double height = maxMinutes == 0
+  /// Total detik baca hari itu — personal **dan** grup.
+  ///
+  /// Dijumlah dari `schedules[]`, satu-satunya sumber angka harian setelah
+  /// contract §8.3 menghapus field level hari.
+  static int _daySeconds(WeeklyDayBreakdown day) =>
+      day.duration.seconds + day.groupDuration.seconds;
+
+  Widget _bar(WeeklyDayBreakdown day, int maxSeconds) {
+    final double height = maxSeconds == 0
         ? _minHeight
         : _minHeight +
-              (_maxHeight - _minHeight) * (day.durationMinutes / maxMinutes);
+              (_maxHeight - _minHeight) * (_daySeconds(day) / maxSeconds);
 
     return Container(
       height: height,

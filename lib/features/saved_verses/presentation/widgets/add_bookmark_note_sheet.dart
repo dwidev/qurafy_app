@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/inputs/qf_text_field.dart';
 
 class AddBookmarkNoteSheet extends StatefulWidget {
   final int surahNumber;
@@ -118,8 +119,10 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
                   children: [
                     Text(
                       'Bookmark & Catatan Tadabbur',
+                      // Judul sheet: menonjol lewat ukuran 16 dan warna `ink`,
+                      // bukan lewat bobot — cukup w500 seperti judul kartu form.
                       style: typography.body.copyWith(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w500,
                         color: colors.ink,
                         fontSize: 16.0,
                       ),
@@ -143,30 +146,21 @@ class _AddBookmarkNoteSheetState extends State<AddBookmarkNoteSheet> {
           ),
           const SizedBox(height: 16),
 
-          // Input Textfield
-          TextField(
+          // Bidang isian memakai QfTextField supaya catatan di sheet ini terasa
+          // satu bahan dengan isian form lain; ukuran teks dan padding dioper
+          // lewat parameter, bukan dekorasi lokal. maxLines & autofocus tetap
+          // seperti semula karena sheet memang dibuka untuk langsung menulis.
+          QfTextField(
             controller: _controller,
+            hint: 'Tuliskan refleksi, doa, atau hikmah dari ayat ini...',
             maxLines: 4,
             autofocus: true,
             style: typography.body.copyWith(color: colors.ink, fontSize: 13.5),
-            decoration: InputDecoration(
-              hintText: 'Tuliskan refleksi, doa, atau hikmah dari ayat ini...',
-              hintStyle: typography.caption.copyWith(color: colors.faint),
-              filled: true,
-              fillColor: colors.paper,
-              contentPadding: const EdgeInsets.all(14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: colors.edgeSoft),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: colors.edgeSoft),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: colors.accent, width: 1.5),
-              ),
+            // Isian catatan butuh tinggi awal 4 baris, jadi padding vertikal
+            // dibuat kecil agar ruang tulis tidak habis oleh bingkai.
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14.0,
+              vertical: 12.0,
             ),
           ),
           const SizedBox(height: 16),

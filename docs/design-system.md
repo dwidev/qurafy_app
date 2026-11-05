@@ -24,7 +24,7 @@ Diadaptasi dari `layout.css` Tadabbur, dengan satu perubahan sengaja: light mode
 
 | Token               | Peran                                                  | Light                      | Dark             |
 | ------------------- | ------------------------------------------------------ | -------------------------- | ---------------- |
-| `paper`             | Warna dasar layar (bukan card)                         | `#FFFFFF`                  | `#0A0A0A`        |
+| `paper`             | Warna dasar layar (bukan card)                         | `#FAFAFA`                  | `#0A0A0A`        |
 | `surface`           | Permukaan elemen (card, sheet, app bar)                | `#FFFFFF`                  | `#171717`        |
 | `edge`              | Border/divider tegas                                   | `#E5E5E5`                  | `#2E2E2E`        |
 | `edgeSoft`          | Border/divider halus, chip background                  | `#F2F2F2`                  | `#1F1F1F`        |
@@ -128,11 +128,15 @@ Skala 4px, konsisten dengan pola Tailwind di repo referensi (`gap-1`, `py-6`, `p
 Repo referensi Tadabbur **hampir tidak memakai shadow** — pemisahan visual dilakukan lewat `border` tipis. Untuk Qurafy, prinsip ini dipertahankan sebagai default, dengan **satu pelonggaran terkontrol** mengikuti referensi UI planner (§7.7): card yang "berdiri sendiri" di atas background abu-abu sangat pucat (bukan `paper` putih polos) boleh memakai shadow sangat lembut sebagai pengganti border tegas — bukan keduanya sekaligus.
 
 - **Flat card** (menyatu list, di atas `paper`): tetap `border-bottom: 1px solid edgeSoft`, tanpa shadow — tidak berubah dari §7.2.
-- **Elevated/Stat card** (berdiri di atas `edgeSoft`/abu pucat sebagai page background): `border: 1px solid edgeSoft` tipis **+ shadow sangat halus** (`0 1px 2px rgba(0,0,0,0.04)`, tanpa blur besar) — cukup untuk memisahkan dari background abu tanpa terasa "melayang". Radius dinaikkan ke `16–20px` (lebih besar dari `radius-lg` standar) khusus untuk card level ini, mengikuti kesan "planner board" yang lebih lembut.
+- **Elevated/Stat card** (berdiri sendiri di atas page background): `border: 1px solid edgeSoft` tipis **+ bayangan lembut** dari `qfCardShadow(context)` — `black` alpha `0.045` (light) / `0.28` (dark), `blur 20`, offset `(0, 8)`. Radius `16–20px`, mengikuti kesan "planner board".
 - Shadow lebih tegas (`opacity ≤ 0.08`, blur besar) **tetap eksklusif** untuk elemen mengambang (bottom sheet, dialog, popover) — tidak berubah.
 - Divider antar-item list = `border-bottom: 1px solid edgeSoft`, hilang di item terakhir — tidak berubah.
 
-> **Page background berubah dari putih polos ke abu sangat pucat** (`#FAFAFA`/`#F5F5F5`) khusus layar dashboard/planner, agar card putih di atasnya punya kontras tanpa perlu border tebal. Layar reader (fokus pada teks Arab) tetap `paper` putih polos seperti sebelumnya — perbedaan ini disengaja: dashboard = "papan kerja", reader = "kertas mushaf".
+> **Satu sumber bayangan.** Jangan menulis `BoxShadow` sendiri di dalam layar. Pakai `QfSurfaceCard` (yang sudah memanggil `qfCardShadow`), atau panggil `qfCardShadow(context)` langsung bila kartunya tidak bisa memakai `QfSurfaceCard` (mis. butuh gradasi khusus). Dua pengecualian yang sah: kartu "hari ini" di `PlanTimelineList` (memakai nada `accent`, bukan hitam) dan permukaan gelap `QfPlanSurface`.
+>
+> Nilai `blur 20 / y 8` dipilih karena itulah yang sudah dipakai kartu form (`QfFormCard`, acuan `create_habit_page`) — sebelumnya kartu statistik memakai `blur 4 / y 1` yang praktis tak terlihat sehingga terbaca datar, sementara kartu timeline memakai dua lapis bayangan sekaligus. Ketiganya kini satu angka.
+
+> **Page background:** layar dashboard/planner boleh memakai abu sangat pucat (`#FAFAFA`) alih-alih `paper` putih polos agar card putih di atasnya punya kontras. Layar reader (fokus pada teks Arab) tetap `paper` putih polos — perbedaan ini disengaja: dashboard = "papan kerja", reader = "kertas mushaf". Layar biasa (mis. Pengaturan) memakai `paper` polos.
 
 ---
 
@@ -191,21 +195,49 @@ Prinsip inti dari repo: **card dipisahkan dari `paper` via border, bukan shadow*
 
 ### 7.3 Input & Select
 
-Diambil langsung dari pola `SettingSelect`: border tipis `edge`, radius `radius-lg` (lebih besar dari button — 8px), background `paper` (menyatu dengan layar, bukan `surface`), chevron/ikon custom menggantikan native styling.
+Semua bidang isian memakai satu bahan yang sama: **permukaan bergradasi, bukan kotak bergaris**. Ini menggantikan resep lama (`surface` + border `edge` 1px) yang membuat field terbaca sebagai bingkai — karena latar kartu form juga `surface`, satu-satunya yang terlihat dari resep lama adalah garisnya.
 
-| State    | Border                                           | Background | Catatan                                              |
-| -------- | ------------------------------------------------ | ---------- | ---------------------------------------------------- |
-| Default  | 1px `edge`                                       | `paper`    |                                                      |
-| Hover    | 1px `faint`                                      | `paper`    | transisi warna saja                                  |
-| Focus    | 2px `accent` 55% (focus ring, §10)               | `paper`    | ring di luar elemen, bukan mengubah border asli      |
-| Error    | 1px warna netral peringatan (bukan merah terang) | `paper`    | pesan error di bawah, teks `body`, bukan warna alarm |
-| Disabled | 1px `edgeSoft`                                   | `edgeSoft` | teks `faint`                                         |
+Gradasi: diagonal `topLeft → bottomRight`, dari `edgeSoft` (70% di light, 55% di dark) ke `surface`. Karena ujung kanan-bawah berakhir di `surface` (warna kartu di belakangnya), field menyatu dengan latar dan yang tersisa hanya sisi kiri-atas yang sedikit lebih dalam.
 
-Padding: `12dp` horizontal, `8dp` vertikal (setara `px-3 py-2` di referensi).
+| State    | Permukaan                                     | Garis tepi                       |
+| -------- | --------------------------------------------- | -------------------------------- |
+| Default  | gradasi `edgeSoft` → `surface`                | **tidak ada**                    |
+| Focus    | gradasi yang sama                             | `accent` 35% (light) / 45% (dark), 1px |
+| Error    | gradasi yang sama                             | `miss`, 1px                      |
+| Disabled | gradasi yang sama, teks `faint`               | tidak ada                        |
+
+Radius `12`. Garis fokus sengaja **tipis dan berwarna `accent`** — bukan `ink` 1.4px seperti sebelumnya, yang terbaca sebagai tekanan.
+
+> **Jangan** memakai `filled: true` + `fillColor: surface` untuk field di dalam kartu `surface`. Field akan hilang dan hanya menyisakan garisnya.
+
+#### Widget core (jangan tulis ulang)
+
+| Widget              | Berkas                                        | Dipakai untuk                              |
+| ------------------- | --------------------------------------------- | ------------------------------------------ |
+| `QfFieldSurface`    | `core/widgets/inputs/qf_field_surface.dart`    | Pembungkus permukaan; juga `gradientOf()` / `selectedGradientOf()` |
+| `QfTextField`       | `core/widgets/inputs/qf_text_field.dart`       | Semua input teks                           |
+| `QfFieldRow`        | `core/widgets/inputs/qf_field_row.dart`        | Baris label + nilai yang membuka sheet      |
+| `QfDateField`       | `core/widgets/inputs/qf_date_field.dart`       | Kolom tanggal + pil "Hari ini" / "90 hari"  |
+| `QfStepperRow`      | `core/widgets/inputs/qf_stepper_row.dart`      | Stepper angka berlabel (`min`/`max` memakukan nilai & mematikan tombol di batas) |
+| `QfStepButton`      | `core/widgets/inputs/qf_step_button.dart`      | Tombol bulat `−` / `+`                     |
+| `QfInlineField`     | `core/widgets/inputs/qf_stepper_row.dart`      | Kolom kecil sebaris kontrol lain (mis. satuan) |
+| `QfNumberBadge`     | `core/widgets/inputs/qf_number_badge.dart`     | Badge nomor juz / surah / ayat              |
+| `QfPill`            | `core/widgets/chips/qf_pill.dart`             | Pilihan tunggal dari deret (kategori, waktu, durasi) |
+| `QfSegmentedTabs`   | `core/widgets/inputs/qf_segmented_tabs.dart`   | **Satu-satunya** tab slider: N label + ikon opsional |
+| `QfFormCard`        | `core/widgets/cards/qf_form_card.dart`         | Kartu pembungkus kelompok isian (radius 20) |
+| `QfCardDivider`     | `core/widgets/cards/qf_form_card.dart`         | Pemisah tipis antar-isian dalam kartu       |
+
+Acuan visual: `create_habit_page.dart`.
+
+> **Satu tab slider saja.** Jangan membuat widget tab/segmented baru. `QfSegmentedTabs`
+> menangani 1..N label, ikon opsional, dan penanda yang meluncur. `DatePeriodTabs`
+> (Mingguan/Bulanan/Tahunan/Semua) hanyalah pembungkus tipis di atasnya.
 
 ### 7.4 Chip & Badge
 
-Dari `VerseCard`: chip nomor ayat = `bg-edge-soft`, `text-faint`, `rounded` kecil, `px-1.5 py-0.5`, font `label` medium. Pola ini jadi dasar seluruh chip/badge status di Qurafy:
+Dua keluarga berbeda, jangan dicampur:
+
+**(a) `QfChip` — badge status.** Menyatakan keadaan, tidak bisa ditekan. Dari `VerseCard`: chip nomor ayat = `bg-edge-soft`, `text-faint`, `rounded` kecil, font `label` medium.
 
 | Varian                   | Background                                    | Teks           | Pemakaian                                    |
 | ------------------------ | --------------------------------------------- | -------------- | -------------------------------------------- |
@@ -214,7 +246,16 @@ Dari `VerseCard`: chip nomor ayat = `bg-edge-soft`, `text-faint`, `rounded` keci
 | **Status: Missed**       | `edgeSoft` (netral, bukan merah — lihat §8.3) | `muted`        | Badge status schedule terlewat               |
 | **Status: Active/Today** | `accentSoft`                                  | `accent`, bold | Menandai hari berjalan di `PlanTimelineList` |
 
-Radius: `radius-md` untuk chip persegi, `radius-pill` untuk badge counter (mis. jumlah hari tersisa).
+**(b) `QfPill` — pilihan yang bisa ditekan.** Kedua keadaan bergradasi, hanya nadanya berbeda:
+
+| State    | Gradient                        | Teks                    | Penanda       |
+| -------- | ------------------------------- | ----------------------- | ------------- |
+| Terpilih | `accentFaint` → `surface`       | `ink` 90%, w500         | titik `accent` 5px |
+| Tidak    | `edgeSoft` → `surface`          | `muted` 90%, w400       | —             |
+
+Keduanya berakhir di `surface` dengan arah diagonal yang sama, sehingga deretan pill terbaca sebagai satu bahan — tidak ada pill datar yang menyela di antara yang bergradasi. Border hanya pada pill terpilih: `accent` 10% (light) / 14% (dark), semata untuk menutup tepi gradasi.
+
+Radius: `radius-md` untuk chip persegi, `radius-pill` untuk badge counter dan `QfPill`.
 
 ### 7.5 Bottom Sheet & Dialog
 

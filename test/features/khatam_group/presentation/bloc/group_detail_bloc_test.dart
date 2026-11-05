@@ -1,3 +1,4 @@
+import 'package:qurafy_app/core/utils/reading_duration.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/network/error/exceptions.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/group_session_created_result.dart';
@@ -636,79 +637,73 @@ void main() {
       },
     );
 
-    test(
-      'sesi dibuat + payload memuat myProgressPercent → roster segar TANPA GET ulang',
-      () async {
-        final slot = sampleSlot(id: 'mine-0');
-        final repo = FakeKhatamGroupRepository()
-          ..detail = GroupDetail(
-            group: sampleGroup(),
-            members: const [sampleMember],
-            relaySlots: const [],
-            mySlots: [slot],
-            openRelayCount: 0,
-          );
-        final bloc = buildBloc(repo);
-        bloc.add(const LoadGroupDetail());
-        await _settle();
-        final detailCalls = repo.getDetailCalls;
-
-        // Server (kontrak §3.20.20) mengirim progres pribadi pasca-catat:
-        // 46 → 55. Klien cukup memakai angka itu, tanpa GET Detail tambahan.
-        await _emitSession(
-          repo,
-          slot.copyWith(status: RelayStatus.done),
-          myProgressPercent: 55,
+    test('sesi dibuat + payload memuat myProgressPercent → roster segar TANPA GET ulang', () async {
+      final slot = sampleSlot(id: 'mine-0');
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          mySlots: [slot],
+          openRelayCount: 0,
         );
-        await _settle();
+      final bloc = buildBloc(repo);
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+      final detailCalls = repo.getDetailCalls;
 
-        expect(
-          bloc.state.members.single.progressPercent,
-          55,
-          reason: 'progres pribadi di roster langsung dari payload sesi',
+      // Server (kontrak §3.20.20) mengirim progres pribadi pasca-catat:
+      // 46 → 55. Klien cukup memakai angka itu, tanpa GET Detail tambahan.
+      await _emitSession(
+        repo,
+        slot.copyWith(status: RelayStatus.done),
+        myProgressPercent: 55,
+      );
+      await _settle();
+
+      expect(
+        bloc.state.members.single.progressPercent,
+        55,
+        reason: 'progres pribadi di roster langsung dari payload sesi',
+      );
+      expect(
+        repo.getDetailCalls,
+        detailCalls,
+        reason: 'nol request tambahan saat payload membawa angkanya',
+      );
+
+      await bloc.close();
+    });
+
+    test('sesi dibuat tanpa myProgressPercent (null) → roster TIDAK diubah, tanpa GET', () async {
+      final slot = sampleSlot(id: 'mine-0');
+      final repo = FakeKhatamGroupRepository()
+        ..detail = GroupDetail(
+          group: sampleGroup(),
+          members: const [sampleMember],
+          relaySlots: const [],
+          mySlots: [slot],
+          openRelayCount: 0,
         );
-        expect(
-          repo.getDetailCalls,
-          detailCalls,
-          reason: 'nol request tambahan saat payload membawa angkanya',
-        );
+      final bloc = buildBloc(repo);
+      bloc.add(const LoadGroupDetail());
+      await _settle();
+      final detailCalls = repo.getDetailCalls;
 
-        await bloc.close();
-      },
-    );
+      await _emitSession(repo, slot.copyWith(status: RelayStatus.done));
+      await _settle();
 
-    test(
-      'sesi dibuat tanpa myProgressPercent (null) → roster TIDAK diubah, tanpa GET',
-      () async {
-        final slot = sampleSlot(id: 'mine-0');
-        final repo = FakeKhatamGroupRepository()
-          ..detail = GroupDetail(
-            group: sampleGroup(),
-            members: const [sampleMember],
-            relaySlots: const [],
-            mySlots: [slot],
-            openRelayCount: 0,
-          );
-        final bloc = buildBloc(repo);
-        bloc.add(const LoadGroupDetail());
-        await _settle();
-        final detailCalls = repo.getDetailCalls;
+      // Angka pribadi dibiarkan apa adanya (46 dari load pertama) — tanpa
+      // refresh roster apa pun.
+      expect(bloc.state.members.single.progressPercent, 46);
+      expect(
+        repo.getDetailCalls,
+        detailCalls,
+        reason: 'tanpa GET ulang: angka null tak memicu pengambilan roster',
+      );
 
-        await _emitSession(repo, slot.copyWith(status: RelayStatus.done));
-        await _settle();
-
-        // Angka pribadi dibiarkan apa adanya (46 dari load pertama) — tanpa
-        // refresh roster apa pun.
-        expect(bloc.state.members.single.progressPercent, 46);
-        expect(
-          repo.getDetailCalls,
-          detailCalls,
-          reason: 'tanpa GET ulang: angka null tak memicu pengambilan roster',
-        );
-
-        await bloc.close();
-      },
-    );
+      await bloc.close();
+    });
 
     test(
       'sesi dibuat dengan myProgressPercent 0 → roster TIDAK diubah, tanpa GET',
@@ -1110,52 +1105,54 @@ void main() {
       await bloc.close();
     });
 
-    test('start ditolak 409 pending → image dari payload ikut disalin', () async {
-      // Server adalah sumber terbaru: ia membawa foto untuk anggota pending.
-      final repo = _PendingStartRepo(const [
-        {
-          'userId': 'm-2',
-          'name': 'Budi',
-          'image': 'https://lh3.googleusercontent.com/a/budi',
-        },
-        // Sari sudah mencabut fotonya → server kirim null.
-        {'userId': 'm-4', 'name': 'Sari', 'image': null},
-      ]);
-      repo.detail = GroupDetail(
-        group: sampleGroup(),
-        members: [
-          _member('m-host', GroupMemberStatus.active),
-          // Roster lokal masih memegang foto lama untuk Sari.
-          _member(
-            'm-2',
-            GroupMemberStatus.pending,
-          ).copyWith(image: () => 'https://lh3.googleusercontent.com/a/lama'),
-          _member(
-            'm-4',
-            GroupMemberStatus.pending,
-          ).copyWith(image: () => 'https://lh3.googleusercontent.com/a/lama-sari'),
-        ],
-        relaySlots: const [],
-        openRelayCount: 0,
-      );
-      final bloc = buildBloc(repo);
+    test(
+      'start ditolak 409 pending → image dari payload ikut disalin',
+      () async {
+        // Server adalah sumber terbaru: ia membawa foto untuk anggota pending.
+        final repo = _PendingStartRepo(const [
+          {
+            'userId': 'm-2',
+            'name': 'Budi',
+            'image': 'https://lh3.googleusercontent.com/a/budi',
+          },
+          // Sari sudah mencabut fotonya → server kirim null.
+          {'userId': 'm-4', 'name': 'Sari', 'image': null},
+        ]);
+        repo.detail = GroupDetail(
+          group: sampleGroup(),
+          members: [
+            _member('m-host', GroupMemberStatus.active),
+            // Roster lokal masih memegang foto lama untuk Sari.
+            _member(
+              'm-2',
+              GroupMemberStatus.pending,
+            ).copyWith(image: () => 'https://lh3.googleusercontent.com/a/lama'),
+            _member('m-4', GroupMemberStatus.pending).copyWith(
+              image: () => 'https://lh3.googleusercontent.com/a/lama-sari',
+            ),
+          ],
+          relaySlots: const [],
+          openRelayCount: 0,
+        );
+        final bloc = buildBloc(repo);
 
-      bloc.add(const LoadGroupDetail());
-      await _settle();
+        bloc.add(const LoadGroupDetail());
+        await _settle();
 
-      bloc.add(const StartGroup());
-      await _settle();
+        bloc.add(const StartGroup());
+        await _settle();
 
-      final byId = {for (final m in bloc.state.members) m.id: m};
-      // Foto terbaru dari server menang atas roster lokal yang basi.
-      expect(byId['m-2']!.image, 'https://lh3.googleusercontent.com/a/budi');
-      // Server bilang null → foto lama dibuang, bukan dipertahankan.
-      expect(byId['m-4']!.image, isNull);
-      // Anggota yang tak ada di payload tak kehilangan fotonya.
-      expect(byId['m-host']!.image, isNull);
+        final byId = {for (final m in bloc.state.members) m.id: m};
+        // Foto terbaru dari server menang atas roster lokal yang basi.
+        expect(byId['m-2']!.image, 'https://lh3.googleusercontent.com/a/budi');
+        // Server bilang null → foto lama dibuang, bukan dipertahankan.
+        expect(byId['m-4']!.image, isNull);
+        // Anggota yang tak ada di payload tak kehilangan fotonya.
+        expect(byId['m-host']!.image, isNull);
 
-      await bloc.close();
-    });
+        await bloc.close();
+      },
+    );
 
     test('start gagal (bukan pending) → roster tak disentuh', () async {
       final repo = FakeKhatamGroupRepository()
@@ -1256,21 +1253,24 @@ void main() {
       await bloc.close();
     });
 
-    test('updated saat Detail belum termuat → tak menghidupkan grup dari nol', () async {
-      final repo = FakeKhatamGroupRepository()
-        ..updatedGroup = sampleGroup(name: 'Khatam Baru');
-      final bloc = buildBloc(repo);
+    test(
+      'updated saat Detail belum termuat → tak menghidupkan grup dari nol',
+      () async {
+        final repo = FakeKhatamGroupRepository()
+          ..updatedGroup = sampleGroup(name: 'Khatam Baru');
+        final bloc = buildBloc(repo);
 
-      // Belum ada `LoadGroupDetail` — state masih kosong.
-      await repo.updateGroup(
-        const UpdateGroupParams(groupId: 'grp-1', name: 'Khatam Baru'),
-      );
-      await _settle();
+        // Belum ada `LoadGroupDetail` — state masih kosong.
+        await repo.updateGroup(
+          const UpdateGroupParams(groupId: 'grp-1', name: 'Khatam Baru'),
+        );
+        await _settle();
 
-      expect(bloc.state.group, isNull);
+        expect(bloc.state.group, isNull);
 
-      await bloc.close();
-    });
+        await bloc.close();
+      },
+    );
   });
 }
 
@@ -1358,7 +1358,7 @@ Future<void> _emitSession(
       start: pos,
       startedAt: startedAt,
       endedAt: endedAt,
-      durationSeconds: durationSeconds,
+      duration: ReadingDuration(seconds: 3600, minutes: 60, hours: 1.0),
     ),
     slot: slot,
     collectiveProgressPercent: 50,

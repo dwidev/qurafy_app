@@ -123,7 +123,9 @@ class GroupConsistencyCalendar {
   ///
   /// Memetakan status wire (`completed|today|missed|upcoming`) ke
   /// [CalendarDayState]; hari aktif ditandai `hasActivity` dari
-  /// [KhatamCalendarDay.isActive].
+  /// [KhatamCalendarDay.isActive], dan **menit per hari** diteruskan dari
+  /// `duration` server supaya tiap sel bisa menyebut berapa menit grup membaca
+  /// pada hari itu — informasi yang sebelumnya dibuang menjadi boolean.
   static List<List<CalendarDayData>> weeksFromServer(
     KhatamGroupCalendar calendar,
   ) {
@@ -136,6 +138,7 @@ class GroupConsistencyCalendar {
           date: day.date,
           state: _mapState(day.status),
           hasActivity: day.isActive,
+          minutes: day.duration.minutes,
         ),
     ];
 

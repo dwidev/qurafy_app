@@ -30,7 +30,20 @@ class KhatamPlanLoaded extends KhatamPlanState {
   final KhatamSchedule? currentSchedule;
   final KhatamOverview? overview;
   final List<KhatamSchedule> paginatedSchedules;
-  final String activeFilter; // 'all', 'upcoming', 'completed'
+
+  /// Filter yang sedang tampil di timeline. Satu nilai per pilihan di sheet —
+  /// `'all'`, `'today'`, `'upcoming'`, `'completed'` — sehingga UI cukup
+  /// membandingkannya untuk menentukan chip mana yang menyala.
+  ///
+  /// `'today'` **bukan** status jadwal: di wire ia terkirim sebagai
+  /// `from=today` dengan `status=all` (§3.9). Karena itu nilainya disimpan
+  /// terpisah di sini, bukan disamakan dengan `'all'`.
+  final String activeFilter;
+
+  /// Filter tanggal aktif: `'today'` saat chip "Hari ini" menyala, `null` saat
+  /// seluruh jadwal ditampilkan. Dikirim apa adanya sebagai `from` (§3.9).
+  final String? activeFrom;
+
   final int currentPage;
   final bool hasNextPage;
   final bool isLoadingMoreSchedules;
@@ -48,6 +61,7 @@ class KhatamPlanLoaded extends KhatamPlanState {
     this.overview,
     this.paginatedSchedules = const [],
     this.activeFilter = 'all',
+    this.activeFrom,
     this.currentPage = 1,
     this.hasNextPage = false,
     this.isLoadingMoreSchedules = false,
@@ -57,12 +71,21 @@ class KhatamPlanLoaded extends KhatamPlanState {
     this.actionError,
   });
 
+  /// Chip "Hari ini" sedang menyala.
+  bool get isTodayFilterActive => activeFilter == 'today';
+
+  /// Status yang dikirim ke server untuk filter aktif saat ini. `'today'`
+  /// berarti seluruh status dalam rentang tanggal — jadi `all`.
+  String get wireStatus => activeFilter == 'today' ? 'all' : activeFilter;
+
   KhatamPlanLoaded copyWith({
     KhatamPlan? plan,
     KhatamSchedule? currentSchedule,
     KhatamOverview? overview,
     List<KhatamSchedule>? paginatedSchedules,
     String? activeFilter,
+    String? activeFrom,
+    bool clearActiveFrom = false,
     int? currentPage,
     bool? hasNextPage,
     bool? isLoadingMoreSchedules,
@@ -78,6 +101,7 @@ class KhatamPlanLoaded extends KhatamPlanState {
       overview: overview ?? this.overview,
       paginatedSchedules: paginatedSchedules ?? this.paginatedSchedules,
       activeFilter: activeFilter ?? this.activeFilter,
+      activeFrom: clearActiveFrom ? null : (activeFrom ?? this.activeFrom),
       currentPage: currentPage ?? this.currentPage,
       hasNextPage: hasNextPage ?? this.hasNextPage,
       isLoadingMoreSchedules:
@@ -102,6 +126,7 @@ class KhatamPlanLoaded extends KhatamPlanState {
     overview,
     paginatedSchedules,
     activeFilter,
+    activeFrom,
     currentPage,
     hasNextPage,
     isLoadingMoreSchedules,

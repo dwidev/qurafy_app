@@ -114,7 +114,8 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                 size: 20,
               ),
               tooltip: 'Preferensi Bacaan',
-              onPressed: onSettingsPressed ??
+              onPressed:
+                  onSettingsPressed ??
                   () => context.push(AppRouter.readerPreferencesPath),
             ),
           ),

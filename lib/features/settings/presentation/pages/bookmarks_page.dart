@@ -8,6 +8,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/qf_skeleton.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../saved_verses/domain/entities/saved_verse.dart';
@@ -180,31 +181,15 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
                   horizontal: QurafySpacing.space4,
                   vertical: 8.0,
                 ),
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: colors.edgeSoft, width: 1.0),
-                  ),
-                  child: Row(
-                    children: [
-                      _buildTab(
-                        icon: LucideIcons.heart,
-                        label: 'Favorit (${favorites.length})',
-                        index: 0,
-                        colors: colors,
-                        typography: typography,
-                      ),
-                      _buildTab(
-                        icon: LucideIcons.bookmarkCheck,
-                        label: 'Bookmark (${bookmarks.length})',
-                        index: 1,
-                        colors: colors,
-                        typography: typography,
-                      ),
-                    ],
-                  ),
+                child: QfSegmentedTabs(
+                  labels: [
+                    'Favorit (${favorites.length})',
+                    'Bookmark (${bookmarks.length})',
+                  ],
+                  icons: const [LucideIcons.heart, LucideIcons.bookmarkCheck],
+                  selectedIndex: _selectedTabIndex,
+                  onChanged: (index) =>
+                      setState(() => _selectedTabIndex = index),
                 ),
               ),
               Divider(color: colors.edgeSoft, height: 1.0),
@@ -305,48 +290,6 @@ class _BookmarksPageViewState extends State<_BookmarksPageView> {
             ],
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildTab({
-    required IconData icon,
-    required String label,
-    required int index,
-    required dynamic colors,
-    required dynamic typography,
-  }) {
-    final isSelected = _selectedTabIndex == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _selectedTabIndex = index),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected ? colors.ink : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 14,
-                color: isSelected ? colors.paper : colors.muted,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: typography.caption.copyWith(
-                  color: isSelected ? colors.paper : colors.muted,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  fontSize: 12.5,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -8,27 +8,28 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_section_label.dart';
 import '../../../../core/widgets/date_period_tabs.dart';
 import '../../../../core/widgets/period_navigator_header.dart';
 import '../../../subscription/presentation/cubit/entitlement_cubit.dart';
 import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../domain/entities/analytics_data.dart';
+import '../../domain/entities/analytics_period.dart';
 import '../../domain/entities/analytics_duration.dart';
 import '../../domain/entities/monthly_overview.dart';
+import '../../domain/entities/weekly_overview.dart';
 import '../bloc/analytics_bloc.dart';
 import '../bloc/analytics_dummy_data.dart';
 import '../bloc/analytics_event.dart';
 import '../bloc/analytics_state.dart';
 import '../bloc/analytics_ui_mapper.dart';
-import '../bloc/yearly_analytics_bloc.dart';
-import '../bloc/yearly_analytics_event.dart';
-import '../bloc/yearly_analytics_state.dart';
 import '../utils/period_labels.dart';
 import '../widgets/all_time_khatam_journey_card.dart';
 import '../widgets/analytics_empty_state.dart';
 import '../widgets/analytics_hero_card.dart';
 import '../widgets/analytics_paywall_overlay.dart';
 import '../widgets/analytics_skeleton.dart';
+import '../widgets/daily_reading_detail_card.dart';
 import '../widgets/day_activity_sheet.dart';
 import '../widgets/monthly_breakdown_card.dart';
 import '../widgets/monthly_comparison_card.dart';
@@ -71,7 +72,13 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   int _weekOffset = 0;
   int _selectedMonth = DateTime.now().month;
   int _monthYear = DateTime.now().year;
-  late final YearlyAnalyticsBloc _yearlyBloc;
+
+  /// Indeks batang grafik mingguan yang sedang dipilih (diketuk pengguna).
+  ///
+  /// `null` = tak ada yang dipilih, sehingga kartu rincian harian tidak
+  /// dirender. Disimpan di sini (bukan di dalam chart) supaya kartu rincian
+  /// bisa diletakkan **di bawah** grafik sebagai bagian dari alur halaman.
+  int? _selectedBarIndex;
 
   /// Sekali saja: hindari dispatch berulang tiap kali entitlement berubah.
   bool _didRequestLoad = false;
@@ -79,7 +86,6 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   @override
   void initState() {
     super.initState();
-    _yearlyBloc = getIt<YearlyAnalyticsBloc>();
   }
 
   bool _hasHistoricalAccess(BuildContext context) {
@@ -95,13 +101,15 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     // (`422 ANALYTICS_PRO_REQUIRED` hanya membuang request).
     if (!_didRequestLoad && _hasHistoricalAccess(context)) {
       _didRequestLoad = true;
-      context.read<AnalyticsBloc>().add(const LoadAnalyticsEvent());
+      // Muatan pertama harus sudah membawa `period`, sama seperti saat
+      // berpindah tab. Tanpa ini, kartu distribusi waktu di pembukaan awal
+      // memakai angka sepanjang masa padahal tab aktifnya "Mingguan".
+      context.read<AnalyticsBloc>().add(LoadAnalyticsEvent(period: _apiPeriod));
     }
   }
 
   @override
   void dispose() {
-    _yearlyBloc.close();
     super.dispose();
   }
 
@@ -109,8 +117,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
-    final pageBg = isDark ? colors.paper : const Color(0xFFFAFAFA);
+    final pageBg = colors.paper;
 
     final entitlementState = context.watch<EntitlementCubit>().state;
     final isPro = entitlementState.hasFeature(FeatureKeys.analyticsHistory);
@@ -149,11 +156,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                       children: [
                         _buildPeriodSelector(canLoadHistorical: false),
                         const SizedBox(height: QurafySpacing.space3),
-                        _buildWeeklyView(
-                          AnalyticsDummyData.sample,
-                          colors,
-                          typography,
-                        ),
+                        _buildWeeklyView(AnalyticsDummyData.sample),
                         const SizedBox(height: QurafySpacing.space6),
                       ],
                     ),
@@ -230,7 +233,20 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                         return RefreshIndicator(
                           onRefresh: () async {
                             context.read<AnalyticsBloc>().add(
-                              const LoadAnalyticsEvent(),
+                              RefreshAnalyticsEvent(
+                                weekOffset: _selectedPeriod == DatePeriod.week
+                                    ? _weekOffset
+                                    : null,
+                                month: _selectedPeriod == DatePeriod.month
+                                    ? _selectedMonth
+                                    : null,
+                                year: switch (_selectedPeriod) {
+                                  DatePeriod.month => _monthYear,
+                                  DatePeriod.yearly => _selectedYear,
+                                  _ => null,
+                                },
+                                period: _apiPeriod,
+                              ),
                             );
                           },
                           child: SingleChildScrollView(
@@ -251,28 +267,16 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
                                     builder: (context) {
                                       switch (_selectedPeriod) {
                                         case DatePeriod.week:
-                                          return _buildWeeklyView(
-                                            data,
-                                            colors,
-                                            typography,
-                                          );
+                                          return _buildWeeklyView(data);
                                         case DatePeriod.month:
-                                          return _buildMonthlyView(
-                                            data,
-                                            colors,
-                                            typography,
-                                          );
+                                          return _buildMonthlyView(data);
                                         case DatePeriod.yearly:
                                           return _buildYearlyView(
                                             context,
                                             data,
                                           );
                                         case DatePeriod.allTime:
-                                          return _buildAllTimeView(
-                                            data,
-                                            colors,
-                                            typography,
-                                          );
+                                          return _buildAllTimeView(data);
                                       }
                                     },
                                   ),
@@ -303,27 +307,86 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
     return DatePeriodTabs(
       selectedPeriod: _selectedPeriod,
       onPeriodChanged: (period) {
-        if (canLoadHistorical &&
-            period == DatePeriod.yearly &&
-            _yearlyBloc.state is YearlyAnalyticsInitial) {
-          _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: _selectedYear));
+        setState(() {
+          _selectedPeriod = period;
+          // Rincian hari terpilih hanya bermakna pada grafik mingguan. Pindah
+          // tab membuat grafiknya berganti, jadi pilihan lama harus dilepas —
+          // kalau tidak, rincian "hari ini" bisa menggantung di tab Bulanan.
+          _selectedBarIndex = null;
+        });
+
+        // `period` membatasi rentang hitung speedInsight, jadi berpindah tab
+        // berarti angkanya berubah. Tanpa memuat ulang di sini, parameter baru
+        // hanya ikut saat kebetulan ada request lain — kartu distribusi waktu
+        // akan tetap menampilkan angka dari tab sebelumnya.
+        //
+        // `_apiPeriod` dibaca setelah `setState`, sehingga nilainya sudah
+        // mengikuti tab yang baru dipilih.
+        if (canLoadHistorical) {
+          context.read<AnalyticsBloc>().add(
+            LoadAnalyticsEvent(
+              weekOffset: _selectedPeriod == DatePeriod.week
+                  ? _weekOffset
+                  : null,
+              month: _selectedPeriod == DatePeriod.month
+                  ? _selectedMonth
+                  : null,
+              year: switch (_selectedPeriod) {
+                DatePeriod.month => _monthYear,
+                DatePeriod.yearly => _selectedYear,
+                _ => null,
+              },
+              period: _apiPeriod,
+            ),
+          );
         }
-        setState(() => _selectedPeriod = period);
       },
     );
   }
 
+  /// Indeks batang terpilih yang masih menunjuk hari yang ada pada data
+  /// **sekarang**.
+  ///
+  /// Indeks disimpan di state halaman, sedangkan jumlah batang bisa berubah
+  /// ketika pekan berganti. Tanpa pemeriksaan ini, pilihan lama bisa menunjuk
+  /// di luar jangkauan dan rincian menampilkan hari yang salah — atau melempar.
+  int? _validBarIndex(AnalyticsData data) {
+    final count = data.weekly?.bars.length ?? 0;
+    final index = _selectedBarIndex;
+    if (index == null || index < 0 || index >= count) return null;
+    return index;
+  }
+
+  /// Kartu rincian untuk batang ke-[index].
+  ///
+  /// Angka diambil langsung dari [WeeklyBarItem] (bukan dari grafik), supaya
+  /// menit pribadi dan grup di sini persis sama dengan yang dikirim server.
+  Widget _buildSelectedDayDetail(AnalyticsData data, int index) {
+    final bars = data.weekly?.bars ?? const <WeeklyBarItem>[];
+    if (index < 0 || index >= bars.length) return const SizedBox.shrink();
+    final bar = bars[index];
+
+    return DailyReadingDetailCard(
+      date: bar.date,
+      personalMinutes: bar.duration.minutes,
+      groupMinutes: bar.groupDuration.minutes,
+      personalPages: bar.pagesRead,
+      groupPages: bar.groupPagesRead,
+      targetMinutes: data.weekly?.dailyTargetMinutes ?? 0,
+      isTargetMet: bar.isTargetMet,
+      isToday: bar.isToday,
+    );
+  }
+
   // --- 1. MINGGU INI VIEW ---
-  Widget _buildWeeklyView(
-    AnalyticsData data,
-    dynamic colors,
-    dynamic typography,
-  ) {
+  Widget _buildWeeklyView(AnalyticsData data) {
     final hero = AnalyticsUiMapper.mapWeeklyHero(data);
     final weeklyPoints = AnalyticsUiMapper.mapWeeklyChart(data);
     final weeklyGroupMinutes = AnalyticsUiMapper.mapWeeklyGroupMinutes(data);
     final comparisons = AnalyticsUiMapper.mapWeeklyComparison(data);
     final historyItems = AnalyticsUiMapper.mapRecentSessions(data);
+    final metrics = AnalyticsUiMapper.mapWeeklyMetrics(data);
+    final weekly = data.weekly;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,75 +417,132 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           subtitle: hero.subtitle,
           percentageDeltaText: hero.percentageDeltaText,
           isPositiveDelta: hero.isPositiveDelta,
-          metrics: hero.metrics,
+          metrics: metrics,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         StreakCard(
           currentStreak: data.summary.currentStreak,
           longestStreak: data.summary.longestStreak,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         ReadingBarChart(
           points: weeklyPoints,
-          targetMinutes: data.weeklyOverview.dailyTargetMinutes,
+          targetMinutes: data.dailyTargetMinutes ?? 0,
           groupMinutes: weeklyGroupMinutes,
+          // Batang bisa diketuk untuk membuka rincian hari itu. Pilihan
+          // dipertahankan hanya selama indeksnya masih valid — setelah pindah
+          // pekan, jumlah batang bisa berubah dan indeks lama menunjuk hari
+          // yang salah.
+          selectedIndex: _validBarIndex(data),
+          onBarTap: (i) => setState(() {
+            // Ketuk batang yang sama sekali lagi untuk menutup rincian.
+            // Dibandingkan dengan `_selectedBarIndex` langsung — bukan hasil
+            // `_validBarIndex`, yang sudah membaca state lama dan bisa
+            // mengembalikan `null` ketika data belum cocok.
+            _selectedBarIndex = _selectedBarIndex == i ? null : i;
+          }),
+          // Rincian dirender **di dalam** kartu grafik (di bawah garis target),
+          // bukan sebagai kartu terpisah di bawahnya — satu permukaan, satu
+          // alur baca.
+          detail: switch (_validBarIndex(data)) {
+            final index? => _buildSelectedDayDetail(data, index),
+            null => null,
+          },
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        // Hari yang benar-benar mencapai target, sebagai deret penanda. Angka
+        // ini sudah dikirim server (`isTargetMet`) tapi sebelumnya terbuang.
+        if (weekly != null && weekly.dailyTargetMinutes > 0) ...[
+          const SizedBox(height: QurafySpacing.space3),
+          _buildTargetMetRow(weekly),
+        ],
+        const SizedBox(height: QurafySpacing.space5),
         WeeklyComparisonCard(comparisons: comparisons),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         TimeDistributionCard(
           averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
           primeTimeWindow: data.speedInsight.primeTimeWindow,
           timeDistribution: data.speedInsight.timeDistribution,
         ),
         if (historyItems.isNotEmpty) ...[
-          const SizedBox(height: QurafySpacing.space4),
-          ..._buildHistorySection(historyItems, colors, typography),
+          const SizedBox(height: QurafySpacing.space5),
+          ..._buildHistorySection(historyItems),
         ],
       ],
     );
   }
 
+  /// Deret penanda hari yang mencapai target harian.
+  ///
+  /// Server mengirim `isTargetMet` per hari, tetapi grafik hanya menggambar
+  /// garis target — tidak terlihat hari mana yang benar-benar melewatinya.
+  /// Baris ini menutup celah itu tanpa menambah kartu baru.
+  Widget _buildTargetMetRow(WeeklyOverview weekly) {
+    final colors = context.colors;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+      child: Row(
+        children: [
+          for (final bar in weekly.bars) ...[
+            Expanded(
+              child: Center(
+                child: Icon(
+                  bar.isTargetMet ? LucideIcons.check : LucideIcons.minus,
+                  size: 12,
+                  color: bar.isTargetMet ? colors.accent : colors.faint,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   // --- 2. BULAN INI VIEW ---
-  Widget _buildMonthlyView(
-    AnalyticsData data,
-    dynamic colors,
-    dynamic typography,
-  ) {
+  Widget _buildMonthlyView(AnalyticsData data) {
     final hero = AnalyticsUiMapper.mapMonthlyHero(data);
     final calendarWeeks = AnalyticsUiMapper.mapConsistencyCalendar(data);
     final monthlyWeeks = AnalyticsUiMapper.mapMonthlyBreakdown(data);
     final monthlyComparisons = AnalyticsUiMapper.mapMonthlyComparison(data);
     final historyItems = AnalyticsUiMapper.mapRecentSessions(data);
+    final metrics = AnalyticsUiMapper.mapMonthlyMetrics(data);
 
-    final monthlyOverview = data.monthlyOverview;
-    final daysInMonth = monthlyOverview.calendar.length;
-    final activeDaysCount = monthlyOverview.calendar
-        .where((d) => d.status == 'completed')
-        .length;
+    final monthly = data.monthly;
+    final calendar = monthly?.calendar ?? const <MonthlyCalendarDayItem>[];
+    final daysInMonth = calendar.length;
 
-    // Nilai bulan/tahun prev & next dihitung **sekali** di sini (snapshot dari
-    // state saat build). Kedua callback — tap segera & request setelah debounce —
-    // wajib memakai nilai yang sama. Jika dihitung ulang di dalam `onPrevious`/
-    // `onNext`, nilainya akan salah karena `_applyMonth` sudah memutasi state
-    // lebih dulu (double-decrement / double-increment).
     final prevMonth = _selectedMonth == 1 ? 12 : _selectedMonth - 1;
     final prevYear = _selectedMonth == 1 ? _monthYear - 1 : _monthYear;
     final nextMonth = _selectedMonth == 12 ? 1 : _selectedMonth + 1;
     final nextYear = _selectedMonth == 12 ? _monthYear + 1 : _monthYear;
+
+    final now = DateTime.now();
+    final isCurrentMonth =
+        _monthYear == now.year && _selectedMonth >= now.month;
+
+    // Data server masih milik bulan lama → kalender sedang memuat bulan baru.
+    final serverMonth = int.tryParse(monthly?.month ?? '') ?? _selectedMonth;
+    final serverYear = monthly?.year ?? _monthYear;
+    final isCalendarLoading =
+        serverMonth != _selectedMonth || serverYear != _monthYear;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         PeriodNavigatorHeader(
           label: monthYearLabel(_selectedMonth, _monthYear),
+          previousTooltip: 'Bulan sebelumnya',
+          nextTooltip: 'Bulan berikutnya',
+          isNextDisabled: isCurrentMonth,
           onPreviousTap: () => _applyMonth(prevMonth, prevYear),
           onPrevious: () => _requestMonth(context, prevMonth, prevYear),
-          onNextTap: () => _applyMonth(nextMonth, nextYear),
-          onNext: () => _requestMonth(context, nextMonth, nextYear),
-          isNextDisabled:
-              _monthYear == DateTime.now().year &&
-              _selectedMonth >= DateTime.now().month,
+          onNextTap: isCurrentMonth
+              ? null
+              : () => _applyMonth(nextMonth, nextYear),
+          onNext: isCurrentMonth
+              ? null
+              : () => _requestMonth(context, nextMonth, nextYear),
         ),
         AnalyticsHeroCard(
           dateRange: hero.dateRange,
@@ -431,24 +551,25 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           subtitle: hero.subtitle,
           percentageDeltaText: hero.percentageDeltaText,
           isPositiveDelta: hero.isPositiveDelta,
-          metrics: hero.metrics,
+          metrics: metrics,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         StreakCard(
           currentStreak: data.summary.currentStreak,
           longestStreak: data.summary.longestStreak,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         QurafyConsistencyCalendar(
-          monthTitle: 'Kalender Konsistensi',
-          streakDays: activeDaysCount,
+          monthTitle: monthYearLabel(_selectedMonth, _monthYear),
+          streakDays: monthly?.completionPercentage ?? 0,
           targetDays: daysInMonth,
           weeks: calendarWeeks,
+          isLoading: isCalendarLoading,
           onDayTapped: (date) {
             DayActivitySheet.show(
               context,
               date: date,
-              calendarDay: monthlyOverview.calendar.firstWhere(
+              calendarDay: calendar.firstWhere(
                 (d) => d.date.day == date.day && d.date.month == date.month,
                 orElse: () => MonthlyCalendarDayItem(
                   date: date,
@@ -469,41 +590,38 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
             );
           },
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         MonthlyProgressCard(
-          completionPercentage: monthlyOverview.completionPercentage,
-          totalPagesRead: monthlyOverview.totalPagesRead,
+          completionPercentage: monthly?.completionPercentage ?? 0,
+          totalPagesRead: monthly?.totalPagesRead ?? 0,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         MonthlyBreakdownCard(
-          monthTitle: 'Rincian Per Minggu',
+          monthTitle: 'Rincian per minggu',
           fullPeriodRange: hero.dateRange,
           weeks: monthlyWeeks,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         MonthlyComparisonCard(comparisons: monthlyComparisons),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         TimeDistributionCard(
           averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
           primeTimeWindow: data.speedInsight.primeTimeWindow,
           timeDistribution: data.speedInsight.timeDistribution,
         ),
         if (historyItems.isNotEmpty) ...[
-          const SizedBox(height: QurafySpacing.space4),
-          ..._buildHistorySection(historyItems, colors, typography),
+          const SizedBox(height: QurafySpacing.space5),
+          ..._buildHistorySection(historyItems),
         ],
       ],
     );
   }
 
   // --- 3. SEPANJANG WAKTU VIEW ---
-  Widget _buildAllTimeView(
-    AnalyticsData data,
-    dynamic colors,
-    dynamic typography,
-  ) {
+  Widget _buildAllTimeView(AnalyticsData data) {
     final hero = AnalyticsUiMapper.mapAllTimeHero(data);
     final completedPlans = AnalyticsUiMapper.mapCompletedPlans(data);
+    final metrics = AnalyticsUiMapper.mapAllTimeMetrics(data);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -513,21 +631,21 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
           primaryValue: hero.primaryValue,
           primaryUnit: hero.primaryUnit,
           subtitle: hero.subtitle,
-          metrics: hero.metrics,
+          metrics: metrics,
         ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
+        StreakCard(
+          currentStreak: data.summary.currentStreak,
+          longestStreak: data.summary.longestStreak,
+        ),
+        const SizedBox(height: QurafySpacing.space5),
         AllTimeKhatamJourneyCard(
           totalKhatamCount: data.summary.totalKhatamCompleted,
           activePlanDays: data.summary.totalActiveDays,
           totalVersesRead: data.summary.totalVersesRead,
           completedPlans: completedPlans,
         ),
-        const SizedBox(height: QurafySpacing.space3),
-        StreakCard(
-          currentStreak: data.summary.currentStreak,
-          longestStreak: data.summary.longestStreak,
-        ),
-        const SizedBox(height: QurafySpacing.space3),
+        const SizedBox(height: QurafySpacing.space5),
         TimeDistributionCard(
           averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
           primeTimeWindow: data.speedInsight.primeTimeWindow,
@@ -538,130 +656,98 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   }
 
   // --- 4. TAHUN INI VIEW ---
+  //
+  // Tab tahunan memakai endpoint yang sama dengan tab lain (contract §8.1,
+  // `period=year`): server mengirim `overview.yearly` berisi 12 bucket bulan
+  // **dan** `speedInsight` untuk tahun itu. Endpoint `/analytics/yearly` sudah
+  // dihapus, jadi `YearlyAnalyticsBloc` pun tidak dipakai lagi — datanya sudah
+  // ikut di payload `AnalyticsBloc` yang sama.
   Widget _buildYearlyView(BuildContext context, AnalyticsData data) {
     final currentYear = DateTime.now().year;
+    final yearly = data.yearly;
 
-    return BlocProvider.value(
-      value: _yearlyBloc,
-      child: BlocBuilder<YearlyAnalyticsBloc, YearlyAnalyticsState>(
-        builder: (context, state) {
-          if (state is YearlyAnalyticsLoading ||
-              state is YearlyAnalyticsInitial) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: QurafySpacing.space4,
-                vertical: QurafySpacing.space2,
+    // `overview.yearly` selalu ada saat `period=year`. Bila tidak (mis. server
+    // belum menyesuaikan), tampilkan keadaan kosong alih-alih melempar.
+    if (yearly == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(QurafySpacing.space6),
+          child: Text(
+            'Rincian tahunan belum tersedia.',
+            textAlign: TextAlign.center,
+            style: context.typography.caption.copyWith(
+              color: context.colors.muted,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final hero = AnalyticsUiMapper.mapYearlyHero(yearly);
+    final metrics = AnalyticsUiMapper.mapYearlyMetrics(data);
+
+    // Sama seperti navigasi bulan: hitung tahun target sekali saja agar callback
+    // request (setelah debounce) tidak double-decrement/double-increment setelah
+    // `_applyYear` memutasi `_selectedYear`.
+    final prevYearValue = _selectedYear - 1;
+    final nextYearValue = _selectedYear + 1;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PeriodNavigatorHeader(
+          label: 'Tahun $_selectedYear',
+          onPreviousTap: _selectedYear > 2000
+              ? () => _applyYear(prevYearValue)
+              : null,
+          onPrevious: _selectedYear > 2000
+              ? () => _requestYear(prevYearValue)
+              : null,
+          onNextTap: () => _applyYear(nextYearValue),
+          onNext: () => _requestYear(nextYearValue),
+          isNextDisabled: _selectedYear >= currentYear,
+        ),
+        AnalyticsHeroCard(
+          dateRange: hero.dateRange,
+          primaryValue: hero.primaryValue,
+          primaryUnit: hero.primaryUnit,
+          subtitle: hero.subtitle,
+          percentageDeltaText: hero.percentageDeltaText,
+          isPositiveDelta: hero.isPositiveDelta,
+          metrics: metrics,
+        ),
+        const SizedBox(height: QurafySpacing.space5),
+        StreakCard(
+          currentStreak: data.summary.currentStreak,
+          longestStreak: data.summary.longestStreak,
+        ),
+        const SizedBox(height: QurafySpacing.space5),
+        YearlyMonthGrid(
+          months: yearly.months,
+          onMonthTap: (month) {
+            context.read<AnalyticsBloc>().add(
+              LoadAnalyticsEvent(
+                month: month.monthNumber,
+                year: _selectedYear,
+                period: AnalyticsPeriod.month,
               ),
-              child: const AnalyticsSkeleton(),
             );
-          }
-
-          if (state is YearlyAnalyticsFailure) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(QurafySpacing.space6),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      LucideIcons.alertCircle,
-                      size: 40,
-                      color: context.colors.faint,
-                    ),
-                    const SizedBox(height: QurafySpacing.space3),
-                    Text(
-                      'Gagal Memuat Statistik Tahunan',
-                      style: context.typography.heading.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: context.colors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: QurafySpacing.space1),
-                    Text(
-                      state.message,
-                      textAlign: TextAlign.center,
-                      style: context.typography.caption.copyWith(
-                        color: context.colors.muted,
-                      ),
-                    ),
-                    const SizedBox(height: QurafySpacing.space4),
-                    QfButton(
-                      label: 'Coba Lagi',
-                      onPressed: () {
-                        context.read<YearlyAnalyticsBloc>().add(
-                          LoadYearlyAnalyticsEvent(year: _selectedYear),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          if (state is YearlyAnalyticsLoaded) {
-            final yearly = state.data;
-            final hero = AnalyticsUiMapper.mapYearlyHero(yearly);
-
-            // Sama seperti navigasi bulan: hitung tahun target sekali saja agar
-            // callback request (setelah debounce) tidak double-decrement/
-            // double-increment setelah `_applyYear` memutasi `_selectedYear`.
-            final prevYearValue = _selectedYear - 1;
-            final nextYearValue = _selectedYear + 1;
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PeriodNavigatorHeader(
-                  label: 'Tahun $_selectedYear',
-                  onPreviousTap: _selectedYear > 2000
-                      ? () => _applyYear(prevYearValue)
-                      : null,
-                  onPrevious: _selectedYear > 2000
-                      ? () => _requestYear(prevYearValue)
-                      : null,
-                  onNextTap: () => _applyYear(nextYearValue),
-                  onNext: () => _requestYear(nextYearValue),
-                  isNextDisabled: _selectedYear >= currentYear,
-                ),
-                AnalyticsHeroCard(
-                  dateRange: hero.dateRange,
-                  primaryValue: hero.primaryValue,
-                  primaryUnit: hero.primaryUnit,
-                  subtitle: hero.subtitle,
-                  percentageDeltaText: hero.percentageDeltaText,
-                  isPositiveDelta: hero.isPositiveDelta,
-                  metrics: hero.metrics,
-                ),
-                const SizedBox(height: QurafySpacing.space3),
-                StreakCard(
-                  currentStreak: data.summary.currentStreak,
-                  longestStreak: data.summary.longestStreak,
-                ),
-                const SizedBox(height: QurafySpacing.space3),
-                YearlyMonthGrid(
-                  months: yearly.months,
-                  onMonthTap: (month) {
-                    context.read<AnalyticsBloc>().add(
-                      LoadAnalyticsEvent(
-                        month: month.monthNumber,
-                        year: _selectedYear,
-                      ),
-                    );
-                    setState(() {
-                      _selectedMonth = month.monthNumber;
-                      _monthYear = _selectedYear;
-                      _selectedPeriod = DatePeriod.month;
-                    });
-                  },
-                ),
-              ],
-            );
-          }
-
-          return const SizedBox.shrink();
-        },
-      ),
+            setState(() {
+              _selectedMonth = month.monthNumber;
+              _monthYear = _selectedYear;
+              _selectedPeriod = DatePeriod.month;
+            });
+          },
+        ),
+        const SizedBox(height: QurafySpacing.space5),
+        // Distribusi waktu tahun ini. Nilainya sudah dibatasi ke rentang tahun
+        // oleh server (`period=year`), sama seperti tab lain.
+        TimeDistributionCard(
+          averageMinutesPerPage: data.speedInsight.averageMinutesPerPage,
+          primeTimeWindow: data.speedInsight.primeTimeWindow,
+          timeDistribution: data.speedInsight.timeDistribution,
+        ),
+      ],
     );
   }
 
@@ -670,47 +756,82 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
   // sini hanya dua pasang fungsi: `_apply*` (geser label seketika) dan
   // `_request*` (panggil API — dipanggil widget setelah debounce berhenti).
 
-  void _applyYear(int year) => setState(() => _selectedYear = year);
-  void _requestYear(int year) =>
-      _yearlyBloc.add(LoadYearlyAnalyticsEvent(year: year));
+  void _applyYear(int year) {
+    setState(() {
+      _selectedYear = year;
+      _selectedBarIndex = null;
+    });
+  }
 
-  void _applyWeek(int weekOffset) => setState(() => _weekOffset = weekOffset);
+  /// Tab tahunan memakai endpoint yang sama (`period=year`), jadi request-nya
+  /// ikut `AnalyticsBloc`.
+  void _requestYear(int year) {
+    setState(() {
+      _selectedYear = year;
+      _selectedBarIndex = null;
+    });
+    if (!mounted) return;
+    context.read<AnalyticsBloc>().add(
+      LoadAnalyticsEvent(year: year, period: AnalyticsPeriod.year),
+    );
+  }
+
+  /// Tab periode UI → rentang hitung `speedInsight` di API (contract §8.1).
+  ///
+  /// Backend memakai `period` untuk membatasi distribusi waktu dan kecepatan
+  /// bacaan ke rentang yang sedang dilihat. Tanpa pemetaan ini, membuka tab
+  /// "Mingguan" tetap menampilkan angka sepanjang masa.
+  ///
+  /// `DatePeriod.allTime` sengaja dipetakan ke [AnalyticsPeriod.all] — eksplisit
+  /// "sepanjang waktu", bukan membiarkan parameter kosong, supaya niat tab-nya
+  /// benar-benar tersampaikan ke server.
+  AnalyticsPeriod get _apiPeriod => switch (_selectedPeriod) {
+    DatePeriod.week => AnalyticsPeriod.week,
+    DatePeriod.month => AnalyticsPeriod.month,
+    DatePeriod.yearly => AnalyticsPeriod.year,
+    DatePeriod.allTime => AnalyticsPeriod.all,
+  };
+
+  void _applyWeek(int weekOffset) {
+    setState(() {
+      _weekOffset = weekOffset;
+      // Rincian hari terpilih direset setiap pekan berganti.
+      //
+      // Indeks batang menunjuk **posisi** hari dalam pekan, bukan tanggalnya.
+      // Tanpa reset, pindah pekan membuat rincian tetap terbuka dan menunjuk
+      // hari yang sama sekali berbeda — "Selasa pekan lalu" tetap tertulis
+      // tanggal pekan lama sementara grafiknya sudah pekan baru. Lebih buruk:
+      // pengguna menyangka angka itu milik bar yang sedang dilihatnya.
+      _selectedBarIndex = null;
+    });
+  }
+
   void _requestWeek(BuildContext context, int weekOffset) {
     if (weekOffset < 0) return;
-    context.read<AnalyticsBloc>().add(LoadAnalyticsEvent(weekOffset: weekOffset));
+    context.read<AnalyticsBloc>().add(
+      LoadAnalyticsEvent(weekOffset: weekOffset, period: _apiPeriod),
+    );
   }
 
   void _applyMonth(int month, int year) {
     setState(() {
       _selectedMonth = month;
       _monthYear = year;
+      _selectedBarIndex = null;
     });
   }
 
   void _requestMonth(BuildContext context, int month, int year) {
     context.read<AnalyticsBloc>().add(
-          LoadAnalyticsEvent(month: month, year: year),
-        );
-  }
-
-  Widget _buildSectionTitle(String title, dynamic colors, dynamic typography) {
-    return Text(
-      title,
-      style: typography.caption.copyWith(
-        color: colors.faint,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 0.8,
-      ),
+      LoadAnalyticsEvent(month: month, year: year, period: _apiPeriod),
     );
   }
 
   /// Section "Riwayat Sesi": header dengan ringkasan jumlah pribadi/grup, lalu
   /// daftar kartu. Dipakai tab Mingguan & Bulanan.
-  List<Widget> _buildHistorySection(
-    List<ReadingHistoryItem> items,
-    dynamic colors,
-    dynamic typography,
-  ) {
+  List<Widget> _buildHistorySection(List<ReadingHistoryItem> items) {
+    final colors = context.colors;
+    final typography = context.typography;
     final groupCount = items.where((i) => i.isGroup).length;
     final personalCount = items.length - groupCount;
 
@@ -718,7 +839,7 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _buildSectionTitle('RIWAYAT SESI', colors, typography),
+          QfSectionLabel('Riwayat sesi'),
           if (groupCount > 0)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

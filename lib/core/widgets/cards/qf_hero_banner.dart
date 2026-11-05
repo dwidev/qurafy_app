@@ -62,7 +62,9 @@ class QfHeroBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 QfChip(
-                  label: categoryLabel.toUpperCase(),
+                  // Sentence case: badge kategori hanya penanda, tidak perlu
+                  // berteriak dengan huruf kapital penuh.
+                  label: categoryLabel,
                   variant: QfChipVariant.neutral,
                   shape: QfChipShape.pill,
                 ),

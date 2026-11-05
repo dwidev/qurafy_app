@@ -4,6 +4,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/data/quran_data.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/inputs/qf_field_surface.dart';
+import 'package:qurafy_app/core/widgets/inputs/qf_number_badge.dart';
+import 'package:qurafy_app/core/widgets/inputs/qf_text_field.dart';
 import 'package:qurafy_app/core/utils/search_text.dart';
 
 /// Pemilih surah **inline** dengan mode lipat — dipakai lintas layar.
@@ -98,133 +101,106 @@ class _QfSurahInlinePickerState extends State<QfSurahInlinePicker> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Baris surah terpilih + tombol buka/tutup picker.
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: QurafySpacing.space3,
-            vertical: 10.0,
-          ),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(12.0),
-            border: Border.all(color: colors.edge, width: 1.0),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 32.0,
-                height: 32.0,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.edgeSoft,
-                  borderRadius: BorderRadius.circular(9.0),
+        QfFieldSurface(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: QurafySpacing.space3,
+              vertical: 10.0,
+            ),
+            child: Row(
+              children: [
+                QfNumberBadge(
+                  label: '${widget.selected.number}',
+                  size: 32.0,
+                  radius: 9.0,
+                  fontSize: 12.0,
                 ),
-                child: Text(
-                  '${widget.selected.number}',
-                  style: typography.label.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.0,
-                  ),
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      widget.selected.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typography.body.copyWith(
-                        color: colors.ink,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14.0,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: QurafySpacing.space2),
-              GestureDetector(
-                onTap: _toggle,
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10.0,
-                    vertical: 6.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.edgeSoft,
-                    borderRadius: BorderRadius.circular(9.0),
-                  ),
-                  child: Row(
+                const SizedBox(width: QurafySpacing.space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        _isPicking ? 'Tutup' : 'Pilih surah',
-                        style: typography.caption.copyWith(
+                        widget.selected.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.body.copyWith(
                           color: colors.ink,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 14.0,
                         ),
                       ),
-                      const SizedBox(width: 4.0),
-                      Icon(
-                        _isPicking
-                            ? LucideIcons.chevronUp
-                            : LucideIcons.chevronDown,
-                        size: 15.0,
-                        color: colors.ink,
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 11.5,
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: QurafySpacing.space2),
+                GestureDetector(
+                  onTap: _toggle,
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10.0,
+                      vertical: 6.0,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.edgeSoft,
+                      borderRadius: BorderRadius.circular(9.0),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _isPicking ? 'Tutup' : 'Pilih surah',
+                          style: typography.caption.copyWith(
+                            color: colors.ink,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 4.0),
+                        Icon(
+                          _isPicking
+                              ? LucideIcons.chevronUp
+                              : LucideIcons.chevronDown,
+                          size: 15.0,
+                          color: colors.ink,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
 
         // Container picker — hanya saat terbuka.
         if (_isPicking) ...[
           const SizedBox(height: QurafySpacing.space2),
-          TextField(
+          QfTextField(
             controller: _searchController,
             onChanged: (v) => setState(() => _query = v),
             textInputAction: TextInputAction.search,
+            hint: 'Cari surah (nama atau nomor)',
             style: typography.body.copyWith(color: colors.ink, fontSize: 14.5),
-            decoration: InputDecoration(
-              hintText: 'Cari surah (nama atau nomor)',
-              hintStyle: TextStyle(color: colors.faint, fontSize: 14.0),
-              prefixIcon: Icon(
-                LucideIcons.search,
-                size: 18.0,
-                color: colors.muted,
-              ),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 42.0,
-                minHeight: 42.0,
-              ),
-              filled: true,
-              fillColor: colors.edgeSoft,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12.0,
-                vertical: 10.0,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.0),
-                borderSide: BorderSide.none,
-              ),
+            prefixIcon: Icon(
+              LucideIcons.search,
+              size: 18.0,
+              color: colors.muted,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12.0,
+              vertical: 10.0,
             ),
           ),
 
@@ -238,7 +214,8 @@ class _QfSurahInlinePickerState extends State<QfSurahInlinePicker> {
               decoration: BoxDecoration(
                 color: colors.surface,
                 borderRadius: BorderRadius.circular(12.0),
-                border: Border.all(color: colors.edge, width: 1.0),
+                // Tanpa garis luar: hasil pencarian duduk langsung di bawah
+                // field, jadi yang memisahkan cukup latar `surface`-nya.
               ),
               child: filtered.isEmpty
                   ? Padding(
@@ -303,26 +280,16 @@ class _SurahRow extends StatelessWidget {
           horizontal: QurafySpacing.space3,
           vertical: 10.0,
         ),
-        color: isSelected ? colors.edgeSoft : null,
+        // Baris terpilih memakai gradasi aksen yang sama dengan badge nomor di
+        // dalamnya, supaya keduanya terbaca sebagai satu keadaan, bukan dua.
+        decoration: isSelected
+            ? BoxDecoration(
+                gradient: QfFieldSurface.selectedGradientOf(context),
+              )
+            : null,
         child: Row(
           children: [
-            Container(
-              width: 30.0,
-              height: 30.0,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isSelected ? colors.ink : colors.edgeSoft,
-                borderRadius: BorderRadius.circular(8.0),
-              ),
-              child: Text(
-                '${surah.number}',
-                style: typography.label.copyWith(
-                  color: isSelected ? colors.paper : colors.ink,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11.5,
-                ),
-              ),
-            ),
+            QfNumberBadge(label: '${surah.number}', isSelected: isSelected),
             const SizedBox(width: QurafySpacing.space3),
             Expanded(
               child: Column(
@@ -334,7 +301,7 @@ class _SurahRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: typography.body.copyWith(
                       color: colors.ink,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       fontSize: 13.5,
                     ),
                   ),
@@ -361,7 +328,7 @@ class _SurahRow extends StatelessWidget {
             ),
             if (isSelected) ...[
               const SizedBox(width: QurafySpacing.space2),
-              Icon(LucideIcons.check, size: 16.0, color: colors.ink),
+              Icon(LucideIcons.check, size: 16.0, color: colors.accentDeep),
             ],
           ],
         ),

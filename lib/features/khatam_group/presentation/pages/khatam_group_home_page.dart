@@ -10,6 +10,8 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
+import '../../../../core/widgets/cards/qf_section_label.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/qf_pro_feature_wrapper.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
 
@@ -258,18 +260,10 @@ class _NoGroupYet extends StatelessWidget {
         const SizedBox(height: QurafySpacing.space6),
         GroupInvitationsBlock(onAccepted: (_) => onInvitationAccepted()),
 
-        const SizedBox(height: QurafySpacing.space4),
+        const SizedBox(height: QurafySpacing.space6),
 
         // Dua cara membaca — baris ringkas berikon, tanpa kartu.
-        Text(
-          'DUA CARA MEMBACA',
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 10.0,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.8,
-          ),
-        ),
+        const QfSectionLabel('Dua cara membaca'),
         const SizedBox(height: QurafySpacing.space1),
         _ModeRow(
           icon: LucideIcons.repeat2,
@@ -293,15 +287,7 @@ class _NoGroupYet extends StatelessWidget {
         // Satu-satunya urusan lain: gabung. Disajikan ringan, bukan deretan
         // tombol — tautan undangan bahkan tidak perlu di sini karena ia membuka
         // aplikasi sendiri lalu langsung menggabungkan pengguna.
-        Text(
-          'PUNYA UNDANGAN?',
-          style: typography.caption.copyWith(
-            color: colors.faint,
-            fontSize: 10.0,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.8,
-          ),
-        ),
+        const QfSectionLabel('Punya undangan?'),
         const SizedBox(height: QurafySpacing.space3),
         _JoinStrip(onJoin: onJoinByCode, onScanQr: onScanQr),
         const SizedBox(height: QurafySpacing.space3),
@@ -357,26 +343,15 @@ class _HistorySection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: QurafySpacing.space8),
-              Row(
-                children: [
-                  Text(
-                    'RIWAYAT GRUP',
-                    style: typography.caption.copyWith(
-                      color: colors.faint,
-                      fontSize: 10.0,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
-                    ),
+              QfSectionLabel(
+                'Riwayat grup',
+                trailing: Text(
+                  '${groups.length} grup',
+                  style: typography.caption.copyWith(
+                    color: colors.faint,
+                    fontSize: 11.0,
                   ),
-                  const Spacer(),
-                  Text(
-                    '${groups.length} grup',
-                    style: typography.caption.copyWith(
-                      color: colors.faint,
-                      fontSize: 11.0,
-                    ),
-                  ),
-                ],
+                ),
               ),
               const SizedBox(height: QurafySpacing.space3),
               for (var i = 0; i < shown.length; i++) ...[
@@ -404,7 +379,10 @@ class _HistorySection extends StatelessWidget {
   }
 }
 
-/// Tombol "Lihat semua riwayat" — selebar kartu, garis tipis, tenang.
+/// Tombol "Lihat semua riwayat" — selebar kartu, tenang.
+///
+/// Memakai [QfButton] varian sekunder: satu bentuk tombol untuk seluruh
+/// aplikasi, sehingga tidak perlu menulis ulang `InkWell` + bingkai sendiri.
 class _SeeAllHistory extends StatelessWidget {
   final VoidCallback onTap;
 
@@ -412,38 +390,13 @@ class _SeeAllHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        onTap: onTap,
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 13.0),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-            border: Border.all(color: colors.edge, width: 1.0),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(LucideIcons.history, size: 15.0, color: colors.body),
-              const SizedBox(width: 8.0),
-              Text(
-                'Lihat semua riwayat',
-                style: typography.caption.copyWith(
-                  color: colors.body,
-                  fontSize: 13.0,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return QfButton(
+      onPressed: onTap,
+      variant: QfButtonVariant.secondary,
+      size: QfButtonSize.md,
+      icon: LucideIcons.history,
+      label: 'Lihat semua riwayat',
+      expand: true,
     );
   }
 }
@@ -462,12 +415,9 @@ class _JoinStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        border: Border.all(color: colors.edge, width: 1.0),
-      ),
+    return QfSurfaceCard(
+      radius: QurafySpacing.radiusXl,
+      padding: EdgeInsets.zero,
       child: Row(
         children: [
           Expanded(
@@ -565,12 +515,12 @@ class _EmptyHero extends StatelessWidget {
               borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
             ),
             child: const Text(
-              'KHATAM BARENG',
+              'Khatam bareng',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 10.0,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.8,
+                fontSize: 11.0,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.1,
               ),
             ),
           ),
@@ -613,8 +563,9 @@ class _EmptyHero extends StatelessWidget {
 
 /// CTA utama di dalam hero.
 ///
-/// Tombol putih-penuh dengan teks gelap dan panah di kanan — kontras tenang di
-/// atas gradasi gelap, bukan hijau menyala yang meneriakkan "tombol default".
+/// Memakai [QfButtonVariant.light] — putih solid dengan teks gelap, varian yang
+/// memang disediakan untuk CTA di atas permukaan gelap. Sebelumnya tombol ini
+/// ditulis ulang dengan `Material` + `InkWell` dan tiga warna hex manual.
 class _HeroCta extends StatelessWidget {
   final VoidCallback onPressed;
 
@@ -622,45 +573,13 @@ class _HeroCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typography = context.typography;
-
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 15.0),
-          child: Row(
-            children: [
-              const Icon(
-                LucideIcons.plus,
-                size: 18.0,
-                color: Color(0xFF0A0A0A),
-              ),
-              const SizedBox(width: 10.0),
-              Expanded(
-                child: Text(
-                  'Buat grup baru',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: typography.body.copyWith(
-                    color: const Color(0xFF0A0A0A),
-                    fontSize: 15.0,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const Icon(
-                LucideIcons.arrowRight,
-                size: 18.0,
-                color: Color(0xFF0A0A0A),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return QfButton(
+      onPressed: onPressed,
+      variant: QfButtonVariant.light,
+      size: QfButtonSize.lg,
+      icon: LucideIcons.plus,
+      label: 'Buat grup baru',
+      expand: true,
     );
   }
 }
@@ -684,6 +603,7 @@ class _GroupPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final typography = context.typography;
 
     return Container(
@@ -760,14 +680,12 @@ class _GroupPreviewCard extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  'KEMAJUAN KELOMPOK',
+                  'Kemajuan kelompok',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: typography.caption.copyWith(
-                    color: Colors.white.withValues(alpha: 0.45),
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
+                    color: Colors.white.withValues(alpha: 0.55),
+                    fontSize: 11.5,
                   ),
                 ),
               ),
@@ -777,7 +695,7 @@ class _GroupPreviewCard extends StatelessWidget {
                 style: typography.heading.copyWith(
                   color: Colors.white,
                   fontSize: 14.0,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -795,9 +713,9 @@ class _GroupPreviewCard extends StatelessWidget {
                   widthFactor: 0.62,
                   child: Container(
                     height: 6.0,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Color(0xFF4ADE80), Color(0xFF16A34A)],
+                        colors: [colors.accent, colors.accentDeep],
                       ),
                     ),
                   ),

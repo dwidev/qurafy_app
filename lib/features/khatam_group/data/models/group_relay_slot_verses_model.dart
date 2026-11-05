@@ -18,26 +18,26 @@ class GroupRelaySlotVersesModel extends GroupRelaySlotVerses {
     final slotId = json['slotId'] as String? ?? '';
     final totalVerses = json['totalVerses'] as int? ?? 0;
 
-    final startPosition = _parsePosition(
-      json['startPosition'] as Map<String, dynamic>?,
-    ) ?? const Position(
-      page: 1,
-      surah: 1,
-      verse: 1,
-      juz: 1,
-      surahNameId: 'Al-Fatihah',
-      surahNameArabic: 'الفاتحة',
-    );
-    final endPosition = _parsePosition(
-      json['endPosition'] as Map<String, dynamic>?,
-    ) ?? const Position(
-      page: 1,
-      surah: 1,
-      verse: 1,
-      juz: 1,
-      surahNameId: 'Al-Fatihah',
-      surahNameArabic: 'الفاتحة',
-    );
+    final startPosition =
+        _parsePosition(json['startPosition'] as Map<String, dynamic>?) ??
+        const Position(
+          page: 1,
+          surah: 1,
+          verse: 1,
+          juz: 1,
+          surahNameId: 'Al-Fatihah',
+          surahNameArabic: 'الفاتحة',
+        );
+    final endPosition =
+        _parsePosition(json['endPosition'] as Map<String, dynamic>?) ??
+        const Position(
+          page: 1,
+          surah: 1,
+          verse: 1,
+          juz: 1,
+          surahNameId: 'Al-Fatihah',
+          surahNameArabic: 'الفاتحة',
+        );
 
     final rawVerses = json['verses'] as List<dynamic>? ?? [];
     final verses = rawVerses
@@ -47,9 +47,7 @@ class GroupRelaySlotVersesModel extends GroupRelaySlotVerses {
 
     NextVerseSlot? nextVerse;
     if (json['nextVerse'] is Map<String, dynamic>) {
-      nextVerse = _parseNextVerse(
-        json['nextVerse'] as Map<String, dynamic>,
-      );
+      nextVerse = _parseNextVerse(json['nextVerse'] as Map<String, dynamic>);
     }
 
     return GroupRelaySlotVersesModel(
@@ -71,9 +69,8 @@ class GroupRelaySlotVersesModel extends GroupRelaySlotVerses {
       surah: json['surah'] as int? ?? 0,
       verse: json['verse'] as int? ?? 0,
       juz: json['juz'] as int? ?? 0,
-      surahNameId: json['surahNameId'] as String? ??
-          json['surahName'] as String? ??
-          '',
+      surahNameId:
+          json['surahNameId'] as String? ?? json['surahName'] as String? ?? '',
       surahNameArabic: json['surahNameArabic'] as String? ?? '',
     );
   }

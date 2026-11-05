@@ -55,18 +55,47 @@ class TranslationItem extends Equatable {
 class WordItem extends Equatable {
   final int position;
   final String? charTypeName;
+
+  /// Teks Uthmani/Imlaei — aman untuk font KFGQPC, Amiri, Scheherazade.
+  /// Diisi dari `words[].textImlaei` (BE).
   final String textUthmani;
+
+  /// Teks IndoPak — hanya untuk font `IndoPak Nastaleeq`.
+  /// Diisi dari `words[].textIndopak` (BE). Boleh mengandung PUA penanda waqf.
+  final String textIndopak;
+
   final String? translation;
 
   const WordItem({
     required this.position,
     this.charTypeName,
     required this.textUthmani,
+    this.textIndopak = '',
     this.translation,
   });
 
+  /// Pilih varian teks sesuai preferensi font pengguna.
+  ///
+  /// BE mengirim kedua varian per kata (`textImlaei` + `textIndopak`), jadi
+  /// mobile cukup memilih field — tidak perlu normalisasi/filter karakter.
+  String textForFont(String? fontFamilyKey) {
+    final isIndopak =
+        fontFamilyKey == null || fontFamilyKey.toLowerCase() == 'indopak';
+    if (isIndopak) {
+      // Fallback ke Uthmani bila BE belum mengirim textIndopak.
+      return textIndopak.isNotEmpty ? textIndopak : textUthmani;
+    }
+    return textUthmani;
+  }
+
   @override
-  List<Object?> get props => [position, charTypeName, textUthmani, translation];
+  List<Object?> get props => [
+    position,
+    charTypeName,
+    textUthmani,
+    textIndopak,
+    translation,
+  ];
 }
 
 class Verse extends Equatable {
@@ -119,6 +148,25 @@ class Verse extends Equatable {
       if (parsed != null && parsed > 0) return parsed;
     }
     return 0;
+  }
+
+  /// Teks ayat utuh untuk preferensi font tertentu.
+  ///
+  /// `textImlaei` untuk font Uthmani/Amiri/Scheherazade (varian itu tidak
+  /// memakai PUA maupun penanda waqf khusus IndoPak), `textIndopak` untuk
+  /// preferensi `indopak`. Ada fallback berurutan bila BE belum mengirim
+  /// salah satu field.
+  String textForFont(String? fontFamilyKey) {
+    final isIndopak =
+        fontFamilyKey == null || fontFamilyKey.toLowerCase() == 'indopak';
+    if (isIndopak) {
+      if ((textIndopak ?? '').isNotEmpty) return textIndopak!;
+      if ((qpcUthmaniHafs ?? '').isNotEmpty) return qpcUthmaniHafs!;
+      return textUthmani;
+    }
+    if ((textImlaei ?? '').isNotEmpty) return textImlaei!;
+    if (textUthmani.isNotEmpty) return textUthmani;
+    return qpcUthmaniHafs ?? '';
   }
 
   String get translationIndo {

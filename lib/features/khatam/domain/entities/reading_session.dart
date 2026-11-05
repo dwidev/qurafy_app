@@ -1,7 +1,14 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/reading_duration.dart';
 import '../../../quran/domain/entities/position.dart';
 
+/// Satu sesi baca pada sebuah schedule khatam.
+///
+/// Wire (`docs/api-contract.md` §3.x): `duration` berupa objek
+/// `{ seconds, minutes, hours }`. Sesi yang durasinya tidak tercatat
+/// menghilangkan blok `duration` (`omitempty`), sehingga nilainya menjadi
+/// [ReadingDuration.zero] — bukan menebak dari `startedAt`/`endedAt`.
 class ReadingSession extends Equatable {
   final String id;
   final String scheduleId;
@@ -10,7 +17,7 @@ class ReadingSession extends Equatable {
   final Position endPosition;
   final DateTime startedAt;
   final DateTime endedAt;
-  final int durationSeconds;
+  final ReadingDuration duration;
 
   const ReadingSession({
     required this.id,
@@ -20,10 +27,11 @@ class ReadingSession extends Equatable {
     required this.endPosition,
     required this.startedAt,
     required this.endedAt,
-    required this.durationSeconds,
+    required this.duration,
   });
 
-  int get durationMinutes => (durationSeconds / 60).ceil();
+  /// Menit untuk ditampilkan — sudah dibulatkan server, tanpa konversi lokal.
+  int get durationMinutes => duration.minutes;
 
   @override
   List<Object?> get props => [
@@ -34,27 +42,27 @@ class ReadingSession extends Equatable {
     endPosition,
     startedAt,
     endedAt,
-    durationSeconds,
+    duration,
   ];
 }
 
+/// Ringkasan sesi sebuah schedule (`sessionSummary` di contract).
+///
+/// Nama field mengikuti contract: `totalDuration`, bukan `totalDurationSeconds`.
 class SessionSummary extends Equatable {
   final int sessionCount;
-  final int totalDurationSeconds;
+  final ReadingDuration totalDuration;
   final Position? lastReadPosition;
 
   const SessionSummary({
     required this.sessionCount,
-    required this.totalDurationSeconds,
+    required this.totalDuration,
     this.lastReadPosition,
   });
 
-  int get totalDurationMinutes => (totalDurationSeconds / 60).ceil();
+  /// Menit total untuk ditampilkan — sudah dibulatkan server.
+  int get totalDurationMinutes => totalDuration.minutes;
 
   @override
-  List<Object?> get props => [
-    sessionCount,
-    totalDurationSeconds,
-    lastReadPosition,
-  ];
+  List<Object?> get props => [sessionCount, totalDuration, lastReadPosition];
 }

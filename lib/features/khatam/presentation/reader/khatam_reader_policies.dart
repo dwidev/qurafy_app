@@ -80,11 +80,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
   bool get hasCompletionFlow => true;
 
   @override
-  Future<void> complete(
-    BuildContext context,
-    SaveContext saveContext,
-    dynamic saveResult,
-  ) async {
+  Future<bool> complete(BuildContext context, SaveContext saveContext) async {
     final durationText = saveContext.durationSeconds > 0
         ? _formatDuration(saveContext.durationSeconds)
         : '< 1 mnt';
@@ -102,7 +98,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
         : '$startSurah:$startV - $endSurah:$endV';
     final targetText = 'Sesi baca tuntas';
 
-    String? selectedFeelingEmoji;
+    var submitted = false;
 
     await FeelAfterReadOverlay.show(
       context,
@@ -110,7 +106,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
       targetText: targetText,
       surahRangeText: surahRangeText,
       onComplete: (result) {
-        selectedFeelingEmoji = result.feeling.emoji;
+        submitted = true;
         onFeelingSelected?.call(result.feeling.emoji);
         onSubmittingStarted?.call();
         QfLoadingDialog.show(context);
@@ -132,12 +128,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
       },
     );
 
-    // The loading dialog / success / error transitions are owned by the host's
-    // BlocListener. The selected emoji is surfaced via [onFeelingSelected] so
-    // the host can pop with it once [TodayScheduleCompleteSuccess] arrives.
-    if (selectedFeelingEmoji != null && context.mounted) {
-      // No-op here — see comment above.
-    }
+    return submitted;
   }
 
   /// Navigates to the khatam completion page (or pops with the emoji) once the
@@ -166,7 +157,7 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
     );
   }
 
-  /// App reader ([QfReaderShell]) does not call this hook; the host page
+  /// App reader ([QfVerseReaderShell]) does not call this hook; the host page
   /// ([KhatamReaderPage]) drives [finishSession] from its own BlocListener.
   /// Kept as a no-op to satisfy the interface.
   @override

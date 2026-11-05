@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import '../../domain/entities/notification_category.dart';
 import '../../domain/entities/notification_item.dart';
@@ -43,10 +44,20 @@ IconData notificationCategoryIcon(NotificationCategory category) {
 /// ## Susunan
 ///
 /// Badge ikon kategori di kiri, lalu judul, isi, dan keterangan waktu di
-/// kanannya. Yang belum dibaca ditandai oleh **satu** isyarat: titik hijau
-/// kecil sejajar judul (bukan merah — merah dikhususkan untuk aksi merusak).
-/// Kartu memakai permukaan putih `surface` dengan border `edgeSoft` tipis dan
-/// bayangan lembut — seragam untuk read maupun unread.
+/// kanannya. Yang belum dibaca ditandai oleh **dua** isyarat yang saling
+/// menopang: latar `accentFaint` yang sangat tipis dan satu titik `danger`
+/// kecil sejajar judul. Titiknya `danger`, bukan `accent`, mengikuti catatan
+/// uji "penanda dibaca" — pembaca perlu tahu baris mana yang belum dibaca
+/// sekilas pandang, dan hijau di aplikasi ini berarti "selesai/tumbuh",
+/// bukan "menunggu". Latarnya `accentFaint` (6%), bukan `accentSoft` (10%):
+/// satu daftar panjang berisi baris belum dibaca tidak boleh berubah jadi
+/// blok warna.
+///
+/// Permukaannya memakai [QfSurfaceCard] — bukan `Container` + border + shadow
+/// yang ditulis ulang di sini — jadi radius, border `edgeSoft`, dan bayangan
+/// lembutnya selalu sama dengan kartu lain di aplikasi. [QfSurfaceCard.onTap]
+/// menggantikan `InkWell` lama, sehingga ripple dan area ketuknya tetap
+/// selebar kartu.
 ///
 /// Membentangkan ([isExpanded]) menampilkan isi penuh tanpa batas baris, dan
 /// menyingkap tombol aksi yang menuju tujuan pemberitahuan itu. Tombolnya
@@ -137,116 +148,116 @@ class NotificationItemCard extends StatelessWidget {
         right: QurafySpacing.space4,
         bottom: isLast ? QurafySpacing.space6 : QurafySpacing.space2,
       ),
-      child: DecoratedBox(
-        // Bayangan dan border ditaruh di sini (di luar `Material`), supaya
-        // shadow benar-benar tergambar dan tidak terpotong oleh `InkWell`.
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: colors.edgeSoft, width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Material(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.all(QurafySpacing.space4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Badge ikon kategori — penanda visual yang tenang, bukan
-                  // warna penuh pada seluruh kartu.
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: colors.accentSoft,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      notificationCategoryIcon(item.category),
-                      size: 18,
-                      color: colors.accent,
-                    ),
+      // Kartu permukaan standar: radius 20, border `edgeSoft`, bayangan lembut.
+      // `onTap` diteruskan ke dalam supaya riaknya tetap selebar kartu, dan
+      // padding isi tetap di sini agar jarak antarbaris tidak ikut berubah.
+      child: QfSurfaceCard(
+        onTap: onTap,
+        child: DecoratedBox(
+          // Latar khusus baris belum dibaca. Dibungkus `DecoratedBox` — bukan
+          // dioper sebagai `color` kartu — agar riak ketukan dari
+          // `QfSurfaceCard` tetap muncul di atas warna latar ini.
+          decoration: BoxDecoration(
+            color: isRead ? null : colors.accentFaint,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(QurafySpacing.space4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Badge ikon kategori — penanda visual yang tenang, bukan
+                // warna penuh pada seluruh kartu.
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: colors.accentSoft,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  const SizedBox(width: QurafySpacing.space3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                item.title,
-                                style: typography.body.copyWith(
-                                  fontWeight: isRead
-                                      ? FontWeight.w500
-                                      : FontWeight.w600,
-                                  color: isRead ? colors.body : colors.ink,
-                                  fontSize: 14.0,
-                                  height: 1.35,
+                  child: Icon(
+                    notificationCategoryIcon(item.category),
+                    size: 18,
+                    color: colors.accent,
+                  ),
+                ),
+                const SizedBox(width: QurafySpacing.space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.title,
+                              style: typography.body.copyWith(
+                                // Hirarki dari warna, bukan bobot: baris yang
+                                // sudah dibaca turun ke `body`, yang belum
+                                // dibaca memakai `ink`. Bobotnya hanya bergeser
+                                // satu tingkat (w500 → w600), tidak lebih.
+                                fontWeight: isRead
+                                    ? FontWeight.w500
+                                    : FontWeight.w600,
+                                color: isRead ? colors.body : colors.ink,
+                                fontSize: 14.0,
+                                height: 1.35,
+                              ),
+                              maxLines: isExpanded ? null : 2,
+                              overflow: isExpanded
+                                  ? TextOverflow.visible
+                                  : TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (!isRead) ...[
+                            const SizedBox(width: QurafySpacing.space2),
+                            // Titik sejajar judul: digeser 6px dari atas supaya
+                            // duduk di tengah baris pertama judul 14px, bukan
+                            // menempel di garis atasnya.
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Container(
+                                key: const Key('notification-unread-dot'),
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: colors.danger,
+                                  shape: BoxShape.circle,
                                 ),
-                                maxLines: isExpanded ? null : 2,
-                                overflow: isExpanded
-                                    ? TextOverflow.visible
-                                    : TextOverflow.ellipsis,
                               ),
                             ),
-                            if (!isRead) ...[
-                              const SizedBox(width: QurafySpacing.space2),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: colors.accent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ),
-                            ],
                           ],
-                        ),
-                        const SizedBox(height: QurafySpacing.space1),
-                        Text(
-                          item.body,
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                            fontSize: 12.5,
-                            height: 1.5,
-                          ),
-                          maxLines: isExpanded ? null : 2,
-                          overflow: isExpanded
-                              ? TextOverflow.visible
-                              : TextOverflow.ellipsis,
-                        ),
-
-                        if (isExpanded && target != null) ...[
-                          const SizedBox(height: QurafySpacing.space2),
-                          _ActionButton(
-                            label: _actionLabel(target),
-                            onPressed: onAction,
-                          ),
                         ],
+                      ),
+                      const SizedBox(height: QurafySpacing.space1),
+                      Text(
+                        item.body,
+                        style: typography.caption.copyWith(
+                          color: colors.muted,
+                          fontSize: 12.5,
+                          height: 1.5,
+                        ),
+                        maxLines: isExpanded ? null : 2,
+                        overflow: isExpanded
+                            ? TextOverflow.visible
+                            : TextOverflow.ellipsis,
+                      ),
 
-                        const SizedBox(height: QurafySpacing.space3),
-                        _MetaRow(time: _formatTimeAgo(item.createdAt)),
+                      if (isExpanded && target != null) ...[
+                        const SizedBox(height: QurafySpacing.space2),
+                        _ActionButton(
+                          label: _actionLabel(target),
+                          onPressed: onAction,
+                        ),
                       ],
-                    ),
+
+                      const SizedBox(height: QurafySpacing.space3),
+                      _MetaRow(time: _formatTimeAgo(item.createdAt)),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

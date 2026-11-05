@@ -376,19 +376,11 @@ class _GroupDetailBody extends StatelessWidget {
   }) {
     if (isComplete) {
       return [
-        _row(
-          KhatamCompleteCard(mode: group.mode),
-          top: QurafySpacing.space8,
-        ),
+        _row(KhatamCompleteCard(mode: group.mode), top: QurafySpacing.space8),
       ];
     }
     if (allMyTurnsRead) {
-      return [
-        _row(
-          const MyTurnsAllReadCard(),
-          top: QurafySpacing.space8,
-        ),
-      ];
+      return [_row(const MyTurnsAllReadCard(), top: QurafySpacing.space8)];
     }
     if (isEstafet && myTurns.isNotEmpty) {
       return [
@@ -402,12 +394,7 @@ class _GroupDetailBody extends StatelessWidget {
         ),
       ];
     }
-    return [
-      _row(
-        const NoTurnTodayCard(),
-        top: QurafySpacing.space8,
-      ),
-    ];
+    return [_row(const NoTurnTodayCard(), top: QurafySpacing.space8)];
   }
 
   // ── Zona 3b: bagian terbuka untuk diambil (Estafet) ──────────────────────
@@ -435,8 +422,9 @@ class _GroupDetailBody extends StatelessWidget {
         OpenSlotsRail(
           slots: railSlots,
           onTake: takeSlot,
-          onEndReached: () =>
-              context.read<GroupDetailBloc>().add(const LoadMoreOpenRelaySlots()),
+          onEndReached: () => context.read<GroupDetailBloc>().add(
+            const LoadMoreOpenRelaySlots(),
+          ),
           isLoadingMore:
               state.isLoadingMoreOpenSlots || state.isLoadingOpenSlots,
         ),
@@ -477,17 +465,11 @@ class _GroupDetailBody extends StatelessWidget {
         return [
           for (var i = 0; i < shown.length; i++) ...[
             _row(
-              UpcomingSlotRow(
-                slot: shown[i],
-                index: i + 1,
-              ),
+              UpcomingSlotRow(slot: shown[i], index: i + 1),
               top: QurafySpacing.space1,
             ),
             if (i < shown.length - 1)
-              _row(
-                Hairline(edgeSoft, inset: 44.0),
-                top: QurafySpacing.space1,
-              ),
+              _row(Hairline(edgeSoft, inset: 44.0), top: QurafySpacing.space1),
           ],
         ];
       }(),
@@ -530,10 +512,7 @@ class _GroupDetailBody extends StatelessWidget {
           ),
         ),
         if (i < orderedMembers.length - 1)
-          _row(
-            Hairline(edgeSoft, inset: 52.0),
-            top: QurafySpacing.space2,
-          ),
+          _row(Hairline(edgeSoft, inset: 52.0), top: QurafySpacing.space2),
       ],
     ];
   }
@@ -589,10 +568,7 @@ class _GroupDetailBody extends StatelessWidget {
           ),
           top: QurafySpacing.space2,
         ),
-        _row(
-          Hairline(colors.edgeSoft, inset: 32.0),
-          top: QurafySpacing.space1,
-        ),
+        _row(Hairline(colors.edgeSoft, inset: 32.0), top: QurafySpacing.space1),
         _row(
           SettingsRow(
             icon: LucideIcons.userPlus,
@@ -608,10 +584,7 @@ class _GroupDetailBody extends StatelessWidget {
 
       // ── Gerbang keluar (bukan host) ──────────────────────────────────────
       if (onLeaveGroup != null && !group.isHost) ...[
-        _row(
-          Hairline(colors.edgeSoft),
-          top: QurafySpacing.space6,
-        ),
+        _row(Hairline(colors.edgeSoft), top: QurafySpacing.space6),
         _row(
           SettingsRow(
             icon: LucideIcons.logOut,
@@ -625,10 +598,7 @@ class _GroupDetailBody extends StatelessWidget {
 
       // ── Zona berbahaya (host) — hapus permanen ───────────────────────────
       if (group.isHost) ...[
-        _row(
-          Hairline(colors.edgeSoft),
-          top: QurafySpacing.space6,
-        ),
+        _row(Hairline(colors.edgeSoft), top: QurafySpacing.space6),
         _row(
           SettingsRow(
             icon: LucideIcons.trash2,
@@ -643,10 +613,7 @@ class _GroupDetailBody extends StatelessWidget {
 
       // ── Arsip ────────────────────────────────────────────────────────────
       if (group.isArchived) ...[
-        _row(
-          Hairline(colors.edgeSoft),
-          top: QurafySpacing.space4,
-        ),
+        _row(Hairline(colors.edgeSoft), top: QurafySpacing.space4),
         _row(
           ArchivedNote(
             onRestore: () {

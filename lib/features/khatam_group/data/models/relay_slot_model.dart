@@ -48,11 +48,7 @@ class RelaySlotModel extends KhatamRelaySlot {
     final id = raw['id'] as String? ?? '';
     final name = raw['name'] as String? ?? '';
     if (id.isEmpty && name.isEmpty) return null;
-    return RelaySlotMember(
-      id: id,
-      name: name,
-      image: raw['image'] as String?,
-    );
+    return RelaySlotMember(id: id, name: name, image: raw['image'] as String?);
   }
 
   Map<String, dynamic> toJson() {

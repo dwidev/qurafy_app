@@ -86,6 +86,7 @@ flutter:
   assets:
     - assets/
     - assets/images/
+    - assets/quran/
 
   fonts:
     - family: KFGQPC Uthmanic Hafs
@@ -112,6 +113,15 @@ flutter:
           weight: 600
         - asset: assets/fonts/ScheherazadeNew-Bold.ttf
           weight: 700
+
+    # Font IndoPak untuk teks Nastaleeq Asia Selatan. Lihat docs/quran-fonts-contract.md §3/§4.
+    # Untuk varian teks text_indopak (preferensi pengguna `indopak`).
+    # Font ini (indopak-nastaleeq-waqf-lazim v4.2.1, dari quran.com frontend)
+    # punya 435 glyph PUA termasuk U+E021 (penanda waqf) yang dikirim BE —
+    # font Arab biasa (Amiri/Scheherazade/KFGQPC) tidak punya glyph ini.
+    - family: IndoPak Nastaleeq
+      fonts:
+        - asset: assets/fonts/indopak_nastaleeq.ttf
 
 flutter_launcher_icons:
   android: true

@@ -7,7 +7,8 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
-import 'package:qurafy_app/core/widgets/nav/qf_tab_bar.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
+import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 
@@ -207,14 +208,18 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
 
     return Scaffold(
-      // Latar `#FAFAFA` (seragam dengan halaman Pengaturan) supaya kartu putih
-      // di atasnya terbaca terangkat. Mode gelap tetap memakai `paper`.
-      backgroundColor: isDark ? colors.paper : const Color(0xFFFAFAFA),
+      // Latar `paper` putih polos, bukan abu `#FAFAFA` yang dulu ditulis
+      // manual di sini. Halaman ini bukan papan kerja: isinya deretan kartu
+      // yang sudah dipisahkan border `edgeSoft` di dalam [QfSurfaceCard], jadi
+      // abu di belakangnya hanya menambah satu lapis nada yang tidak dibutuhkan
+      // — dan nilai hex-nya tidak pernah ikut berubah saat token digeser atau
+      // tema gelap dipakai. `paper` sudah benar di kedua tema.
+      backgroundColor: colors.paper,
       appBar: AppBar(
-        backgroundColor: isDark ? colors.paper : const Color(0xFFFAFAFA),
+        backgroundColor: colors.paper,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -225,9 +230,12 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
         title: Text(
           'Pemberitahuan',
           style: typography.heading.copyWith(
-            fontWeight: FontWeight.bold,
+            // w500, bukan bold: judul layar dibedakan dari isinya oleh ukuran
+            // dan warna, bukan oleh ketebalan huruf.
+            fontWeight: FontWeight.w500,
             color: colors.ink,
             fontSize: 18.0,
+            letterSpacing: -0.2,
           ),
         ),
         actions: [
@@ -297,7 +305,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
 
   Widget _filterBar(QurafyColors colors, QurafyTypography typography) {
     // Daftar penyaring datar: "Semua" + tiap kategori yang bisa difilter.
-    // Urutannya menentukan indeks tab pada [QfTabBar].
+    // Urutannya menentukan indeks tab pada [QfSegmentedTabs].
     final categories = <NotificationCategory?>[
       null,
       ...NotificationCategory.filterable,
@@ -313,7 +321,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
         horizontal: QurafySpacing.space4,
         vertical: QurafySpacing.space3,
       ),
-      child: QfTabBar(
+      child: QfSegmentedTabs(
         labels: labels,
         selectedIndex: categories.indexOf(_category),
         onChanged: (index) => _selectCategory(categories[index]),
@@ -396,11 +404,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
         itemBuilder: (context, index) {
           final entry = entries[index];
           return switch (entry) {
-            _FeedHeader(:final label) => _sectionHeader(
-              label,
-              colors,
-              typography,
-            ),
+            _FeedHeader(:final label) => _sectionHeader(label),
             _FeedItem(:final item, :final position, :final isLastOfGroup) =>
               NotificationItemCard(
                 item: item,
@@ -429,13 +433,15 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
     );
   }
 
-  /// Judul kelompok tanggal. Title case, redup, tanpa huruf besar semua —
-  /// label yang tenang, bukan papan petunjuk.
-  Widget _sectionHeader(
-    String label,
-    QurafyColors colors,
-    QurafyTypography typography,
-  ) {
+  /// Judul kelompok tanggal, memakai [QfSectionLabel] yang sama dengan label
+  /// bagian di layar lain: sentence case, `muted`, 13px, w500.
+  ///
+  /// Sebelumnya baris ini ditulis sendiri di sini dengan `caption` 12px,
+  /// w600, dan `letterSpacing` 0.2 — label penunjuk arah yang diberi tekanan
+  /// lebih besar daripada isi yang ditunjuknya. Sekarang tinggi barisnya ikut
+  /// sama dengan layar lain, sehingga jarak antarkelompok tidak lagi berbeda
+  /// satu-dua piksel tanpa alasan.
+  Widget _sectionHeader(String label) {
     return Padding(
       padding: EdgeInsets.only(
         left: QurafySpacing.space4,
@@ -443,15 +449,7 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
         top: QurafySpacing.space5,
         bottom: QurafySpacing.space3,
       ),
-      child: Text(
-        label,
-        style: typography.caption.copyWith(
-          color: colors.muted,
-          fontWeight: FontWeight.w600,
-          fontSize: 12.0,
-          letterSpacing: 0.2,
-        ),
-      ),
+      child: QfSectionLabel(label),
     );
   }
 
@@ -481,10 +479,15 @@ class _NotificationPageViewState extends State<_NotificationPageView> {
               hasFilter
                   ? 'Tidak ada di kategori ini'
                   : 'Belum ada pemberitahuan',
+              textAlign: TextAlign.center,
               style: typography.body.copyWith(
-                fontWeight: FontWeight.bold,
+                // w500, bukan bold. Keadaan kosong bukan peringatan: tidak ada
+                // yang perlu ditindak, jadi cukup ukuran 15px dan `ink` untuk
+                // memisahkannya dari kalimat penjelasan di bawahnya.
+                fontWeight: FontWeight.w500,
                 color: colors.ink,
                 fontSize: 15.0,
+                height: 1.35,
               ),
             ),
             const SizedBox(height: 6),

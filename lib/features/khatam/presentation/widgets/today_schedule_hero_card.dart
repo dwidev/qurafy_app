@@ -94,13 +94,12 @@ class TodayScheduleHeroCard extends StatelessWidget {
                 ),
                 child: Text(
                   isLocked
-                      ? 'JADWAL TERLEWAT • PERLU PENYESUAIAN'
-                      : 'HARI KE-${schedule?.dayNumber ?? daysDone} • ${scheduleStatus.toUpperCase()}',
+                      ? 'Jadwal terlewat · perlu penyesuaian'
+                      : 'Hari ke-${schedule?.dayNumber ?? daysDone} · $scheduleStatus',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 10.0,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
+                    fontSize: 11.0,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),

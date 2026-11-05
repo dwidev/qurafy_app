@@ -15,6 +15,7 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/schedule_filter.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
@@ -181,19 +182,40 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     );
   }
 
+  /// Meneruskan pilihan sheet filter ke BLoC.
+  ///
+  /// `'today'` diterjemahkan BLoC menjadi `from=today` dengan `status=all`
+  /// (§3.9) — nilainya sendiri disimpan terpisah dari `'all'` supaya chip di
+  /// header tahu filter mana yang sedang menyala.
+  void _selectFilter(String filter) {
+    context.read<KhatamPlanBloc>().add(ChangeSchedulesFilterEvent(filter));
+  }
+
+  /// Opsi "Hari ini" hanya ditawarkan saat penyaringan itu masuk akal.
+  ///
+  /// Rencana `upcoming` belum punya hari berjalan — menyaring `from=today`
+  /// akan mengosongkan timeline-nya. Chip-nya sendiri tetap tampil selama
+  /// filter aktif, supaya selalu ada jalan untuk menutupnya.
+  bool _isTodayFilterAvailable({required bool isUpcoming}) => !isUpcoming;
+
   /// Jeda yang masih berjalan belum punya `shiftDays`, jadi hanya jeda yang
   /// sudah selesai yang dihitung sebagai pergeseran tercatat. Tanpa pemisahan
   /// ini, jeda berjalan terhitung dua kali di pratinjau sheet.
   int _recordedPauseShift(KhatamPlan plan) =>
       plan.pauses.fold<int>(0, (sum, pause) => sum + pause.shiftDays);
 
-  void _showPauseSheet(KhatamPlan plan, {bool isExtension = false}) {
+  void _showPauseSheet(
+    KhatamPlan plan, {
+    bool isExtension = false,
+    bool isTodayCompleted = false,
+  }) {
     PausePlanSheet.show(
       context,
       plan: plan,
       usedPauseCount: plan.pauses.length,
       recordedShiftDays: _recordedPauseShift(plan),
       isExtension: isExtension,
+      isTodayCompleted: isTodayCompleted,
       pausedUntil: isExtension ? plan.pausedUntil : null,
       onConfirm: (endDate, reason, reasonNote) {
         context.read<KhatamPlanBloc>().add(
@@ -261,6 +283,27 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
       QfSnackBar.error(context, actionError);
       context.read<KhatamPlanBloc>().add(const ClearPlanActionFeedbackEvent());
     }
+  }
+
+  /// Bulan yang dibuka pertama di kalender konsistensi.
+  ///
+  /// Utamanya bulan jadwal hari ini — itulah yang paling relevan dibaca.
+  /// Bila plan belum berjalan (`upcoming`) atau sudah selesai, "hari ini"
+  /// berada di luar rentang sehingga kalendernya akan terbuka kosong; untuk
+  /// itu dipakai bulan pertama / terakhir rentang sebagai gantinya.
+  DateTime _calendarInitialMonth({
+    required KhatamPlan plan,
+    required KhatamSchedule? todaySchedule,
+  }) {
+    final start = plan.startDate;
+    final target = plan.targetDate;
+    final now = DateTime.now();
+
+    if (now.isBefore(start)) return start;
+    if (now.isAfter(target)) return target;
+
+    // Di dalam rentang: ikuti jadwal hari ini bila ada, kalau tidak `now`.
+    return todaySchedule?.scheduledDate ?? now;
   }
 
   /// Kunci tanggal yang dipakai `consistency[].date` (`YYYY-MM-DD`).
@@ -416,6 +459,11 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         final activeFilter = state is KhatamPlanLoaded
             ? state.activeFilter
             : 'all';
+        // Timeline dibuka dengan chip "Hari ini" menyala, kecuali rencana
+        // `upcoming` (belum ada hari yang berjalan).
+        final isTodayOptionAvailable = _isTodayFilterAvailable(
+          isUpcoming: plan?.isUpcoming ?? false,
+        );
         final paginatedList = state is KhatamPlanLoaded
             ? state.paginatedSchedules
             : (overview?.schedules ?? <KhatamSchedule>[]);
@@ -424,10 +472,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
 
         final String emptyMsg;
         final String activeFilterLabel;
-        if (activeFilter == 'upcoming') {
+        if (activeFilter == ScheduleFilter.today) {
+          emptyMsg = 'Tidak ada jadwal untuk hari ini.';
+          activeFilterLabel = 'Hari ini';
+        } else if (activeFilter == ScheduleFilter.upcoming) {
           emptyMsg = 'Semua target telah selesai dibaca! Alhamdulillah.';
           activeFilterLabel = 'Sisa Target';
-        } else if (activeFilter == 'completed') {
+        } else if (activeFilter == ScheduleFilter.completed) {
           emptyMsg = 'Belum ada target yang selesai dibaca.';
           activeFilterLabel = 'Target Selesai';
         } else {
@@ -438,6 +489,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
         return Stack(
           children: [
             Scaffold(
+              backgroundColor: colors.paper,
               appBar: AppBar(
                 // Aksi rencana tinggal di dalam halaman, bukan di app bar:
                 // ubah target dan jeda sama-sama keputusan tentang perjalanan,
@@ -461,6 +513,16 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                 ),
                 actions: [
                   IconButton(
+                    onPressed: () =>
+                        context.push(AppRouter.journeyCalendarPath),
+                    tooltip: 'Kalender journey',
+                    icon: Icon(
+                      LucideIcons.calendarDays,
+                      color: colors.body,
+                      size: QurafySpacing.space4,
+                    ),
+                  ),
+                  IconButton(
                     onPressed: () => context.push(AppRouter.khatamArchivePath),
                     tooltip: 'Arsip khatam',
                     icon: Icon(
@@ -483,6 +545,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                         _PlanAction.pause => _showPauseSheet(
                           plan,
                           isExtension: plan.isPaused,
+                          isTodayCompleted: schedule?.status == 'completed',
                         ),
                         _PlanAction.cancelTarget => _handleCancelPlan(plan),
                       },
@@ -654,12 +717,19 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       height: QurafySpacing.space4,
                                     ),
                                     QfConsistencyHeatmap(
-                                      title: 'Konsistensi bacaan',
-                                      subtitle: currentStreak > 0
-                                          ? '$currentStreak hari beruntun! Jaga ritme tilawahmu'
-                                          : '30 hari terakhir',
+                                      title: 'Jejak tilawahmu',
+                                      // Total streak sudah tampil di badge
+                                      // (ikon api + angka), jadi subtitle
+                                      // tidak mengulanginya.
+                                      subtitle: 'Geser untuk lihat bulan lain',
                                       days: heatmapDays,
                                       streakDays: currentStreak,
+                                      rangeStart: plan.startDate,
+                                      rangeEnd: plan.targetDate,
+                                      initialMonth: _calendarInitialMonth(
+                                        plan: plan,
+                                        todaySchedule: schedule,
+                                      ),
                                     ),
 
                                     // 5. Timeline Header & Filter
@@ -671,9 +741,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       activeFilterLabel: activeFilterLabel,
                                       onClearFilter: () {
                                         context.read<KhatamPlanBloc>().add(
-                                          const ChangeSchedulesFilterEvent(
-                                            'all',
-                                          ),
+                                          const ClearTodayFilterEvent(),
                                         );
                                       },
                                       onOpenFilterMenu: () {
@@ -681,15 +749,16 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                           context,
                                           activeFilter: activeFilter,
                                           totalCount: totalCount,
+                                          // Opsi "Hari ini" ikut disembunyikan
+                                          // untuk rencana upcoming — filter
+                                          // itu hanya akan mengosongkan
+                                          // timeline.
+                                          showTodayOption:
+                                              isTodayOptionAvailable,
                                           upcomingCount: upcomingCount,
                                           completedCount: completedCount,
-                                          onFilterSelected: (newFilter) {
-                                            context.read<KhatamPlanBloc>().add(
-                                              ChangeSchedulesFilterEvent(
-                                                newFilter,
-                                              ),
-                                            );
-                                          },
+                                          onFilterSelected: (newFilter) =>
+                                              _selectFilter(newFilter),
                                         );
                                       },
                                     ),

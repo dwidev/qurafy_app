@@ -24,7 +24,8 @@ class GroupHistoryListSkeleton extends StatelessWidget {
           QurafySpacing.space8,
         ),
         itemCount: rows,
-        separatorBuilder: (_, _) => const SizedBox(height: QurafySpacing.space3),
+        separatorBuilder: (_, _) =>
+            const SizedBox(height: QurafySpacing.space3),
         itemBuilder: (_, _) => Container(
           padding: const EdgeInsets.all(QurafySpacing.space4),
           decoration: BoxDecoration(
@@ -95,7 +96,11 @@ class GroupHistoryDetailSkeleton extends StatelessWidget {
               children: [
                 QfSkeleton(width: 140, height: 16),
                 SizedBox(height: QurafySpacing.space3),
-                QfSkeleton(width: double.infinity, height: 10, borderRadius: 999),
+                QfSkeleton(
+                  width: double.infinity,
+                  height: 10,
+                  borderRadius: 999,
+                ),
                 SizedBox(height: 10),
                 QfSkeleton(width: 80, height: 12),
               ],

@@ -52,7 +52,11 @@ void main() {
           'createdAt': '2026-09-29T13:04:11Z',
         });
 
-        expect(model, isNotNull, reason: 'kategori "$wire" dibuang saat parsing');
+        expect(
+          model,
+          isNotNull,
+          reason: 'kategori "$wire" dibuang saat parsing',
+        );
         expect(model!.category.wireValue, wire);
         expect(model.isRead, isFalse);
       }

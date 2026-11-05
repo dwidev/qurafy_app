@@ -17,7 +17,10 @@ import '../bloc/khatam_archive/khatam_archive_bloc.dart';
 import '../bloc/khatam_archive/khatam_archive_event.dart';
 import '../bloc/khatam_archive/khatam_archive_state.dart';
 import '../services/khatam_archive_file_service.dart';
-import '../widgets/khatam_archive_day_card.dart';
+import '../widgets/khatam_daily_chart.dart';
+import '../../domain/entities/khatam_archive_totals.dart';
+import '../widgets/khatam_archive_summary.dart';
+import '../widgets/khatam_prayer_distribution_card.dart';
 
 class KhatamArchiveDetailPage extends StatelessWidget {
   const KhatamArchiveDetailPage({super.key, required this.planId});
@@ -29,15 +32,13 @@ class KhatamArchiveDetailPage extends StatelessWidget {
     return BlocProvider(
       create: (_) =>
           getIt<KhatamArchiveBloc>()..add(LoadKhatamArchiveDetailEvent(planId)),
-      child: _KhatamArchiveDetailPageView(planId: planId),
+      child: const _KhatamArchiveDetailPageView(),
     );
   }
 }
 
 class _KhatamArchiveDetailPageView extends StatelessWidget {
-  const _KhatamArchiveDetailPageView({required this.planId});
-
-  final String planId;
+  const _KhatamArchiveDetailPageView();
 
   Future<void> _shareSummary(
     BuildContext context,
@@ -53,15 +54,16 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
       'd MMMM yyyy',
       'id_ID',
     ).format(summary.completedAt.toLocal());
-    final hours = summary.totalReadingSeconds ~/ 3600;
-    final minutes = (summary.totalReadingSeconds % 3600) ~/ 60;
+    // Teks "X jam Y menit" memakai formatter bersama, supaya angka yang
+    // dibagikan sama persis dengan yang tampil di layar.
+    final readingLabel = formatReadingDurationVerbose(summary.totalReading);
     final text = [
       'Perjalanan khatam selesai',
       '$startDate — $completedDate',
       '${summary.totalDays} hari',
       '${summary.pagesRead} halaman dibaca',
       '${summary.startingSurah.name} sebagai titik mulai',
-      'Waktu membaca: ${_formatDuration(hours, minutes)}',
+      'Waktu membaca: $readingLabel',
     ].join('\n');
 
     try {
@@ -169,133 +171,73 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
             'd MMMM yyyy',
             'id_ID',
           ).format(archive.completedAt.toLocal());
-          final hours = archive.totalReadingSeconds ~/ 3600;
-          final minutes = (archive.totalReadingSeconds % 3600) ~/ 60;
           body = ListView(
             padding: const EdgeInsets.fromLTRB(
-              QurafySpacing.space4,
-              QurafySpacing.space3,
-              QurafySpacing.space4,
+              QurafySpacing.space5,
+              QurafySpacing.space2,
+              QurafySpacing.space5,
               QurafySpacing.space8,
             ),
             children: [
+              // Judul besar + satu kalimat pengantar — pola yang sama dengan
+              // halaman Habit Baru, tanpa blok hero terpisah.
               Text(
                 archive.title,
                 style: typography.heading.copyWith(
                   color: colors.ink,
-                  fontSize: 22.0,
+                  fontSize: 21.0,
                   fontWeight: FontWeight.w600,
+                  height: 1.3,
+                  letterSpacing: -0.2,
                 ),
               ),
-              const SizedBox(height: QurafySpacing.space2),
+              const SizedBox(height: 4.0),
               Text(
-                '$startDate — $completedDate',
+                'Perjalanan yang sudah tuntas.',
                 style: typography.body.copyWith(
                   color: colors.muted,
-                  fontSize: 14.0,
+                  fontSize: 13.0,
+                  height: 1.5,
                 ),
-              ),
-              const SizedBox(height: QurafySpacing.space6),
-              Container(
-                padding: const EdgeInsets.all(QurafySpacing.space4),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  border: Border.all(color: colors.edgeSoft),
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusXl),
-                ),
-                child: Column(
-                  children: [
-                    _ArchiveMetric(
-                      icon: LucideIcons.calendarDays,
-                      label: 'Durasi perjalanan',
-                      value: '${archive.totalDays} hari',
-                    ),
-                    _MetricDivider(color: colors.edgeSoft),
-                    _ArchiveMetric(
-                      icon: LucideIcons.clock3,
-                      label: 'Waktu membaca',
-                      value: _formatDuration(hours, minutes),
-                    ),
-                    _MetricDivider(color: colors.edgeSoft),
-                    _ArchiveMetric(
-                      icon: LucideIcons.bookOpen,
-                      label: 'Halaman unik dibaca',
-                      value: '${archive.pagesRead} halaman',
-                    ),
-                    _MetricDivider(color: colors.edgeSoft),
-                    _ArchiveMetric(
-                      icon: LucideIcons.bookMarked,
-                      label: 'Surah awal',
-                      value: archive.startingSurah.name,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space6),
-              Text(
-                'Titik mulai',
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontSize: 16.0,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space2),
-              Text(
-                _formatPosition(archive.startPosition),
-                style: typography.body.copyWith(
-                  color: colors.body,
-                  fontSize: 14.0,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space2),
-              Text(
-                'Sumber mulai: ${archive.startSource}',
-                style: typography.caption.copyWith(color: colors.muted),
               ),
               const SizedBox(height: QurafySpacing.space4),
-              if (archive.adjustmentCount case final count?)
-                _ArchiveMetric(
-                  icon: LucideIcons.calendarClock,
-                  label: 'Penyesuaian jadwal',
-                  value: '$count kali',
-                )
-              else
-                Text(
-                  'Riwayat penyesuaian tidak tersedia untuk khatam lama.',
-                  style: typography.caption.copyWith(color: colors.muted),
-                ),
-              const SizedBox(height: QurafySpacing.space6),
-              Text(
-                'Riwayat bacaan',
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontSize: 16.0,
-                  fontWeight: FontWeight.w600,
-                ),
+
+              // Satu kartu ringkasan: tanggal, durasi, grid angka, dan titik
+              // mulai. Dipisah jadi dua kartu membuat halaman terasa terpotong
+              // padahal isinya satu cerita yang sama.
+              KhatamArchiveHeroCard(
+                archive: archive,
+                dateRange: '$startDate — $completedDate',
+                primaryValue: '${archive.totalDays}',
+                primaryUnit: 'hari',
+                startPositionLabel: _formatPosition(archive.startPosition),
+                extraMetrics: _detailMetrics(detail?.totals),
               ),
-              const SizedBox(height: QurafySpacing.space1),
-              Text(
-                'Jadwal harian dan sesi membaca yang tercatat.',
-                style: typography.caption.copyWith(color: colors.muted),
-              ),
-              const SizedBox(height: QurafySpacing.space3),
-              if (detail!.readingDays.isEmpty)
-                Text(
-                  'Belum ada riwayat bacaan yang tersedia.',
-                  style: typography.caption.copyWith(color: colors.muted),
-                )
-              else
-                for (
-                  var index = 0;
-                  index < detail.readingDays.length;
-                  index++
-                ) ...[
-                  KhatamArchiveDayCard(day: detail.readingDays[index]),
-                  if (index < detail.readingDays.length - 1)
-                    const SizedBox(height: QurafySpacing.space2),
-                ],
-              const SizedBox(height: QurafySpacing.space6),
+              const SizedBox(height: QurafySpacing.space5),
+
+              // Grafik harian sepanjang perjalanan: digeser mendatar, ketuk
+              // batang untuk membuka sesi hari itu di bawah grafik.
+              if (detail!.readingDays.isNotEmpty) ...[
+                KhatamDailyChart(days: detail.readingDays),
+                const SizedBox(height: QurafySpacing.space5),
+              ],
+
+              // Distribusi waktu per window sholat. Hanya muncul bila server
+              // mengirim data bacaan yang bisa dibagi per window.
+              if (detail.prayerDistribution.isNotEmpty) ...[
+                KhatamPrayerDistributionCard(
+                  windows: detail.prayerDistribution,
+                  mostReadWindow: detail.totals?.mostReadWindow,
+                ),
+                const SizedBox(height: QurafySpacing.space5),
+              ],
+
+              // Rekap total agregat plan.
+              if (detail.totals case final totals?) ...[
+                KhatamTotalsCard(totals: totals),
+                const SizedBox(height: QurafySpacing.space5),
+              ],
+
               QfProFeatureWrapper(
                 featureKey: FeatureKeys.archiveExport,
                 showBadge: true,
@@ -352,7 +294,9 @@ class _KhatamArchiveDetailPageView extends StatelessWidget {
         }
 
         return Scaffold(
+          backgroundColor: colors.paper,
           appBar: AppBar(
+            backgroundColor: colors.paper,
             title: Text(
               'Ringkasan khatam',
               style: typography.heading.copyWith(
@@ -472,64 +416,22 @@ class _DetailMessageView extends StatelessWidget {
   }
 }
 
-class _ArchiveMetric extends StatelessWidget {
-  const _ArchiveMetric({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: QurafySpacing.space3),
-      child: Row(
-        children: [
-          Icon(icon, size: 18.0, color: colors.muted),
-          const SizedBox(width: QurafySpacing.space3),
-          Expanded(
-            child: Text(
-              label,
-              style: typography.caption.copyWith(color: colors.muted),
-            ),
-          ),
-          const SizedBox(width: QurafySpacing.space2),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: typography.body.copyWith(
-                color: colors.ink,
-                fontWeight: FontWeight.w600,
-                fontSize: 14.0,
-              ),
-            ),
-          ),
-        ],
+/// Metrik tambahan untuk kartu rincian. Rata-rata sesi sengaja ditaruh di
+/// sini — bukan di "Rekap total" — karena ia menjelaskan ritme satu sesi,
+/// bukan agregat plan.
+List<KhatamSummaryMetric> _detailMetrics(KhatamArchiveTotals? totals) {
+  if (totals == null) return const [];
+  final metrics = <KhatamSummaryMetric>[];
+  if (totals.avgSession.isNotEmpty) {
+    metrics.add(
+      KhatamSummaryMetric(
+        icon: LucideIcons.timer,
+        label: 'Rata-rata sesi',
+        value: formatReadingDurationVerbose(totals.avgSession),
       ),
     );
   }
-}
-
-class _MetricDivider extends StatelessWidget {
-  const _MetricDivider({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Divider(height: 1.0, color: color);
-}
-
-String _formatDuration(int hours, int minutes) {
-  if (hours == 0) return '$minutes menit';
-  if (minutes == 0) return '$hours jam';
-  return '$hours jam $minutes menit';
+  return metrics;
 }
 
 String _formatPosition(Position position) {

@@ -6,6 +6,8 @@ import 'package:injectable/injectable.dart';
 import '../../../../../core/network/error/failures.dart';
 import '../../../../../core/services/system_notification_presenter.dart';
 import '../../../domain/entities/khatam_overview.dart';
+import '../../../domain/entities/khatam_plan.dart';
+import '../../../domain/entities/schedule_filter.dart';
 import '../../../domain/entities/khatam_schedule.dart';
 import '../../../domain/repositories/khatam_repository.dart';
 import '../../../domain/services/khatam_notification_center.dart';
@@ -62,6 +64,7 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     on<LoadActivePlanOverviewEvent>(_onLoadActivePlanOverview);
     on<LoadPlanOverviewEvent>(_onLoadPlanOverview);
     on<ChangeSchedulesFilterEvent>(_onChangeSchedulesFilter);
+    on<ClearTodayFilterEvent>(_onClearTodayFilter);
     on<LoadMoreSchedulesEvent>(_onLoadMoreSchedules);
     on<ApplyScheduleCompletedEvent>(_onApplyScheduleCompleted);
     on<CreateNewKhatamPlanEvent>(_onCreateNewPlan);
@@ -122,18 +125,18 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       if (plan == null) {
         emit(const KhatamPlanEmpty());
       } else {
-        final initialSchedules = overview.schedules.take(10).toList();
-        final hasNext = overview.schedules.length > 10;
+        final firstPage = _firstPage(overview);
 
         emit(
           KhatamPlanLoaded(
             plan: plan,
             currentSchedule: overview.todaySchedule,
             overview: overview,
-            paginatedSchedules: initialSchedules,
-            activeFilter: 'all',
+            paginatedSchedules: firstPage.schedules,
+            activeFilter: _defaultFilter(plan),
+            activeFrom: _defaultFrom(plan),
             currentPage: 1,
-            hasNextPage: hasNext,
+            hasNextPage: firstPage.hasNextPage,
           ),
         );
       }
@@ -156,22 +159,56 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
       if (plan == null) {
         emit(const KhatamPlanEmpty());
       } else {
-        final initialSchedules = overview.schedules.take(10).toList();
-        final hasNext = overview.schedules.length > 10;
+        final firstPage = _firstPage(overview);
 
         emit(
           KhatamPlanLoaded(
             plan: plan,
             currentSchedule: overview.todaySchedule,
             overview: overview,
-            paginatedSchedules: initialSchedules,
-            activeFilter: 'all',
+            paginatedSchedules: firstPage.schedules,
+            activeFilter: _defaultFilter(plan),
+            activeFrom: _defaultFrom(plan),
             currentPage: 1,
-            hasNextPage: hasNext,
+            hasNextPage: firstPage.hasNextPage,
           ),
         );
       }
     });
+  }
+
+  /// Filter yang menyala sendiri saat layar dibuka.
+  ///
+  /// Hanya untuk rencana yang sudah berjalan: `from=today` menyaring
+  /// `scheduled_date >= hari ini` (§3.9), sehingga rencana `upcoming` yang
+  /// seluruh jadwalnya masih di masa depan akan tampil kosong tanpa sebab —
+  /// untuk itu timeline-nya tetap dibuka utuh.
+  String _defaultFilter(KhatamPlan plan) =>
+      plan.isUpcoming ? ScheduleFilter.all : ScheduleFilter.today;
+
+  /// `from` yang menyertai [_defaultFilter].
+  String? _defaultFrom(KhatamPlan plan) =>
+      plan.isUpcoming ? null : khatamSchedulesFromToday;
+
+  /// Apakah masih ada jadwal setelah halaman pertama dari overview.
+  ///
+  /// Diambil langsung dari `schedulesSummary.hasNext` (§3.5): ia bernilai
+  /// `true` bila `schedules[]` belum memuat seluruh `remaining`, dan `false`
+  /// saat `remaining <= 10` karena semuanya sudah dikirim. Klien tidak perlu
+  /// menghitung sendiri — `total` dan `daysRemaining` justru dilarang dipakai
+  /// sebagai batas pagination (§3.9).
+  bool _hasMoreThanFirstPage(KhatamOverview overview) =>
+      overview.schedulesSummary.hasNext;
+
+  /// Siapkan halaman pertama timeline dari `overview.schedules` (10 hari mulai
+  /// hari ini, §3.5) beserta penanda ada-tidaknya halaman berikutnya.
+  ({List<KhatamSchedule> schedules, bool hasNextPage}) _firstPage(
+    KhatamOverview overview,
+  ) {
+    return (
+      schedules: overview.schedules,
+      hasNextPage: _hasMoreThanFirstPage(overview),
+    );
   }
 
   Future<void> _onChangeSchedulesFilter(
@@ -180,11 +217,19 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   ) async {
     if (state is! KhatamPlanLoaded) return;
     final currentState = state as KhatamPlanLoaded;
-    if (currentState.activeFilter == event.status) return;
+    if (currentState.activeFilter == event.filter) return;
+
+    // `'today'` adalah filter tanggal, bukan status: kirim `from=today`
+    // dengan `status=all` agar seluruh jadwal mulai hari ini ikut (§3.9).
+    final isToday = event.filter == ScheduleFilter.today;
+    final status = ScheduleFilter.wireStatus(event.filter);
+    final from = isToday ? khatamSchedulesFromToday : null;
 
     emit(
       currentState.copyWith(
-        activeFilter: event.status,
+        activeFilter: event.filter,
+        activeFrom: from,
+        clearActiveFrom: from == null,
         currentPage: 1,
         isLoadingMoreSchedules: true,
       ),
@@ -195,18 +240,30 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
         planId: currentState.plan.id,
         page: 1,
         limit: 10,
-        status: event.status,
+        status: status,
+        from: from,
       ),
     );
 
     result.fold(
       (failure) {
-        emit(currentState.copyWith(isLoadingMoreSchedules: false));
+        // Kembalikan filter sebelumnya supaya chip tidak menyala untuk data
+        // yang gagal dimuat.
+        emit(
+          currentState.copyWith(
+            isLoadingMoreSchedules: false,
+            activeFilter: currentState.activeFilter,
+            activeFrom: currentState.activeFrom,
+            clearActiveFrom: currentState.activeFrom == null,
+          ),
+        );
       },
       (pagination) {
         emit(
           currentState.copyWith(
-            activeFilter: event.status,
+            activeFilter: event.filter,
+            activeFrom: from,
+            clearActiveFrom: from == null,
             paginatedSchedules: pagination.schedules,
             currentPage: pagination.page,
             hasNextPage: pagination.hasNextPage,
@@ -214,6 +271,18 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
           ),
         );
       },
+    );
+  }
+
+  /// Menutup chip "Hari ini" — sama dengan memilih seluruh jadwal, hanya saja
+  /// dipicu dari tombol tutup tanpa membuka sheet filter.
+  Future<void> _onClearTodayFilter(
+    ClearTodayFilterEvent event,
+    Emitter<KhatamPlanState> emit,
+  ) async {
+    await _onChangeSchedulesFilter(
+      const ChangeSchedulesFilterEvent('all'),
+      emit,
     );
   }
 
@@ -225,27 +294,32 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     final currentState = state as KhatamPlanLoaded;
     if (currentState.isLoadingMoreSchedules) return;
 
-    final summaryTotal = currentState.activeFilter == 'upcoming'
-        ? currentState.overview?.schedulesSummary.upcoming ?? 0
-        : currentState.activeFilter == 'completed'
-        ? currentState.overview?.schedulesSummary.completed ?? 0
-        : (currentState.overview?.schedulesSummary.total != null &&
-                  currentState.overview!.schedulesSummary.total > 0
-              ? currentState.overview!.schedulesSummary.total
-              : (currentState.overview?.schedules.length ??
-                    currentState.overview?.totalDays ??
-                    0));
+    // Batas atas per mode (insight BE):
+    // - "Hari ini"  → `schedulesSummary.remaining`, dan `hasNext` menentukan
+    //   apakah overview sudah memuat semuanya (§3.5).
+    // - "Semua"     → `schedulesSummary.total` (mencakup hari yang lewat).
+    // - Filter status → summary status masing-masing.
+    final summary = currentState.overview?.schedulesSummary;
+    final summaryTotal = switch (currentState.activeFilter) {
+      ScheduleFilter.today => summary?.remaining ?? 0,
+      ScheduleFilter.completed => summary?.completed ?? 0,
+      ScheduleFilter.upcoming => summary?.upcoming ?? 0,
+      _ => summary?.total ?? 0,
+    };
 
     final canLoadMore =
         currentState.hasNextPage ||
-        (summaryTotal > currentState.paginatedSchedules.length);
+        summaryTotal > currentState.paginatedSchedules.length;
 
     if (!canLoadMore) return;
 
     emit(currentState.copyWith(isLoadingMoreSchedules: true));
 
-    // Jika filter 'all' dan overview sudah memiliki sisa schedules di memori
-    if (currentState.activeFilter == 'all' &&
+    // Filter 'all' bisa dilayani dari memori lebih dulu: `overview.schedules`
+    // sudah memuat 10 hari mulai hari ini. Mode "Hari ini" tidak memakai jalur
+    // ini — `from=today` membuat server yang menentukan himpunannya, dan
+    // `meta.hasNextPage`-nya yang menghentikan pagination (§3.9).
+    if (currentState.activeFilter == ScheduleFilter.all &&
         currentState.overview != null &&
         currentState.overview!.schedules.length >
             currentState.paginatedSchedules.length) {
@@ -278,7 +352,8 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
         planId: currentState.plan.id,
         page: nextPage,
         limit: 10,
-        status: currentState.activeFilter,
+        status: ScheduleFilter.wireStatus(currentState.activeFilter),
+        from: currentState.activeFrom,
       ),
     );
 

@@ -3,9 +3,12 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/entitlements_model.dart';
+import '../models/subscription_plan_model.dart';
 
 abstract class SubscriptionRemoteDataSource {
   Future<EntitlementsModel> getEntitlements();
+
+  Future<List<SubscriptionPlanModel>> getPlans();
 }
 
 @LazySingleton(as: SubscriptionRemoteDataSource)
@@ -20,5 +23,28 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
     final raw = response.data as Map<String, dynamic>;
     final data = raw['data'] as Map<String, dynamic>? ?? raw;
     return EntitlementsModel.fromJson(data);
+  }
+
+  /// Mengambil katalog paket dari server.
+  ///
+  /// Response sebenarnya memakai envelope standar `{code, message, data}`
+  /// dengan katalog di `data.plans`, sedangkan contoh di `docs/api-contract.md`
+  /// §9.1.3 hanya memperlihatkan isi `data` tanpa wrapper. Kedua bentuk
+  /// diterima supaya kontrak yang terdokumentasi dan bentuk nyata sama-sama
+  /// aman.
+  @override
+  Future<List<SubscriptionPlanModel>> getPlans() async {
+    final response = await _client.get(ApiEndpoints.subscriptionPlans);
+    final raw = response.data as Map<String, dynamic>;
+
+    final body = raw['data'] is Map<String, dynamic>
+        ? raw['data'] as Map<String, dynamic>
+        : raw;
+    final plans = body['plans'] as List<dynamic>? ?? const [];
+
+    return plans
+        .whereType<Map<String, dynamic>>()
+        .map(SubscriptionPlanModel.fromJson)
+        .toList();
   }
 }

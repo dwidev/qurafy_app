@@ -1,7 +1,7 @@
 import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_event.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/reader/reader_state.dart';
 
-/// Decouples [QfReaderShell] from the specific way verses are loaded into
+/// Decouples [QfVerseReaderShell] from the specific way verses are loaded into
 /// [ReaderBloc].
 ///
 /// Each concrete source (surah, juz, khatam schedule, group slot range, ...)

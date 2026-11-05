@@ -40,10 +40,7 @@ void main() {
       );
 
       // Same verse, progress fraction > 0.05
-      controller.updatePosition(
-        _alFatihahStart,
-        0.5,
-      );
+      controller.updatePosition(_alFatihahStart, 0.5);
 
       expect(controller.hasProgress, isFalse);
       expect(controller.isEligibleToSave, isFalse);
@@ -59,10 +56,7 @@ void main() {
           initialSessionCount: 5,
         );
 
-        controller.updatePosition(
-          _alFatihahV2,
-          0.1,
-        );
+        controller.updatePosition(_alFatihahV2, 0.1);
 
         expect(controller.hasProgress, isTrue);
         expect(controller.isEligibleToSave, isTrue);
@@ -72,20 +66,32 @@ void main() {
     test('allows save when sessionCount < 30 and verse changed', () {
       final calls = <_SaveCall>[];
       final controller = ReadingSessionController(
-        onSave: ({required startPosition, required endPosition, required startedAt, required endedAt, required durationSeconds}) {
-          calls.add(_SaveCall(startPosition, endPosition, startedAt, endedAt, durationSeconds));
-          return Future<void>.value();
-        },
+        onSave:
+            ({
+              required startPosition,
+              required endPosition,
+              required startedAt,
+              required endedAt,
+              required durationSeconds,
+            }) {
+              calls.add(
+                _SaveCall(
+                  startPosition,
+                  endPosition,
+                  startedAt,
+                  endedAt,
+                  durationSeconds,
+                ),
+              );
+              return Future<void>.value();
+            },
         scheduleId: 'sch-1',
         startPosition: _alFatihahStart,
         initialSessionCount: 29,
       );
 
       expect(controller.isSessionLimitReached, isFalse);
-      controller.updatePosition(
-        _alFatihahV5,
-        0.1,
-      );
+      controller.updatePosition(_alFatihahV5, 0.1);
       expect(controller.isEligibleToSave, isTrue);
 
       controller.saveSilently(force: true);
@@ -98,20 +104,32 @@ void main() {
     test('blocks save when sessionCount reaches 30', () {
       final calls = <_SaveCall>[];
       final controller = ReadingSessionController(
-        onSave: ({required startPosition, required endPosition, required startedAt, required endedAt, required durationSeconds}) {
-          calls.add(_SaveCall(startPosition, endPosition, startedAt, endedAt, durationSeconds));
-          return Future<void>.value();
-        },
+        onSave:
+            ({
+              required startPosition,
+              required endPosition,
+              required startedAt,
+              required endedAt,
+              required durationSeconds,
+            }) {
+              calls.add(
+                _SaveCall(
+                  startPosition,
+                  endPosition,
+                  startedAt,
+                  endedAt,
+                  durationSeconds,
+                ),
+              );
+              return Future<void>.value();
+            },
         scheduleId: 'sch-1',
         startPosition: _alFatihahStart,
         initialSessionCount: 30,
       );
 
       expect(controller.isSessionLimitReached, isTrue);
-      controller.updatePosition(
-        _alFatihahV5,
-        0.1,
-      );
+      controller.updatePosition(_alFatihahV5, 0.1);
       expect(controller.isEligibleToSave, isFalse);
 
       controller.saveSilently(force: true);
@@ -129,7 +147,13 @@ class _SaveCall {
   final DateTime endedAt;
   final int durationSeconds;
 
-  _SaveCall(this.startPosition, this.endPosition, this.startedAt, this.endedAt, this.durationSeconds);
+  _SaveCall(
+    this.startPosition,
+    this.endPosition,
+    this.startedAt,
+    this.endedAt,
+    this.durationSeconds,
+  );
 }
 
 Future<void> _noopSave({

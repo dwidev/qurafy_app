@@ -122,7 +122,8 @@ class QfPaywallBottomSheet extends StatelessWidget {
                     _BenefitRow(
                       icon: LucideIcons.bell,
                       title: 'Pengingat yang lebih tepat guna',
-                      subtitle: 'Akhir pekan, saat tertinggal, dan jam kirim khusus',
+                      subtitle:
+                          'Akhir pekan, saat tertinggal, dan jam kirim khusus',
                     ),
                     Divider(height: 1.0, color: colors.edgeSoft),
                     _BenefitRow(

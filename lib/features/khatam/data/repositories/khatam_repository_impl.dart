@@ -118,12 +118,14 @@ class KhatamRepositoryImpl implements KhatamRepository {
     int page = 1,
     int limit = 10,
     String status = 'all',
+    String? from,
   }) {
     return _remoteDataSource.getPlanSchedules(
       planId,
       page: page,
       limit: limit,
       status: status,
+      from: from,
     );
   }
 

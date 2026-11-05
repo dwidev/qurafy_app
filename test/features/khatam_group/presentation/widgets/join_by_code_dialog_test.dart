@@ -104,7 +104,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.lastJoinParams, isNotNull);
-    expect(repo.lastJoinParams!.code, 'A2B3C4', reason: 'dinormalkan ke huruf besar');
+    expect(
+      repo.lastJoinParams!.code,
+      'A2B3C4',
+      reason: 'dinormalkan ke huruf besar',
+    );
     expect(repo.lastJoinParams!.personalPlanAction, 'keep');
   });
 
