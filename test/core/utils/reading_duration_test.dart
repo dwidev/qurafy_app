@@ -117,8 +117,7 @@ void main() {
       expect(day.containsKey('pagesRead'), isFalse);
       expect(day.containsKey('groupPagesRead'), isFalse);
       // Angkanya tetap ada, di tempat yang benar.
-      final schedule =
-          (day['schedules'] as List).first as Map<String, dynamic>;
+      final schedule = (day['schedules'] as List).first as Map<String, dynamic>;
       expect(schedule.containsKey('duration'), isTrue);
       expect(schedule['duration']['seconds'], 1500);
     });

@@ -132,7 +132,11 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   bool _isSavingSession = false;
   String? _selectedFeelingEmoji;
 
-  /// Posisi baca terakhir dari halaman mushaf yang sedang tampil.
+  /// Posisi ayat terakhir yang benar-benar dibuka/diputar user di halaman ini.
+  Position? _lastReadPosition;
+
+  /// Posisi akhir halaman yang sedang tampil (fallback bila user hanya
+  /// menggeser halaman tanpa membuka ayat).
   Position? _currentReadPosition;
 
   final GlobalKey<QfMushafShellState> _shellKey =
@@ -441,6 +445,8 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     final isFavorite =
         saved.favoritesBySurah[surahId]?.contains(ayahNumber) ?? false;
 
+    _markReadAyah(surahId, ayahNumber);
+
     final end = widget.endPosition;
     final isLastAyah =
         end != null && end.surah == surahId && end.verse == ayahNumber;
@@ -551,6 +557,20 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     );
   }
 
+  /// Catat ayat yang baru dibuka user sebagai posisi baca terakhir.
+  void _markReadAyah(int surahId, int ayahNumber) {
+    if (surahId < 1 || surahId > 114) return;
+    final info = quranSurahs[surahId - 1];
+    _lastReadPosition = Position(
+      page: _activePage,
+      surah: surahId,
+      verse: ayahNumber,
+      juz: _currentReadPosition?.juz ?? widget.startPosition?.juz ?? 1,
+      surahNameId: info.name,
+      surahNameArabic: info.arabicName,
+    );
+  }
+
   /// Menyimpan sesi baca berjalan ke jadwal hari ini, lalu kembali ke plan
   /// setelah request selesai.
   void _saveSession(BuildContext context) {
@@ -567,8 +587,13 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       return;
     }
 
+    final lastRead = _lastReadPosition?.page == _activePage
+        ? _lastReadPosition
+        : null;
     final end =
-        _currentReadPosition ?? _enrichPosition(widget.endPosition ?? start);
+        lastRead ??
+        _currentReadPosition ??
+        _enrichPosition(widget.endPosition ?? start);
     if (!_isAfterSessionStart(end.surah, end.verse)) return;
 
     final now = DateTime.now();
@@ -675,7 +700,9 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     return QfMushafShell(
       key: _shellKey,
       initialPage: widget.initialPage,
-      maxPage: widget.endPosition?.page ?? 604,
+      maxPage: (widget.endPosition?.page ?? 0) > 0
+          ? widget.endPosition!.page
+          : widget.initialPage,
       minPage: widget.startPosition?.page ?? widget.initialPage,
       targetEndPosition: widget.endPosition,
       recitationId: recitationId,
@@ -706,7 +733,12 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
             ),
       onBack: _handleBack,
       onPageChanged: (page) {
-        if (page != _activePage) setState(() => _activePage = page);
+        if (page != _activePage) {
+          setState(() {
+            _activePage = page;
+            _lastReadPosition = null;
+          });
+        }
       },
       overlay: _showOverlay
           ? MushafGestureHintOverlay(onDismiss: _dismissOverlay)

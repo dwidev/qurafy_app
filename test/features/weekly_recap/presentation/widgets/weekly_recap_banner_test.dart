@@ -215,11 +215,7 @@ void main() {
 
     await tester.pumpWidget(
       _wrap(
-        WeeklyRecapBanner(
-          recap: recap,
-          onDismiss: () {},
-          onTapDetail: () {},
-        ),
+        WeeklyRecapBanner(recap: recap, onDismiss: () {}, onTapDetail: () {}),
       ),
     );
     await tester.pump();
@@ -269,11 +265,7 @@ void main() {
 
     await tester.pumpWidget(
       _wrap(
-        WeeklyRecapBanner(
-          recap: recap,
-          onDismiss: () {},
-          onTapDetail: () {},
-        ),
+        WeeklyRecapBanner(recap: recap, onDismiss: () {}, onTapDetail: () {}),
       ),
     );
     await tester.pump();

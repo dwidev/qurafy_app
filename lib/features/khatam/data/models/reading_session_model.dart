@@ -12,6 +12,7 @@ class ReadingSessionModel extends ReadingSession {
     required super.startedAt,
     required super.endedAt,
     required super.duration,
+    super.resumePosition,
   });
 
   factory ReadingSessionModel.fromJson(Map<String, dynamic> json) {
@@ -40,6 +41,15 @@ class ReadingSessionModel extends ReadingSession {
       endedAt:
           DateTime.tryParse(json['endedAt'] as String? ?? '') ?? DateTime.now(),
       duration: readingDurationFromJson(json['duration']),
+      resumePosition:
+          json['sessionSummary'] is Map<String, dynamic> &&
+              (json['sessionSummary'] as Map<String, dynamic>)['resumePosition']
+                  is Map<String, dynamic>
+          ? ReadingPositionModel.fromJson(
+              (json['sessionSummary'] as Map<String, dynamic>)['resumePosition']
+                  as Map<String, dynamic>,
+            )
+          : null,
     );
   }
 
@@ -62,6 +72,7 @@ class SessionSummaryModel extends SessionSummary {
     required super.sessionCount,
     required super.totalDuration,
     super.lastReadPosition,
+    super.resumePosition,
   });
 
   factory SessionSummaryModel.fromJson(Map<String, dynamic> json) {
@@ -72,10 +83,18 @@ class SessionSummaryModel extends SessionSummary {
       );
     }
 
+    ReadingPositionModel? resumePos;
+    if (json['resumePosition'] is Map<String, dynamic>) {
+      resumePos = ReadingPositionModel.fromJson(
+        json['resumePosition'] as Map<String, dynamic>,
+      );
+    }
+
     return SessionSummaryModel(
       sessionCount: json['sessionCount'] as int? ?? 0,
       totalDuration: readingDurationFromJson(json['totalDuration']),
       lastReadPosition: lastPos,
+      resumePosition: resumePos,
     );
   }
 
@@ -85,6 +104,8 @@ class SessionSummaryModel extends SessionSummary {
       'totalDuration': readingDurationToJson(totalDuration),
       if (lastReadPosition != null)
         'lastReadPosition': (lastReadPosition as ReadingPositionModel).toJson(),
+      if (resumePosition != null)
+        'resumePosition': (resumePosition as ReadingPositionModel).toJson(),
     };
   }
 }

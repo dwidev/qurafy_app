@@ -116,25 +116,11 @@ class KhatamSchedule extends Equatable {
       sessionSummary?.lastReadPosition ??
       (sessions.isNotEmpty ? sessions.last.endPosition : null);
 
-  Position get resumePosition {
-    if (hasSessions &&
-        lastReadPosition != null &&
-        lastReadPosition!.verse > 0) {
-      final lastVerse = lastReadPosition!.verse;
-      final endVerse = endPosition.verse > 0 ? endPosition.verse : lastVerse;
-      final nextVerse = lastVerse < endVerse ? lastVerse + 1 : lastVerse;
-
-      return Position(
-        page: lastReadPosition!.page,
-        surah: lastReadPosition!.surah,
-        verse: nextVerse,
-        juz: lastReadPosition!.juz,
-        surahNameId: lastReadPosition!.surahNameId,
-        surahNameArabic: lastReadPosition!.surahNameArabic,
-      );
-    }
-    return startPosition;
-  }
+  /// Ayat berikutnya yang harus dibaca — diandalkan dari `sessionSummary`
+  /// `resumePosition` yang dihitung server. Jatuh ke [startPosition] bila
+  /// server belum mengirim (mis. belum ada sesi / payload lama).
+  Position get resumePosition =>
+      sessionSummary?.resumePosition ?? startPosition;
 
   String get formattedResumeVerseRange {
     if (!hasSessions || lastReadPosition == null) {
@@ -284,6 +270,7 @@ extension KhatamScheduleMutationX on KhatamSchedule {
         hours: double.parse((newMinutes / 60).toStringAsFixed(1)),
       ),
       lastReadPosition: session.endPosition,
+      resumePosition: session.resumePosition ?? prevSummary?.resumePosition,
     );
 
     return copyWith(

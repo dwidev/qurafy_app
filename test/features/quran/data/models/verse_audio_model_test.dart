@@ -123,24 +123,26 @@ void main() {
       expect(word.textForFont('scheherazade'), 'مَـٰلِكِ');
     });
 
-    test('WordItem.textForFont fallback ke textUthmani bila textIndopak kosong',
-        () {
-      final json = {
-        'id': 1,
-        'verseNumber': 1,
-        'verseKey': '1:1',
-        'juzNumber': 1,
-        'pageNumber': 1,
-        'textUthmani': 'بِسْمِ ٱللَّهِ',
-        'words': [
-          {'position': 1, 'charTypeName': 'word', 'textImlaei': 'بِسْمِ'},
-        ],
-      };
+    test(
+      'WordItem.textForFont fallback ke textUthmani bila textIndopak kosong',
+      () {
+        final json = {
+          'id': 1,
+          'verseNumber': 1,
+          'verseKey': '1:1',
+          'juzNumber': 1,
+          'pageNumber': 1,
+          'textUthmani': 'بِسْمِ ٱللَّهِ',
+          'words': [
+            {'position': 1, 'charTypeName': 'word', 'textImlaei': 'بِسْمِ'},
+          ],
+        };
 
-      final word = VerseModel.fromJson(json).words.first;
-      // Tidak ada textIndopak → kembali ke textUthmani.
-      expect(word.textForFont('indopak'), 'بِسْمِ');
-    });
+        final word = VerseModel.fromJson(json).words.first;
+        // Tidak ada textIndopak → kembali ke textUthmani.
+        expect(word.textForFont('indopak'), 'بِسْمِ');
+      },
+    );
 
     test('parses ReciterModel from json with sampleAudioUrl', () {
       final json = {

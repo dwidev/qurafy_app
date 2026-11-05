@@ -57,11 +57,7 @@ class ReadingDuration extends Equatable {
     if (seconds <= 0) return zero;
     final minutes = (seconds / 60).round();
     final hours = (minutes / 60 * 10).round() / 10;
-    return ReadingDuration(
-      seconds: seconds,
-      minutes: minutes,
-      hours: hours,
-    );
+    return ReadingDuration(seconds: seconds, minutes: minutes, hours: hours);
   }
 
   /// `true` bila ada aktivitas terukur, walau kurang dari satu menit.

@@ -46,9 +46,9 @@ void main() {
       expect(controller.isEligibleToSave, isFalse);
     });
 
-    test(
-      'isEligibleToSave is true when position advances to a different verse',
-      () {
+    testWidgets(
+      'isEligibleToSave is true after 1 minute when position advances',
+      (tester) async {
         final controller = ReadingSessionController(
           onSave: _noopSave,
           scheduleId: 'sch-1',
@@ -56,14 +56,38 @@ void main() {
           initialSessionCount: 5,
         );
 
+        controller.start(_alFatihahStart, 0.0);
         controller.updatePosition(_alFatihahV2, 0.1);
 
+        // Di bawah 1 menit belum boleh disimpan.
+        expect(controller.isEligibleToSave, isFalse);
+
+        await tester.pump(const Duration(seconds: 60));
         expect(controller.hasProgress, isTrue);
         expect(controller.isEligibleToSave, isTrue);
+        controller.dispose();
       },
     );
 
-    test('allows save when sessionCount < 30 and verse changed', () {
+    testWidgets('isEligibleToSave stays false below 1 minute', (tester) async {
+      final controller = ReadingSessionController(
+        onSave: _noopSave,
+        scheduleId: 'sch-1',
+        startPosition: _alFatihahStart,
+        initialSessionCount: 5,
+      );
+
+      controller.start(_alFatihahStart, 0.0);
+      controller.updatePosition(_alFatihahV2, 0.1);
+      await tester.pump(const Duration(seconds: 59));
+
+      expect(controller.isEligibleToSave, isFalse);
+      controller.dispose();
+    });
+
+    testWidgets('allows save when sessionCount < 30 and verse changed', (
+      tester,
+    ) async {
       final calls = <_SaveCall>[];
       final controller = ReadingSessionController(
         onSave:
@@ -91,7 +115,12 @@ void main() {
       );
 
       expect(controller.isSessionLimitReached, isFalse);
+      controller.start(_alFatihahStart, 0.0);
       controller.updatePosition(_alFatihahV5, 0.1);
+
+      // Timer sesi baru bertambah setelah satu detik berjalan.
+      await tester.pump(const Duration(seconds: 61));
+
       expect(controller.isEligibleToSave, isTrue);
 
       controller.saveSilently(force: true);
@@ -99,6 +128,7 @@ void main() {
       expect(calls, hasLength(1));
       expect(controller.sessionCount, 30);
       expect(controller.isSessionLimitReached, isTrue);
+      controller.dispose();
     });
 
     test('blocks save when sessionCount reaches 30', () {

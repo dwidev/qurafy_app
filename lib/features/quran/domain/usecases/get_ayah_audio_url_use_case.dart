@@ -6,8 +6,7 @@ import '../repositories/quran_repository.dart';
 
 /// Mengambil URL audio satu ayat untuk qari tertentu.
 @injectable
-class GetAyahAudioUrlUseCase
-    extends UseCase<String?, GetAyahAudioUrlParams> {
+class GetAyahAudioUrlUseCase extends UseCase<String?, GetAyahAudioUrlParams> {
   final QuranRepository _repository;
 
   const GetAyahAudioUrlUseCase(this._repository);

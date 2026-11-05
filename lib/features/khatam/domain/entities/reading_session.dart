@@ -19,6 +19,11 @@ class ReadingSession extends Equatable {
   final DateTime endedAt;
   final ReadingDuration duration;
 
+  /// Ayat berikutnya yang harus dibaca setelah sesi ini — dari
+  /// `sessionSummary.resumePosition` di response create sesi. `null` bila
+  /// bacaan sudah tuntas / server belum mengirim.
+  final Position? resumePosition;
+
   const ReadingSession({
     required this.id,
     required this.scheduleId,
@@ -28,6 +33,7 @@ class ReadingSession extends Equatable {
     required this.startedAt,
     required this.endedAt,
     required this.duration,
+    this.resumePosition,
   });
 
   /// Menit untuk ditampilkan — sudah dibulatkan server, tanpa konversi lokal.
@@ -43,6 +49,7 @@ class ReadingSession extends Equatable {
     startedAt,
     endedAt,
     duration,
+    resumePosition,
   ];
 }
 
@@ -54,15 +61,24 @@ class SessionSummary extends Equatable {
   final ReadingDuration totalDuration;
   final Position? lastReadPosition;
 
+  /// Ayat berikutnya yang harus dibaca — dihitung server, bukan klien.
+  final Position? resumePosition;
+
   const SessionSummary({
     required this.sessionCount,
     required this.totalDuration,
     this.lastReadPosition,
+    this.resumePosition,
   });
 
   /// Menit total untuk ditampilkan — sudah dibulatkan server.
   int get totalDurationMinutes => totalDuration.minutes;
 
   @override
-  List<Object?> get props => [sessionCount, totalDuration, lastReadPosition];
+  List<Object?> get props => [
+    sessionCount,
+    totalDuration,
+    lastReadPosition,
+    resumePosition,
+  ];
 }

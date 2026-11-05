@@ -87,7 +87,8 @@ void main() {
       );
 
       // `sessionSummary` di `copyWith` bertipe `ValueGetter`: ringkasannya
-      // dibangun saat dipakai, bukan saat argumennya disusun.
+      // dibangun saat dipakai, bukan saat argumennya disusun. `resumePosition`
+      // diandalkan dari server — tidak dihitung lokal dari `lastReadPosition`.
       final scheduleWithSessions = scheduleWithoutSessions.copyWith(
         sessionSummary: () => const SessionSummary(
           sessionCount: 2,
@@ -104,11 +105,20 @@ void main() {
             surahNameId: 'Al-Baqarah',
             surahNameArabic: 'البقرة',
           ),
+          resumePosition: Position(
+            page: 5,
+            surah: 2,
+            verse: 26,
+            juz: 1,
+            surahNameId: 'Al-Baqarah',
+            surahNameArabic: 'البقرة',
+          ),
         ),
       );
 
       expect(scheduleWithSessions.resumePosition.surah, 2);
       expect(scheduleWithSessions.resumePosition.verse, 26);
+      expect(scheduleWithSessions.resumePosition.page, 5);
       expect(
         scheduleWithSessions.formattedResumeVerseRange,
         'Al-Baqarah 26 → 56',
