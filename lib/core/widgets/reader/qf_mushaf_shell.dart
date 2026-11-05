@@ -42,9 +42,8 @@ typedef MushafAyahTapCallback = void Function(
 /// 15 baris standar Madinah.
 ///
 /// Shell ini memiliki **UI viewer saja**: header slot, `PageView`, zoom
-/// interaktif, double-tap, cache halaman via [MushafPageCubit], dan overlay
-/// slot. Host (mis. `QuranMushafPage`, `KhatamMushafPage`) yang menentukan
-/// header, batas halaman, posisi target, dan overlay-nya sendiri.
+/// interaktif, double-tap, dan overlay slot. Cache halaman dikelola di
+/// repository, bukan di cubit.
 ///
 /// Selain itu shell mengelola **audio murottal + flowing word**: memutar ayat
 /// dari data halaman (dengan segmen timing per kata), menyorot kata aktif, dan

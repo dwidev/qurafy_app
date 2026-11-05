@@ -17,12 +17,6 @@ abstract class QuranRepository {
     required int page,
     int? recitationId,
   });
-  Future<List<Verse>> getChapterVerseRange(
-    int chapterNumber, {
-    required int startVerse,
-    required int endVerse,
-    int? recitationId,
-  });
   Future<List<Verse>> getJuzVerses(int juzNumber, {int? recitationId});
   Future<ScheduleVerses> getScheduleVerses(
     String scheduleId, {
@@ -35,6 +29,11 @@ abstract class QuranRepository {
   });
   Future<List<Juz>> getJuzList();
   Future<MushafPage> getMushafPage(int page, {int? recitationId});
+
+  /// Halaman mushaf yang sudah ada di cache, tanpa request jaringan.
+  ///
+  /// `null` berarti halaman belum pernah dimuat atau entry-nya sudah basi.
+  MushafPage? peekMushafPage(int page, {int? recitationId});
 
   /// URL audio satu ayat untuk qari tertentu (`null` bila tidak tersedia).
   Future<String?> getAyahAudioUrl(int recitationId, String verseKey);

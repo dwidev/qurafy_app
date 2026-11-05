@@ -172,6 +172,25 @@ Membangun infrastruktur bersama di `lib/core/`:
 - [ ] Tombol Restore Purchases di paywall + pengaturan akun → `restorePurchases()` lalu refresh entitlements
 - [ ] Garis merah MR: mushaf/audio/qari tidak dipaywall; downgrade tidak hapus catatan & tidak paksa resume pause; recap mingguan tanpa leaderboard/pembanding
 
+### Phase 9: Quran Cache Manager (in-memory, TTL 1 jam) — sumber: `docs/quran-cache-manager.md`
+
+Cache in-memory seluruh response API Quran (`/api/v1/quran`) selama 1 jam per
+sesi app. Referensi desain & konvensi key ada di `docs/quran-cache-manager.md`.
+
+- **Service (`core/services/`):**
+  - [x] `QuranCacheManager` (`@lazySingleton`) — `get<T>(key)`, `put<T>(key, value)`, `clear()`, TTL 1 jam, murni Dart.
+- **Base repository (`features/quran/data/repositories/`):**
+  - [x] `QuranRepositoryBase` — `implements QuranRepository`, inject `QuranRemoteDataSource` + `QuranCacheManager`, helper `cached<T>(key, fetch)`.
+  - [x] `QuranRepositoryImpl` → `extends QuranRepositoryBase`, bungkus tiap method read-only dengan `cached(...)` + key sesuai konvensi (`quran:verse:chapter:{ch}:page:{page}:recitation:{rec}`, dst).
+  - [x] `getChapters()` pertahankan fallback offline lokal; cache **hanya** hasil remote sukses.
+- **Pembersihan cache BLoC:**
+  - [x] `MushafPageCubit` — hapus peta `_cache` lokal; `getCachedPage` kini membaca cache repository lewat `GetCachedMushafPageUseCase`.
+  - [x] `QfMushafShell` — render halaman dari cache sinkron (`getCachedPage`), `playAyah` baca cache halaman aktif.
+- **Quality:**
+  - [ ] Unit test `QuranCacheManager` (ditunda atas permintaan user).
+  - [x] `dart format lib test` → `flutter analyze` (nol warning).
+- **Tidak diubah:** domain, usecases, datasource, route.
+
 ---
 
 ## 3. Checklist Aturan & Batasan Arsitektur

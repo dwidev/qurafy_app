@@ -2,23 +2,25 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../domain/entities/mushaf_page.dart';
+import '../../../domain/usecases/get_cached_mushaf_page_use_case.dart';
 import '../../../domain/usecases/get_mushaf_page_use_case.dart';
 import 'mushaf_page_state.dart';
 
-/// Cubit yang mengelola state halaman mushaf per halaman (1–604).
+/// Cubit halaman mushaf per halaman (1–604).
 ///
-/// Menyimpan cache in-memory halaman yang sudah dimuat dan preload halaman
-/// tetangga (±1) saat berpindah halaman agar swipe terasa instan.
+/// Tidak menyimpan cache sendiri: data berasal dari cache repository, dan
+/// [getCachedPage] membaca cache itu secara sinkron untuk halaman tetangga.
 @injectable
 class MushafPageCubit extends Cubit<MushafPageState> {
   final GetMushafPageUseCase _getMushafPage;
-  final Map<String, MushafPage> _cache = {};
+  final GetCachedMushafPageUseCase _getCachedMushafPage;
   int _currentPage = 1;
   int _currentRecitationId = 7;
   int _minPage = 1;
   int _maxPage = 604;
 
-  MushafPageCubit(this._getMushafPage) : super(const MushafPageInitial());
+  MushafPageCubit(this._getMushafPage, this._getCachedMushafPage)
+    : super(const MushafPageInitial());
 
   int get currentPage => _currentPage;
 
@@ -29,60 +31,40 @@ class MushafPageCubit extends Cubit<MushafPageState> {
     _maxPage = maxPage.clamp(_minPage, 604);
   }
 
-  String _cacheKey(int page, int recitationId) => '$page:$recitationId';
-
-  /// Muat halaman mushaf tertentu. Jika sudah ada di cache, langsung emit.
+  /// Muat halaman mushaf tertentu lalu emit hasilnya.
   ///
-  /// Kunci cache memuat `recitationId` supaya audio + segmen timing qari yang
-  /// dipilih tidak tertukar dengan qari lain.
+  /// `recitationId` memengaruhi audio + segmen timing qari; nilainya
+  /// dipertahankan antar pemanggilan bila tidak diberikan.
   Future<void> loadPage(int page, {int? recitationId}) async {
     _currentPage = page;
     _currentRecitationId = recitationId ?? _currentRecitationId;
-    final key = _cacheKey(page, _currentRecitationId);
-
-    final cached = _cache[key];
-    if (cached != null) {
-      emit(MushafPageLoaded(cached));
-      _preloadAdjacent(page);
-      return;
-    }
 
     emit(const MushafPageLoading());
+    _warmAdjacent(page);
     final result = await _getMushafPage(
       GetMushafPageParams(page: page, recitationId: _currentRecitationId),
     );
     result.fold((failure) => emit(MushafPageError(failure)), (data) {
-      _cache[key] = data;
       if (_currentPage == page) {
         emit(MushafPageLoaded(data));
       }
-      _preloadAdjacent(page);
     });
   }
 
-  /// Ambil data halaman dari cache tanpa emit state (untuk PageView builder).
+  /// Halaman yang sudah ada di cache repository, untuk render sinkron
+  /// halaman tetangga di `PageView`.
   MushafPage? getCachedPage(int page) =>
-      _cache[_cacheKey(page, _currentRecitationId)];
+      _getCachedMushafPage(page, recitationId: _currentRecitationId);
 
-  /// Preload halaman sebelum dan sesudah halaman aktif, hanya dalam rentang
-  /// yang diizinkan [_minPage]..[_maxPage].
-  void _preloadAdjacent(int page) {
+  /// Panaskan cache repository untuk halaman tetangga agar swipe berikutnya
+  /// tidak menunggu jaringan. Dipanggil sebelum menunggu halaman aktif supaya
+  /// request ketiganya berjalan paralel.
+  void _warmAdjacent(int page) {
     for (final neighbor in [page - 1, page + 1]) {
-      if (neighbor >= _minPage &&
-          neighbor <= _maxPage &&
-          !_cache.containsKey(_cacheKey(neighbor, _currentRecitationId))) {
-        _getMushafPage(
-          GetMushafPageParams(
-            page: neighbor,
-            recitationId: _currentRecitationId,
-          ),
-        ).then((result) {
-          result.fold(
-            (_) {},
-            (data) => _cache[_cacheKey(neighbor, _currentRecitationId)] = data,
-          );
-        });
-      }
+      if (neighbor < _minPage || neighbor > _maxPage) continue;
+      _getMushafPage(
+        GetMushafPageParams(page: neighbor, recitationId: _currentRecitationId),
+      );
     }
   }
 }

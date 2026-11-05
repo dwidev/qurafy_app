@@ -5,14 +5,19 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/features/quran/domain/entities/mushaf_page.dart';
+import 'package:qurafy_app/features/quran/domain/usecases/get_cached_mushaf_page_use_case.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_mushaf_page_use_case.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/mushaf/mushaf_page_state.dart';
 
 class MockGetMushafPageUseCase extends Mock implements GetMushafPageUseCase {}
 
+class MockGetCachedMushafPageUseCase extends Mock
+    implements GetCachedMushafPageUseCase {}
+
 void main() {
   late MockGetMushafPageUseCase mockUseCase;
+  late MockGetCachedMushafPageUseCase mockCachedUseCase;
 
   setUpAll(() {
     registerFallbackValue(const GetMushafPageParams(page: 1));
@@ -20,15 +25,8 @@ void main() {
 
   setUp(() {
     mockUseCase = MockGetMushafPageUseCase();
+    mockCachedUseCase = MockGetCachedMushafPageUseCase();
   });
-
-  const tPage1 = MushafPage(
-    pageNumber: 1,
-    totalPages: 604,
-    juzNumber: 1,
-    surahsOnPage: [],
-    lines: [],
-  );
 
   const tPage3 = MushafPage(
     pageNumber: 3,
@@ -63,40 +61,13 @@ void main() {
           .thenAnswer((_) async => const Right(tPage2));
       when(() => mockUseCase(const GetMushafPageParams(page: 4)))
           .thenAnswer((_) async => const Right(tPage4));
-      return MushafPageCubit(mockUseCase);
+      return MushafPageCubit(mockUseCase, mockCachedUseCase);
     },
     act: (cubit) => cubit.loadPage(3),
     expect: () => [const MushafPageLoading(), const MushafPageLoaded(tPage3)],
     verify: (cubit) {
       expect(cubit.currentPage, 3);
-      expect(cubit.getCachedPage(3), tPage3);
     },
-  );
-
-  blocTest<MushafPageCubit, MushafPageState>(
-    'serves from cache directly without loading state when switching pages',
-    build: () {
-      when(() => mockUseCase(const GetMushafPageParams(page: 3)))
-          .thenAnswer((_) async => const Right(tPage3));
-      when(() => mockUseCase(const GetMushafPageParams(page: 2)))
-          .thenAnswer((_) async => const Right(tPage2));
-      when(() => mockUseCase(const GetMushafPageParams(page: 1)))
-          .thenAnswer((_) async => const Right(tPage1));
-      when(() => mockUseCase(const GetMushafPageParams(page: 4)))
-          .thenAnswer((_) async => const Right(tPage4));
-      return MushafPageCubit(mockUseCase);
-    },
-    act: (cubit) async {
-      await cubit.loadPage(3);
-      // Tunggu preload async selesai
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      await cubit.loadPage(2);
-    },
-    expect: () => [
-      const MushafPageLoading(),
-      const MushafPageLoaded(tPage3),
-      const MushafPageLoaded(tPage2),
-    ],
   );
 
   blocTest<MushafPageCubit, MushafPageState>(
@@ -110,7 +81,7 @@ void main() {
           ),
         ),
       );
-      return MushafPageCubit(mockUseCase);
+      return MushafPageCubit(mockUseCase, mockCachedUseCase);
     },
     act: (cubit) => cubit.loadPage(999),
     expect: () => [

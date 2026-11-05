@@ -11,36 +11,43 @@ import '../../domain/entities/verse.dart';
 import '../../domain/entities/verse_page.dart';
 import '../../domain/repositories/quran_repository.dart';
 import '../../../khatam_group/domain/entities/group_relay_slot_verses.dart';
-import '../datasources/quran_remote_data_source.dart';
+import 'quran_repository_base.dart';
 
 @LazySingleton(as: QuranRepository)
-class QuranRepositoryImpl implements QuranRepository {
-  final QuranRemoteDataSource _remoteDataSource;
-
-  const QuranRepositoryImpl(this._remoteDataSource);
+class QuranRepositoryImpl extends QuranRepositoryBase {
+  const QuranRepositoryImpl(super.remoteDataSource, super.cache);
 
   @override
-  Future<QuranMetadata> getMetadata() async {
-    return _remoteDataSource.getMetadata();
+  Future<QuranMetadata> getMetadata() {
+    return cached('quran:metadata', () => remoteDataSource.getMetadata());
   }
 
+  /// Daftar surah dari remote; hanya hasil remote yang berhasil di-cache.
+  ///
+  /// Remote kosong atau gagal jatuh ke data lokal dan hasil fallback tidak
+  /// dimasukkan ke cache supaya jaringan yang pulih tidak tertahan.
   @override
   Future<List<Surah>> getChapters() async {
+    const key = 'quran:chapters';
+    final hit = cache.get<List<Surah>>(key);
+    if (hit != null) return hit;
+
     try {
-      final remoteChapters = await _remoteDataSource.getChapters();
-      if (remoteChapters.isNotEmpty) {
-        return remoteChapters;
-      }
-      return _fallbackLocalSurahs();
+      final remoteChapters = await remoteDataSource.getChapters();
+      if (remoteChapters.isEmpty) return _fallbackLocalSurahs();
+      cache.put(key, remoteChapters);
+      return remoteChapters;
     } catch (_) {
-      // Fallback ke data offline jika koneksi gagal
       return _fallbackLocalSurahs();
     }
   }
 
   @override
   Future<List<Reciter>> getRecitations({String language = 'id'}) {
-    return _remoteDataSource.getRecitations(language: language);
+    return cached(
+      'quran:recitations:$language',
+      () => remoteDataSource.getRecitations(language: language),
+    );
   }
 
   @override
@@ -49,57 +56,27 @@ class QuranRepositoryImpl implements QuranRepository {
     required int page,
     int? recitationId,
   }) {
-    return _remoteDataSource.getChapterVerses(
-      chapterNumber,
-      page: page,
-      recitationId: recitationId,
+    final key =
+        'quran:verse:chapter:$chapterNumber:page:$page:'
+        'recitation:${recitationKey(recitationId)}';
+    return cached(
+      key,
+      () => remoteDataSource.getChapterVerses(
+        chapterNumber,
+        page: page,
+        recitationId: recitationId,
+      ),
     );
   }
 
   @override
-  Future<List<Verse>> getChapterVerseRange(
-    int chapterNumber, {
-    required int startVerse,
-    required int endVerse,
-    int? recitationId,
-  }) async {
-    final collected = <Verse>[];
-    var page = 1;
-    var reachedEnd = false;
-
-    // Muat halaman berturut-turut hingga ayat `endVerse` terjangkau. Berhenti
-    // lebih awal supaya tidak memuat seluruh surah untuk rentang kecil.
-    while (!reachedEnd) {
-      final versePage = await _remoteDataSource.getChapterVerses(
-        chapterNumber,
-        page: page,
-        recitationId: recitationId,
-      );
-
-      for (final verse in versePage.verses) {
-        if (verse.verseNumber >= startVerse && verse.verseNumber <= endVerse) {
-          collected.add(verse);
-        }
-        if (verse.verseNumber >= endVerse) {
-          reachedEnd = true;
-        }
-      }
-
-      // Tidak ada halaman berikutnya → berhenti walau `endVerse` belum ketemu.
-      if (!versePage.hasNextPage) break;
-      page++;
-    }
-
-    // Kembalikan dalam urutan asli mushaf.
-    collected.sort((a, b) => a.verseNumber.compareTo(b.verseNumber));
-    return collected;
-  }
-
-  @override
   Future<List<Verse>> getJuzVerses(int juzNumber, {int? recitationId}) {
-    return _remoteDataSource.getJuzVerses(
-      juzNumber,
-      recitationId: recitationId,
+    final key =
+        'quran:verse:juz:$juzNumber:recitation:${recitationKey(recitationId)}';
+    return cached(
+      key,
+      () =>
+          remoteDataSource.getJuzVerses(juzNumber, recitationId: recitationId),
     );
   }
 
@@ -108,9 +85,15 @@ class QuranRepositoryImpl implements QuranRepository {
     String scheduleId, {
     int? recitationId,
   }) {
-    return _remoteDataSource.getScheduleVerses(
-      scheduleId,
-      recitationId: recitationId,
+    final key =
+        'quran:verse:schedule:$scheduleId:'
+        'recitation:${recitationKey(recitationId)}';
+    return cached(
+      key,
+      () => remoteDataSource.getScheduleVerses(
+        scheduleId,
+        recitationId: recitationId,
+      ),
     );
   }
 
@@ -120,10 +103,16 @@ class QuranRepositoryImpl implements QuranRepository {
     String slotId, {
     int? recitationId,
   }) {
-    return _remoteDataSource.getRelaySlotVerses(
-      groupId,
-      slotId,
-      recitationId: recitationId,
+    final key =
+        'quran:verse:relay:$groupId:$slotId:'
+        'recitation:${recitationKey(recitationId)}';
+    return cached(
+      key,
+      () => remoteDataSource.getRelaySlotVerses(
+        groupId,
+        slotId,
+        recitationId: recitationId,
+      ),
     );
   }
 
@@ -137,14 +126,18 @@ class QuranRepositoryImpl implements QuranRepository {
 
   @override
   Future<String?> getAyahAudioUrl(int recitationId, String verseKey) {
-    return _remoteDataSource.getAyahAudioUrl(recitationId, verseKey);
+    return remoteDataSource.getAyahAudioUrl(recitationId, verseKey);
   }
 
   @override
   Future<MushafPage> getMushafPage(int page, {int? recitationId}) {
-    return _remoteDataSource.getMushafPage(page, recitationId: recitationId);
+    return cached(
+      mushafPageKey(page, recitationId: recitationId),
+      () => remoteDataSource.getMushafPage(page, recitationId: recitationId),
+    );
   }
 
+  /// Data surah lokal yang dipakai saat remote kosong atau gagal.
   List<Surah> _fallbackLocalSurahs() {
     return quranSurahs
         .map(

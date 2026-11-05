@@ -280,6 +280,8 @@ import '../../features/quran/domain/repositories/quran_repository.dart'
     as _i498;
 import '../../features/quran/domain/usecases/get_ayah_audio_url_use_case.dart'
     as _i872;
+import '../../features/quran/domain/usecases/get_cached_mushaf_page_use_case.dart'
+    as _i875;
 import '../../features/quran/domain/usecases/get_chapter_verses_use_case.dart'
     as _i387;
 import '../../features/quran/domain/usecases/get_chapters_use_case.dart'
@@ -414,6 +416,7 @@ import '../services/audio/quran_audio_player_service.dart' as _i715;
 import '../services/base_push_notification_service.dart' as _i845;
 import '../services/focus_lock_service.dart' as _i900;
 import '../services/live_activity_service.dart' as _i1053;
+import '../services/quran_cache_manager.dart' as _i109;
 import '../services/reminder_notification_presenter.dart' as _i829;
 import '../services/reminder_push_notification_service.dart' as _i774;
 import '../services/system_notification_presenter.dart' as _i569;
@@ -454,6 +457,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1053.LiveActivityService>(
       () => _i1053.LiveActivityService(),
     );
+    gh.lazySingleton<_i109.QuranCacheManager>(() => _i109.QuranCacheManager());
     gh.lazySingleton<_i829.ReminderNotificationPresenter>(
       () => _i829.ReminderNotificationPresenter(),
     );
@@ -742,6 +746,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i187.UpdateNotificationPreferencesUseCase>(),
       ),
     );
+    gh.lazySingleton<_i498.QuranRepository>(
+      () => _i82.QuranRepositoryImpl(
+        gh<_i704.QuranRemoteDataSource>(),
+        gh<_i109.QuranCacheManager>(),
+      ),
+    );
     gh.factory<_i839.FocusLockBloc>(
       () => _i839.FocusLockBloc(
         gh<_i1034.GetFocusLockConfigUseCase>(),
@@ -942,9 +952,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i550.WatchSessionCreatedUseCase>(
       () => _i550.WatchSessionCreatedUseCase(gh<_i652.KhatamRepository>()),
     );
-    gh.lazySingleton<_i498.QuranRepository>(
-      () => _i82.QuranRepositoryImpl(gh<_i704.QuranRemoteDataSource>()),
-    );
     gh.factory<_i782.GetGroupRelaySlotVersesUseCase>(
       () => _i782.GetGroupRelaySlotVersesUseCase(gh<_i498.QuranRepository>()),
     );
@@ -975,6 +982,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i872.GetAyahAudioUrlUseCase>(
       () => _i872.GetAyahAudioUrlUseCase(gh<_i498.QuranRepository>()),
+    );
+    gh.factory<_i875.GetCachedMushafPageUseCase>(
+      () => _i875.GetCachedMushafPageUseCase(gh<_i498.QuranRepository>()),
     );
     gh.factory<_i387.GetChapterVersesUseCase>(
       () => _i387.GetChapterVersesUseCase(gh<_i498.QuranRepository>()),
@@ -1130,9 +1140,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i556.UpdateUserTimezoneUseCase>(
       () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
     );
-    gh.factory<_i17.MushafPageCubit>(
-      () => _i17.MushafPageCubit(gh<_i951.GetMushafPageUseCase>()),
-    );
     gh.factory<_i216.GroupReadingSessionBloc>(
       () => _i216.GroupReadingSessionBloc(
         gh<_i300.CreateGroupReadingSessionUseCase>(),
@@ -1244,6 +1251,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i75.GetCurrentUserUseCase>(),
         gh<_i1014.SignInWithGoogleUseCase>(),
         gh<_i711.LogoutUseCase>(),
+      ),
+    );
+    gh.factory<_i17.MushafPageCubit>(
+      () => _i17.MushafPageCubit(
+        gh<_i951.GetMushafPageUseCase>(),
+        gh<_i875.GetCachedMushafPageUseCase>(),
       ),
     );
     gh.factory<_i202.HomeBloc>(

@@ -9,10 +9,21 @@ import 'package:qurafy_app/core/widgets/buttons/qf_button.dart';
 import 'package:qurafy_app/features/khatam/presentation/pages/khatam_mushaf_page.dart';
 import 'package:qurafy_app/features/quran/domain/entities/mushaf_page.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
+import 'package:qurafy_app/features/quran/domain/usecases/get_cached_mushaf_page_use_case.dart';
 import 'package:qurafy_app/features/quran/domain/usecases/get_mushaf_page_use_case.dart';
 import 'package:qurafy_app/features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart';
 
 class MockGetMushafPageUseCase extends Mock implements GetMushafPageUseCase {}
+
+class FakeGetCachedMushafPageUseCase implements GetCachedMushafPageUseCase {
+  final MushafPage page;
+
+  const FakeGetCachedMushafPageUseCase(this.page);
+
+  @override
+  MushafPage? call(int page, {int? recitationId}) =>
+      page == this.page.pageNumber ? this.page : null;
+}
 
 void main() {
   final sl = GetIt.I;
@@ -85,7 +96,12 @@ void main() {
     when(() => mockUseCase(any()))
         .thenAnswer((_) async => const Right(dummyPage));
 
-    sl.registerFactory<MushafPageCubit>(() => MushafPageCubit(mockUseCase));
+    sl.registerFactory<MushafPageCubit>(
+      () => MushafPageCubit(
+        mockUseCase,
+        FakeGetCachedMushafPageUseCase(dummyPage),
+      ),
+    );
   });
 
   tearDown(() async {
