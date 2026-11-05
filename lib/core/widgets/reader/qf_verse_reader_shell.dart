@@ -334,7 +334,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   }
 
   /// Fetches more verses once the user approaches the bottom of the list.
-  void _maybeLoadMore(ReaderLoaded state) {
+  void _maybeLoadMore(BuildContext context, ReaderLoaded state) {
     final event = widget.verseSource.buildLoadMoreEvent(state);
     if (event == null) return;
     if (state.isLoadingMore || !state.hasNextPage) return;
@@ -949,7 +949,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
           final metrics = scrollInfo.metrics;
           final prefetchThreshold = metrics.viewportDimension * 2.5;
           if (metrics.extentAfter < prefetchThreshold) {
-            _maybeLoadMore(state);
+            _maybeLoadMore(blocContext, state);
           }
         }
         return false;
