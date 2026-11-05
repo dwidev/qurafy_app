@@ -38,10 +38,9 @@ import '../../reader/reader_save_policy.dart';
 import '../../reader/reader_verse_source.dart';
 import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
-import '../../router/app_router.dart';
+import '../qf_mini_toast.dart';
 import '../qf_snack_bar.dart';
 import '../qf_verse_card.dart';
-import 'verse/qf_audio_player_bar.dart';
 import 'verse/qf_surah_bismillah_header.dart';
 import 'verse/qf_verse_list_view.dart';
 
@@ -99,16 +98,14 @@ class QfVerseReaderShell extends StatefulWidget {
   /// Custom back handler. When `null`, the shell calls `context.pop()`.
   final VoidCallback? onBack;
 
-  /// Whether to enable audio features: the floating [QfAudioPlayerBar],
-  /// per-verse play buttons, scroll-physics lock while playing, and auto-scroll
-  /// to the active verse. Defaults to `false` so khatam/group hosts are
-  /// unaffected.
+  /// Whether to enable audio features: per-verse play buttons, audio highlight,
+  /// scroll-physics lock while playing, and auto-scroll to the active verse.
+  /// Defaults to `false` so group hosts are unaffected.
   final bool enableAudio;
 
-  /// Optional play/pause-all toggle rendered in the header. When `null` (and
-  /// [enableAudio] is `false`) the button is hidden. The host is responsible
-  /// for wiring the callback to [QuranAudioCubit].
-  final VoidCallback? onPlayAllPressed;
+  /// Saat `true`, memutar satu ayat tidak berlanjut ke ayat berikutnya. Dipakai
+  /// sesi khatam: audio hanya alat bantu, bukan mode mendengarkan.
+  final bool singleVerseAudio;
 
   const QfVerseReaderShell({
     super.key,
@@ -131,7 +128,7 @@ class QfVerseReaderShell extends StatefulWidget {
     this.focusLockBloc,
     this.onBack,
     this.enableAudio = false,
-    this.onPlayAllPressed,
+    this.singleVerseAudio = false,
   });
 
   @override
@@ -166,7 +163,7 @@ class QfVerseReaderShell extends StatefulWidget {
     FocusLockBloc? focusLockBloc,
     VoidCallback? onBack,
     bool enableAudio = false,
-    VoidCallback? onPlayAllPressed,
+    bool singleVerseAudio = false,
   }) {
     return BlocProvider<ReadingSessionDraftBloc>(
       create: (_) => getIt<ReadingSessionDraftBloc>(),
@@ -184,7 +181,7 @@ class QfVerseReaderShell extends StatefulWidget {
         focusLockBloc: focusLockBloc,
         onBack: onBack,
         enableAudio: enableAudio,
-        onPlayAllPressed: onPlayAllPressed,
+        singleVerseAudio: singleVerseAudio,
       ),
     );
   }
@@ -206,17 +203,29 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   bool _hasShownReadySheet = false;
   bool _hasAutoScrolled = false;
 
+  /// Kata terakhir yang sudah dibawa ke dalam layar, dalam format
+  /// `verseKey:wordPosition`. Mencegah gulir berulang di kata yang sama.
+  String? _lastFollowedWord;
+
+  /// Ayat terakhir yang sudah ditempatkan di awal pembacaannya.
+  String? _lastPositionedVerse;
+
   /// Jam dinding saat layar ini hidup. Dipakai sebagai batas bawah jam mulai
   /// sesi: sesi tak mungkin dimulai sebelum halamannya ada, jadi bila jam
   /// perangkat mundur dan rekonstruksi `now - durasi` tergelincir ke belakang,
   /// ia ditarik maju ke sini (`docs/api-contract.md` §3.20.20).
   late final DateTime _openedAt;
 
+  /// Cubit audio milik shell ini. Dibuat sekali (bukan tiap build) supaya
+  /// langganan stream tidak menumpuk dan bisa dihentikan saat halaman ditutup.
+  late final QuranAudioCubit _audioCubit;
+
   @override
   void initState() {
     super.initState();
     _isFocusMode = widget.initialFocusMode;
     _openedAt = DateTime.now();
+    _audioCubit = getIt<QuranAudioCubit>();
 
     _scrollController = AutoScrollController();
     _verseKeys = {};
@@ -235,6 +244,8 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     _releaseFocusLock();
     WidgetsBinding.instance.removeObserver(this);
     widget.session?.removeListener(_onSessionChanged);
+    _audioCubit.stop();
+    _audioCubit.close();
     _scrollController.dispose();
     super.dispose();
   }
@@ -342,15 +353,82 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     _scrollToInitialVerse(verses, targetIndex);
   }
 
-  void _scrollToVerseKey(String verseKey) {
-    final key = _verseKeys[verseKey];
-    if (key?.currentContext != null) {
-      Scrollable.ensureVisible(
-        key!.currentContext!,
-        duration: Duration.zero,
-        alignment: 0.15,
-      );
+  /// Menempatkan awal ayat aktif di paling atas area baca (di bawah header),
+  /// dengan animasi yang mengikuti jarak. Ayat panjang sudah tergulir pelan
+  /// mengikuti bacaan, jadi saat ayat berikutnya aktif jaraknya kecil dan
+  /// perpindahannya tidak melompat dari bawah.
+  void _ensureActiveVersePosition(String verseKey, Rect rect) {
+    if (_lastPositionedVerse == verseKey) return;
+    if (!_scrollController.hasClients) return;
+
+    final media = MediaQuery.of(context);
+    final headerBottom =
+        (_isFocusMode ? 8.0 : media.padding.top) + kToolbarHeight;
+    final desiredTop = headerBottom + 8.0;
+
+    final delta = rect.top - desiredTop;
+    if (delta.abs() < 1.0) {
+      _lastPositionedVerse = verseKey;
+      return;
     }
+
+    final position = _scrollController.position;
+    final target = (position.pixels + delta).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    final distance = (target - position.pixels).abs();
+    if (distance < 1.0) {
+      _lastPositionedVerse = verseKey;
+      return;
+    }
+
+    _lastPositionedVerse = verseKey;
+    _scrollController.animateTo(
+      target,
+      duration: Duration(
+        milliseconds: (distance * 1.0).clamp(350.0, 800.0).round(),
+      ),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  /// Membawa kata yang sedang diputar kembali ke garis baca di bagian atas
+  /// layar. Setiap kali kata melewati garis itu, teks naik satu baris dengan
+  /// animasi pendek — jadi ayat panjang tergulir pelan mengikuti bacaan dan
+  /// ayat berikutnya tidak melompat dari dasar layar.
+  ///
+  /// Hanya bergerak sekali per kata; kalau kata berikutnya masih di atas garis,
+  /// tidak ada gulir.
+  void _ensureActiveWordVisible(String anchor, Rect rect) {
+    if (_lastFollowedWord == anchor) return;
+    if (!_scrollController.hasClients) return;
+
+    final media = MediaQuery.of(context);
+    final headerBottom =
+        (_isFocusMode ? 8.0 : media.padding.top) + kToolbarHeight;
+    final viewportBottom = media.size.height - media.padding.bottom;
+    final readingLine = headerBottom + (viewportBottom - headerBottom) * 0.32;
+
+    if (rect.bottom <= readingLine) return;
+
+    final delta = rect.bottom - readingLine;
+    final position = _scrollController.position;
+    final target = (position.pixels + delta).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    final distance = (target - position.pixels).abs();
+    if (distance < 1.0) return;
+
+    _lastFollowedWord = anchor;
+    _scrollController.animateTo(
+      target,
+      duration: Duration(
+        milliseconds: (distance * 1.1).clamp(180.0, 420.0).round(),
+      ),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _scrollToInitialVerse(List<Verse> verses, int targetIndex) {
@@ -603,7 +681,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
             return bloc;
           },
         ),
-        BlocProvider<QuranAudioCubit>.value(value: getIt<QuranAudioCubit>()),
+        BlocProvider<QuranAudioCubit>.value(value: _audioCubit),
       ],
       child: Builder(
         builder: (blocContext) => _buildView(blocContext, isGuest: isGuest),
@@ -726,90 +804,113 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
             activeWordPosition: null,
             isPlaying: false,
             onPlayVerse: null,
-            onPlayAllPressed: widget.onPlayAllPressed,
             physics: null,
             isGuest: isGuest,
           );
         }
 
-        // Audio-enabled path: react to active-verse changes and lock scroll
-        // physics while audio is playing.
-        return BlocConsumer<QuranAudioCubit, QuranAudioState>(
+        // Audio-enabled path: lock scroll physics while playing. Mengikuti
+        // kata aktif ditangani `_ensureActiveWordVisible`, jadi tidak ada lagi
+        // lompatan ke awal ayat setiap kali ayat berganti.
+        //
+        // Timer sesi berhenti selama audio diputar: waktu mendengarkan bukan
+        // waktu membaca.
+        return BlocListener<QuranAudioCubit, QuranAudioState>(
           listenWhen: (previous, current) =>
-              previous.activeVerse?.verseKey != current.activeVerse?.verseKey,
+              previous.isPlaying != current.isPlaying,
           listener: (context, audioState) {
-            final activeVerse = audioState.activeVerse;
-            if (activeVerse != null) {
-              _scrollToVerseKey(activeVerse.verseKey);
+            final session = widget.session;
+            if (session == null) return;
+
+            if (audioState.isPlaying) {
+              if (!session.isTimerPaused) {
+                session.pauseTimer();
+                QfMiniToast.show(
+                  context,
+                  'Timer dijeda selama audio diputar.',
+                  icon: LucideIcons.pause,
+                );
+              }
+            } else if (session.isTimerPaused) {
+              session.resumeTimer();
+              QfMiniToast.show(
+                context,
+                'Timer berjalan kembali.',
+                icon: LucideIcons.play,
+                accent: true,
+              );
             }
           },
-          builder: (context, audioState) {
-            final activeVerseKey = audioState.activeVerse?.verseKey;
-            final activeWordPos = audioState.activeWordPosition;
-            final isPlaying = audioState.isPlaying;
-            final hasActiveAudio = audioState.hasActiveAudio;
-            final audioCubit = context.read<QuranAudioCubit>();
+          child: BlocBuilder<QuranAudioCubit, QuranAudioState>(
+            builder: (context, audioState) {
+              final activeVerseKey = audioState.activeVerse?.verseKey;
+              final activeWordPos = audioState.activeWordPosition;
+              final isPlaying = audioState.isPlaying;
+              final hasActiveAudio = audioState.hasActiveAudio;
+              final audioCubit = context.read<QuranAudioCubit>();
 
-            return _buildScrollContent(
-              blocContext,
-              context,
-              state: state,
-              title: title,
-              verses: verses,
-              nextVerse: nextVerse,
-              totalCount: totalCount,
-              currentVerse: currentVerse,
-              progressFraction: progressFraction,
-              isLoading: isLoading,
-              isLoadingMore: isLoadingMore,
-              errorMessage: errorMessage,
-              statusBarHeight: statusBarHeight,
-              session: session,
-              hasActiveAudio: hasActiveAudio,
-              activeVerseKey: activeVerseKey,
-              activeWordPosition: activeWordPos,
-              isPlaying: isPlaying,
-              onPlayVerse: verses.isEmpty
-                  ? null
-                  : (v) {
-                      if (activeVerseKey == v.verseKey &&
-                          audioState.isPlaying) {
-                        audioCubit.pause();
-                      } else {
+              return _buildScrollContent(
+                blocContext,
+                context,
+                state: state,
+                title: title,
+                verses: verses,
+                nextVerse: nextVerse,
+                totalCount: totalCount,
+                currentVerse: currentVerse,
+                progressFraction: progressFraction,
+                isLoading: isLoading,
+                isLoadingMore: isLoadingMore,
+                errorMessage: errorMessage,
+                statusBarHeight: statusBarHeight,
+                session: session,
+                hasActiveAudio: hasActiveAudio,
+                activeVerseKey: activeVerseKey,
+                activeWordPosition: activeWordPos,
+                isPlaying: isPlaying,
+                onPlayVerse: verses.isEmpty
+                    ? null
+                    : (v) {
+                        _lastFollowedWord = null;
+                        _lastPositionedVerse = null;
+
+                        // Tap pada ayat yang sedang aktif langsung menghentikan
+                        // audio — tidak ada pause, supaya state bersih.
+                        if (activeVerseKey == v.verseKey) {
+                          audioCubit.stop();
+                          return;
+                        }
+
+                        if (widget.singleVerseAudio) {
+                          audioCubit.playVerses([v]);
+                          return;
+                        }
+
                         final targetIndex = verses.indexOf(v);
                         audioCubit.playVerses(
                           verses,
                           initialIndex: targetIndex >= 0 ? targetIndex : 0,
                         );
-                      }
-                    },
-              physics: hasActiveAudio
-                  ? const NeverScrollableScrollPhysics()
-                  : const AlwaysScrollableScrollPhysics(),
-              onPlayAllPressed: widget.onPlayAllPressed,
-              audioBar: hasActiveAudio
-                  ? Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: MediaQuery.of(context).padding.bottom,
-                      child: QfAudioPlayerBar(
-                        title:
-                            'QS. $title : Ayat ${audioState.activeVerse!.verseNumber}',
-                        subtitle: 'Murottal Al-Qur\'an',
-                        isPlaying: audioState.isPlaying,
-                        isBuffering: audioState.isBuffering,
-                        position: audioState.position,
-                        duration: audioState.duration,
-                        onPlayPause: () => audioCubit.togglePlayPause(),
-                        onPrevious: () => audioCubit.previous(),
-                        onNext: () => audioCubit.next(),
-                        onClose: () => audioCubit.stop(),
+                      },
+                physics: hasActiveAudio
+                    ? const NeverScrollableScrollPhysics()
+                    : const AlwaysScrollableScrollPhysics(),
+                onActiveWordRect:
+                    activeVerseKey == null || activeWordPos == null
+                    ? null
+                    : (rect) => _ensureActiveWordVisible(
+                        '$activeVerseKey:$activeWordPos',
+                        rect,
                       ),
-                    )
-                  : null,
-              isGuest: isGuest,
-            );
-          },
+                onActiveVerseRect: activeVerseKey == null
+                    ? null
+                    : (rect) =>
+                          _ensureActiveVersePosition(activeVerseKey, rect),
+                audioPosition: audioState.position,
+                isGuest: isGuest,
+              );
+            },
+          ),
         );
       },
     );
@@ -837,143 +938,133 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     required ValueChanged<Verse>? onPlayVerse,
     required ScrollPhysics? physics,
     required bool isGuest,
-    VoidCallback? onPlayAllPressed,
-    Widget? audioBar,
+    ValueChanged<Rect>? onActiveWordRect,
+    ValueChanged<Rect>? onActiveVerseRect,
+    Duration audioPosition = Duration.zero,
   }) {
-    final footerSpacing = hasActiveAudio ? 90.0 : 48.0;
+    return NotificationListener<ScrollNotification>(
+      onNotification: (scrollInfo) {
+        _onScrollNotification(verses);
+        if (scrollInfo is ScrollUpdateNotification && state is ReaderLoaded) {
+          final metrics = scrollInfo.metrics;
+          final prefetchThreshold = metrics.viewportDimension * 2.5;
+          if (metrics.extentAfter < prefetchThreshold) {
+            _maybeLoadMore(state);
+          }
+        }
+        return false;
+      },
+      child: CustomScrollView(
+        controller: _scrollController,
+        physics: physics,
+        slivers: [
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: (session != null)
+                ? KhatamReaderHeaderDelegate(
+                    surahName: title,
+                    isFocusMode: _isFocusMode,
+                    statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
+                    timerText: session.formattedTimer,
+                    isTimerPaused: session.isTimerPaused,
+                    currentVerseNumber: currentVerse,
+                    totalVersesCount: totalCount,
+                    progressFraction: progressFraction,
+                    onBackPressed: _onBack,
+                  )
+                : QuranReaderHeaderDelegate(
+                    surahName: title,
+                    statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
+                    onBackPressed: _onBack,
+                  ),
+          ),
+          BlocBuilder<SettingsBloc, SettingsState>(
+            builder: (context, settingsState) {
+              final settings = (settingsState is SettingsLoaded)
+                  ? settingsState.settings
+                  : null;
+              final fontFamily = settings?.arabicFontFamily;
+              final fontSize = settings?.arabicFontSize;
+              final showTranslation = settings?.showTranslation ?? true;
+              final showTransliteration =
+                  settings?.showTransliteration ?? false;
 
-    return Stack(
-      children: [
-        NotificationListener<ScrollNotification>(
-          onNotification: (scrollInfo) {
-            _onScrollNotification(verses);
-            if (scrollInfo is ScrollUpdateNotification &&
-                state is ReaderLoaded) {
-              final metrics = scrollInfo.metrics;
-              final prefetchThreshold = metrics.viewportDimension * 2.5;
-              if (metrics.extentAfter < prefetchThreshold) {
-                _maybeLoadMore(state);
-              }
-            }
-            return false;
-          },
-          child: CustomScrollView(
-            controller: _scrollController,
-            physics: physics,
-            slivers: [
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: (session != null)
-                    ? KhatamReaderHeaderDelegate(
-                        surahName: title,
-                        isFocusMode: _isFocusMode,
-                        statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
-                        timerText: session.formattedTimer,
-                        currentVerseNumber: currentVerse,
-                        totalVersesCount: totalCount,
-                        progressFraction: progressFraction,
-                        onBackPressed: _onBack,
-                        onSettingsPressed: () {
-                          context.push(AppRouter.readerPreferencesPath);
-                        },
-                        onPlayAllPressed: onPlayAllPressed,
-                        isPlayingAll: isPlaying,
-                      )
-                    : QuranReaderHeaderDelegate(
-                        surahName: title,
-                        statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
-                        onBackPressed: _onBack,
-                        onPlayAllPressed: onPlayAllPressed,
-                        isPlayingAll: isPlaying,
-                      ),
-              ),
-              BlocBuilder<SettingsBloc, SettingsState>(
-                builder: (context, settingsState) {
-                  final settings = (settingsState is SettingsLoaded)
-                      ? settingsState.settings
-                      : null;
-                  final fontFamily = settings?.arabicFontFamily;
-                  final fontSize = settings?.arabicFontSize;
-                  final showTranslation = settings?.showTranslation ?? true;
-                  final showTransliteration =
-                      settings?.showTransliteration ?? false;
-
-                  return BlocBuilder<SavedVersesBloc, SavedVersesState>(
-                    builder: (context, savedState) {
-                      return QfVerseListView(
-                        verses: verses,
-                        isLoading: isLoading,
-                        errorMessage: errorMessage,
-                        verseKeyMap: _verseKeys,
-                        arabicFontFamily: fontFamily,
-                        arabicFontSize: fontSize,
-                        showTranslation: showTranslation,
-                        showTransliteration: showTransliteration,
-                        autoScrollController: _scrollController,
-                        showSurahBismillahHeader: true,
-                        isLoadingMore: isLoadingMore,
-                        activeVerseKey: activeVerseKey,
-                        activeWordPosition: activeWordPosition,
-                        isAudioPlaying: isPlaying,
-                        onPlayVerse: onPlayVerse,
-                        favoriteVerseNumbers: savedState.currentSurahFavorites,
-                        bookmarkedVerseNumbers:
-                            savedState.currentSurahBookmarks,
-                        onFavoriteVerse: isGuest
-                            ? null
-                            : (v) => _onFavoriteVerse(context, v),
-                        onBookmarkVerse: isGuest
-                            ? null
-                            : (v) => _onBookmarkVerse(context, v, savedState),
-                        onRetry: () {
-                          context.read<ReaderBloc>().add(
-                            widget.verseSource.buildLoadEvent(),
-                          );
-                        },
-                        footerWidgets: [
-                          if (nextVerse != null) ...[
-                            const SizedBox(height: QurafySpacing.space4),
-                            if (SurahBismillahHelper.shouldShowBismillahForNextVerse(
-                              verses,
-                              nextVerse,
-                            ))
-                              QfSurahBismillahHeader(
-                                surahName: nextVerse.surahName,
-                                surahNameArabic: nextVerse.surahNameArabic,
-                                showBismillah: true,
-                                arabicFontFamily: fontFamily,
-                                arabicFontSize: fontSize,
-                              ),
-                            ScheduleBoundaryLock(
-                              isLocked: true,
-                              child: QfVerseCard(
-                                verseNumber: '${nextVerse.verse}',
-                                arabicText: nextVerse.textUthmani,
-                                translation: nextVerse.translation ?? '',
-                                isInteractive: false,
-                                showBottomBorder: false,
-                              ),
-                            ),
-                          ],
-                          if (session != null) ...[
-                            const SizedBox(height: QurafySpacing.space4),
-                            FinishTargetButton(
-                              onPressed: () =>
-                                  _onFinishTargetPressed(blocContext, verses),
-                            ),
-                          ],
-                          SizedBox(height: footerSpacing),
-                        ],
+              return BlocBuilder<SavedVersesBloc, SavedVersesState>(
+                builder: (context, savedState) {
+                  return QfVerseListView(
+                    verses: verses,
+                    isLoading: isLoading,
+                    errorMessage: errorMessage,
+                    verseKeyMap: _verseKeys,
+                    attachVerseKeys: session != null,
+                    arabicFontFamily: fontFamily,
+                    arabicFontSize: fontSize,
+                    showTranslation: showTranslation,
+                    showTransliteration: showTransliteration,
+                    autoScrollController: _scrollController,
+                    showSurahBismillahHeader: true,
+                    isLoadingMore: isLoadingMore,
+                    activeVerseKey: activeVerseKey,
+                    activeWordPosition: activeWordPosition,
+                    onActiveWordRect: onActiveWordRect,
+                    onActiveVerseRect: onActiveVerseRect,
+                    isAudioPlaying: isPlaying,
+                    audioPosition: audioPosition,
+                    onPlayVerse: onPlayVerse,
+                    favoriteVerseNumbers: savedState.currentSurahFavorites,
+                    bookmarkedVerseNumbers: savedState.currentSurahBookmarks,
+                    onFavoriteVerse: isGuest
+                        ? null
+                        : (v) => _onFavoriteVerse(context, v),
+                    onBookmarkVerse: isGuest
+                        ? null
+                        : (v) => _onBookmarkVerse(context, v, savedState),
+                    onRetry: () {
+                      context.read<ReaderBloc>().add(
+                        widget.verseSource.buildLoadEvent(),
                       );
                     },
+                    footerWidgets: [
+                      if (nextVerse != null) ...[
+                        const SizedBox(height: QurafySpacing.space4),
+                        if (SurahBismillahHelper.shouldShowBismillahForNextVerse(
+                          verses,
+                          nextVerse,
+                        ))
+                          QfSurahBismillahHeader(
+                            surahName: nextVerse.surahName,
+                            surahNameArabic: nextVerse.surahNameArabic,
+                            showBismillah: true,
+                            arabicFontFamily: fontFamily,
+                            arabicFontSize: fontSize,
+                          ),
+                        ScheduleBoundaryLock(
+                          isLocked: true,
+                          child: QfVerseCard(
+                            verseNumber: '${nextVerse.verse}',
+                            arabicText: nextVerse.textUthmani,
+                            translation: nextVerse.translation ?? '',
+                            isInteractive: false,
+                            showBottomBorder: false,
+                          ),
+                        ),
+                      ],
+                      if (session != null) ...[
+                        const SizedBox(height: QurafySpacing.space4),
+                        FinishTargetButton(
+                          onPressed: () =>
+                              _onFinishTargetPressed(blocContext, verses),
+                        ),
+                      ],
+                      const SizedBox(height: 48),
+                    ],
                   );
                 },
-              ),
-            ],
+              );
+            },
           ),
-        ),
-        ...audioBar != null ? [audioBar] : [],
-      ],
+        ],
+      ),
     );
   }
 }

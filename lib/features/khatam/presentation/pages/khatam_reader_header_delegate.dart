@@ -5,40 +5,33 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
 
-/// Collapsing header for the khatam reader: back/settings buttons, the
-/// target surah title, a live timer pill, and a progress bar — all of which
-/// animate between expanded and collapsed states as the sliver shrinks.
+/// Collapsing header for the khatam reader: back button, the target surah
+/// title, a live timer pill, and a progress bar — all of which animate between
+/// expanded and collapsed states as the sliver shrinks.
 class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   final String surahName;
   final bool isFocusMode;
   final double statusBarHeight;
   final String timerText;
+
+  /// Timer sesi sedang dijeda (mis. saat audio ayat diputar). Pil waktu
+  /// berubah jadi abu dengan ikon jeda, bukan hijau berdenyut.
+  final bool isTimerPaused;
   final int currentVerseNumber;
   final int totalVersesCount;
   final double progressFraction;
   final VoidCallback onBackPressed;
-  final VoidCallback? onSettingsPressed;
-
-  /// Optional play/pause-all toggle for audio-enabled readers (e.g. the plain
-  /// surah reader). When `null` the button is hidden; the khatam/group hosts
-  /// leave this `null`.
-  final VoidCallback? onPlayAllPressed;
-
-  /// Whether audio is currently playing — drives the play/pause icon.
-  final bool isPlayingAll;
 
   const KhatamReaderHeaderDelegate({
     required this.surahName,
     required this.isFocusMode,
     required this.statusBarHeight,
     required this.timerText,
+    this.isTimerPaused = false,
     required this.currentVerseNumber,
     required this.totalVersesCount,
     required this.progressFraction,
     required this.onBackPressed,
-    this.onSettingsPressed,
-    this.onPlayAllPressed,
-    this.isPlayingAll = false,
   });
 
   @override
@@ -53,11 +46,10 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
         oldDelegate.isFocusMode != isFocusMode ||
         oldDelegate.statusBarHeight != statusBarHeight ||
         oldDelegate.timerText != timerText ||
+        oldDelegate.isTimerPaused != isTimerPaused ||
         oldDelegate.currentVerseNumber != currentVerseNumber ||
         oldDelegate.totalVersesCount != totalVersesCount ||
-        oldDelegate.progressFraction != progressFraction ||
-        oldDelegate.onPlayAllPressed != onPlayAllPressed ||
-        oldDelegate.isPlayingAll != isPlayingAll;
+        oldDelegate.progressFraction != progressFraction;
   }
 
   double _lerp(double a, double b, double t) => a + (b - a) * t;
@@ -93,32 +85,6 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
               onPressed: onBackPressed,
             ),
           ),
-
-          // Action Button (Settings)
-          Positioned(
-            top: statusBarHeight + 4,
-            right: 4,
-            child: IconButton(
-              icon: Icon(LucideIcons.settings, color: colors.ink, size: 20),
-              onPressed: onSettingsPressed ?? () {},
-            ),
-          ),
-
-          // Optional Play / Pause-All Button (audio-enabled readers only)
-          if (onPlayAllPressed != null)
-            Positioned(
-              top: statusBarHeight + 4,
-              right: 44,
-              child: IconButton(
-                icon: Icon(
-                  isPlayingAll ? LucideIcons.pause : LucideIcons.play,
-                  color: isPlayingAll ? colors.accent : colors.ink,
-                  size: 20,
-                ),
-                tooltip: isPlayingAll ? 'Jeda Audio' : 'Putar Surah',
-                onPressed: onPlayAllPressed,
-              ),
-            ),
 
           // Center header label: "MODE KHATAM · TARGET BACAAN" (Expanded only)
           Positioned(
@@ -187,9 +153,9 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
 
-          // Timer Pill: sliding from right of card to before settings button
+          // Timer Pill: sliding from right of card to the header corner
           Positioned(
-            right: _lerp(16, 48, t),
+            right: 16,
             top: _lerp(minExtent + 12, statusBarHeight + 12, t),
             child: Transform.scale(
               scale: _lerp(1.0, 0.85, t),
@@ -205,19 +171,22 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: colors.accent,
-                        shape: BoxShape.circle,
+                    if (isTimerPaused)
+                      Icon(LucideIcons.pause, size: 10, color: colors.muted)
+                    else
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: colors.accent,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
                     const SizedBox(width: 6),
                     Text(
                       timerText,
                       style: typography.caption.copyWith(
-                        color: colors.ink,
+                        color: isTimerPaused ? colors.muted : colors.ink,
                         fontWeight: FontWeight.bold,
                         fontSize: 12.0,
                       ),

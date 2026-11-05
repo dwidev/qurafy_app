@@ -166,8 +166,14 @@ class QuranAudioPlayerService {
   }
 
   Future<void> stop() async {
-    await _player.stop();
+    // Kosongkan playlist lebih dulu: `_player.stop()` bisa memancarkan ulang
+    // `currentIndexStream` dengan index lama, dan listener index akan
+    // memunculkan lagi ayat yang baru saja ditutup (butuh dua kali close).
+    _currentPlaylistVerses = [];
+    _currentVerseIndex = null;
+    _activeVerseController.add(null);
     _wordPositionController.add(null);
+    await _player.stop();
   }
 
   Future<void> seekToNext() async {

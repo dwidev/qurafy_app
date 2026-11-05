@@ -14,11 +14,16 @@ class QfPlanSurface extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final double radius;
 
+  /// Bila `false`, kartu mengikuti lebar isinya (dipakai elemen ringkas
+  /// seperti toast). Default melebar penuh seperti kartu target.
+  final bool expandWidth;
+
   const QfPlanSurface({
     super.key,
     required this.child,
     this.padding = QurafySpacing.all4,
     this.radius = 20.0,
+    this.expandWidth = true,
   });
 
   @override
@@ -26,7 +31,7 @@ class QfPlanSurface extends StatelessWidget {
     final colors = context.colors;
 
     return Container(
-      width: double.infinity,
+      width: expandWidth ? double.infinity : null,
       padding: padding,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),

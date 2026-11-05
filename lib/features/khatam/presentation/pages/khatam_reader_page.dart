@@ -12,6 +12,9 @@ import '../../../../features/quran/domain/entities/position.dart';
 import '../../../../features/quran/presentation/reader/verse_sources/schedule_verse_source.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
 import '../../domain/entities/complete_schedule_result.dart';
+import '../../../settings/domain/entities/user_settings.dart';
+import '../../../settings/presentation/bloc/settings_bloc.dart';
+import '../../../settings/presentation/bloc/settings_state.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
 import '../reader/khatam_reader_policies.dart';
@@ -180,6 +183,11 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
 
   @override
   Widget build(BuildContext context) {
+    final settingsState = context.read<SettingsBloc>().state;
+    final recitationId = settingsState is SettingsLoaded
+        ? settingsState.settings.recitationId
+        : const UserSettings().recitationId;
+
     return BlocProvider.value(
       value: _todayScheduleBloc,
       child: BlocListener<TodayScheduleBloc, TodayScheduleState>(
@@ -198,6 +206,7 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
           verseSource: ScheduleVerseSource(
             widget.scheduleId ?? '',
             widget.title,
+            recitationId: recitationId,
           ),
           title: widget.title,
           startPosition: widget.startPosition,
@@ -211,6 +220,8 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
           completionPolicy: _completionPolicy,
           focusLockBloc: _focusLockBloc,
           onBack: () => _onBack(context),
+          enableAudio: true,
+          singleVerseAudio: true,
         ),
       ),
     );

@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import '../../../../core/constants/feature_flags.dart';
 import '../../../../core/constants/focus_lock_status.dart';
@@ -170,6 +173,60 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                     buildFocusLockRow: _buildFocusLockRow,
                   ),
                 ],
+
+                const SizedBox(height: QurafySpacing.space4),
+                QfSurfaceCard(
+                  child: InkWell(
+                    onTap: () => context.push(AppRouter.readerPreferencesPath),
+                    child: Padding(
+                      padding: const EdgeInsets.all(QurafySpacing.space4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                LucideIcons.slidersHorizontal,
+                                color: colors.ink,
+                                size: 20,
+                              ),
+                              const SizedBox(width: QurafySpacing.space3),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Preferensi Bacaan',
+                                      style: typography.body.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: colors.ink,
+                                        fontSize: 14.0,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Atur untuk kenyamanan membaca anda.',
+                                      style: typography.caption.copyWith(
+                                        color: colors.muted,
+                                        fontSize: 11.0,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                color: colors.muted,
+                                size: 18,
+                              ),
+                              const SizedBox(width: QurafySpacing.space3),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
 
                 const SizedBox(height: QurafySpacing.space6),
 

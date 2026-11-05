@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
@@ -28,6 +29,18 @@ class QfVerseCard extends StatefulWidget {
   final VoidCallback? onBookmarkPressed;
   final VoidCallback? onFavoritePressed;
 
+  /// Posisi audio saat ini (relatif terhadap awal audio ayat). Dipakai untuk
+  /// menyelaraskan awal sapuan flowing word dengan bacaan.
+  final Duration audioPosition;
+
+  /// Dipanggil dengan posisi global kata yang sedang diputar setelah frame
+  /// selesai, supaya reader bisa menggulir mengikuti kata di ayat panjang.
+  final ValueChanged<Rect>? onActiveWordRect;
+
+  /// Dipanggil dengan posisi global seluruh kartu saat ayat ini aktif, dipakai
+  /// reader untuk menempatkan awal ayat (tengah layar atau paling atas).
+  final ValueChanged<Rect>? onActiveVerseRect;
+
   const QfVerseCard({
     super.key,
     required this.verseNumber,
@@ -50,6 +63,9 @@ class QfVerseCard extends StatefulWidget {
     this.onPlayPressed,
     this.onBookmarkPressed,
     this.onFavoritePressed,
+    this.onActiveWordRect,
+    this.onActiveVerseRect,
+    this.audioPosition = Duration.zero,
   });
 
   @override
@@ -74,6 +90,13 @@ class _QfVerseCardState extends State<QfVerseCard> {
     _isFavorite = widget.isFavorite;
   }
 
+  /// Umpan balik taktil + mulai/hentikan audio. Dipakai tap kartu dan tombol
+  /// play di header kartu supaya keduanya terasa sama.
+  void _handlePlayPressed() {
+    HapticFeedback.selectionClick();
+    widget.onPlayPressed?.call();
+  }
+
   Widget _buildArabicContent(
     BuildContext context,
     TextStyle arabicStyle,
@@ -96,6 +119,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
             final isPast = currentPos != null && word.position < currentPos;
 
             Duration? segmentDuration;
+            double startProgress = 0.0;
             if (isCurrent && widget.audioSegments.isNotEmpty) {
               for (final s in widget.audioSegments) {
                 if (s.wordPosition == word.position) {
@@ -103,13 +127,21 @@ class _QfVerseCardState extends State<QfVerseCard> {
                     segmentDuration = Duration(
                       milliseconds: s.endMs - s.startMs,
                     );
+                    final elapsedMs =
+                        widget.audioPosition.inMilliseconds - s.startMs;
+                    if (elapsedMs > 0) {
+                      startProgress = (elapsedMs / (s.endMs - s.startMs)).clamp(
+                        0.0,
+                        0.95,
+                      );
+                    }
                   }
                   break;
                 }
               }
             }
 
-            return QfFlowingWord(
+            final Widget wordWidget = QfFlowingWord(
               key: ValueKey(
                 'word_${widget.verseNumber}_${word.position}_$index',
               ),
@@ -117,9 +149,20 @@ class _QfVerseCardState extends State<QfVerseCard> {
               isCurrent: isCurrent,
               isPast: isPast,
               duration: segmentDuration,
+              startProgress: startProgress,
               baseStyle: arabicStyle,
               colors: colors,
             );
+
+            if (isCurrent && widget.onActiveWordRect != null) {
+              return _ActiveRectReporter(
+                key: wordWidget.key,
+                onReport: widget.onActiveWordRect!,
+                child: wordWidget,
+              );
+            }
+
+            return wordWidget;
           }).toList(),
         ),
       );
@@ -151,7 +194,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
         ? colors.accent.withValues(alpha: 0.04)
         : colors.paper;
 
-    return AnimatedContainer(
+    final card = AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(
         vertical: QurafySpacing.space6,
@@ -193,7 +236,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
                               ? colors.accent
                               : colors.muted,
                         ),
-                        onPressed: widget.onPlayPressed,
+                        onPressed: _handlePlayPressed,
                       ),
                     if (widget.onFavoritePressed != null)
                       IconButton(
@@ -268,5 +311,70 @@ class _QfVerseCardState extends State<QfVerseCard> {
         ],
       ),
     );
+
+    // Satu tap di mana pun pada kartu memutar/menghentikan ayat. Tombol di
+    // dalam kartu (play, favorit, bookmark) tetap menang lewat gesture arena.
+    Widget result = card;
+    if (widget.isInteractive && widget.onPlayPressed != null) {
+      result = GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _handlePlayPressed,
+        child: card,
+      );
+    }
+
+    if (widget.isActive && widget.onActiveVerseRect != null) {
+      return _ActiveRectReporter(
+        onReport: widget.onActiveVerseRect!,
+        child: result,
+      );
+    }
+
+    return result;
   }
+}
+
+/// Pelapor posisi global elemen aktif, sekali per frame setelah layout selesai.
+///
+/// Dipakai reader untuk menggulir mengikuti kata yang sedang diputar dan
+/// menempatkan awal ayat. Sengaja memakai state lokal, bukan [GlobalKey],
+/// supaya tidak bentrok dengan daur hidup elemen daftar.
+class _ActiveRectReporter extends StatefulWidget {
+  final ValueChanged<Rect> onReport;
+  final Widget child;
+
+  const _ActiveRectReporter({
+    super.key,
+    required this.onReport,
+    required this.child,
+  });
+
+  @override
+  State<_ActiveRectReporter> createState() => _ActiveRectReporterState();
+}
+
+class _ActiveRectReporterState extends State<_ActiveRectReporter> {
+  @override
+  void initState() {
+    super.initState();
+    _scheduleReport();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ActiveRectReporter oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _scheduleReport();
+  }
+
+  void _scheduleReport() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = context.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) return;
+      widget.onReport(box.localToGlobal(Offset.zero) & box.size);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

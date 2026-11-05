@@ -14,6 +14,7 @@ import '../../../../core/widgets/reader/mushaf/mushaf_gesture_hint_overlay.dart'
 import '../../../../core/widgets/reader/mushaf/qf_mushaf_ayah_sheet.dart';
 import '../../../../core/widgets/reader/mushaf/qf_mushaf_header.dart';
 import '../../../../core/widgets/reader/qf_mushaf_shell.dart';
+import '../../../../core/widgets/qf_mini_toast.dart';
 import '../../../../core/widgets/qf_native_confirm_dialog.dart';
 import '../../../saved_verses/presentation/bloc/saved_verses_bloc.dart';
 import '../../../saved_verses/presentation/bloc/saved_verses_event.dart';
@@ -106,6 +107,10 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   int? _loadedSurah;
   bool _hasConfirmedTarget = false;
 
+  /// Timer dijeda otomatis karena audio ayat diputar. Dipakai supaya timer
+  /// hanya dilanjutkan kalau memang dijeda oleh audio.
+  bool _timerPausedByAudio = false;
+
   final GlobalKey<QfMushafShellState> _shellKey =
       GlobalKey<QfMushafShellState>();
 
@@ -144,6 +149,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
 
   void _toggleTimer() {
     setState(() {
+      _timerPausedByAudio = false;
       if (_isTimerRunning) {
         _sessionTimer?.cancel();
         _isTimerRunning = false;
@@ -151,6 +157,35 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
         _startSessionTimer();
       }
     });
+  }
+
+  /// Menjeda timer selama audio ayat berjalan, lalu melanjutkannya saat audio
+  /// berhenti. Toast kecil menandai kedua perubahan itu.
+  void _handleAudioPlayingChanged(bool isPlaying) {
+    if (!mounted) return;
+
+    if (isPlaying) {
+      if (!_isTimerRunning) return;
+      _sessionTimer?.cancel();
+      _timerPausedByAudio = true;
+      setState(() => _isTimerRunning = false);
+      QfMiniToast.show(
+        context,
+        'Timer dijeda selama audio diputar.',
+        icon: LucideIcons.pause,
+      );
+      return;
+    }
+
+    if (!_timerPausedByAudio) return;
+    _timerPausedByAudio = false;
+    _startSessionTimer();
+    QfMiniToast.show(
+      context,
+      'Timer berjalan kembali.',
+      icon: LucideIcons.play,
+      accent: true,
+    );
   }
 
   String _formatTimer(int totalSeconds) {
@@ -414,6 +449,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       bookmarkedAyahs: saved.currentSurahBookmarks,
       onUserInteraction: _dismissOverlay,
       onAyahTap: _showAyahSheet,
+      onAudioPlayingChanged: _handleAudioPlayingChanged,
       onBack: _handleBack,
       onPageChanged: (page) {
         if (page != _activePage) setState(() => _activePage = page);

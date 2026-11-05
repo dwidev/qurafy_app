@@ -55,12 +55,14 @@ class ReadingSessionController extends ChangeNotifier {
   bool _isStarted = false;
   int _secondsElapsed = 0;
   Timer? _timer;
+  bool _isTimerPaused = false;
   bool _disposed = false;
 
   Position get startPosition => _startPosition;
   Position get currentPosition => _currentPosition;
   double get progressFraction => _progressFraction;
   bool get isStarted => _isStarted;
+  bool get isTimerPaused => _isTimerPaused;
   int get secondsElapsed => _secondsElapsed;
   int get sessionCount => _sessionCount;
   bool get isSessionLimitReached => _sessionCount >= maxSessionsPerSchedule;
@@ -88,11 +90,29 @@ class ReadingSessionController extends ChangeNotifier {
 
   void _startTimer() {
     _timer?.cancel();
+    if (_isTimerPaused) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_disposed) return;
       _secondsElapsed++;
       notifyListeners();
     });
+  }
+
+  /// Menghentikan hitungan waktu tanpa mengakhiri sesi — dipakai saat audio
+  /// ayat sedang diputar, karena waktu mendengarkan bukan waktu membaca.
+  void pauseTimer() {
+    if (_isTimerPaused || _disposed) return;
+    _isTimerPaused = true;
+    _timer?.cancel();
+    notifyListeners();
+  }
+
+  /// Melanjutkan hitungan waktu setelah audio berhenti.
+  void resumeTimer() {
+    if (!_isTimerPaused || _disposed) return;
+    _isTimerPaused = false;
+    _startTimer();
+    notifyListeners();
   }
 
   /// Applies a new active position/progress (typically from

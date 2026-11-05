@@ -14,6 +14,11 @@ class QfFlowingWord extends StatefulWidget {
   /// untuk layout justified mushaf yang mengatur jarak antar kata sendiri.
   final bool trailingSpace;
 
+  /// Progres awal sapuan (0..1) saat kata ini mulai aktif. Dipakai untuk
+  /// menyelaraskan animasi dengan posisi audio yang sebenarnya, sehingga
+  /// sapuan tidak tertinggal/terlalu cepat dari bacaan.
+  final double startProgress;
+
   const QfFlowingWord({
     super.key,
     required this.text,
@@ -23,6 +28,7 @@ class QfFlowingWord extends StatefulWidget {
     required this.baseStyle,
     required this.colors,
     this.trailingSpace = true,
+    this.startProgress = 0.0,
   });
 
   @override
@@ -46,9 +52,13 @@ class _QfFlowingWordState extends State<QfFlowingWord>
     if (widget.isPast) {
       _controller.value = 1.0;
     } else if (widget.isCurrent) {
-      _controller.forward(from: 0.0);
+      _controller.forward(from: _initialProgress);
     }
   }
+
+  /// Progres audio aktual, dibatasi supaya animasi tidak berdurasi nol saat
+  /// posisi sudah lewat akhir segmen.
+  double get _initialProgress => widget.startProgress.clamp(0.0, 0.95);
 
   @override
   void didUpdateWidget(covariant QfFlowingWord oldWidget) {
@@ -68,7 +78,7 @@ class _QfFlowingWordState extends State<QfFlowingWord>
       }
     } else if (widget.isCurrent) {
       if (!oldWidget.isCurrent) {
-        _controller.forward(from: 0.0);
+        _controller.forward(from: _initialProgress);
       }
     } else {
       if (_controller.value > 0.0) {

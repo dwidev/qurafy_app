@@ -105,6 +105,7 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
         activeVerse: () => null,
         activeWordPosition: () => null,
         isPlaying: false,
+        playlist: const [],
       ),
     );
     await _audioService.stop();

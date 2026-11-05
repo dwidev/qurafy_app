@@ -25,6 +25,10 @@ class QfVerseListView extends StatelessWidget {
   final String? activeVerseKey;
   final int? activeWordPosition;
   final bool isAudioPlaying;
+
+  /// Posisi audio saat ini, diteruskan ke kartu untuk menyelaraskan sapuan
+  /// flowing word dengan bacaan.
+  final Duration audioPosition;
   final ValueChanged<Verse>? onPlayVerse;
   final ValueChanged<Verse>? onBookmarkVerse;
   final ValueChanged<Verse>? onFavoriteVerse;
@@ -32,6 +36,18 @@ class QfVerseListView extends StatelessWidget {
   final Set<int> bookmarkedVerseNumbers;
   final bool isLoadingMore;
   final AutoScrollController? autoScrollController;
+
+  /// Laporan posisi kata yang sedang diputar, supaya reader bisa menggulir
+  /// mengikuti kata tersebut di dalam ayat yang lebih panjang dari layar.
+  final ValueChanged<Rect>? onActiveWordRect;
+
+  /// Laporan posisi kartu ayat aktif, dipakai reader untuk menempatkan awal
+  /// ayat di tengah layar (atau paling atas bila ayat lebih panjang).
+  final ValueChanged<Rect>? onActiveVerseRect;
+
+  /// Pasang [GlobalKey] pada tiap kartu ayat. Hanya dibutuhkan oleh sesi baca
+  /// khatam (pelacak posisi scroll); reader bebas memakai scroll-ke-index.
+  final bool attachVerseKeys;
 
   /// Tampilkan nama surah + basmalah sebagai pemisah saat bacaan berpindah
   /// surah (mis. di mode khatam plan yang lintas surah). Default `false` agar
@@ -58,6 +74,7 @@ class QfVerseListView extends StatelessWidget {
     this.activeVerseKey,
     this.activeWordPosition,
     this.isAudioPlaying = false,
+    this.audioPosition = Duration.zero,
     this.onPlayVerse,
     this.onBookmarkVerse,
     this.onFavoriteVerse,
@@ -65,6 +82,9 @@ class QfVerseListView extends StatelessWidget {
     this.bookmarkedVerseNumbers = const {},
     this.isLoadingMore = false,
     this.autoScrollController,
+    this.onActiveWordRect,
+    this.onActiveVerseRect,
+    this.attachVerseKeys = true,
     this.showSurahBismillahHeader = false,
     this.showHeaderForFirstSurah = false,
   });
@@ -137,10 +157,9 @@ class QfVerseListView extends StatelessWidget {
             if (verseIndex < verses.length) {
               final verse = verses[verseIndex];
               final isThisVerseActive = activeVerseKey == verse.verseKey;
-              final cardKey = verseKeyMap.putIfAbsent(
-                verse.verseKey,
-                () => GlobalKey(),
-              );
+              final cardKey = attachVerseKeys
+                  ? verseKeyMap.putIfAbsent(verse.verseKey, () => GlobalKey())
+                  : null;
 
               final verseCard = QfVerseCard(
                 key: cardKey,
@@ -154,7 +173,12 @@ class QfVerseListView extends StatelessWidget {
                     ? activeWordPosition
                     : null,
                 isPlaying: isThisVerseActive && isAudioPlaying,
+                audioPosition: isThisVerseActive
+                    ? audioPosition
+                    : Duration.zero,
                 isActive: isThisVerseActive,
+                onActiveWordRect: onActiveWordRect,
+                onActiveVerseRect: onActiveVerseRect,
                 isFavorite: favoriteVerseNumbers.contains(verse.verseNumber),
                 isBookmarked: bookmarkedVerseNumbers.contains(
                   verse.verseNumber,

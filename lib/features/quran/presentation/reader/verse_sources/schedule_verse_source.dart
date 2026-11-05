@@ -11,14 +11,21 @@ class ScheduleVerseSource implements ReaderVerseSource {
   final String scheduleId;
   final String _title;
 
-  ScheduleVerseSource(this.scheduleId, String title) : _title = title;
+  /// Qari yang dipakai untuk audio ayat. `null` berarti audio tidak diminta.
+  final int? recitationId;
+
+  ScheduleVerseSource(this.scheduleId, String title, {this.recitationId})
+    : _title = title;
 
   @override
   String get title => _title;
 
   @override
-  ReaderEvent buildLoadEvent() =>
-      LoadScheduleReaderEvent(scheduleId: scheduleId, title: _title);
+  ReaderEvent buildLoadEvent() => LoadScheduleReaderEvent(
+    scheduleId: scheduleId,
+    title: _title,
+    recitationId: recitationId,
+  );
 
   @override
   ReaderEvent? buildLoadMoreEvent(ReaderLoaded current) => null;
