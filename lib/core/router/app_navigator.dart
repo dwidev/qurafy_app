@@ -125,9 +125,21 @@ class AppNavigator {
             : (startSurah >= 1 && startSurah <= 114
                   ? getSurahStartPage(startSurah)
                   : 1);
+        final juz = resumePos.juz != 0
+            ? resumePos.juz
+            : (schedule.startPosition.juz != 0
+                  ? schedule.startPosition.juz
+                  : (schedule.endPosition.juz != 0
+                        ? schedule.endPosition.juz
+                        : 1));
+        final endJuz = schedule.endPosition.juz != 0
+            ? schedule.endPosition.juz
+            : juz;
         final mushafQuery =
             'page=$mushafPage'
             '&scheduleId=${schedule.id}'
+            '&juz=$juz'
+            '&endJuz=$endJuz'
             '&planTitle=${Uri.encodeComponent(pTitle)}'
             '&targetTitle=${Uri.encodeComponent(resumeTitle)}'
             '&startSurah=$startSurah'

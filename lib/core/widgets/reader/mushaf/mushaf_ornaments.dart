@@ -362,3 +362,74 @@ String mushafArabicDigits(int value) {
   const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   return value.toString().split('').map((c) => digits[int.parse(c)]).join();
 }
+
+/// CustomPainter roset 8 sudut geometris Islam (Rub el Hizb) bergaris presisi.
+class AyahRosettePainter extends CustomPainter {
+  final Color fillColor;
+  final Color borderColor;
+  final Color innerRingColor;
+  final Color dotColor;
+
+  const AyahRosettePainter({
+    required this.fillColor,
+    required this.borderColor,
+    required this.innerRingColor,
+    required this.dotColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final rOuter = size.width * 0.48;
+    final rInner = size.width * 0.38;
+
+    final starPath = Path();
+    for (int i = 0; i < 16; i++) {
+      final angle = i * math.pi / 8 - math.pi / 2;
+      final radius = (i % 2 == 0) ? rOuter : rInner;
+      final x = cx + radius * math.cos(angle);
+      final y = cy + radius * math.sin(angle);
+      if (i == 0) {
+        starPath.moveTo(x, y);
+      } else {
+        starPath.lineTo(x, y);
+      }
+    }
+    starPath.close();
+
+    final fillPaint = Paint()
+      ..color = fillColor
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(starPath, fillPaint);
+
+    final borderPaint = Paint()
+      ..color = borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9;
+    canvas.drawPath(starPath, borderPaint);
+
+    final innerRingPaint = Paint()
+      ..color = innerRingColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.6;
+    canvas.drawCircle(Offset(cx, cy), size.width * 0.28, innerRingPaint);
+
+    final dotPaint = Paint()
+      ..color = dotColor.withValues(alpha: 0.6)
+      ..style = PaintingStyle.fill;
+    final dotDist = size.width * 0.33;
+    canvas.drawCircle(Offset(cx, cy - dotDist), 0.7, dotPaint);
+    canvas.drawCircle(Offset(cx, cy + dotDist), 0.7, dotPaint);
+    canvas.drawCircle(Offset(cx - dotDist, cy), 0.7, dotPaint);
+    canvas.drawCircle(Offset(cx + dotDist, cy), 0.7, dotPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant AyahRosettePainter oldDelegate) {
+    return oldDelegate.fillColor != fillColor ||
+        oldDelegate.borderColor != borderColor ||
+        oldDelegate.innerRingColor != innerRingColor ||
+        oldDelegate.dotColor != dotColor;
+  }
+}

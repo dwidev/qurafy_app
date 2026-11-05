@@ -24,6 +24,10 @@ class SaveSessionDialog {
 
     final isEligibleToSave = session.isEligibleToSave;
     final isLimitReached = session.isSessionLimitReached;
+    final isTooShort =
+        !isLimitReached &&
+        session.hasProgress &&
+        session.secondsElapsed < ReadingSessionController.minSessionSeconds;
     final secondsElapsed = session.secondsElapsed;
     final currentVerse = session.currentPosition.verse;
 
@@ -68,6 +72,8 @@ class SaveSessionDialog {
                     ? 'Batas Sesi Tercapai'
                     : isEligibleToSave
                     ? 'Simpan Sesi Membaca?'
+                    : isTooShort
+                    ? 'Belum Bisa Menyimpan'
                     : 'Keluar Tanpa Menyimpan?',
                 style: typography.heading.copyWith(
                   fontWeight: FontWeight.bold,
@@ -87,6 +93,8 @@ class SaveSessionDialog {
                   ? 'Anda telah mencapai batas maksimal 30 sesi untuk jadwal ini. Sesi tidak dapat disimpan lagi, silakan selesaikan target jadwal bacaan Anda.'
                   : isEligibleToSave
                   ? 'Progres ayat dan waktu baca akan disimpan ke riwayat sesi target khatam Anda.'
+                  : isTooShort
+                  ? 'Sesi baru bisa disimpan setelah membaca minimal 1 menit. Lanjutkan bacaan sebentar lagi.'
                   : 'Posisi bacaan masih berada di ayat yang sama. Riwayat sesi tidak akan disimpan.',
               style: typography.body.copyWith(
                 color: colors.muted,

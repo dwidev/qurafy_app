@@ -190,6 +190,9 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
         );
       case MushafAyahAction.playAudio:
         _toggleAyahAudio(surahId, ayahNumber);
+      case MushafAyahAction.saveSession:
+      case MushafAyahAction.completeSchedule:
+        break;
       case null:
         break;
     }

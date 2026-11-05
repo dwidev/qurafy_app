@@ -133,6 +133,23 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
     );
 
     if (confirmed && context.mounted) {
+      QfLoadingDialog.show(context);
+
+      // Tunggu response save sebelum keluar: sukses → pop, gagal → tetap di
+      // reader dengan pesan error.
+      final resultFuture = _todayScheduleBloc.stream
+          .firstWhere(
+            (state) =>
+                state is TodayScheduleSessionSaved ||
+                state is TodayScheduleSessionSaveError,
+          )
+          .timeout(
+            const Duration(seconds: 20),
+            onTimeout: () => const TodayScheduleSessionSaveError(
+              'Waktu simpan habis. Coba lagi.',
+            ),
+          );
+
       await _savePolicy.save(
         ReadingSessionStartTime.build(
           now: DateTime.now(),
@@ -147,8 +164,18 @@ class _KhatamReaderPageState extends State<KhatamReaderPage> {
           ),
         ),
       );
+
+      final result = await resultFuture;
+      if (!context.mounted) return;
+      QfLoadingDialog.hide(context);
+
+      if (result is TodayScheduleSessionSaveError) {
+        QfSnackBar.error(context, result.message);
+        return;
+      }
+
       _session.saveSilently(force: true);
-      if (context.mounted) context.pop();
+      context.pop();
     }
   }
 

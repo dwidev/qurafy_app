@@ -60,6 +60,10 @@ class QfMushafShell extends StatefulWidget {
   /// bagian yang ditargetkan.
   final int maxPage;
 
+  /// Halaman paling awal yang boleh dicapai. Mode khatam mengunci ini ke
+  /// halaman titik mulai sesi agar tidak bisa mundur ke bagian sebelumnya.
+  final int minPage;
+
   /// Posisi akhir target. Bila tidak null, kata setelah posisi ini di-blur.
   final Position? targetEndPosition;
 
@@ -91,6 +95,20 @@ class QfMushafShell extends StatefulWidget {
   /// Ketuk dua kali pada nomor ayat = tandai/lepas favorit. `null` untuk tamu.
   final void Function(int surahId, int ayahNumber)? onAyahFavoriteToggle;
 
+  /// Aksi tambahan di bawah label "Bagian Besok" (mis. selesaikan jadwal).
+  final Widget? belowTargetAction;
+
+  /// `verseKey` ayat awal sesi (format `"surah:ayat"`). Badge ayat ini diberi
+  /// penanda agar pembaca tahu dari mana mulai membaca.
+  final String? startVerseKey;
+
+  /// Nyalakan sorotan ayat mulai setelah sesi benar-benar dimulai (tutorial
+  /// selesai / konfirmasi target ditutup).
+  final bool highlightStartVerse;
+
+  /// Posisi mulai sesi; kata pada/sebelum posisi ini ditampilkan memudar.
+  final Position? sessionStartPosition;
+
   /// Callback tombol back (header & tombol sistem).
   ///
   /// Bila `null`, shell langsung `context.pop()`. Host yang ingin menahan
@@ -107,6 +125,7 @@ class QfMushafShell extends StatefulWidget {
     required this.headerBuilder,
     this.initialPage = 1,
     this.maxPage = 604,
+    this.minPage = 1,
     this.targetEndPosition,
     this.recitationId = 7,
     this.favoriteAyahsBySurah = const {},
@@ -116,6 +135,10 @@ class QfMushafShell extends StatefulWidget {
     this.onUserInteraction,
     this.onAyahTap,
     this.onAyahFavoriteToggle,
+    this.belowTargetAction,
+    this.startVerseKey,
+    this.highlightStartVerse = false,
+    this.sessionStartPosition,
     this.onBack,
     this.onAudioPlayingChanged,
   });
@@ -143,12 +166,16 @@ class QfMushafShellState extends State<QfMushafShell>
   late int _activePage;
   bool _isZoomed = false;
 
+  int get _firstPage => math.max(1, widget.minPage);
+  int get _lastPage => math.max(_firstPage, math.min(604, widget.maxPage));
+
   @override
   void initState() {
     super.initState();
-    _activePage = widget.initialPage;
-    _pageController = PageController(initialPage: _activePage - 1);
+    _activePage = widget.initialPage.clamp(_firstPage, _lastPage);
+    _pageController = PageController(initialPage: _activePage - _firstPage);
     _mushafCubit = getIt<MushafPageCubit>();
+    _mushafCubit.setPageBounds(_firstPage, _lastPage);
     _audioCubit = getIt<QuranAudioCubit>();
     _transformController.addListener(_handleTransformChange);
     _animController =
@@ -182,7 +209,10 @@ class QfMushafShellState extends State<QfMushafShell>
   /// Memutar halaman ini mulai dari [verseKey] (format `"surah:ayat"`), lengkap
   /// dengan flowing word. Tidak melakukan apa pun bila halaman tidak memuat
   /// data audio.
-  void playAyah(String verseKey) {
+  /// Memutar halaman ini mulai dari [verseKey] (format `"surah:ayat"`), lengkap
+  /// dengan flowing word. Bila [singleAyah] `true`, hanya ayat itu yang
+  /// diputar lalu berhenti — dipakai sesi khatam.
+  void playAyah(String verseKey, {bool singleAyah = false}) {
     final page = _mushafCubit.getCachedPage(_activePage);
     if (page == null || page.verses.isEmpty) return;
 
@@ -195,6 +225,12 @@ class QfMushafShellState extends State<QfMushafShell>
 
     var index = verses.indexWhere((v) => v.verseKey == verseKey);
     if (index < 0) index = 0;
+
+    if (singleAyah) {
+      _audioCubit.playVerses([verses[index]]);
+      return;
+    }
+
     _audioCubit.playVerses(verses, initialIndex: index);
   }
 
@@ -236,7 +272,15 @@ class QfMushafShellState extends State<QfMushafShell>
   }
 
   void _handlePageChanged(int index) {
-    final pageNumber = index + 1;
+    final pageNumber = index + _firstPage;
+    if (pageNumber < _firstPage || pageNumber > _lastPage) {
+      _pageController.animateToPage(
+        _activePage - _firstPage,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+      );
+      return;
+    }
     setState(() => _activePage = pageNumber);
     _mushafCubit.loadPage(pageNumber, recitationId: widget.recitationId);
     widget.onPageChanged?.call(pageNumber);
@@ -246,8 +290,9 @@ class QfMushafShellState extends State<QfMushafShell>
   /// halaman (ayat aktif berada di halaman lain).
   void _followActiveVerse(Verse? verse) {
     if (verse == null || verse.pageNumber == _activePage) return;
+    if (verse.pageNumber < _firstPage || verse.pageNumber > _lastPage) return;
     _pageController.animateToPage(
-      verse.pageNumber - 1,
+      verse.pageNumber - _firstPage,
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOutCubic,
     );
@@ -359,10 +404,7 @@ class QfMushafShellState extends State<QfMushafShell>
     bool isAudioPlaying = false,
   }) {
     final colors = context.colors;
-    final maxAllowedPage = math.min(
-      604,
-      math.max(widget.initialPage, widget.maxPage),
-    );
+    final maxAllowedPage = _lastPage;
 
     return PageView.builder(
       controller: _pageController,
@@ -370,10 +412,13 @@ class QfMushafShellState extends State<QfMushafShell>
       physics: _isZoomed
           ? const NeverScrollableScrollPhysics()
           : const ClampingScrollPhysics(),
-      itemCount: maxAllowedPage,
+      itemCount: maxAllowedPage - _firstPage + 1,
       onPageChanged: _handlePageChanged,
       itemBuilder: (context, index) {
-        final pageNumber = index + 1;
+        final pageNumber = index + _firstPage;
+        if (pageNumber < _firstPage || pageNumber > _lastPage) {
+          return const SizedBox.shrink();
+        }
         return BlocBuilder<MushafPageCubit, MushafPageState>(
           bloc: _mushafCubit,
           builder: (context, state) {
@@ -399,6 +444,10 @@ class QfMushafShellState extends State<QfMushafShell>
                     favoriteAyahsBySurah: widget.favoriteAyahsBySurah,
                     bookmarkedAyahsBySurah: widget.bookmarkedAyahsBySurah,
                     onAyahFavoriteToggle: widget.onAyahFavoriteToggle,
+                    belowTargetAction: widget.belowTargetAction,
+                    startVerseKey: widget.startVerseKey,
+                    highlightStartVerse: widget.highlightStartVerse,
+                    sessionStartPosition: widget.sessionStartPosition,
                     onAyahTap: (surahId, ayahNumber) => widget.onAyahTap?.call(
                       surahId,
                       ayahNumber,

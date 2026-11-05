@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
-import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
+/// Pilihan konten ayat — baris datar di dalam kartu form.
 class ReaderContentToggles extends StatelessWidget {
   final bool showTranslation;
   final bool showTransliteration;
@@ -22,28 +21,24 @@ class ReaderContentToggles extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return QfSurfaceCard(
-      radius: 16,
-      shadow: const [],
-      child: Column(
-        children: [
-          _ReaderToggleItem(
-            icon: LucideIcons.languages,
-            title: 'Terjemahan Bahasa Indonesia',
-            subtitle: 'Kementerian Agama Republik Indonesia',
-            value: showTranslation,
-            onChanged: onTranslationChanged,
-          ),
-          Divider(color: colors.edgeSoft, height: 1, indent: 16, endIndent: 16),
-          _ReaderToggleItem(
-            icon: LucideIcons.type,
-            title: 'Transliterasi Latin',
-            subtitle: 'Membantu pelafalan bacaan huruf latin',
-            value: showTransliteration,
-            onChanged: onTransliterationChanged,
-          ),
-        ],
-      ),
+    return Column(
+      children: [
+        _ReaderToggleItem(
+          icon: LucideIcons.languages,
+          title: 'Terjemahan',
+          subtitle: 'Terjemahan Kemenag dalam bahasa Indonesia',
+          value: showTranslation,
+          onChanged: onTranslationChanged,
+        ),
+        Divider(height: 1.0, color: colors.edgeSoft.withValues(alpha: 0.85)),
+        _ReaderToggleItem(
+          icon: LucideIcons.type,
+          title: 'Transliterasi',
+          subtitle: 'Bantuan pelafalan dalam huruf Latin',
+          value: showTransliteration,
+          onChanged: onTransliterationChanged,
+        ),
+      ],
     );
   }
 }
@@ -69,20 +64,11 @@ class _ReaderToggleItem extends StatelessWidget {
     final typography = context.typography;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 10.0),
       child: Row(
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.edgeSoft,
-              borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-            ),
-            child: Icon(icon, size: 18, color: colors.ink),
-          ),
-          const SizedBox(width: 14),
+          Icon(icon, size: 20.0, color: colors.muted),
+          const SizedBox(width: 12.0),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,12 +76,12 @@ class _ReaderToggleItem extends StatelessWidget {
                 Text(
                   title,
                   style: typography.body.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: colors.ink,
                     fontSize: 14.0,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 2.0),
                 Text(
                   subtitle,
                   style: typography.caption.copyWith(
@@ -106,7 +92,7 @@ class _ReaderToggleItem extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8.0),
           Switch.adaptive(
             value: value,
             activeTrackColor: colors.accent,

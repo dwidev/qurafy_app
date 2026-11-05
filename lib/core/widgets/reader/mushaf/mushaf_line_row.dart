@@ -44,6 +44,15 @@ class MushafJustifiedLineRow extends StatefulWidget {
   /// Ketuk dua kali nomor ayat = tandai/lepas favorit.
   final void Function(int surahId, int ayahNumber)? onAyahFavoriteToggle;
 
+  /// `verseKey` ayat awal sesi; badge-nya diberi penanda mulai.
+  final String? startVerseKey;
+
+  /// Sorotan mulai baru dijalankan setelah sesi dimulai.
+  final bool highlightStartVerse;
+
+  /// Kata pada/sebelum posisi ini tampil memudar seperti nonaktif.
+  final Position? sessionStartPosition;
+
   /// `verseKey` ayat yang sedang diputar (murottal), untuk highlight kata.
   final String? activeVerseKey;
 
@@ -74,6 +83,9 @@ class MushafJustifiedLineRow extends StatefulWidget {
     this.targetEndPosition,
     this.onAyahTap,
     this.onAyahFavoriteToggle,
+    this.startVerseKey,
+    this.highlightStartVerse = false,
+    this.sessionStartPosition,
     this.activeVerseKey,
     this.activeWordPosition,
     this.activeWordDuration,
@@ -88,11 +100,37 @@ class MushafJustifiedLineRow extends StatefulWidget {
   State<MushafJustifiedLineRow> createState() => _MushafJustifiedLineRowState();
 }
 
-class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow> {
+class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
+    with SingleTickerProviderStateMixin {
   MushafLine? _layoutLine;
   TextStyle? _style;
   List<_MushafWordSpec> _specs = const [];
   double _wordsTotalWidth = 0.0;
+
+  late final AnimationController _highlightController;
+  late final Animation<double> _highlightOpacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _highlightController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    );
+    _highlightOpacity = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(
+        parent: _highlightController,
+        curve: const Interval(0.77, 1.0, curve: Curves.easeOut),
+      ),
+    );
+    if (widget.highlightStartVerse) _highlightController.forward();
+  }
+
+  @override
+  void dispose() {
+    _highlightController.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -106,6 +144,9 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow> {
     if (oldWidget.line != widget.line) {
       _layoutLine = null;
       _computeLayout();
+    }
+    if (widget.highlightStartVerse && !oldWidget.highlightStartVerse) {
+      _highlightController.forward(from: 0.0);
     }
   }
 
@@ -168,21 +209,31 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow> {
     onAyahTap(surahId, ayahNumber);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    _computeLayout();
-    if (_specs.isEmpty) {
-      return const SizedBox.shrink();
-    }
+  /// Kata pada/sebelum titik mulai sesi ditampilkan memudar.
+  bool _isBeforeOrAtStart(MushafWord word) {
+    final start = widget.sessionStartPosition;
+    if (start == null) return false;
+    if (word.surahId != start.surah) return word.surahId < start.surah;
+    final ayah =
+        word.ayahNumber ??
+        int.tryParse(word.verseKey.split(':').lastOrNull ?? '');
+    if (ayah == null) return false;
+    return ayah < start.verse;
+  }
 
+  /// Membangun widget kata untuk satu baris. [highlightExpand] adalah separuh
+  /// jarak antarkata supaya latar sorotan menyambung tanpa mengubah layout.
+  List<Widget> _buildWordWidgets({required double highlightExpand}) {
     final colors = context.colors;
     final style = _style!;
     final activeKey = widget.activeVerseKey;
     final activePos = widget.activeWordPosition;
-
     final wordWidgets = <Widget>[];
     for (final spec in _specs) {
       final word = spec.word;
+      final isAfterTarget = isWordAfterTarget(word, widget.targetEndPosition);
+      final isBeforeStart = _isBeforeOrAtStart(word);
+
       final isActivePlaying =
           spec.isAyahEnd &&
           widget.isAudioPlaying &&
@@ -203,7 +254,8 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow> {
           isPlaying: isActivePlaying,
           isFavorite: favoriteAyahs.contains(ayahNumber),
           isBookmarked: bookmarkedAyahs.contains(ayahNumber),
-          onDoubleTapFavorite: widget.onAyahFavoriteToggle == null
+          onDoubleTapFavorite:
+              widget.onAyahFavoriteToggle == null || isBeforeStart
               ? null
               : () => widget.onAyahFavoriteToggle!(word.surahId, ayahNumber),
         );
@@ -238,7 +290,9 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow> {
         }
       }
 
-      final isAfterTarget = isWordAfterTarget(word, widget.targetEndPosition);
+      if (isBeforeStart) {
+        wordWidget = Opacity(opacity: 0.32, child: wordWidget);
+      }
 
       if (isAfterTarget) {
         wordWidget = Opacity(
@@ -247,6 +301,33 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow> {
             imageFilter: ImageFilter.blur(sigmaX: 2.8, sigmaY: 2.8),
             child: wordWidget,
           ),
+        );
+      }
+
+      if (widget.highlightStartVerse &&
+          widget.startVerseKey == word.verseKey &&
+          !spec.isAyahEnd) {
+        // Hanya kata milik ayat mulai; latar yang memudar, teks tetap terlihat.
+        wordWidget = Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: -highlightExpand,
+              right: -highlightExpand,
+              top: -2.0,
+              bottom: -2.0,
+              child: FadeTransition(
+                opacity: _highlightOpacity,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.accentFaint,
+                    borderRadius: BorderRadius.circular(2.0),
+                  ),
+                ),
+              ),
+            ),
+            wordWidget,
+          ],
         );
       }
 
@@ -262,14 +343,25 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow> {
           final ayahNumber = word.ayahNumber ?? 0;
           wordWidget = GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () =>
-                _handleAyahTap(word.surahId, ayahNumber, word.verseKey),
+            onTap: () => !isBeforeStart
+                ? _handleAyahTap(word.surahId, ayahNumber, word.verseKey)
+                : null,
             child: tappedWord,
           );
         }
       }
 
       wordWidgets.add(wordWidget);
+    }
+
+    return wordWidgets;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _computeLayout();
+    if (_specs.isEmpty) {
+      return const SizedBox.shrink();
     }
 
     const double minGap = 2.0;
@@ -279,8 +371,22 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
+        final bool overflows =
+            availableWidth > 0 && requiredWidth > availableWidth;
 
-        if (availableWidth > 0 && requiredWidth > availableWidth) {
+        final double highlightExpand;
+        if (_specs.length <= 1) {
+          highlightExpand = 0.0;
+        } else if (overflows) {
+          highlightExpand = minGap / 2;
+        } else {
+          final slack = math.max(0.0, availableWidth - _wordsTotalWidth);
+          highlightExpand = slack / (_specs.length - 1) / 2;
+        }
+
+        final wordWidgets = _buildWordWidgets(highlightExpand: highlightExpand);
+
+        if (overflows) {
           return SizedBox(
             width: availableWidth,
             child: FittedBox(
@@ -393,6 +499,7 @@ class _ModernAyahBadgeState extends State<ModernAyahBadge>
         weight: 60,
       ),
     ]).animate(_controller);
+
     widget.pulseVerseKey?.addListener(_handlePulse);
   }
 
@@ -505,76 +612,5 @@ class _ModernAyahBadgeState extends State<ModernAyahBadge>
       },
       child: badge,
     );
-  }
-}
-
-/// CustomPainter roset 8 sudut geometris Islam (Rub el Hizb) bergaris presisi.
-class AyahRosettePainter extends CustomPainter {
-  final Color fillColor;
-  final Color borderColor;
-  final Color innerRingColor;
-  final Color dotColor;
-
-  const AyahRosettePainter({
-    required this.fillColor,
-    required this.borderColor,
-    required this.innerRingColor,
-    required this.dotColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    final rOuter = size.width * 0.48;
-    final rInner = size.width * 0.38;
-
-    final starPath = Path();
-    for (int i = 0; i < 16; i++) {
-      final angle = i * math.pi / 8 - math.pi / 2;
-      final radius = (i % 2 == 0) ? rOuter : rInner;
-      final x = cx + radius * math.cos(angle);
-      final y = cy + radius * math.sin(angle);
-      if (i == 0) {
-        starPath.moveTo(x, y);
-      } else {
-        starPath.lineTo(x, y);
-      }
-    }
-    starPath.close();
-
-    final fillPaint = Paint()
-      ..color = fillColor
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(starPath, fillPaint);
-
-    final borderPaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9;
-    canvas.drawPath(starPath, borderPaint);
-
-    final innerRingPaint = Paint()
-      ..color = innerRingColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.6;
-    canvas.drawCircle(Offset(cx, cy), size.width * 0.28, innerRingPaint);
-
-    final dotPaint = Paint()
-      ..color = dotColor.withValues(alpha: 0.6)
-      ..style = PaintingStyle.fill;
-    final dotDist = size.width * 0.33;
-    canvas.drawCircle(Offset(cx, cy - dotDist), 0.7, dotPaint);
-    canvas.drawCircle(Offset(cx, cy + dotDist), 0.7, dotPaint);
-    canvas.drawCircle(Offset(cx - dotDist, cy), 0.7, dotPaint);
-    canvas.drawCircle(Offset(cx + dotDist, cy), 0.7, dotPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant AyahRosettePainter oldDelegate) {
-    return oldDelegate.fillColor != fillColor ||
-        oldDelegate.borderColor != borderColor ||
-        oldDelegate.innerRingColor != innerRingColor ||
-        oldDelegate.dotColor != dotColor;
   }
 }

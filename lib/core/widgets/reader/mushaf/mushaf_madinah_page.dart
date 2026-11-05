@@ -48,6 +48,18 @@ class MushafMadinahPage extends StatelessWidget {
   /// Ketuk dua kali nomor ayat = favorit (sama seperti tombol love).
   final void Function(int surahId, int ayahNumber)? onAyahFavoriteToggle;
 
+  /// Aksi tambahan di bawah label "Bagian Besok" (mis. selesaikan jadwal).
+  final Widget? belowTargetAction;
+
+  /// `verseKey` ayat awal sesi; badge-nya diberi penanda "mulai".
+  final String? startVerseKey;
+
+  /// Sorotan mulai baru dijalankan setelah sesi dimulai.
+  final bool highlightStartVerse;
+
+  /// Kata pada/sebelum posisi ini tampil memudar (belum bisa disimpan).
+  final Position? sessionStartPosition;
+
   const MushafMadinahPage({
     super.key,
     required this.pageData,
@@ -62,6 +74,10 @@ class MushafMadinahPage extends StatelessWidget {
     this.favoriteAyahsBySurah = const {},
     this.bookmarkedAyahsBySurah = const {},
     this.onAyahFavoriteToggle,
+    this.belowTargetAction,
+    this.startVerseKey,
+    this.highlightStartVerse = false,
+    this.sessionStartPosition,
   });
 
   bool get _hasBlurredContent {
@@ -106,6 +122,9 @@ class MushafMadinahPage extends StatelessWidget {
         favoriteAyahsBySurah: favoriteAyahsBySurah,
         bookmarkedAyahsBySurah: bookmarkedAyahsBySurah,
         onAyahFavoriteToggle: onAyahFavoriteToggle,
+        startVerseKey: startVerseKey,
+        highlightStartVerse: highlightStartVerse,
+        sessionStartPosition: sessionStartPosition,
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(
         surahId: slot.surahId ?? 1,
@@ -144,11 +163,13 @@ class MushafMadinahPage extends StatelessWidget {
         favoriteAyahsBySurah: favoriteAyahsBySurah,
         bookmarkedAyahsBySurah: bookmarkedAyahsBySurah,
         onAyahFavoriteToggle: onAyahFavoriteToggle,
+        startVerseKey: startVerseKey,
+        highlightStartVerse: highlightStartVerse,
+        sessionStartPosition: sessionStartPosition,
       );
     }
 
     final colors = context.colors;
-    final typography = context.typography;
     final slots = pageData.resolve15Slots();
     final hasBlur = _hasBlurredContent;
 
@@ -211,39 +232,17 @@ class MushafMadinahPage extends StatelessWidget {
           Positioned(
             left: QurafySpacing.space6,
             right: QurafySpacing.space6,
-            bottom: 36.0,
+            bottom: 28.0,
             child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: QurafySpacing.space3,
-                  vertical: QurafySpacing.space2,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-                  border: Border.all(color: colors.edgeSoft, width: 1.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _TomorrowLockBadge(),
+                  if (belowTargetAction != null) ...[
+                    const SizedBox(height: 8.0),
+                    belowTargetAction!,
                   ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.lock, size: 14.0, color: colors.muted),
-                    const SizedBox(width: QurafySpacing.space2),
-                    Text(
-                      'Bagian Besok',
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+                ],
               ),
             ),
           ),
@@ -287,6 +286,18 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   /// Ketuk dua kali nomor ayat = favorit (sama seperti tombol love).
   final void Function(int surahId, int ayahNumber)? onAyahFavoriteToggle;
 
+  /// Aksi tambahan di bawah label "Bagian Besok" (mis. selesaikan jadwal).
+  final Widget? belowTargetAction;
+
+  /// `verseKey` ayat awal sesi; badge-nya diberi penanda "mulai".
+  final String? startVerseKey;
+
+  /// Sorotan mulai baru dijalankan setelah sesi dimulai.
+  final bool highlightStartVerse;
+
+  /// Kata pada/sebelum posisi ini tampil memudar (belum bisa disimpan).
+  final Position? sessionStartPosition;
+
   const MushafOpeningSpreadPage({
     super.key,
     required this.pageData,
@@ -301,6 +312,10 @@ class MushafOpeningSpreadPage extends StatelessWidget {
     this.favoriteAyahsBySurah = const {},
     this.bookmarkedAyahsBySurah = const {},
     this.onAyahFavoriteToggle,
+    this.belowTargetAction,
+    this.startVerseKey,
+    this.highlightStartVerse = false,
+    this.sessionStartPosition,
   });
 
   bool get _hasBlurredContent {
@@ -353,6 +368,9 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           favoriteAyahsBySurah: favoriteAyahsBySurah,
           bookmarkedAyahsBySurah: bookmarkedAyahsBySurah,
           onAyahFavoriteToggle: onAyahFavoriteToggle,
+          startVerseKey: startVerseKey,
+          highlightStartVerse: highlightStartVerse,
+          sessionStartPosition: sessionStartPosition,
         ),
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(
@@ -370,7 +388,6 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final typography = context.typography;
     final hasBlur = _hasBlurredContent;
 
     final surahId = pageData.pageNumber == 1 ? 1 : 2;
@@ -438,43 +455,65 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           Positioned(
             left: QurafySpacing.space6,
             right: QurafySpacing.space6,
-            bottom: 36.0,
+            bottom: 28.0,
             child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: QurafySpacing.space3,
-                  vertical: QurafySpacing.space2,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
-                  border: Border.all(color: colors.edgeSoft, width: 1.0),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _TomorrowLockBadge(),
+                  if (belowTargetAction != null) ...[
+                    const SizedBox(height: 8.0),
+                    belowTargetAction!,
                   ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.lock, size: 14.0, color: colors.muted),
-                    const SizedBox(width: QurafySpacing.space2),
-                    Text(
-                      'Bagian Besok',
-                      style: typography.caption.copyWith(
-                        color: colors.muted,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+                ],
               ),
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Label "Bagian Besok" untuk area yang di-blur setelah target hari ini.
+class _TomorrowLockBadge extends StatelessWidget {
+  const _TomorrowLockBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: QurafySpacing.space3,
+        vertical: QurafySpacing.space2,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(QurafySpacing.radiusMd),
+        border: Border.all(color: colors.edgeSoft, width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(LucideIcons.lock, size: 14.0, color: colors.muted),
+          const SizedBox(width: QurafySpacing.space2),
+          Text(
+            'Bagian Besok',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

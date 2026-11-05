@@ -15,10 +15,19 @@ class MushafPageCubit extends Cubit<MushafPageState> {
   final Map<String, MushafPage> _cache = {};
   int _currentPage = 1;
   int _currentRecitationId = 7;
+  int _minPage = 1;
+  int _maxPage = 604;
 
   MushafPageCubit(this._getMushafPage) : super(const MushafPageInitial());
 
   int get currentPage => _currentPage;
+
+  /// Batas halaman yang boleh dipreload. Dipakai reader khatam supaya tidak
+  /// memuat halaman sebelum titik mulai atau setelah halaman akhir target.
+  void setPageBounds(int minPage, int maxPage) {
+    _minPage = minPage.clamp(1, 604);
+    _maxPage = maxPage.clamp(_minPage, 604);
+  }
 
   String _cacheKey(int page, int recitationId) => '$page:$recitationId';
 
@@ -55,11 +64,12 @@ class MushafPageCubit extends Cubit<MushafPageState> {
   MushafPage? getCachedPage(int page) =>
       _cache[_cacheKey(page, _currentRecitationId)];
 
-  /// Preload halaman sebelum dan sesudah halaman aktif.
+  /// Preload halaman sebelum dan sesudah halaman aktif, hanya dalam rentang
+  /// yang diizinkan [_minPage]..[_maxPage].
   void _preloadAdjacent(int page) {
     for (final neighbor in [page - 1, page + 1]) {
-      if (neighbor >= 1 &&
-          neighbor <= 604 &&
+      if (neighbor >= _minPage &&
+          neighbor <= _maxPage &&
           !_cache.containsKey(_cacheKey(neighbor, _currentRecitationId))) {
         _getMushafPage(
           GetMushafPageParams(

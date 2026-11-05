@@ -4,13 +4,20 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../design_system/spacing.dart';
 import '../../../extensions/context_extension.dart';
+import '../../buttons/qf_button.dart';
 import 'mushaf_ornaments.dart';
 
 /// Aksi tersimpan yang bisa dipilih dari [QfMushafAyahSheet].
 ///
 /// Bagikan tidak termasuk: lembar ini mengerjakannya sendiri karena tidak
 /// membutuhkan state aplikasi.
-enum MushafAyahAction { bookmark, favorite, playAudio }
+enum MushafAyahAction {
+  bookmark,
+  favorite,
+  playAudio,
+  saveSession,
+  completeSchedule,
+}
 
 /// Lembar informasi ayat yang muncul saat nomor ayat di mushaf diketuk.
 ///
@@ -39,6 +46,15 @@ class QfMushafAyahSheet extends StatelessWidget {
   /// `false` untuk tamu: aksi simpan dan favorit butuh sesi masuk.
   final bool canSave;
 
+  /// Tampilkan aksi "Simpan sesi" (khusus sesi khatam dari mushaf).
+  final bool showSaveSession;
+
+  /// Tampilkan aksi "Selesaikan jadwal" (ayat terakhir target).
+  final bool showCompleteSchedule;
+
+  /// Tombol simpan sesi aktif? `false` = tampil disabled (ayat <= mulai).
+  final bool saveSessionEnabled;
+
   const QfMushafAyahSheet({
     super.key,
     required this.surahName,
@@ -51,6 +67,9 @@ class QfMushafAyahSheet extends StatelessWidget {
     this.isFavorite = false,
     this.isPlaying = false,
     this.canSave = true,
+    this.showSaveSession = false,
+    this.showCompleteSchedule = false,
+    this.saveSessionEnabled = true,
   });
 
   static Future<MushafAyahAction?> show(
@@ -65,6 +84,9 @@ class QfMushafAyahSheet extends StatelessWidget {
     bool isFavorite = false,
     bool isPlaying = false,
     bool canSave = true,
+    bool showSaveSession = false,
+    bool showCompleteSchedule = false,
+    bool saveSessionEnabled = true,
   }) {
     return showModalBottomSheet<MushafAyahAction>(
       context: context,
@@ -81,6 +103,9 @@ class QfMushafAyahSheet extends StatelessWidget {
         isFavorite: isFavorite,
         isPlaying: isPlaying,
         canSave: canSave,
+        showSaveSession: showSaveSession,
+        showCompleteSchedule: showCompleteSchedule,
+        saveSessionEnabled: saveSessionEnabled,
       ),
     );
   }
@@ -265,6 +290,29 @@ class QfMushafAyahSheet extends StatelessWidget {
                   ),
                 ],
               ),
+              if (showSaveSession || showCompleteSchedule) ...[
+                const SizedBox(height: QurafySpacing.space3),
+                QfButton(
+                  variant: QfButtonVariant.dark,
+                  size: QfButtonSize.md,
+                  label: showCompleteSchedule
+                      ? 'Selesaikan jadwal'
+                      : 'Simpan sesi',
+                  icon: showCompleteSchedule
+                      ? LucideIcons.check
+                      : LucideIcons.bookmarkCheck,
+                  expand: true,
+                  onPressed: showCompleteSchedule
+                      ? () => Navigator.pop(
+                          context,
+                          MushafAyahAction.completeSchedule,
+                        )
+                      : saveSessionEnabled
+                      ? () =>
+                            Navigator.pop(context, MushafAyahAction.saveSession)
+                      : null,
+                ),
+              ],
             ],
           ),
         ),

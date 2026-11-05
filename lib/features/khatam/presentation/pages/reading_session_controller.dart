@@ -20,6 +20,7 @@ import '../../../quran/domain/entities/position.dart';
 /// wrapped in a `ListenableBuilder` / `AnimatedBuilder`.
 class ReadingSessionController extends ChangeNotifier {
   static const int maxSessionsPerSchedule = 30;
+  static const int minSessionSeconds = 60;
 
   ReadingSessionController({
     this.onSave,
@@ -74,8 +75,12 @@ class ReadingSessionController extends ChangeNotifier {
       _currentPosition.surah != _startPosition.surah;
 
   /// Whether the session is "worth" saving/prompting about.
-  /// Requires progress to a different verse and within session limit.
-  bool get isEligibleToSave => !isSessionLimitReached && hasProgress;
+  /// Wajib sudah membaca minimal [minSessionSeconds] detik, ada progres ayat,
+  /// dan belum mencapai batas sesi.
+  bool get isEligibleToSave =>
+      !isSessionLimitReached &&
+      hasProgress &&
+      _secondsElapsed >= minSessionSeconds;
 
   /// Marks the session as started from [initialPosition] /
   /// [initialProgress] and kicks off the elapsed-time timer.

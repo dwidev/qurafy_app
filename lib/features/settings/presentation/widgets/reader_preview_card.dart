@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
+import '../../../../core/widgets/reader/mushaf/mushaf_ornaments.dart';
 import '../../domain/entities/user_settings.dart';
 import 'reader_preferences_constants.dart';
 
+/// Pratinjau ringan berisi contoh teks ayat dengan preferensi yang sedang
+/// dipilih, memakai permukaan kartu form agar menyatu dengan isian di bawahnya.
 class ReaderPreviewCard extends StatelessWidget {
   final UserSettings settings;
-  final bool showAudioPlayer;
   final String reciterName;
 
   const ReaderPreviewCard({
     super.key,
     required this.settings,
-    required this.showAudioPlayer,
     required this.reciterName,
   });
 
@@ -20,235 +23,235 @@ class ReaderPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
-    final isDark = context.theme.brightness == Brightness.dark;
-    final currentFontTitle = ReaderPreferencesConstants.getFontTitle(
-      settings.arabicFontFamily,
-    );
     final isPageMode =
         settings.readerMode == 'mushaf' || settings.readerMode == 'page';
+    final fontTitle = ReaderPreferencesConstants.getFontTitle(
+      settings.arabicFontFamily,
+    );
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.planSurfaceStart, colors.planSurfaceEnd],
-        ),
-        border: Border.all(
-          color: isDark
-              ? colors.edge.withValues(alpha: 0.7)
-              : Colors.white.withValues(alpha: 0.12),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+    final metaStyle = typography.caption.copyWith(
+      color: colors.muted,
+      fontSize: 11.5,
+    );
+    final pageArabicStyle = QurafyTypography.getArabicTextStyle(
+      fontFamilyKey: 'scheherazade',
+      fontSize: 17.0,
+      color: colors.ink,
+    );
+
+    return QfSurfaceCard(
+      padding: const EdgeInsets.fromLTRB(18.0, 16.0, 18.0, 14.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Pratinjau bacaan',
+                  style: typography.body.copyWith(
+                    color: colors.ink,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              Text(
+                isPageMode
+                    ? 'Mushaf'
+                    : '$fontTitle · ${settings.arabicFontSize.toInt()} pt',
+                style: metaStyle,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16.0),
+          if (isPageMode)
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(color: colors.surface),
+              child: CustomPaint(
+                foregroundPainter: MushafPageFramePainter(
+                  color: colors.accent.withValues(alpha: 0.50),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12.0,
+                    vertical: 8.0,
+                  ),
+                  child: CustomPaint(
+                    painter: _PageRulesPainter(
+                      lineHeight: 17.0 * 2.2,
+                      color: colors.accent.withValues(alpha: 0.16),
+                    ),
+                    child: _pageLineText(
+                      pageArabicStyle,
+                      const [
+                        'إِنَّ الَّذِينَ كَفَرُوا سَوَاءٌ عَلَيْهِمْ أَأَنذَرْتَهُمْ أَمْ لَمْ تُنذِرْهُمْ لَا يُؤْمِنُونَ',
+                        'خَتَمَ اللَّهُ عَلَىٰ قُلُوبِهِمْ وَعَلَىٰ سَمْعِهِمْ ۖ وَعَلَىٰ أَبْصَارِهِمْ غِشَاوَةٌ ۖ وَلَهُمْ عَذَابٌ عَظِيمٌ',
+                        'وَمِنَ النَّاسِ مَن يَقُولُ آمَنَّا بِاللَّهِ وَبِالْيَوْمِ الْآخِرِ وَمَا هُم بِمُؤْمِنِينَ',
+                      ],
+                      const [6, 7, 8, 9, 10, 11],
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else ...[
+            SizedBox(
+              width: double.infinity,
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Text(
+                  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                  textAlign: TextAlign.right,
+                  style: QurafyTypography.getArabicTextStyle(
+                    fontFamilyKey: settings.arabicFontFamily,
+                    fontSize: settings.arabicFontSize.clamp(22.0, 34.0),
+                    color: colors.ink,
+                  ),
+                ),
+              ),
+            ),
+            if (settings.showTransliteration) ...[
+              const SizedBox(height: 6.0),
+              Text(
+                'Bismillāhir-raḥmānir-raḥīm',
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  fontStyle: FontStyle.italic,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+            if (settings.showTranslation) ...[
+              const SizedBox(height: 4.0),
+              Text(
+                'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.',
+                style: typography.caption.copyWith(
+                  color: colors.muted,
+                  height: 1.5,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ],
+          const SizedBox(height: 14.0),
+          Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
+          const SizedBox(height: 12.0),
+          Row(
+            children: [
+              Icon(
+                isPageMode ? LucideIcons.bookOpen : LucideIcons.list,
+                size: 14.0,
+                color: colors.muted,
+              ),
+              const SizedBox(width: 6.0),
+              Text(isPageMode ? 'Per halaman' : 'Per ayat', style: metaStyle),
+              const SizedBox(width: 16.0),
+              Icon(LucideIcons.mic, size: 14.0, color: colors.muted),
+              const SizedBox(width: 6.0),
+              Expanded(
+                child: Text(
+                  reciterName,
+                  style: metaStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Header Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  'PRATINJAU BACAAN',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: typography.caption.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white.withValues(alpha: 0.6),
-                    fontSize: 10.5,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: colors.accent.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: colors.accent.withValues(alpha: 0.4),
-                    width: 1,
-                  ),
-                ),
-                child: Text(
-                  '$currentFontTitle · ${settings.arabicFontSize.toInt()} pt',
-                  style: typography.caption.copyWith(
-                    color: colors.accent,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 10.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
+    );
+  }
 
-          // Two Column Stats Row
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'TAMPILAN FORMAT',
-                      style: typography.caption.copyWith(
-                        color: Colors.white.withValues(alpha: 0.5),
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      isPageMode ? 'Mushaf (Per Halaman)' : 'Per Ayat',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typography.body.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontSize: 14.0,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'QARI MUROTTAL',
-                      style: typography.caption.copyWith(
-                        color: Colors.white.withValues(alpha: 0.5),
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      showAudioPlayer ? reciterName : 'Nonaktif',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typography.body.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: showAudioPlayer
-                            ? colors.accent
-                            : Colors.white.withValues(alpha: 0.6),
-                        fontSize: 14.0,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
+  /// Teks satu baris berisi beberapa ayat dengan roset nomor di antaranya,
+  /// seperti halaman mushaf yang mengalir — bukan satu ayat per baris.
+  Widget _pageLineText(
+    TextStyle style,
+    List<String> verses,
+    List<int> numbers,
+  ) {
+    final spans = <InlineSpan>[];
+    for (var i = 0; i < verses.length; i++) {
+      spans.add(TextSpan(text: '${verses[i]} '));
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: _PreviewAyahBadge(number: numbers[i]),
+        ),
+      );
+      spans.add(const TextSpan(text: ' '));
+    }
 
-          // Inner Verse Container
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (isPageMode) ...[
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 2,
-                      ),
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                      child: Text(
-                        'سُورَةُ الْفَاتِحَةِ',
-                        style: QurafyTypography.getArabicTextStyle(
-                          fontFamilyKey: settings.arabicFontFamily,
-                          fontSize: 12.0,
-                          color: Colors.white,
-                        ),
-                        textDirection: TextDirection.rtl,
-                      ),
-                    ),
-                  ),
-                  Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Text(
-                      'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ﴿١﴾ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ ﴿٢﴾ الرَّحْمَٰنِ الرَّحِيمِ ﴿٣﴾',
-                      textAlign: TextAlign.center,
-                      style: QurafyTypography.getArabicTextStyle(
-                        fontFamilyKey: settings.arabicFontFamily,
-                        fontSize: (settings.arabicFontSize * 0.50).clamp(
-                          14.0,
-                          22.0,
-                        ),
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Text(
-                      'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                      textAlign: TextAlign.right,
-                      style: QurafyTypography.getArabicTextStyle(
-                        fontFamilyKey: settings.arabicFontFamily,
-                        fontSize: settings.arabicFontSize.clamp(20.0, 34.0),
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  if (settings.showTransliteration) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      'Bismillāhir-raḥmānir-raḥīm',
-                      style: typography.caption.copyWith(
-                        color: colors.accent,
-                        fontStyle: FontStyle.italic,
-                        fontSize: 12.0,
-                      ),
-                    ),
-                  ],
-                  if (settings.showTranslation) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.',
-                      style: typography.caption.copyWith(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        height: 1.4,
-                        fontSize: 12.0,
-                      ),
-                    ),
-                  ],
-                ],
-              ],
+    return Text.rich(
+      TextSpan(children: spans),
+      style: style,
+      textAlign: TextAlign.justify,
+      textDirection: TextDirection.rtl,
+    );
+  }
+}
+
+/// Garis-garis baris halaman mushaf di belakang teks pratinjau.
+class _PageRulesPainter extends CustomPainter {
+  final double lineHeight;
+  final Color color;
+
+  const _PageRulesPainter({required this.lineHeight, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 0.8
+      ..isAntiAlias = true;
+    for (var y = lineHeight; y < size.height; y += lineHeight) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PageRulesPainter oldDelegate) {
+    return oldDelegate.lineHeight != lineHeight || oldDelegate.color != color;
+  }
+}
+
+/// Nomor ayat bergaya roset mushaf (hijau) untuk pratinjau mode halaman.
+class _PreviewAyahBadge extends StatelessWidget {
+  final int number;
+
+  const _PreviewAyahBadge({required this.number});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return CustomPaint(
+      size: const Size(20.0, 20.0),
+      painter: AyahRosettePainter(
+        fillColor: colors.accentFaint,
+        borderColor: colors.accent.withValues(alpha: 0.50),
+        innerRingColor: colors.accent.withValues(alpha: 0.30),
+        dotColor: colors.accentDeep,
+      ),
+      child: SizedBox(
+        width: 20.0,
+        height: 20.0,
+        child: Center(
+          child: Text(
+            mushafArabicDigits(number),
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              fontFamily: 'Scheherazade New',
+              fontFamilyFallback: const ['Noto Naskh Arabic', 'serif'],
+              fontSize: 8.0,
+              fontWeight: FontWeight.w700,
+              height: 1.0,
+              color: colors.ink,
             ),
           ),
-        ],
+        ),
       ),
     );
   }

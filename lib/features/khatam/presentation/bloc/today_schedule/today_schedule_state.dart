@@ -44,3 +44,23 @@ class TodayScheduleError extends TodayScheduleState {
   @override
   List<Object?> get props => [message];
 }
+
+/// Sedang mengirim sesi baca ke server.
+class TodayScheduleSaving extends TodayScheduleState {
+  const TodayScheduleSaving();
+}
+
+/// Sesi baca berhasil disimpan.
+class TodayScheduleSessionSaved extends TodayScheduleState {
+  const TodayScheduleSessionSaved();
+}
+
+/// Gagal menyimpan sesi baca.
+class TodayScheduleSessionSaveError extends TodayScheduleState {
+  final String message;
+
+  const TodayScheduleSessionSaveError(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}

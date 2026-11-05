@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/design_system/spacing.dart';
+import 'package:qurafy_app/core/widgets/cards/qf_form_card.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
 import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_cubit.dart';
@@ -16,7 +18,6 @@ import 'package:qurafy_app/features/settings/presentation/widgets/audio_murottal
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_content_toggles.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_mode_selector.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_preview_card.dart';
-import 'package:qurafy_app/features/settings/presentation/widgets/reader_section_header.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reciter_picker_bottom_sheet.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
@@ -43,7 +44,6 @@ class _ReaderPreferencesView extends StatefulWidget {
 class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
   UserSettings? _overrideSettings;
   String? _selectedReciterName;
-  bool _showAudioPlayer = true;
   late final bool _isGuest;
 
   @override
@@ -115,6 +115,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
         final showTranslation = settings.showTranslation;
         final showTransliteration = settings.showTransliteration;
         final recitationId = settings.recitationId;
+        final isPageMode = currentMode == 'mushaf' || currentMode == 'page';
 
         return BlocBuilder<RecitersCubit, RecitersState>(
           builder: (context, recitersState) {
@@ -137,19 +138,20 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                 backgroundColor: colors.paper,
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
+                scrolledUnderElevation: 0,
                 leading: IconButton(
                   icon: Icon(LucideIcons.arrowLeft, color: colors.ink),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
+                titleSpacing: 0,
                 title: Text(
                   'Preferensi Bacaan',
                   style: typography.heading.copyWith(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w500,
                     fontSize: 18.0,
                     color: colors.ink,
                   ),
                 ),
-                centerTitle: true,
                 actions: [
                   Padding(
                     padding: const EdgeInsets.only(right: 8.0),
@@ -162,7 +164,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                       child: Text(
                         'Simpan',
                         style: typography.body.copyWith(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                           color: colors.accent,
                         ),
                       ),
@@ -171,83 +173,122 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                 ],
               ),
               body: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                padding: const EdgeInsets.fromLTRB(
+                  QurafySpacing.space5,
+                  QurafySpacing.space2,
+                  QurafySpacing.space5,
+                  QurafySpacing.space8,
+                ),
                 children: [
-                  // 1. Live Preview Card at Top
+                  Text(
+                    'Sesuaikan bacaanmu',
+                    style: typography.heading.copyWith(
+                      color: colors.ink,
+                      fontSize: 22.0,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 6.0),
+                  Text(
+                    'Atur tampilan ayat, konten, dan qari murottal. '
+                    'Perubahan langsung terlihat di pratinjau.',
+                    style: typography.body.copyWith(
+                      color: colors.muted,
+                      fontSize: 13.5,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: QurafySpacing.space5),
+
                   ReaderPreviewCard(
                     settings: settings,
-                    showAudioPlayer: _showAudioPlayer,
                     reciterName: reciterName,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: QurafySpacing.space5),
 
-                  // 2. Reader Mode Selector
-                  const ReaderSectionHeader(title: 'MODE PEMBACA'),
-                  const SizedBox(height: 8),
-                  ReaderModeSelector(
-                    currentMode: currentMode,
-                    onModeChanged: (mode) {
-                      _updateSettings(settings.copyWith(readerMode: mode));
-                    },
+                  QfFormCard(
+                    title: 'Mode bacaan',
+                    children: [
+                      ReaderModeSelector(
+                        currentMode: currentMode,
+                        onModeChanged: (mode) {
+                          _updateSettings(settings.copyWith(readerMode: mode));
+                        },
+                      ),
+                      if (isPageMode) ...[
+                        const SizedBox(height: QurafySpacing.space3),
+                        Text(
+                          'Jenis khat dan ukuran teks hanya berlaku di mode '
+                          'Per Ayat.',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.0,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: QurafySpacing.space4),
 
-                  // 3. Arabic Font Family Selector
-                  const ReaderSectionHeader(title: 'JENIS KHAT ARAB'),
-                  const SizedBox(height: 8),
-                  ArabicFontSelector(
-                    currentFontKey: currentFontKey,
-                    onFontSelected: (fontKey) {
-                      _updateSettings(
-                        settings.copyWith(arabicFontFamily: fontKey),
-                      );
-                    },
+                  if (!isPageMode) ...[
+                    QfFormCard(
+                      title: 'Teks ayat',
+                      children: [
+                        ArabicFontSelector(
+                          currentFontKey: currentFontKey,
+                          onFontSelected: (fontKey) {
+                            _updateSettings(
+                              settings.copyWith(arabicFontFamily: fontKey),
+                            );
+                          },
+                        ),
+                        const QfCardDivider(),
+                        ArabicFontSizeSlider(
+                          currentFontSize: currentFontSize,
+                          onFontSizeChanged: (newSize) {
+                            _updateSettings(
+                              settings.copyWith(arabicFontSize: newSize),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: QurafySpacing.space4),
+                  ],
+
+                  QfFormCard(
+                    title: 'Konten ayat',
+                    children: [
+                      ReaderContentToggles(
+                        showTranslation: showTranslation,
+                        showTransliteration: showTransliteration,
+                        onTranslationChanged: (val) {
+                          _updateSettings(
+                            settings.copyWith(showTranslation: val),
+                          );
+                        },
+                        onTransliterationChanged: (val) {
+                          _updateSettings(
+                            settings.copyWith(showTransliteration: val),
+                          );
+                        },
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: QurafySpacing.space4),
 
-                  // 4. Arabic Font Size Slider
-                  const ReaderSectionHeader(title: 'UKURAN TEKS ARAB'),
-                  const SizedBox(height: 8),
-                  ArabicFontSizeSlider(
-                    currentFontSize: currentFontSize,
-                    onFontSizeChanged: (newSize) {
-                      _updateSettings(
-                        settings.copyWith(arabicFontSize: newSize),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 24),
-
-                  // 5. Content Elements (Translation & Transliteration)
-                  const ReaderSectionHeader(title: 'KONTEN AYAT'),
-                  const SizedBox(height: 8),
-                  ReaderContentToggles(
-                    showTranslation: showTranslation,
-                    showTransliteration: showTransliteration,
-                    onTranslationChanged: (val) {
-                      _updateSettings(settings.copyWith(showTranslation: val));
-                    },
-                    onTransliterationChanged: (val) {
-                      _updateSettings(
-                        settings.copyWith(showTransliteration: val),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 24),
-
-                  // 6. Audio Murottal Settings
-                  const ReaderSectionHeader(title: 'AUDIO MUROTTAL'),
-                  const SizedBox(height: 8),
-                  AudioMurottalSection(
-                    showAudioPlayer: _showAudioPlayer,
-                    reciterName: reciterName,
-                    onToggleAudioPlayer: (val) {
-                      setState(() {
-                        _showAudioPlayer = val;
-                      });
-                    },
-                    onSelectReciter: () =>
-                        _openReciterPicker(context, recitationId, settings),
+                  QfFormCard(
+                    title: 'Audio murottal',
+                    children: [
+                      AudioMurottalSection(
+                        reciterName: reciterName,
+                        onSelectReciter: () =>
+                            _openReciterPicker(context, recitationId, settings),
+                      ),
+                    ],
                   ),
                 ],
               ),

@@ -73,43 +73,79 @@ class QfMushafHeader extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            surahName,
-                            style: typography.body.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: colors.ink,
-                              fontSize: 14.5,
+                      if (targetTitle != null) ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              LucideIcons.target,
+                              size: 13.0,
+                              color: colors.accent,
                             ),
-                          ),
-                          if (surahNameArabic.isNotEmpty) ...[
-                            const SizedBox(width: QurafySpacing.space2),
-                            Text(
-                              surahNameArabic,
-                              textDirection: TextDirection.rtl,
-                              style: TextStyle(
-                                fontFamily: 'Scheherazade New',
-                                fontFamilyFallback: const [
-                                  'Noto Naskh Arabic',
-                                  'serif',
-                                ],
-                                fontSize: 15.0,
-                                color: colors.muted,
+                            const SizedBox(width: 5.0),
+                            Flexible(
+                              child: Text(
+                                targetTitle!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: typography.body.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.ink,
+                                  fontSize: 14.0,
+                                ),
                               ),
                             ),
                           ],
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Juz $juzNumber  •  Halaman $pageNumber',
-                        style: typography.caption.copyWith(
-                          color: colors.muted,
-                          fontSize: 11.5,
                         ),
-                      ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$surahName  •  Juz $juzNumber  •  Hal $pageNumber',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 11.0,
+                          ),
+                        ),
+                      ] else ...[
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              surahName,
+                              style: typography.body.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: colors.ink,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                            if (surahNameArabic.isNotEmpty) ...[
+                              const SizedBox(width: QurafySpacing.space2),
+                              Text(
+                                surahNameArabic,
+                                textDirection: TextDirection.rtl,
+                                style: TextStyle(
+                                  fontFamily: 'Scheherazade New',
+                                  fontFamilyFallback: const [
+                                    'Noto Naskh Arabic',
+                                    'serif',
+                                  ],
+                                  fontSize: 15.0,
+                                  color: colors.muted,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Juz $juzNumber  •  Halaman $pageNumber',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -161,54 +197,6 @@ class QfMushafHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (targetTitle != null)
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: QurafySpacing.space4,
-                vertical: 6.0,
-              ),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                border: Border(
-                  top: BorderSide(color: colors.edgeSoft, width: 0.5),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.accentFaint,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'TARGET JADWAL',
-                      style: typography.caption.copyWith(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: colors.accentDeep,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: QurafySpacing.space2),
-                  Expanded(
-                    child: Text(
-                      targetTitle!,
-                      style: typography.caption.copyWith(
-                        fontSize: 11.5,
-                        color: colors.ink,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );

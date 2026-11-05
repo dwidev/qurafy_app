@@ -39,6 +39,7 @@ import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/khatam/presentation/pages/khatam_mushaf_page.dart';
 import '../../features/quran/presentation/pages/quran_mushaf_page.dart';
+import '../data/quran_data.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
@@ -199,6 +200,16 @@ class AppRouter {
           final endVerse = int.tryParse(query['endVerse'] ?? '');
           final startPage = int.tryParse(query['startPage'] ?? '');
           final endPage = int.tryParse(query['endPage'] ?? '');
+          final startJuz = int.tryParse(query['juz'] ?? '') ?? 0;
+          final endJuz = int.tryParse(query['endJuz'] ?? '') ?? startJuz;
+
+          final startInfo =
+              (startSurah != null && startSurah >= 1 && startSurah <= 114)
+              ? quranSurahs[startSurah - 1]
+              : null;
+          final endInfo = (endSurah != null && endSurah >= 1 && endSurah <= 114)
+              ? quranSurahs[endSurah - 1]
+              : null;
 
           return KhatamMushafPage(
             initialPage: page,
@@ -210,9 +221,9 @@ class AppRouter {
                     page: startPage ?? page,
                     surah: startSurah,
                     verse: startVerse,
-                    juz: 0,
-                    surahNameId: '',
-                    surahNameArabic: '',
+                    juz: startJuz,
+                    surahNameId: startInfo?.name ?? '',
+                    surahNameArabic: startInfo?.arabicName ?? '',
                   )
                 : null,
             endPosition: (endSurah != null && endVerse != null)
@@ -220,9 +231,9 @@ class AppRouter {
                     page: endPage ?? page,
                     surah: endSurah,
                     verse: endVerse,
-                    juz: 0,
-                    surahNameId: '',
-                    surahNameArabic: '',
+                    juz: endJuz,
+                    surahNameId: endInfo?.name ?? '',
+                    surahNameArabic: endInfo?.arabicName ?? '',
                   )
                 : null,
           );
