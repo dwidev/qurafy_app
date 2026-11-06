@@ -56,6 +56,17 @@ class MushafPageCubit extends Cubit<MushafPageState> {
   MushafPage? getCachedPage(int page) =>
       _getCachedMushafPage(page, recitationId: _currentRecitationId);
 
+  /// Memuat halaman ke cache tanpa mengubah halaman aktif. Dipakai pemutar
+  /// audio agar halaman berikutnya siap disambung sebelum ayat terakhir
+  /// halaman aktif selesai.
+  Future<MushafPage?> preloadPage(int page) async {
+    if (page < _minPage || page > _maxPage) return null;
+    final result = await _getMushafPage(
+      GetMushafPageParams(page: page, recitationId: _currentRecitationId),
+    );
+    return result.fold((_) => null, (data) => data);
+  }
+
   /// Panaskan cache repository untuk halaman tetangga agar swipe berikutnya
   /// tidak menunggu jaringan. Dipanggil sebelum menunggu halaman aktif supaya
   /// request ketiganya berjalan paralel.

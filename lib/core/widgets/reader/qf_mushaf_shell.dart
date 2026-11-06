@@ -165,6 +165,14 @@ class QfMushafShellState extends State<QfMushafShell>
   late int _activePage;
   bool _isZoomed = false;
 
+  /// True saat audio diputar hanya untuk satu ayat (sesi khatam). Playlist
+  /// seperti itu tidak boleh disambung ke ayat berikutnya.
+  bool _singleAyahAudio = false;
+
+  /// Halaman yang sudah dijadwalkan untuk disambung ke playlist audio, agar
+  /// prefetch tidak mengulang request yang sama tiap ayat berganti.
+  final Set<int> _audioLinkedPages = {};
+
   int get _firstPage => math.max(1, widget.minPage);
   int get _lastPage => math.max(_firstPage, math.min(604, widget.maxPage));
 
@@ -224,6 +232,11 @@ class QfMushafShellState extends State<QfMushafShell>
 
     var index = verses.indexWhere((v) => v.verseKey == verseKey);
     if (index < 0) index = 0;
+
+    _singleAyahAudio = singleAyah;
+    _audioLinkedPages
+      ..clear()
+      ..add(_activePage);
 
     if (singleAyah) {
       _audioCubit.playVerses([verses[index]]);
@@ -297,6 +310,49 @@ class QfMushafShellState extends State<QfMushafShell>
     );
   }
 
+  /// Menyambung halaman berikutnya ke playlist audio saat ayat aktif mendekati
+  /// akhir playlist. Halaman baru otomatis diikuti lewat [_followActiveVerse]
+  /// begitu ayatnya benar-benar mulai diputar.
+  void _prefetchAudioNextPage() {
+    if (_singleAyahAudio) return;
+
+    final audioState = _audioCubit.state;
+    final playlist = audioState.playlist;
+    final activeKey = audioState.activeVerse?.verseKey;
+    if (playlist.isEmpty || activeKey == null) return;
+
+    final index = playlist.indexWhere((v) => v.verseKey == activeKey);
+    if (index < 0 || index < playlist.length - 2) return;
+
+    final nextPage = playlist.last.pageNumber + 1;
+    if (nextPage > _lastPage || !_audioLinkedPages.add(nextPage)) return;
+    _appendPageToAudio(nextPage);
+  }
+
+  /// Memuat halaman [pageNumber] (cache dulu, lalu jaringan) dan menambahkan
+  /// ayatnya ke playlist yang sedang diputar. Ayat yang sudah ada — misalnya
+  /// ayat panjang yang terpotong dua halaman — dilewati oleh service.
+  Future<void> _appendPageToAudio(int pageNumber) async {
+    final page =
+        _mushafCubit.getCachedPage(pageNumber) ??
+        await _mushafCubit.preloadPage(pageNumber);
+    if (!mounted) return;
+    if (page == null) {
+      _audioLinkedPages.remove(pageNumber);
+      return;
+    }
+    await _audioCubit.appendVerses(
+      page.verses
+          .map(
+            (v) => v.toVerse(
+              pageNumber: page.pageNumber,
+              juzNumber: page.juzNumber,
+            ),
+          )
+          .toList(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -313,7 +369,10 @@ class QfMushafShellState extends State<QfMushafShell>
           child: BlocListener<QuranAudioCubit, QuranAudioState>(
             listenWhen: (previous, current) =>
                 previous.activeVerse?.verseKey != current.activeVerse?.verseKey,
-            listener: (context, state) => _followActiveVerse(state.activeVerse),
+            listener: (context, state) {
+              _followActiveVerse(state.activeVerse);
+              _prefetchAudioNextPage();
+            },
             child: PopScope(
               canPop: widget.onBack == null,
               onPopInvokedWithResult: (didPop, result) {
