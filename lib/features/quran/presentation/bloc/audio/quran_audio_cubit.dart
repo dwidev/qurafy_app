@@ -81,6 +81,15 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
     await _audioService.playVerseList(verses, startIndex: initialIndex);
   }
 
+  /// Menambahkan ayat halaman berikutnya ke playlist yang aktif, supaya
+  /// pemutaran berlanjut melewati batas halaman.
+  Future<void> appendVerses(List<Verse> verses) async {
+    if (state.playlist.isEmpty) return;
+    final appended = await _audioService.appendVerses(verses);
+    if (isClosed || appended.isEmpty) return;
+    emit(state.copyWith(playlist: [...state.playlist, ...appended]));
+  }
+
   Future<void> playSingleVerse(Verse verse) async {
     emit(state.copyWith(playlist: [verse]));
     await _audioService.playVerse(verse);

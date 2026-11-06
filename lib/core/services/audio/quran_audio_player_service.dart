@@ -120,6 +120,40 @@ class QuranAudioPlayerService {
     }
   }
 
+  /// Menyambung playlist yang sedang diputar dengan ayat dari halaman
+  /// berikutnya. Ayat yang sudah ada dilewati dan index aktif tidak berubah,
+  /// jadi audio tidak berhenti di ayat terakhir halaman yang sedang dimuat.
+  ///
+  /// Bila sumber gagal ditambahkan, daftar internal dikembalikan ke keadaan
+  /// semula agar percobaan sinkronisasi berikutnya tidak menganggap ayat itu
+  /// sudah masuk playlist.
+  Future<List<Verse>> appendVerses(List<Verse> verses) async {
+    if (_currentPlaylistVerses.isEmpty) return const [];
+
+    final existingIds = _currentPlaylistVerses.map((v) => v.id).toSet();
+    final newVerses = verses
+        .where((v) => v.fullAudioUrl != null && !existingIds.contains(v.id))
+        .toList();
+    if (newVerses.isEmpty) return const [];
+
+    _currentPlaylistVerses = [..._currentPlaylistVerses, ...newVerses];
+    try {
+      await _player.addAudioSources(
+        newVerses
+            .map((v) => AudioSource.uri(Uri.parse(v.fullAudioUrl!), tag: v))
+            .toList(),
+      );
+    } catch (e) {
+      debugPrint('$e');
+      _currentPlaylistVerses = _currentPlaylistVerses.sublist(
+        0,
+        _currentPlaylistVerses.length - newVerses.length,
+      );
+      return const [];
+    }
+    return newVerses;
+  }
+
   Future<void> playVerse(Verse verse) async {
     final url = verse.fullAudioUrl;
     if (url == null) return;

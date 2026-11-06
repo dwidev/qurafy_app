@@ -341,6 +341,36 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     context.read<ReaderBloc>().add(event);
   }
 
+  /// Menyambung playlist audio dengan ayat halaman berikutnya yang sudah
+  /// dimuat, supaya pemutaran tidak berhenti di ayat terakhir halaman lama.
+  /// Mode satu ayat sengaja tidak disambung.
+  void _syncAudioPlaylist(List<Verse> verses) {
+    if (widget.singleVerseAudio) return;
+    final playlist = _audioCubit.state.playlist;
+    if (playlist.isEmpty) return;
+    final playlistIds = playlist.map((v) => v.id).toSet();
+    if (verses.every((v) => playlistIds.contains(v.id))) return;
+    _audioCubit.appendVerses(verses);
+  }
+
+  /// Meminta halaman berikutnya saat ayat yang diputar mendekati ayat terakhir
+  /// yang sudah dimuat. Playlist audio hanya bisa disambung kalau halamannya
+  /// lebih dulu ada, jadi permintaan tidak boleh menunggu gulir pengguna.
+  void _prefetchAheadOfAudio(
+    BuildContext context,
+    QuranAudioState audioState,
+    ReaderState readerState,
+  ) {
+    final activeVerseKey = audioState.activeVerse?.verseKey;
+    if (activeVerseKey == null || readerState is! ReaderLoaded) return;
+    final index = readerState.verses.indexWhere(
+      (v) => v.verseKey == activeVerseKey,
+    );
+    if (index >= 0 && index >= readerState.verses.length - 5) {
+      _maybeLoadMore(context, readerState);
+    }
+  }
+
   // -------------------------------------------------------------------------
   // Auto-scroll to the initial / resume position
   // -------------------------------------------------------------------------
@@ -701,6 +731,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
             if (state is ReaderLoaded && state.verses.isNotEmpty) {
               _maybeAutoScrollToStart(state.verses);
               _checkAndShowReadySheet(blocContext, state);
+              _syncAudioPlaylist(state.verses);
             }
           },
         ),
@@ -817,8 +848,10 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
         // waktu membaca.
         return BlocListener<QuranAudioCubit, QuranAudioState>(
           listenWhen: (previous, current) =>
-              previous.isPlaying != current.isPlaying,
+              previous.isPlaying != current.isPlaying ||
+              previous.activeVerse?.verseKey != current.activeVerse?.verseKey,
           listener: (context, audioState) {
+            _prefetchAheadOfAudio(blocContext, audioState, state);
             final session = widget.session;
             if (session == null) return;
 
