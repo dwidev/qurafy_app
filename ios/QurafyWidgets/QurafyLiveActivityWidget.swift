@@ -2,239 +2,257 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-private let qfAccentGreen = Color(red: 22/255, green: 163/255, blue: 74/255)
-private let qfPausedGray = Color(white: 0.55)
+private let qfAccent = Color(red: 74/255, green: 222/255, blue: 128/255)
+private let qfInk = Color(red: 10/255, green: 10/255, blue: 10/255)
+private let qfPaper = Color(red: 250/255, green: 250/255, blue: 250/255)
+private let qfMuted = Color(red: 163/255, green: 163/255, blue: 163/255)
+private let qfPaused = Color(red: 115/255, green: 115/255, blue: 115/255)
+
+/// Nama surah dari Flutter datang sebagai "Al-Baqarah (البقرة)". Dynamic Island
+/// hanya butuh nama Latinnya supaya dua kolom tujuan tetap lega.
+private func shortSurahName(_ name: String) -> String {
+    name.components(separatedBy: " (").first ?? name
+}
+
+private struct QurafyBrandMark: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image("QurafyLogo")
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: size, height: size)
+    }
+}
+
+/// Logo Qurafy berwarna hijau gelap, jadi hampir tak terbaca di atas pill hitam.
+/// Plat putih bulat kecil memberi kontras sekaligus terasa seperti app icon.
+private struct QurafyBrandBadge: View {
+    let size: CGFloat
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(qfPaper)
+            QurafyBrandMark(size: size * 0.72)
+        }
+        .frame(width: size, height: size)
+    }
+}
 
 struct QurafyLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ReadingTimerAttributes.self) { context in
             LockScreenLiveActivityView(context: context)
-                .activityBackgroundTint(Color.black.opacity(0.88))
+                .activityBackgroundTint(qfInk)
+                .activitySystemActionForegroundColor(qfPaper)
         } dynamicIsland: { context in
-            // (Kode Dynamic Island tetap sama seperti sebelumnya)
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(context.attributes.planTitle.uppercased())
-                            .font(.system(size: 12, weight: .bold, design: .serif))
-                            .foregroundColor(.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                        Text(context.attributes.dayInfo)
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(.secondary)
+                    HStack(spacing: 9) {
+                        QurafyBrandBadge(size: 22)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(context.attributes.planTitle)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(qfPaper)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            Text(context.attributes.dayInfo)
+                                .font(.system(size: 10.5, weight: .regular))
+                                .foregroundColor(qfMuted)
+                                .lineLimit(1)
+                        }
                     }
                     .padding(.leading, 8)
-                    .padding(.top, 4)
                 }
 
                 DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 3) {
+                    VStack(alignment: .trailing, spacing: 2) {
                         if context.state.isPlaying {
                             Text(context.state.activeStartTime ?? context.attributes.startTime, style: .timer)
-                                .font(.system(size: 20, weight: .bold, design: .rounded))
-                                .foregroundColor(qfAccentGreen)
+                                .monospacedDigit()
+                                .font(.system(size: 22, weight: .semibold, design: .rounded))
+                                .foregroundColor(qfAccent)
                         } else {
                             Text(formatDuration(context.state.pausedElapsedSeconds))
-                                .font(.system(size: 20, weight: .bold, design: .rounded))
-                                .foregroundColor(qfPausedGray)
+                                .monospacedDigit()
+                                .font(.system(size: 22, weight: .semibold, design: .rounded))
+                                .foregroundColor(qfPaused)
                         }
-                        Text(context.state.isPlaying ? "Fokus Tilawah" : "Sesi Dijeda")
-                            .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundColor(context.state.isPlaying ? qfAccentGreen : qfPausedGray)
+                        Text(context.state.isPlaying ? "Fokus tilawah" : "Sesi dijeda")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundColor(context.state.isPlaying ? qfAccent : qfPaused)
                     }
+                    .multilineTextAlignment(.trailing)
                     .padding(.trailing, 8)
-                    .padding(.top, 4)
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 8) {
-                        if context.attributes.isSingleSurah {
-                            Image(systemName: "book.pages")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(context.state.isPlaying ? qfAccentGreen : qfPausedGray)
-                            Text("\(context.attributes.startSurahName) • Ayat \(context.attributes.startVerse) → \(context.attributes.endVerse)")
-                                .font(.system(size: 12.5, weight: .medium))
-                                .foregroundColor(.primary)
+                    HStack(alignment: .center, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(shortSurahName(context.attributes.startSurahName))
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundColor(qfPaper)
                                 .lineLimit(1)
-                        } else {
-                            Text("\(context.attributes.startSurahName) \(context.attributes.startVerse)")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.primary)
-                            Image(systemName: "arrow.right")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundColor(context.state.isPlaying ? qfAccentGreen : qfPausedGray)
-                            Text("\(context.attributes.endSurahName) \(context.attributes.endVerse)")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.primary)
+                            Text("Ayat \(context.attributes.startVerse)")
+                                .font(.system(size: 10.5, weight: .regular))
+                                .foregroundColor(qfMuted)
                         }
-                        Spacer()
+
+                        Spacer(minLength: 6)
+
+                        ZStack {
+                            Circle()
+                                .fill((context.state.isPlaying ? qfAccent : qfPaused).opacity(0.16))
+                                .frame(width: 22, height: 22)
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 8.5, weight: .bold))
+                                .foregroundColor(context.state.isPlaying ? qfAccent : qfPaused)
+                        }
+
+                        Spacer(minLength: 6)
+
+                        VStack(alignment: .trailing, spacing: 1) {
+                            Text(shortSurahName(context.attributes.endSurahName))
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundColor(qfPaper)
+                                .lineLimit(1)
+                            Text("Ayat \(context.attributes.endVerse)")
+                                .font(.system(size: 10.5, weight: .regular))
+                                .foregroundColor(qfMuted)
+                        }
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 6)
+                    .minimumScaleFactor(0.85)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 2)
                 }
             } compactLeading: {
-                Image(systemName: context.state.isPlaying ? "book.pages" : "pause.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(context.state.isPlaying ? qfAccentGreen : qfPausedGray)
-                    .padding(.leading, 4)
-            } compactTrailing: {
-                if context.state.isPlaying {
-                    Text(context.state.activeStartTime ?? context.attributes.startTime, style: .timer)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundColor(qfAccentGreen)
-                        .frame(minWidth: 38)
-                        .padding(.trailing, 4)
-                } else {
-                    Text(formatDuration(context.state.pausedElapsedSeconds))
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundColor(qfPausedGray)
-                        .padding(.trailing, 4)
+                HStack(spacing: 4) {
+                    QurafyBrandBadge(size: 18)
+                    Text(context.state.isPlaying ? "Tilawah" : "Dijeda")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(context.state.isPlaying ? qfAccent : qfPaused)
                 }
+            } compactTrailing: {
+                Group {
+                    if context.state.isPlaying {
+                        Text(context.state.activeStartTime ?? context.attributes.startTime, style: .timer)
+                    } else {
+                        Text(formatDuration(context.state.pausedElapsedSeconds))
+                    }
+                }
+                .monospacedDigit()
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundColor(context.state.isPlaying ? qfAccent : qfPaused)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: 44, alignment: .trailing)
             } minimal: {
                 Image(systemName: context.state.isPlaying ? "book.pages" : "pause.fill")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(context.state.isPlaying ? qfAccentGreen : qfPausedGray)
+                    .foregroundColor(context.state.isPlaying ? qfAccent : qfPaused)
             }
+            .keylineTint(qfAccent)
         }
     }
 }
 
-// MARK: - Lock Screen View (Grand & Elegant Layout)
 struct LockScreenLiveActivityView: View {
     let context: ActivityViewContext<ReadingTimerAttributes>
 
-    var isPlaying: Bool {
-        context.state.isPlaying
-    }
+    private var isPlaying: Bool { context.state.isPlaying }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // Header Row: Plan Masthead + Day Badge Pill
-            HStack(alignment: .center) {
-                Text(context.attributes.planTitle.uppercased())
-                    .font(.system(size: 12.5, weight: .bold, design: .serif))
-                    .tracking(1.2)
-                    .foregroundColor(Color(white: 0.95))
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 9) {
+                QurafyBrandBadge(size: 24)
+
+                Text(context.attributes.planTitle)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(qfPaper)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
 
-                Spacer()
+                Spacer(minLength: 12)
+
+                Text(context.attributes.dayInfo)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundColor(qfMuted)
+                    .lineLimit(1)
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                if isPlaying {
+                    Text(context.state.activeStartTime ?? context.attributes.startTime, style: .timer)
+                        .monospacedDigit()
+                        .font(.system(size: 40, weight: .semibold, design: .rounded))
+                        .foregroundColor(qfAccent)
+                } else {
+                    Text(formatDuration(context.state.pausedElapsedSeconds))
+                        .monospacedDigit()
+                        .font(.system(size: 40, weight: .semibold, design: .rounded))
+                        .foregroundColor(qfPaused)
+                }
 
                 HStack(spacing: 5) {
-                    Image(systemName: "calendar")
+                    if isPlaying {
+                        Circle()
+                            .fill(qfAccent)
+                            .frame(width: 5, height: 5)
+                    } else {
+                        Image(systemName: "pause.fill")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundColor(qfPaused)
+                    }
+                    Text(isPlaying ? "Fokus tilawah" : "Sesi dijeda")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(isPlaying ? qfAccentGreen : qfPausedGray)
-                    Text(context.attributes.dayInfo)
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundColor(Color(white: 0.85))
+                        .foregroundColor(isPlaying ? qfAccent : qfPaused)
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4.5)
-                .background(Color.white.opacity(0.08))
-                .clipShape(Capsule())
+
+                Spacer(minLength: 0)
             }
 
-            // Divider Line
-            Divider()
-                .overlay(Color.white.opacity(0.12))
+            HStack(alignment: .top, spacing: 12) {
+                readingTarget(
+                    surah: context.attributes.startSurahName,
+                    verse: context.attributes.startVerse
+                )
 
-            // Main Content Row
-            HStack(alignment: .center, spacing: 0) {
-                // Left Column: Big Hero Stopwatch & Status Pill
-                VStack(alignment: .leading, spacing: 6) {
-                    if isPlaying {
-                        Text(context.state.activeStartTime ?? context.attributes.startTime, style: .timer)
-                            .monospacedDigit()
-                            .font(.system(size: 38, weight: .bold, design: .rounded))
-                            .foregroundColor(qfAccentGreen)
-                    } else {
-                        Text(formatDuration(context.state.pausedElapsedSeconds))
-                            .monospacedDigit()
-                            .font(.system(size: 38, weight: .bold, design: .rounded))
-                            .foregroundColor(qfPausedGray)
-                    }
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(qfPaused)
+                    .padding(.top, 3)
 
-                    // Status Pill
-                    HStack(spacing: 6) {
-                        if isPlaying {
-                            Circle()
-                                .fill(qfAccentGreen)
-                                .frame(width: 6, height: 6)
-                            Text("Fokus Tilawah")
-                                .font(.system(size: 10.5, weight: .semibold))
-                                .foregroundColor(qfAccentGreen)
-                        } else {
-                            Image(systemName: "pause.fill")
-                                .font(.system(size: 7.5, weight: .bold))
-                                .foregroundColor(qfPausedGray)
-                            Text("Sesi Dijeda")
-                                .font(.system(size: 10.5, weight: .semibold))
-                                .foregroundColor(qfPausedGray)
-                        }
-                    }
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 3.5)
-                    .background(isPlaying ? qfAccentGreen.opacity(0.14) : Color.white.opacity(0.08))
-                    .clipShape(Capsule())
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                readingTarget(
+                    surah: context.attributes.isSingleSurah
+                        ? context.attributes.startSurahName
+                        : context.attributes.endSurahName,
+                    verse: context.attributes.endVerse
+                )
 
-                // Right Column: Vertical Journey Track
-                HStack(alignment: .top, spacing: 10) {
-                    // Vertical Timeline Graphics
-                    VStack(spacing: 0) {
-                        Circle()
-                            .fill(isPlaying ? qfAccentGreen : qfPausedGray)
-                            .frame(width: 8, height: 8)
-                        
-                        Rectangle()
-                            .fill(isPlaying ? qfAccentGreen.opacity(0.4) : Color.white.opacity(0.2))
-                            .frame(width: 2)
-                            .padding(.vertical, 4)
-                        
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundColor(isPlaying ? qfAccentGreen : qfPausedGray)
-                    }
-                    .padding(.vertical, 6) // Menyesuaikan tinggi agar sejajar dengan baris teks pertama dan terakhir
-
-                    // Text Details
-                    VStack(alignment: .leading, spacing: 12) {
-                        // Origin (Start)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(context.attributes.startSurahName)")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            Text("Ayat \(context.attributes.startVerse)")
-                                .font(.system(size: 11.5, weight: .regular))
-                                .foregroundColor(Color.white.opacity(0.7))
-                        }
-
-                        // Destination (End)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(context.attributes.isSingleSurah ? context.attributes.startSurahName : context.attributes.endSurahName)
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            Text("Ayat \(context.attributes.endVerse)")
-                                .font(.system(size: 11.5, weight: .regular))
-                                .foregroundColor(Color.white.opacity(0.7))
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 0)
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
+    }
+
+    private func readingTarget(surah: String, verse: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(surah)
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundColor(qfPaper)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text("Ayat \(verse)")
+                .font(.system(size: 11.5, weight: .regular))
+                .foregroundColor(qfMuted)
+        }
     }
 }
 
-// MARK: - Helper Duration Formatter
 private func formatDuration(_ totalSeconds: Int) -> String {
     let minutes = totalSeconds / 60
     let seconds = totalSeconds % 60
