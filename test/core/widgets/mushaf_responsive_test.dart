@@ -90,6 +90,6 @@ void main() {
     final size = tester.getSize(pageFinder);
 
     expect(size.width, lessThan(1000));
-    expect(size.width / size.height, closeTo(0.66, 0.01));
+    expect(size.width / size.height, closeTo(0.60, 0.01));
   });
 }

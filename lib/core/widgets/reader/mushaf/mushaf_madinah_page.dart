@@ -17,7 +17,7 @@ import 'mushaf_surah_header_line.dart';
 
 /// Rasio lebar terhadap tinggi halaman mushaf. Membatasi lebar halaman di
 /// layar lebar (tablet) agar baris tidak direnggangkan selebar layar.
-const double _pageWidthRatio = 0.66;
+const double _pageWidthRatio = 0.60;
 
 /// Lebar halaman acuan tempat ukuran teks dasar 21.0 terasa pas (ponsel).
 const double _basePageWidth = 390.0;
