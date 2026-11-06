@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/usecase/usecase.dart';
+import '../../../journey/domain/usecases/get_calendar_use_cases.dart';
 import '../../../khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
 import '../../../khatam/domain/usecases/watch_plan_cancelled_use_case.dart';
 import '../../../khatam/domain/usecases/watch_plan_updated_use_case.dart';
@@ -45,6 +46,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final WatchHabitUpdatedUseCase _watchHabitUpdated;
   final WatchHabitDeletedUseCase _watchHabitDeleted;
 
+  final GetCalendarMonthUseCase _getCalendarMonth;
+  final GetCalendarDayUseCase _getCalendarDay;
+
   StreamSubscription? _scheduleSubscription;
   StreamSubscription? _planCancelledSubscription;
   StreamSubscription? _planUpdatedSubscription;
@@ -70,6 +74,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this._watchHabitEntryChanged,
     this._watchHabitUpdated,
     this._watchHabitDeleted,
+    this._getCalendarMonth,
+    this._getCalendarDay,
   ) : super(const HomeInitial()) {
     on<LoadHomeDataEvent>(_onLoadHomeData);
     on<HomePlanCancelledEvent>(_onHomePlanCancelled);
@@ -82,6 +88,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<SetHomeHabitEntryEvent>(_onSetHabitEntry);
     on<HabitUpdatedHomeEvent>(_onHabitUpdated);
     on<HabitDeletedHomeEvent>(_onHabitDeleted);
+    on<LoadHomeCalendarDayEvent>(_onLoadCalendarDay);
+    on<LoadHomeCalendarMonthEvent>(_onLoadCalendarMonth);
 
     _scheduleSubscription = _watchScheduleCompleted().listen((_) {
       add(const RefreshHomePlanEvent());
@@ -173,6 +181,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       HomeLoaded(
         group: current.group,
         habits: current.habits,
+        calendarMonth: current.calendarMonth,
+        calendarDays: current.calendarDays,
+        calendarError: current.calendarError,
         isGroupLoading: current.isGroupLoading,
       ),
     );
@@ -193,6 +204,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         progress: seed?.progress,
         group: knownGroup,
         habits: seed?.habits ?? const [],
+        calendarMonth: seed?.calendarMonth,
+        calendarDays: seed?.calendarDays ?? const {},
+        calendarError: seed?.calendarError,
         isPlanLoading: true,
         isGroupLoading: groupLoading,
       ),
@@ -236,6 +250,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         progress: progress,
         group: latest.group,
         habits: latest.habits,
+        calendarMonth: latest.calendarMonth,
+        calendarDays: latest.calendarDays,
+        calendarError: latest.calendarError,
         isPlanLoading: false,
         isGroupLoading: latest.isGroupLoading,
       ),
@@ -342,6 +359,63 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           for (final habit in latest.habits)
             if (habit.id != event.habitId) habit,
         ],
+      ),
+    );
+  }
+
+  /// Muat penanda bulan berjalan untuk intip kalender. Diminta saat intip
+  /// dibuka, bukan saat Home dimuat, supaya halaman utama tidak menambah satu
+  /// request yang belum tentu dipakai.
+  Future<void> _onLoadCalendarMonth(
+    LoadHomeCalendarMonthEvent event,
+    Emitter<HomeState> emit,
+  ) async {
+    if (state is! HomeLoaded) return;
+    final latest = state as HomeLoaded;
+    if (latest.calendarMonth != null) return;
+
+    final result = await _getCalendarMonth(
+      GetCalendarMonthParams(month: event.month),
+    );
+    if (isClosed) return;
+    if (state is! HomeLoaded) return;
+
+    result.fold(
+      (_) {},
+      (month) => emit((state as HomeLoaded).copyWith(calendarMonth: month)),
+    );
+  }
+
+  /// Muat agenda satu tanggal untuk intip kalender. Hasil disimpan per tanggal
+  /// agar pindah-pindah hari tidak memanggil API berulang.
+  Future<void> _onLoadCalendarDay(
+    LoadHomeCalendarDayEvent event,
+    Emitter<HomeState> emit,
+  ) async {
+    if (state is! HomeLoaded) return;
+    final latest = state as HomeLoaded;
+    if (latest.calendarDays.containsKey(event.date)) return;
+
+    emit(latest.copyWith(isCalendarLoading: true, clearCalendarError: true));
+
+    final result = await _getCalendarDay(GetCalendarDayParams(event.date));
+    if (isClosed) return;
+    if (state is! HomeLoaded) return;
+
+    final current = state as HomeLoaded;
+    result.fold(
+      (failure) => emit(
+        current.copyWith(
+          isCalendarLoading: false,
+          calendarError: failure.message,
+        ),
+      ),
+      (day) => emit(
+        current.copyWith(
+          calendarDays: {...current.calendarDays, event.date: day},
+          isCalendarLoading: false,
+          clearCalendarError: true,
+        ),
       ),
     );
   }

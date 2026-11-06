@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../journey/domain/entities/calendar_month.dart';
 import '../../../khatam/domain/entities/khatam_plan.dart';
 import '../../../khatam/domain/entities/khatam_progress.dart';
 import '../../../khatam/domain/entities/khatam_schedule.dart';
@@ -30,6 +31,17 @@ class HomeLoaded extends HomeState {
   /// Habit hari ini dari `GET /api/v1/habits`, dipakai kartu pintasan Home.
   final List<Habit> habits;
 
+  /// Bulan berjalan dari `GET /api/v1/calendar`, dipakai intip kalender.
+  final CalendarMonth? calendarMonth;
+
+  /// Agenda harian yang sudah dimuat, per `yyyy-MM-dd`.
+  final Map<String, CalendarDay> calendarDays;
+
+  /// Sedang memuat agenda harian untuk tanggal yang dipilih.
+  final bool isCalendarLoading;
+
+  final String? calendarError;
+
   final bool isPlanLoading;
   final bool isGroupLoading;
 
@@ -39,6 +51,10 @@ class HomeLoaded extends HomeState {
     this.progress,
     this.group,
     this.habits = const [],
+    this.calendarMonth,
+    this.calendarDays = const {},
+    this.isCalendarLoading = false,
+    this.calendarError,
     this.isPlanLoading = false,
     this.isGroupLoading = false,
   });
@@ -55,6 +71,11 @@ class HomeLoaded extends HomeState {
     KhatamProgress? progress,
     KhatamGroup? group,
     List<Habit>? habits,
+    CalendarMonth? calendarMonth,
+    Map<String, CalendarDay>? calendarDays,
+    bool? isCalendarLoading,
+    String? calendarError,
+    bool clearCalendarError = false,
     bool clearGroup = false,
     bool? isPlanLoading,
     bool? isGroupLoading,
@@ -65,6 +86,12 @@ class HomeLoaded extends HomeState {
       progress: progress ?? this.progress,
       group: clearGroup ? null : (group ?? this.group),
       habits: habits ?? this.habits,
+      calendarMonth: calendarMonth ?? this.calendarMonth,
+      calendarDays: calendarDays ?? this.calendarDays,
+      isCalendarLoading: isCalendarLoading ?? this.isCalendarLoading,
+      calendarError: clearCalendarError
+          ? null
+          : (calendarError ?? this.calendarError),
       isPlanLoading: isPlanLoading ?? this.isPlanLoading,
       isGroupLoading: isGroupLoading ?? this.isGroupLoading,
     );
@@ -77,6 +104,10 @@ class HomeLoaded extends HomeState {
     progress,
     group,
     habits,
+    calendarMonth,
+    calendarDays,
+    isCalendarLoading,
+    calendarError,
     isPlanLoading,
     isGroupLoading,
   ];

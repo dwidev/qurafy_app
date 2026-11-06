@@ -34,6 +34,8 @@ import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_cr
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_entry_changed_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_updated_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_deleted_use_case.dart';
+import 'package:qurafy_app/features/journey/domain/entities/calendar_month.dart';
+import 'package:qurafy_app/features/journey/domain/usecases/get_calendar_use_cases.dart';
 
 class MockGetActiveKhatamPlanUseCase extends Mock
     implements GetActiveKhatamPlanUseCase {}
@@ -73,10 +75,17 @@ class MockWatchHabitUpdatedUseCase extends Mock
 class MockWatchHabitDeletedUseCase extends Mock
     implements WatchHabitDeletedUseCase {}
 
+class MockGetCalendarMonthUseCase extends Mock
+    implements GetCalendarMonthUseCase {}
+
+class MockGetCalendarDayUseCase extends Mock implements GetCalendarDayUseCase {}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(const NoParams());
     registerFallbackValue(const GetHabitsParams());
+    registerFallbackValue(const GetCalendarMonthParams());
+    registerFallbackValue(const GetCalendarDayParams(''));
   });
 
   late MockGetActiveKhatamPlanUseCase mockGetActivePlan;
@@ -93,6 +102,8 @@ void main() {
   late MockWatchHabitEntryChangedUseCase mockWatchHabitEntryChanged;
   late MockWatchHabitUpdatedUseCase mockWatchHabitUpdated;
   late MockWatchHabitDeletedUseCase mockWatchHabitDeleted;
+  late MockGetCalendarMonthUseCase mockGetCalendarMonth;
+  late MockGetCalendarDayUseCase mockGetCalendarDay;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
@@ -118,6 +129,8 @@ void main() {
     mockWatchHabitEntryChanged = MockWatchHabitEntryChangedUseCase();
     mockWatchHabitUpdated = MockWatchHabitUpdatedUseCase();
     mockWatchHabitDeleted = MockWatchHabitDeletedUseCase();
+    mockGetCalendarMonth = MockGetCalendarMonthUseCase();
+    mockGetCalendarDay = MockGetCalendarDayUseCase();
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -150,6 +163,34 @@ void main() {
       (_) async =>
           const Right(HabitDay(prayers: PrayerChecklist.empty, habits: [])),
     );
+    when(() => mockGetCalendarMonth(any())).thenAnswer(
+      (_) async => Right(
+        CalendarMonth(
+          from: DateTime(2026, 10, 1),
+          to: DateTime(2026, 10, 31),
+          timezone: 'Asia/Jakarta',
+          days: const [],
+        ),
+      ),
+    );
+    when(() => mockGetCalendarDay(any())).thenAnswer(
+      (_) async => Right(
+        CalendarDay(
+          date: DateTime(2026, 10, 12),
+          timezone: 'Asia/Jakarta',
+          schedules: const [],
+          total: 0,
+          completed: 0,
+          remaining: 0,
+          missed: 0,
+          groupMemberCount: 0,
+          groupDailyTargetPages: 0,
+          plans: const [],
+          habits: const [],
+          totals: CalendarTotals.zero,
+        ),
+      ),
+    );
 
     homeBloc = HomeBloc(
       mockGetActivePlan,
@@ -166,6 +207,8 @@ void main() {
       mockWatchHabitEntryChanged,
       mockWatchHabitUpdated,
       mockWatchHabitDeleted,
+      mockGetCalendarMonth,
+      mockGetCalendarDay,
     );
   });
 

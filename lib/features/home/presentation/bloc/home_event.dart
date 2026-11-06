@@ -133,3 +133,27 @@ class HabitDeletedHomeEvent extends HomeEvent {
   @override
   List<Object?> get props => [habitId];
 }
+
+/// Muat agenda satu tanggal untuk intip kalender di Home.
+///
+/// [date] berformat `yyyy-MM-dd` sesuai `GET /api/v1/calendar/day`.
+class LoadHomeCalendarDayEvent extends HomeEvent {
+  final String date;
+
+  const LoadHomeCalendarDayEvent(this.date);
+
+  @override
+  List<Object?> get props => [date];
+}
+
+/// Muat penanda bulanan untuk intip kalender di Home.
+///
+/// [month] berformat `yyyy-MM` sesuai `GET /api/v1/calendar`.
+class LoadHomeCalendarMonthEvent extends HomeEvent {
+  final String month;
+
+  const LoadHomeCalendarMonthEvent(this.month);
+
+  @override
+  List<Object?> get props => [month];
+}

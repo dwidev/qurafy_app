@@ -1376,6 +1376,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i365.LocationOnboardingLocalDataSource>(),
       ),
     );
+    gh.factoryParam<_i695.GroupRotationBoardBloc, String, dynamic>(
+      (param1, _) => _i695.GroupRotationBoardBloc(
+        param1,
+        gh<_i561.GetGroupRelaySlotsUseCase>(),
+        gh<_i936.TakeRelaySlotUseCase>(),
+        gh<_i840.RegenerateGroupRelaySlotsUseCase>(),
+        gh<_i273.RelaySlotTakeNotifier>(),
+      ),
+    );
     gh.factory<_i202.HomeBloc>(
       () => _i202.HomeBloc(
         gh<_i142.GetActiveKhatamPlanUseCase>(),
@@ -1392,15 +1401,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i856.WatchHabitEntryChangedUseCase>(),
         gh<_i969.WatchHabitUpdatedUseCase>(),
         gh<_i121.WatchHabitDeletedUseCase>(),
-      ),
-    );
-    gh.factoryParam<_i695.GroupRotationBoardBloc, String, dynamic>(
-      (param1, _) => _i695.GroupRotationBoardBloc(
-        param1,
-        gh<_i561.GetGroupRelaySlotsUseCase>(),
-        gh<_i936.TakeRelaySlotUseCase>(),
-        gh<_i840.RegenerateGroupRelaySlotsUseCase>(),
-        gh<_i273.RelaySlotTakeNotifier>(),
+        gh<_i74.GetCalendarMonthUseCase>(),
+        gh<_i74.GetCalendarDayUseCase>(),
       ),
     );
     return this;

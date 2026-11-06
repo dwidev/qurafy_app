@@ -2,11 +2,18 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_habit_check_dot.dart';
+import '../../../journey/domain/entities/calendar_month.dart';
+import '../bloc/home_bloc.dart';
+import '../bloc/home_event.dart';
+import '../bloc/home_state.dart';
 
 /// Satu kebiasaan ringkas untuk ditampilkan di kartu dashboard.
 class DashboardHabitItem {
@@ -154,6 +161,9 @@ class _DashboardShortcutCardsState extends State<DashboardShortcutCards> {
         initialRect: initialRect,
         date: widget.date,
         onOpenCalendar: widget.onCalendarTap,
+        onOpenPersonalPlan: () => context.go(AppRouter.planPath),
+        onOpenGroup: () => context.go(AppRouter.khatamGroupListPath),
+        homeBloc: context.read<HomeBloc>(),
       ),
     );
   }
@@ -1060,11 +1070,17 @@ class _CalendarCardExpansionRoute extends PageRoute<void> {
   final Rect initialRect;
   final DateTime date;
   final VoidCallback onOpenCalendar;
+  final VoidCallback onOpenPersonalPlan;
+  final VoidCallback onOpenGroup;
+  final HomeBloc homeBloc;
 
   _CalendarCardExpansionRoute({
     required this.initialRect,
     required this.date,
     required this.onOpenCalendar,
+    required this.onOpenPersonalPlan,
+    required this.onOpenGroup,
+    required this.homeBloc,
   });
 
   @override
@@ -1094,11 +1110,16 @@ class _CalendarCardExpansionRoute extends PageRoute<void> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    return _CalendarCardExpansionView(
-      animation: animation,
-      initialRect: initialRect,
-      date: date,
-      onOpenCalendar: onOpenCalendar,
+    return BlocProvider<HomeBloc>.value(
+      value: homeBloc,
+      child: _CalendarCardExpansionView(
+        animation: animation,
+        initialRect: initialRect,
+        date: date,
+        onOpenCalendar: onOpenCalendar,
+        onOpenPersonalPlan: onOpenPersonalPlan,
+        onOpenGroup: onOpenGroup,
+      ),
     );
   }
 }
@@ -1111,12 +1132,16 @@ class _CalendarCardExpansionView extends StatefulWidget {
   final Rect initialRect;
   final DateTime date;
   final VoidCallback onOpenCalendar;
+  final VoidCallback onOpenPersonalPlan;
+  final VoidCallback onOpenGroup;
 
   const _CalendarCardExpansionView({
     required this.animation,
     required this.initialRect,
     required this.date,
     required this.onOpenCalendar,
+    required this.onOpenPersonalPlan,
+    required this.onOpenGroup,
   });
 
   @override
@@ -1163,79 +1188,80 @@ class _CalendarCardExpansionViewState
     'Sab',
   ];
 
-  static const List<String> _juzSurahRanges = [
-    'Al-Fatihah 1 – Al-Baqarah 141',
-    'Al-Baqarah 142 – Al-Baqarah 252',
-    'Al-Baqarah 253 – Ali \'Imran 92',
-    'Ali \'Imran 93 – An-Nisa 23',
-    'An-Nisa 24 – An-Nisa 147',
-    'An-Nisa 148 – Al-Ma\'idah 81',
-    'Al-Ma\'idah 82 – Al-An\'am 110',
-    'Al-An\'am 111 – Al-A\'raf 87',
-    'Al-A\'raf 88 – Al-Anfal 40',
-    'Al-Anfal 41 – At-Taubah 92',
-    'At-Taubah 93 – Hud 5',
-    'Hud 6 – Yusuf 52',
-    'Yusuf 53 – Ibrahim 52',
-    'Al-Hijr 1 – An-Nahl 128',
-    'Al-Isra 1 – Al-Kahf 74',
-    'Al-Kahf 75 – Ta-Ha 135',
-    'Al-Anbiya 1 – Al-Hajj 78',
-    'Al-Mu\'minun 1 – Al-Furqan 20',
-    'Al-Furqan 21 – An-Naml 55',
-    'An-Naml 56 – Al-\'Ankabut 45',
-    'Al-\'Ankabut 46 – Al-Ahzab 30',
-    'Al-Ahzab 31 – Ya-Sin 27',
-    'Ya-Sin 28 – Az-Zumar 31',
-    'Az-Zumar 32 – Fussilat 46',
-    'Fussilat 47 – Al-Jasiyah 37',
-    'Al-Ahqaf 1 – Az-Zariyat 30',
-    'Az-Zariyat 31 – Al-Hadid 29',
-    'Al-Mujadilah 1 – At-Tahrim 12',
-    'Al-Mulk 1 – Al-Mursalat 50',
-    'An-Naba 1 – An-Nas 6',
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _requestMonth();
+    _requestDay(_selectedDate);
+  }
+
+  DateTime get _selectedDate =>
+      DateTime(widget.date.year, widget.date.month, _selectedDay);
+
+  String _monthKey(DateTime month) =>
+      '${month.year}-${month.month.toString().padLeft(2, '0')}';
+
+  String _dateKey(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  void _requestMonth() {
+    final state = context.read<HomeBloc>().state;
+    if (state is HomeLoaded && state.calendarMonth != null) return;
+    context.read<HomeBloc>().add(
+      LoadHomeCalendarMonthEvent(_monthKey(widget.date)),
+    );
+  }
+
+  void _requestDay(DateTime date) {
+    final key = _dateKey(date);
+    final state = context.read<HomeBloc>().state;
+    if (state is HomeLoaded && state.calendarDays.containsKey(key)) return;
+    context.read<HomeBloc>().add(LoadHomeCalendarDayEvent(key));
+  }
 
   void _selectDay(int day) {
     if (_selectedDay == day) return;
     HapticFeedback.selectionClick();
     setState(() => _selectedDay = day);
+    _requestDay(_selectedDate);
   }
 
-  List<_CalendarDayScheduleItem> _getSchedulesForDay(int day) {
-    final personalJuz = ((day - 1) % 30) + 1;
-    final personalSurah = _juzSurahRanges[personalJuz - 1];
-    final personalStartPage = personalJuz == 1 ? 1 : (personalJuz - 1) * 20 + 2;
-    final personalEndPage = personalJuz == 30 ? 604 : (personalJuz * 20 + 1);
-    final personalPageCount = personalEndPage - personalStartPage + 1;
+  /// Tutup intip lalu buka halaman tujuan jadwal yang belum selesai.
+  void _openSchedule({required bool isGroup}) {
+    Navigator.of(context).pop();
+    Future.delayed(Duration(milliseconds: 500), () {
+      if (isGroup) {
+        widget.onOpenGroup();
+      } else {
+        widget.onOpenPersonalPlan();
+      }
+    });
+  }
 
-    final groupJuz = ((day + 13) % 30) + 1;
-    final groupSurah = _juzSurahRanges[groupJuz - 1];
-    final groupStartPage = groupJuz == 1 ? 1 : (groupJuz - 1) * 20 + 2;
-    final groupEndPage = groupJuz == 30 ? 604 : (groupJuz * 20 + 1);
-    final groupPageCount = groupEndPage - groupStartPage + 1;
+  /// Sistem plan yang punya jadwal pada [day] — habit sengaja tidak dihitung.
+  Set<CalendarSystem> _planSystemsForDay(CalendarMonth? month, int day) {
+    if (month == null) return const {};
 
-    final isPast = day < widget.date.day;
-    final isToday = day == widget.date.day;
+    for (final mark in month.days) {
+      if (mark.date.day != day ||
+          mark.date.month != widget.date.month ||
+          mark.date.year != widget.date.year) {
+        continue;
+      }
+      return {
+        for (final schedule in mark.schedules)
+          if (schedule.system != CalendarSystem.habit) schedule.system,
+      };
+    }
+    return const {};
+  }
 
+  /// Jadwal hari terpilih dari endpoint agenda, hanya personal plan dan grup.
+  List<CalendarDaySchedule> _planSchedulesForDay(CalendarDay? day) {
+    if (day == null) return const [];
     return [
-      _CalendarDayScheduleItem(
-        category: 'Personal',
-        title: 'Juz $personalJuz • $personalSurah',
-        pageRange:
-            'Hal. $personalStartPage–$personalEndPage ($personalPageCount hal)',
-        duration: '~15 mnt',
-        isCompleted: isPast,
-        isGroup: false,
-      ),
-      _CalendarDayScheduleItem(
-        category: 'Grup Khatam',
-        title: 'Juz $groupJuz • $groupSurah',
-        pageRange: 'Hal. $groupStartPage–$groupEndPage ($groupPageCount hal)',
-        duration: '~15 mnt',
-        isCompleted: isPast || isToday,
-        isGroup: true,
-      ),
+      for (final schedule in day.schedules)
+        if (schedule.system != CalendarSystem.habit) schedule,
     ];
   }
 
@@ -1278,129 +1304,149 @@ class _CalendarCardExpansionViewState
       targetHeight,
     );
 
-    return AnimatedBuilder(
-      animation: widget.animation,
-      builder: (context, _) {
-        final animValue = widget.animation.value;
-        final expansionProgress = Curves.easeOutCubic.transform(animValue);
-        final blur = 8.0 * expansionProgress;
-        final scrimOpacity = 0.45 * expansionProgress;
+    return BlocBuilder<HomeBloc, HomeState>(
+      builder: (context, state) {
+        final loaded = state is HomeLoaded ? state : null;
+        final month = loaded?.calendarMonth;
+        final dayKey = _dateKey(_selectedDate);
+        final day = loaded?.calendarDays[dayKey];
+        final isLoading = loaded?.isCalendarLoading ?? false;
+        final error = loaded?.calendarError;
 
-        final rect =
-            Rect.lerp(widget.initialRect, targetRect, expansionProgress) ??
-            targetRect;
+        return AnimatedBuilder(
+          animation: widget.animation,
+          builder: (context, _) {
+            final animValue = widget.animation.value;
+            final expansionProgress = Curves.easeOutCubic.transform(animValue);
+            final blur = 8.0 * expansionProgress;
+            final scrimOpacity = 0.45 * expansionProgress;
 
-        final compactOpacity = (1.0 - (animValue / 0.22)).clamp(0.0, 1.0);
-        final expandedOpacity = ((animValue - 0.12) / 0.28).clamp(0.0, 1.0);
+            final rect =
+                Rect.lerp(widget.initialRect, targetRect, expansionProgress) ??
+                targetRect;
 
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                child: ColoredBox(
-                  color: Colors.black.withValues(alpha: scrimOpacity),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => Navigator.of(context).pop(),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              ),
-            ),
-            Positioned.fromRect(
-              rect: rect,
-              child: Material(
-                color: Colors.transparent,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(
-                      16.0 + 4.0 * expansionProgress,
-                    ),
-                    border: Border.all(color: colors.edgeSoft, width: 1.0),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark
-                              ? 0.40
-                              : (0.06 + 0.12 * expansionProgress),
-                        ),
-                        blurRadius: 10.0 + 14.0 * expansionProgress,
-                        offset: Offset(0, 2.0 + 6.0 * expansionProgress),
+            final compactOpacity = (1.0 - (animValue / 0.22)).clamp(0.0, 1.0);
+            final expandedOpacity = ((animValue - 0.12) / 0.28).clamp(0.0, 1.0);
+
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: scrimOpacity),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => Navigator.of(context).pop(),
+                        child: const SizedBox.expand(),
                       ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (compactOpacity > 0.0)
-                        Opacity(
-                          opacity: compactOpacity,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              12.0,
-                              12.0,
-                              12.0,
-                              11.0,
-                            ),
-                            child: _CalendarCardContent(date: widget.date),
-                          ),
-                        ),
-                      if (expandedOpacity > 0.0)
-                        Opacity(
-                          opacity: expandedOpacity,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              16.0,
-                              16.0,
-                              16.0,
-                              14.0,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _buildHeader(context, colors, typo),
-                                const SizedBox(height: 12.0),
-                                Expanded(
-                                  child: SingleChildScrollView(
-                                    physics: const ClampingScrollPhysics(),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        _buildExpandedGrid(
-                                          colors: colors,
-                                          typo: typo,
-                                          daysInMonth: daysInMonth,
-                                          firstWeekdayIndex: firstWeekdayIndex,
-                                          animValue: animValue,
-                                        ),
-                                        const SizedBox(height: 14.0),
-                                        _buildSelectedDayScheduleSection(
-                                          colors,
-                                          typo,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 10.0),
-                                Divider(height: 1.0, color: colors.edgeSoft),
-                                const SizedBox(height: 10.0),
-                                _buildFooter(context, colors, typo),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ],
+                Positioned.fromRect(
+                  rect: rect,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(
+                          16.0 + 4.0 * expansionProgress,
+                        ),
+                        border: Border.all(color: colors.edgeSoft, width: 1.0),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(
+                              alpha: isDark
+                                  ? 0.40
+                                  : (0.06 + 0.12 * expansionProgress),
+                            ),
+                            blurRadius: 10.0 + 14.0 * expansionProgress,
+                            offset: Offset(0, 2.0 + 6.0 * expansionProgress),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (compactOpacity > 0.0)
+                            Opacity(
+                              opacity: compactOpacity,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12.0,
+                                  12.0,
+                                  12.0,
+                                  11.0,
+                                ),
+                                child: _CalendarCardContent(date: widget.date),
+                              ),
+                            ),
+                          if (expandedOpacity > 0.0)
+                            Opacity(
+                              opacity: expandedOpacity,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16.0,
+                                  16.0,
+                                  16.0,
+                                  14.0,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _buildHeader(context, colors, typo),
+                                    const SizedBox(height: 12.0),
+                                    Expanded(
+                                      child: SingleChildScrollView(
+                                        physics: const ClampingScrollPhysics(),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _buildExpandedGrid(
+                                              colors: colors,
+                                              typo: typo,
+                                              daysInMonth: daysInMonth,
+                                              firstWeekdayIndex:
+                                                  firstWeekdayIndex,
+                                              animValue: animValue,
+                                              month: month,
+                                            ),
+                                            const SizedBox(height: 14.0),
+                                            _buildSelectedDayScheduleSection(
+                                              colors,
+                                              typo,
+                                              day: day,
+                                              isLoading: isLoading,
+                                              error: error,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10.0),
+                                    Divider(
+                                      height: 1.0,
+                                      color: colors.edgeSoft,
+                                    ),
+                                    const SizedBox(height: 10.0),
+                                    _buildFooter(context, colors, typo),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -1462,9 +1508,13 @@ class _CalendarCardExpansionViewState
 
   Widget _buildSelectedDayScheduleSection(
     QurafyColors colors,
-    QurafyTypography typo,
-  ) {
-    final schedules = _getSchedulesForDay(_selectedDay);
+    QurafyTypography typo, {
+    required CalendarDay? day,
+    required bool isLoading,
+    required String? error,
+  }) {
+    final key = _dateKey(_selectedDate);
+    final schedules = _planSchedulesForDay(day).map(_toScheduleItem).toList();
     final isTodaySelected = _selectedDay == widget.date.day;
     final monthName = _monthNames[widget.date.month - 1];
 
@@ -1500,13 +1550,21 @@ class _CalendarCardExpansionViewState
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
           child: Column(
-            key: ValueKey<int>(_selectedDay),
+            key: ValueKey<String>(key),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = 0; i < schedules.length; i++) ...[
-                if (i > 0) const SizedBox(height: 8.0),
-                _buildScheduleCard(colors, typo, schedules[i], isTodaySelected),
-              ],
+              if (schedules.isEmpty)
+                _buildEmptySchedule(
+                  colors,
+                  typo,
+                  isLoading: isLoading,
+                  error: error,
+                )
+              else
+                for (var i = 0; i < schedules.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 8.0),
+                  _buildScheduleCard(colors, typo, schedules[i]),
+                ],
             ],
           ),
         ),
@@ -1514,59 +1572,119 @@ class _CalendarCardExpansionViewState
     );
   }
 
+  /// Satu baris tenang saat belum ada jadwal, sedang memuat, atau gagal.
+  Widget _buildEmptySchedule(
+    QurafyColors colors,
+    QurafyTypography typo, {
+    required bool isLoading,
+    required String? error,
+  }) {
+    if (isLoading) {
+      return Row(
+        children: [
+          SizedBox(
+            width: 12.0,
+            height: 12.0,
+            child: CircularProgressIndicator(
+              strokeWidth: 1.6,
+              color: colors.accent,
+            ),
+          ),
+          const SizedBox(width: 8.0),
+          Text(
+            'Memuat jadwal…',
+            style: typo.caption.copyWith(fontSize: 11.5, color: colors.muted),
+          ),
+        ],
+      );
+    }
+
+    return Text(
+      error ?? 'Tidak ada jadwal tilawah.',
+      style: typo.caption.copyWith(fontSize: 11.5, color: colors.muted),
+    );
+  }
+
+  _CalendarDayScheduleItem _toScheduleItem(CalendarDaySchedule schedule) {
+    final isGroup = schedule.system == CalendarSystem.group;
+    final details = [
+      schedule.sourceName,
+      schedule.subtitle,
+    ].where((text) => text.isNotEmpty).join(' — ');
+
+    return _CalendarDayScheduleItem(
+      category: isGroup ? 'Grup Khatam' : 'Personal',
+      title: schedule.title,
+      pageRange: details,
+      duration: schedule.estimatedReading,
+      isCompleted: schedule.status == 'completed' || schedule.status == 'done',
+      isGroup: isGroup,
+    );
+  }
+
   Widget _buildScheduleCard(
     QurafyColors colors,
     QurafyTypography typo,
     _CalendarDayScheduleItem item,
-    bool isTodaySelected,
   ) {
     final isGroup = item.isGroup;
+    final details = [
+      item.pageRange,
+      item.duration,
+    ].where((text) => text.isNotEmpty).join(' • ');
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 9.5),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.edgeSoft.withValues(alpha: 0.70), colors.surface],
-        ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        // Jadwal yang sudah selesai hanya informasi; yang belum selesai bisa
+        // diketuk untuk lanjut ke halaman plan/grup terkait.
+        onTap: item.isCompleted
+            ? null
+            : () => _openSchedule(isGroup: item.isGroup),
         borderRadius: BorderRadius.circular(12.0),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 32.0,
-            height: 32.0,
-            decoration: BoxDecoration(
-              color: colors.surface.withValues(alpha: 0.85),
-              shape: BoxShape.circle,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 9.5),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [colors.edgeSoft.withValues(alpha: 0.70), colors.surface],
             ),
-            alignment: Alignment.center,
-            child: Icon(
-              isGroup ? LucideIcons.users : LucideIcons.bookOpen,
-              size: 14.0,
-              color: isGroup ? colors.accentDeep : colors.accent,
-            ),
+            borderRadius: BorderRadius.circular(12.0),
           ),
-          const SizedBox(width: 10.0),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  style: typo.body.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: -0.1,
-                    color: colors.ink,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          child: Row(
+            children: [
+              Container(
+                width: 32.0,
+                height: 32.0,
+                decoration: BoxDecoration(
+                  color: colors.surface.withValues(alpha: 0.85),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 1.5),
-                Row(
+                alignment: Alignment.center,
+                child: Icon(
+                  isGroup ? LucideIcons.users : LucideIcons.bookOpen,
+                  size: 14.0,
+                  color: isGroup ? colors.accentDeep : colors.accent,
+                ),
+              ),
+              const SizedBox(width: 10.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(
+                      item.title,
+                      style: typo.body.copyWith(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.1,
+                        color: colors.ink,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 1.5),
                     Text(
                       item.category,
                       style: typo.caption.copyWith(
@@ -1575,29 +1693,28 @@ class _CalendarCardExpansionViewState
                         color: isGroup ? colors.accentDeep : colors.accent,
                       ),
                     ),
-                    Flexible(
-                      child: Text(
-                        ' • ${item.pageRange} • ${item.duration}',
+                    if (details.isNotEmpty) ...[
+                      const SizedBox(height: 2.0),
+                      Text(
+                        details,
                         style: typo.caption.copyWith(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w400,
                           color: colors.muted,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
+                    ],
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8.0),
+              if (item.isCompleted)
+                Icon(LucideIcons.checkCheck, size: 16.0, color: colors.accent)
+              else
+                Icon(LucideIcons.chevronRight, size: 14.0, color: colors.faint),
+            ],
           ),
-          const SizedBox(width: 8.0),
-          if (item.isCompleted)
-            Icon(LucideIcons.checkCheck, size: 16.0, color: colors.accent)
-          else
-            Icon(LucideIcons.chevronRight, size: 14.0, color: colors.faint),
-        ],
+        ),
       ),
     );
   }
@@ -1608,6 +1725,7 @@ class _CalendarCardExpansionViewState
     required int daysInMonth,
     required int firstWeekdayIndex,
     required double animValue,
+    required CalendarMonth? month,
   }) {
     final slots = <int?>[
       for (var i = 0; i < firstWeekdayIndex; i++) null,
@@ -1644,6 +1762,7 @@ class _CalendarCardExpansionViewState
             row: row,
             slots: slots,
             animValue: animValue,
+            month: month,
           ),
         ],
       ],
@@ -1656,6 +1775,7 @@ class _CalendarCardExpansionViewState
     required int row,
     required List<int?> slots,
     required double animValue,
+    required CalendarMonth? month,
   }) {
     final start = (0.16 + (row * 0.05)).clamp(0.0, 0.60);
     final end = (start + 0.30).clamp(0.0, 1.0);
@@ -1676,6 +1796,7 @@ class _CalendarCardExpansionViewState
                   child: _buildDayCell(
                     colors: colors,
                     typo: typo,
+                    month: month,
                     day: (row * 7 + col < slots.length)
                         ? slots[row * 7 + col]
                         : null,
@@ -1691,6 +1812,7 @@ class _CalendarCardExpansionViewState
   Widget _buildDayCell({
     required QurafyColors colors,
     required QurafyTypography typo,
+    required CalendarMonth? month,
     required int? day,
   }) {
     if (day == null) {
@@ -1700,6 +1822,9 @@ class _CalendarCardExpansionViewState
     final isSelected = day == _selectedDay;
     final isToday = day == widget.date.day;
     final isPast = day < widget.date.day;
+    final systems = _planSystemsForDay(month, day);
+    final hasPersonal = systems.contains(CalendarSystem.personalPlan);
+    final hasGroup = systems.contains(CalendarSystem.group);
 
     return InkWell(
       onTap: () => _selectDay(day),
@@ -1731,20 +1856,28 @@ class _CalendarCardExpansionViewState
                           : (isPast ? colors.ink : colors.faint)),
               ),
             ),
-            if (!isSelected && (isToday || isPast)) ...[
+            if (!isSelected && (hasPersonal || hasGroup)) ...[
               const SizedBox(height: 1.0),
-              Container(
-                width: 2.5,
-                height: 2.5,
-                decoration: BoxDecoration(
-                  color: isToday ? colors.accent : colors.faint,
-                  shape: BoxShape.circle,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (hasPersonal) _planDot(colors.accent),
+                  if (hasPersonal && hasGroup) const SizedBox(width: 2.0),
+                  if (hasGroup) _planDot(colors.accentDeep),
+                ],
               ),
             ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _planDot(Color color) {
+    return Container(
+      width: 2.5,
+      height: 2.5,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 
