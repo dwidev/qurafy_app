@@ -73,7 +73,8 @@ class LiveActivityManager {
         newStartTimeMillis: Int64?,
         targetTitle: String = ""
     ) {
-        guard let activity = currentActivity else { return }
+        guard let activity = resolveActivity() else { return }
+        currentActivity = activity
 
         var activeStartTime: Date? = nil
         if isPlaying {
@@ -102,16 +103,25 @@ class LiveActivityManager {
         }
     }
 
+    /// Mengakhiri **semua** activity tipe ini, bukan hanya `currentActivity`:
+    /// setelah app di-kill atau dipulihkan referensi itu hilang sementara
+    /// ActivityKit masih memegang kartunya.
     func endTimer() {
-        guard let activity = currentActivity else { return }
+        let activities = Activity<ReadingTimerAttributes>.activities
+        currentActivity = nil
 
         Task {
-            if #available(iOS 16.2, *) {
-                await activity.end(nil, dismissalPolicy: .immediate)
-            } else {
-                await activity.end(dismissalPolicy: .immediate)
+            for activity in activities {
+                if #available(iOS 16.2, *) {
+                    await activity.end(nil, dismissalPolicy: .immediate)
+                } else {
+                    await activity.end(dismissalPolicy: .immediate)
+                }
             }
         }
-        currentActivity = nil
+    }
+
+    private func resolveActivity() -> Activity<ReadingTimerAttributes>? {
+        currentActivity ?? Activity<ReadingTimerAttributes>.activities.first
     }
 }

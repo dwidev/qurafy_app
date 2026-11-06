@@ -527,7 +527,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
 
     _liveActivityService.startPhysicalTimer(
       scheduleId: _s.sessionId,
-      startTimeMillis: _startedAtMillis,
+      startTimeMillis: _startedAtMillis - (_accumulatedSeconds * 1000),
       planTitle: _s.planTitle,
       dayInfo: _loadedDayInfo,
       startSurahName: _loadedStartSurahName,
@@ -549,7 +549,7 @@ class PhysicalTimerShellState extends State<PhysicalTimerShell>
       _startedAtMillis = DateTime.now().millisecondsSinceEpoch;
       _liveActivityService.resumePhysicalTimer(
         elapsedSeconds: _accumulatedSeconds,
-        newStartTimeMillis: _startedAtMillis,
+        newStartTimeMillis: _startedAtMillis - (_accumulatedSeconds * 1000),
         targetTitle: _s.targetTitle,
       );
       // Ticker mungkin sudah dimatikan (mis. `_completeReading` membatalkan

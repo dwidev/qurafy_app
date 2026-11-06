@@ -29,6 +29,9 @@ class LiveActivityService {
 
   bool isStart = false;
 
+  /// `startTimeMillis` adalah **anchor tampilan** kartu, bukan jam mulai sesi:
+  /// kartu iOS menghitung naik dari nilai ini, jadi sesi hasil recovery harus
+  /// mengirim `now - elapsed` supaya tidak mulai dari 00:00.
   Future<void> startPhysicalTimer({
     required String scheduleId,
     required int startTimeMillis,
@@ -78,6 +81,8 @@ class LiveActivityService {
     }
   }
 
+  /// `newStartTimeMillis` juga anchor tampilan: kirim `now - elapsed` agar
+  /// timer melanjutkan angka, bukan mengulang dari 00:00.
   Future<void> resumePhysicalTimer({
     required int elapsedSeconds,
     required int newStartTimeMillis,
@@ -98,7 +103,7 @@ class LiveActivityService {
   }
 
   Future<void> endPhysicalTimer() async {
-    if (!_isSupported || !isStart) return;
+    if (!_isSupported) return;
 
     try {
       await _channel.invokeMethod('endTimer');
