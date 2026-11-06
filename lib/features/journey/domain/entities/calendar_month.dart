@@ -5,9 +5,8 @@ import '../../../quran/domain/entities/position.dart';
 
 /// Sistem asal satu jadwal di kalender (`docs/api-contract.md` §11.0).
 ///
-/// `habit` dicadangkan di kontrak tetapi belum pernah dipancarkan server
-/// (belum ada sumber data habit), jadi klien boleh menerima `null`/string tak
-/// dikenal tanpa gagal.
+/// `habit` dipancarkan lewat array `habits[]` (bukan `schedules[]`); nilai ini
+/// tetap dipakai untuk `systems[]` pada strip mingguan.
 enum CalendarSystem {
   personalPlan('personalPlan'),
   group('group'),
@@ -71,6 +70,69 @@ class CalendarTotals extends Equatable {
   List<Object?> get props => [seconds, minutes, hours, pagesRead, isTargetMet];
 }
 
+/// Habit yang punya entry pada satu tanggal (`docs/api-contract.md` §11.1/§11.3).
+///
+/// Habit tidak punya status `missed`: hanya `done` dan `inProgress`. Hari tanpa
+/// entry tidak menghasilkan baris, jadi ketiadaan habit tidak berarti gagal.
+class CalendarHabit extends Equatable {
+  final String id;
+  final String title;
+  final String iconKey;
+
+  /// `done` (ceklis biner) atau `increment` (hitung sampai [target]).
+  final String mode;
+
+  final int value;
+
+  /// Kuota harian untuk mode `increment`; `null` untuk mode `done`.
+  final int? target;
+
+  /// `done` (tuntas), `inProgress` (belum mencapai target), atau `pending`
+  /// (belum disentuh, `value: 0`).
+  final String status;
+
+  const CalendarHabit({
+    required this.id,
+    required this.title,
+    required this.iconKey,
+    required this.mode,
+    required this.value,
+    this.target,
+    required this.status,
+  });
+
+  bool get isDone => status == 'done';
+
+  bool get isPending => status == 'pending';
+
+  /// Terapkan nilai entry absolut dari `PUT /habits/:id/entries/:date` (§12.4).
+  ///
+  /// Status diturunkan dari [mode] dan [target] persis seperti aturan server
+  /// (§11.0): `done` bila mencapai target, `pending` bila nol.
+  CalendarHabit applyEntryValue(int value) {
+    final reached = mode == 'done'
+        ? value >= 1
+        : (target != null ? value >= target! : value > 0);
+    final nextStatus = value <= 0
+        ? 'pending'
+        : reached
+        ? 'done'
+        : 'inProgress';
+    return CalendarHabit(
+      id: id,
+      title: title,
+      iconKey: iconKey,
+      mode: mode,
+      value: value,
+      target: target,
+      status: nextStatus,
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, title, iconKey, mode, value, target, status];
+}
+
 /// Penanda mini satu schedule di sel grid bulanan (`GET /api/v1/calendar`
 /// §11.1). Tanpa posisi ayat, `startTime`, `member`, atau `deepLink` — detail
 /// ada di [CalendarDaySchedule] lewat endpoint `/day`.
@@ -114,17 +176,36 @@ class CalendarDayMark extends Equatable {
   /// Penanda hari — tidak pernah `null`, kosong = `[]`.
   final List<CalendarDayMarkSchedule> schedules;
 
+  /// Habit yang punya entry pada tanggal ini — tidak pernah `null`, kosong =
+  /// `[]` (§11.1).
+  final List<CalendarHabit> habits;
+
   final CalendarTotals totals;
 
   const CalendarDayMark({
     required this.date,
     required this.isToday,
     required this.schedules,
+    required this.habits,
     required this.totals,
   });
 
+  CalendarDayMark copyWith({
+    List<CalendarDayMarkSchedule>? schedules,
+    List<CalendarHabit>? habits,
+    CalendarTotals? totals,
+  }) {
+    return CalendarDayMark(
+      date: date,
+      isToday: isToday,
+      schedules: schedules ?? this.schedules,
+      habits: habits ?? this.habits,
+      totals: totals ?? this.totals,
+    );
+  }
+
   @override
-  List<Object?> get props => [date, isToday, schedules, totals];
+  List<Object?> get props => [date, isToday, schedules, habits, totals];
 }
 
 /// Bulan kalender utuh — `from`…`to` lengkap tanpa lubang, urut naik.
@@ -140,6 +221,15 @@ class CalendarMonth extends Equatable {
     required this.timezone,
     required this.days,
   });
+
+  CalendarMonth copyWith({List<CalendarDayMark>? days}) {
+    return CalendarMonth(
+      from: from,
+      to: to,
+      timezone: timezone,
+      days: days ?? this.days,
+    );
+  }
 
   @override
   List<Object?> get props => [from, to, timezone, days];
@@ -163,6 +253,17 @@ class CalendarWeekDay extends Equatable {
     this.juz,
   });
 
+  CalendarWeekDay copyWith({bool? hasContent, List<CalendarSystem>? systems}) {
+    return CalendarWeekDay(
+      date: date,
+      dayName: dayName,
+      isToday: isToday,
+      hasContent: hasContent ?? this.hasContent,
+      systems: systems ?? this.systems,
+      juz: juz,
+    );
+  }
+
   @override
   List<Object?> get props => [date, dayName, isToday, hasContent, systems, juz];
 }
@@ -180,6 +281,15 @@ class CalendarWeek extends Equatable {
     required this.timezone,
     required this.days,
   });
+
+  CalendarWeek copyWith({List<CalendarWeekDay>? days}) {
+    return CalendarWeek(
+      weekStart: weekStart,
+      weekEnd: weekEnd,
+      timezone: timezone,
+      days: days ?? this.days,
+    );
+  }
 
   @override
   List<Object?> get props => [weekStart, weekEnd, timezone, days];
@@ -361,6 +471,11 @@ class CalendarDay extends Equatable {
   final int groupMemberCount;
   final int groupDailyTargetPages;
   final List<CalendarPlan> plans;
+
+  /// Habit yang punya entry pada tanggal ini (§11.3). Terpisah dari
+  /// [schedules] dan tidak dihitung ke [total]/[completed]/[remaining].
+  final List<CalendarHabit> habits;
+
   final CalendarTotals totals;
 
   const CalendarDay({
@@ -375,8 +490,27 @@ class CalendarDay extends Equatable {
     required this.groupMemberCount,
     required this.groupDailyTargetPages,
     required this.plans,
+    required this.habits,
     required this.totals,
   });
+
+  CalendarDay copyWith({List<CalendarHabit>? habits}) {
+    return CalendarDay(
+      date: date,
+      weekStart: weekStart,
+      timezone: timezone,
+      schedules: schedules,
+      total: total,
+      completed: completed,
+      remaining: remaining,
+      missed: missed,
+      groupMemberCount: groupMemberCount,
+      groupDailyTargetPages: groupDailyTargetPages,
+      plans: plans,
+      habits: habits ?? this.habits,
+      totals: totals,
+    );
+  }
 
   @override
   List<Object?> get props => [
@@ -391,6 +525,7 @@ class CalendarDay extends Equatable {
     groupMemberCount,
     groupDailyTargetPages,
     plans,
+    habits,
     totals,
   ];
 }

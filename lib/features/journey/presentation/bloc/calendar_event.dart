@@ -39,3 +39,22 @@ class LoadCalendarDayEvent extends CalendarEvent {
   @override
   List<Object?> get props => [date];
 }
+
+/// Tandai/batalkan satu habit dari agenda kalender.
+///
+/// [value] adalah nilai absolut (`PUT /habits/:id/entries/:date` §12.4): `0`
+/// membatalkan, selain itu mengisi sampai nilai itu.
+class ToggleCalendarHabitEvent extends CalendarEvent {
+  final String habitId;
+  final DateTime date;
+  final int value;
+
+  const ToggleCalendarHabitEvent({
+    required this.habitId,
+    required this.date,
+    required this.value,
+  });
+
+  @override
+  List<Object?> get props => [habitId, date, value];
+}

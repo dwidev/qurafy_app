@@ -17,6 +17,7 @@ class CalendarDayModel extends CalendarDay {
     required super.groupMemberCount,
     required super.groupDailyTargetPages,
     required super.plans,
+    required super.habits,
     required super.totals,
   });
 
@@ -47,6 +48,7 @@ class CalendarDayModel extends CalendarDay {
       groupDailyTargetPages:
           (groupInfo['dailyTargetPages'] as num?)?.toInt() ?? 0,
       plans: plans,
+      habits: CalendarDayMarkModel.parseHabits(json['habits']),
       totals: CalendarDayMarkModel.parseTotals(json['totals']),
     );
   }

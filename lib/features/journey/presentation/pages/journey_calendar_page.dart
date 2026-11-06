@@ -13,6 +13,7 @@ import '../../domain/entities/calendar_month.dart';
 import '../bloc/calendar_bloc.dart';
 import '../bloc/calendar_event.dart';
 import '../bloc/calendar_state.dart';
+import '../bloc/calendar_ui_mapper.dart';
 import '../widgets/journey_month_grid.dart';
 import '../widgets/journey_timeline_view.dart';
 
@@ -65,6 +66,11 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
   /// Cache agenda harian per `yyyy-MM-dd`, diisi dari `CalendarDayLoaded`.
   /// Memungkinkan pindah-pindah tanggal tanpa fetch ulang.
   final Map<String, CalendarDay> _dayCache = {};
+
+  /// Nilai habit optimistis selama request simpan berjalan, per tanggal lalu
+  /// habit. Hanya untuk tampilan; cache domain baru diubah setelah server
+  /// mengonfirmasi. Dihapus saat sukses/gagal.
+  final Map<String, Map<String, int>> _pendingHabitValues = {};
 
   /// Waktu mulai fetch per tanggal, untuk menahan skeleton minimum [minLoadMs].
   final Map<String, DateTime> _dayFetchStartedAt = {};
@@ -176,6 +182,101 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
     );
   }
 
+  /// Tandai/batalkan habit pada tanggal yang sedang dipilih.
+  ///
+  /// Nilai absolut: tuntas → `0`; belum tuntas → target (mode `increment`)
+  /// atau `1` (mode `done`), sesuai `PUT /habits/:id/entries/:date` §12.4.
+  void _onHabitToggle(CalendarHabit habit) {
+    final value = habit.isDone
+        ? 0
+        : habit.mode == 'increment'
+        ? (habit.target ?? 1)
+        : 1;
+
+    final key = _dateKey(_selectedDate);
+    final pending = _pendingHabitValues.putIfAbsent(key, () => {});
+    if (pending.containsKey(habit.id)) return;
+    pending[habit.id] = value;
+    setState(() {});
+
+    HapticFeedback.selectionClick();
+    context.read<CalendarBloc>().add(
+      ToggleCalendarHabitEvent(
+        habitId: habit.id,
+        date: _selectedDate,
+        value: value,
+      ),
+    );
+  }
+
+  /// Server sudah mengonfirmasi entry; tambal cache lokal supaya grid,
+  /// agenda, dan strip minggu berubah tanpa fetch ulang.
+  void _applyHabitToggle(CalendarHabitToggled event) {
+    setState(() {
+      _clearPendingHabit(event.date, event.habitId, notify: false);
+      final dayKey = _dateKey(event.date);
+      final cachedDay = _dayCache[dayKey];
+      final updatedDay = cachedDay == null
+          ? null
+          : CalendarUiMapper.applyHabitEntryToDay(
+              cachedDay,
+              habitId: event.habitId,
+              value: event.value,
+            );
+      if (updatedDay != null) _dayCache[dayKey] = updatedDay;
+
+      final monthKey = _monthKey(event.date);
+      final month = _monthCache[monthKey];
+      if (month != null) {
+        _monthCache[monthKey] = CalendarUiMapper.applyHabitEntryToMonth(
+          month,
+          date: event.date,
+          habitId: event.habitId,
+          value: event.value,
+        );
+      }
+
+      final week = _selectedWeek;
+      if (updatedDay != null && week != null) {
+        _selectedWeek = CalendarUiMapper.applyDayToWeek(week, updatedDay);
+      }
+    });
+  }
+
+  void _clearPendingHabit(DateTime date, String habitId, {bool notify = true}) {
+    void clear() {
+      final key = _dateKey(date);
+      final pending = _pendingHabitValues[key];
+      pending?.remove(habitId);
+      if (pending != null && pending.isEmpty) {
+        _pendingHabitValues.remove(key);
+      }
+    }
+
+    if (notify) {
+      setState(clear);
+    } else {
+      clear();
+    }
+  }
+
+  /// Gabungkan nilai habit optimistis ke hari yang ditampilkan, tanpa mengubah
+  /// cache domain — cache hanya diperbarui setelah server mengonfirmasi.
+  CalendarDay _dayWithPendingHabits(CalendarDay day) {
+    final pending = _pendingHabitValues[_dateKey(day.date)];
+    if (pending == null || pending.isEmpty) return day;
+
+    var result = day;
+    for (final entry in pending.entries) {
+      result = CalendarUiMapper.applyHabitEntryToDay(
+        result,
+        habitId: entry.key,
+        value: entry.value,
+      );
+    }
+    return result;
+  }
+
   void _onDayTappedInGrid(DateTime date) {
     HapticFeedback.lightImpact();
     setState(() {
@@ -279,6 +380,13 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
           setState(() {
             _selectedWeek = state.data;
           });
+        } else if (state is CalendarHabitToggled) {
+          _applyHabitToggle(state);
+        } else if (state is CalendarHabitToggleFailed) {
+          _clearPendingHabit(state.date, state.habitId);
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(state.message)));
         }
       },
       child: PopScope(
@@ -455,16 +563,27 @@ class _JourneyCalendarPageViewState extends State<_JourneyCalendarPageView>
     if (day == null) {
       return const _TimelineSkeleton();
     }
+    final isFuture = _dateOnly(_selectedDate)
+        .isAfter(_dateOnly(DateTime.now()));
+    final pending = _pendingHabitValues[_dateKey(_selectedDate)];
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 250),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       child: KeyedSubtree(
         key: ValueKey<String>(_dateKey(_selectedDate)),
-        child: JourneyTimelineView(selectedDate: _selectedDate, day: day),
+        child: JourneyTimelineView(
+          selectedDate: _selectedDate,
+          day: _dayWithPendingHabits(day),
+          busyHabitIds: pending?.keys.toSet() ?? const <String>{},
+          onHabitToggle: isFuture ? null : _onHabitToggle,
+        ),
       ),
     );
   }
+
+  static DateTime _dateOnly(DateTime date) =>
+      DateTime(date.year, date.month, date.day);
 
   PreferredSizeWidget _buildAppBar(dynamic colors, dynamic typography) {
     if (_isTimelineOpen) {

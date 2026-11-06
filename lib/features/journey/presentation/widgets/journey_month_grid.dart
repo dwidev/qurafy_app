@@ -82,6 +82,13 @@ class JourneyLegendFooter extends StatelessWidget {
             colors: colors,
             typography: typography,
           ),
+          const SizedBox(width: 18.0),
+          _buildLegendItem(
+            color: colors.ink,
+            label: 'Habit',
+            colors: colors,
+            typography: typography,
+          ),
         ],
       ),
     );
@@ -265,6 +272,7 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
     }
 
     final schedules = mark?.schedules ?? const <CalendarDayMarkSchedule>[];
+    final habits = mark?.habits ?? const <CalendarHabit>[];
     final isToday = day.state == CalendarDayState.today;
     final isCompleted = day.state == CalendarDayState.completed;
 
@@ -378,15 +386,24 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
                       ),
               ),
 
-              if (schedules.length > 2)
+              if (schedules.length > 2 || habits.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 2.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _dot(colors),
-                      const SizedBox(width: 2.5),
-                      _dot(colors),
+                      if (schedules.length > 2) ...[
+                        _dot(colors),
+                        const SizedBox(width: 2.5),
+                        _dot(colors),
+                      ],
+                      if (schedules.length > 2 && habits.isNotEmpty)
+                        const SizedBox(width: 4.0),
+                      for (final habit in habits.take(3))
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 1.0),
+                          child: _habitDot(habit, colors),
+                        ),
                     ],
                   ),
                 ),
@@ -454,6 +471,30 @@ class _CleanArchitecturalDayCell extends StatelessWidget {
       width: 3.5,
       height: 3.5,
       decoration: BoxDecoration(color: colors.faint, shape: BoxShape.circle),
+    );
+  }
+
+  /// Penanda habit di sel grid: titik penuh bila tuntas, cincin bila berjalan,
+  /// cincin redup bila belum disentuh (`pending`). Maksimal tiga titik agar sel
+  /// tetap lapang (`habits.take(3)`).
+  Widget _habitDot(CalendarHabit habit, dynamic colors) {
+    final isDone = habit.isDone;
+    final isPending = habit.isPending;
+    return Container(
+      width: 4.0,
+      height: 4.0,
+      decoration: BoxDecoration(
+        color: isDone ? colors.ink : Colors.transparent,
+        shape: BoxShape.circle,
+        border: isDone
+            ? null
+            : Border.all(
+                color: isPending
+                    ? colors.faint
+                    : (colors.ink as Color).withValues(alpha: 0.45),
+                width: 0.8,
+              ),
+      ),
     );
   }
 }

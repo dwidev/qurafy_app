@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_habit_check_dot.dart';
 
 /// Satu kebiasaan ringkas untuk ditampilkan di kartu dashboard.
 class DashboardHabitItem {
@@ -763,6 +764,10 @@ class _HabitHeaderLabel extends StatelessWidget {
 }
 
 /// Bar progres 3px di kartu Habit — hijau mengisi sepanjang capaian hari ini.
+///
+/// Perubahan capaian (mis. mencentang habit di quick action) mengisi bar dari
+/// nilai sekarang ke nilai baru, bukan melompat. Nilai awal saat pertama
+/// dibangun tetap `0`, jadi tidak ada lompatan balik saat rebuild.
 class _MiniProgress extends StatelessWidget {
   final double progress;
 
@@ -777,21 +782,28 @@ class _MiniProgress extends StatelessWidget {
       borderRadius: BorderRadius.circular(2.0),
       child: SizedBox(
         height: 3.0,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: colors.edgeSoft),
-            if (clamped > 0)
-              FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: clamped,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: _CardTint.checkmarkGradient(context),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0.0, end: clamped),
+          duration: const Duration(milliseconds: 650),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, _) {
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: colors.edgeSoft),
+                if (value > 0)
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: value,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: _CardTint.checkmarkGradient(context),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -2293,29 +2305,14 @@ class _QuickActionHabitTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8.0),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                width: 24.0,
-                height: 24.0,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: habit.done
-                      ? _CardTint.checkmarkGradient(context)
-                      : null,
-                  border: habit.done
-                      ? null
-                      : Border.all(color: colors.edgeSoft, width: 1.5),
-                ),
-                child: habit.done
-                    ? Center(
-                        child: Icon(
-                          LucideIcons.check,
-                          size: 13.0,
-                          color: colors.onAccent,
-                        ),
-                      )
-                    : null,
+              QfHabitCheckDot(
+                done: habit.done,
+                size: 24.0,
+                progress: habit.isIncrement && (habit.target ?? 0) > 0
+                    ? habit.progress / habit.target!
+                    : 0.0,
+                animate: true,
+                onPressed: onToggle,
               ),
             ],
           ),

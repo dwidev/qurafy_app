@@ -64,3 +64,38 @@ class CalendarFailure extends CalendarState {
   @override
   List<Object?> get props => [message];
 }
+
+/// Server sudah mengonfirmasi perubahan satu habit.
+///
+/// Halaman memakai hasil ini untuk menambal cache bulan/hari/minggu tanpa
+/// fetch ulang. [date] adalah tanggal lokal yang dikembalikan server.
+class CalendarHabitToggled extends CalendarState {
+  final String habitId;
+  final DateTime date;
+  final int value;
+
+  const CalendarHabitToggled({
+    required this.habitId,
+    required this.date,
+    required this.value,
+  });
+
+  @override
+  List<Object?> get props => [habitId, date, value];
+}
+
+/// Perubahan habit ditolak server/jaringan.
+class CalendarHabitToggleFailed extends CalendarState {
+  final String message;
+  final String habitId;
+  final DateTime date;
+
+  const CalendarHabitToggleFailed({
+    required this.message,
+    required this.habitId,
+    required this.date,
+  });
+
+  @override
+  List<Object?> get props => [message, habitId, date];
+}

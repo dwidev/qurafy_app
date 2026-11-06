@@ -32,6 +32,17 @@ const Map<String, dynamic> _monthJson = {
           'juz': null,
         },
       ],
+      'habits': [
+        {
+          'id': 'habit-1',
+          'title': 'Tilawah Al-Qur\'an',
+          'iconKey': 'bookOpen',
+          'mode': 'increment',
+          'value': 5,
+          'target': 5,
+          'status': 'done',
+        },
+      ],
       'totals': {
         'seconds': 900,
         'minutes': 15,
@@ -44,6 +55,7 @@ const Map<String, dynamic> _monthJson = {
       'date': '2026-10-13',
       'isToday': false,
       'schedules': <dynamic>[],
+      'habits': <dynamic>[],
       'totals': {
         'seconds': 0,
         'minutes': 0,
@@ -174,6 +186,26 @@ const Map<String, dynamic> _dayJson = {
       'deepLink': {'kind': 'groupSlot', 'groupId': 'grp-1', 'slotId': 'slot-1'},
     },
   ],
+  'habits': [
+    {
+      'id': 'habit-1',
+      'title': 'Tilawah Al-Qur\'an',
+      'iconKey': 'bookOpen',
+      'mode': 'increment',
+      'value': 5,
+      'target': 5,
+      'status': 'done',
+    },
+    {
+      'id': 'habit-2',
+      'title': 'Minum air',
+      'iconKey': 'droplet',
+      'mode': 'increment',
+      'value': 2,
+      'target': 8,
+      'status': 'inProgress',
+    },
+  ],
   'counts': {'total': 2, 'completed': 0, 'remaining': 2, 'missed': 0},
   'groupInfo': {'groupId': 'grp-1', 'memberCount': 30, 'dailyTargetPages': 4},
   'plans': [
@@ -215,10 +247,14 @@ void main() {
       expect(first.schedules[0].juz!.juz, 2);
       expect(first.totals.pagesRead, 4);
       expect(first.totals.isTargetMet, isTrue);
+      expect(first.habits, hasLength(1));
+      expect(first.habits.first.title, 'Tilawah Al-Qur\'an');
+      expect(first.habits.first.isDone, isTrue);
 
       final second = model.days[1];
       expect(second.isToday, isFalse);
       expect(second.schedules, isEmpty);
+      expect(second.habits, isEmpty);
       expect(second.totals.pagesRead, 0);
       expect(second.totals.isTargetMet, isFalse);
     });
@@ -228,6 +264,7 @@ void main() {
 
       expect(model.isToday, isFalse);
       expect(model.schedules, isEmpty);
+      expect(model.habits, isEmpty);
       expect(model.totals.pagesRead, 0);
     });
   });
@@ -262,6 +299,11 @@ void main() {
       expect(model.groupMemberCount, 30);
       expect(model.groupDailyTargetPages, 4);
       expect(model.plans, hasLength(1));
+      expect(model.habits, hasLength(2));
+      expect(model.habits.first.status, 'done');
+      expect(model.habits.last.isDone, isFalse);
+      expect(model.habits.last.value, 2);
+      expect(model.habits.last.target, 8);
     });
 
     test('jadwal personal punya prayerWindow dan deepLink schedule', () {

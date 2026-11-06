@@ -587,9 +587,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i567.SavedVersesRemoteDataSource>(
       () => _i567.SavedVersesRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
-    gh.lazySingleton<_i740.CalendarRepository>(
-      () => _i965.CalendarRepositoryImpl(gh<_i259.CalendarRemoteDataSource>()),
-    );
     gh.lazySingleton<_i568.PrayerTimeRepository>(
       () =>
           _i414.PrayerTimeRepositoryImpl(gh<_i912.PrayerTimeLocalDataSource>()),
@@ -800,15 +797,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i365.LocationOnboardingLocalDataSource>(),
       ),
     );
-    gh.factory<_i74.GetCalendarMonthUseCase>(
-      () => _i74.GetCalendarMonthUseCase(gh<_i740.CalendarRepository>()),
-    );
-    gh.factory<_i74.GetCalendarWeekUseCase>(
-      () => _i74.GetCalendarWeekUseCase(gh<_i740.CalendarRepository>()),
-    );
-    gh.factory<_i74.GetCalendarDayUseCase>(
-      () => _i74.GetCalendarDayUseCase(gh<_i740.CalendarRepository>()),
-    );
     gh.factory<_i82.NotificationBadgeBloc>(
       () => _i82.NotificationBadgeBloc(
         gh<_i646.GetUnreadCountUseCase>(),
@@ -871,6 +859,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i689.UserTimezoneRemoteDataSource>(),
       ),
     );
+    gh.lazySingleton<_i740.CalendarRepository>(
+      () => _i965.CalendarRepositoryImpl(
+        gh<_i259.CalendarRemoteDataSource>(),
+        gh<_i579.HabitRepository>(),
+      ),
+    );
     gh.factory<_i1064.GetSettingsUseCase>(
       () => _i1064.GetSettingsUseCase(gh<_i674.SettingsRepository>()),
     );
@@ -896,13 +890,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i331.SubscriptionRepositoryImpl(
         gh<_i663.SubscriptionRemoteDataSource>(),
         gh<_i289.EntitlementLocalDataSource>(),
-      ),
-    );
-    gh.factory<_i11.CalendarBloc>(
-      () => _i11.CalendarBloc(
-        gh<_i74.GetCalendarMonthUseCase>(),
-        gh<_i74.GetCalendarWeekUseCase>(),
-        gh<_i74.GetCalendarDayUseCase>(),
       ),
     );
     gh.factory<_i201.ReminderSettingsBloc>(
@@ -1182,6 +1169,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i989.KhatamGroupRepository>(),
       ),
     );
+    gh.factory<_i74.GetCalendarMonthUseCase>(
+      () => _i74.GetCalendarMonthUseCase(gh<_i740.CalendarRepository>()),
+    );
+    gh.factory<_i74.GetCalendarWeekUseCase>(
+      () => _i74.GetCalendarWeekUseCase(gh<_i740.CalendarRepository>()),
+    );
+    gh.factory<_i74.GetCalendarDayUseCase>(
+      () => _i74.GetCalendarDayUseCase(gh<_i740.CalendarRepository>()),
+    );
     gh.factory<_i136.ReaderBloc>(
       () => _i136.ReaderBloc(
         gh<_i387.GetChapterVersesUseCase>(),
@@ -1224,6 +1220,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i157.EntitlementCubit(
         gh<_i251.ResolveEntitlementUseCase>(),
         gh<_i75.GetCurrentUserUseCase>(),
+      ),
+    );
+    gh.factory<_i11.CalendarBloc>(
+      () => _i11.CalendarBloc(
+        gh<_i74.GetCalendarMonthUseCase>(),
+        gh<_i74.GetCalendarWeekUseCase>(),
+        gh<_i74.GetCalendarDayUseCase>(),
+        gh<_i513.SetHabitEntryUseCase>(),
       ),
     );
     gh.factory<_i828.KhatamPlanBloc>(

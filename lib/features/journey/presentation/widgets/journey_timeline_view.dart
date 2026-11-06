@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/habit_icon.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
+import '../../../../core/widgets/qf_habit_check_dot.dart';
 import '../../domain/entities/calendar_month.dart';
 
 /// Tampilan timeline harian yang super clean, modern, dan bernapas lega.
@@ -17,10 +19,20 @@ class JourneyTimelineView extends StatelessWidget {
   final DateTime selectedDate;
   final CalendarDay day;
 
+  /// `null` → habit tidak bisa dicentang (mis. tanggal masa depan, karena
+  /// `PUT /habits/:id/entries/:date` menolak tanggal depan, §12.4).
+  final ValueChanged<CalendarHabit>? onHabitToggle;
+
+  /// Habit yang request simpannya masih berjalan — barisnya dikunci agar tidak
+  /// terkirim dua kali.
+  final Set<String> busyHabitIds;
+
   const JourneyTimelineView({
     super.key,
     required this.selectedDate,
     required this.day,
+    this.onHabitToggle,
+    this.busyHabitIds = const {},
   });
 
   @override
@@ -29,8 +41,9 @@ class JourneyTimelineView extends StatelessWidget {
     final typography = context.typography;
 
     final schedules = day.schedules;
+    final habits = day.habits;
 
-    if (schedules.isEmpty) {
+    if (schedules.isEmpty && habits.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 48.0),
@@ -113,13 +126,27 @@ class JourneyTimelineView extends StatelessWidget {
       itemCount: schedules.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16.0),
-            child: _DailySummaryCard(
-              day: day,
-              colors: colors,
-              typography: typography,
-            ),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (schedules.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16.0),
+                  child: _DailySummaryCard(
+                    day: day,
+                    colors: colors,
+                    typography: typography,
+                  ),
+                ),
+              if (habits.isNotEmpty)
+                _HabitsSection(
+                  habits: habits,
+                  colors: colors,
+                  typography: typography,
+                  onToggle: onHabitToggle,
+                  busyHabitIds: busyHabitIds,
+                ),
+            ],
           );
         }
         return _TimelineRow(
@@ -620,6 +647,216 @@ class _SystemBadge extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Seksi habit hari terpilih — read-only, karena perubahan nilai dilakukan di
+/// layar Habit Tracker. Habit tidak pernah `missed` (§11.0), jadi yang
+/// ditampilkan hanya tuntas atau berjalan.
+class _HabitsSection extends StatefulWidget {
+  final List<CalendarHabit> habits;
+  final dynamic colors;
+  final dynamic typography;
+  final ValueChanged<CalendarHabit>? onToggle;
+  final Set<String> busyHabitIds;
+
+  const _HabitsSection({
+    required this.habits,
+    required this.colors,
+    required this.typography,
+    this.onToggle,
+    this.busyHabitIds = const {},
+  });
+
+  @override
+  State<_HabitsSection> createState() => _HabitsSectionState();
+}
+
+class _HabitsSectionState extends State<_HabitsSection> {
+  /// Kunci stabil per habit — sama seperti daftar Habit Tracker — supaya state
+  /// animasi centang tidak dibuat ulang saat baris dibangun ulang.
+  final Map<String, GlobalKey> _rowKeys = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final habits = widget.habits;
+    final colors = widget.colors;
+    final typography = widget.typography;
+    final doneCount = habits.where((habit) => habit.isDone).length;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(
+                'Habit',
+                style: typography.body.copyWith(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: colors.ink,
+                  letterSpacing: -0.1,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '$doneCount/${habits.length} selesai',
+                style: typography.caption.copyWith(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: colors.muted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8.0),
+          QfSurfaceCard(
+            radius: 16.0,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 2.0,
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < habits.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1.0,
+                      color: (colors.edgeSoft as Color).withValues(alpha: 0.6),
+                    ),
+                  _HabitRow(
+                    key: _rowKeys.putIfAbsent(habits[i].id, GlobalKey.new),
+                    habit: habits[i],
+                    colors: colors,
+                    typography: typography,
+                    onToggle: widget.onToggle,
+                    isBusy: widget.busyHabitIds.contains(habits[i].id),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu baris habit: ikon katalog, judul, progres, lalu centang.
+///
+/// Baris dapat diketuk untuk menandai tuntas / membatalkan. Centang memakai
+/// [QfHabitCheckDot] dengan animasi 900ms yang sama dengan Habit Tracker. Slot
+/// progres selalu dirender (walau kosong) agar jumlah anak Row tidak berubah
+/// antar status; kalau berubah, state animasi centang ikut dibuat ulang dan
+/// animasinya hilang. Bentuk pohon widget juga sengaja konstan — `InkWell`
+/// selalu ada dan hanya `onTap`-nya yang dimatikan — karena mengganti akar
+/// baris membuat state animasi centang dibuang tepat saat animasi mulai. Saat
+/// [onToggle] `null` (tanggal masa depan) atau [isBusy] `true` (request masih
+/// berjalan), baris dikunci: animasi tetap berjalan, ketukan berikutnya
+/// diabaikan.
+class _HabitRow extends StatelessWidget {
+  final CalendarHabit habit;
+  final dynamic colors;
+  final dynamic typography;
+  final ValueChanged<CalendarHabit>? onToggle;
+  final bool isBusy;
+
+  const _HabitRow({
+    super.key,
+    required this.habit,
+    required this.colors,
+    required this.typography,
+    this.onToggle,
+    this.isBusy = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDone = habit.isDone;
+    final canToggle = onToggle != null && !isBusy;
+
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Row(
+        children: [
+          Container(
+            width: 30.0,
+            height: 30.0,
+            decoration: BoxDecoration(
+              color: colors.paper,
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.edgeSoft, width: 0.8),
+            ),
+            child: Icon(
+              HabitIcon.of(habit.iconKey),
+              size: 14.0,
+              color: isDone ? colors.accent : colors.muted,
+            ),
+          ),
+          const SizedBox(width: 10.0),
+          Expanded(
+            child: Text(
+              habit.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: typography.body.copyWith(
+                fontSize: 13.0,
+                fontWeight: isDone ? FontWeight.w600 : FontWeight.w500,
+                color: isDone ? colors.faint : colors.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8.0),
+          Text(
+            _progressLabel,
+            style: typography.caption.copyWith(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: colors.body,
+            ),
+          ),
+          const SizedBox(width: 8.0),
+          SizedBox(
+            width: 32.0,
+            height: 44.0,
+            child: Center(
+              child: Opacity(
+                opacity: isBusy ? 0.7 : 1.0,
+                child: QfHabitCheckDot(
+                  key: ValueKey(habit.id),
+                  done: isDone,
+                  size: 22.0,
+                  progress: _progressFraction,
+                  animate: true,
+                  onPressed: canToggle ? () => onToggle!(habit) : null,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return InkWell(
+      onTap: canToggle ? () => onToggle!(habit) : null,
+      borderRadius: BorderRadius.circular(8.0),
+      child: row,
+    );
+  }
+
+  double get _progressFraction {
+    final target = habit.target;
+    if (habit.mode != 'increment' || target == null || target <= 0) return 0;
+    return (habit.value / target).clamp(0.0, 1.0);
+  }
+
+  String get _progressLabel {
+    final target = habit.target;
+    if (habit.mode == 'done') return '';
+    if (target != null) return '${habit.value}/$target';
+    return '${habit.value}';
   }
 }
 

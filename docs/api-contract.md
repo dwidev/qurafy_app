@@ -5544,22 +5544,25 @@ Tiga endpoint, semuanya `GET` dan read-only. Business rule: BR-CAL-1…10 di
 
 Berlaku di ketiga endpoint.
 
-| Aturan                 | Detail                                                                                                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Plan personal          | Hanya `khatam_plans.status = 'active'`. Plan `cancelled`/`completed` **tidak pernah** muncul                                                                 |
-| Grup                   | Hanya `khatam_groups.status = 'active'`; grup `completed`/`archived` tidak muncul                                                                            |
-| Grup yang diikuti      | Anggota `membership_status = 'active'` **atau** pemegang porsi `done` (porsi tuntas tetap tampil setelah keluar grup)                                        |
-| Porsi yang dipancarkan | Porsi milik pembaca, atau porsi `open_for_relay = true`                                                                                                      |
-| Status personal        | `completed`/`missed` tersimpan dipakai apa adanya; sisanya diturunkan dari tanggal — lampau → `missed`, hari ini → `today`, depan → `upcoming`               |
-| Status grup            | Belum mulai → `paused`; semua `done` → `completed`; sebagian → `partial`; lampau → `missed`; hari ini → `today`; depan → `upcoming`                          |
-| Jeda (`plan_pauses`)   | Tanggal dalam rentang jeda → `paused`, **menimpa** `missed`                                                                                                  |
-| Strip juz              | Menunjuk juz yang memuat **ayat awal** slot, untuk ayat mana pun (bukan hanya batas juz). `null` hanya bila posisi tidak diketahui (porsi grup belum dibagi) |
-| Jam slot personal      | Selalu `null`. Hanya `prayerWindow` (key saja, tanpa label)                                                                                                  |
-| Zona waktu             | Header `X-Timezone` → `users.timezone` → `Asia/Jakarta`. Header invalid **diabaikan**, bukan `400`                                                           |
-| Tulis                  | Kalender tidak pernah menulis; `Idempotency-Key` tidak berefek                                                                                               |
+| Aturan                 | Detail                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plan personal          | Hanya `khatam_plans.status = 'active'`. Plan `cancelled`/`completed` **tidak pernah** muncul                                                                                                                                                                                                                                                                           |
+| Grup                   | Hanya `khatam_groups.status = 'active'`; grup `completed`/`archived` tidak muncul                                                                                                                                                                                                                                                                                      |
+| Grup yang diikuti      | Anggota `membership_status = 'active'` **atau** pemegang porsi `done` (porsi tuntas tetap tampil setelah keluar grup)                                                                                                                                                                                                                                                  |
+| Porsi yang dipancarkan | Porsi milik pembaca, atau porsi `open_for_relay = true`                                                                                                                                                                                                                                                                                                                |
+| Status personal        | `completed`/`missed` tersimpan dipakai apa adanya; sisanya diturunkan dari tanggal — lampau → `missed`, hari ini → `today`, depan → `upcoming`                                                                                                                                                                                                                         |
+| Status grup            | Belum mulai → `paused`; semua `done` → `completed`; sebagian → `partial`; lampau → `missed`; hari ini → `today`; depan → `upcoming`                                                                                                                                                                                                                                    |
+| Jeda (`plan_pauses`)   | Tanggal dalam rentang jeda → `paused`, **menimpa** `missed`                                                                                                                                                                                                                                                                                                            |
+| Strip juz              | Menunjuk juz yang memuat **ayat awal** slot, untuk ayat mana pun (bukan hanya batas juz). `null` hanya bila posisi tidak diketahui (porsi grup belum dibagi)                                                                                                                                                                                                           |
+| Jam slot personal      | Selalu `null`. Hanya `prayerWindow` (key saja, tanpa label)                                                                                                                                                                                                                                                                                                            |
+| Zona waktu             | Header `X-Timezone` → `users.timezone` → `Asia/Jakarta`. Header invalid **diabaikan**, bukan `400`                                                                                                                                                                                                                                                                     |
+| Tulis                  | Kalender tidak pernah menulis; `Idempotency-Key` tidak berefek                                                                                                                                                                                                                                                                                                         |
+| Habit                  | **Setiap** habit aktif `source = 'manual'` muncul di **setiap** tanggal dalam rentang; habit tanpa entry tetap tampil dengan `value: 0` / `status: "pending"`. Diagregasi di SQL (`generate_series` tanggal × habit, `LEFT JOIN` entry); `done` ditentukan server (`mode done`: `value >= 1`; `mode increment`: `value >= target`, atau `value > 0` bila tanpa target) |
 
-**Nilai `system`:** `personalPlan` (plan khatam pribadi), `group` (Khatam Bareng).
-`habit` **dicadangkan** di kontrak tetapi belum pernah dipancarkan: Habit Tracker sudah punya endpoint sendiri (§12), tetapi marka habit di kalender (`system: "habit"`) belum dibangun.
+**Nilai `system`:** `personalPlan` (plan khatam pribadi), `group` (Khatam Bareng),
+`habit` (habit harian). Habit `derived_tilawah` tidak dipancarkan — nilainya sudah tercermin
+sebagai jadwal baca / statistik harian. Habit tidak punya status `missed`: hanya `done`,
+`inProgress`, dan `pending` (belum disentuh, `value: 0`).
 
 **Label interval sholat** (`Ba'da Subuh`) dan **jam sholat** tidak dikirim server — itu tanggung
 jawab klien. Server hanya mengirim key `prayerWindow`.
@@ -5607,6 +5610,17 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
             "juz": null
           }
         ],
+        "habits": [
+          {
+            "id": "6d1a9c2e-1111-4a2b-8c3d-000000000001",
+            "title": "Tilawah Al-Qur'an",
+            "iconKey": "bookOpen",
+            "mode": "increment",
+            "value": 5,
+            "target": 5,
+            "status": "done"
+          }
+        ],
         "totals": {
           "seconds": 900,
           "minutes": 15,
@@ -5619,6 +5633,7 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
         "date": "2026-10-13",
         "isToday": false,
         "schedules": [],
+        "habits": [],
         "totals": {
           "seconds": 0,
           "minutes": 0,
@@ -5632,12 +5647,13 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
 }
 ```
 
-| Field                    | Tipe           | Keterangan                                                                    |
-| ------------------------ | -------------- | ----------------------------------------------------------------------------- |
-| `days`                   | array          | **Selalu lengkap** `from`…`to`, tanpa lubang, urut naik                       |
-| `days[].schedules`       | array          | **Tidak pernah `null`**; kosong = `[]`                                        |
-| `days[].schedules[].juz` | object \| null | `null` bila slot tidak mulai di awal juz                                      |
-| `days[].totals`          | object         | Rollup `user_daily_reading_stats` (personal + group). Hari tanpa rollup → nol |
+| Field                    | Tipe           | Keterangan                                                                                                                |
+| ------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `days`                   | array          | **Selalu lengkap** `from`…`to`, tanpa lubang, urut naik                                                                   |
+| `days[].schedules`       | array          | **Tidak pernah `null`**; kosong = `[]`                                                                                    |
+| `days[].schedules[].juz` | object \| null | `null` bila slot tidak mulai di awal juz                                                                                  |
+| `days[].habits`          | array          | **Tidak pernah `null`**; kosong = `[]`. Satu baris per habit aktif untuk tanggal itu (termasuk habit yang belum disentuh) |
+| `days[].totals`          | object         | Rollup `user_daily_reading_stats` (personal + group). Hari tanpa rollup → nol                                             |
 
 `schedules` di sini hanya **penanda hari** — tanpa posisi ayat, `startTime`, `member`, atau
 `deepLink`. Detail kartu ada di §11.3.
@@ -5677,7 +5693,7 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
         "dayName": "Sen",
         "isToday": true,
         "hasContent": true,
-        "systems": ["personalPlan", "group"],
+        "systems": ["personalPlan", "group", "habit"],
         "juz": { "label": "Juz 2", "juz": 2 }
       },
       {
@@ -5693,13 +5709,13 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
 }
 ```
 
-| Field        | Keterangan                                                           |
-| ------------ | -------------------------------------------------------------------- |
-| `days`       | **Tepat 7 entri**; `weekStart` selalu Senin, `weekEnd` selalu Minggu |
-| `dayName`    | Teks siap tampil `Sen`…`Min`; server yang menentukan indeks Senin    |
-| `systems`    | Unik per hari; `[]` bila tidak ada jadwal                            |
-| `juz`        | Strip **pertama** hari itu (personal diutamakan, lalu grup)          |
-| `hasContent` | `true` bila `systems` tidak kosong                                   |
+| Field        | Keterangan                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| `days`       | **Tepat 7 entri**; `weekStart` selalu Senin, `weekEnd` selalu Minggu                      |
+| `dayName`    | Teks siap tampil `Sen`…`Min`; server yang menentukan indeks Senin                         |
+| `systems`    | Unik per hari; `[]` bila tidak ada jadwal. `habit` muncul bila ada habit entry hari itu   |
+| `juz`        | Strip **pertama** hari itu (personal diutamakan, lalu grup); habit tidak menyumbang strip |
+| `hasContent` | `true` bila `systems` tidak kosong                                                        |
 
 **Error:** sama dengan §11.1 (`INVALID_DATE_RANGE` untuk `date`/`weekOffset` tidak sah).
 
@@ -5818,6 +5834,35 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
         }
       }
     ],
+    "habits": [
+      {
+        "id": "6d1a9c2e-1111-4a2b-8c3d-000000000001",
+        "title": "Tilawah Al-Qur'an",
+        "iconKey": "bookOpen",
+        "mode": "increment",
+        "value": 5,
+        "target": 5,
+        "status": "done"
+      },
+      {
+        "id": "6d1a9c2e-2222-4a2b-8c3d-000000000002",
+        "title": "Minum air",
+        "iconKey": "droplet",
+        "mode": "increment",
+        "value": 2,
+        "target": 8,
+        "status": "inProgress"
+      },
+      {
+        "id": "6d1a9c2e-3333-4a2b-8c3d-000000000003",
+        "title": "Olahraga",
+        "iconKey": "activity",
+        "mode": "done",
+        "value": 0,
+        "target": null,
+        "status": "pending"
+      }
+    ],
     "counts": { "total": 2, "completed": 0, "remaining": 2, "missed": 0 },
     "groupInfo": {
       "groupId": "9a3e5c2d-2222-4b3c-9d4e-000000000002",
@@ -5849,7 +5894,7 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
 | Field                             | personal                                         | group                                                                    | Keterangan                                                                                                                                                                                       |
 | --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `id`                              | `scheduleId`                                     | `slotId`                                                                 |                                                                                                                                                                                                  |
-| `system`                          | `personalPlan`                                   | `group`                                                                  | `habit` dicadangkan                                                                                                                                                                              |
+| `system`                          | `personalPlan`                                   | `group`                                                                  | Habit punya array sendiri, lihat `habits[]`                                                                                                                                                      |
 | `sourceId` / `sourceName`         | `planId` / nama plan                             | `groupId` / nama grup                                                    |                                                                                                                                                                                                  |
 | `title`                           | `Hal. 29–32`                                     | `Porsi 3`                                                                | Diturunkan, bukan teks bebas                                                                                                                                                                     |
 | `status`                          | `completed`/`missed`/`today`/`upcoming`/`paused` | `scheduled`/`taken`/`done`/`missed`, plus `paused` bila grup belum mulai |                                                                                                                                                                                                  |
@@ -5867,6 +5912,21 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
 
 **Urutan `schedules[]`:** yang punya `startTime` dulu (naik), lalu personal menurut `startedAt`,
 lalu `sourceId` + `id` naik. Deterministik.
+
+**Field `habits[]`:** satu baris untuk **setiap** habit aktif (`source = "manual"`) pada tanggal
+itu — termasuk habit yang belum disentuh (`value: 0`, `status: "pending"`). Urut `isPinned` desc
+lalu `createdAt`. Terpisah dari `schedules[]` dan **tidak** dihitung ke `counts`.
+`derived_tilawah` tidak pernah muncul.
+
+| Field     | Tipe        | Keterangan                                                                                                                               |
+| --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`      | string      | ID habit                                                                                                                                 |
+| `title`   | string      | Nama habit                                                                                                                               |
+| `iconKey` | string      | Kunci ikon katalog habit                                                                                                                 |
+| `mode`    | string      | `done` \| `increment`                                                                                                                    |
+| `value`   | int         | Hitungan hari itu; `0` bila belum disentuh                                                                                               |
+| `target`  | int \| null | Kuota harian mode `increment`; `null` untuk mode `done`                                                                                  |
+| `status`  | string      | `done` (target tercapai) \| `inProgress` (mode `increment`, `value > 0` tapi belum target) \| `pending` (`value: 0`). Tidak ada `missed` |
 
 **`groupInfo.dailyTargetPages`** diturunkan dari rentang ayat target grup ÷ jumlah porsi ÷ 10 ayat
 per halaman, dibulatkan ke atas (minimal 1). Bernilai `0` bila grup belum punya target ayat.
@@ -6040,15 +6100,16 @@ Habit `derived_tilawah` menyintesis `entries` dari aktivitas bacaan (tanggal den
 - `scheduleLabel` maksimal 100 karakter; `targetUnit` maksimal 40 karakter.
 - `category` harus salah satu dari 26 nilai: `prayer`, `worship`, `quran`, `selfCare`, `learning`, `other`, `exercise`, `health`, `sleep`, `family`, `work`, `social`, `morning`, `night`, `food`, `finance`, `hobby`, `household`, `creativity`, `writing`, `music`, `hygiene`, `reflection`, `productivity`, `cooking`, `language`. Checklist sholat fardhu tetap terpisah di §12.6/§12.7; `category: "prayer"` pada habit hanyalah label.
 - `source` opsional, default `manual`; hanya `manual` atau `derived_tilawah`. `derived_tilawah` dipaksa `mode = "done"`, `target = null`, `targetUnit = ""`, dan maksimal satu per user.
+- Judul harus unik di antara habit aktif pengguna (tanpa membedakan huruf besar/kecil). Habit yang sudah diarsipkan atau dihapus membebaskan judulnya.
 
 **Response `201 Created`:** objek `Habit` (bentuk sama dengan elemen `habits[]` di §12.1, `entries` kosong).
 
 **Error:**
 
-| HTTP  | Code              | Kapan                                                                                                                      |
-| ----- | ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `400` | `INVALID_REQUEST` | `title`/`scheduleLabel` terlalu panjang, `category`/`mode`/`iconKey`/`source` tak dikenal, `target` tidak valid untuk mode |
-| `422` | `HABIT_DUPLICATE` | User sudah punya habit `source = "derived_tilawah"`                                                                        |
+| HTTP  | Code              | Kapan                                                                                                                                         |
+| ----- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400` | `INVALID_REQUEST` | `title`/`scheduleLabel` terlalu panjang, `category`/`mode`/`iconKey`/`source` tak dikenal, `target` tidak valid untuk mode                    |
+| `422` | `HABIT_DUPLICATE` | User sudah punya habit aktif dengan judul yang sama (tanpa membedakan huruf besar/kecil), atau sudah punya habit `source = "derived_tilawah"` |
 
 ### 12.3 `PATCH /api/v1/habits/:id` — Ubah / arsipkan habit
 
@@ -6072,7 +6133,7 @@ Habit `derived_tilawah` menyintesis `entries` dari aktivitas bacaan (tanggal den
 
 **Response `200 OK`:** objek `Habit` terbaru.
 
-**Error:** `404 HABIT_NOT_FOUND` · `400 INVALID_REQUEST` · `422 HABIT_DERIVED_READ_ONLY`.
+**Error:** `404 HABIT_NOT_FOUND` · `400 INVALID_REQUEST` · `422 HABIT_DUPLICATE` (judul bertabrakan dengan habit aktif lain) · `422 HABIT_DERIVED_READ_ONLY`.
 
 ### 12.4 `PUT /api/v1/habits/:id/entries/:date` — Set progres absolut (idempoten)
 
@@ -6717,73 +6778,73 @@ Respons error dapat memuat field `data` (opsional) untuk konteks mesin yang dibu
 }
 ```
 
-| HTTP Status | Code Example                                   | Description                                                                                                                       |
-| ----------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `400`       | `INVALID_REQUEST`                              | Validation failure / invalid JSON / bad date format                                                                               |
-| `400`       | `PAUSE_END_DATE_REQUIRED`                      | Mode jeda tanpa tanggal selesai                                                                                                   |
-| `400`       | `PAUSE_REASON_INVALID`                         | Kode alasan jeda tidak dikenal, atau catatan tanpa kode                                                                           |
-| `400`       | `PAUSE_REASON_NOTE_TOO_LONG`                   | Catatan alasan jeda melampaui 280 karakter                                                                                        |
-| `400`       | `REMINDER_SEND_HOUR_INVALID`                   | Jam kirim pengingat di luar 0–23                                                                                                  |
-| `400`       | `REMINDER_TIMEZONE_INVALID`                    | Zona waktu pengingat bukan nama IANA yang sah                                                                                     |
-| `400`       | `REMINDER_QUIET_HOURS_INVALID`                 | Jam tenang pengingat tidak sah                                                                                                    |
-| `400`       | `REMINDER_KIND_INVALID`                        | Jenis pengingat tidak dikenal                                                                                                     |
-| `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`, `recap`, `kelompok`                                            |
-| `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                                                                               |
-| `400`       | `INVALID_DATE_RANGE`                           | Parameter tanggal kalender bukan format sah, atau `from` > `to`                                                                   |
-| `400`       | `CALENDAR_RANGE_TOO_WIDE`                      | Rentang kalender melebihi 42 hari                                                                                                 |
-| `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                                                                        |
-| `401`       | `SIGNATURE_INVALID`                            | Tanda tangan/OIDC webhook langganan tidak valid (ditolak sebelum menyentuh entitlement)                                           |
-| `400`       | `SUBSCRIPTION_GRANT_INVALID`                   | Body grant operator bukan JSON, `userId` kosong, atau `durationDays` <= 0                                                         |
-| `422`       | `PURCHASE_PRODUCT_UNKNOWN`                     | `productId` verifikasi pembelian tidak ada di katalog                                                                             |
-| `422`       | `PURCHASE_RECEIPT_INVALID`                     | Bukti pembelian ditolak toko                                                                                                      |
-| `503`       | `PURCHASE_PROVIDER_UNAVAILABLE`                | Kredensial provider IAP belum dikonfigurasi atau toko tidak dapat dihubungi                                                       |
-| `404`       | `SAVED_VERSE_NOT_FOUND`                        | Resource not found                                                                                                                |
-| `404`       | `HABIT_NOT_FOUND`                              | Habit tidak ada / bukan milik pemanggil / berstatus `archived`                                                                    |
-| `404`       | `KHATAM_ARCHIVE_NOT_FOUND`                     | Arsip tidak ada, bukan milik pengguna, belum completed, atau completion timestamp tidak valid                                     |
-| `409`       | `KHATAM_PLAN_ALREADY_ACTIVE`                   | Active plan conflict                                                                                                              |
-| `409`       | `KHATAM_PLAN_NOT_ACTIVE`                       | Rencana sudah selesai atau dibatalkan                                                                                             |
-| `409`       | `PLAN_NOT_PAUSED`                              | Resume diminta pada rencana yang tidak dijeda                                                                                     |
-| `409`       | `REMINDER_PLAN_REQUIRED`                       | Pengingat dinyalakan sebelum ada rencana khatam                                                                                   |
-| `422`       | `OUT_OF_BOUNDS_VERSE`                          | Semantic validation error                                                                                                         |
-| `422`       | `HABIT_DERIVED_READ_ONLY`                      | Habit `derived_tilawah` hanya boleh diubah `status`/`isPinned`                                                                    |
-| `422`       | `HABIT_DUPLICATE`                              | User sudah punya habit `source = "derived_tilawah"`                                                                               |
-| `422`       | `PAUSE_DURATION_EXCEEDED`                      | Panjang jeda melampaui batas paket                                                                                                |
-| `422`       | `PAUSE_COUNT_EXCEEDED`                         | Jumlah jeda per rencana melampaui batas paket                                                                                     |
-| `422`       | `PAUSE_TOTAL_SHIFT_EXCEEDED`                   | Total pergeseran target melampaui batas paket                                                                                     |
-| `422`       | `REMINDER_QUIET_HOURS_TOO_LONG`                | Jam tenang menyisakan kurang dari 240 menit bebas per hari                                                                        |
-| `422`       | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS`     | Jam kirim jatuh di jam tenang tanpa waktu layak dalam 120 menit                                                                   |
-| `422`       | `REMINDER_TIER_REQUIRED`                       | Jenis pengingat ini memerlukan Qurafy Pro                                                                                         |
-| `422`       | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`       | Jam kirim custom (`sendHour` bukan default server) memerlukan Qurafy Pro                                                          |
-| `422`       | `ARCHIVE_EXPORT_PRO_REQUIRED`                  | Ekspor archive CSV memerlukan Qurafy Pro                                                                                          |
-| `422`       | `ARCHIVE_SHARE_PRO_REQUIRED`                   | Ringkasan khatam untuk dibagikan memerlukan Qurafy Pro                                                                            |
-| `422`       | `ANALYTICS_PRO_REQUIRED`                       | Analytics (`GET /analytics`, semua `period`) memerlukan Qurafy Pro                                                                |
-| `422`       | `INVALID_REQUEST`                              | `GET /analytics?period=year` dengan `year` tahun masa depan                                                                       |
-| `422`       | `WEEKLY_RECAP_PRO_REQUIRED`                    | Weekly recap memerlukan Qurafy Pro                                                                                                |
-| `404`       | `GROUP_NOT_FOUND`                              | Group khatam tidak ditemukan                                                                                                      |
-| `403`       | `GROUP_NOT_MEMBER`                             | Pemanggil bukan anggota group                                                                                                     |
-| `403`       | `GROUP_HOST_ONLY`                              | Aksi host dijalankan oleh non-host                                                                                                |
-| `409`       | `GROUP_ALREADY_STARTED`                        | `POST /groups/:id/start` pada grup yang sudah berjalan                                                                            |
-| `409`       | `GROUP_START_LOCKED`                           | `POST /groups/:id/start` saat `startDate` masih di depan tanpa `startNow:true`                                                    |
-| `409`       | `GROUP_MEMBERS_PENDING`                        | `POST /groups/:id/start` saat ada anggota belum ACC (ulangi dengan `force:true`)                                                  |
-| `409`       | `GROUP_NOT_ARCHIVED`                           | `POST /groups/:id/restore` pada grup yang tidak berstatus arsip                                                                   |
-| `422`       | `GROUP_NAME_REQUIRED`                          | Nama grup kosong                                                                                                                  |
-| `422`       | `GROUP_START_DATE_INVALID`                     | `startDate` lampau atau tidak lebih awal dari `targetDate`                                                                        |
-| `422`       | `GROUP_TARGET_DATE_INVALID`                    | `targetDate` invalid / sudah lewat                                                                                                |
-| `422`       | `GROUP_MODE_UNSUPPORTED`                       | `mode` selain `estafet` (mode `bersama` belum didukung)                                                                           |
-| `422`       | `GROUP_TIMEZONE_INVALID`                       | `timezone` pada `POST /groups` bukan nama IANA (mis. `"WIB"`, `"GMT+7"`) — kirim `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura` |
-| `422`       | `GROUP_EMPTY`                                  | `POST /groups/:id/start` tanpa anggota minimum                                                                                    |
-| `422`       | `GROUP_HOST_LIMIT_EXCEEDED`                    | Host melebihi kuota grup paketnya (Free dibatasi 1 grup) — naik Pro untuk beberapa grup                                           |
-| `409`       | `GROUP_FULL`                                   | Group sudah penuh (kapasitas sesuai paket host: Free 5 / Pro 50)                                                                  |
-| `404`       | `INVITE_CODE_NOT_FOUND`                        | Kode undangan group tidak dikenal                                                                                                 |
-| `409`       | `INVITE_CLOSED`                                | Undangan ditutup host / window join (7 hari pertama) lewat / grup sudah selesai (completed/archived)                              |
-| `409`       | `INVITE_WINDOW_EXPIRED`                        | Undangan lewat masa berlaku                                                                                                       |
-| `409`       | `INVITE_ALREADY_CLOSED`                        | Stop ulang undangan yang sudah ditutup                                                                                            |
-| `409`       | `RELAY_SLOT_ALREADY_TAKEN`                     | Porsi relay sudah dipegang anggota lain                                                                                           |
-| `409`       | `RELAY_SLOT_NOT_OPEN`                          | Porsi tidak terbuka untuk relay                                                                                                   |
-| `403`       | `NOT_GROUP_PARTICIPANT`                        | Grup yang diminta bukan bagian dari riwayat pemanggil                                                                             |
-| `422`       | `PAUSE_QUOTA_EXCEEDED`                         | Gabung dengan `pause` melebihi kuota jeda paket                                                                                   |
-| `422`       | `REMINDER_DAILY_LIMIT_EXCEEDED`                | Jumlah jenis pengingat melampaui batas paket                                                                                      |
-| `422`       | `REMINDER_DEVICE_LIMIT_EXCEEDED`               | Jumlah perangkat terdaftar melampaui batas                                                                                        |
-| `422`       | `NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim mutiara ayat jatuh di jam tenang tanpa waktu layak dalam 120 menit                                                      |
-| `429`       | `TOO_MANY_REQUESTS`                            | Rate limit exceeded                                                                                                               |
-| `500`       | `INTERNAL_SERVER_ERROR`                        | Internal server error                                                                                                             |
+| HTTP Status | Code Example                                   | Description                                                                                                                                   |
+| ----------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`       | `INVALID_REQUEST`                              | Validation failure / invalid JSON / bad date format                                                                                           |
+| `400`       | `PAUSE_END_DATE_REQUIRED`                      | Mode jeda tanpa tanggal selesai                                                                                                               |
+| `400`       | `PAUSE_REASON_INVALID`                         | Kode alasan jeda tidak dikenal, atau catatan tanpa kode                                                                                       |
+| `400`       | `PAUSE_REASON_NOTE_TOO_LONG`                   | Catatan alasan jeda melampaui 280 karakter                                                                                                    |
+| `400`       | `REMINDER_SEND_HOUR_INVALID`                   | Jam kirim pengingat di luar 0–23                                                                                                              |
+| `400`       | `REMINDER_TIMEZONE_INVALID`                    | Zona waktu pengingat bukan nama IANA yang sah                                                                                                 |
+| `400`       | `REMINDER_QUIET_HOURS_INVALID`                 | Jam tenang pengingat tidak sah                                                                                                                |
+| `400`       | `REMINDER_KIND_INVALID`                        | Jenis pengingat tidak dikenal                                                                                                                 |
+| `400`       | `NOTIFICATION_CATEGORY_INVALID`                | Kategori pemberitahuan di luar `reminder`, `pencapaian`, `hikmah`, `recap`, `kelompok`                                                        |
+| `400`       | `NOTIFICATION_SEND_HOUR_INVALID`               | Jam kirim mutiara ayat di luar 0–23                                                                                                           |
+| `400`       | `INVALID_DATE_RANGE`                           | Parameter tanggal kalender bukan format sah, atau `from` > `to`                                                                               |
+| `400`       | `CALENDAR_RANGE_TOO_WIDE`                      | Rentang kalender melebihi 42 hari                                                                                                             |
+| `401`       | `UNAUTHORIZED`                                 | Missing/invalid API security headers atau JWT access token                                                                                    |
+| `401`       | `SIGNATURE_INVALID`                            | Tanda tangan/OIDC webhook langganan tidak valid (ditolak sebelum menyentuh entitlement)                                                       |
+| `400`       | `SUBSCRIPTION_GRANT_INVALID`                   | Body grant operator bukan JSON, `userId` kosong, atau `durationDays` <= 0                                                                     |
+| `422`       | `PURCHASE_PRODUCT_UNKNOWN`                     | `productId` verifikasi pembelian tidak ada di katalog                                                                                         |
+| `422`       | `PURCHASE_RECEIPT_INVALID`                     | Bukti pembelian ditolak toko                                                                                                                  |
+| `503`       | `PURCHASE_PROVIDER_UNAVAILABLE`                | Kredensial provider IAP belum dikonfigurasi atau toko tidak dapat dihubungi                                                                   |
+| `404`       | `SAVED_VERSE_NOT_FOUND`                        | Resource not found                                                                                                                            |
+| `404`       | `HABIT_NOT_FOUND`                              | Habit tidak ada / bukan milik pemanggil / berstatus `archived`                                                                                |
+| `404`       | `KHATAM_ARCHIVE_NOT_FOUND`                     | Arsip tidak ada, bukan milik pengguna, belum completed, atau completion timestamp tidak valid                                                 |
+| `409`       | `KHATAM_PLAN_ALREADY_ACTIVE`                   | Active plan conflict                                                                                                                          |
+| `409`       | `KHATAM_PLAN_NOT_ACTIVE`                       | Rencana sudah selesai atau dibatalkan                                                                                                         |
+| `409`       | `PLAN_NOT_PAUSED`                              | Resume diminta pada rencana yang tidak dijeda                                                                                                 |
+| `409`       | `REMINDER_PLAN_REQUIRED`                       | Pengingat dinyalakan sebelum ada rencana khatam                                                                                               |
+| `422`       | `OUT_OF_BOUNDS_VERSE`                          | Semantic validation error                                                                                                                     |
+| `422`       | `HABIT_DERIVED_READ_ONLY`                      | Habit `derived_tilawah` hanya boleh diubah `status`/`isPinned`                                                                                |
+| `422`       | `HABIT_DUPLICATE`                              | User sudah punya habit aktif dengan judul yang sama (tanpa membedakan huruf besar/kecil), atau sudah punya habit `source = "derived_tilawah"` |
+| `422`       | `PAUSE_DURATION_EXCEEDED`                      | Panjang jeda melampaui batas paket                                                                                                            |
+| `422`       | `PAUSE_COUNT_EXCEEDED`                         | Jumlah jeda per rencana melampaui batas paket                                                                                                 |
+| `422`       | `PAUSE_TOTAL_SHIFT_EXCEEDED`                   | Total pergeseran target melampaui batas paket                                                                                                 |
+| `422`       | `REMINDER_QUIET_HOURS_TOO_LONG`                | Jam tenang menyisakan kurang dari 240 menit bebas per hari                                                                                    |
+| `422`       | `REMINDER_SEND_HOUR_CONFLICTS_QUIET_HOURS`     | Jam kirim jatuh di jam tenang tanpa waktu layak dalam 120 menit                                                                               |
+| `422`       | `REMINDER_TIER_REQUIRED`                       | Jenis pengingat ini memerlukan Qurafy Pro                                                                                                     |
+| `422`       | `REMINDER_CUSTOM_SEND_HOUR_PRO_REQUIRED`       | Jam kirim custom (`sendHour` bukan default server) memerlukan Qurafy Pro                                                                      |
+| `422`       | `ARCHIVE_EXPORT_PRO_REQUIRED`                  | Ekspor archive CSV memerlukan Qurafy Pro                                                                                                      |
+| `422`       | `ARCHIVE_SHARE_PRO_REQUIRED`                   | Ringkasan khatam untuk dibagikan memerlukan Qurafy Pro                                                                                        |
+| `422`       | `ANALYTICS_PRO_REQUIRED`                       | Analytics (`GET /analytics`, semua `period`) memerlukan Qurafy Pro                                                                            |
+| `422`       | `INVALID_REQUEST`                              | `GET /analytics?period=year` dengan `year` tahun masa depan                                                                                   |
+| `422`       | `WEEKLY_RECAP_PRO_REQUIRED`                    | Weekly recap memerlukan Qurafy Pro                                                                                                            |
+| `404`       | `GROUP_NOT_FOUND`                              | Group khatam tidak ditemukan                                                                                                                  |
+| `403`       | `GROUP_NOT_MEMBER`                             | Pemanggil bukan anggota group                                                                                                                 |
+| `403`       | `GROUP_HOST_ONLY`                              | Aksi host dijalankan oleh non-host                                                                                                            |
+| `409`       | `GROUP_ALREADY_STARTED`                        | `POST /groups/:id/start` pada grup yang sudah berjalan                                                                                        |
+| `409`       | `GROUP_START_LOCKED`                           | `POST /groups/:id/start` saat `startDate` masih di depan tanpa `startNow:true`                                                                |
+| `409`       | `GROUP_MEMBERS_PENDING`                        | `POST /groups/:id/start` saat ada anggota belum ACC (ulangi dengan `force:true`)                                                              |
+| `409`       | `GROUP_NOT_ARCHIVED`                           | `POST /groups/:id/restore` pada grup yang tidak berstatus arsip                                                                               |
+| `422`       | `GROUP_NAME_REQUIRED`                          | Nama grup kosong                                                                                                                              |
+| `422`       | `GROUP_START_DATE_INVALID`                     | `startDate` lampau atau tidak lebih awal dari `targetDate`                                                                                    |
+| `422`       | `GROUP_TARGET_DATE_INVALID`                    | `targetDate` invalid / sudah lewat                                                                                                            |
+| `422`       | `GROUP_MODE_UNSUPPORTED`                       | `mode` selain `estafet` (mode `bersama` belum didukung)                                                                                       |
+| `422`       | `GROUP_TIMEZONE_INVALID`                       | `timezone` pada `POST /groups` bukan nama IANA (mis. `"WIB"`, `"GMT+7"`) — kirim `Asia/Jakarta`, `Asia/Makassar`, `Asia/Jayapura`             |
+| `422`       | `GROUP_EMPTY`                                  | `POST /groups/:id/start` tanpa anggota minimum                                                                                                |
+| `422`       | `GROUP_HOST_LIMIT_EXCEEDED`                    | Host melebihi kuota grup paketnya (Free dibatasi 1 grup) — naik Pro untuk beberapa grup                                                       |
+| `409`       | `GROUP_FULL`                                   | Group sudah penuh (kapasitas sesuai paket host: Free 5 / Pro 50)                                                                              |
+| `404`       | `INVITE_CODE_NOT_FOUND`                        | Kode undangan group tidak dikenal                                                                                                             |
+| `409`       | `INVITE_CLOSED`                                | Undangan ditutup host / window join (7 hari pertama) lewat / grup sudah selesai (completed/archived)                                          |
+| `409`       | `INVITE_WINDOW_EXPIRED`                        | Undangan lewat masa berlaku                                                                                                                   |
+| `409`       | `INVITE_ALREADY_CLOSED`                        | Stop ulang undangan yang sudah ditutup                                                                                                        |
+| `409`       | `RELAY_SLOT_ALREADY_TAKEN`                     | Porsi relay sudah dipegang anggota lain                                                                                                       |
+| `409`       | `RELAY_SLOT_NOT_OPEN`                          | Porsi tidak terbuka untuk relay                                                                                                               |
+| `403`       | `NOT_GROUP_PARTICIPANT`                        | Grup yang diminta bukan bagian dari riwayat pemanggil                                                                                         |
+| `422`       | `PAUSE_QUOTA_EXCEEDED`                         | Gabung dengan `pause` melebihi kuota jeda paket                                                                                               |
+| `422`       | `REMINDER_DAILY_LIMIT_EXCEEDED`                | Jumlah jenis pengingat melampaui batas paket                                                                                                  |
+| `422`       | `REMINDER_DEVICE_LIMIT_EXCEEDED`               | Jumlah perangkat terdaftar melampaui batas                                                                                                    |
+| `422`       | `NOTIFICATION_SEND_HOUR_CONFLICTS_QUIET_HOURS` | Jam kirim mutiara ayat jatuh di jam tenang tanpa waktu layak dalam 120 menit                                                                  |
+| `429`       | `TOO_MANY_REQUESTS`                            | Rate limit exceeded                                                                                                                           |
+| `500`       | `INTERNAL_SERVER_ERROR`                        | Internal server error                                                                                                                         |

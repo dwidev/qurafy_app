@@ -4,7 +4,7 @@ import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/habit.dart';
-import 'habit_check_dot.dart';
+import '../../../../core/widgets/qf_habit_check_dot.dart';
 import '../../../../core/design_system/habit_icon.dart';
 
 /// Sholat fardhu dalam satu baris horizontal.
@@ -149,7 +149,12 @@ class _PrayerTile extends StatelessWidget {
                         : colors.muted,
                   ),
                   const Spacer(),
-                  HabitCheckDot(done: done, size: 15.0, animate: true),
+                  QfHabitCheckDot(
+                    done: done,
+                    size: 15.0,
+                    animate: true,
+                    onPressed: locked ? null : onToggle,
+                  ),
                 ],
               ),
               const SizedBox(height: 9.0),
@@ -247,7 +252,7 @@ class _PrayerStatusBarState extends State<_PrayerStatusBar> {
                   widthFactor: value,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: habitDoneGradient(context.theme.brightness),
+                      gradient: qfHabitDoneGradient(context.theme.brightness),
                     ),
                   ),
                 ),

@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/inputs/qf_step_button.dart';
 import '../../domain/entities/habit.dart';
-import 'habit_check_dot.dart';
+import '../../../../core/widgets/qf_habit_check_dot.dart';
 import '../../../../core/design_system/habit_icon.dart';
 
 /// Satu baris kebiasaan di dalam kartu daftar.
@@ -144,7 +144,7 @@ class HabitCheckTile extends StatelessWidget {
                 width: 40.0,
                 height: 44.0,
                 child: Center(
-                  child: HabitCheckDot(
+                  child: QfHabitCheckDot(
                     done: done,
                     size: 22.0,
                     // Habit biasa tanpa target: kosong sampai dicentang.
@@ -152,6 +152,7 @@ class HabitCheckTile extends StatelessWidget {
                         ? habit.progressOn(date) / habit.target!
                         : 0.0,
                     animate: true,
+                    onPressed: () => onToggle(habit),
                   ),
                 ),
               ),
@@ -193,7 +194,7 @@ class _HistoryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final activeGradient = habitDoneGradient(context.theme.brightness);
+    final activeGradient = qfHabitDoneGradient(context.theme.brightness);
 
     return Row(
       children: [

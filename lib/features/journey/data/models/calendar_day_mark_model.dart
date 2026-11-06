@@ -9,6 +9,7 @@ class CalendarDayMarkModel extends CalendarDayMark {
     required super.date,
     required super.isToday,
     required super.schedules,
+    required super.habits,
     required super.totals,
   });
 
@@ -24,8 +25,18 @@ class CalendarDayMarkModel extends CalendarDayMark {
       date: DateTime.tryParse(json['date'] as String? ?? '') ?? DateTime.now(),
       isToday: json['isToday'] as bool? ?? false,
       schedules: schedules,
+      habits: parseHabits(json['habits']),
       totals: parseTotals(json['totals']),
     );
+  }
+
+  /// `null`-safe parser untuk `habits[]` — absen/kosong berarti `[]`.
+  static List<CalendarHabit> parseHabits(Object? json) {
+    if (json is! List) return const [];
+    return json
+        .whereType<Map<String, dynamic>>()
+        .map(CalendarHabitModel.fromJson)
+        .toList();
   }
 
   /// `null`-safe parser untuk objek juz — dipakai bersama model mingguan & harian.
@@ -46,6 +57,30 @@ class CalendarDayMarkModel extends CalendarDayMark {
       hours: (json['hours'] as num?)?.toDouble() ?? 0,
       pagesRead: (json['pagesRead'] as num?)?.toInt() ?? 0,
       isTargetMet: json['isTargetMet'] as bool? ?? false,
+    );
+  }
+}
+
+class CalendarHabitModel extends CalendarHabit {
+  const CalendarHabitModel({
+    required super.id,
+    required super.title,
+    required super.iconKey,
+    required super.mode,
+    required super.value,
+    super.target,
+    required super.status,
+  });
+
+  factory CalendarHabitModel.fromJson(Map<String, dynamic> json) {
+    return CalendarHabitModel(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      iconKey: json['iconKey'] as String? ?? '',
+      mode: json['mode'] as String? ?? 'done',
+      value: (json['value'] as num?)?.toInt() ?? 0,
+      target: (json['target'] as num?)?.toInt(),
+      status: json['status'] as String? ?? 'inProgress',
     );
   }
 }
