@@ -87,6 +87,7 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
     if (state.playlist.isEmpty) return;
     final appended = await _audioService.appendVerses(verses);
     if (isClosed || appended.isEmpty) return;
+    if (state.playlist.isEmpty) return;
     emit(state.copyWith(playlist: [...state.playlist, ...appended]));
   }
 

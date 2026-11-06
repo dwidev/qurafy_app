@@ -173,6 +173,15 @@ class QfMushafShellState extends State<QfMushafShell>
   /// prefetch tidak mengulang request yang sama tiap ayat berganti.
   final Set<int> _audioLinkedPages = {};
 
+  /// Penanda sesi audio. Bertambah setiap kali pemutaran dimulai/dihentikan,
+  /// supaya prefetch halaman dari sesi lama tidak menyusup ke playlist baru.
+  int _audioSession = 0;
+
+  /// True selama `playVerses` masih menyiapkan playlist. Prefetch ditahan
+  /// sampai playlist selesai dipasang agar `addAudioSources` tidak berlomba
+  /// dengan `setAudioSources` dan memicu lompatan halaman.
+  bool _startingAudio = false;
+
   int get _firstPage => math.max(1, widget.minPage);
   int get _lastPage => math.max(_firstPage, math.min(604, widget.maxPage));
 
@@ -219,7 +228,7 @@ class QfMushafShellState extends State<QfMushafShell>
   /// Memutar halaman ini mulai dari [verseKey] (format `"surah:ayat"`), lengkap
   /// dengan flowing word. Bila [singleAyah] `true`, hanya ayat itu yang
   /// diputar lalu berhenti — dipakai sesi khatam.
-  void playAyah(String verseKey, {bool singleAyah = false}) {
+  Future<void> playAyah(String verseKey, {bool singleAyah = false}) async {
     final page = _mushafCubit.getCachedPage(_activePage);
     if (page == null || page.verses.isEmpty) return;
 
@@ -234,19 +243,27 @@ class QfMushafShellState extends State<QfMushafShell>
     if (index < 0) index = 0;
 
     _singleAyahAudio = singleAyah;
+    _audioSession += 1;
+    _startingAudio = true;
     _audioLinkedPages
       ..clear()
       ..add(_activePage);
 
-    if (singleAyah) {
-      _audioCubit.playVerses([verses[index]]);
-      return;
+    try {
+      if (singleAyah) {
+        await _audioCubit.playVerses([verses[index]]);
+        return;
+      }
+      await _audioCubit.playVerses(verses, initialIndex: index);
+    } finally {
+      _startingAudio = false;
     }
 
-    _audioCubit.playVerses(verses, initialIndex: index);
+    _prefetchAudioNextPage();
   }
 
   void stopAudio() {
+    _audioSession += 1;
     _audioCubit.stop();
   }
 
@@ -314,7 +331,7 @@ class QfMushafShellState extends State<QfMushafShell>
   /// akhir playlist. Halaman baru otomatis diikuti lewat [_followActiveVerse]
   /// begitu ayatnya benar-benar mulai diputar.
   void _prefetchAudioNextPage() {
-    if (_singleAyahAudio) return;
+    if (_singleAyahAudio || _startingAudio) return;
 
     final audioState = _audioCubit.state;
     final playlist = audioState.playlist;
@@ -326,17 +343,20 @@ class QfMushafShellState extends State<QfMushafShell>
 
     final nextPage = playlist.last.pageNumber + 1;
     if (nextPage > _lastPage || !_audioLinkedPages.add(nextPage)) return;
-    _appendPageToAudio(nextPage);
+    _appendPageToAudio(nextPage, _audioSession);
   }
 
   /// Memuat halaman [pageNumber] (cache dulu, lalu jaringan) dan menambahkan
   /// ayatnya ke playlist yang sedang diputar. Ayat yang sudah ada — misalnya
   /// ayat panjang yang terpotong dua halaman — dilewati oleh service.
-  Future<void> _appendPageToAudio(int pageNumber) async {
+  ///
+  /// Hasil prefetch dari sesi audio yang sudah berhenti dibuang lewat
+  /// [session], agar ayat halaman berikutnya tidak menyusup ke playlist baru.
+  Future<void> _appendPageToAudio(int pageNumber, int session) async {
     final page =
         _mushafCubit.getCachedPage(pageNumber) ??
         await _mushafCubit.preloadPage(pageNumber);
-    if (!mounted) return;
+    if (!mounted || session != _audioSession) return;
     if (page == null) {
       _audioLinkedPages.remove(pageNumber);
       return;

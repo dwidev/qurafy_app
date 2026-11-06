@@ -15,6 +15,12 @@ class QuranAudioPlayerService {
   StreamSubscription? _positionSub;
   StreamSubscription? _indexSub;
 
+  /// Antrean operasi playlist. `setAudioSources` dan `addAudioSources` tidak
+  /// boleh berjalan bersamaan: append halaman berikutnya yang datang saat
+  /// playlist baru sedang dipasang bisa membuat index melompat ke ayat
+  /// halaman berikutnya dan mushaf langsung berganti halaman.
+  Future<void> _playerQueue = Future<void>.value();
+
   final _wordPositionController = StreamController<int?>.broadcast();
   final _activeVerseController = StreamController<Verse?>.broadcast();
 
@@ -91,6 +97,22 @@ class QuranAudioPlayerService {
     List<Verse> verses, {
     int startIndex = 0,
     bool autoPlay = true,
+  }) {
+    return _enqueue(
+      () => _playVerseList(verses, startIndex: startIndex, autoPlay: autoPlay),
+    );
+  }
+
+  Future<T> _enqueue<T>(Future<T> Function() operation) {
+    final result = _playerQueue.then((_) => operation());
+    _playerQueue = result.then<void>((_) {}).catchError((_) {});
+    return result;
+  }
+
+  Future<void> _playVerseList(
+    List<Verse> verses, {
+    required int startIndex,
+    required bool autoPlay,
   }) async {
     final validVerses = verses.where((v) => v.fullAudioUrl != null).toList();
     if (validVerses.isEmpty) return;
@@ -112,7 +134,9 @@ class QuranAudioPlayerService {
       await _player.setAudioSources(audioSources, initialIndex: targetIndex);
 
       if (autoPlay) {
-        await _player.play();
+        unawaited(
+          _player.play().catchError((Object error) => debugPrint('$error')),
+        );
       }
     } catch (e) {
       debugPrint("$e");
@@ -127,7 +151,11 @@ class QuranAudioPlayerService {
   /// Bila sumber gagal ditambahkan, daftar internal dikembalikan ke keadaan
   /// semula agar percobaan sinkronisasi berikutnya tidak menganggap ayat itu
   /// sudah masuk playlist.
-  Future<List<Verse>> appendVerses(List<Verse> verses) async {
+  Future<List<Verse>> appendVerses(List<Verse> verses) {
+    return _enqueue(() => _appendVerses(verses));
+  }
+
+  Future<List<Verse>> _appendVerses(List<Verse> verses) async {
     if (_currentPlaylistVerses.isEmpty) return const [];
 
     final existingIds = _currentPlaylistVerses.map((v) => v.id).toSet();
@@ -154,7 +182,11 @@ class QuranAudioPlayerService {
     return newVerses;
   }
 
-  Future<void> playVerse(Verse verse) async {
+  Future<void> playVerse(Verse verse) {
+    return _enqueue(() => _playVerse(verse));
+  }
+
+  Future<void> _playVerse(Verse verse) async {
     final url = verse.fullAudioUrl;
     if (url == null) return;
 
@@ -164,23 +196,29 @@ class QuranAudioPlayerService {
 
     try {
       await _player.setUrl(url);
-      await _player.play();
+      unawaited(
+        _player.play().catchError((Object error) => debugPrint('$error')),
+      );
     } catch (_) {
       // Silent error fallback
     }
   }
 
-  Future<void> playSample(String sampleUrl) async {
-    try {
-      await _player.stop();
-      _currentPlaylistVerses = [];
-      _currentVerseIndex = null;
-      _activeVerseController.add(null);
-      await _player.setUrl(sampleUrl);
-      await _player.play();
-    } catch (_) {
-      // Silent error fallback
-    }
+  Future<void> playSample(String sampleUrl) {
+    return _enqueue(() async {
+      try {
+        await _player.stop();
+        _currentPlaylistVerses = [];
+        _currentVerseIndex = null;
+        _activeVerseController.add(null);
+        await _player.setUrl(sampleUrl);
+        unawaited(
+          _player.play().catchError((Object error) => debugPrint('$error')),
+        );
+      } catch (_) {
+        // Silent error fallback
+      }
+    });
   }
 
   Future<void> play() async {
@@ -199,7 +237,7 @@ class QuranAudioPlayerService {
     }
   }
 
-  Future<void> stop() async {
+  Future<void> stop() {
     // Kosongkan playlist lebih dulu: `_player.stop()` bisa memancarkan ulang
     // `currentIndexStream` dengan index lama, dan listener index akan
     // memunculkan lagi ayat yang baru saja ditutup (butuh dua kali close).
@@ -207,7 +245,7 @@ class QuranAudioPlayerService {
     _currentVerseIndex = null;
     _activeVerseController.add(null);
     _wordPositionController.add(null);
-    await _player.stop();
+    return _enqueue(() => _player.stop());
   }
 
   Future<void> seekToNext() async {
