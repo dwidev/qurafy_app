@@ -1,305 +1,318 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/habit.dart';
-import '../widgets/habit_check_tile.dart';
+import '../bloc/habit_tracker_bloc.dart';
+import '../bloc/habit_tracker_event.dart';
+import '../bloc/habit_tracker_state.dart';
+import '../widgets/animated_habit_list.dart';
+import '../widgets/habit_empty_state.dart';
 import '../widgets/habit_progress_header.dart';
+import '../widgets/habit_tracker_skeleton.dart';
 import '../widgets/prayer_checklist.dart';
 import 'create_habit_page.dart';
 
-/// Habit Tracker: layar untuk mencentang kebiasaan harian (sholat, ibadah, dan
-/// kebiasaan pribadi) dengan desain modern, tenang, dan terstruktur.
-class HabitTrackerPage extends StatefulWidget {
+/// Habit Tracker: layar untuk melihat kebiasaan harian (sholat, ibadah, dan
+/// kebiasaan pribadi) yang dimuat dari `GET /api/v1/habits`.
+///
+/// Tampilan bersifat **baca saja**: endpoint tulis (§12.2–§12.7 pada
+/// `docs/api-contract.md`) belum tersedia, jadi centang tidak boleh menyimpan
+/// state tanpa konfirmasi server (`AGENTS.md` §4.5).
+class HabitTrackerPage extends StatelessWidget {
   const HabitTrackerPage({super.key});
 
   @override
-  State<HabitTrackerPage> createState() => _HabitTrackerPageState();
+  Widget build(BuildContext context) {
+    return BlocProvider<HabitTrackerBloc>(
+      create: (_) => getIt<HabitTrackerBloc>()..add(const LoadHabitsEvent()),
+      child: const _HabitTrackerView(),
+    );
+  }
 }
 
-class _HabitTrackerPageState extends State<HabitTrackerPage> {
-  /// [emptyState] `true` = semua penanda selesai/riwayat dikosongkan.
-  ///
-  /// Dipakai saat pengujian tampilan: halaman dibuka dalam keadaan bersih
-  /// (belum ada yang dicentang, belum ada strip riwayat) sehingga tiap
-  /// interaksi bisa diuji dari nol. Set ke `false` untuk melihat data contoh.
-  static const bool emptyState = true;
-
-  /// Data contoh. Nilai riwayat di dalamnya tetap boleh ada; saat
-  /// [emptyState] `true` semuanya dibersihkan oleh [_habits].
-  static const List<Habit> _seedHabits = [
-    Habit(
-      id: 'subuh',
-      title: 'Sholat Subuh',
-      iconKey: 'sunrise',
-      category: HabitCategory.prayer,
-      isPrayer: true,
-      scheduleLabel: '04:30',
-    ),
-    Habit(
-      id: 'dzuhur',
-      title: 'Sholat Dzuhur',
-      iconKey: 'sun',
-      category: HabitCategory.prayer,
-      isPrayer: true,
-      scheduleLabel: '12:00',
-    ),
-    Habit(
-      id: 'ashar',
-      title: 'Sholat Ashar',
-      iconKey: 'cloudSun',
-      category: HabitCategory.prayer,
-      isPrayer: true,
-      scheduleLabel: '15:15',
-    ),
-    Habit(
-      id: 'maghrib',
-      title: 'Sholat Maghrib',
-      iconKey: 'sunset',
-      category: HabitCategory.prayer,
-      isPrayer: true,
-      scheduleLabel: '17:45',
-    ),
-    Habit(
-      id: 'isya',
-      title: 'Sholat Isya',
-      iconKey: 'moon',
-      category: HabitCategory.prayer,
-      isPrayer: true,
-      scheduleLabel: '19:00',
-    ),
-    Habit(
-      id: 'tilawah',
-      title: 'Tilawah Al-Qur\'an',
-      iconKey: 'bookOpen',
-      category: HabitCategory.quran,
-      mode: HabitMode.increment,
-      scheduleLabel: 'Setelah Subuh',
-      target: 5,
-      targetUnit: 'halaman',
-      isPinned: true,
-    ),
-    Habit(
-      id: 'dzikir',
-      title: 'Dzikir pagi & petang',
-      iconKey: 'heart',
-      category: HabitCategory.ibadah,
-      scheduleLabel: 'Pagi & petang',
-    ),
-    Habit(
-      id: 'olahraga',
-      title: 'Olahraga 30 menit',
-      iconKey: 'activity',
-      category: HabitCategory.selfCare,
-      mode: HabitMode.increment,
-      scheduleLabel: 'Sore',
-      target: 30,
-      targetUnit: 'menit',
-    ),
-  ];
-
-  /// Daftar habit aktif. Saat [emptyState] `true`, setiap habit dijamin tanpa
-  /// riwayat: `completedDates` dan `progressPerDay` dikosongkan, sehingga
-  /// halaman benar-benar dibuka dalam kondisi nol.
-  late final List<Habit> _habits = [
-    for (final habit in _seedHabits)
-      emptyState
-          ? habit.copyWith(completedDates: const {}, progressPerDay: const {})
-          : habit,
-  ];
+class _HabitTrackerView extends StatelessWidget {
+  const _HabitTrackerView();
 
   DateTime get _today => DateTime.now();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.colors.paper,
+      appBar: _buildAppBar(context),
+      body: SafeArea(
+        child: BlocConsumer<HabitTrackerBloc, HabitTrackerState>(
+          listener: (context, state) {
+            if (state is HabitTrackerLoaded && state.errorMessage != null) {
+              QfSnackBar.error(context, state.errorMessage!);
+              context.read<HabitTrackerBloc>().add(
+                const ClearHabitErrorEvent(),
+              );
+            }
+          },
+          builder: (context, state) {
+            if (state is HabitTrackerLoading || state is HabitTrackerInitial) {
+              return const HabitTrackerSkeleton();
+            }
+            if (state is HabitTrackerFailure) {
+              return _FailureBody(
+                message: state.message,
+                onRetry: () => context.read<HabitTrackerBloc>().add(
+                  const LoadHabitsEvent(),
+                ),
+              );
+            }
+
+            final loaded = state as HabitTrackerLoaded;
+            final prayers = loaded.data.prayers.items;
+            final habits = loaded.data.habits;
+            return RefreshIndicator(
+              onRefresh: () async =>
+                  context.read<HabitTrackerBloc>().add(const LoadHabitsEvent()),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  QurafySpacing.space5,
+                  QurafySpacing.space2,
+                  QurafySpacing.space5,
+                  QurafySpacing.space8,
+                ),
+                children: [
+                  // 1. Fokal point tunggal: Kartu gelap QfPlanSurface
+                  if (prayers.isNotEmpty || habits.isNotEmpty) ...[
+                    HabitProgressHeader(
+                      habits: [...prayers, ...habits],
+                      date: _today,
+                    ),
+                    const SizedBox(height: QurafySpacing.space6),
+                  ],
+
+                  // 2. Section Sholat Fardhu
+                  PrayerChecklist(
+                    prayers: prayers,
+                    date: _today,
+                    onToggle: (prayer) => context.read<HabitTrackerBloc>().add(
+                      TogglePrayerEvent(
+                        prayerKey: prayer.id,
+                        date: _today,
+                        done: !prayer.isDoneOn(_today),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: QurafySpacing.space6),
+
+                  // 3. Section Kebiasaan Harian
+                  if (habits.isEmpty)
+                    HabitEmptyState(onAdd: () => _openCreate(context))
+                  else ...[
+                    _SectionHeader(
+                      done: habits.where((h) => h.isDoneOn(_today)).length,
+                      total: habits.length,
+                    ),
+                    const SizedBox(height: QurafySpacing.space2),
+                    QfSurfaceCard(
+                      radius: 18.0,
+                      padding: EdgeInsets.zero,
+                      child: AnimatedHabitList(
+                        habits: habits,
+                        date: _today,
+                        onToggle: (habit) => _setEntry(
+                          context,
+                          habit,
+                          habit.isDoneOn(_today) ? 0 : 1,
+                        ),
+                        onIncrement: (habit) => _setEntry(
+                          context,
+                          habit,
+                          habit.progressOn(_today) + 1,
+                        ),
+                        onDecrement: (habit) => _setEntry(
+                          context,
+                          habit,
+                          habit.progressOn(_today) > 0
+                              ? habit.progressOn(_today) - 1
+                              : 0,
+                        ),
+                        onPin: (habit) => _togglePin(context, habit),
+                        onDelete: (habit) => _confirmDelete(context, habit),
+                      ),
+                    ),
+                    const SizedBox(height: QurafySpacing.space3),
+                    _AddHabitButton(onTap: () => _openCreate(context)),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return AppBar(
+      backgroundColor: colors.paper,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      centerTitle: false,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Habit Tracker',
+            style: typo.heading.copyWith(
+              fontWeight: FontWeight.w500,
+              color: colors.ink,
+              fontSize: 18.0,
+              letterSpacing: -0.2,
+            ),
+          ),
+          Text(
+            'Konsistensi amalan & kebiasaan harian',
+            style: typo.caption.copyWith(color: colors.muted, fontSize: 12.0),
+          ),
+        ],
+      ),
+      leading: IconButton(
+        icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20.0),
+        onPressed: () => Navigator.of(context).maybePop(),
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Tambah kebiasaan',
+          icon: Icon(LucideIcons.plus, color: colors.ink, size: 20.0),
+          onPressed: () => _openCreate(context),
+        ),
+        const SizedBox(width: 4.0),
+      ],
+    );
+  }
+
+  void _togglePin(BuildContext context, Habit habit) {
+    context.read<HabitTrackerBloc>().add(
+      SetHabitPinEvent(habitId: habit.id, isPinned: !habit.isPinned),
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, Habit habit) async {
+    final streak = habit.streak ?? habit.streakAsOf(_today);
+    final message = streak >= 1
+        ? '"${habit.title}" punya runtunan $streak hari. Menghapusnya akan menghilangkan seluruh riwayat secara permanen.'
+        : '"${habit.title}" akan dihapus permanen.';
+
+    final platform = Theme.of(context).platform;
+    final isApple =
+        platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
+
+    final bool? confirmed;
+    if (isApple) {
+      // iOS: action sheet native di bawah, bukan dialog tengah.
+      confirmed = await showCupertinoModalPopup<bool>(
+        context: context,
+        builder: (sheetContext) => CupertinoActionSheet(
+          title: const Text('Hapus kebiasaan?'),
+          message: Text(message),
+          actions: [
+            CupertinoActionSheetAction(
+              isDestructiveAction: true,
+              onPressed: () => Navigator.of(sheetContext).pop(true),
+              child: const Text('Hapus'),
+            ),
+          ],
+          cancelButton: CupertinoActionSheetAction(
+            isDefaultAction: true,
+            onPressed: () => Navigator.of(sheetContext).pop(false),
+            child: const Text('Batal'),
+          ),
+        ),
+      );
+    } else {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Hapus kebiasaan?'),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Hapus'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (confirmed == true && context.mounted) {
+      context.read<HabitTrackerBloc>().add(DeleteHabitEvent(habit.id));
+    }
+  }
+
+  void _setEntry(BuildContext context, Habit habit, int value) {
+    context.read<HabitTrackerBloc>().add(
+      SetHabitEntryEvent(habitId: habit.id, date: _today, value: value),
+    );
+  }
+
+  Future<void> _openCreate(BuildContext context) async {
+    final habit = await Navigator.of(
+      context,
+    ).push<Habit>(MaterialPageRoute(builder: (_) => const CreateHabitPage()));
+    if (habit == null || !context.mounted) return;
+
+    context.read<HabitTrackerBloc>().add(CreateHabitEvent(habit));
+  }
+}
+
+/// Header section "Amalan & kebiasaan" beserta hitungan selesai hari ini.
+class _SectionHeader extends StatelessWidget {
+  final int done;
+  final int total;
+
+  const _SectionHeader({required this.done, required this.total});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
 
-    final prayers = _habits.where((h) => h.isPrayer).toList();
-    // Habit prioritas (pin) diurutkan di atas, sisanya mengikuti urutan input.
-    final others = _habits.where((h) => !h.isPrayer).toList()
-      ..sort((a, b) {
-        if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
-        return 0;
-      });
-
-    final othersDone = others.where((h) => h.isDoneOn(_today)).length;
-
-    return Scaffold(
-      backgroundColor: colors.paper,
-      appBar: AppBar(
-        backgroundColor: colors.paper,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Habit Tracker',
-              style: typo.heading.copyWith(
-                fontWeight: FontWeight.w500,
-                color: colors.ink,
-                fontSize: 18.0,
-                letterSpacing: -0.2,
-              ),
-            ),
-            Text(
-              'Konsistensi amalan & kebiasaan harian',
-              style: typo.caption.copyWith(color: colors.muted, fontSize: 12.0),
-            ),
-          ],
-        ),
-        leading: IconButton(
-          icon: Icon(LucideIcons.arrowLeft, color: colors.ink, size: 20.0),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Tambah kebiasaan',
-            icon: Icon(LucideIcons.plus, color: colors.ink, size: 20.0),
-            onPressed: _openCreate,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          'Amalan & kebiasaan',
+          style: typo.heading.copyWith(
+            fontSize: 14.0,
+            fontWeight: FontWeight.w500,
+            color: colors.ink,
+            letterSpacing: -0.1,
           ),
-          const SizedBox(width: 4.0),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            QurafySpacing.space5,
-            QurafySpacing.space2,
-            QurafySpacing.space5,
-            QurafySpacing.space8,
-          ),
-          children: [
-            // 1. Fokal point tunggal: Kartu gelap QfPlanSurface
-            HabitProgressHeader(habits: _habits, date: _today),
-            const SizedBox(height: QurafySpacing.space6),
-
-            // 2. Section Sholat Fardhu
-            PrayerChecklist(prayers: prayers, date: _today, onToggle: _toggle),
-            const SizedBox(height: QurafySpacing.space6),
-
-            // 3. Section Kebiasaan Harian
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Amalan & kebiasaan',
-                  style: typo.heading.copyWith(
-                    fontSize: 14.0,
-                    fontWeight: FontWeight.w500,
-                    color: colors.ink,
-                    letterSpacing: -0.1,
-                  ),
-                ),
-                Text(
-                  '$othersDone dari ${others.length} selesai',
-                  style: typo.caption.copyWith(
-                    fontSize: 12.0,
-                    fontWeight: FontWeight.w400,
-                    color: colors.faint,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: QurafySpacing.space2),
-
-            // Grouped Card: Semua habit berada dalam satu kartu terpadu dengan
-            // elevasi bayangan standar aplikasi (qfCardShadow).
-            QfSurfaceCard(
-              radius: 18.0,
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (var i = 0; i < others.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 1.0,
-                        thickness: 1.0,
-                        indent: 48.0,
-                        endIndent: 16.0,
-                        color: colors.edgeSoft,
-                      ),
-                    HabitCheckTile(
-                      habit: others[i],
-                      date: _today,
-                      onToggle: _toggle,
-                      onIncrement: _increment,
-                      onDecrement: _decrement,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: QurafySpacing.space3),
-
-            // 4. Tombol Tambah Kebiasaan
-            _AddHabitButton(onTap: _openCreate),
-          ],
         ),
-      ),
+        Text(
+          '$done dari $total selesai',
+          style: typo.caption.copyWith(
+            fontSize: 12.0,
+            fontWeight: FontWeight.w400,
+            color: colors.faint,
+          ),
+        ),
+      ],
     );
   }
-
-  void _toggle(Habit habit) {
-    setState(() {
-      final done = habit.isDoneOn(_today);
-      final updated = Set<String>.from(habit.completedDates);
-      final key = _dateKey(_today);
-      if (done) {
-        updated.remove(key);
-      } else {
-        updated.add(key);
-      }
-      final idx = _habits.indexWhere((h) => h.id == habit.id);
-      if (idx != -1) _habits[idx] = habit.copyWith(completedDates: updated);
-    });
-  }
-
-  void _increment(Habit habit) {
-    setState(() {
-      final updated = Map<String, int>.from(habit.progressPerDay);
-      final key = _dateKey(_today);
-      updated[key] = (updated[key] ?? 0) + 1;
-      final idx = _habits.indexWhere((h) => h.id == habit.id);
-      if (idx != -1) _habits[idx] = habit.copyWith(progressPerDay: updated);
-    });
-  }
-
-  void _decrement(Habit habit) {
-    setState(() {
-      final updated = Map<String, int>.from(habit.progressPerDay);
-      final key = _dateKey(_today);
-      final current = updated[key] ?? 0;
-      if (current <= 1) {
-        updated.remove(key);
-      } else {
-        updated[key] = current - 1;
-      }
-      final idx = _habits.indexWhere((h) => h.id == habit.id);
-      if (idx != -1) _habits[idx] = habit.copyWith(progressPerDay: updated);
-    });
-  }
-
-  Future<void> _openCreate() async {
-    final habit = await Navigator.of(
-      context,
-    ).push<Habit>(MaterialPageRoute(builder: (_) => const CreateHabitPage()));
-    if (habit != null) {
-      setState(() => _habits.add(habit));
-    }
-  }
-
-  String _dateKey(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
 }
 
-/// Tombol menambah kebiasaan baru yang tenang dan menyatu dengan ritme halaman.
 class _AddHabitButton extends StatelessWidget {
   final VoidCallback onTap;
 
@@ -323,11 +336,42 @@ class _AddHabitButton extends StatelessWidget {
             'Tambah kebiasaan',
             style: typo.body.copyWith(
               fontSize: 13.0,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: colors.body,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FailureBody extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _FailureBody({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(QurafySpacing.space6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: typo.body.copyWith(fontSize: 13.0, color: colors.body),
+            ),
+            const SizedBox(height: QurafySpacing.space3),
+            TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+          ],
+        ),
       ),
     );
   }

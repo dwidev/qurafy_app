@@ -26,6 +26,14 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/group_changed_e
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/get_my_group_use_case.dart';
 import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_changed_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/entities/habit_day.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/get_habits_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_prayer_done_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_habit_entry_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_created_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_entry_changed_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_updated_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_deleted_use_case.dart';
 
 class MockGetActiveKhatamPlanUseCase extends Mock
     implements GetActiveKhatamPlanUseCase {}
@@ -47,9 +55,28 @@ class MockGetMyGroupUseCase extends Mock implements GetMyGroupUseCase {}
 class MockWatchGroupChangedUseCase extends Mock
     implements WatchGroupChangedUseCase {}
 
+class MockGetHabitsUseCase extends Mock implements GetHabitsUseCase {}
+
+class MockSetPrayerDoneUseCase extends Mock implements SetPrayerDoneUseCase {}
+
+class MockSetHabitEntryUseCase extends Mock implements SetHabitEntryUseCase {}
+
+class MockWatchHabitCreatedUseCase extends Mock
+    implements WatchHabitCreatedUseCase {}
+
+class MockWatchHabitEntryChangedUseCase extends Mock
+    implements WatchHabitEntryChangedUseCase {}
+
+class MockWatchHabitUpdatedUseCase extends Mock
+    implements WatchHabitUpdatedUseCase {}
+
+class MockWatchHabitDeletedUseCase extends Mock
+    implements WatchHabitDeletedUseCase {}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(const NoParams());
+    registerFallbackValue(const GetHabitsParams());
   });
 
   late MockGetActiveKhatamPlanUseCase mockGetActivePlan;
@@ -59,6 +86,13 @@ void main() {
   late MockWatchSessionCreatedUseCase mockWatchSessionCreated;
   late MockGetMyGroupUseCase mockGetMyGroup;
   late MockWatchGroupChangedUseCase mockWatchGroupChanged;
+  late MockGetHabitsUseCase mockGetHabits;
+  late MockSetPrayerDoneUseCase mockSetPrayerDone;
+  late MockSetHabitEntryUseCase mockSetHabitEntry;
+  late MockWatchHabitCreatedUseCase mockWatchHabitCreated;
+  late MockWatchHabitEntryChangedUseCase mockWatchHabitEntryChanged;
+  late MockWatchHabitUpdatedUseCase mockWatchHabitUpdated;
+  late MockWatchHabitDeletedUseCase mockWatchHabitDeleted;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
@@ -77,6 +111,13 @@ void main() {
     mockWatchSessionCreated = MockWatchSessionCreatedUseCase();
     mockGetMyGroup = MockGetMyGroupUseCase();
     mockWatchGroupChanged = MockWatchGroupChangedUseCase();
+    mockGetHabits = MockGetHabitsUseCase();
+    mockSetPrayerDone = MockSetPrayerDoneUseCase();
+    mockSetHabitEntry = MockSetHabitEntryUseCase();
+    mockWatchHabitCreated = MockWatchHabitCreatedUseCase();
+    mockWatchHabitEntryChanged = MockWatchHabitEntryChangedUseCase();
+    mockWatchHabitUpdated = MockWatchHabitUpdatedUseCase();
+    mockWatchHabitDeleted = MockWatchHabitDeletedUseCase();
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -97,9 +138,18 @@ void main() {
         .thenAnswer((_) => sessionCreatedStreamController.stream);
     when(() => mockWatchGroupChanged())
         .thenAnswer((_) => groupChangedStreamController.stream);
+    when(() => mockWatchHabitCreated()).thenAnswer((_) => const Stream.empty());
+    when(() => mockWatchHabitEntryChanged())
+        .thenAnswer((_) => const Stream.empty());
+    when(() => mockWatchHabitUpdated()).thenAnswer((_) => const Stream.empty());
+    when(() => mockWatchHabitDeleted()).thenAnswer((_) => const Stream.empty());
 
     when(() => mockGetMyGroup(any()))
         .thenAnswer((_) async => const Right(null));
+    when(() => mockGetHabits(any())).thenAnswer(
+      (_) async =>
+          const Right(HabitDay(prayers: PrayerChecklist.empty, habits: [])),
+    );
 
     homeBloc = HomeBloc(
       mockGetActivePlan,
@@ -109,6 +159,13 @@ void main() {
       mockWatchSessionCreated,
       mockGetMyGroup,
       mockWatchGroupChanged,
+      mockGetHabits,
+      mockSetPrayerDone,
+      mockSetHabitEntry,
+      mockWatchHabitCreated,
+      mockWatchHabitEntryChanged,
+      mockWatchHabitUpdated,
+      mockWatchHabitDeleted,
     );
   });
 

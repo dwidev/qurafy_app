@@ -2,6 +2,8 @@ import 'package:equatable/equatable.dart';
 
 import '../../../khatam/domain/entities/reading_session.dart';
 import '../../../khatam_group/domain/entities/group_changed_event.dart';
+import '../../../habit_tracker/domain/entities/habit.dart';
+import '../../../habit_tracker/domain/entities/habit_entry_result.dart';
 
 abstract class HomeEvent extends Equatable {
   const HomeEvent();
@@ -58,4 +60,76 @@ class RefreshHomeGroupEvent extends HomeEvent {
 /// berkedip saat hanya plan yang berubah.
 class RefreshHomePlanEvent extends HomeEvent {
   const RefreshHomePlanEvent();
+}
+
+/// Menandai/membatalkan satu sholat dari quick action kartu Habit di Home.
+class ToggleHomePrayerEvent extends HomeEvent {
+  final String prayerKey;
+  final DateTime date;
+  final bool done;
+
+  const ToggleHomePrayerEvent({
+    required this.prayerKey,
+    required this.date,
+    required this.done,
+  });
+
+  @override
+  List<Object?> get props => [prayerKey, date, done];
+}
+
+/// Habit baru dibuat dari layar Habit Tracker; kartu Home ikut diperbarui.
+class HabitCreatedHomeEvent extends HomeEvent {
+  final Habit habit;
+
+  const HabitCreatedHomeEvent(this.habit);
+
+  @override
+  List<Object?> get props => [habit];
+}
+
+/// Entry habit berubah di layar lain; kartu Home ikut diperbarui.
+class HabitEntryChangedHomeEvent extends HomeEvent {
+  final HabitEntryResult entry;
+
+  const HabitEntryChangedHomeEvent(this.entry);
+
+  @override
+  List<Object?> get props => [entry];
+}
+
+/// Menulis progres habit dari quick action kartu Habit di Home.
+class SetHomeHabitEntryEvent extends HomeEvent {
+  final String habitId;
+  final DateTime date;
+  final int value;
+
+  const SetHomeHabitEntryEvent({
+    required this.habitId,
+    required this.date,
+    required this.value,
+  });
+
+  @override
+  List<Object?> get props => [habitId, date, value];
+}
+
+/// Habit diubah (mis. pin dilepas/dipasang) dari layar Habit Tracker.
+class HabitUpdatedHomeEvent extends HomeEvent {
+  final Habit habit;
+
+  const HabitUpdatedHomeEvent(this.habit);
+
+  @override
+  List<Object?> get props => [habit];
+}
+
+/// Habit dihapus permanen; kartu Home ikut membuangnya.
+class HabitDeletedHomeEvent extends HomeEvent {
+  final String habitId;
+
+  const HabitDeletedHomeEvent(this.habitId);
+
+  @override
+  List<Object?> get props => [habitId];
 }

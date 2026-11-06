@@ -1,10 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/cards/qf_plan_surface.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/habit.dart';
 
 const List<String> _dayNames = [
@@ -32,9 +33,13 @@ const List<String> _monthNames = [
   'Desember',
 ];
 
-/// Kartu target / fokus utama Habit Tracker menggunakan [QfPlanSurface]
-/// dengan **circular progress ring** yang elegan di sisi kanan / kiri,
-/// selaras dengan estetika spiritual modern Qurafy.
+/// Fokal point halaman: ring progres di kanan, kalimat sisa amalan di kiri,
+/// lalu grid tiga metrik pendukung di kaki kartu.
+///
+/// Ring dipakai karena satu-satunya angka yang perlu ditangkap sekilas adalah
+/// persentase hari ini. Metrik lain disusun sebagai grid label-nilai tanpa
+/// kotak tambahan, supaya tetap terbaca sebagai satu kartu, bukan kartu di
+/// dalam kartu.
 class HabitProgressHeader extends StatelessWidget {
   final List<Habit> habits;
   final DateTime date;
@@ -62,74 +67,46 @@ class HabitProgressHeader extends StatelessWidget {
 
     var bestStreak = 0;
     for (final h in habits) {
-      final s = h.streakAsOf(date);
+      final s = h.streak ?? h.streakAsOf(date);
       if (s > bestStreak) bestStreak = s;
     }
 
     final allDone = total > 0 && remaining == 0;
 
-    return QfPlanSurface(
+    return QfSurfaceCard(
       radius: 20.0,
-      padding: const EdgeInsets.all(20.0),
+      padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Baris 1: Chip status hari ini & Tanggal
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10.0,
-                  vertical: 4.0,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(100.0),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6.0,
-                      height: 6.0,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: allDone ? colors.accent : Colors.white,
-                      ),
-                    ),
-                    const SizedBox(width: 6.0),
-                    Text(
-                      allDone
-                          ? 'SEMUA SELESAI'
-                          : 'HARI INI • $doneToday DARI $total',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.80),
-                        fontSize: 10.0,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ],
+              Expanded(
+                child: Text(
+                  '${_dayNames[date.weekday - 1]}, ${date.day} ${_monthNames[date.month - 1]}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: colors.muted,
+                  ),
                 ),
               ),
-              Text(
-                '${_dayNames[date.weekday - 1]}, ${date.day} ${_monthNames[date.month - 1]}',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.65),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
+              if (bestStreak > 0)
+                Text(
+                  '$bestStreak hari beruntun',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w400,
+                    color: colors.muted,
+                  ),
                 ),
-              ),
             ],
           ),
-          const SizedBox(height: 16.0),
+          const SizedBox(height: 14.0),
 
-          // Baris 2: Teks Utama + Circular Progress Ring di samping
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Kolom Teks
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,83 +114,62 @@ class HabitProgressHeader extends StatelessWidget {
                   children: [
                     Text(
                       allDone
-                          ? 'Hari Penuh Berkah'
+                          ? 'Hari ini tuntas'
                           : '$doneToday dari $total selesai',
-                      style: typo.fontVoice.copyWith(
-                        fontSize: 21.0,
+                      style: typo.heading.copyWith(
+                        fontSize: 22.0,
                         fontWeight: FontWeight.w500,
-                        color: Colors.white,
-                        letterSpacing: -0.2,
+                        color: colors.ink,
+                        letterSpacing: -0.3,
                       ),
                     ),
                     const SizedBox(height: 4.0),
                     Text(
                       allDone
-                          ? 'Alhamdulillah, seluruh amalan tuntas.'
-                          : 'Tersisa $remaining kebiasaan lagi hari ini.',
+                          ? 'Semua amalan hari ini sudah ditandai.'
+                          : '$remaining amalan lagi untuk hari ini.',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.70),
                         fontSize: 12.5,
+                        height: 1.35,
                         fontWeight: FontWeight.w400,
+                        color: colors.muted,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 14.0),
-
-              // Progress Circle Khas
               _HabitProgressCircle(progress: progress, allDone: allDone),
             ],
           ),
-          const SizedBox(height: 18.0),
+          const SizedBox(height: 16.0),
 
-          // Baris 3: Tiga metrik tenang tembus cahaya (Sholat / Habit / Streak)
-          Container(
-            padding: const EdgeInsets.symmetric(
-              vertical: 10.0,
-              horizontal: 14.0,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(12.0),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.08),
-                width: 1.0,
+          Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
+          const SizedBox(height: 12.0),
+
+          _StatCard(
+            children: [
+              Expanded(
+                child: _StatCell(
+                  label: 'Sholat fardu',
+                  value: '$prayerDone/${prayers.length}',
+                ),
               ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _DarkMetricItem(
-                    label: 'Sholat fardhu',
-                    value: '$prayerDone/${prayers.length}',
-                  ),
+              _StatDivider(),
+              Expanded(
+                child: _StatCell(
+                  label: 'Kebiasaan',
+                  value: '$habitDone/${habitOnly.length}',
                 ),
-                Container(
-                  width: 1.0,
-                  height: 22.0,
-                  color: Colors.white.withValues(alpha: 0.10),
+              ),
+              _StatDivider(),
+              Expanded(
+                child: _StatCell(
+                  label: 'Konsistensi',
+                  value: bestStreak > 0 ? '$bestStreak hari' : '0',
                 ),
-                Expanded(
-                  child: _DarkMetricItem(
-                    label: 'Amalan harian',
-                    value: '$habitDone/${habitOnly.length}',
-                  ),
-                ),
-                Container(
-                  width: 1.0,
-                  height: 22.0,
-                  color: Colors.white.withValues(alpha: 0.10),
-                ),
-                Expanded(
-                  child: _DarkMetricItem(
-                    label: 'Runtunan terbaik',
-                    value: bestStreak > 0 ? '$bestStreak hari' : '0',
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
@@ -221,12 +177,99 @@ class HabitProgressHeader extends StatelessWidget {
   }
 }
 
-/// Lingkaran progress ring dengan busur gradient hijau yang tumbuh perlahan
-/// setiap kali progres bertambah.
+/// Satu kartu kaca lembut untuk seluruh meta hari ini: blur tipis, isi
+/// transparan, dan pemisah halus di antara tiga metrik.
+class _StatCard extends StatelessWidget {
+  final List<Widget> children;
+
+  const _StatCard({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12.0),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 500.0, sigmaY: 1.0),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+          decoration: BoxDecoration(
+            color: colors.edgeSoft.withValues(alpha: 0.62),
+            borderRadius: BorderRadius.circular(12.0),
+            border: Border.all(color: colors.edgeSoft, width: 1.0),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: children,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Satu metrik di dalam kartu: label kecil di atas, nilai di bawah.
+class _StatCell extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _StatCell({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w400,
+            color: colors.muted,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 3.0),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+            color: colors.ink,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+}
+
+/// Pemisah tipis antar metrik di dalam kartu yang sama.
+class _StatDivider extends StatelessWidget {
+  const _StatDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10.0),
+      child: Container(width: 1.0, height: 26.0, color: colors.edge),
+    );
+  }
+}
+
+/// Lingkaran progress dengan busur hijau yang tumbuh saat progres bertambah.
 ///
-/// Nilai awal selalu `0` supaya halaman dibuka dalam keadaan kosong, lalu busur
-/// mengisi dari keadaan sekarang menuju progres terbaru — tidak pernah mulai
-/// dari penuh lalu menyusut. Angka persentase ikut berjalan bersama busur.
+/// Nilai awal selalu `0` supaya busur mengisi dari keadaan sekarang, bukan
+/// mulai penuh lalu menyusut saat halaman dibuka.
 class _HabitProgressCircle extends StatefulWidget {
   final double progress;
   final bool allDone;
@@ -238,7 +281,6 @@ class _HabitProgressCircle extends StatefulWidget {
 }
 
 class _HabitProgressCircleState extends State<_HabitProgressCircle> {
-  /// Nilai yang sedang tampil; titik awal animasi berikutnya.
   double _value = 0.0;
 
   @override
@@ -273,7 +315,7 @@ class _HabitProgressCircleState extends State<_HabitProgressCircle> {
                 painter: _RingPainter(
                   progress: value,
                   accentColor: colors.accent,
-                  trackColor: Colors.white.withValues(alpha: 0.12),
+                  trackColor: colors.edge,
                   isDark: context.theme.brightness == Brightness.dark,
                   themeColors: colors,
                 ),
@@ -285,8 +327,8 @@ class _HabitProgressCircleState extends State<_HabitProgressCircle> {
                   '$percent%',
                   style: TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                    color: colors.ink,
                     letterSpacing: -0.5,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -320,7 +362,6 @@ class _RingPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.width - strokeWidth) / 2;
 
-    // Track background
     final trackPaint = Paint()
       ..color = trackColor
       ..style = PaintingStyle.stroke
@@ -332,9 +373,6 @@ class _RingPainter extends CustomPainter {
     const startAngle = -math.pi / 2;
     final sweepAngle = 2 * math.pi * progress;
 
-    // Busur gradient hijau mengikuti sapuan busur: pangkal hijau cerah, ujung
-    // hijau tua — palet sama dengan progress bar & heatmap aplikasi sehingga
-    // "selesai" terlihat konsisten di seluruh app.
     final arcRect = Rect.fromCircle(center: center, radius: radius);
     final progressPaint = Paint()
       ..style = PaintingStyle.stroke
@@ -360,40 +398,5 @@ class _RingPainter extends CustomPainter {
         oldDelegate.trackColor != trackColor ||
         oldDelegate.isDark != isDark ||
         oldDelegate.themeColors != themeColors;
-  }
-}
-
-class _DarkMetricItem extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _DarkMetricItem({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w500,
-            color: Colors.white.withValues(alpha: 0.92),
-          ),
-        ),
-        const SizedBox(height: 2.0),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11.0,
-            color: Colors.white.withValues(alpha: 0.55),
-            fontWeight: FontWeight.w400,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    );
   }
 }

@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/design_system/habit_icon.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../khatam/presentation/widgets/reading_session_history_sheet.dart';
+import '../../../habit_tracker/domain/entities/habit.dart';
 import '../../../notification/presentation/bloc/notification_badge_bloc.dart';
 import '../../../notification/presentation/bloc/notification_badge_event.dart';
 import '../../../notification/presentation/bloc/notification_badge_state.dart';
+import '../../../prayer_time/domain/entities/prayer_schedule.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_event.dart';
 import '../../../prayer_time/presentation/bloc/prayer_time_state.dart';
@@ -79,6 +81,74 @@ const List<String> _homeMonthNames = [
   'Nov',
   'Des',
 ];
+
+/// Lima baris ringkas untuk kartu habit di Home, selalu berisi maksimal lima.
+///
+/// Sholat yang **waktunya belum masuk** tidak ditampilkan; kuotanya diisi habit
+/// lain supaya kartu tidak menyisakan ruang kosong. Kuota dasar tetap: 1 habit
+/// lain → 4 sholat + 1 habit, 2 → 3 + 2, 3+ → 2 + 3. Bila sholat yang tersedia
+/// lebih sedikit, habit lain mengisi sampai lima baris.
+///
+/// Yang belum selesai didahulukan; sisa kuota diisi yang sudah selesai.
+/// Tanpa habit sama sekali, hasilnya kosong agar kartu menampilkan ajakan
+/// menambah habit.
+List<DashboardHabitItem> _habitPreview(
+  List<Habit> habits,
+  DateTime date,
+  PrayerSchedule? schedule,
+) {
+  if (habits.isEmpty) return const [];
+
+  final prayers = habits.where((h) => h.isPrayer).toList();
+  final others = habits.where((h) => !h.isPrayer).toList();
+
+  if (others.isEmpty) return const [];
+
+  bool isAvailable(Habit prayer) {
+    final type = switch (prayer.id) {
+      'subuh' => PrayerType.subuh,
+      'dzuhur' => PrayerType.dzuhur,
+      'ashar' => PrayerType.ashar,
+      'maghrib' => PrayerType.maghrib,
+      'isya' => PrayerType.isya,
+      _ => null,
+    };
+    if (type == null || schedule == null) return true;
+    return !date.isBefore(schedule.getTimeFor(type));
+  }
+
+  List<Habit> pick(List<Habit> pool, int quota) {
+    if (quota <= 0) return const [];
+    return [
+      ...pool.where((h) => !h.isDoneOn(date)),
+      ...pool.where((h) => h.isDoneOn(date)),
+    ].take(quota).toList();
+  }
+
+  final habitQuota = others.length > 3 ? 3 : others.length;
+  final prayerQuota = 5 - habitQuota;
+
+  final availablePrayers = prayers.where(isAvailable).toList();
+  final selectedPrayers = pick(availablePrayers, prayerQuota);
+  final selected = [
+    ...selectedPrayers,
+    ...pick(others, 5 - selectedPrayers.length),
+  ];
+
+  return [
+    for (final habit in selected)
+      DashboardHabitItem(
+        title: habit.title,
+        icon: HabitIcon.of(habit.iconKey),
+        done: habit.isDoneOn(date),
+        prayerKey: habit.isPrayer ? habit.id : null,
+        habitId: habit.isPrayer ? null : habit.id,
+        isIncrement: habit.mode == HabitMode.increment,
+        target: habit.target,
+        progress: habit.progressOn(date),
+      ),
+  ];
+}
 
 class _HomePageView extends StatefulWidget {
   const _HomePageView();
@@ -218,34 +288,42 @@ class _HomePageViewState extends State<_HomePageView>
                   final scheduleRange =
                       schedule?.formattedVerseRange ?? 'Al-Baqarah 1 → 10';
 
+                  final prayerState = context.watch<PrayerTimeBloc>().state;
+                  final prayerSchedule = prayerState is PrayerTimeLoaded
+                      ? prayerState.schedule
+                      : null;
+
                   return HomeDashboardBody(
                     hasPlan: showsPlanSection,
                     hasGroup: showsGroupSection,
                     emptyState: emptyState,
                     shortcutSection: DashboardShortcutCards(
                       date: DateTime.now(),
-                      habits: const [
-                        DashboardHabitItem(
-                          title: 'Sholat Subuh',
-                          icon: LucideIcons.sunrise,
-                          done: true,
+                      habits: _habitPreview(
+                        loaded?.habits ?? const [],
+                        DateTime.now(),
+                        prayerSchedule,
+                      ),
+                      totalHabits: loaded?.habits.length ?? 0,
+                      doneHabits:
+                          loaded?.habits
+                              .where((h) => h.isDoneOn(DateTime.now()))
+                              .length ??
+                          0,
+                      onPrayerToggle: (item) => context.read<HomeBloc>().add(
+                        ToggleHomePrayerEvent(
+                          prayerKey: item.prayerKey!,
+                          date: DateTime.now(),
+                          done: !item.done,
                         ),
-                        DashboardHabitItem(
-                          title: 'Tilawah Al-Qur\'an',
-                          icon: LucideIcons.bookOpen,
-                          done: true,
+                      ),
+                      onHabitToggle: (item, _) => context.read<HomeBloc>().add(
+                        SetHomeHabitEntryEvent(
+                          habitId: item.habitId!,
+                          date: DateTime.now(),
+                          value: item.toggleValue,
                         ),
-                        DashboardHabitItem(
-                          title: 'Dzikir pagi',
-                          icon: LucideIcons.heart,
-                          done: false,
-                        ),
-                        DashboardHabitItem(
-                          title: 'Olahraga 30 menit',
-                          icon: LucideIcons.activity,
-                          done: false,
-                        ),
-                      ],
+                      ),
                       onCalendarTap: () =>
                           context.push(AppRouter.journeyCalendarPath),
                       onHabitTap: () =>

@@ -2,13 +2,98 @@ import 'package:equatable/equatable.dart';
 
 /// Jenis habit. Dipakai untuk memisahkan checklist sholat (5 waktu) dari habit
 /// umum, sekaligus menentukan tampilan & urutannya di layar.
-enum HabitCategory { prayer, ibadah, quran, selfCare, learning, other }
+///
+/// Nama enum sama persis dengan nilai `category` di `docs/api-contract.md`
+/// §12.2, jadi tidak perlu pemetaan tambahan saat kirim atau baca.
+enum HabitCategory {
+  prayer,
+  worship,
+  quran,
+  selfCare,
+  learning,
+  other,
+  exercise,
+  health,
+  sleep,
+  family,
+  work,
+  social,
+  morning,
+  night,
+  food,
+  finance,
+  hobby,
+  household,
+  creativity,
+  writing,
+  music,
+  hygiene,
+  reflection,
+  productivity,
+  cooking,
+  language;
+
+  /// Label tampilan (cosmetic, tetap di domain agar katalog & kartu habit
+  /// membaca sumber yang sama).
+  String get label => switch (this) {
+    HabitCategory.prayer => 'Sholat',
+    HabitCategory.worship => 'Ibadah',
+    HabitCategory.quran => 'Qur\'an',
+    HabitCategory.selfCare => 'Perawatan diri',
+    HabitCategory.learning => 'Belajar',
+    HabitCategory.other => 'Lainnya',
+    HabitCategory.exercise => 'Olahraga',
+    HabitCategory.health => 'Kesehatan',
+    HabitCategory.sleep => 'Tidur',
+    HabitCategory.family => 'Keluarga',
+    HabitCategory.work => 'Pekerjaan',
+    HabitCategory.social => 'Sosial',
+    HabitCategory.morning => 'Rutinitas pagi',
+    HabitCategory.night => 'Rutinitas malam',
+    HabitCategory.food => 'Makan & minum',
+    HabitCategory.finance => 'Keuangan',
+    HabitCategory.hobby => 'Hobi',
+    HabitCategory.household => 'Rumah tangga',
+    HabitCategory.creativity => 'Kreativitas',
+    HabitCategory.writing => 'Menulis',
+    HabitCategory.music => 'Musik',
+    HabitCategory.hygiene => 'Kebersihan',
+    HabitCategory.reflection => 'Refleksi',
+    HabitCategory.productivity => 'Produktivitas',
+    HabitCategory.cooking => 'Memasak',
+    HabitCategory.language => 'Bahasa',
+  };
+}
 
 /// Cara habit ditandai selesai dalam sehari.
 ///
 /// - [done]: ceklis biner (selesai / belum).
 /// - [increment]: hitungan bertambah sampai mencapai [Habit.target].
 enum HabitMode { done, increment }
+
+/// Asal habit. `derivedTilawah` disintesis server dari aktivitas bacaan dan
+/// bersifat read-only (`docs/api-contract.md` §12).
+enum HabitSource {
+  manual,
+  derivedTilawah;
+
+  static HabitSource fromWire(String? value) =>
+      value == 'derived_tilawah' ? derivedTilawah : manual;
+
+  String get wireValue =>
+      this == HabitSource.derivedTilawah ? 'derived_tilawah' : 'manual';
+}
+
+/// Status penyimpanan habit. Arsip lunak: riwayat entry tidak dihapus.
+enum HabitStatus {
+  active,
+  archived;
+
+  static HabitStatus fromWire(String? value) =>
+      value == 'archived' ? archived : active;
+
+  String get wireValue => this == HabitStatus.archived ? 'archived' : 'active';
+}
 
 /// Satu kebiasaan yang bisa dilacak harian.
 ///
@@ -44,6 +129,25 @@ class Habit extends Equatable {
   /// Habit prioritas, ditampilkan paling atas dan diberi penanda pin.
   final bool isPinned;
 
+  /// Asal habit (manual atau turunan aktivitas tilawah).
+  final HabitSource source;
+
+  /// `active` atau `archived`; arsip tidak menghapus riwayat.
+  final HabitStatus status;
+
+  /// Streak dari server — hari selesai beruntun berakhir kemarin. `null` pada
+  /// data lokal (template/seed), sehingga UI menghitung sendiri lewat
+  /// [streakAsOf]. Setelah integrasi API, angka server yang dipakai.
+  final int? streak;
+
+  /// Selesai hari ini menurut `X-Timezone` yang dikirim klien. `null` pada data
+  /// lokal, sehingga [isDoneOn] jatuh ke riwayat tanggal.
+  final bool? doneToday;
+
+  /// Waktu sholat hari ini (hanya untuk checklist sholat). `null` untuk habit
+  /// biasa. Dipakai untuk menonaktifkan centang sebelum waktunya tiba.
+  final DateTime? scheduledAt;
+
   /// Hari selesai untuk mode [done] (kunci `yyyy-MM-dd`).
   final Set<String> completedDates;
 
@@ -61,13 +165,22 @@ class Habit extends Equatable {
     this.target,
     this.targetUnit = '',
     this.isPinned = false,
+    this.source = HabitSource.manual,
+    this.status = HabitStatus.active,
+    this.streak,
+    this.doneToday,
+    this.scheduledAt,
     this.completedDates = const {},
     this.progressPerDay = const {},
   });
 
   Habit copyWith({
+    String? scheduleLabel,
     Set<String>? completedDates,
     Map<String, int>? progressPerDay,
+    int? streak,
+    bool? doneToday,
+    DateTime? scheduledAt,
   }) => Habit(
     id: id,
     title: title,
@@ -75,10 +188,15 @@ class Habit extends Equatable {
     category: category,
     isPrayer: isPrayer,
     mode: mode,
-    scheduleLabel: scheduleLabel,
+    scheduleLabel: scheduleLabel ?? this.scheduleLabel,
     target: target,
     targetUnit: targetUnit,
     isPinned: isPinned,
+    source: source,
+    status: status,
+    streak: streak ?? this.streak,
+    doneToday: doneToday ?? this.doneToday,
+    scheduledAt: scheduledAt ?? this.scheduledAt,
     completedDates: completedDates ?? this.completedDates,
     progressPerDay: progressPerDay ?? this.progressPerDay,
   );
@@ -88,9 +206,14 @@ class Habit extends Equatable {
 
   /// Apakah habit dianggap selesai pada [date].
   ///
-  /// Mode [done]: tanggal tercatat. Mode [increment]: hitungan >= target (atau
-  /// hitungan > 0 bila tanpa target).
+  /// Untuk hari ini, `doneToday` dari server menang — server yang menentukan
+  /// batas hari lewat `X-Timezone`, bukan jam perangkat. Mode [done]: tanggal
+  /// tercatat. Mode [increment]: hitungan >= target (atau hitungan > 0 bila
+  /// tanpa target).
   bool isDoneOn(DateTime date) {
+    if (doneToday != null && _key(date) == _key(DateTime.now())) {
+      return doneToday!;
+    }
     if (mode == HabitMode.done) return completedDates.contains(_key(date));
     final p = progressOn(date);
     if (target != null) return p >= target!;
@@ -159,6 +282,11 @@ class Habit extends Equatable {
     target,
     targetUnit,
     isPinned,
+    source,
+    status,
+    streak,
+    doneToday,
+    scheduledAt,
     completedDates,
     progressPerDay,
   ];

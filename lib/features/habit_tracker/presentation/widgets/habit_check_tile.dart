@@ -4,9 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/inputs/qf_step_button.dart';
 import '../../domain/entities/habit.dart';
-import 'habit_category_label.dart';
 import 'habit_check_dot.dart';
-import 'habit_icon.dart';
+import '../../../../core/design_system/habit_icon.dart';
 
 /// Satu baris kebiasaan di dalam kartu daftar.
 ///
@@ -41,7 +40,8 @@ class HabitCheckTile extends StatelessWidget {
 
     final done = habit.isDoneOn(date);
     final isIncrement = habit.mode == HabitMode.increment;
-    final streak = habit.streakAsOf(date);
+    // Streak server menang; data lokal (template/seed) menghitung sendiri.
+    final streak = habit.streak ?? habit.streakAsOf(date);
     final weekDays = habit.last7Days(date);
 
     final content = Padding(
@@ -67,19 +67,35 @@ class HabitCheckTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  habit.title,
-                  style: typo.body.copyWith(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
-                    color: done ? colors.faint : colors.ink,
-                    decoration: done ? TextDecoration.lineThrough : null,
-                    decorationColor: colors.faint,
-                    decorationThickness: 1.2,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        habit.title,
+                        style: typo.body.copyWith(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: -0.2,
+                          color: done ? colors.faint : colors.ink,
+                          decoration: done ? TextDecoration.lineThrough : null,
+                          decorationColor: colors.faint,
+                          decorationThickness: 1.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (habit.isPinned) ...[
+                      const SizedBox(width: 6.0),
+                      const Icon(
+                        LucideIcons.pin,
+                        size: 12.0,
+                        // Penanda pin sengaja kuning (permintaan eksplisit);
+                        // tidak ada token kuning di design system.
+                        color: Color(0xFFCA8A04),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 4.0),
                 Text(

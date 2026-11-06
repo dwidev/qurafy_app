@@ -1,0 +1,208 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:qurafy_app/core/network/error/failures.dart';
+import 'package:qurafy_app/core/usecase/usecase.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/entities/habit_day.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/entities/prayer_entry_result.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/get_habits_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/create_habit_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_habit_entry_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_prayer_done_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_habit_pinned_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/delete_habit_use_case.dart';
+import 'package:qurafy_app/features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/presentation/bloc/habit_tracker_bloc.dart';
+import 'package:qurafy_app/features/habit_tracker/presentation/bloc/habit_tracker_event.dart';
+import 'package:qurafy_app/features/habit_tracker/presentation/bloc/habit_tracker_state.dart';
+
+class MockGetHabitsUseCase extends Mock implements GetHabitsUseCase {}
+
+class MockSetPrayerDoneUseCase extends Mock implements SetPrayerDoneUseCase {}
+
+class MockCreateHabitUseCase extends Mock implements CreateHabitUseCase {}
+
+class MockSetHabitEntryUseCase extends Mock implements SetHabitEntryUseCase {}
+
+class MockSetHabitPinnedUseCase extends Mock implements SetHabitPinnedUseCase {}
+
+class MockDeleteHabitUseCase extends Mock implements DeleteHabitUseCase {}
+
+class MockGetPrayerScheduleUseCase extends Mock
+    implements GetPrayerScheduleUseCase {}
+
+void main() {
+  setUpAll(() {
+    registerFallbackValue(const NoParams());
+    registerFallbackValue(const GetHabitsParams());
+    registerFallbackValue(
+      SetPrayerDoneParams(
+        prayerKey: 'subuh',
+        date: DateTime(2026, 11, 6),
+        done: true,
+      ),
+    );
+    registerFallbackValue(
+      const CreateHabitParams(
+        Habit(id: 'draft', title: 'Dzikir', iconKey: 'heart'),
+      ),
+    );
+  });
+
+  late MockGetHabitsUseCase mockGetHabits;
+  late MockSetPrayerDoneUseCase mockSetPrayerDone;
+  late MockCreateHabitUseCase mockCreateHabit;
+  late MockSetHabitEntryUseCase mockSetHabitEntry;
+  late MockGetPrayerScheduleUseCase mockGetPrayerSchedule;
+  late MockSetHabitPinnedUseCase mockSetHabitPinned;
+  late MockDeleteHabitUseCase mockDeleteHabit;
+
+  final subuh = Habit(
+    id: 'subuh',
+    title: 'Subuh',
+    iconKey: 'sunrise',
+    category: HabitCategory.prayer,
+    isPrayer: true,
+    doneToday: false,
+  );
+
+  final day = HabitDay(
+    prayers: PrayerChecklist(
+      date: '2026-11-06',
+      total: 5,
+      doneCount: 0,
+      items: [subuh],
+    ),
+    habits: const [],
+  );
+
+  setUp(() {
+    mockGetHabits = MockGetHabitsUseCase();
+    mockSetPrayerDone = MockSetPrayerDoneUseCase();
+    mockCreateHabit = MockCreateHabitUseCase();
+    mockSetHabitEntry = MockSetHabitEntryUseCase();
+    mockGetPrayerSchedule = MockGetPrayerScheduleUseCase();
+    mockSetHabitPinned = MockSetHabitPinnedUseCase();
+    mockDeleteHabit = MockDeleteHabitUseCase();
+    when(() => mockGetPrayerSchedule(any())).thenAnswer(
+      (_) async => const Left(ServerFailure(message: 'no schedule')),
+    );
+    when(() => mockGetHabits(any())).thenAnswer((_) async => Right(day));
+  });
+
+  blocTest<HabitTrackerBloc, HabitTrackerState>(
+    'habit baru dari server langsung masuk daftar',
+    build: () {
+      when(() => mockCreateHabit(any())).thenAnswer(
+        (_) async =>
+            const Right(Habit(id: 'new-1', title: 'Dzikir', iconKey: 'heart')),
+      );
+      return HabitTrackerBloc(
+        mockGetHabits,
+        mockSetPrayerDone,
+        mockCreateHabit,
+        mockSetHabitEntry,
+        mockSetHabitPinned,
+        mockDeleteHabit,
+        mockGetPrayerSchedule,
+      );
+    },
+    act: (bloc) async {
+      bloc.add(const LoadHabitsEvent());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(
+        const CreateHabitEvent(
+          Habit(id: 'draft', title: 'Dzikir', iconKey: 'heart'),
+        ),
+      );
+    },
+    skip: 2,
+    expect: () => [
+      isA<HabitTrackerLoaded>().having(
+        (s) => s.data.habits.single.id,
+        'new habit id',
+        'new-1',
+      ),
+    ],
+  );
+
+  blocTest<HabitTrackerBloc, HabitTrackerState>(
+    'gagal membuat habit menyimpan pesan error tanpa mengganti data',
+    build: () {
+      when(() => mockCreateHabit(any())).thenAnswer(
+        (_) async => const Left(ServerFailure(message: 'Server sedang sibuk')),
+      );
+      return HabitTrackerBloc(
+        mockGetHabits,
+        mockSetPrayerDone,
+        mockCreateHabit,
+        mockSetHabitEntry,
+        mockSetHabitPinned,
+        mockDeleteHabit,
+        mockGetPrayerSchedule,
+      );
+    },
+    act: (bloc) async {
+      bloc.add(const LoadHabitsEvent());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(
+        const CreateHabitEvent(
+          Habit(id: 'draft', title: 'Dzikir', iconKey: 'heart'),
+        ),
+      );
+    },
+    skip: 2,
+    expect: () => [
+      isA<HabitTrackerLoaded>()
+          .having((s) => s.errorMessage, 'errorMessage', 'Server sedang sibuk')
+          .having((s) => s.data.prayers.total, 'data sholat tetap', 5),
+    ],
+  );
+
+  blocTest<HabitTrackerBloc, HabitTrackerState>(
+    'toggle sholat memperbarui state setelah server mengonfirmasi',
+    build: () {
+      when(() => mockSetPrayerDone(any())).thenAnswer(
+        (_) async => const Right(
+          PrayerEntryResult(
+            date: '2026-11-06',
+            prayerKey: 'subuh',
+            done: true,
+            doneCount: 1,
+            total: 5,
+          ),
+        ),
+      );
+      return HabitTrackerBloc(
+        mockGetHabits,
+        mockSetPrayerDone,
+        mockCreateHabit,
+        mockSetHabitEntry,
+        mockSetHabitPinned,
+        mockDeleteHabit,
+        mockGetPrayerSchedule,
+      );
+    },
+    act: (bloc) async {
+      bloc.add(const LoadHabitsEvent());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(
+        TogglePrayerEvent(
+          prayerKey: 'subuh',
+          date: DateTime(2026, 11, 6),
+          done: true,
+        ),
+      );
+    },
+    skip: 2,
+    expect: () => [
+      isA<HabitTrackerLoaded>().having(
+        (s) => s.data.prayers.doneCount,
+        'doneCount',
+        1,
+      ),
+    ],
+  );
+}

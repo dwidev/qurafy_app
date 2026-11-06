@@ -75,6 +75,37 @@ void main() {
     },
   );
 
+  testWidgets('persentase kartu memakai seluruh habit, bukan hanya preview', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      buildApp(
+        DashboardShortcutCards(
+          date: DateTime(2026, 10, 27),
+          habits: const [
+            DashboardHabitItem(
+              title: 'Sholat Subuh',
+              icon: LucideIcons.sunrise,
+              done: true,
+            ),
+            DashboardHabitItem(
+              title: 'Tilawah',
+              icon: LucideIcons.bookOpen,
+              done: false,
+            ),
+          ],
+          totalHabits: 6,
+          doneHabits: 4,
+          onCalendarTap: () {},
+          onHabitTap: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('67% hari ini'), findsOneWidget);
+  });
+
   testWidgets(
     'tekan lama kartu Kalender memunculkan intip kalender dan jadwal per tanggal saat diklik',
     (tester) async {

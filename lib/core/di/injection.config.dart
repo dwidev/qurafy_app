@@ -68,6 +68,34 @@ import '../../features/focus_lock/domain/usecases/request_focus_lock_auth_use_ca
     as _i84;
 import '../../features/focus_lock/presentation/bloc/focus_lock_bloc.dart'
     as _i839;
+import '../../features/habit_tracker/data/datasources/habit_remote_data_source.dart'
+    as _i115;
+import '../../features/habit_tracker/data/repositories/habit_repository_impl.dart'
+    as _i951;
+import '../../features/habit_tracker/domain/repositories/habit_repository.dart'
+    as _i579;
+import '../../features/habit_tracker/domain/usecases/create_habit_use_case.dart'
+    as _i34;
+import '../../features/habit_tracker/domain/usecases/delete_habit_use_case.dart'
+    as _i123;
+import '../../features/habit_tracker/domain/usecases/get_habits_use_case.dart'
+    as _i215;
+import '../../features/habit_tracker/domain/usecases/set_habit_entry_use_case.dart'
+    as _i513;
+import '../../features/habit_tracker/domain/usecases/set_habit_pinned_use_case.dart'
+    as _i226;
+import '../../features/habit_tracker/domain/usecases/set_prayer_done_use_case.dart'
+    as _i703;
+import '../../features/habit_tracker/domain/usecases/watch_habit_created_use_case.dart'
+    as _i112;
+import '../../features/habit_tracker/domain/usecases/watch_habit_deleted_use_case.dart'
+    as _i121;
+import '../../features/habit_tracker/domain/usecases/watch_habit_entry_changed_use_case.dart'
+    as _i856;
+import '../../features/habit_tracker/domain/usecases/watch_habit_updated_use_case.dart'
+    as _i969;
+import '../../features/habit_tracker/presentation/bloc/habit_tracker_bloc.dart'
+    as _i122;
 import '../../features/home/presentation/bloc/home_bloc.dart' as _i202;
 import '../../features/journey/data/datasources/calendar_remote_data_source.dart'
     as _i259;
@@ -725,6 +753,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i402.KhatamGroupRemoteDataSource>(
       () => _i402.KhatamGroupRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i115.HabitRemoteDataSource>(
+      () => _i115.HabitRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i704.QuranRemoteDataSource>(
       () => _i704.QuranRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -786,6 +817,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i998.DecryptReflectionUseCase>(
       () => _i998.DecryptReflectionUseCase(gh<_i590.ReflectionCipherService>()),
+    );
+    gh.lazySingleton<_i579.HabitRepository>(
+      () => _i951.HabitRepositoryImpl(gh<_i115.HabitRemoteDataSource>()),
     );
     gh.lazySingleton<_i652.KhatamRepository>(
       () => _i361.KhatamRepositoryImpl(gh<_i208.KhatamRemoteDataSource>()),
@@ -955,6 +989,36 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i782.GetGroupRelaySlotVersesUseCase>(
       () => _i782.GetGroupRelaySlotVersesUseCase(gh<_i498.QuranRepository>()),
     );
+    gh.factory<_i34.CreateHabitUseCase>(
+      () => _i34.CreateHabitUseCase(gh<_i579.HabitRepository>()),
+    );
+    gh.factory<_i123.DeleteHabitUseCase>(
+      () => _i123.DeleteHabitUseCase(gh<_i579.HabitRepository>()),
+    );
+    gh.factory<_i215.GetHabitsUseCase>(
+      () => _i215.GetHabitsUseCase(gh<_i579.HabitRepository>()),
+    );
+    gh.factory<_i513.SetHabitEntryUseCase>(
+      () => _i513.SetHabitEntryUseCase(gh<_i579.HabitRepository>()),
+    );
+    gh.factory<_i226.SetHabitPinnedUseCase>(
+      () => _i226.SetHabitPinnedUseCase(gh<_i579.HabitRepository>()),
+    );
+    gh.factory<_i703.SetPrayerDoneUseCase>(
+      () => _i703.SetPrayerDoneUseCase(gh<_i579.HabitRepository>()),
+    );
+    gh.factory<_i112.WatchHabitCreatedUseCase>(
+      () => _i112.WatchHabitCreatedUseCase(gh<_i579.HabitRepository>()),
+    );
+    gh.factory<_i121.WatchHabitDeletedUseCase>(
+      () => _i121.WatchHabitDeletedUseCase(gh<_i579.HabitRepository>()),
+    );
+    gh.factory<_i856.WatchHabitEntryChangedUseCase>(
+      () => _i856.WatchHabitEntryChangedUseCase(gh<_i579.HabitRepository>()),
+    );
+    gh.factory<_i969.WatchHabitUpdatedUseCase>(
+      () => _i969.WatchHabitUpdatedUseCase(gh<_i579.HabitRepository>()),
+    );
     gh.factory<_i623.GetSubscriptionPlansUseCase>(
       () =>
           _i623.GetSubscriptionPlansUseCase(gh<_i185.SubscriptionRepository>()),
@@ -971,6 +1035,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i559.DeleteSavedVerseByVerseUseCase>(),
         gh<_i903.UpdateBookmarkNoteUseCase>(),
         gh<_i975.DeleteSavedVerseUseCase>(),
+      ),
+    );
+    gh.factory<_i122.HabitTrackerBloc>(
+      () => _i122.HabitTrackerBloc(
+        gh<_i215.GetHabitsUseCase>(),
+        gh<_i703.SetPrayerDoneUseCase>(),
+        gh<_i34.CreateHabitUseCase>(),
+        gh<_i513.SetHabitEntryUseCase>(),
+        gh<_i226.SetHabitPinnedUseCase>(),
+        gh<_i123.DeleteHabitUseCase>(),
+        gh<_i175.GetPrayerScheduleUseCase>(),
       ),
     );
     gh.factory<_i237.GetAnalyticsUseCase>(
@@ -1259,17 +1334,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i875.GetCachedMushafPageUseCase>(),
       ),
     );
-    gh.factory<_i202.HomeBloc>(
-      () => _i202.HomeBloc(
-        gh<_i142.GetActiveKhatamPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-        gh<_i315.GetMyGroupUseCase>(),
-        gh<_i1003.WatchGroupChangedUseCase>(),
-      ),
-    );
     gh.factoryParam<_i708.GroupHistoryDetailBloc, String, dynamic>(
       (param1, _) => _i708.GroupHistoryDetailBloc(
         param1,
@@ -1306,6 +1370,24 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i791.ResolveDeviceTimezoneUseCase>(),
         gh<_i245.SyncDeviceTimezoneUseCase>(),
         gh<_i365.LocationOnboardingLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i315.GetMyGroupUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
+        gh<_i215.GetHabitsUseCase>(),
+        gh<_i703.SetPrayerDoneUseCase>(),
+        gh<_i513.SetHabitEntryUseCase>(),
+        gh<_i112.WatchHabitCreatedUseCase>(),
+        gh<_i856.WatchHabitEntryChangedUseCase>(),
+        gh<_i969.WatchHabitUpdatedUseCase>(),
+        gh<_i121.WatchHabitDeletedUseCase>(),
       ),
     );
     gh.factoryParam<_i695.GroupRotationBoardBloc, String, dynamic>(

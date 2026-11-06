@@ -5,7 +5,7 @@ import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../domain/entities/habit.dart';
 import 'habit_check_dot.dart';
-import 'habit_icon.dart';
+import '../../../../core/design_system/habit_icon.dart';
 
 /// Sholat fardhu dalam satu baris horizontal.
 ///
@@ -48,13 +48,13 @@ class PrayerChecklist extends StatelessWidget {
                 'Sholat fardhu',
                 style: typo.heading.copyWith(
                   fontSize: 14.0,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: colors.ink,
                   letterSpacing: -0.1,
                 ),
               ),
               Text(
-                allDone ? 'Lengkap' : '$completedCount/5',
+                allDone ? 'Lengkap' : '$completedCount dari ${prayers.length}',
                 style: typo.caption.copyWith(
                   fontSize: 12.0,
                   fontWeight: FontWeight.w500,
@@ -106,10 +106,16 @@ class _PrayerTile extends StatelessWidget {
     final typo = context.typography;
     final done = prayer.isDoneOn(date);
 
+    // Sholat yang waktunya belum masuk tidak boleh dicentang. Setelah lewat,
+    // tetap boleh — termasuk menjelang tengah malam.
+    final locked =
+        prayer.scheduledAt != null &&
+        DateTime.now().isBefore(prayer.scheduledAt!);
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: onToggle,
+        onTap: locked ? null : onToggle,
         borderRadius: BorderRadius.circular(14.0),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
@@ -136,7 +142,11 @@ class _PrayerTile extends StatelessWidget {
                   Icon(
                     HabitIcon.of(prayer.iconKey),
                     size: 14.0,
-                    color: done ? colors.ink : colors.muted,
+                    color: done
+                        ? colors.ink
+                        : locked
+                        ? colors.faint
+                        : colors.muted,
                   ),
                   const Spacer(),
                   HabitCheckDot(done: done, size: 15.0, animate: true),
@@ -150,25 +160,30 @@ class _PrayerTile extends StatelessWidget {
                   _name(prayer.title),
                   style: typo.body.copyWith(
                     fontSize: 13.0,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: -0.2,
-                    color: done ? colors.ink : colors.body,
+                    color: done
+                        ? colors.ink
+                        : locked
+                        ? colors.faint
+                        : colors.body,
                   ),
                   maxLines: 1,
                 ),
               ),
               const SizedBox(height: 1.0),
-              Text(
-                prayer.scheduleLabel,
-                style: typo.caption.copyWith(
-                  fontSize: 10.5,
-                  height: 1.2,
-                  color: colors.muted,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              if (prayer.scheduleLabel.isNotEmpty)
+                Text(
+                  prayer.scheduleLabel,
+                  style: typo.caption.copyWith(
+                    fontSize: 10.5,
+                    height: 1.2,
+                    color: colors.muted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
               const SizedBox(height: 8.0),
               // Kaki kartu: garis status yang terisi hijau perlahan saat selesai.
               _PrayerStatusBar(done: done),

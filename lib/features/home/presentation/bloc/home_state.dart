@@ -4,6 +4,7 @@ import '../../../khatam/domain/entities/khatam_plan.dart';
 import '../../../khatam/domain/entities/khatam_progress.dart';
 import '../../../khatam/domain/entities/khatam_schedule.dart';
 import '../../../khatam_group/domain/entities/khatam_group.dart';
+import '../../../habit_tracker/domain/entities/habit.dart';
 
 abstract class HomeState extends Equatable {
   const HomeState();
@@ -25,6 +26,10 @@ class HomeLoaded extends HomeState {
   final KhatamSchedule? currentSchedule;
   final KhatamProgress? progress;
   final KhatamGroup? group;
+
+  /// Habit hari ini dari `GET /api/v1/habits`, dipakai kartu pintasan Home.
+  final List<Habit> habits;
+
   final bool isPlanLoading;
   final bool isGroupLoading;
 
@@ -33,6 +38,7 @@ class HomeLoaded extends HomeState {
     this.currentSchedule,
     this.progress,
     this.group,
+    this.habits = const [],
     this.isPlanLoading = false,
     this.isGroupLoading = false,
   });
@@ -48,6 +54,7 @@ class HomeLoaded extends HomeState {
     KhatamSchedule? currentSchedule,
     KhatamProgress? progress,
     KhatamGroup? group,
+    List<Habit>? habits,
     bool clearGroup = false,
     bool? isPlanLoading,
     bool? isGroupLoading,
@@ -57,6 +64,7 @@ class HomeLoaded extends HomeState {
       currentSchedule: currentSchedule ?? this.currentSchedule,
       progress: progress ?? this.progress,
       group: clearGroup ? null : (group ?? this.group),
+      habits: habits ?? this.habits,
       isPlanLoading: isPlanLoading ?? this.isPlanLoading,
       isGroupLoading: isGroupLoading ?? this.isGroupLoading,
     );
@@ -68,6 +76,7 @@ class HomeLoaded extends HomeState {
     currentSchedule,
     progress,
     group,
+    habits,
     isPlanLoading,
     isGroupLoading,
   ];

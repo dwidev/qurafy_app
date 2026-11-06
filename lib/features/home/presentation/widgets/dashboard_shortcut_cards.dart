@@ -11,19 +11,43 @@ import '../../../../core/extensions/context_extension.dart';
 class DashboardHabitItem {
   final String title;
 
-  /// Kunci ikon Lucide (tanpa prefiks). Lihat `HabitIcon` di Habit Tracker.
+  /// Kunci ikon Lucide (tanpa prefiks). Lihat `HabitIcon` di core design system.
   final IconData icon;
   final bool done;
 
   /// Teks pendek di bawah judul, mis. `3 dari 5 halaman`.
   final String meta;
 
+  /// Terisi hanya untuk sholat fardhu; dipakai quick action untuk menulis
+  /// status ke server.
+  final String? prayerKey;
+
+  /// ID habit tersimpan (null untuk sholat). Dipakai quick action menulis
+  /// entry §12.4.
+  final String? habitId;
+
+  /// Progres hari ini untuk habit increment.
+  final int progress;
+
   const DashboardHabitItem({
     required this.title,
     required this.icon,
     required this.done,
     this.meta = '',
+    this.prayerKey,
+    this.habitId,
+    this.progress = 0,
+    this.isIncrement = false,
+    this.target,
   });
+
+  /// `true` bila habit dihitung per satuan, bukan ceklis biner.
+  final bool isIncrement;
+  final int? target;
+
+  /// Nilai absolut yang dikirim saat item dicentang/dibatalkan dari quick
+  /// action. Increment memakai target penuh agar langsung dianggap selesai.
+  int get toggleValue => done ? 0 : (isIncrement ? (target ?? 1) : 1);
 
   DashboardHabitItem copyWith({
     String? title,
@@ -36,6 +60,11 @@ class DashboardHabitItem {
       icon: icon ?? this.icon,
       done: done ?? this.done,
       meta: meta ?? this.meta,
+      prayerKey: prayerKey,
+      habitId: habitId,
+      progress: progress,
+      isIncrement: isIncrement,
+      target: target,
     );
   }
 }
@@ -47,27 +76,43 @@ class DashboardHabitItem {
 /// sama di seluruh aplikasi.
 ///
 /// - Kartu **Jadwal** memuat grid tanggal bulan berjalan; hari ini ditandai
-///   satu bulatan tinta, hari lain titik netral.
-/// - Kartu **Habit** bisa diketuk untuk berganti isi: daftar kebiasaan hari ini
-///   ↔ keadaan kosong (`Belum ada kebiasaan`). Ditekan lama akan memunculkan
-///   kartu aksi cepat yang membesar untuk langsung mencentang kebiasaan.
+///   satu bulatan tinta, hari lain titik netral. Tekan lama membuka intip
+///   kalender.
+/// - Kartu **Habit** murni menampilkan keadaan hari ini. Ketuk untuk membuka
+///   Habit Tracker; tidak ada centang atau aksi tulis dari sini.
 class DashboardShortcutCards extends StatefulWidget {
   final DateTime date;
 
-  /// Kebiasaan hari ini. Kosong → kartu langsung menampilkan keadaan kosong.
+  /// Kebiasaan hari ini. Kosong → kartu menampilkan ajakan menambah habit.
   final List<DashboardHabitItem> habits;
+
+  /// Total seluruh habit (bukan hanya preview 5 baris) untuk persentase kartu.
+  /// Null = pakai panjang [habits] (dipakai test/preview).
+  final int? totalHabits;
+
+  /// Jumlah habit selesai hari ini dari seluruh data.
+  final int? doneHabits;
 
   final VoidCallback onCalendarTap;
   final VoidCallback onHabitTap;
-  final ValueChanged<List<DashboardHabitItem>>? onHabitsChanged;
+
+  /// Dipanggil saat sholat dicentang dari quick action. Null = tidak bisa
+  /// menulis (mis. di test), centang tetap lokal.
+  final ValueChanged<DashboardHabitItem>? onPrayerToggle;
+
+  /// Dipanggil saat habit non-sholat dicentang dari quick action.
+  final void Function(DashboardHabitItem item, bool nextDone)? onHabitToggle;
 
   const DashboardShortcutCards({
     super.key,
     required this.date,
     this.habits = const [],
+    this.totalHabits,
+    this.doneHabits,
     required this.onCalendarTap,
     required this.onHabitTap,
-    this.onHabitsChanged,
+    this.onPrayerToggle,
+    this.onHabitToggle,
   });
 
   @override
@@ -75,7 +120,6 @@ class DashboardShortcutCards extends StatefulWidget {
 }
 
 class _DashboardShortcutCardsState extends State<DashboardShortcutCards> {
-  late bool _showsHabits = widget.habits.isNotEmpty;
   late List<DashboardHabitItem> _habits = List.of(widget.habits);
   final GlobalKey _habitCardKey = GlobalKey();
   final GlobalKey _calendarCardKey = GlobalKey();
@@ -85,16 +129,7 @@ class _DashboardShortcutCardsState extends State<DashboardShortcutCards> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.habits != widget.habits) {
       _habits = List.of(widget.habits);
-      _showsHabits = _habits.isNotEmpty;
     }
-  }
-
-  void _toggleHabitView() {
-    if (_habits.isEmpty) {
-      widget.onHabitTap();
-      return;
-    }
-    setState(() => _showsHabits = !_showsHabits);
   }
 
   void _openCalendarQuickAction() {
@@ -144,12 +179,13 @@ class _DashboardShortcutCardsState extends State<DashboardShortcutCards> {
       _HabitCardExpansionRoute(
         initialRect: initialRect,
         habits: _habits,
-        showsHabits: _showsHabits,
-        onHabitsChanged: (updated) {
-          setState(() => _habits = List.of(updated));
-          widget.onHabitsChanged?.call(_habits);
-        },
+        onHabitsChanged: (updated) =>
+            setState(() => _habits = List.of(updated)),
         onOpenHabitTracker: widget.onHabitTap,
+        onPrayerToggle: widget.onPrayerToggle,
+        onHabitToggle: widget.onHabitToggle,
+        totalCount: widget.totalHabits,
+        doneCount: widget.doneHabits,
       ),
     );
   }
@@ -176,12 +212,13 @@ class _DashboardShortcutCardsState extends State<DashboardShortcutCards> {
         Expanded(
           child: _ShortcutCard(
             key: _habitCardKey,
-            onTap: _toggleHabitView,
+            onTap: widget.onHabitTap,
             onLongPress: _habits.isNotEmpty ? _openHabitQuickAction : null,
             height: cardHeight,
             child: _HabitCardContent(
               habits: _habits,
-              showsHabits: _showsHabits,
+              totalCount: widget.totalHabits,
+              doneCount: widget.doneHabits,
               onSeeAll: widget.onHabitTap,
             ),
           ),
@@ -586,13 +623,17 @@ class _DayCell extends StatelessWidget {
 class _HabitCardContent extends StatelessWidget {
   final List<DashboardHabitItem> habits;
   final bool showsHabits;
+  final int? totalCount;
+  final int? doneCount;
 
   /// Membuka halaman Habit Tracker dari tautan "Lihat semua" di kaki kartu.
   final VoidCallback onSeeAll;
 
   const _HabitCardContent({
     required this.habits,
-    required this.showsHabits,
+    this.showsHabits = true,
+    this.totalCount,
+    this.doneCount,
     required this.onSeeAll,
   });
 
@@ -600,23 +641,20 @@ class _HabitCardContent extends StatelessWidget {
   /// kartu kalender di sebelahnya (`IntrinsicHeight`), jadi daftar **tidak**
   /// pernah dimunculkan semua — sisanya diringkas di kaki kartu sebagai
   /// "+N lainnya" agar kartu tidak memanjang ke bawah.
-  static const int _slotCount = 3;
+  static const int _slotCount = 5;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typo = context.typography;
 
-    final done = habits.where((h) => h.done).length;
-    // Kartu menampilkan keadaan kosong bila memang belum ada kebiasaan ATAU
-    // tampilan daftar sedang dimatikan lewat ketukan. Kedua kondisi harus
-    // dihitung di sini supaya persen & bar progres ikut hilang, bukan hanya
-    // daftarnya yang berganti.
+    final total = totalCount ?? habits.length;
+    final done = doneCount ?? habits.where((h) => h.done).length;
     final showsEmpty = habits.isEmpty || !showsHabits;
     // Dijaga dari pembagian nol (0/0 = NaN → `round()` melempar error).
-    final percent = habits.isEmpty ? 0 : ((done / habits.length) * 100).round();
+    final percent = total == 0 ? 0 : ((done / total) * 100).round();
     final visible = habits.take(_slotCount).toList();
-    final hidden = habits.length - visible.length;
+    final hidden = total - visible.length;
 
     // Saat kosong, kartu jadi satu komposisi terpusat penuh. Label "Habit"
     // sengaja tidak ditampilkan: judul di blok ajakan sudah menyebut "kebiasaan",
@@ -652,7 +690,7 @@ class _HabitCardContent extends StatelessWidget {
       children: [
         _CardHeader(icon: LucideIcons.checkCheck),
         Padding(
-          padding: const EdgeInsets.only(top: 9.0),
+          padding: const EdgeInsets.only(top: 6.0),
           child: _HabitHeaderLabel(colors: colors, typo: typo),
         ),
 
@@ -667,26 +705,32 @@ class _HabitCardContent extends StatelessWidget {
           maxLines: 1,
         ),
         const SizedBox(height: 7.0),
-        _MiniProgress(progress: done / habits.length),
-        const SizedBox(height: 10.0),
+        _MiniProgress(progress: total == 0 ? 0 : done / total),
+        const SizedBox(height: 7.0),
 
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          child: Column(
-            key: const ValueKey('habit-list'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < visible.length; i++) ...[
-                if (i > 0) const SizedBox(height: 7.0),
-                _HabitRow(habit: visible[i]),
-              ],
-            ],
+        // Daftar bisa bergulir di dalam sisa tinggi kartu: pada skala teks
+        // sistem yang besar, lima baris tidak lagi memuat dan harus tetap
+        // terbaca tanpa memotong kaki kartu.
+        Flexible(
+          child: SingleChildScrollView(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              child: Column(
+                key: const ValueKey('habit-list'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < visible.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 5.0),
+                    _HabitRow(habit: visible[i]),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
-        const Spacer(),
         _HabitCardFooter(hidden: hidden, onTap: onSeeAll),
       ],
     );
@@ -1750,16 +1794,22 @@ class _CalendarDayScheduleItem {
 class _HabitCardExpansionRoute extends PageRoute<void> {
   final Rect initialRect;
   final List<DashboardHabitItem> habits;
-  final bool showsHabits;
   final ValueChanged<List<DashboardHabitItem>> onHabitsChanged;
   final VoidCallback onOpenHabitTracker;
+  final ValueChanged<DashboardHabitItem>? onPrayerToggle;
+  final void Function(DashboardHabitItem item, bool nextDone)? onHabitToggle;
+  final int? totalCount;
+  final int? doneCount;
 
   _HabitCardExpansionRoute({
     required this.initialRect,
     required this.habits,
-    required this.showsHabits,
     required this.onHabitsChanged,
     required this.onOpenHabitTracker,
+    this.onPrayerToggle,
+    this.onHabitToggle,
+    this.totalCount,
+    this.doneCount,
   });
 
   @override
@@ -1793,9 +1843,13 @@ class _HabitCardExpansionRoute extends PageRoute<void> {
       animation: animation,
       initialRect: initialRect,
       initialHabits: habits,
-      showsHabits: showsHabits,
+      showsHabits: true,
       onHabitsChanged: onHabitsChanged,
       onOpenHabitTracker: onOpenHabitTracker,
+      onPrayerToggle: onPrayerToggle,
+      onHabitToggle: onHabitToggle,
+      totalCount: totalCount,
+      doneCount: doneCount,
     );
   }
 }
@@ -1808,6 +1862,10 @@ class _HabitCardExpansionView extends StatefulWidget {
   final bool showsHabits;
   final ValueChanged<List<DashboardHabitItem>> onHabitsChanged;
   final VoidCallback onOpenHabitTracker;
+  final ValueChanged<DashboardHabitItem>? onPrayerToggle;
+  final void Function(DashboardHabitItem item, bool nextDone)? onHabitToggle;
+  final int? totalCount;
+  final int? doneCount;
 
   const _HabitCardExpansionView({
     required this.animation,
@@ -1816,6 +1874,10 @@ class _HabitCardExpansionView extends StatefulWidget {
     required this.showsHabits,
     required this.onHabitsChanged,
     required this.onOpenHabitTracker,
+    this.onPrayerToggle,
+    this.onHabitToggle,
+    this.totalCount,
+    this.doneCount,
   });
 
   @override
@@ -1828,11 +1890,15 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
 
   void _toggle(int index) {
     HapticFeedback.selectionClick();
-    setState(() {
-      final item = _habits[index];
-      _habits[index] = item.copyWith(done: !item.done);
-    });
+    final item = _habits[index];
+    final nextDone = !item.done;
+    setState(() => _habits[index] = item.copyWith(done: nextDone));
     widget.onHabitsChanged(_habits);
+    if (item.prayerKey != null) {
+      widget.onPrayerToggle?.call(item);
+    } else if (item.habitId != null) {
+      widget.onHabitToggle?.call(item, nextDone);
+    }
   }
 
   @override
@@ -1942,6 +2008,8 @@ class _HabitCardExpansionViewState extends State<_HabitCardExpansionView> {
                             child: _HabitCardContent(
                               habits: _habits,
                               showsHabits: widget.showsHabits,
+                              totalCount: widget.totalCount,
+                              doneCount: widget.doneCount,
                               onSeeAll: () {},
                             ),
                           ),

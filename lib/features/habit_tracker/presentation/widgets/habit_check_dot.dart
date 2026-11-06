@@ -27,9 +27,9 @@ LinearGradient habitDoneGradient(Brightness brightness) {
 /// harian; default `0` berarti kosong sampai pengguna mencentangnya. Status
 /// selesai ditentukan oleh [done], bukan oleh [progress].
 ///
-/// Dengan [animate], animasi penyelesaian hanya dipicu sekali saat status
-/// berubah menjadi selesai — bukan pada setiap rebuild (mis. saat sholat lain
-/// di-toggle), sehingga centang yang sudah terisi tetap diam.
+/// Dengan [animate], animasi penyelesaian hanya dipicu saat status berubah
+/// menjadi selesai — bukan saat widget dibangun ulang atau dibuat ulang (mis.
+/// baris dipindah karena pin), sehingga centang yang sudah terisi tetap diam.
 class HabitCheckDot extends StatefulWidget {
   final bool done;
   final double size;
@@ -49,11 +49,20 @@ class HabitCheckDot extends StatefulWidget {
 }
 
 class _HabitCheckDotState extends State<HabitCheckDot> {
-  /// Nilai yang ditampilkan saat ini — titik awal animasi berikutnya.
+  /// Nilai yang ditampilkan saat widget pertama dibangun — titik awal animasi
+  /// berikutnya.
   ///
-  /// Dimulai dari `0` supaya halaman selalu terbuka dalam keadaan kosong;
-  /// hanya berubah lewat [didUpdateWidget] ketika status hari ini berubah.
-  double _value = 0.0;
+  /// Dimulai dari status saat ini supaya centang yang sudah selesai langsung
+  /// tampil penuh tanpa animasi ulang ketika barisnya dibangun ulang (mis.
+  /// dipindah karena pin). Animasi tetap berjalan saat status berubah lewat
+  /// [didUpdateWidget].
+  late double _value;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = _target;
+  }
 
   /// Nilai yang seharusnya ditampilkan sekarang.
   ///
@@ -84,7 +93,8 @@ class _HabitCheckDotState extends State<HabitCheckDot> {
 
     return TweenAnimationBuilder<double>(
       // `begin` = nilai yang sedang tampil, `end` = target baru. Nilai awal
-      // selalu 0 sehingga tidak pernah terlihat "mundur" atau terisi duluan.
+      // mengikuti status saat mount sehingga centang yang sudah selesai tidak
+      // beranimasi ulang saat barisnya dibuat ulang.
       tween: Tween<double>(begin: _value, end: target),
       duration: duration,
       curve: widget.animate ? Curves.easeOutCubic : Curves.easeOut,

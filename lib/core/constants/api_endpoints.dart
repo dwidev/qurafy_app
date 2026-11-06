@@ -131,6 +131,14 @@ class ApiEndpoints {
   // Analytics
   static const String analytics = '/api/v1/analytics';
 
+  // Habit Tracker (gratis, tanpa tier) — `docs/api-contract.md` §12
+  static const String habits = '/api/v1/habits';
+  static String habitPrayerEntry(String prayerKey, String date) =>
+      '/api/v1/habits/prayers/$prayerKey/entries/$date';
+  static String habitEntry(String id, String date) =>
+      '/api/v1/habits/$id/entries/$date';
+  static String habitDetail(String id) => '/api/v1/habits/$id';
+
   // Weekly Recap
   static const String weeklyRecap = '/api/v1/recaps/weekly';
 

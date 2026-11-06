@@ -12,12 +12,14 @@ class QfFormCard extends StatelessWidget {
   final String title;
   final Widget? trailing;
   final List<Widget> children;
+  final bool haveContent;
 
   const QfFormCard({
     super.key,
     required this.title,
     required this.children,
     this.trailing,
+    this.haveContent = true,
   });
 
   @override
@@ -53,7 +55,7 @@ class QfFormCard extends StatelessWidget {
               ?trailing,
             ],
           ),
-          const SizedBox(height: QurafySpacing.space4),
+          if (haveContent) const SizedBox(height: QurafySpacing.space4),
           ...children,
         ],
       ),
