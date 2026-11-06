@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,6 +14,23 @@ import '../../../../features/quran/domain/entities/position.dart';
 import 'mushaf_line_row.dart';
 import 'mushaf_ornaments.dart';
 import 'mushaf_surah_header_line.dart';
+
+/// Rasio lebar terhadap tinggi halaman mushaf. Membatasi lebar halaman di
+/// layar lebar (tablet) agar baris tidak direnggangkan selebar layar.
+const double _pageWidthRatio = 0.66;
+
+/// Lebar halaman acuan tempat ukuran teks dasar 21.0 terasa pas (ponsel).
+const double _basePageWidth = 390.0;
+
+/// Lebar halaman mushaf untuk [constraints]: penuh di ponsel, menyempit ke
+/// dalam mengikuti rasio halaman pada layar yang lebih lebar.
+double _pageWidthFor(BoxConstraints constraints) {
+  if (!constraints.hasBoundedHeight) return constraints.maxWidth;
+  return math.min(
+    constraints.maxWidth,
+    constraints.maxHeight * _pageWidthRatio,
+  );
+}
 
 /// Satu halaman mushaf Madinah: tepat 15 baris presisi.
 class MushafMadinahPage extends StatelessWidget {
@@ -101,8 +119,9 @@ class MushafMadinahPage extends StatelessWidget {
   Widget _buildSlotWidget(
     BuildContext context,
     MushafPageSlot slot,
-    Position? targetEnd,
-  ) {
+    Position? targetEnd, {
+    required double fontScale,
+  }) {
     final isSlotAfterTarget =
         targetEnd != null &&
         slot.surahId != null &&
@@ -111,6 +130,7 @@ class MushafMadinahPage extends StatelessWidget {
     Widget child = switch (slot.type) {
       MushafSlotType.verse => MushafJustifiedLineRow(
         line: slot.line!,
+        scale: fontScale,
         targetEndPosition: targetEnd,
         onAyahTap: onAyahTap,
         activeVerseKey: activeVerseKey,
@@ -179,50 +199,63 @@ class MushafMadinahPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: CustomPaint(
-                foregroundPainter: MushafPageFramePainter(
-                  color: colors.accent.withValues(alpha: 0.50),
-                ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12.0,
-                    vertical: 10.0,
-                  ),
-                  decoration: BoxDecoration(color: colors.surface),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (int i = 0; i < slots.length; i++)
-                        Expanded(
-                          child: Container(
-                            alignment: Alignment.center,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: slots[i].type == MushafSlotType.verse
-                                  ? 4.0
-                                  : 0.0,
-                            ),
-                            decoration: i < slots.length - 1
-                                ? BoxDecoration(
-                                    border: Border(
-                                      bottom: BorderSide(
-                                        color: colors.accent.withValues(
-                                          alpha: 0.12,
-                                        ),
-                                        width: 0.7,
-                                      ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final pageWidth = _pageWidthFor(constraints);
+                  final fontScale = pageWidth / _basePageWidth;
+                  return Center(
+                    child: SizedBox(
+                      width: pageWidth,
+                      child: CustomPaint(
+                        foregroundPainter: MushafPageFramePainter(
+                          color: colors.accent.withValues(alpha: 0.50),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12.0,
+                            vertical: 10.0,
+                          ),
+                          decoration: BoxDecoration(color: colors.surface),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (int i = 0; i < slots.length; i++)
+                                Expanded(
+                                  child: Container(
+                                    alignment: Alignment.center,
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal:
+                                          slots[i].type == MushafSlotType.verse
+                                          ? 4.0
+                                          : 0.0,
                                     ),
-                                  )
-                                : null,
-                            child: _buildSlotWidget(
-                              context,
-                              slots[i],
-                              targetEndPosition,
-                            ),
+                                    decoration: i < slots.length - 1
+                                        ? BoxDecoration(
+                                            border: Border(
+                                              bottom: BorderSide(
+                                                color: colors.accent.withValues(
+                                                  alpha: 0.12,
+                                                ),
+                                                width: 0.7,
+                                              ),
+                                            ),
+                                          )
+                                        : null,
+                                    child: _buildSlotWidget(
+                                      context,
+                                      slots[i],
+                                      targetEndPosition,
+                                      fontScale: fontScale,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                    ],
-                  ),
-                ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
             PageNumberFooter(pageNumber: pageData.pageNumber),
@@ -343,6 +376,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
     required int topBlankRows,
     required int surahId,
     required Color accent,
+    required double fontScale,
   }) {
     final int contentIndex = index - topBlankRows;
 
@@ -357,6 +391,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10.0),
         child: MushafJustifiedLineRow(
           line: slot.line!,
+          scale: fontScale,
           targetEndPosition: targetEndPosition,
           onAyahTap: onAyahTap,
           activeVerseKey: activeVerseKey,
@@ -404,48 +439,60 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: CustomPaint(
-                foregroundPainter: MushafPageFramePainter(
-                  color: colors.accent.withValues(alpha: 0.50),
-                ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12.0,
-                    vertical: 10.0,
-                  ),
-                  decoration: BoxDecoration(color: colors.surface),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (int i = 0; i < 15; i++)
-                        Expanded(
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: i < 14
-                                ? BoxDecoration(
-                                    border: Border(
-                                      bottom: BorderSide(
-                                        color: colors.accent.withValues(
-                                          alpha: 0.12,
-                                        ),
-                                        width: 0.7,
-                                      ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final pageWidth = _pageWidthFor(constraints);
+                  final fontScale = pageWidth / _basePageWidth;
+                  return Center(
+                    child: SizedBox(
+                      width: pageWidth,
+                      child: CustomPaint(
+                        foregroundPainter: MushafPageFramePainter(
+                          color: colors.accent.withValues(alpha: 0.50),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12.0,
+                            vertical: 10.0,
+                          ),
+                          decoration: BoxDecoration(color: colors.surface),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (int i = 0; i < 15; i++)
+                                Expanded(
+                                  child: Container(
+                                    alignment: Alignment.center,
+                                    decoration: i < 14
+                                        ? BoxDecoration(
+                                            border: Border(
+                                              bottom: BorderSide(
+                                                color: colors.accent.withValues(
+                                                  alpha: 0.12,
+                                                ),
+                                                width: 0.7,
+                                              ),
+                                            ),
+                                          )
+                                        : null,
+                                    child: _buildOpeningSlot(
+                                      context,
+                                      contentSlots: contentSlots,
+                                      index: i,
+                                      topBlankRows: topBlankRows,
+                                      surahId: surahId,
+                                      accent: colors.accent,
+                                      fontScale: fontScale,
                                     ),
-                                  )
-                                : null,
-                            child: _buildOpeningSlot(
-                              context,
-                              contentSlots: contentSlots,
-                              index: i,
-                              topBlankRows: topBlankRows,
-                              surahId: surahId,
-                              accent: colors.accent,
-                            ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                    ],
-                  ),
-                ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
             PageNumberFooter(pageNumber: pageData.pageNumber),

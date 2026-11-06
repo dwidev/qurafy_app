@@ -77,6 +77,11 @@ class MushafJustifiedLineRow extends StatefulWidget {
   final Map<int, Set<int>> favoriteAyahsBySurah;
   final Map<int, Set<int>> bookmarkedAyahsBySurah;
 
+  /// Skala ukuran teks dan badge terhadap lebar halaman mushaf. `1.0` = lebar
+  /// acuan ponsel; halaman yang lebih lebar memakai skala lebih besar agar
+  /// baris tetap terisi rapat.
+  final double scale;
+
   const MushafJustifiedLineRow({
     super.key,
     required this.line,
@@ -94,6 +99,7 @@ class MushafJustifiedLineRow extends StatefulWidget {
     this.pulseVerseKey,
     this.favoriteAyahsBySurah = const {},
     this.bookmarkedAyahsBySurah = const {},
+    this.scale = 1.0,
   });
 
   @override
@@ -103,6 +109,7 @@ class MushafJustifiedLineRow extends StatefulWidget {
 class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
     with SingleTickerProviderStateMixin {
   MushafLine? _layoutLine;
+  double _layoutScale = 1.0;
   TextStyle? _style;
   List<_MushafWordSpec> _specs = const [];
   double _wordsTotalWidth = 0.0;
@@ -141,7 +148,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
   @override
   void didUpdateWidget(covariant MushafJustifiedLineRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.line != widget.line) {
+    if (oldWidget.line != widget.line || oldWidget.scale != widget.scale) {
       _layoutLine = null;
       _computeLayout();
     }
@@ -151,14 +158,15 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
   }
 
   /// Menghitung ulang lebar tiap kata hanya saat [MushafJustifiedLineRow.line]
-  /// berganti, bukan setiap perubahan posisi audio. TextPainter per kata adalah
-  /// bagian termahal dari render baris, jadi di-cache lintas tick highlight.
+  /// atau [MushafJustifiedLineRow.scale] berganti, bukan setiap perubahan posisi
+  /// audio. TextPainter per kata adalah bagian termahal dari render baris, jadi
+  /// di-cache lintas tick highlight.
   void _computeLayout() {
-    if (_layoutLine == widget.line) return;
+    if (_layoutLine == widget.line && _layoutScale == widget.scale) return;
 
     final colors = context.colors;
     final style = TextStyle(
-      fontSize: 21.0,
+      fontSize: 21.0 * widget.scale,
       fontFamily: 'Scheherazade New',
       fontFamilyFallback: const ['Noto Naskh Arabic', 'serif'],
       height: 1.0,
@@ -170,7 +178,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
     for (final word in widget.line.words) {
       if (word.isAyahEnd) {
         specs.add(_MushafWordSpec(word, '', true));
-        totalWidth += 29.0;
+        totalWidth += 29.0 * widget.scale;
         continue;
       }
       final cleanText = word.text.replaceAllMapped(
@@ -186,6 +194,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
     }
 
     _layoutLine = widget.line;
+    _layoutScale = widget.scale;
     _style = style;
     _specs = specs;
     _wordsTotalWidth = totalWidth;
@@ -250,6 +259,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
         wordWidget = ModernAyahBadge(
           ayahNumber: ayahNumber,
           verseKey: word.verseKey,
+          scale: widget.scale,
           pulseVerseKey: widget.pulseVerseKey,
           isPlaying: isActivePlaying,
           isFavorite: favoriteAyahs.contains(ayahNumber),
@@ -441,6 +451,9 @@ class ModernAyahBadge extends StatefulWidget {
   /// `verseKey` ayat pemilik badge, untuk mencocokkan sinyal pulse.
   final String verseKey;
 
+  /// Skala ukuran badge agar sebanding dengan teks baris.
+  final double scale;
+
   /// Sinyal pulse dari baris induk.
   final ValueListenable<String?>? pulseVerseKey;
 
@@ -460,6 +473,7 @@ class ModernAyahBadge extends StatefulWidget {
     super.key,
     required this.ayahNumber,
     required this.verseKey,
+    this.scale = 1.0,
     this.pulseVerseKey,
     this.isPlaying = false,
     this.isFavorite = false,
@@ -527,6 +541,9 @@ class _ModernAyahBadgeState extends State<ModernAyahBadge>
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final scale = widget.scale;
+    final badgeSize = 25.0 * scale;
+    final markerSize = 10.0 * scale;
 
     final badge = ScaleTransition(
       scale: _scale,
@@ -534,9 +551,9 @@ class _ModernAyahBadgeState extends State<ModernAyahBadge>
         clipBehavior: Clip.none,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2.0),
+            padding: EdgeInsets.symmetric(horizontal: 2.0 * scale),
             child: CustomPaint(
-              size: const Size(25.0, 25.0),
+              size: Size(badgeSize, badgeSize),
               painter: AyahRosettePainter(
                 fillColor: colors.accentFaint,
                 borderColor: colors.accent.withValues(alpha: 0.50),
@@ -544,13 +561,13 @@ class _ModernAyahBadgeState extends State<ModernAyahBadge>
                 dotColor: colors.accentDeep,
               ),
               child: SizedBox(
-                width: 25.0,
-                height: 25.0,
+                width: badgeSize,
+                height: badgeSize,
                 child: Center(
                   child: widget.isPlaying
                       ? Icon(
                           Icons.pause_circle,
-                          size: 14.0,
+                          size: 14.0 * scale,
                           color: colors.accentDeep,
                         )
                       : Text(
@@ -562,7 +579,7 @@ class _ModernAyahBadgeState extends State<ModernAyahBadge>
                               'Noto Naskh Arabic',
                               'serif',
                             ],
-                            fontSize: 10.0,
+                            fontSize: 10.0 * scale,
                             fontWeight: FontWeight.w700,
                             height: 1.0,
                             color: colors.ink,
@@ -575,12 +592,12 @@ class _ModernAyahBadgeState extends State<ModernAyahBadge>
           // Kedua penanda selalu ada di pohon agar animasi keluar (unfavorite/
           // unbookmark) tetap terlihat; saat tidak aktif ikonnya tidak digambar.
           Positioned(
-            top: -3,
-            left: 20,
+            top: -3.0 * scale,
+            left: 20.0 * scale,
             child: QfAnimatedSavedIcon(
               type: QfSavedIconType.favorite,
               isActive: widget.isFavorite,
-              size: 10.0,
+              size: markerSize,
               activeColor: const Color(0xFFFB7185),
               inactiveColor: colors.muted,
               hideWhenInactive: true,
@@ -588,11 +605,11 @@ class _ModernAyahBadgeState extends State<ModernAyahBadge>
           ),
           Positioned(
             left: 0,
-            bottom: -4,
+            bottom: -4.0 * scale,
             child: QfAnimatedSavedIcon(
               type: QfSavedIconType.bookmark,
               isActive: widget.isBookmarked,
-              size: 10.0,
+              size: markerSize,
               activeColor: colors.accent,
               inactiveColor: colors.muted,
               hideWhenInactive: true,
