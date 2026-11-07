@@ -25,6 +25,7 @@ import '../../../habit_tracker/domain/usecases/watch_habit_created_use_case.dart
 import '../../../habit_tracker/domain/usecases/watch_habit_deleted_use_case.dart';
 import '../../../habit_tracker/domain/usecases/watch_habit_entry_changed_use_case.dart';
 import '../../../habit_tracker/domain/usecases/watch_habit_updated_use_case.dart';
+import '../../../quran/domain/usecases/sync_daily_verse_widget_use_case.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
@@ -48,6 +49,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   final GetCalendarMonthUseCase _getCalendarMonth;
   final GetCalendarDayUseCase _getCalendarDay;
+  final SyncDailyVerseWidgetUseCase _syncDailyVerse;
 
   StreamSubscription? _scheduleSubscription;
   StreamSubscription? _planCancelledSubscription;
@@ -76,6 +78,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this._watchHabitDeleted,
     this._getCalendarMonth,
     this._getCalendarDay,
+    this._syncDailyVerse,
   ) : super(const HomeInitial()) {
     on<LoadHomeDataEvent>(_onLoadHomeData);
     on<HomePlanCancelledEvent>(_onHomePlanCancelled);
@@ -511,6 +514,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     if (seed == null) {
       emit(const HomeLoading());
     }
+
+    unawaited(_syncDailyVerse(const NoParams()));
 
     var planLoading = true;
     var groupLoading = true;

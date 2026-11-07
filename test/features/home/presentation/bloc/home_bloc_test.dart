@@ -36,6 +36,7 @@ import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_up
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_deleted_use_case.dart';
 import 'package:qurafy_app/features/journey/domain/entities/calendar_month.dart';
 import 'package:qurafy_app/features/journey/domain/usecases/get_calendar_use_cases.dart';
+import 'package:qurafy_app/features/quran/domain/usecases/sync_daily_verse_widget_use_case.dart';
 
 class MockGetActiveKhatamPlanUseCase extends Mock
     implements GetActiveKhatamPlanUseCase {}
@@ -80,6 +81,9 @@ class MockGetCalendarMonthUseCase extends Mock
 
 class MockGetCalendarDayUseCase extends Mock implements GetCalendarDayUseCase {}
 
+class MockSyncDailyVerseWidgetUseCase extends Mock
+    implements SyncDailyVerseWidgetUseCase {}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(const NoParams());
@@ -104,6 +108,7 @@ void main() {
   late MockWatchHabitDeletedUseCase mockWatchHabitDeleted;
   late MockGetCalendarMonthUseCase mockGetCalendarMonth;
   late MockGetCalendarDayUseCase mockGetCalendarDay;
+  late MockSyncDailyVerseWidgetUseCase mockSyncDailyVerse;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
@@ -131,6 +136,9 @@ void main() {
     mockWatchHabitDeleted = MockWatchHabitDeletedUseCase();
     mockGetCalendarMonth = MockGetCalendarMonthUseCase();
     mockGetCalendarDay = MockGetCalendarDayUseCase();
+    mockSyncDailyVerse = MockSyncDailyVerseWidgetUseCase();
+    when(() => mockSyncDailyVerse(any()))
+        .thenAnswer((_) async => const Right(null));
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -209,6 +217,7 @@ void main() {
       mockWatchHabitDeleted,
       mockGetCalendarMonth,
       mockGetCalendarDay,
+      mockSyncDailyVerse,
     );
   });
 

@@ -12,5 +12,9 @@ struct QurafyWidgetsBundle: WidgetBundle {
         QurafyPrayerLockWidget()
         QurafyKhatamWidget()
         QurafyKhatamGroupWidget()
+        QurafyDailyVerseWidget()
+        QurafyDailyVerseFocusWidget()
+        QurafyPrayerLockMinimalWidget()
+        QurafyPrayerLockRangeWidget()
     }
 }

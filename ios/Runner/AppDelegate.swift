@@ -86,6 +86,18 @@ import WidgetKit
         }
         result(true)
 
+      case "updateDailyVerse":
+        guard let args = call.arguments as? [String: Any],
+              let payload = args["payload"] as? String else {
+          result(FlutterError(code: "INVALID_ARGS", message: "Missing payload", details: nil))
+          return
+        }
+        UserDefaults(suiteName: appGroup)?.set(payload, forKey: "qurafy_widget_daily_verse")
+        if #available(iOS 14.0, *) {
+          WidgetCenter.shared.reloadAllTimelines()
+        }
+        result(true)
+
       default:
         result(FlutterMethodNotImplemented)
       }

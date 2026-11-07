@@ -473,14 +473,15 @@ struct PrayerLockView: View {
     let entry: PrayerEntry
 
     var body: some View {
-        switch family {
-        case .accessoryInline:
-            inline
-        case .accessoryCircular:
-            circular
-        default:
-            rectangular
+        Group {
+            switch family {
+            case .accessoryInline:
+                inline
+            default:
+                rectangular
+            }
         }
+        .qfWidgetContainer()
     }
 
     @ViewBuilder
@@ -494,7 +495,8 @@ struct PrayerLockView: View {
 
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .center, spacing: 6) {
+                QurafyBrandBadge(size: 12)
                 Text(entry.active?.rawValue ?? "Waktu sholat")
                     .font(.system(size: WidgetType.body, weight: .semibold))
                     .foregroundStyle(.primary)
@@ -530,35 +532,180 @@ struct PrayerLockView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
 
-    private var circular: some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            Circle()
-                .stroke(Color.primary.opacity(0.22), lineWidth: 4)
-            Circle()
-                .trim(from: 0, to: max(0.02, entry.progress))
-                .stroke(
-                    Color.primary,
-                    style: StrokeStyle(lineWidth: 4, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-            VStack(spacing: 0) {
-                Text(entry.active?.rawValue ?? "—")
-                    .font(.system(size: 9, weight: .semibold))
+/// Varian layar kunci dengan bahasa visual berbeda: yang ditonjolkan adalah
+/// waktu sholat **berikutnya** dan jarak progres menuju waktu itu, bukan lima
+/// kolom jadwal. Varian lama tetap tersedia sebagai pilihan.
+struct PrayerLockMinimalView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: PrayerEntry
+
+    var body: some View {
+        Group {
+            switch family {
+            case .accessoryInline:
+                inline
+            default:
+                rectangular
+            }
+        }
+        .qfWidgetContainer()
+    }
+
+    @ViewBuilder
+    private var inline: some View {
+        if let next = entry.nextKey, let time = entry.nextTime {
+            Label("\(next.rawValue) \(time)", systemImage: next.symbol)
+        } else if let day = entry.day, let active = entry.active {
+            Label("\(active.rawValue) \(day.time(for: active))", systemImage: active.symbol)
+        } else {
+            Label("Waktu sholat", systemImage: "clock")
+        }
+    }
+
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 5) {
+                QurafyBrandBadge(size: 11)
+                Text("Berikutnya")
+                    .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                if let next = entry.nextKey {
+                    Image(systemName: next.symbol)
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(entry.nextKey?.rawValue ?? entry.active?.rawValue ?? "Waktu sholat")
+                    .font(.system(size: WidgetType.title, weight: .semibold))
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                if let day = entry.day, let active = entry.active {
-                    Text(day.time(for: active))
-                        .font(.system(size: WidgetType.body, weight: .bold, design: .rounded))
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 4)
+                if let time = entry.nextTime {
+                    Text(time)
+                        .font(.system(size: WidgetType.title, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.primary)
                 }
             }
-            .padding(12)
+
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.18))
+                    Capsule()
+                        .fill(Color.primary)
+                        .frame(
+                            width: max(2, geometry.size.width * min(max(entry.progress, 0), 1))
+                        )
+                }
+            }
+            .frame(height: 3)
+
+            if let day = entry.day, let active = entry.active {
+                Text("\(active.rawValue) \(day.time(for: active))")
+                    .font(.system(size: 9, weight: .regular))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
-        .padding(2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Varian layar kunci "rentang": dua waktu berdampingan — yang sedang berjalan
+/// dan yang berikutnya — dengan garis progres tipis di bawah.
+struct PrayerLockRangeView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: PrayerEntry
+
+    var body: some View {
+        Group {
+            switch family {
+            case .accessoryInline:
+                inline
+            default:
+                rectangular
+            }
+        }
+        .qfWidgetContainer()
+    }
+
+    @ViewBuilder
+    private var inline: some View {
+        if let day = entry.day,
+           let active = entry.active,
+           let next = entry.nextKey,
+           let nextTime = entry.nextTime {
+            Label(
+                "\(active.rawValue) \(day.time(for: active)) · \(next.rawValue) \(nextTime)",
+                systemImage: next.symbol
+            )
+        } else if let day = entry.day, let active = entry.active {
+            Label("\(active.rawValue) \(day.time(for: active))", systemImage: active.symbol)
+        } else {
+            Label("Waktu sholat", systemImage: "clock")
+        }
+    }
+
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .center, spacing: 8) {
+                side(
+                    name: entry.active?.rawValue,
+                    time: entry.day.flatMap { day in entry.active.map { day.time(for: $0) } },
+                    alignment: .leading
+                )
+
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.secondary)
+
+                side(
+                    name: entry.nextKey?.rawValue,
+                    time: entry.nextTime,
+                    alignment: .trailing
+                )
+            }
+
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.18))
+                    Capsule()
+                        .fill(Color.primary)
+                        .frame(
+                            width: max(2, geometry.size.width * min(max(entry.progress, 0), 1))
+                        )
+                }
+            }
+            .frame(height: 3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func side(
+        name: String?,
+        time: String?,
+        alignment: HorizontalAlignment
+    ) -> some View {
+        VStack(alignment: alignment, spacing: 0) {
+            Text(name ?? "—")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(time ?? "--:--")
+                .font(.system(size: WidgetType.body, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .trailing)
     }
 }
 
@@ -719,7 +866,33 @@ struct QurafyPrayerLockWidget: Widget {
             PrayerLockView(entry: entry)
         }
         .configurationDisplayName("Waktu Sholat · Layar Kunci")
-        .description("Jadwal sholat untuk layar kunci: satu baris, kotak, atau lingkaran.")
-        .supportedFamilies([.accessoryInline, .accessoryCircular, .accessoryRectangular])
+        .description("Jadwal sholat untuk layar kunci: satu baris atau kotak.")
+        .supportedFamilies([.accessoryInline, .accessoryRectangular])
+    }
+}
+
+struct QurafyPrayerLockMinimalWidget: Widget {
+    static let kind = "QurafyPrayerLockMinimalWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: QurafyPrayerLockMinimalWidget.kind, provider: PrayerProvider()) { entry in
+            PrayerLockMinimalView(entry: entry)
+        }
+        .configurationDisplayName("Waktu Sholat · Layar Kunci (Minimal)")
+        .description("Fokus ke waktu sholat berikutnya dan progres menuju waktu itu.")
+        .supportedFamilies([.accessoryInline, .accessoryRectangular])
+    }
+}
+
+struct QurafyPrayerLockRangeWidget: Widget {
+    static let kind = "QurafyPrayerLockRangeWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: QurafyPrayerLockRangeWidget.kind, provider: PrayerProvider()) { entry in
+            PrayerLockRangeView(entry: entry)
+        }
+        .configurationDisplayName("Waktu Sholat · Layar Kunci (Rentang)")
+        .description("Dua waktu berdampingan: yang sedang berjalan dan yang berikutnya.")
+        .supportedFamilies([.accessoryInline, .accessoryRectangular])
     }
 }

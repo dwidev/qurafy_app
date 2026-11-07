@@ -312,6 +312,8 @@ import '../../features/quran/data/repositories/quran_repository_impl.dart'
     as _i82;
 import '../../features/quran/domain/repositories/quran_repository.dart'
     as _i498;
+import '../../features/quran/domain/services/daily_verse_widget_data_service.dart'
+    as _i246;
 import '../../features/quran/domain/usecases/get_ayah_audio_url_use_case.dart'
     as _i872;
 import '../../features/quran/domain/usecases/get_cached_mushaf_page_use_case.dart'
@@ -332,6 +334,8 @@ import '../../features/quran/domain/usecases/get_recitations_use_case.dart'
     as _i703;
 import '../../features/quran/domain/usecases/get_schedule_verses_use_case.dart'
     as _i1018;
+import '../../features/quran/domain/usecases/sync_daily_verse_widget_use_case.dart'
+    as _i623;
 import '../../features/quran/presentation/bloc/audio/quran_audio_cubit.dart'
     as _i860;
 import '../../features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart'
@@ -519,6 +523,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i234.PrayerWidgetDataService>(
       () => _i234.PrayerWidgetDataService(),
     );
+    gh.lazySingleton<_i246.DailyVerseWidgetDataService>(
+      () => _i246.DailyVerseWidgetDataService(),
+    );
     gh.lazySingleton<_i637.KhatamNotificationCenter>(
       () => _i637.KhatamNotificationCenter(
         gh<_i569.SystemNotificationPresenter>(),
@@ -565,6 +572,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i666.SecureStorageService>(
       () => _i666.SecureStorageService(gh<_i558.FlutterSecureStorage>()),
+    );
+    gh.factory<_i623.SyncDailyVerseWidgetUseCase>(
+      () => _i623.SyncDailyVerseWidgetUseCase(
+        gh<_i246.DailyVerseWidgetDataService>(),
+      ),
     );
     gh.factory<_i812.ClearReadingSessionDraftUseCase>(
       () => _i812.ClearReadingSessionDraftUseCase(
@@ -1245,6 +1257,27 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i189.KhatamGroupWidgetDataService>(),
       ),
     );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i315.GetMyGroupUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
+        gh<_i215.GetHabitsUseCase>(),
+        gh<_i703.SetPrayerDoneUseCase>(),
+        gh<_i513.SetHabitEntryUseCase>(),
+        gh<_i112.WatchHabitCreatedUseCase>(),
+        gh<_i856.WatchHabitEntryChangedUseCase>(),
+        gh<_i969.WatchHabitUpdatedUseCase>(),
+        gh<_i121.WatchHabitDeletedUseCase>(),
+        gh<_i74.GetCalendarMonthUseCase>(),
+        gh<_i74.GetCalendarDayUseCase>(),
+        gh<_i623.SyncDailyVerseWidgetUseCase>(),
+      ),
+    );
     gh.factory<_i11.CalendarBloc>(
       () => _i11.CalendarBloc(
         gh<_i74.GetCalendarMonthUseCase>(),
@@ -1406,26 +1439,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i936.TakeRelaySlotUseCase>(),
         gh<_i840.RegenerateGroupRelaySlotsUseCase>(),
         gh<_i273.RelaySlotTakeNotifier>(),
-      ),
-    );
-    gh.factory<_i202.HomeBloc>(
-      () => _i202.HomeBloc(
-        gh<_i142.GetActiveKhatamPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-        gh<_i315.GetMyGroupUseCase>(),
-        gh<_i1003.WatchGroupChangedUseCase>(),
-        gh<_i215.GetHabitsUseCase>(),
-        gh<_i703.SetPrayerDoneUseCase>(),
-        gh<_i513.SetHabitEntryUseCase>(),
-        gh<_i112.WatchHabitCreatedUseCase>(),
-        gh<_i856.WatchHabitEntryChangedUseCase>(),
-        gh<_i969.WatchHabitUpdatedUseCase>(),
-        gh<_i121.WatchHabitDeletedUseCase>(),
-        gh<_i74.GetCalendarMonthUseCase>(),
-        gh<_i74.GetCalendarDayUseCase>(),
       ),
     );
     return this;
