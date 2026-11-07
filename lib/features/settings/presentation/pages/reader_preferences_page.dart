@@ -114,6 +114,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
         final currentFontSize = settings.arabicFontSize;
         final showTranslation = settings.showTranslation;
         final showTransliteration = settings.showTransliteration;
+        final showTajweed = settings.showTajweed;
         final recitationId = settings.recitationId;
         final isPageMode = currentMode == 'mushaf' || currentMode == 'page';
 
@@ -237,6 +238,18 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                     QfFormCard(
                       title: 'Teks ayat',
                       children: [
+                        ReaderToggleItem(
+                          icon: LucideIcons.palette,
+                          title: 'Tajwid berwarna',
+                          subtitle: 'Beri warna pada huruf sesuai hukum tajwid',
+                          value: showTajweed,
+                          onChanged: (val) {
+                            _updateSettings(
+                              settings.copyWith(showTajweed: val),
+                            );
+                          },
+                        ),
+                        const QfCardDivider(),
                         ArabicFontSelector(
                           currentFontKey: currentFontKey,
                           onFontSelected: (fontKey) {

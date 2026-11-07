@@ -10,6 +10,10 @@ class UserSettings extends Equatable {
   final bool showTranslation;
   final bool showTransliteration;
 
+  /// Pewarnaan tajwid pada teks ayat. UI sudah ada; belum dipersist ke BE
+  /// (lihat catatan `toJson` di model).
+  final bool showTajweed;
+
   const UserSettings({
     this.userId = '',
     this.theme = 'light',
@@ -19,6 +23,7 @@ class UserSettings extends Equatable {
     this.recitationId = 7,
     this.showTranslation = true,
     this.showTransliteration = false,
+    this.showTajweed = false,
   });
 
   UserSettings copyWith({
@@ -30,6 +35,7 @@ class UserSettings extends Equatable {
     int? recitationId,
     bool? showTranslation,
     bool? showTransliteration,
+    bool? showTajweed,
   }) {
     return UserSettings(
       userId: userId ?? this.userId,
@@ -40,6 +46,7 @@ class UserSettings extends Equatable {
       recitationId: recitationId ?? this.recitationId,
       showTranslation: showTranslation ?? this.showTranslation,
       showTransliteration: showTransliteration ?? this.showTransliteration,
+      showTajweed: showTajweed ?? this.showTajweed,
     );
   }
 
@@ -53,5 +60,6 @@ class UserSettings extends Equatable {
     recitationId,
     showTranslation,
     showTransliteration,
+    showTajweed,
   ];
 }

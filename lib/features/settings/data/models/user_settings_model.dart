@@ -13,6 +13,7 @@ class UserSettingsModel extends UserSettings {
     super.recitationId,
     super.showTranslation,
     super.showTransliteration,
+    super.showTajweed,
     this.updatedAt,
   });
 
@@ -35,6 +36,7 @@ class UserSettingsModel extends UserSettings {
     final rawFontFamily = json['arabicFontFamily'] as String?;
     final rawShowTranslation = json['showTranslation'] as bool?;
     final rawShowTransliteration = json['showTransliteration'] as bool?;
+    final rawShowTajweed = json['showTajweed'] as bool?;
     final rawUpdatedAt = json['updatedAt'] as String?;
 
     return UserSettingsModel(
@@ -46,10 +48,16 @@ class UserSettingsModel extends UserSettings {
       recitationId: parsedRecitationId,
       showTranslation: rawShowTranslation ?? true,
       showTransliteration: rawShowTransliteration ?? false,
+      showTajweed: rawShowTajweed ?? false,
       updatedAt: rawUpdatedAt != null ? DateTime.tryParse(rawUpdatedAt) : null,
     );
   }
 
+  /// Payload `PATCH /settings`.
+  ///
+  /// `showTajweed` sengaja BELUM disertakan: BE belum menerima field itu.
+  /// Kirim setelah endpoint menyetujuinya (docs/quran-tajweed-reader.md §8.2),
+  /// kalau tidak PATCH berisiko ditolak `INVALID_REQUEST`.
   Map<String, dynamic> toJson() {
     final mode = (readerMode == 'mushaf' || readerMode == 'page')
         ? 'mushaf'
