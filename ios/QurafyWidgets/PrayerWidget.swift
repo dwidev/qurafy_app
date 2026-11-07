@@ -1,33 +1,6 @@
 import SwiftUI
 import WidgetKit
 
-// Bahasa visual widget: permukaan gelap lembut seperti kartu Khatam, teks
-// putih-abu, satu aksen hijau. Tidak ada warna lain — mengikuti
-// `docs/design-system.md`.
-private enum Qf {
-    static let paper = Color(red: 250 / 255, green: 250 / 255, blue: 250 / 255)
-    static let muted = Color(red: 163 / 255, green: 163 / 255, blue: 163 / 255)
-    static let accent = Color(red: 74 / 255, green: 222 / 255, blue: 128 / 255)
-    static let circle = Color.white.opacity(0.07)
-    static let circleActive = accent.opacity(0.18)
-    static let hairline = Color.white.opacity(0.08)
-
-    static let surface = LinearGradient(
-        colors: [
-            Color(red: 44 / 255, green: 48 / 255, blue: 51 / 255),
-            Color(red: 19 / 255, green: 21 / 255, blue: 22 / 255),
-        ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
-
-    static let sheen = LinearGradient(
-        colors: [Color.white.opacity(0.07), Color.white.opacity(0)],
-        startPoint: .top,
-        endPoint: .bottom
-    )
-}
-
 struct PrayerDay: Codable {
     let date: String
     let subuh: String
@@ -249,15 +222,15 @@ private struct QfWidgetSurface: ViewModifier {
         if #available(iOSApplicationExtension 17.0, *) {
             content.containerBackground(for: .widget) {
                 ZStack {
-                    Qf.surface
-                    Qf.sheen
+                    WidgetTheme.surface
+                    WidgetTheme.sheen
                 }
             }
         } else {
             content.background(
                 ZStack {
-                    Qf.surface
-                    Qf.sheen
+                    WidgetTheme.surface
+                    WidgetTheme.sheen
                 }
             )
         }
@@ -290,11 +263,11 @@ struct PrayerStripView: View {
             HStack(spacing: 6) {
                 Text("Waktu sholat")
                     .font(.system(size: 10.5, weight: .medium))
-                    .foregroundColor(Qf.muted)
+                    .foregroundColor(WidgetTheme.muted)
                 Spacer(minLength: 6)
                 Text(entry.city)
                     .font(.system(size: 9.5))
-                    .foregroundColor(Qf.muted)
+                    .foregroundColor(WidgetTheme.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
@@ -302,7 +275,7 @@ struct PrayerStripView: View {
             HStack(alignment: .center, spacing: 14) {
                 hero(day, active)
                 Rectangle()
-                    .fill(Qf.hairline)
+                    .fill(WidgetTheme.hairline)
                     .frame(width: 1)
                 rest(day)
                     .frame(width: 112)
@@ -316,15 +289,15 @@ struct PrayerStripView: View {
             HStack(spacing: 6) {
                 Image(systemName: active.symbol)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(Qf.accent)
+                    .foregroundColor(WidgetTheme.accent)
                 Text(active.rawValue)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Qf.paper)
+                    .foregroundColor(WidgetTheme.paper)
             }
             Text(day.time(for: active))
                 .font(.system(size: 38, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .foregroundColor(Qf.paper)
+                .foregroundColor(WidgetTheme.paper)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
             GeometryReader { geometry in
@@ -332,7 +305,7 @@ struct PrayerStripView: View {
                     Capsule()
                         .fill(Color.white.opacity(0.1))
                     Capsule()
-                        .fill(Qf.accent)
+                        .fill(WidgetTheme.accent)
                         .frame(width: max(4, geometry.size.width * entry.progress))
                 }
             }
@@ -348,13 +321,13 @@ struct PrayerStripView: View {
                 HStack(spacing: 6) {
                     Text(key.rawValue)
                         .font(.system(size: 11, weight: .regular))
-                        .foregroundColor(Qf.muted)
+                        .foregroundColor(WidgetTheme.muted)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Text(day.time(for: key))
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundColor(Qf.paper)
+                        .foregroundColor(WidgetTheme.paper)
                 }
                 .padding(.vertical, 2.5)
             }
@@ -384,11 +357,11 @@ struct PrayerListView: View {
             HStack {
                 Text("Waktu sholat")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(Qf.muted)
+                    .foregroundColor(WidgetTheme.muted)
                 Spacer(minLength: 8)
                 Text(entry.city)
                     .font(.system(size: 9.5))
-                    .foregroundColor(Qf.muted)
+                    .foregroundColor(WidgetTheme.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
@@ -399,33 +372,33 @@ struct PrayerListView: View {
                 HStack(spacing: 9) {
                     ZStack {
                         Circle()
-                            .fill(isActive ? Qf.accent : Qf.hairline)
+                            .fill(isActive ? WidgetTheme.accent : WidgetTheme.hairline)
                             .frame(width: isActive ? 7 : 5, height: isActive ? 7 : 5)
                         if isActive {
                             Circle()
-                                .stroke(Qf.accent.opacity(0.35), lineWidth: 5)
+                                .stroke(WidgetTheme.accent.opacity(0.35), lineWidth: 5)
                                 .frame(width: 13, height: 13)
                         }
                     }
                     .frame(width: 14)
                     Image(systemName: key.symbol)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(isActive ? Qf.accent : Qf.muted)
+                        .foregroundColor(isActive ? WidgetTheme.accent : WidgetTheme.muted)
                         .frame(width: 16)
                     Text(key.rawValue)
                         .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
-                        .foregroundColor(isActive ? Qf.paper : Qf.paper.opacity(0.85))
+                        .foregroundColor(isActive ? WidgetTheme.paper : WidgetTheme.paper.opacity(0.85))
                     Spacer(minLength: 8)
                     Text(day.time(for: key))
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundColor(isActive ? Qf.accent : Qf.paper)
+                        .foregroundColor(isActive ? WidgetTheme.accent : WidgetTheme.paper)
                 }
                 .padding(.vertical, 3)
 
                 if index < PrayerKey.allCases.count - 1 {
                     Rectangle()
-                        .fill(Qf.hairline)
+                        .fill(WidgetTheme.hairline)
                         .frame(height: 0.5)
                         .padding(.leading, 39)
                 }
@@ -455,10 +428,10 @@ struct PrayerFocusView: View {
             HStack(spacing: 6) {
                 Image(systemName: active.symbol)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(Qf.accent)
+                    .foregroundColor(WidgetTheme.accent)
                 Text("Waktu sholat")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(Qf.muted)
+                    .foregroundColor(WidgetTheme.muted)
                 Spacer(minLength: 0)
             }
 
@@ -466,11 +439,11 @@ struct PrayerFocusView: View {
 
             Text(active.rawValue)
                 .font(.system(size: 14, weight: .medium))
-                .foregroundColor(Qf.muted)
+                .foregroundColor(WidgetTheme.muted)
             Text(day.time(for: active))
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .foregroundColor(Qf.paper)
+                .foregroundColor(WidgetTheme.paper)
                 .minimumScaleFactor(0.8)
                 .lineLimit(1)
 
@@ -479,11 +452,11 @@ struct PrayerFocusView: View {
             if let nextKey = entry.nextKey, let nextTime = entry.nextTime {
                 HStack(spacing: 5) {
                     Circle()
-                        .fill(Qf.accent)
+                        .fill(WidgetTheme.accent)
                         .frame(width: 5, height: 5)
                     Text("\(nextKey.rawValue) \(nextTime)")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(Qf.paper.opacity(0.82))
+                        .foregroundColor(WidgetTheme.paper.opacity(0.82))
                         .lineLimit(1)
                 }
             }
@@ -610,17 +583,17 @@ struct PrayerIconStripView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Circle()
-                    .fill(Qf.accent)
+                    .fill(WidgetTheme.accent)
                     .frame(width: 6, height: 6)
                 Text(active.rawValue)
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundColor(Qf.paper)
+                    .foregroundColor(WidgetTheme.paper)
                     .lineLimit(1)
                 Spacer(minLength: 12)
                 Text(day.time(for: active))
                     .font(.system(size: 22, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundColor(Qf.paper)
+                    .foregroundColor(WidgetTheme.paper)
             }
             .padding(.bottom, 12)
 
@@ -637,19 +610,19 @@ struct PrayerIconStripView: View {
         return VStack(spacing: 6) {
             ZStack {
                 Circle()
-                    .fill(isActive ? Qf.circleActive : Qf.circle)
+                    .fill(isActive ? WidgetTheme.circleActive : WidgetTheme.circle)
                     .frame(width: 34, height: 34)
                 Image(systemName: key.symbol)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(isActive ? Qf.accent : Qf.muted)
+                    .foregroundColor(isActive ? WidgetTheme.accent : WidgetTheme.muted)
             }
             Text(day.time(for: key))
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundColor(isActive ? Qf.paper : Qf.paper.opacity(0.9))
+                .foregroundColor(isActive ? WidgetTheme.paper : WidgetTheme.paper.opacity(0.9))
             Text(key.rawValue)
                 .font(.system(size: 10, weight: isActive ? .semibold : .regular))
-                .foregroundColor(isActive ? Qf.accent : Qf.muted)
+                .foregroundColor(isActive ? WidgetTheme.accent : WidgetTheme.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -662,11 +635,11 @@ struct PrayerEmptyView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Waktu sholat")
                 .font(.system(size: 10, weight: .medium))
-                .foregroundColor(Qf.muted)
+                .foregroundColor(WidgetTheme.muted)
             Spacer(minLength: 0)
             Text("Buka Qurafy sekali untuk memuat jadwal sholat.")
                 .font(.system(size: 12))
-                .foregroundColor(Qf.muted)
+                .foregroundColor(WidgetTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }

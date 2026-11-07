@@ -46,10 +46,11 @@ infrastruktur berbagi data di §5.
 | `QurafyWidgetsBundle.swift` (`@main`) | Sudah ada, berisi `QurafyLiveActivityWidget()` + `QurafyPrayerWidget()`. |
 | Live Activity timer tilawah | Sudah ada (`ActivityKit`, `ReadingTimerAttributes`, `LiveActivityManager.swift`). |
 | **W1 Waktu Sholat** | **Sudah diimplementasikan** (`PrayerWidget.swift`): permukaan gradient gelap soft, snapshot 7 hari, penanda aktif lewat Timeline per waktu. Lima entri galeri: **Waktu Sholat** (hero + sisa jadwal, medium), **Waktu Sholat · Baris** (5 ikon berjajar, medium), **Waktu Sholat · Daftar** (medium), **Waktu Sholat · Ringkas** (small), **Waktu Sholat · Layar Kunci** (accessory inline/circular/rectangular). |
-| **W2 Khatam Plan** | **Sudah diimplementasikan** (`KhatamWidget.swift`): satu entri **Khatam Plan** dengan ukuran persegi (`systemSmall`) dan panjang (`systemMedium`). Permukaan gelap `planSurface`, ornamen bintang delapan sudut samar, judul plan serif, persen + progress bar hijau. Snapshot ditulis `HomeBloc` setiap plan berubah. |
+| **W2 Khatam Plan** | **Sudah diimplementasikan** (`KhatamWidget.swift`): satu entri **Khatam Plan** dengan ukuran persegi (`systemSmall`) dan panjang (`systemMedium`). Permukaan gelap `planSurface`, ikon mushaf (bukan ornamen dekoratif), judul plan serif, persen + progress bar. Versi panjang memuat target hari ini, tanda selesai, dan dua jadwal berikutnya. Snapshot ditulis `HomeBloc` (plus `GetPlanOverviewUseCase` untuk jadwal berikutnya) setiap plan berubah. |
 | **App Group** | Sudah ditambahkan: `group.id.qurafy.app` di `ios/Runner/Runner.entitlements` dan `ios/QurafyWidgets/QurafyWidgets.entitlements`, terpasang lewat `CODE_SIGN_ENTITLEMENTS` di kedua target. |
 | **Keychain Sharing** | Belum ada. Token disimpan di `flutter_secure_storage` (Keychain milik Runner saja). |
 | Penulisan snapshot | `WidgetDataService` (Dart) → MethodChannel `com.qurafy.app/widgets` → `UserDefaults(suiteName:)` + `WidgetCenter.reloadTimelines`. |
+| Token warna | Satu sumber `WidgetTheme.swift` untuk semua widget + Live Activity: aksen `#4ADE80`, permukaan `planSurface`, teks `paper`/`muted`, hairline. |
 | Bundle id | Runner = `id.qurafy.app` · ekstensi = `id.qurafy.app.QurafyWidgets` (pola `PBXFileSystemSynchronizedRootGroup`). |
 
 Live Activity tidak butuh berbagi data (data dilewatkan lewat ActivityKit saat `startTimer`).

@@ -2,11 +2,7 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-private let qfAccent = Color(red: 74/255, green: 222/255, blue: 128/255)
-private let qfInk = Color(red: 10/255, green: 10/255, blue: 10/255)
-private let qfPaper = Color(red: 250/255, green: 250/255, blue: 250/255)
-private let qfMuted = Color(red: 163/255, green: 163/255, blue: 163/255)
-private let qfPaused = Color(red: 115/255, green: 115/255, blue: 115/255)
+
 
 /// Nama surah dari Flutter datang sebagai "Al-Baqarah (البقرة)". Dynamic Island
 /// hanya butuh nama Latinnya supaya dua kolom tujuan tetap lega.
@@ -34,7 +30,7 @@ private struct QurafyBrandBadge: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(qfPaper)
+                .fill(WidgetTheme.paper)
             QurafyBrandMark(size: size * 0.72)
         }
         .frame(width: size, height: size)
@@ -45,8 +41,8 @@ struct QurafyLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ReadingTimerAttributes.self) { context in
             LockScreenLiveActivityView(context: context)
-                .activityBackgroundTint(qfInk)
-                .activitySystemActionForegroundColor(qfPaper)
+                .activityBackgroundTint(WidgetTheme.ink)
+                .activitySystemActionForegroundColor(WidgetTheme.paper)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -55,12 +51,12 @@ struct QurafyLiveActivityWidget: Widget {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(context.attributes.planTitle)
                                 .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(qfPaper)
+                                .foregroundColor(WidgetTheme.paper)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
                             Text(context.attributes.dayInfo)
                                 .font(.system(size: 10.5, weight: .regular))
-                                .foregroundColor(qfMuted)
+                                .foregroundColor(WidgetTheme.muted)
                                 .lineLimit(1)
                         }
                     }
@@ -73,16 +69,16 @@ struct QurafyLiveActivityWidget: Widget {
                             Text(context.state.activeStartTime ?? context.attributes.startTime, style: .timer)
                                 .monospacedDigit()
                                 .font(.system(size: 22, weight: .semibold, design: .rounded))
-                                .foregroundColor(qfAccent)
+                                .foregroundColor(WidgetTheme.accent)
                         } else {
                             Text(formatDuration(context.state.pausedElapsedSeconds))
                                 .monospacedDigit()
                                 .font(.system(size: 22, weight: .semibold, design: .rounded))
-                                .foregroundColor(qfPaused)
+                                .foregroundColor(WidgetTheme.faint)
                         }
                         Text(context.state.isPlaying ? "Fokus tilawah" : "Sesi dijeda")
                             .font(.system(size: 10.5, weight: .medium))
-                            .foregroundColor(context.state.isPlaying ? qfAccent : qfPaused)
+                            .foregroundColor(context.state.isPlaying ? WidgetTheme.accent : WidgetTheme.faint)
                     }
                     .multilineTextAlignment(.trailing)
                     .padding(.trailing, 8)
@@ -93,22 +89,22 @@ struct QurafyLiveActivityWidget: Widget {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(shortSurahName(context.attributes.startSurahName))
                                 .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundColor(qfPaper)
+                                .foregroundColor(WidgetTheme.paper)
                                 .lineLimit(1)
                             Text("Ayat \(context.attributes.startVerse)")
                                 .font(.system(size: 10.5, weight: .regular))
-                                .foregroundColor(qfMuted)
+                                .foregroundColor(WidgetTheme.muted)
                         }
 
                         Spacer(minLength: 6)
 
                         ZStack {
                             Circle()
-                                .fill((context.state.isPlaying ? qfAccent : qfPaused).opacity(0.16))
+                                .fill((context.state.isPlaying ? WidgetTheme.accent : WidgetTheme.faint).opacity(0.16))
                                 .frame(width: 22, height: 22)
                             Image(systemName: "arrow.right")
                                 .font(.system(size: 8.5, weight: .bold))
-                                .foregroundColor(context.state.isPlaying ? qfAccent : qfPaused)
+                                .foregroundColor(context.state.isPlaying ? WidgetTheme.accent : WidgetTheme.faint)
                         }
 
                         Spacer(minLength: 6)
@@ -116,11 +112,11 @@ struct QurafyLiveActivityWidget: Widget {
                         VStack(alignment: .trailing, spacing: 1) {
                             Text(shortSurahName(context.attributes.endSurahName))
                                 .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundColor(qfPaper)
+                                .foregroundColor(WidgetTheme.paper)
                                 .lineLimit(1)
                             Text("Ayat \(context.attributes.endVerse)")
                                 .font(.system(size: 10.5, weight: .regular))
-                                .foregroundColor(qfMuted)
+                                .foregroundColor(WidgetTheme.muted)
                         }
                     }
                     .minimumScaleFactor(0.85)
@@ -132,7 +128,7 @@ struct QurafyLiveActivityWidget: Widget {
                     QurafyBrandBadge(size: 18)
                     Text(context.state.isPlaying ? "Tilawah" : "Dijeda")
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(context.state.isPlaying ? qfAccent : qfPaused)
+                        .foregroundColor(context.state.isPlaying ? WidgetTheme.accent : WidgetTheme.faint)
                 }
             } compactTrailing: {
                 Group {
@@ -144,7 +140,7 @@ struct QurafyLiveActivityWidget: Widget {
                 }
                 .monospacedDigit()
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundColor(context.state.isPlaying ? qfAccent : qfPaused)
+                .foregroundColor(context.state.isPlaying ? WidgetTheme.accent : WidgetTheme.faint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .multilineTextAlignment(.trailing)
@@ -152,9 +148,9 @@ struct QurafyLiveActivityWidget: Widget {
             } minimal: {
                 Image(systemName: context.state.isPlaying ? "book.pages" : "pause.fill")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(context.state.isPlaying ? qfAccent : qfPaused)
+                    .foregroundColor(context.state.isPlaying ? WidgetTheme.accent : WidgetTheme.faint)
             }
-            .keylineTint(qfAccent)
+            .keylineTint(WidgetTheme.accent)
         }
     }
 }
@@ -171,7 +167,7 @@ struct LockScreenLiveActivityView: View {
 
                 Text(context.attributes.planTitle)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(qfPaper)
+                    .foregroundColor(WidgetTheme.paper)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
 
@@ -179,7 +175,7 @@ struct LockScreenLiveActivityView: View {
 
                 Text(context.attributes.dayInfo)
                     .font(.system(size: 11.5, weight: .medium))
-                    .foregroundColor(qfMuted)
+                    .foregroundColor(WidgetTheme.muted)
                     .lineLimit(1)
             }
 
@@ -188,27 +184,27 @@ struct LockScreenLiveActivityView: View {
                     Text(context.state.activeStartTime ?? context.attributes.startTime, style: .timer)
                         .monospacedDigit()
                         .font(.system(size: 40, weight: .semibold, design: .rounded))
-                        .foregroundColor(qfAccent)
+                        .foregroundColor(WidgetTheme.accent)
                 } else {
                     Text(formatDuration(context.state.pausedElapsedSeconds))
                         .monospacedDigit()
                         .font(.system(size: 40, weight: .semibold, design: .rounded))
-                        .foregroundColor(qfPaused)
+                        .foregroundColor(WidgetTheme.faint)
                 }
 
                 HStack(spacing: 5) {
                     if isPlaying {
                         Circle()
-                            .fill(qfAccent)
+                            .fill(WidgetTheme.accent)
                             .frame(width: 5, height: 5)
                     } else {
                         Image(systemName: "pause.fill")
                             .font(.system(size: 8, weight: .bold))
-                            .foregroundColor(qfPaused)
+                            .foregroundColor(WidgetTheme.faint)
                     }
                     Text(isPlaying ? "Fokus tilawah" : "Sesi dijeda")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(isPlaying ? qfAccent : qfPaused)
+                        .foregroundColor(isPlaying ? WidgetTheme.accent : WidgetTheme.faint)
                 }
 
                 Spacer(minLength: 0)
@@ -222,7 +218,7 @@ struct LockScreenLiveActivityView: View {
 
                 Image(systemName: "arrow.right")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(qfPaused)
+                    .foregroundColor(WidgetTheme.faint)
                     .padding(.top, 3)
 
                 readingTarget(
@@ -243,12 +239,12 @@ struct LockScreenLiveActivityView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(surah)
                 .font(.system(size: 13.5, weight: .medium))
-                .foregroundColor(qfPaper)
+                .foregroundColor(WidgetTheme.paper)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text("Ayat \(verse)")
                 .font(.system(size: 11.5, weight: .regular))
-                .foregroundColor(qfMuted)
+                .foregroundColor(WidgetTheme.muted)
         }
     }
 }

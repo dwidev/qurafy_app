@@ -1212,14 +1212,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i96.WeeklyRecapRepository>(),
       ),
     );
-    gh.factory<_i850.KhatamArchiveBloc>(
-      () => _i850.KhatamArchiveBloc(
-        gh<_i95.GetKhatamArchivesUseCase>(),
-        gh<_i1032.GetKhatamArchiveUseCase>(),
-        gh<_i523.ExportKhatamArchivesUseCase>(),
-        gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
-      ),
-    );
     gh.factory<_i202.HomeBloc>(
       () => _i202.HomeBloc(
         gh<_i142.GetActiveKhatamPlanUseCase>(),
@@ -1238,7 +1230,16 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i121.WatchHabitDeletedUseCase>(),
         gh<_i74.GetCalendarMonthUseCase>(),
         gh<_i74.GetCalendarDayUseCase>(),
+        gh<_i519.GetPlanOverviewUseCase>(),
         gh<_i749.WidgetDataService>(),
+      ),
+    );
+    gh.factory<_i850.KhatamArchiveBloc>(
+      () => _i850.KhatamArchiveBloc(
+        gh<_i95.GetKhatamArchivesUseCase>(),
+        gh<_i1032.GetKhatamArchiveUseCase>(),
+        gh<_i523.ExportKhatamArchivesUseCase>(),
+        gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
       ),
     );
     gh.factory<_i556.UpdateUserTimezoneUseCase>(

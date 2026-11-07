@@ -19,6 +19,7 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart'
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
+import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_overview_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_cancelled_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_updated_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_schedule_completed_use_case.dart';
@@ -40,6 +41,9 @@ import 'package:qurafy_app/features/journey/domain/usecases/get_calendar_use_cas
 
 class MockGetActiveKhatamPlanUseCase extends Mock
     implements GetActiveKhatamPlanUseCase {}
+
+class MockGetPlanOverviewUseCase extends Mock
+    implements GetPlanOverviewUseCase {}
 
 class MockWatchScheduleCompletedUseCase extends Mock
     implements WatchScheduleCompletedUseCase {}
@@ -88,6 +92,7 @@ void main() {
     registerFallbackValue('');
     registerFallbackValue(0);
     registerFallbackValue(false);
+    registerFallbackValue(<Map<String, Object>>[]);
     registerFallbackValue(const NoParams());
     registerFallbackValue(const GetHabitsParams());
     registerFallbackValue(const GetCalendarMonthParams());
@@ -110,6 +115,7 @@ void main() {
   late MockWatchHabitDeletedUseCase mockWatchHabitDeleted;
   late MockGetCalendarMonthUseCase mockGetCalendarMonth;
   late MockGetCalendarDayUseCase mockGetCalendarDay;
+  late MockGetPlanOverviewUseCase mockGetPlanOverview;
   late MockWidgetDataService mockWidgetData;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
@@ -138,7 +144,11 @@ void main() {
     mockWatchHabitDeleted = MockWatchHabitDeletedUseCase();
     mockGetCalendarMonth = MockGetCalendarMonthUseCase();
     mockGetCalendarDay = MockGetCalendarDayUseCase();
+    mockGetPlanOverview = MockGetPlanOverviewUseCase();
     mockWidgetData = MockWidgetDataService();
+
+    when(() => mockGetPlanOverview(any()))
+        .thenAnswer((_) async => const Left(ServerFailure(message: 'skip')));
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -188,8 +198,10 @@ void main() {
         totalDays: any(named: 'totalDays'),
         percent: any(named: 'percent'),
         daysRemaining: any(named: 'daysRemaining'),
-        range: any(named: 'range'),
+        todayRange: any(named: 'todayRange'),
+        todayCompleted: any(named: 'todayCompleted'),
         isPaused: any(named: 'isPaused'),
+        nextSchedules: any(named: 'nextSchedules'),
       ),
     ).thenAnswer((_) async {});
     when(() => mockWidgetData.clearKhatamPlan()).thenAnswer((_) async {});
@@ -230,6 +242,7 @@ void main() {
       mockWatchHabitDeleted,
       mockGetCalendarMonth,
       mockGetCalendarDay,
+      mockGetPlanOverview,
       mockWidgetData,
     );
   });

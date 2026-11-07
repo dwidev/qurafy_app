@@ -53,8 +53,10 @@ class WidgetDataService {
     required int totalDays,
     required int percent,
     required int daysRemaining,
-    required String range,
+    required String todayRange,
+    required bool todayCompleted,
     required bool isPaused,
+    required List<Map<String, Object>> nextSchedules,
   }) async {
     if (!_isSupported) return;
 
@@ -65,8 +67,10 @@ class WidgetDataService {
         'totalDays': totalDays,
         'percent': percent,
         'daysRemaining': daysRemaining,
-        'range': range,
+        'todayRange': todayRange,
+        'todayCompleted': todayCompleted,
         'isPaused': isPaused,
+        'nextSchedules': nextSchedules,
       });
       await _channel.invokeMethod('updateKhatamPlan', {'payload': payload});
     } catch (error) {
