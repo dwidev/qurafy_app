@@ -3,11 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
-import 'package:qurafy_app/core/services/widget_data_service.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/prayer_time/domain/entities/prayer_schedule.dart';
 import 'package:qurafy_app/features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart';
-import 'package:qurafy_app/features/prayer_time/domain/usecases/get_prayer_week_schedule_use_case.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_state.dart';
@@ -15,15 +13,8 @@ import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_st
 class MockGetPrayerScheduleUseCase extends Mock
     implements GetPrayerScheduleUseCase {}
 
-class MockGetPrayerWeekScheduleUseCase extends Mock
-    implements GetPrayerWeekScheduleUseCase {}
-
-class MockWidgetDataService extends Mock implements WidgetDataService {}
-
 void main() {
   late MockGetPrayerScheduleUseCase mockUseCase;
-  late MockGetPrayerWeekScheduleUseCase mockWeekUseCase;
-  late MockWidgetDataService mockWidgetData;
   late PrayerTimeBloc bloc;
 
   final dummySchedule = PrayerSchedule(
@@ -42,16 +33,8 @@ void main() {
 
   setUp(() {
     mockUseCase = MockGetPrayerScheduleUseCase();
-    mockWeekUseCase = MockGetPrayerWeekScheduleUseCase();
-    mockWidgetData = MockWidgetDataService();
 
-    when(() => mockWeekUseCase(const NoParams()))
-        .thenAnswer((_) async => Right(<PrayerSchedule>[]));
-    registerFallbackValue(<PrayerSchedule>[]);
-    when(() => mockWidgetData.updatePrayerSchedule(any()))
-        .thenAnswer((_) async {});
-
-    bloc = PrayerTimeBloc(mockUseCase, mockWeekUseCase, mockWidgetData);
+    bloc = PrayerTimeBloc(mockUseCase);
   });
 
   tearDown(() {

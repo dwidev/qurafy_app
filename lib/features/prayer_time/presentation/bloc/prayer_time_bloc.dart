@@ -3,26 +3,18 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
-import '../../../../core/services/widget_data_service.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/usecases/get_prayer_schedule_use_case.dart';
-import '../../domain/usecases/get_prayer_week_schedule_use_case.dart';
 import 'prayer_time_event.dart';
 import 'prayer_time_state.dart';
 
 @injectable
 class PrayerTimeBloc extends Bloc<PrayerTimeEvent, PrayerTimeState> {
   final GetPrayerScheduleUseCase _getPrayerSchedule;
-  final GetPrayerWeekScheduleUseCase _getPrayerWeekSchedule;
-  final WidgetDataService _widgetData;
   Timer? _tickerTimer;
   Timer? _previewTimer;
 
-  PrayerTimeBloc(
-    this._getPrayerSchedule,
-    this._getPrayerWeekSchedule,
-    this._widgetData,
-  ) : super(const PrayerTimeInitial()) {
+  PrayerTimeBloc(this._getPrayerSchedule) : super(const PrayerTimeInitial()) {
     on<LoadPrayerTimeEvent>(_onLoadPrayerTime);
     on<PrayerTimeTickEvent>(_onPrayerTimeTick);
     on<SelectPreviewPrayerEvent>(_onSelectPreviewPrayer);
@@ -51,17 +43,6 @@ class PrayerTimeBloc extends Bloc<PrayerTimeEvent, PrayerTimeState> {
         ),
       );
       _startTicker();
-      unawaited(_syncWidgets());
-    });
-  }
-
-  /// Menulis jadwal tujuh hari ke App Group supaya widget tetap akurat walau
-  /// aplikasi tidak dibuka tiap hari. Kegagalan diabaikan: widget best-effort,
-  /// bukan bagian alur ibadah.
-  Future<void> _syncWidgets() async {
-    final result = await _getPrayerWeekSchedule(const NoParams());
-    result.fold((_) {}, (week) {
-      unawaited(_widgetData.updatePrayerSchedule(week));
     });
   }
 

@@ -5,7 +5,6 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../../core/network/error/failures.dart';
 import '../../../../../core/services/system_notification_presenter.dart';
-import '../../../../../core/services/widget_data_service.dart';
 import '../../../domain/entities/khatam_overview.dart';
 import '../../../domain/entities/khatam_plan.dart';
 import '../../../domain/entities/schedule_filter.dart';
@@ -41,7 +40,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
   final WatchSessionCreatedUseCase _watchSessionCreated;
   final SystemNotificationPresenter _notificationPresenter;
   final KhatamNotificationCenter _notificationCenter;
-  final WidgetDataService _widgetData;
 
   StreamSubscription? _scheduleSubscription;
   StreamSubscription? _planCancelledSubscription;
@@ -62,7 +60,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     this._watchSessionCreated,
     this._notificationPresenter,
     this._notificationCenter,
-    this._widgetData,
   ) : super(const KhatamPlanInitial()) {
     on<LoadActivePlanOverviewEvent>(_onLoadActivePlanOverview);
     on<LoadPlanOverviewEvent>(_onLoadPlanOverview);
@@ -105,61 +102,10 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     return super.close();
   }
 
-  /// Widget disinkronkan dari layar Khatam Plan, bukan Home — supaya Home tidak
-  /// menambah request hanya untuk widget. Saat hari ini sudah selesai, widget
-  /// menampilkan satu jadwal besok; selama belum, target hari ini yang jadi
-  /// fokus dan tidak ada jadwal berikutnya.
-  void _syncWidget(KhatamOverview? overview) {
-    final plan = overview?.plan;
-    if (overview == null || plan == null) {
-      unawaited(_widgetData.clearKhatamPlan());
-      return;
-    }
-
-    final today = overview.todaySchedule;
-    final nextSchedules = <Map<String, Object>>[];
-    if (today != null && today.isCompleted) {
-      for (final item in overview.schedules) {
-        if (item.dayNumber <= today.dayNumber) continue;
-        nextSchedules.add({
-          'day': item.dayNumber,
-          'startSurah': item.startPosition.surahNameId,
-          'startSurahArabic': item.startPosition.surahNameArabic,
-          'startVerse': item.startPosition.verse,
-          'endSurah': item.endPosition.surahNameId,
-          'endSurahArabic': item.endPosition.surahNameArabic,
-          'endVerse': item.endPosition.verse,
-        });
-        break;
-      }
-    }
-
-    unawaited(
-      _widgetData.updateKhatamPlan(
-        name: plan.name,
-        day: overview.currentDay,
-        totalDays: overview.totalDays,
-        percent: overview.progressPercentage.round(),
-        daysRemaining: overview.remainingDays,
-        streak: overview.streakDays,
-        todayStartSurah: today?.startPosition.surahNameId ?? '',
-        todayStartSurahArabic: today?.startPosition.surahNameArabic ?? '',
-        todayStartVerse: today?.startPosition.verse ?? 0,
-        todayEndSurah: today?.endPosition.surahNameId ?? '',
-        todayEndSurahArabic: today?.endPosition.surahNameArabic ?? '',
-        todayEndVerse: today?.endPosition.verse ?? 0,
-        todayCompleted: today?.isCompleted ?? false,
-        isPaused: plan.isPaused,
-        nextSchedules: nextSchedules,
-      ),
-    );
-  }
-
   void _onPlanCancelledNotification(
     PlanCancelledNotificationEvent event,
     Emitter<KhatamPlanState> emit,
   ) {
-    _syncWidget(null);
     emit(const KhatamPlanEmpty());
   }
 
@@ -194,7 +140,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
           ),
         );
       }
-      _syncWidget(overview);
     });
   }
 
@@ -229,7 +174,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
           ),
         );
       }
-      _syncWidget(overview);
     });
   }
 
@@ -461,7 +405,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
         paginatedSchedules: updatedPaginated,
       ),
     );
-    _syncWidget(updatedOverview);
   }
 
   void _onApplyScheduleSessionCreated(
@@ -491,7 +434,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
         paginatedSchedules: updatedPaginated,
       ),
     );
-    _syncWidget(updatedOverview);
   }
 
   Future<void> _onCreateNewPlan(
@@ -664,7 +606,6 @@ class KhatamPlanBloc extends Bloc<KhatamPlanEvent, KhatamPlanState> {
     final result = await _cancelPlan(event.planId);
 
     result.fold((failure) => emit(KhatamPlanError(failure.message)), (_) {
-      _syncWidget(null);
       emit(const KhatamPlanEmpty());
     });
   }

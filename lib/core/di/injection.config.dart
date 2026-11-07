@@ -114,6 +114,8 @@ import '../../features/khatam/domain/repositories/khatam_repository.dart'
     as _i652;
 import '../../features/khatam/domain/services/khatam_notification_center.dart'
     as _i637;
+import '../../features/khatam/domain/services/khatam_widget_data_service.dart'
+    as _i787;
 import '../../features/khatam/domain/usecases/cancel_plan_use_case.dart'
     as _i89;
 import '../../features/khatam/domain/usecases/complete_schedule_use_case.dart'
@@ -296,10 +298,10 @@ import '../../features/prayer_time/data/repositories/prayer_time_repository_impl
     as _i414;
 import '../../features/prayer_time/domain/repositories/prayer_time_repository.dart'
     as _i568;
+import '../../features/prayer_time/domain/services/prayer_widget_data_service.dart'
+    as _i234;
 import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart'
     as _i175;
-import '../../features/prayer_time/domain/usecases/get_prayer_week_schedule_use_case.dart'
-    as _i943;
 import '../../features/prayer_time/presentation/bloc/prayer_time_bloc.dart'
     as _i806;
 import '../../features/quran/data/datasources/quran_remote_data_source.dart'
@@ -451,7 +453,6 @@ import '../services/reminder_notification_presenter.dart' as _i829;
 import '../services/reminder_push_notification_service.dart' as _i774;
 import '../services/system_notification_presenter.dart' as _i569;
 import '../services/system_push_notification_service.dart' as _i491;
-import '../services/widget_data_service.dart' as _i749;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
 
@@ -501,12 +502,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i491.SystemPushNotificationService>(
       () => _i491.SystemPushNotificationService(),
     );
-    gh.lazySingleton<_i749.WidgetDataService>(() => _i749.WidgetDataService());
+    gh.lazySingleton<_i787.KhatamWidgetDataService>(
+      () => _i787.KhatamWidgetDataService(),
+    );
     gh.lazySingleton<_i353.KhatamArchiveFileService>(
       () => _i353.KhatamArchiveFileService(),
     );
     gh.lazySingleton<_i273.RelaySlotTakeNotifier>(
       () => _i273.RelaySlotTakeNotifier(),
+    );
+    gh.lazySingleton<_i234.PrayerWidgetDataService>(
+      () => _i234.PrayerWidgetDataService(),
     );
     gh.lazySingleton<_i637.KhatamNotificationCenter>(
       () => _i637.KhatamNotificationCenter(
@@ -604,13 +610,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i906.NotificationRemoteDataSource>(
       () => _i906.NotificationRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
-    gh.factory<_i175.GetPrayerScheduleUseCase>(
-      () => _i175.GetPrayerScheduleUseCase(gh<_i568.PrayerTimeRepository>()),
-    );
-    gh.factory<_i943.GetPrayerWeekScheduleUseCase>(
-      () =>
-          _i943.GetPrayerWeekScheduleUseCase(gh<_i568.PrayerTimeRepository>()),
-    );
     gh.lazySingleton<_i188.SettingsRemoteDataSource>(
       () => _i188.SettingsRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -618,13 +617,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i852.AuthLocalDataSourceImpl(
         gh<_i666.SecureStorageService>(),
         gh<_i460.SharedPreferences>(),
-      ),
-    );
-    gh.factory<_i806.PrayerTimeBloc>(
-      () => _i806.PrayerTimeBloc(
-        gh<_i175.GetPrayerScheduleUseCase>(),
-        gh<_i943.GetPrayerWeekScheduleUseCase>(),
-        gh<_i749.WidgetDataService>(),
       ),
     );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
@@ -761,6 +753,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i402.KhatamGroupRemoteDataSource>(
       () => _i402.KhatamGroupRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i175.GetPrayerScheduleUseCase>(
+      () => _i175.GetPrayerScheduleUseCase(
+        gh<_i568.PrayerTimeRepository>(),
+        gh<_i234.PrayerWidgetDataService>(),
+      ),
     );
     gh.lazySingleton<_i115.HabitRemoteDataSource>(
       () => _i115.HabitRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -919,15 +917,20 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i75.GetCurrentUserUseCase>(),
       ),
     );
-    gh.factory<_i711.LogoutUseCase>(
-      () => _i711.LogoutUseCase(
-        gh<_i787.AuthRepository>(),
-        gh<_i652.KhatamRepository>(),
-        gh<_i185.SubscriptionRepository>(),
-      ),
+    gh.factory<_i806.PrayerTimeBloc>(
+      () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
     );
     gh.factory<_i89.CancelPlanUseCase>(
-      () => _i89.CancelPlanUseCase(gh<_i652.KhatamRepository>()),
+      () => _i89.CancelPlanUseCase(
+        gh<_i652.KhatamRepository>(),
+        gh<_i787.KhatamWidgetDataService>(),
+      ),
+    );
+    gh.factory<_i519.GetPlanOverviewUseCase>(
+      () => _i519.GetPlanOverviewUseCase(
+        gh<_i652.KhatamRepository>(),
+        gh<_i787.KhatamWidgetDataService>(),
+      ),
     );
     gh.factory<_i396.CreateKhatamPlanUseCase>(
       () => _i396.CreateKhatamPlanUseCase(gh<_i652.KhatamRepository>()),
@@ -951,9 +954,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i95.GetKhatamArchivesUseCase>(
       () => _i95.GetKhatamArchivesUseCase(gh<_i652.KhatamRepository>()),
-    );
-    gh.factory<_i519.GetPlanOverviewUseCase>(
-      () => _i519.GetPlanOverviewUseCase(gh<_i652.KhatamRepository>()),
     );
     gh.factory<_i162.GetPlanSchedulesUseCase>(
       () => _i162.GetPlanSchedulesUseCase(gh<_i652.KhatamRepository>()),
@@ -1049,6 +1049,14 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i237.GetAnalyticsUseCase>(
       () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
+    );
+    gh.factory<_i711.LogoutUseCase>(
+      () => _i711.LogoutUseCase(
+        gh<_i787.AuthRepository>(),
+        gh<_i652.KhatamRepository>(),
+        gh<_i185.SubscriptionRepository>(),
+        gh<_i787.KhatamWidgetDataService>(),
+      ),
     );
     gh.factory<_i809.SubscriptionPlansCubit>(
       () =>
@@ -1242,6 +1250,23 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i513.SetHabitEntryUseCase>(),
       ),
     );
+    gh.factory<_i828.KhatamPlanBloc>(
+      () => _i828.KhatamPlanBloc(
+        gh<_i519.GetPlanOverviewUseCase>(),
+        gh<_i162.GetPlanSchedulesUseCase>(),
+        gh<_i396.CreateKhatamPlanUseCase>(),
+        gh<_i214.RegeneratePlanUseCase>(),
+        gh<_i850.PausePlanUseCase>(),
+        gh<_i373.ResumePlanUseCase>(),
+        gh<_i89.CancelPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i569.SystemNotificationPresenter>(),
+        gh<_i637.KhatamNotificationCenter>(),
+      ),
+    );
     gh.factory<_i708.GroupHistoryBloc>(
       () => _i708.GroupHistoryBloc(gh<_i637.GetGroupHistoryUseCase>()),
     );
@@ -1311,24 +1336,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factoryParam<_i415.GroupSettingsBloc, String, dynamic>(
       (param1, _) =>
           _i415.GroupSettingsBloc(param1, gh<_i860.UpdateGroupUseCase>()),
-    );
-    gh.factory<_i828.KhatamPlanBloc>(
-      () => _i828.KhatamPlanBloc(
-        gh<_i519.GetPlanOverviewUseCase>(),
-        gh<_i162.GetPlanSchedulesUseCase>(),
-        gh<_i396.CreateKhatamPlanUseCase>(),
-        gh<_i214.RegeneratePlanUseCase>(),
-        gh<_i850.PausePlanUseCase>(),
-        gh<_i373.ResumePlanUseCase>(),
-        gh<_i89.CancelPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-        gh<_i569.SystemNotificationPresenter>(),
-        gh<_i637.KhatamNotificationCenter>(),
-        gh<_i749.WidgetDataService>(),
-      ),
     );
     gh.factory<_i419.GroupInvitationsBloc>(
       () => _i419.GroupInvitationsBloc(
