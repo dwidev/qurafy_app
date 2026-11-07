@@ -22,6 +22,7 @@ class QfVerseListView extends StatelessWidget {
   final double? arabicFontSize;
   final bool showTranslation;
   final bool showTransliteration;
+  final bool showTajweed;
   final String? activeVerseKey;
   final int? activeWordPosition;
   final bool isAudioPlaying;
@@ -71,6 +72,7 @@ class QfVerseListView extends StatelessWidget {
     this.arabicFontSize,
     this.showTranslation = true,
     this.showTransliteration = false,
+    this.showTajweed = false,
     this.activeVerseKey,
     this.activeWordPosition,
     this.isAudioPlaying = false,
@@ -165,6 +167,8 @@ class QfVerseListView extends StatelessWidget {
                 key: cardKey,
                 verseNumber: '${verse.verseNumber}',
                 arabicText: verse.textForFont(arabicFontFamily),
+                tajweedText: verse.textUthmaniTajweed,
+                showTajweed: showTajweed,
                 translation: verse.translationIndo,
                 latinTransliteration: verse.latinTransliteration,
                 words: verse.words,

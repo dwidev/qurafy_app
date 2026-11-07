@@ -6,11 +6,14 @@ import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_animated_saved_icon.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_flowing_word.dart';
+import 'package:qurafy_app/core/widgets/reader/qf_tajweed_text.dart';
 import 'package:qurafy_app/features/quran/domain/entities/verse.dart';
 
 class QfVerseCard extends StatefulWidget {
   final String verseNumber;
   final String arabicText;
+  final String? tajweedText;
+  final bool showTajweed;
   final String translation;
   final String? latinTransliteration;
   final List<WordItem> words;
@@ -46,6 +49,8 @@ class QfVerseCard extends StatefulWidget {
     super.key,
     required this.verseNumber,
     required this.arabicText,
+    this.tajweedText,
+    this.showTajweed = false,
     required this.translation,
     this.latinTransliteration,
     this.words = const [],
@@ -112,6 +117,17 @@ class _QfVerseCardState extends State<QfVerseCard> {
     TextStyle arabicStyle,
     QurafyColors colors,
   ) {
+    final tajweedText = widget.tajweedText;
+    if (widget.showTajweed && tajweedText != null && tajweedText.isNotEmpty) {
+      return QfTajweedText(
+        tajweedText: tajweedText,
+        fallbackText: widget.arabicText,
+        baseStyle: arabicStyle,
+        colors: colors,
+        tajweedColors: context.tajweedColors,
+      );
+    }
+
     if (widget.words.isNotEmpty) {
       final currentPos = (widget.isActive && widget.activeWordPosition != null)
           ? widget.activeWordPosition

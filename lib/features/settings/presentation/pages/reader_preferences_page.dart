@@ -17,6 +17,7 @@ import 'package:qurafy_app/features/settings/presentation/widgets/arabic_font_si
 import 'package:qurafy_app/features/settings/presentation/widgets/audio_murottal_section.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_content_toggles.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_mode_selector.dart';
+import 'package:qurafy_app/features/settings/presentation/widgets/reader_preferences_constants.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_preview_card.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reciter_picker_bottom_sheet.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -244,13 +245,12 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                           subtitle: 'Beri warna pada huruf sesuai hukum tajwid',
                           value: showTajweed,
                           onChanged: (val) {
-                            final nextFont = val && currentFontKey == 'indopak'
-                                ? 'uthmanic'
-                                : currentFontKey;
                             _updateSettings(
                               settings.copyWith(
                                 showTajweed: val,
-                                arabicFontFamily: nextFont,
+                                arabicFontFamily: val
+                                    ? 'uthmanic'
+                                    : currentFontKey,
                               ),
                             );
                           },
@@ -259,7 +259,10 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                         ArabicFontSelector(
                           currentFontKey: currentFontKey,
                           disabledFontKeys: showTajweed
-                              ? const {'indopak'}
+                              ? ReaderPreferencesConstants.availableFonts
+                                    .map((font) => font['key']!)
+                                    .where((key) => key != 'uthmanic')
+                                    .toSet()
                               : const {},
                           onFontSelected: (fontKey) {
                             _updateSettings(
@@ -270,8 +273,8 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                         if (showTajweed) ...[
                           const SizedBox(height: 8.0),
                           Text(
-                            'Tajwid berwarna memakai khat Uthmani, jadi '
-                            'pilihan IndoPak dinonaktifkan.',
+                            'Mode tajwid memakai Khat Mushaf Madinah (Uthmani) '
+                            'dan tidak bisa diganti.',
                             style: typography.caption.copyWith(
                               color: colors.muted,
                               fontSize: 12.0,

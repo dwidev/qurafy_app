@@ -86,35 +86,37 @@ biaya nol) sebagai jaring pengaman bila QF kelak menyeragamkan formatnya.
 
 ### 3.3 Daftar kelas aturan & pemetaan warna (TERVERIFIKASI)
 
-18 kelas persis, diekstrak dari seluruh `quran.verses` (distinct + hitungan
-kemunculan). Kelas tak dikenal diperlakukan sebagai tinta biasa (tidak crash).
+18 kelas aturan persis, diekstrak dari seluruh `quran.verses` (distinct +
+hitungan kemunculan), plus satu **pembungkus** `custom-alef-maksora` yang
+bukan aturan tajwid. Kelas tak dikenal diperlakukan sebagai tinta biasa.
 
 | Kelas (`class`) | Hitungan | Nama aturan | Grup token §4 |
 |---|---|---|---|
 | `ham_wasl` | 13.252 | Hamzatul Wasl (tidak dibaca di awal) | `silent` |
 | `slnt` | 4.159 | Huruf diam (tidak dibaca) | `silent` |
 | `laam_shamsiyah` | 2.608 | Lam Syamsiyah (tidak dibaca) | `silent` |
-| `madda_normal` | 9.028 | Mad Thabi'i | `madda` |
-| `madda_permissible` | 4.541 | Mad Jaiz | `madda` |
-| `madda_necessary` | 143 | Mad Lazim | `madda` |
-| `madda_obligatory_mottasel` | 2.678 | Mad Wajib Muttasil | `madda` |
-| `madda_obligatory_monfasel` | 2.488 | Mad Jaiz Munfasil | `madda` |
+| `madda_normal` | 9.028 | Mad Thabi'i | `madd` |
+| `madda_permissible` | 4.541 | Mad Jaiz | `madd` |
+| `madda_necessary` | 143 | Mad Lazim | `maddLazim` |
+| `madda_obligatory_mottasel` | 2.678 | Mad Wajib Muttasil | `maddWajib` |
+| `madda_obligatory_monfasel` | 2.488 | Mad Jaiz Munfasil | `madd` |
 | `ghunnah` | 4.919 | Ghunnah (dengung) | `ghunnah` |
 | `qalaqah` | 3.834 | Qalqalah (mantul) | `qalqalah` |
-| `ikhafa` | 8.531 | Ikhfa Haqiqi | `accent` |
-| `ikhafa_shafawi` | 992 | Ikhfa Syafawi | `accent` |
-| `iqlab` | 1.053 | Iqlab | `accent` |
-| `idgham_ghunnah` | 7.866 | Idgham Bighunnah | `accent` |
-| `idgham_wo_ghunnah` | 2.072 | Idgham Bilaghunnah | `accent` |
-| `idgham_shafawi` | 1.664 | Idgham Syafawi | `accent` |
-| `idgham_mutajanisayn` | 58 | Idgham Mutajanisayn | `accent` |
-| `idgham_mutaqaribayn` | 13 | Idgham Mutaqaribayn | `accent` |
+| `ikhafa` | 8.531 | Ikhfa Haqiqi | `ikhfa` |
+| `ikhafa_shafawi` | 992 | Ikhfa Syafawi | `ikhfa` |
+| `iqlab` | 1.053 | Iqlab | `iqlab` |
+| `idgham_ghunnah` | 7.866 | Idgham Bighunnah | `idghamBighunnah` |
+| `idgham_wo_ghunnah` | 2.072 | Idgham Bilaghunnah | `idghamBilaghunnah` |
+| `idgham_shafawi` | 1.664 | Idgham Syafawi | `idghamBighunnah` |
+| `idgham_mutajanisayn` | 58 | Idgham Mutajanisayn | `idghamBilaghunnah` |
+| `idgham_mutaqaribayn` | 13 | Idgham Mutaqaribayn | `idghamBilaghunnah` |
 
-> **Perbedaan vs dugaan awal (publik API):** `idgham_wo_ghunnah` (bukan
-> `idgham_la_ghunnah`), dan mad wajib terpecah jadi `madda_obligatory_mottasel`
-> + `madda_obligatory_monfasel` (bukan `madda_obligatory` tunggal). Inilah
-> alasan verifikasi §3.4 wajib — parser yang mengandalkan nama dari publik API
-> akan melewatkan ribuan rentang tanpa warna.
+> **Pembungkus `custom-alef-maksora`** muncul **bersarang** di dalam
+> `madda_normal` — bentuknya `<rule class=madda_normal><rule
+> class=custom-alef-maksora>ٰ</rule></rule>`. Ia hanya petunjuk bentuk huruf
+> (alef kecil), bukan aturan tajwid, jadi dibuang oleh parser sebelum scan
+> (lihat §7.2). Parser tetap toleran `madda_obligatory` tunggal (nama publik
+> API) sebagai jaring pengaman.
 
 ### 3.4 Hasil verifikasi (2026-11-07)
 
@@ -138,16 +140,17 @@ saat mode tajwid menyala. Karena itu ia adalah **set token terpisah**
 (`TajweedColors` sebagai `ThemeExtension`), bukan tambahan ke palet dasar
 `QurafyColors`.
 
-Empat token baru + reuse `accent` untuk kelompok hijau (idgham/ikhfa/iqlab)
-yang nilainya memang sudah hijau `#16A34A`:
+Satu token per kelompok aturan, masing-masing punya warna sendiri agar rapi
+untuk belajar (madd dan idgham dipecah sesuai pemicunya):
 
 | Token | Light | Dark | Dipakai untuk |
 |---|---|---|---|
 | `silent` | `#9CA3AF` | `#6B7280` | `ham_wasl`, `slnt`, `laam_shamsiyah` |
-| `madda` | `#2563EB` | `#60A5FA` | `madda_normal/_permissible/_necessary/_obligatory_mottasel/_obligatory_monfasel` |
-| `ghunnah` | `#EA580C` | `#FB923C` | `ghunnah` |
-| `qalqalah` | `#DC2626` | `#F87171` | `qalaqah` |
-| (reuse `accent`) | `#16A34A` | `#4ADE80` | `ikhafa*`, `iqlab`, `idgham_*` |
+| `red` | `#E0303A` | `#F08A90` | `idgham_wo_ghunnah`, `idgham_mutajanisayn`, `idgham_mutaqaribayn` |
+| `pink` | `#D6338A` | `#F08CC0` | `idgham_ghunnah`, `idgham_shafawi`, `ghunnah`, `madda_necessary` |
+| `blue` | `#1A62B5` | `#7FB0E8` | `iqlab`, `madda_obligatory_mottasel` |
+| `green` | `#1B7A3E` | `#6FC48A` | `ikhafa`, `ikhafa_shafawi`, `madda_normal`, `madda_permissible`, `madda_obligatory_monfasel` |
+| `purple` | `#7A2A6B` | `#C98FBD` | `qalaqah` |
 
 > **Kontras:** pilih nilai light/dark di atas sebagai titik awal, lalu pastikan
 > tiap warna ≥ 4.5:1 terhadap `paper`/`surface` pada tema masing-masing sebelum
@@ -159,7 +162,7 @@ yang nilainya memang sudah hijau `#16A34A`:
 - Mode tajwid OFF → seluruh teks `ink`, persis perilaku sekarang.
 - Mode tajwid ON → huruf bertanda tajwid diwarnai; huruf biasa tetap `ink`.
 - Tidak ada warna tajwid di luar teks Arab (tidak dipakai untuk chip, border,
-  tombol, atau elemen UI lain). `qalqalah` (merah) di sini **bukan** status
+  tombol, atau elemen UI lain). `qalqalah` (ungu) di sini **bukan** status
   error/danger — ia warna huruf, bukan warna UI.
 
 ---
@@ -197,7 +200,18 @@ Pure Dart, tanpa Flutter — ditaruh di `lib/features/quran/domain/utils/`
 (berdampingan dengan `surah_bismillah_helper.dart`). Output berupa daftar token:
 
 ```dart
-enum TajweedRule { silent, madda, ghunnah, qalqalah, idgham }
+enum TajweedRule {
+  silent,
+  idghamBilaghunnah,
+  idghamBighunnah,
+  ghunnah,
+  maddLazim,
+  iqlab,
+  maddWajib,
+  ikhfa,
+  madd,
+  qalqalah,
+}
 
 class TajweedToken {
   final String text;
@@ -331,25 +345,31 @@ class TajweedParser {
       case 'slnt':
       case 'laam_shamsiyah':
         return TajweedRule.silent;
-      case 'madda_normal':
-      case 'madda_permissible':
-      case 'madda_necessary':
-      case 'madda_obligatory_mottasel':
-      case 'madda_obligatory_monfasel':
-        return TajweedRule.madda;
-      case 'ghunnah':
-        return TajweedRule.ghunnah;
-      case 'qalaqah':
-        return TajweedRule.qalqalah;
-      case 'ikhafa':
-      case 'ikhafa_shafawi':
-      case 'iqlab':
-      case 'idgham_ghunnah':
       case 'idgham_wo_ghunnah':
-      case 'idgham_shafawi':
       case 'idgham_mutajanisayn':
       case 'idgham_mutaqaribayn':
-        return TajweedRule.idgham;
+        return TajweedRule.idghamBilaghunnah;
+      case 'idgham_ghunnah':
+      case 'idgham_shafawi':
+        return TajweedRule.idghamBighunnah;
+      case 'ghunnah':
+        return TajweedRule.ghunnah;
+      case 'madda_necessary':
+        return TajweedRule.maddLazim;
+      case 'iqlab':
+        return TajweedRule.iqlab;
+      case 'madda_obligatory':
+      case 'madda_obligatory_mottasel':
+        return TajweedRule.maddWajib;
+      case 'ikhafa':
+      case 'ikhafa_shafawi':
+        return TajweedRule.ikhfa;
+      case 'madda_normal':
+      case 'madda_permissible':
+      case 'madda_obligatory_monfasel':
+        return TajweedRule.madd;
+      case 'qalaqah':
+        return TajweedRule.qalqalah;
       default:
         return null;
     }
@@ -438,19 +458,20 @@ Saat `showTajweed` menyala, sumber teks dipaksa `textUthmaniTajweed`.
 
 **Aturan UI (sudah diterapkan di `ReaderPreferencesPage`):**
 
-1. Saat tajwid ON, `ArabicFontSelector` **menonaktifkan opsi `indopak`**
-   (`disabledFontKeys: {'indopak'}`) + hint "Tajwid berwarna memakai khat
-   Uthmani".
-2. Saat tajwid dinyalakan dan font saat ini `indopak`, preferensi **otomatis
-   berpindah ke `uthmanic`** agar tidak ada kombinasi tidak valid yang
-   tersimpan.
-3. Saat tajwid OFF, opsi IndoPak aktif kembali dan pengguna bisa memilihnya
-   manual.
+1. Saat tajwid ON, `ArabicFontSelector` **menonaktifkan semua font selain
+   `uthmanic`** (Mushaf Madinah), dengan hint "Mode tajwid memakai Khat Mushaf
+   Madinah (Uthmani) dan tidak bisa diganti". Font tetap ditampilkan agar
+   pengguna tahu pilihannya, hanya tidak bisa dipilih.
+2. Saat tajwid dinyalakan, preferensi **otomatis berpindah ke `uthmanic`**
+   apa pun font sebelumnya.
+3. Saat tajwid OFF, semua opsi font aktif kembali.
+4. Ukuran font (`arabicFontSize`) **tetap bisa diubah**; yang dikunci hanya
+   jenis font.
 
-**Catatan render (saat widget `QfTajweedText` dibuat):** karena UI sudah
-menjamin font tersimpan selalu Uthmani saat tajwid ON, render tidak perlu
-fallback tambahan. Bila kelak BE mengekspos varian tajwid IndoPak
-(`text_indopak_nastaleeq` ber-tajwid), aturan ini perlu dilonggarkan.
+**Catatan render:** reader juga memaksa `arabicFontFamily = 'uthmanic'` saat
+`showTajweed` true (di `QfVerseReaderShell`), sebagai jaring pengaman bila
+preferensi lama tersimpan font lain. Bila kelak BE mengekspos varian tajwid
+IndoPak (`text_indopak_nastaleeq` ber-tajwid), aturan ini perlu dilonggarkan.
 
 ---
 
@@ -509,9 +530,12 @@ MVP ayat-level sudah memberi nilai penuh (membaca tajwid berwarna di verse mode)
 **Unit (`test/features/quran/domain/utils/tajweed_parser_test.dart`):**
 
 - Parse ayat 1:1 → jumlah token benar, `ham_wasl` → `silent`,
-  `madda_normal` → `madda`, dst.
-- `idgham_wo_ghunnah` → `idgham`; `madda_obligatory_mottasel` dan
-  `madda_obligatory_monfasel` → `madda` (kelas aktual, bukan nama publik API).
+  `madda_normal` → `madd`, dst.
+- `idgham_wo_ghunnah`/`idgham_mutajanisayn`/`idgham_mutaqaribayn` →
+  `idghamBilaghunnah`; `idgham_ghunnah`/`idgham_shafawi` → `idghamBighunnah`.
+- `madda_obligatory_mottasel`/`_monfasel` (kelas aktual) → `maddWajib` untuk
+  muttasil, `madd` untuk munfasil.
+- `ikhafa*` → `ikhfa`, `iqlab` → `iqlab`, `madda_necessary` → `maddLazim`.
 - Teks tanpa tag → satu token tanpa rule.
 - Kelas tak dikenal → token `ink` (tidak throw).
 - Markup rusak (tag tak tertutup) → `TajweedParseException`.
@@ -524,6 +548,8 @@ MVP ayat-level sudah memberi nilai penuh (membaca tajwid berwarna di verse mode)
 
 - `enabled: false` → render teks polos, tidak ada span berwarna.
 - `enabled: true` → rentang `madda`/`ghunnah`/`qalqalah` punya warna sesuai token.
+- Token madd yang isinya cuma tanda (`ـٰ`) menyerap huruf dasarnya, jadi satu
+  huruf diwarnai utuh (bukan cuma tandanya).
 - `tajweedText` kosong → fallback ke `fallbackText`.
 
 **Widget (`test/features/settings/.../arabic_font_selector_test.dart`):**

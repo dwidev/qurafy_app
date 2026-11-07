@@ -1016,7 +1016,11 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
               final settings = (settingsState is SettingsLoaded)
                   ? settingsState.settings
                   : null;
-              final fontFamily = settings?.arabicFontFamily;
+              final showTajweed = settings?.showTajweed ?? false;
+              // Mode tajwid dikunci ke Khat Mushaf Madinah (Uthmani Hafs).
+              final fontFamily = showTajweed
+                  ? 'uthmanic'
+                  : settings?.arabicFontFamily;
               final fontSize = settings?.arabicFontSize;
               final showTranslation = settings?.showTranslation ?? true;
               final showTransliteration =
@@ -1034,6 +1038,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     arabicFontSize: fontSize,
                     showTranslation: showTranslation,
                     showTransliteration: showTransliteration,
+                    showTajweed: showTajweed,
                     autoScrollController: _scrollController,
                     showSurahBismillahHeader: true,
                     isLoadingMore: isLoadingMore,
