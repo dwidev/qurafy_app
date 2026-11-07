@@ -10,7 +10,7 @@ private func shortSurahName(_ name: String) -> String {
     name.components(separatedBy: " (").first ?? name
 }
 
-private struct QurafyBrandMark: View {
+struct QurafyBrandMark: View {
     let size: CGFloat
 
     var body: some View {
@@ -24,7 +24,7 @@ private struct QurafyBrandMark: View {
 
 /// Logo Qurafy berwarna hijau gelap, jadi hampir tak terbaca di atas pill hitam.
 /// Plat putih bulat kecil memberi kontras sekaligus terasa seperti app icon.
-private struct QurafyBrandBadge: View {
+struct QurafyBrandBadge: View {
     let size: CGFloat
 
     var body: some View {

@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// Satu sumber warna untuk seluruh widget dan Live Activity. Nilai mengikuti
 /// `docs/design-system.md`: permukaan gelap kartu Khatam dan satu aksen hijau
@@ -31,4 +32,18 @@ enum WidgetTheme {
         startPoint: .top,
         endPoint: .bottom
     )
+}
+
+extension View {
+    /// iOS 17 ke atas menolak render widget yang root view-nya tidak memakai
+    /// `containerBackground`, dan menampilkan "Please adopt containerBackground
+    /// API". Widget layar kunci memakai latar sistem, jadi isinya kosong.
+    @ViewBuilder
+    func qfWidgetContainer() -> some View {
+        if #available(iOSApplicationExtension 17.0, *) {
+            containerBackground(for: .widget) { }
+        } else {
+            self
+        }
+    }
 }
