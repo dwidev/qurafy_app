@@ -55,9 +55,8 @@ class UserSettingsModel extends UserSettings {
 
   /// Payload `PATCH /settings`.
   ///
-  /// `showTajweed` sengaja BELUM disertakan: BE belum menerima field itu.
-  /// Kirim setelah endpoint menyetujuinya (docs/quran-tajweed-reader.md §8.2),
-  /// kalau tidak PATCH berisiko ditolak `INVALID_REQUEST`.
+  /// `showTajweed` kini DIDUKUNG oleh BE (lihat docs/api-contract.md).
+  /// Field ini dikirim bersama preferensi lainnya.
   Map<String, dynamic> toJson() {
     final mode = (readerMode == 'mushaf' || readerMode == 'page')
         ? 'mushaf'
@@ -71,6 +70,7 @@ class UserSettingsModel extends UserSettings {
       'recitationId': recitationId,
       'showTranslation': showTranslation,
       'showTransliteration': showTransliteration,
+      'showTajweed': showTajweed,
     };
   }
 }
