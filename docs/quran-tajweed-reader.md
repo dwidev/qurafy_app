@@ -418,6 +418,40 @@ Opt-in, **lokal per-device** (belum jadi setting akun di BE). Disimpan di
 `/quran/pages/{page}` **tidak** mengembalikan tajwid. Karena itu mushaf mode
 **tidak** mendapat tajwid di MVP. Jalan keluarnya ada di §10.
 
+### 8.4 Kompatibilitas font — tajwid hanya untuk khat Uthmani
+
+`textUthmaniTajweed` adalah **script Uthmani** (memakai `ٱ` alif waslah U+0671
+dan `ۡ` sukun Uthmani U+06E1). Terverifikasi **bebas PUA**, jadi tidak ada
+glyph yang hilang secara teknis — tetapi *bentuk huruf*-nya tetap Uthmani, bukan
+IndoPak.
+
+| Font (`arabicFontFamily`) | Cocok untuk tajwid? | Alasan |
+|---|---|---|
+| `uthmanic` (KFGQPC Uthmanic Hafs) | ✅ **Terbaik** | Didesain untuk script Uthmani |
+| `amiri` (Amiri Quran) | ✅ Bagus | Naskh Uthmani |
+| `scheherazade` (Scheherazade New) | ✅ Bagus | Naskh, dukung Uthmani |
+| `indopak` (IndoPak Nastaleeq) | ❌ **Tidak** | Script IndoPak ≠ Uthmani; bentuk huruf salah gaya |
+
+Karena `textUthmaniTajweed` adalah varian teks tersendiri, mode tajwid **tidak**
+melewati `Verse.textForFont()` (yang memilih `textImlaei`/`textIndopak`).
+Saat `showTajweed` menyala, sumber teks dipaksa `textUthmaniTajweed`.
+
+**Aturan UI (sudah diterapkan di `ReaderPreferencesPage`):**
+
+1. Saat tajwid ON, `ArabicFontSelector` **menonaktifkan opsi `indopak`**
+   (`disabledFontKeys: {'indopak'}`) + hint "Tajwid berwarna memakai khat
+   Uthmani".
+2. Saat tajwid dinyalakan dan font saat ini `indopak`, preferensi **otomatis
+   berpindah ke `uthmanic`** agar tidak ada kombinasi tidak valid yang
+   tersimpan.
+3. Saat tajwid OFF, opsi IndoPak aktif kembali dan pengguna bisa memilihnya
+   manual.
+
+**Catatan render (saat widget `QfTajweedText` dibuat):** karena UI sudah
+menjamin font tersimpan selalu Uthmani saat tajwid ON, render tidak perlu
+fallback tambahan. Bila kelak BE mengekspos varian tajwid IndoPak
+(`text_indopak_nastaleeq` ber-tajwid), aturan ini perlu dilonggarkan.
+
 ---
 
 ## 9. Aksesibilitas
@@ -492,6 +526,11 @@ MVP ayat-level sudah memberi nilai penuh (membaca tajwid berwarna di verse mode)
 - `enabled: true` → rentang `madda`/`ghunnah`/`qalqalah` punya warna sesuai token.
 - `tajweedText` kosong → fallback ke `fallbackText`.
 
+**Widget (`test/features/settings/.../arabic_font_selector_test.dart`):**
+
+- `disabledFontKeys: {'indopak'}` → tap IndoPak **tidak** memicu `onFontSelected`;
+  tap font Uthmani lain memicu.
+
 **Regresi:**
 
 - `QfVerseCard` mode tajwid OFF → jalur `QfFlowingWord` tidak berubah (test
@@ -518,6 +557,8 @@ MVP ayat-level sudah memberi nilai penuh (membaca tajwid berwarna di verse mode)
 - [ ] `QfTajweedText` merender ayat 1:1 dengan warna tajwid yang benar.
 - [ ] Toggle "Tajwid berwarna" di reader, default OFF, tersimpan lokal.
 - [ ] Mode tajwid OFF tidak mengubah perilaku reader yang ada (regresi hijau).
+- [ ] Saat tajwid ON, opsi IndoPak nonaktif + hint; font otomatis pindah ke
+      `uthmanic` bila sebelumnya `indopak` (§8.4).
 - [ ] Mushaf mode dan sapuan audio per-kata di-dokumentasikan sebagai trade-off
       MVP (bukan bug).
 - [ ] Verifikasi §3.4 sudah dilakukan dan tabel §3.3 diselaraskan.
