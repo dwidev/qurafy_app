@@ -244,20 +244,41 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                           subtitle: 'Beri warna pada huruf sesuai hukum tajwid',
                           value: showTajweed,
                           onChanged: (val) {
+                            final nextFont = val && currentFontKey == 'indopak'
+                                ? 'uthmanic'
+                                : currentFontKey;
                             _updateSettings(
-                              settings.copyWith(showTajweed: val),
+                              settings.copyWith(
+                                showTajweed: val,
+                                arabicFontFamily: nextFont,
+                              ),
                             );
                           },
                         ),
                         const QfCardDivider(),
                         ArabicFontSelector(
                           currentFontKey: currentFontKey,
+                          disabledFontKeys: showTajweed
+                              ? const {'indopak'}
+                              : const {},
                           onFontSelected: (fontKey) {
                             _updateSettings(
                               settings.copyWith(arabicFontFamily: fontKey),
                             );
                           },
                         ),
+                        if (showTajweed) ...[
+                          const SizedBox(height: 8.0),
+                          Text(
+                            'Tajwid berwarna memakai khat Uthmani, jadi '
+                            'pilihan IndoPak dinonaktifkan.',
+                            style: typography.caption.copyWith(
+                              color: colors.muted,
+                              fontSize: 12.0,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
                         const QfCardDivider(),
                         ArabicFontSizeSlider(
                           currentFontSize: currentFontSize,
