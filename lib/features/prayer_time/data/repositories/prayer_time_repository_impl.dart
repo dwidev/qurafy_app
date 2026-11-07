@@ -14,4 +14,9 @@ class PrayerTimeRepositoryImpl implements PrayerTimeRepository {
   Future<PrayerSchedule> getPrayerSchedule() {
     return _localDataSource.calculateSchedule();
   }
+
+  @override
+  Future<List<PrayerSchedule>> getPrayerWeekSchedule() {
+    return _localDataSource.calculateWeekSchedule();
+  }
 }

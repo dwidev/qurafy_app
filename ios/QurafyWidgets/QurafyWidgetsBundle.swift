@@ -5,5 +5,10 @@ import SwiftUI
 struct QurafyWidgetsBundle: WidgetBundle {
     var body: some Widget {
         QurafyLiveActivityWidget()
+        QurafyPrayerWidget()
+        QurafyPrayerIconWidget()
+        QurafyPrayerListWidget()
+        QurafyPrayerFocusWidget()
+        QurafyPrayerLockWidget()
     }
 }

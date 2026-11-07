@@ -2,6 +2,7 @@ import Flutter
 import UIKit
 import FirebaseCore
 import UserNotifications
+import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -23,6 +24,34 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     setupLiveActivityChannel(with: engineBridge.applicationRegistrar.messenger())
     setupFocusLockChannel(with: engineBridge.applicationRegistrar.messenger())
+    setupWidgetDataChannel(with: engineBridge.applicationRegistrar.messenger())
+  }
+
+  /// Menulis snapshot JSON ke App Group agar widget bisa membacanya, lalu meminta
+  /// WidgetKit merender ulang. Snapshot dibuat di Dart (`WidgetDataService`); di
+  /// sini hanya penyimpanan dan pemicu refresh.
+  private func setupWidgetDataChannel(with binaryMessenger: FlutterBinaryMessenger) {
+    let appGroup = "group.id.qurafy.app"
+    let channel = FlutterMethodChannel(name: "com.qurafy.app/widgets", binaryMessenger: binaryMessenger)
+
+    channel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
+      switch call.method {
+      case "updatePrayerSchedule":
+        guard let args = call.arguments as? [String: Any],
+              let payload = args["payload"] as? String else {
+          result(FlutterError(code: "INVALID_ARGS", message: "Missing payload", details: nil))
+          return
+        }
+        UserDefaults(suiteName: appGroup)?.set(payload, forKey: "qurafy_widget_prayer")
+        if #available(iOS 14.0, *) {
+          WidgetCenter.shared.reloadAllTimelines()
+        }
+        result(true)
+
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 
   private func setupLiveActivityChannel(with binaryMessenger: FlutterBinaryMessenger) {

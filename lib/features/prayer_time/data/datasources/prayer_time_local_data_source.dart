@@ -8,6 +8,16 @@ import '../models/prayer_schedule_model.dart';
 
 abstract class PrayerTimeLocalDataSource {
   Future<PrayerScheduleModel> calculateSchedule();
+
+  Future<List<PrayerScheduleModel>> calculateWeekSchedule({int days = 7});
+}
+
+class _ResolvedLocation {
+  const _ResolvedLocation(this.latitude, this.longitude, this.city);
+
+  final double latitude;
+  final double longitude;
+  final String city;
 }
 
 @LazySingleton(as: PrayerTimeLocalDataSource)
@@ -16,13 +26,17 @@ class PrayerTimeLocalDataSourceImpl implements PrayerTimeLocalDataSource {
   static const double defaultLng = 106.8456;
   static const String defaultCity = 'Jakarta, ID';
 
+  static const Duration _locationCacheTtl = Duration(minutes: 10);
+
+  _ResolvedLocation? _cachedLocation;
+  DateTime? _cachedAt;
+
   CalculationParameters getKemenagParameters() {
     final params = CalculationMethod.singapore.getParameters();
     params.fajrAngle = 20.0;
     params.ishaAngle = 18.0;
     params.madhab = Madhab.shafi;
 
-    // Safety margin ihtiyat Kemenag RI (+2 menit)
     params.adjustments.fajr = 2;
     params.adjustments.dhuhr = 2;
     params.adjustments.asr = 2;
@@ -34,6 +48,37 @@ class PrayerTimeLocalDataSourceImpl implements PrayerTimeLocalDataSource {
 
   @override
   Future<PrayerScheduleModel> calculateSchedule() async {
+    final now = DateTime.now();
+    final location = await _resolveLocation();
+    return _buildSchedule(location, now, now);
+  }
+
+  @override
+  Future<List<PrayerScheduleModel>> calculateWeekSchedule({
+    int days = 7,
+  }) async {
+    final now = DateTime.now();
+    final location = await _resolveLocation();
+    final today = DateTime(now.year, now.month, now.day);
+
+    return [
+      for (var index = 0; index < days; index++)
+        _buildSchedule(location, today.add(Duration(days: index)), now),
+    ];
+  }
+
+  /// Koordinat dipakai bersama oleh jadwal hari ini dan jadwal mingguan, jadi
+  /// hasil GPS disimpan sebentar agar satu siklus muat tidak menembak GPS dua
+  /// kali. TTL pendek supaya perpindahan kota tetap terdeteksi.
+  Future<_ResolvedLocation> _resolveLocation() async {
+    final cached = _cachedLocation;
+    final cachedAt = _cachedAt;
+    if (cached != null &&
+        cachedAt != null &&
+        DateTime.now().difference(cachedAt) < _locationCacheTtl) {
+      return cached;
+    }
+
     double lat = defaultLat;
     double lng = defaultLng;
     String cityName = defaultCity;
@@ -75,12 +120,24 @@ class PrayerTimeLocalDataSourceImpl implements PrayerTimeLocalDataSource {
       // Fallback default Jakarta jika GPS gagal / ditolak / timeout
     }
 
-    final coordinates = Coordinates(lat, lng);
-    final params = getKemenagParameters();
-    final now = DateTime.now();
-    final dateComponents = DateComponents.from(now);
+    final resolved = _ResolvedLocation(lat, lng, cityName);
+    _cachedLocation = resolved;
+    _cachedAt = DateTime.now();
+    return resolved;
+  }
 
-    final prayerTimes = PrayerTimes(coordinates, dateComponents, params);
+  PrayerScheduleModel _buildSchedule(
+    _ResolvedLocation location,
+    DateTime day,
+    DateTime now,
+  ) {
+    final coordinates = Coordinates(location.latitude, location.longitude);
+    final params = getKemenagParameters();
+    final prayerTimes = PrayerTimes(
+      coordinates,
+      DateComponents.from(day),
+      params,
+    );
 
     final next = prayerTimes.nextPrayerByDateTime(now);
     PrayerType nextType = PrayerType.subuh;
@@ -119,7 +176,7 @@ class PrayerTimeLocalDataSourceImpl implements PrayerTimeLocalDataSource {
         nextTime = prayerTimes.isha;
         break;
       case Prayer.none:
-        final tomorrow = now.add(const Duration(days: 1));
+        final tomorrow = day.add(const Duration(days: 1));
         final tomorrowTimes = PrayerTimes(
           coordinates,
           DateComponents.from(tomorrow),
@@ -131,11 +188,11 @@ class PrayerTimeLocalDataSourceImpl implements PrayerTimeLocalDataSource {
         break;
     }
 
-    Duration diff = nextTime.difference(now);
+    var diff = nextTime.difference(now);
     if (diff.isNegative) diff = Duration.zero;
 
     return PrayerScheduleModel(
-      locationName: cityName,
+      locationName: location.city,
       subuh: prayerTimes.fajr,
       terbit: prayerTimes.sunrise,
       dzuhur: prayerTimes.dhuhr,

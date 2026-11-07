@@ -1,0 +1,752 @@
+import SwiftUI
+import WidgetKit
+
+// Bahasa visual widget: permukaan gelap lembut seperti kartu Khatam, teks
+// putih-abu, satu aksen hijau. Tidak ada warna lain — mengikuti
+// `docs/design-system.md`.
+private enum Qf {
+    static let paper = Color(red: 250 / 255, green: 250 / 255, blue: 250 / 255)
+    static let muted = Color(red: 163 / 255, green: 163 / 255, blue: 163 / 255)
+    static let accent = Color(red: 74 / 255, green: 222 / 255, blue: 128 / 255)
+    static let circle = Color.white.opacity(0.07)
+    static let circleActive = accent.opacity(0.18)
+    static let hairline = Color.white.opacity(0.08)
+
+    static let surface = LinearGradient(
+        colors: [
+            Color(red: 44 / 255, green: 48 / 255, blue: 51 / 255),
+            Color(red: 19 / 255, green: 21 / 255, blue: 22 / 255),
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    static let sheen = LinearGradient(
+        colors: [Color.white.opacity(0.07), Color.white.opacity(0)],
+        startPoint: .top,
+        endPoint: .bottom
+    )
+}
+
+struct PrayerDay: Codable {
+    let date: String
+    let subuh: String
+    let terbit: String
+    let dzuhur: String
+    let ashar: String
+    let maghrib: String
+    let isya: String
+}
+
+struct PrayerSnapshot: Codable {
+    let city: String
+    let days: [PrayerDay]
+}
+
+enum PrayerKey: String, CaseIterable {
+    case subuh = "Subuh"
+    case dzuhur = "Dzuhur"
+    case ashar = "Ashar"
+    case maghrib = "Maghrib"
+    case isya = "Isya"
+
+    var symbol: String {
+        switch self {
+        case .subuh: return "sunrise"
+        case .dzuhur: return "sun.max"
+        case .ashar: return "sun.min"
+        case .maghrib: return "sunset"
+        case .isya: return "moon.stars"
+        }
+    }
+}
+
+struct PrayerMoment {
+    let key: PrayerKey
+    let date: Date
+}
+
+enum PrayerStore {
+    static let suite = "group.id.qurafy.app"
+    static let key = "qurafy_widget_prayer"
+
+    static func snapshot() -> PrayerSnapshot? {
+        guard let raw = UserDefaults(suiteName: suite)?.string(forKey: key),
+              let data = raw.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(PrayerSnapshot.self, from: data)
+    }
+}
+
+private let qfDayFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = .current
+    formatter.dateFormat = "yyyy-MM-dd"
+    return formatter
+}()
+
+private let qfHourFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = .current
+    formatter.dateFormat = "HH:mm"
+    return formatter
+}()
+
+private func qfDate(for day: PrayerDay, hourMinute: String) -> Date? {
+    guard let dayDate = qfDayFormatter.date(from: day.date),
+          let time = qfHourFormatter.date(from: hourMinute) else { return nil }
+    let calendar = Calendar.current
+    return calendar.date(
+        bySettingHour: calendar.component(.hour, from: time),
+        minute: calendar.component(.minute, from: time),
+        second: 0,
+        of: dayDate
+    )
+}
+
+private func qfMoments(from snapshot: PrayerSnapshot) -> [PrayerMoment] {
+    var result: [PrayerMoment] = []
+    for day in snapshot.days {
+        for key in PrayerKey.allCases {
+            if let date = qfDate(for: day, hourMinute: day.time(for: key)) {
+                result.append(PrayerMoment(key: key, date: date))
+            }
+        }
+    }
+    return result.sorted { $0.date < $1.date }
+}
+
+extension PrayerDay {
+    func time(for key: PrayerKey) -> String {
+        switch key {
+        case .subuh: return subuh
+        case .dzuhur: return dzuhur
+        case .ashar: return ashar
+        case .maghrib: return maghrib
+        case .isya: return isya
+        }
+    }
+}
+
+struct PrayerEntry: TimelineEntry {
+    let date: Date
+    let day: PrayerDay?
+    let active: PrayerKey?
+    let nextKey: PrayerKey?
+    let nextTime: String?
+    let progress: Double
+    let city: String
+}
+
+private func qfEmptyEntry(at date: Date) -> PrayerEntry {
+    PrayerEntry(
+        date: date,
+        day: nil,
+        active: nil,
+        nextKey: nil,
+        nextTime: nil,
+        progress: 0,
+        city: ""
+    )
+}
+
+struct PrayerProvider: TimelineProvider {
+    func placeholder(in context: Context) -> PrayerEntry {
+        PrayerEntry(
+            date: Date(),
+            day: PrayerSample.day,
+            active: .maghrib,
+            nextKey: .isya,
+            nextTime: "19:02",
+            progress: 0.42,
+            city: "Jakarta, ID"
+        )
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> Void) {
+        completion(makeEntry(at: Date(), snapshot: PrayerStore.snapshot()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<PrayerEntry>) -> Void) {
+        let now = Date()
+        guard let snapshot = PrayerStore.snapshot() else {
+            completion(Timeline(entries: [qfEmptyEntry(at: now)], policy: .after(now.addingTimeInterval(3600))))
+            return
+        }
+
+        let moments = qfMoments(from: snapshot)
+        var entries = [makeEntry(at: now, snapshot: snapshot, moments: moments)]
+        for moment in moments where moment.date > now {
+            entries.append(makeEntry(at: moment.date, snapshot: snapshot, moments: moments))
+        }
+        completion(Timeline(entries: entries, policy: .atEnd))
+    }
+
+    private func makeEntry(
+        at date: Date,
+        snapshot: PrayerSnapshot?,
+        moments: [PrayerMoment]? = nil
+    ) -> PrayerEntry {
+        guard let snapshot = snapshot else { return qfEmptyEntry(at: date) }
+
+        let all = moments ?? qfMoments(from: snapshot)
+        let activeMoment = all.last(where: { $0.date <= date })
+        let nextMoment = all.first(where: { $0.date > date })
+        let dayKey = qfDayFormatter.string(from: date)
+        let day = snapshot.days.first(where: { $0.date == dayKey })
+
+        var progress = 0.0
+        if let start = activeMoment?.date, let end = nextMoment?.date, end > start {
+            progress = date.timeIntervalSince(start) / end.timeIntervalSince(start)
+            progress = min(max(progress, 0), 1)
+        }
+
+        return PrayerEntry(
+            date: date,
+            day: day,
+            active: activeMoment?.key ?? all.first?.key,
+            nextKey: nextMoment?.key,
+            nextTime: nextMoment.map { qfHourFormatter.string(from: $0.date) },
+            progress: progress,
+            city: snapshot.city
+        )
+    }
+}
+
+/// iOS 17 memberi margin sistem ~16pt pada widget. Margin itu ditarik keluar
+/// sedikit supaya isi lebih lega, sementara iOS 16 memakai padding manual yang
+/// setara. Hasil akhir di kedua versi ~11pt.
+///
+/// shortcut: trik padding negatif dipakai karena `contentMarginsDisabled()`
+/// baru ada di iOS 17 dan menaikkan target extension akan mematikan Live
+/// Activity di iOS 16. Ganti ke `contentMarginsDisabled()` saat min iOS widget
+/// sudah 17.
+private struct QfWidgetMargins: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOSApplicationExtension 17.0, *) {
+            content.padding(-2)
+        } else {
+            content.padding(14)
+        }
+    }
+}
+
+private extension View {
+    func qfWidgetMargins() -> some View { modifier(QfWidgetMargins()) }
+
+    func qfWidgetSurface() -> some View {
+        modifier(QfWidgetSurface())
+    }
+}
+
+private struct QfWidgetSurface: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOSApplicationExtension 17.0, *) {
+            content.containerBackground(for: .widget) {
+                ZStack {
+                    Qf.surface
+                    Qf.sheen
+                }
+            }
+        } else {
+            content.background(
+                ZStack {
+                    Qf.surface
+                    Qf.sheen
+                }
+            )
+        }
+    }
+}
+
+/// Layout "fokus" — medium. Kiri jadi hero waktu yang sedang berjalan, kanan
+/// sisa jadwal hari ini. Komposisi asimetris supaya tidak terbaca seperti tabel.
+struct PrayerStripView: View {
+    let entry: PrayerEntry
+
+    var body: some View {
+        Group {
+            if let day = entry.day, let active = entry.active {
+                content(day, active)
+            } else {
+                PrayerEmptyView()
+            }
+        }
+        .qfWidgetMargins()
+        .qfWidgetSurface()
+    }
+
+    private var others: [PrayerKey] {
+        PrayerKey.allCases.filter { $0 != entry.active }
+    }
+
+    private func content(_ day: PrayerDay, _ active: PrayerKey) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Text("Waktu sholat")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundColor(Qf.muted)
+                Spacer(minLength: 6)
+                Text(entry.city)
+                    .font(.system(size: 9.5))
+                    .foregroundColor(Qf.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+
+            HStack(alignment: .center, spacing: 14) {
+                hero(day, active)
+                Rectangle()
+                    .fill(Qf.hairline)
+                    .frame(width: 1)
+                rest(day)
+                    .frame(width: 112)
+            }
+            .frame(maxHeight: .infinity, alignment: .center)
+        }
+    }
+
+    private func hero(_ day: PrayerDay, _ active: PrayerKey) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                Image(systemName: active.symbol)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(Qf.accent)
+                Text(active.rawValue)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Qf.paper)
+            }
+            Text(day.time(for: active))
+                .font(.system(size: 38, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(Qf.paper)
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.1))
+                    Capsule()
+                        .fill(Qf.accent)
+                        .frame(width: max(4, geometry.size.width * entry.progress))
+                }
+            }
+            .frame(height: 4)
+            .padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func rest(_ day: PrayerDay) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(others, id: \.self) { key in
+                HStack(spacing: 6) {
+                    Text(key.rawValue)
+                        .font(.system(size: 11, weight: .regular))
+                        .foregroundColor(Qf.muted)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(day.time(for: key))
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(Qf.paper)
+                }
+                .padding(.vertical, 2.5)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Layout "daftar" — medium. Lima baris dengan ikon dan garis pemisah halus.
+struct PrayerListView: View {
+    let entry: PrayerEntry
+
+    var body: some View {
+        Group {
+            if let day = entry.day {
+                content(day)
+            } else {
+                PrayerEmptyView()
+            }
+        }
+        .qfWidgetMargins()
+        .qfWidgetSurface()
+    }
+
+    private func content(_ day: PrayerDay) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("Waktu sholat")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(Qf.muted)
+                Spacer(minLength: 8)
+                Text(entry.city)
+                    .font(.system(size: 9.5))
+                    .foregroundColor(Qf.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .padding(.bottom, 8)
+
+            ForEach(Array(PrayerKey.allCases.enumerated()), id: \.offset) { index, key in
+                let isActive = entry.active == key
+                HStack(spacing: 9) {
+                    ZStack {
+                        Circle()
+                            .fill(isActive ? Qf.accent : Qf.hairline)
+                            .frame(width: isActive ? 7 : 5, height: isActive ? 7 : 5)
+                        if isActive {
+                            Circle()
+                                .stroke(Qf.accent.opacity(0.35), lineWidth: 5)
+                                .frame(width: 13, height: 13)
+                        }
+                    }
+                    .frame(width: 14)
+                    Image(systemName: key.symbol)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(isActive ? Qf.accent : Qf.muted)
+                        .frame(width: 16)
+                    Text(key.rawValue)
+                        .font(.system(size: 12.5, weight: isActive ? .semibold : .regular))
+                        .foregroundColor(isActive ? Qf.paper : Qf.paper.opacity(0.85))
+                    Spacer(minLength: 8)
+                    Text(day.time(for: key))
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(isActive ? Qf.accent : Qf.paper)
+                }
+                .padding(.vertical, 3)
+
+                if index < PrayerKey.allCases.count - 1 {
+                    Rectangle()
+                        .fill(Qf.hairline)
+                        .frame(height: 0.5)
+                        .padding(.leading, 39)
+                }
+            }
+        }
+    }
+}
+
+/// Layout "ringkas" — small. Satu waktu jadi fokus, berikutnya jadi konteks.
+struct PrayerFocusView: View {
+    let entry: PrayerEntry
+
+    var body: some View {
+        Group {
+            if let day = entry.day, let active = entry.active {
+                content(day, active)
+            } else {
+                PrayerEmptyView()
+            }
+        }
+        .qfWidgetMargins()
+        .qfWidgetSurface()
+    }
+
+    private func content(_ day: PrayerDay, _ active: PrayerKey) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                Image(systemName: active.symbol)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(Qf.accent)
+                Text("Waktu sholat")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(Qf.muted)
+                Spacer(minLength: 0)
+            }
+
+            Spacer(minLength: 4)
+
+            Text(active.rawValue)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(Qf.muted)
+            Text(day.time(for: active))
+                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(Qf.paper)
+                .minimumScaleFactor(0.8)
+                .lineLimit(1)
+
+            Spacer(minLength: 4)
+
+            if let nextKey = entry.nextKey, let nextTime = entry.nextTime {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(Qf.accent)
+                        .frame(width: 5, height: 5)
+                    Text("\(nextKey.rawValue) \(nextTime)")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Qf.paper.opacity(0.82))
+                        .lineLimit(1)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Widget layar kunci. Lock Screen memakai vibrancy sistem, jadi tidak ada
+/// gradient gelap di sini — cukup teks primary/secondary agar menyatu dengan
+/// wallpaper.
+struct PrayerLockView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: PrayerEntry
+
+    var body: some View {
+        switch family {
+        case .accessoryInline:
+            inline
+        case .accessoryCircular:
+            circular
+        default:
+            rectangular
+        }
+    }
+
+    @ViewBuilder
+    private var inline: some View {
+        if let day = entry.day, let active = entry.active {
+            Label("\(active.rawValue) \(day.time(for: active))", systemImage: active.symbol)
+        } else {
+            Label("Waktu sholat", systemImage: "clock")
+        }
+    }
+
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(entry.active?.rawValue ?? "Waktu sholat")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if let day = entry.day, let active = entry.active {
+                    Text(day.time(for: active))
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+                }
+            }
+
+            if let day = entry.day {
+                HStack(spacing: 0) {
+                    ForEach(PrayerKey.allCases, id: \.self) { key in
+                        let isActive = entry.active == key
+                        VStack(spacing: 1) {
+                            Text(day.time(for: key))
+                                .font(.system(size: 9, weight: isActive ? .semibold : .regular, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(isActive ? .primary : .secondary)
+                            Text(key.rawValue)
+                                .font(.system(size: 7, weight: isActive ? .semibold : .regular))
+                                .foregroundStyle(isActive ? .primary : .secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var circular: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            Circle()
+                .stroke(Color.primary.opacity(0.22), lineWidth: 4)
+            Circle()
+                .trim(from: 0, to: max(0.02, entry.progress))
+                .stroke(
+                    Color.primary,
+                    style: StrokeStyle(lineWidth: 4, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text(entry.active?.rawValue ?? "—")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let day = entry.day, let active = entry.active {
+                    Text(day.time(for: active))
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+                }
+            }
+            .padding(12)
+        }
+        .padding(2)
+    }
+}
+
+/// Varian lama yang dipertahankan sebagai opsi: header waktu aktif di atas,
+/// lalu lima waktu berjajar dengan ikon.
+struct PrayerIconStripView: View {
+    let entry: PrayerEntry
+
+    var body: some View {
+        Group {
+            if let day = entry.day, let active = entry.active {
+                content(day, active)
+            } else {
+                PrayerEmptyView()
+            }
+        }
+        .qfWidgetMargins()
+        .qfWidgetSurface()
+    }
+
+    private func content(_ day: PrayerDay, _ active: PrayerKey) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Circle()
+                    .fill(Qf.accent)
+                    .frame(width: 6, height: 6)
+                Text(active.rawValue)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(Qf.paper)
+                    .lineLimit(1)
+                Spacer(minLength: 12)
+                Text(day.time(for: active))
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundColor(Qf.paper)
+            }
+            .padding(.bottom, 12)
+
+            HStack(spacing: 0) {
+                ForEach(PrayerKey.allCases, id: \.self) { key in
+                    column(key, day: day, active: active)
+                }
+            }
+        }
+    }
+
+    private func column(_ key: PrayerKey, day: PrayerDay, active: PrayerKey) -> some View {
+        let isActive = active == key
+        return VStack(spacing: 6) {
+            ZStack {
+                Circle()
+                    .fill(isActive ? Qf.circleActive : Qf.circle)
+                    .frame(width: 34, height: 34)
+                Image(systemName: key.symbol)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(isActive ? Qf.accent : Qf.muted)
+            }
+            Text(day.time(for: key))
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(isActive ? Qf.paper : Qf.paper.opacity(0.9))
+            Text(key.rawValue)
+                .font(.system(size: 10, weight: isActive ? .semibold : .regular))
+                .foregroundColor(isActive ? Qf.accent : Qf.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+struct PrayerEmptyView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Waktu sholat")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundColor(Qf.muted)
+            Spacer(minLength: 0)
+            Text("Buka Qurafy sekali untuk memuat jadwal sholat.")
+                .font(.system(size: 12))
+                .foregroundColor(Qf.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+enum PrayerSample {
+    static let day = PrayerDay(
+        date: "2026-11-06",
+        subuh: "04:07",
+        terbit: "05:26",
+        dzuhur: "11:40",
+        ashar: "14:57",
+        maghrib: "17:50",
+        isya: "19:02"
+    )
+}
+
+struct QurafyPrayerWidget: Widget {
+    static let kind = "QurafyPrayerWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: QurafyPrayerWidget.kind, provider: PrayerProvider()) { entry in
+            PrayerStripView(entry: entry)
+        }
+        .configurationDisplayName("Waktu Sholat")
+        .description("Nama dan jam sholat yang sedang berjalan, plus lima waktu dalam satu pandangan.")
+        .supportedFamilies([.systemMedium])
+    }
+}
+
+struct QurafyPrayerIconWidget: Widget {
+    static let kind = "QurafyPrayerIconWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: QurafyPrayerIconWidget.kind, provider: PrayerProvider()) { entry in
+            PrayerIconStripView(entry: entry)
+        }
+        .configurationDisplayName("Waktu Sholat · Baris")
+        .description("Lima waktu sholat berjajar dengan ikon, penanda waktu aktif di kiri atas.")
+        .supportedFamilies([.systemMedium])
+    }
+}
+
+struct QurafyPrayerListWidget: Widget {
+    static let kind = "QurafyPrayerListWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: QurafyPrayerListWidget.kind, provider: PrayerProvider()) { entry in
+            PrayerListView(entry: entry)
+        }
+        .configurationDisplayName("Waktu Sholat · Daftar")
+        .description("Lima waktu sholat berurutan, dengan penanda waktu yang sedang berjalan.")
+        .supportedFamilies([.systemMedium])
+    }
+}
+
+struct QurafyPrayerFocusWidget: Widget {
+    static let kind = "QurafyPrayerFocusWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: QurafyPrayerFocusWidget.kind, provider: PrayerProvider()) { entry in
+            PrayerFocusView(entry: entry)
+        }
+        .configurationDisplayName("Waktu Sholat · Ringkas")
+        .description("Satu waktu sholat sebagai fokus, lengkap dengan waktu berikutnya.")
+        .supportedFamilies([.systemSmall])
+    }
+}
+
+struct QurafyPrayerLockWidget: Widget {
+    static let kind = "QurafyPrayerLockWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: QurafyPrayerLockWidget.kind, provider: PrayerProvider()) { entry in
+            PrayerLockView(entry: entry)
+        }
+        .configurationDisplayName("Waktu Sholat · Layar Kunci")
+        .description("Jadwal sholat untuk layar kunci: satu baris, kotak, atau lingkaran.")
+        .supportedFamilies([.accessoryInline, .accessoryCircular, .accessoryRectangular])
+    }
+}

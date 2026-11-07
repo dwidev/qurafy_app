@@ -298,6 +298,8 @@ import '../../features/prayer_time/domain/repositories/prayer_time_repository.da
     as _i568;
 import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart'
     as _i175;
+import '../../features/prayer_time/domain/usecases/get_prayer_week_schedule_use_case.dart'
+    as _i943;
 import '../../features/prayer_time/presentation/bloc/prayer_time_bloc.dart'
     as _i806;
 import '../../features/quran/data/datasources/quran_remote_data_source.dart'
@@ -449,6 +451,7 @@ import '../services/reminder_notification_presenter.dart' as _i829;
 import '../services/reminder_push_notification_service.dart' as _i774;
 import '../services/system_notification_presenter.dart' as _i569;
 import '../services/system_push_notification_service.dart' as _i491;
+import '../services/widget_data_service.dart' as _i749;
 import '../storage/secure_storage_service.dart' as _i666;
 import 'register_module.dart' as _i291;
 
@@ -498,6 +501,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i491.SystemPushNotificationService>(
       () => _i491.SystemPushNotificationService(),
     );
+    gh.lazySingleton<_i749.WidgetDataService>(() => _i749.WidgetDataService());
     gh.lazySingleton<_i353.KhatamArchiveFileService>(
       () => _i353.KhatamArchiveFileService(),
     );
@@ -603,6 +607,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i175.GetPrayerScheduleUseCase>(
       () => _i175.GetPrayerScheduleUseCase(gh<_i568.PrayerTimeRepository>()),
     );
+    gh.factory<_i943.GetPrayerWeekScheduleUseCase>(
+      () =>
+          _i943.GetPrayerWeekScheduleUseCase(gh<_i568.PrayerTimeRepository>()),
+    );
     gh.lazySingleton<_i188.SettingsRemoteDataSource>(
       () => _i188.SettingsRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -610,6 +618,13 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i852.AuthLocalDataSourceImpl(
         gh<_i666.SecureStorageService>(),
         gh<_i460.SharedPreferences>(),
+      ),
+    );
+    gh.factory<_i806.PrayerTimeBloc>(
+      () => _i806.PrayerTimeBloc(
+        gh<_i175.GetPrayerScheduleUseCase>(),
+        gh<_i943.GetPrayerWeekScheduleUseCase>(),
+        gh<_i749.WidgetDataService>(),
       ),
     );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
@@ -666,9 +681,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i689.UserTimezoneRemoteDataSource>(
       () => _i689.UserTimezoneRemoteDataSourceImpl(gh<_i667.DioClient>()),
-    );
-    gh.factory<_i806.PrayerTimeBloc>(
-      () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
     );
     gh.lazySingleton<_i896.WeeklyRecapRemoteDataSource>(
       () => _i896.WeeklyRecapRemoteDataSourceImpl(gh<_i667.DioClient>()),
