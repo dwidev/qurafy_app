@@ -9,7 +9,6 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/repositories/khatam_repository.dart';
-import 'package:qurafy_app/features/khatam/domain/services/khatam_widget_data_service.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/complete_schedule_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/create_khatam_plan_use_case.dart';
@@ -23,14 +22,10 @@ class MockReflectionCipherService extends Mock
 
 class MockGetCurrentUserUseCase extends Mock implements GetCurrentUserUseCase {}
 
-class MockKhatamWidgetDataService extends Mock
-    implements KhatamWidgetDataService {}
-
 void main() {
   late MockKhatamRepository mockRepository;
   late MockReflectionCipherService mockCipherService;
   late MockGetCurrentUserUseCase mockGetCurrentUser;
-  late MockKhatamWidgetDataService mockWidgetData;
   late GetActiveKhatamPlanUseCase getActivePlanUseCase;
   late CreateKhatamPlanUseCase createPlanUseCase;
   late CompleteScheduleUseCase completeScheduleUseCase;
@@ -75,8 +70,6 @@ void main() {
     mockRepository = MockKhatamRepository();
     mockCipherService = MockReflectionCipherService();
     mockGetCurrentUser = MockGetCurrentUserUseCase();
-    mockWidgetData = MockKhatamWidgetDataService();
-    when(() => mockWidgetData.clear()).thenAnswer((_) async {});
     getActivePlanUseCase = GetActiveKhatamPlanUseCase(mockRepository);
     createPlanUseCase = CreateKhatamPlanUseCase(mockRepository);
     // Usecase penyelesaian jadwal ikut membawa enkripsi refleksi dan pembacaan
@@ -88,7 +81,7 @@ void main() {
       mockGetCurrentUser,
     );
     regeneratePlanUseCase = RegeneratePlanUseCase(mockRepository);
-    cancelPlanUseCase = CancelPlanUseCase(mockRepository, mockWidgetData);
+    cancelPlanUseCase = CancelPlanUseCase(mockRepository);
   });
 
   group('Khatam Plan Domain Business Rules', () {
@@ -288,7 +281,6 @@ void main() {
 
       expect(result.isRight(), isTrue);
       verify(() => mockRepository.cancelPlan('plan-1')).called(1);
-      verify(() => mockWidgetData.clear()).called(1);
     });
   });
 }

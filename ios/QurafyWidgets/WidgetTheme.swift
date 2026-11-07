@@ -11,6 +11,10 @@ enum WidgetTheme {
     static let accent = Color(red: 74 / 255, green: 222 / 255, blue: 128 / 255)
     static let hairline = Color.white.opacity(0.1)
     static let circle = Color.white.opacity(0.07)
+
+    /// Padanan **solid** dari [circle] di atas permukaan gelap. Dipakai bulatan
+    /// avatar yang ditumpuk supaya isi avatar di belakangnya tidak tembus.
+    static let circleSolid = Color(red: 53 / 255, green: 56 / 255, blue: 58 / 255)
     static let circleActive = accent.opacity(0.18)
 
     static let surface = LinearGradient(

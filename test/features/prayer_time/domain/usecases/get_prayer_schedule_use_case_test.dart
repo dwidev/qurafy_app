@@ -4,25 +4,17 @@ import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/prayer_time/domain/entities/prayer_schedule.dart';
 import 'package:qurafy_app/features/prayer_time/domain/repositories/prayer_time_repository.dart';
-import 'package:qurafy_app/features/prayer_time/domain/services/prayer_widget_data_service.dart';
 import 'package:qurafy_app/features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart';
 
 class MockPrayerTimeRepository extends Mock implements PrayerTimeRepository {}
 
-class MockPrayerWidgetDataService extends Mock
-    implements PrayerWidgetDataService {}
-
 void main() {
   late MockPrayerTimeRepository mockRepository;
-  late MockPrayerWidgetDataService mockWidgetData;
   late GetPrayerScheduleUseCase useCase;
 
   setUp(() {
     mockRepository = MockPrayerTimeRepository();
-    mockWidgetData = MockPrayerWidgetDataService();
-    useCase = GetPrayerScheduleUseCase(mockRepository, mockWidgetData);
-
-    when(() => mockWidgetData.updateWeek(any())).thenAnswer((_) async {});
+    useCase = GetPrayerScheduleUseCase(mockRepository);
   });
 
   final dummySchedule = PrayerSchedule(
@@ -39,14 +31,16 @@ void main() {
     timeRemainingToNext: const Duration(hours: 1, minutes: 30),
   );
 
-  test('returns today schedule and syncs the week to the widget', () async {
-    when(() => mockRepository.getPrayerWeekSchedule())
-        .thenAnswer((_) async => [dummySchedule]);
+  test(
+    'calls repository getPrayerSchedule and returns right schedule',
+    () async {
+      when(() => mockRepository.getPrayerSchedule())
+          .thenAnswer((_) async => dummySchedule);
 
-    final result = await useCase(const NoParams());
+      final result = await useCase(const NoParams());
 
-    expect(result, Right(dummySchedule));
-    verify(() => mockRepository.getPrayerWeekSchedule()).called(1);
-    verify(() => mockWidgetData.updateWeek([dummySchedule])).called(1);
-  });
+      expect(result, Right(dummySchedule));
+      verify(() => mockRepository.getPrayerSchedule()).called(1);
+    },
+  );
 }

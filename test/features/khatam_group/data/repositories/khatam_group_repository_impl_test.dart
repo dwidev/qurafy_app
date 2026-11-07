@@ -10,10 +10,14 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_re
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
+import 'package:qurafy_app/features/khatam_group/domain/services/khatam_group_widget_data_service.dart';
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
 class MockKhatamGroupRemoteDataSource extends Mock
     implements KhatamGroupRemoteDataSource {}
+
+class MockKhatamGroupWidgetDataService extends Mock
+    implements KhatamGroupWidgetDataService {}
 
 /// Kanal `onGroupChanged` adalah kontrak lintas layar: kartu Khatam Bareng di
 /// dashboard hanya bisa ikut mutakhir kalau tiap method mutasi benar-benar
@@ -21,6 +25,7 @@ class MockKhatamGroupRemoteDataSource extends Mock
 /// penambahan method mutasi baru tidak diam-diam lupa memancarkan.
 void main() {
   late MockKhatamGroupRemoteDataSource remote;
+  late MockKhatamGroupWidgetDataService widgetData;
   late KhatamGroupRepositoryImpl repository;
 
   final group = KhatamGroup(
@@ -34,7 +39,10 @@ void main() {
 
   setUp(() {
     remote = MockKhatamGroupRemoteDataSource();
-    repository = KhatamGroupRepositoryImpl(remote);
+    widgetData = MockKhatamGroupWidgetDataService();
+    when(() => widgetData.sync(any())).thenAnswer((_) async {});
+    when(() => widgetData.clear()).thenAnswer((_) async {});
+    repository = KhatamGroupRepositoryImpl(remote, widgetData);
   });
 
   // Matcher `any()` pada parameter bertipe kelas konkret butuh contoh fallback.
@@ -182,6 +190,7 @@ void main() {
     await repository.leaveGroup('grp-1');
 
     await emitted;
+    verify(() => widgetData.clear()).called(1);
   });
 
   test('deleteGroup memancarkan kind=deleted tanpa payload grup', () async {
@@ -297,6 +306,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     expect(emitted, isFalse);
+    verify(() => widgetData.sync(group)).called(1);
     await subscription.cancel();
   });
 }

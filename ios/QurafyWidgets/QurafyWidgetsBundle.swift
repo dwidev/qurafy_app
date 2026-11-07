@@ -11,5 +11,6 @@ struct QurafyWidgetsBundle: WidgetBundle {
         QurafyPrayerFocusWidget()
         QurafyPrayerLockWidget()
         QurafyKhatamWidget()
+        QurafyKhatamGroupWidget()
     }
 }

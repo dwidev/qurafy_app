@@ -13,12 +13,14 @@ import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../../domain/entities/khatam_group_reading_session.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
 import '../../domain/repositories/khatam_group_repository.dart';
+import '../../domain/services/khatam_group_widget_data_service.dart';
 import '../datasources/khatam_group_remote_data_source.dart';
 
 /// Implementasi repository Khatam Bareng — merapikan DTO → entity domain.
 @LazySingleton(as: KhatamGroupRepository)
 class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
   final KhatamGroupRemoteDataSource _remote;
+  final KhatamGroupWidgetDataService _widgetData;
   final StreamController<GroupSessionCreatedResult> _sessionCreatedController =
       StreamController<GroupSessionCreatedResult>.broadcast();
 
@@ -29,13 +31,27 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
   final StreamController<GroupChangedEvent> _groupChangedController =
       StreamController<GroupChangedEvent>.broadcast();
 
-  KhatamGroupRepositoryImpl(this._remote);
+  KhatamGroupRepositoryImpl(this._remote, this._widgetData);
 
   /// Pancarkan kabar perubahan, aman walau belum ada pendengar (broadcast) dan
   /// walau controller sudah ditutup saat pembongkaran.
   void _announce(GroupChangedEvent event) {
+    _syncWidget(event);
     if (!_groupChangedController.isClosed) {
       _groupChangedController.add(event);
+    }
+  }
+
+  /// Widget ditulis hanya saat grup lengkap tersedia; keluar/hapus
+  /// mengosongkannya. `progressChanged` tanpa grup dibiarkan — Home menyusul
+  /// dengan `getMyGroup()` yang menulis snapshot terbaru.
+  void _syncWidget(GroupChangedEvent event) {
+    final group = event.group;
+    if (group != null) {
+      unawaited(_widgetData.sync(group));
+    } else if (event.kind == GroupChangeKind.left ||
+        event.kind == GroupChangeKind.deleted) {
+      unawaited(_widgetData.clear());
     }
   }
 
@@ -48,7 +64,11 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
       _groupChangedController.stream;
 
   @override
-  Future<KhatamGroup?> getMyGroup() => _remote.getMyGroup();
+  Future<KhatamGroup?> getMyGroup() async {
+    final group = await _remote.getMyGroup();
+    await _widgetData.sync(group);
+    return group;
+  }
 
   @override
   Future<KhatamGroup> createGroup(CreateGroupParams params) async {

@@ -16,11 +16,13 @@ import '../../domain/entities/plan_created_notification.dart';
 import '../../domain/entities/reading_session.dart';
 import '../../domain/entities/resume_result.dart';
 import '../../domain/repositories/khatam_repository.dart';
+import '../../domain/services/khatam_widget_data_service.dart';
 import '../datasources/khatam_remote_data_source.dart';
 
 @LazySingleton(as: KhatamRepository)
 class KhatamRepositoryImpl implements KhatamRepository {
   final KhatamRemoteDataSource _remoteDataSource;
+  final KhatamWidgetDataService _widgetData;
 
   final _scheduleCompletedController =
       StreamController<CompleteScheduleResult>.broadcast();
@@ -31,7 +33,7 @@ class KhatamRepositoryImpl implements KhatamRepository {
 
   String? _cachedActivePlanId;
 
-  KhatamRepositoryImpl(this._remoteDataSource);
+  KhatamRepositoryImpl(this._remoteDataSource, this._widgetData);
 
   @override
   Stream<CompleteScheduleResult> get onScheduleCompleted =>
@@ -109,7 +111,9 @@ class KhatamRepositoryImpl implements KhatamRepository {
     }
 
     _cachedActivePlanId = targetId;
-    return _remoteDataSource.getPlanOverview(targetId);
+    final overview = await _remoteDataSource.getPlanOverview(targetId);
+    await _widgetData.sync(overview);
+    return overview;
   }
 
   @override
@@ -191,6 +195,7 @@ class KhatamRepositoryImpl implements KhatamRepository {
   Future<void> cancelPlan(String planId) async {
     await _remoteDataSource.cancelPlan(planId);
     _cachedActivePlanId = null;
+    await _widgetData.clear();
     _planCancelledController.add(planId);
   }
 
