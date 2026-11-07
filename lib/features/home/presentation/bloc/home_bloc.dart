@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/services/widget_data_service.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../journey/domain/usecases/get_calendar_use_cases.dart';
 import '../../../khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
@@ -48,6 +49,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   final GetCalendarMonthUseCase _getCalendarMonth;
   final GetCalendarDayUseCase _getCalendarDay;
+  final WidgetDataService _widgetData;
 
   StreamSubscription? _scheduleSubscription;
   StreamSubscription? _planCancelledSubscription;
@@ -76,6 +78,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this._watchHabitDeleted,
     this._getCalendarMonth,
     this._getCalendarDay,
+    this._widgetData,
   ) : super(const HomeInitial()) {
     on<LoadHomeDataEvent>(_onLoadHomeData);
     on<HomePlanCancelledEvent>(_onHomePlanCancelled);
@@ -147,6 +150,32 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     return result.getOrElse((_) => null);
   }
 
+  /// Menyalin ringkasan plan ke widget lewat App Group. Snapshot ditulis setiap
+  /// plan berubah; tanpa itu widget hanya menampilkan keadaan saat aplikasi
+  /// terakhir dibuka, bukan saat ini.
+  void _syncKhatamWidget(
+    KhatamPlan? plan,
+    KhatamProgress? progress,
+    KhatamSchedule? schedule,
+  ) {
+    if (plan == null) {
+      unawaited(_widgetData.clearKhatamPlan());
+      return;
+    }
+
+    unawaited(
+      _widgetData.updateKhatamPlan(
+        name: plan.name,
+        day: progress?.dayNumber ?? plan.currentDay,
+        totalDays: progress?.totalDays ?? plan.targetDays,
+        percent: progress?.percentCompleted ?? 0,
+        daysRemaining: progress?.daysRemaining ?? 0,
+        range: schedule?.formattedVerseRange ?? '',
+        isPaused: plan.isPaused,
+      ),
+    );
+  }
+
   void _onApplyHomeSessionCreated(
     ApplyHomeSessionCreatedEvent event,
     Emitter<HomeState> emit,
@@ -171,6 +200,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     Emitter<HomeState> emit,
   ) {
     final current = state is HomeLoaded ? state as HomeLoaded : null;
+    _syncKhatamWidget(null, null, null);
 
     if (current == null || current.group == null) {
       emit(const HomeEmpty());
@@ -239,6 +269,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     // Plan baru kosong (mis. dibatalkan) dan juga tanpa grup: halaman benar-
     // benar kosong.
     if (plan == null && latest.group == null) {
+      _syncKhatamWidget(null, null, null);
       emit(const HomeEmpty());
       return;
     }
@@ -257,6 +288,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         isGroupLoading: latest.isGroupLoading,
       ),
     );
+    _syncKhatamWidget(plan, progress, schedule);
   }
 
   Future<void> _onRefreshHomeGroup(
@@ -569,6 +601,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       if (isClosed) return;
 
       publish();
+      _syncKhatamWidget(plan, progress, currentSchedule);
     }();
 
     final groupFuture = () async {

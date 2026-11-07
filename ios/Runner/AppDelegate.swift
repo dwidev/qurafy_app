@@ -48,6 +48,25 @@ import WidgetKit
         }
         result(true)
 
+      case "updateKhatamPlan":
+        guard let args = call.arguments as? [String: Any],
+              let payload = args["payload"] as? String else {
+          result(FlutterError(code: "INVALID_ARGS", message: "Missing payload", details: nil))
+          return
+        }
+        UserDefaults(suiteName: appGroup)?.set(payload, forKey: "qurafy_widget_khatam")
+        if #available(iOS 14.0, *) {
+          WidgetCenter.shared.reloadAllTimelines()
+        }
+        result(true)
+
+      case "clearKhatamPlan":
+        UserDefaults(suiteName: appGroup)?.removeObject(forKey: "qurafy_widget_khatam")
+        if #available(iOS 14.0, *) {
+          WidgetCenter.shared.reloadAllTimelines()
+        }
+        result(true)
+
       default:
         result(FlutterMethodNotImplemented)
       }

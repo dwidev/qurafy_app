@@ -1220,6 +1220,27 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
       ),
     );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i315.GetMyGroupUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
+        gh<_i215.GetHabitsUseCase>(),
+        gh<_i703.SetPrayerDoneUseCase>(),
+        gh<_i513.SetHabitEntryUseCase>(),
+        gh<_i112.WatchHabitCreatedUseCase>(),
+        gh<_i856.WatchHabitEntryChangedUseCase>(),
+        gh<_i969.WatchHabitUpdatedUseCase>(),
+        gh<_i121.WatchHabitDeletedUseCase>(),
+        gh<_i74.GetCalendarMonthUseCase>(),
+        gh<_i74.GetCalendarDayUseCase>(),
+        gh<_i749.WidgetDataService>(),
+      ),
+    );
     gh.factory<_i556.UpdateUserTimezoneUseCase>(
       () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
     );
@@ -1395,26 +1416,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i936.TakeRelaySlotUseCase>(),
         gh<_i840.RegenerateGroupRelaySlotsUseCase>(),
         gh<_i273.RelaySlotTakeNotifier>(),
-      ),
-    );
-    gh.factory<_i202.HomeBloc>(
-      () => _i202.HomeBloc(
-        gh<_i142.GetActiveKhatamPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-        gh<_i315.GetMyGroupUseCase>(),
-        gh<_i1003.WatchGroupChangedUseCase>(),
-        gh<_i215.GetHabitsUseCase>(),
-        gh<_i703.SetPrayerDoneUseCase>(),
-        gh<_i513.SetHabitEntryUseCase>(),
-        gh<_i112.WatchHabitCreatedUseCase>(),
-        gh<_i856.WatchHabitEntryChangedUseCase>(),
-        gh<_i969.WatchHabitUpdatedUseCase>(),
-        gh<_i121.WatchHabitDeletedUseCase>(),
-        gh<_i74.GetCalendarMonthUseCase>(),
-        gh<_i74.GetCalendarDayUseCase>(),
       ),
     );
     return this;

@@ -47,6 +47,43 @@ class WidgetDataService {
     }
   }
 
+  Future<void> updateKhatamPlan({
+    required String name,
+    required int day,
+    required int totalDays,
+    required int percent,
+    required int daysRemaining,
+    required String range,
+    required bool isPaused,
+  }) async {
+    if (!_isSupported) return;
+
+    try {
+      final payload = jsonEncode({
+        'name': name,
+        'day': day,
+        'totalDays': totalDays,
+        'percent': percent,
+        'daysRemaining': daysRemaining,
+        'range': range,
+        'isPaused': isPaused,
+      });
+      await _channel.invokeMethod('updateKhatamPlan', {'payload': payload});
+    } catch (error) {
+      debugPrint('[WidgetDataService] Gagal memperbarui plan khatam: $error');
+    }
+  }
+
+  Future<void> clearKhatamPlan() async {
+    if (!_isSupported) return;
+
+    try {
+      await _channel.invokeMethod('clearKhatamPlan');
+    } catch (error) {
+      debugPrint('[WidgetDataService] Gagal menghapus plan khatam: $error');
+    }
+  }
+
   String _date(DateTime value) {
     final month = value.month.toString().padLeft(2, '0');
     final day = value.day.toString().padLeft(2, '0');

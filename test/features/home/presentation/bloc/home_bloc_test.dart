@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
+import 'package:qurafy_app/core/services/widget_data_service.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_bloc.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_event.dart';
@@ -80,8 +81,13 @@ class MockGetCalendarMonthUseCase extends Mock
 
 class MockGetCalendarDayUseCase extends Mock implements GetCalendarDayUseCase {}
 
+class MockWidgetDataService extends Mock implements WidgetDataService {}
+
 void main() {
   setUpAll(() {
+    registerFallbackValue('');
+    registerFallbackValue(0);
+    registerFallbackValue(false);
     registerFallbackValue(const NoParams());
     registerFallbackValue(const GetHabitsParams());
     registerFallbackValue(const GetCalendarMonthParams());
@@ -104,6 +110,7 @@ void main() {
   late MockWatchHabitDeletedUseCase mockWatchHabitDeleted;
   late MockGetCalendarMonthUseCase mockGetCalendarMonth;
   late MockGetCalendarDayUseCase mockGetCalendarDay;
+  late MockWidgetDataService mockWidgetData;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
@@ -131,6 +138,7 @@ void main() {
     mockWatchHabitDeleted = MockWatchHabitDeletedUseCase();
     mockGetCalendarMonth = MockGetCalendarMonthUseCase();
     mockGetCalendarDay = MockGetCalendarDayUseCase();
+    mockWidgetData = MockWidgetDataService();
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -173,6 +181,19 @@ void main() {
         ),
       ),
     );
+    when(
+      () => mockWidgetData.updateKhatamPlan(
+        name: any(named: 'name'),
+        day: any(named: 'day'),
+        totalDays: any(named: 'totalDays'),
+        percent: any(named: 'percent'),
+        daysRemaining: any(named: 'daysRemaining'),
+        range: any(named: 'range'),
+        isPaused: any(named: 'isPaused'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => mockWidgetData.clearKhatamPlan()).thenAnswer((_) async {});
+
     when(() => mockGetCalendarDay(any())).thenAnswer(
       (_) async => Right(
         CalendarDay(
@@ -209,6 +230,7 @@ void main() {
       mockWatchHabitDeleted,
       mockGetCalendarMonth,
       mockGetCalendarDay,
+      mockWidgetData,
     );
   });
 
