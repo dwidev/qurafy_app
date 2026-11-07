@@ -41,7 +41,7 @@ struct QurafyLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ReadingTimerAttributes.self) { context in
             LockScreenLiveActivityView(context: context)
-                .activityBackgroundTint(WidgetTheme.ink)
+                .activityBackgroundTint(.clear)
                 .activitySystemActionForegroundColor(WidgetTheme.paper)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -233,6 +233,13 @@ struct LockScreenLiveActivityView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
+        .background {
+            ZStack {
+                WidgetTheme.surface
+                WidgetTheme.sheen
+            }
+            .ignoresSafeArea()
+        }
     }
 
     private func readingTarget(surah: String, verse: Int) -> some View {
