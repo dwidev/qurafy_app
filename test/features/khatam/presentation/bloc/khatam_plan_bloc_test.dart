@@ -6,6 +6,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
+import 'package:qurafy_app/core/services/widget_data_service.dart';
 import 'package:qurafy_app/features/khatam/data/models/plan_created_notification_model.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart';
@@ -68,6 +69,8 @@ class MockSystemNotificationPresenter extends Mock
 class MockKhatamNotificationCenter extends Mock
     implements KhatamNotificationCenter {}
 
+class MockWidgetDataService extends Mock implements WidgetDataService {}
+
 void main() {
   late KhatamPlanBloc khatamPlanBloc;
   late MockGetPlanOverviewUseCase mockGetPlanOverview;
@@ -83,6 +86,7 @@ void main() {
   late MockWatchSessionCreatedUseCase mockWatchSessionCreated;
   late MockSystemNotificationPresenter mockNotificationPresenter;
   late MockKhatamNotificationCenter mockNotificationCenter;
+  late MockWidgetDataService mockWidgetData;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
@@ -210,6 +214,31 @@ void main() {
     mockWatchSessionCreated = MockWatchSessionCreatedUseCase();
     mockNotificationPresenter = MockSystemNotificationPresenter();
     mockNotificationCenter = MockKhatamNotificationCenter();
+    mockWidgetData = MockWidgetDataService();
+    registerFallbackValue('');
+    registerFallbackValue(0);
+    registerFallbackValue(false);
+    registerFallbackValue(<Map<String, Object>>[]);
+    when(
+      () => mockWidgetData.updateKhatamPlan(
+        name: any(named: 'name'),
+        day: any(named: 'day'),
+        totalDays: any(named: 'totalDays'),
+        percent: any(named: 'percent'),
+        daysRemaining: any(named: 'daysRemaining'),
+        streak: any(named: 'streak'),
+        todayStartSurah: any(named: 'todayStartSurah'),
+        todayStartSurahArabic: any(named: 'todayStartSurahArabic'),
+        todayStartVerse: any(named: 'todayStartVerse'),
+        todayEndSurah: any(named: 'todayEndSurah'),
+        todayEndSurahArabic: any(named: 'todayEndSurahArabic'),
+        todayEndVerse: any(named: 'todayEndVerse'),
+        todayCompleted: any(named: 'todayCompleted'),
+        isPaused: any(named: 'isPaused'),
+        nextSchedules: any(named: 'nextSchedules'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => mockWidgetData.clearKhatamPlan()).thenAnswer((_) async {});
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -267,6 +296,7 @@ void main() {
       mockWatchSessionCreated,
       mockNotificationPresenter,
       mockNotificationCenter,
+      mockWidgetData,
     );
   });
 

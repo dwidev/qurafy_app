@@ -5,6 +5,7 @@ import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/services/system_notification_presenter.dart';
+import 'package:qurafy_app/core/services/widget_data_service.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedules_pagination.dart';
 import 'package:qurafy_app/features/khatam/domain/services/khatam_notification_center.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/cancel_plan_use_case.dart';
@@ -57,11 +58,17 @@ class MockSystemNotificationPresenter extends Mock
 class MockKhatamNotificationCenter extends Mock
     implements KhatamNotificationCenter {}
 
+class MockWidgetDataService extends Mock implements WidgetDataService {}
+
 void main() {
   final sl = GetIt.instance;
 
   setUpAll(() {
     registerFallbackValue(const GetPlanSchedulesParams(planId: 'plan-1'));
+    registerFallbackValue('');
+    registerFallbackValue(0);
+    registerFallbackValue(false);
+    registerFallbackValue(<Map<String, Object>>[]);
   });
 
   setUp(() async {
@@ -87,6 +94,28 @@ void main() {
       () => getSchedules(any()),
     ).thenAnswer((_) async => const Right(KhatamSchedulesPagination.empty()));
 
+    final widgetData = MockWidgetDataService();
+    when(
+      () => widgetData.updateKhatamPlan(
+        name: any(named: 'name'),
+        day: any(named: 'day'),
+        totalDays: any(named: 'totalDays'),
+        percent: any(named: 'percent'),
+        daysRemaining: any(named: 'daysRemaining'),
+        streak: any(named: 'streak'),
+        todayStartSurah: any(named: 'todayStartSurah'),
+        todayStartSurahArabic: any(named: 'todayStartSurahArabic'),
+        todayStartVerse: any(named: 'todayStartVerse'),
+        todayEndSurah: any(named: 'todayEndSurah'),
+        todayEndSurahArabic: any(named: 'todayEndSurahArabic'),
+        todayEndVerse: any(named: 'todayEndVerse'),
+        todayCompleted: any(named: 'todayCompleted'),
+        isPaused: any(named: 'isPaused'),
+        nextSchedules: any(named: 'nextSchedules'),
+      ),
+    ).thenAnswer((_) async {});
+    when(() => widgetData.clearKhatamPlan()).thenAnswer((_) async {});
+
     sl.registerFactory<KhatamPlanBloc>(
       () => KhatamPlanBloc(
         getOverview,
@@ -102,6 +131,7 @@ void main() {
         watchSessionCreated,
         MockSystemNotificationPresenter(),
         MockKhatamNotificationCenter(),
+        widgetData,
       ),
     );
   });

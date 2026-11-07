@@ -1212,28 +1212,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i96.WeeklyRecapRepository>(),
       ),
     );
-    gh.factory<_i202.HomeBloc>(
-      () => _i202.HomeBloc(
-        gh<_i142.GetActiveKhatamPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-        gh<_i315.GetMyGroupUseCase>(),
-        gh<_i1003.WatchGroupChangedUseCase>(),
-        gh<_i215.GetHabitsUseCase>(),
-        gh<_i703.SetPrayerDoneUseCase>(),
-        gh<_i513.SetHabitEntryUseCase>(),
-        gh<_i112.WatchHabitCreatedUseCase>(),
-        gh<_i856.WatchHabitEntryChangedUseCase>(),
-        gh<_i969.WatchHabitUpdatedUseCase>(),
-        gh<_i121.WatchHabitDeletedUseCase>(),
-        gh<_i74.GetCalendarMonthUseCase>(),
-        gh<_i74.GetCalendarDayUseCase>(),
-        gh<_i519.GetPlanOverviewUseCase>(),
-        gh<_i749.WidgetDataService>(),
-      ),
-    );
     gh.factory<_i850.KhatamArchiveBloc>(
       () => _i850.KhatamArchiveBloc(
         gh<_i95.GetKhatamArchivesUseCase>(),
@@ -1262,23 +1240,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i74.GetCalendarWeekUseCase>(),
         gh<_i74.GetCalendarDayUseCase>(),
         gh<_i513.SetHabitEntryUseCase>(),
-      ),
-    );
-    gh.factory<_i828.KhatamPlanBloc>(
-      () => _i828.KhatamPlanBloc(
-        gh<_i519.GetPlanOverviewUseCase>(),
-        gh<_i162.GetPlanSchedulesUseCase>(),
-        gh<_i396.CreateKhatamPlanUseCase>(),
-        gh<_i214.RegeneratePlanUseCase>(),
-        gh<_i850.PausePlanUseCase>(),
-        gh<_i373.ResumePlanUseCase>(),
-        gh<_i89.CancelPlanUseCase>(),
-        gh<_i969.WatchScheduleCompletedUseCase>(),
-        gh<_i329.WatchPlanCancelledUseCase>(),
-        gh<_i644.WatchPlanUpdatedUseCase>(),
-        gh<_i550.WatchSessionCreatedUseCase>(),
-        gh<_i569.SystemNotificationPresenter>(),
-        gh<_i637.KhatamNotificationCenter>(),
       ),
     );
     gh.factory<_i708.GroupHistoryBloc>(
@@ -1351,6 +1312,24 @@ extension GetItInjectableX on _i174.GetIt {
       (param1, _) =>
           _i415.GroupSettingsBloc(param1, gh<_i860.UpdateGroupUseCase>()),
     );
+    gh.factory<_i828.KhatamPlanBloc>(
+      () => _i828.KhatamPlanBloc(
+        gh<_i519.GetPlanOverviewUseCase>(),
+        gh<_i162.GetPlanSchedulesUseCase>(),
+        gh<_i396.CreateKhatamPlanUseCase>(),
+        gh<_i214.RegeneratePlanUseCase>(),
+        gh<_i850.PausePlanUseCase>(),
+        gh<_i373.ResumePlanUseCase>(),
+        gh<_i89.CancelPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i569.SystemNotificationPresenter>(),
+        gh<_i637.KhatamNotificationCenter>(),
+        gh<_i749.WidgetDataService>(),
+      ),
+    );
     gh.factory<_i419.GroupInvitationsBloc>(
       () => _i419.GroupInvitationsBloc(
         gh<_i796.GetMyInvitationsUseCase>(),
@@ -1417,6 +1396,26 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i936.TakeRelaySlotUseCase>(),
         gh<_i840.RegenerateGroupRelaySlotsUseCase>(),
         gh<_i273.RelaySlotTakeNotifier>(),
+      ),
+    );
+    gh.factory<_i202.HomeBloc>(
+      () => _i202.HomeBloc(
+        gh<_i142.GetActiveKhatamPlanUseCase>(),
+        gh<_i969.WatchScheduleCompletedUseCase>(),
+        gh<_i329.WatchPlanCancelledUseCase>(),
+        gh<_i644.WatchPlanUpdatedUseCase>(),
+        gh<_i550.WatchSessionCreatedUseCase>(),
+        gh<_i315.GetMyGroupUseCase>(),
+        gh<_i1003.WatchGroupChangedUseCase>(),
+        gh<_i215.GetHabitsUseCase>(),
+        gh<_i703.SetPrayerDoneUseCase>(),
+        gh<_i513.SetHabitEntryUseCase>(),
+        gh<_i112.WatchHabitCreatedUseCase>(),
+        gh<_i856.WatchHabitEntryChangedUseCase>(),
+        gh<_i969.WatchHabitUpdatedUseCase>(),
+        gh<_i121.WatchHabitDeletedUseCase>(),
+        gh<_i74.GetCalendarMonthUseCase>(),
+        gh<_i74.GetCalendarDayUseCase>(),
       ),
     );
     return this;

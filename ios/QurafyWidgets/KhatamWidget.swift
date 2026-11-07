@@ -2,10 +2,15 @@ import SwiftUI
 import WidgetKit
 
 /// Widget Khatam memakai identitas kartu target: permukaan gelap, satu aksen
-/// hijau, dan ikon mushaf sebagai penanda — bukan ornamen dekoratif.
+/// hijau, ikon mushaf, dan teks Arab sebagai penanda bacaan. Tanpa ornamen latar.
 struct KhatamUpcoming: Codable {
     let day: Int
-    let range: String
+    let startSurah: String
+    let startSurahArabic: String
+    let startVerse: Int
+    let endSurah: String
+    let endSurahArabic: String
+    let endVerse: Int
 }
 
 struct KhatamSnapshot: Codable {
@@ -14,7 +19,13 @@ struct KhatamSnapshot: Codable {
     let totalDays: Int
     let percent: Int
     let daysRemaining: Int
-    let todayRange: String
+    let streak: Int
+    let todayStartSurah: String
+    let todayStartSurahArabic: String
+    let todayStartVerse: Int
+    let todayEndSurah: String
+    let todayEndSurahArabic: String
+    let todayEndVerse: Int
     let todayCompleted: Bool
     let isPaused: Bool
     let nextSchedules: [KhatamUpcoming]
@@ -50,6 +61,15 @@ struct KhatamProvider: TimelineProvider {
         let entry = KhatamEntry(date: now, snapshot: KhatamStore.snapshot())
         completion(Timeline(entries: [entry], policy: .after(now.addingTimeInterval(1800))))
     }
+}
+
+private struct KhatamRange {
+    let startSurah: String
+    let startSurahArabic: String
+    let startVerse: Int
+    let endSurah: String
+    let endSurahArabic: String
+    let endVerse: Int
 }
 
 private struct KhatamMargins: ViewModifier {
@@ -110,151 +130,197 @@ struct KhatamWidgetView: View {
     }
 
     private func medium(_ snapshot: KhatamSnapshot) -> some View {
-        ZStack(alignment: .topTrailing) {
-            Image(systemName: "book.closed")
-                .font(.system(size: 190, weight: .ultraLight))
-                .foregroundColor(.white.opacity(0.045))
-                .offset(x: 52, y: 16)
-                .allowsHitTesting(false)
-
-            VStack(alignment: .leading, spacing: 0) {
-                header(snapshot)
-
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("Target hari ini")
-                        .font(.system(size: 9.5, weight: .medium))
-                        .foregroundColor(WidgetTheme.muted)
-                    Spacer(minLength: 6)
-                    status(snapshot)
-                }
-                .padding(.top, 4)
-
-                Text(snapshot.todayRange.isEmpty ? "—" : snapshot.todayRange)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundColor(WidgetTheme.paper.opacity(0.9))
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 7) {
+                Image(systemName: "book")
+                    .font(.system(size: WidgetType.body, weight: .medium))
+                    .foregroundColor(WidgetTheme.accent)
+                Text(snapshot.name)
+                    .font(.system(size: WidgetType.title, weight: .semibold))
+                    .foregroundColor(WidgetTheme.paper)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.top, 1)
-
-                HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    Text("\(snapshot.percent)%")
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundColor(WidgetTheme.accent)
-                    Spacer(minLength: 8)
-                    Text("Sisa \(snapshot.daysRemaining) hari")
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundColor(WidgetTheme.muted)
-                }
-                .padding(.top, 3)
-
-                progress(snapshot.percent)
-                    .padding(.top, 3)
-
-                if !snapshot.nextSchedules.isEmpty {
-                    Text("Berikutnya")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundColor(WidgetTheme.muted)
-                        .padding(.top, 3)
-
-                    ForEach(Array(snapshot.nextSchedules.prefix(2).enumerated()), id: \.offset) { _, item in
-                        HStack(spacing: 6) {
-                            Text("Hari \(item.day)")
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundColor(WidgetTheme.muted)
-                                .frame(width: 52, alignment: .leading)
-                            Text(item.range)
-                                .font(.system(size: 10))
-                                .foregroundColor(WidgetTheme.paper.opacity(0.85))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.top, 1)
-                    }
-                }
-
-                Spacer(minLength: 0)
+                    .minimumScaleFactor(0.7)
+                Spacer(minLength: 8)
+                status(snapshot)
             }
+
+            Spacer(minLength: 6)
+
+            Text(metaLine(snapshot))
+                .font(.system(size: WidgetType.label, weight: .medium))
+                .foregroundColor(WidgetTheme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            HStack(spacing: 8) {
+                progress(snapshot.percent)
+                Text("\(snapshot.percent)%")
+                    .font(.system(size: WidgetType.body, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundColor(WidgetTheme.paper)
+            }
+            .padding(.top, 4)
+
+            Spacer(minLength: 4)
+
+            Text(scheduleLabel(snapshot))
+                .font(.system(size: WidgetType.label, weight: .medium))
+                .foregroundColor(WidgetTheme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            targetBlock(currentRange(snapshot))
+                .padding(.top, 3)
         }
     }
 
     private func small(_ snapshot: KhatamSnapshot) -> some View {
-        ZStack(alignment: .bottomTrailing) {
-            Image(systemName: "book.closed")
-                .font(.system(size: 130, weight: .ultraLight))
-                .foregroundColor(.white.opacity(0.045))
-                .offset(x: 34, y: 26)
-                .allowsHitTesting(false)
-
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 5) {
-                    Image(systemName: "book.closed")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(WidgetTheme.accent)
-                    Text("Khatam")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(WidgetTheme.muted)
-                    Spacer(minLength: 0)
-                    if snapshot.todayCompleted {
-                        Image(systemName: "checkmark.circle")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(WidgetTheme.accent)
-                    }
-                }
-
-                Spacer(minLength: 4)
-
-                Text("\(snapshot.percent)%")
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 5) {
+                Image(systemName: "book")
+                    .font(.system(size: WidgetType.label, weight: .medium))
                     .foregroundColor(WidgetTheme.accent)
-                    .minimumScaleFactor(0.8)
-                    .lineLimit(1)
-
-                Text(snapshot.name)
-                    .font(.system(size: 12, weight: .medium, design: .serif))
-                    .foregroundColor(WidgetTheme.paper.opacity(0.9))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-                    .padding(.top, 1)
-
-                Spacer(minLength: 4)
-
-                progress(snapshot.percent)
-
-                HStack(spacing: 4) {
-                    Text("Hari \(snapshot.day)/\(snapshot.totalDays)")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(WidgetTheme.muted)
-                    Spacer(minLength: 0)
-                    if snapshot.isPaused {
-                        Text("Dijeda")
-                            .font(.system(size: 9, weight: .medium))
-                            .foregroundColor(WidgetTheme.muted)
-                    }
+                Text("Khatam")
+                    .font(.system(size: WidgetType.micro, weight: .medium))
+                    .foregroundColor(WidgetTheme.muted)
+                Spacer(minLength: 0)
+                if snapshot.todayCompleted {
+                    Image(systemName: "checkmark.circle")
+                        .font(.system(size: WidgetType.label, weight: .semibold))
+                        .foregroundColor(WidgetTheme.accent)
                 }
-                .padding(.top, 5)
             }
+
+            Spacer(minLength: 4)
+
+            Text("\(snapshot.percent)%")
+                .font(.system(size: WidgetType.hero, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(WidgetTheme.paper)
+                .minimumScaleFactor(0.8)
+                .lineLimit(1)
+
+            Text(snapshot.name)
+                .font(.system(size: WidgetType.body, weight: .semibold))
+                .foregroundColor(WidgetTheme.paper.opacity(0.9))
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .padding(.top, 1)
+
+            Spacer(minLength: 4)
+
+            progress(snapshot.percent)
+
+            Text(smallMeta(snapshot))
+                .font(.system(size: WidgetType.micro, weight: .medium))
+                .foregroundColor(WidgetTheme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.top, 5)
         }
     }
 
-    private func header(_ snapshot: KhatamSnapshot) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 7) {
-            Image(systemName: "book.closed")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(WidgetTheme.accent)
-            Text(snapshot.name)
-                .font(.system(size: 14, weight: .semibold, design: .serif))
+    private func scheduleLabel(_ snapshot: KhatamSnapshot) -> String {
+        if snapshot.todayCompleted, let tomorrow = snapshot.nextSchedules.first {
+            return "Jadwal hari esok · Hari \(tomorrow.day)"
+        }
+        return "Jadwal hari ini"
+    }
+
+    private func currentRange(_ snapshot: KhatamSnapshot) -> KhatamRange {
+        if snapshot.todayCompleted, let tomorrow = snapshot.nextSchedules.first {
+            return KhatamRange(
+                startSurah: tomorrow.startSurah,
+                startSurahArabic: tomorrow.startSurahArabic,
+                startVerse: tomorrow.startVerse,
+                endSurah: tomorrow.endSurah,
+                endSurahArabic: tomorrow.endSurahArabic,
+                endVerse: tomorrow.endVerse
+            )
+        }
+        return KhatamRange(
+            startSurah: snapshot.todayStartSurah,
+            startSurahArabic: snapshot.todayStartSurahArabic,
+            startVerse: snapshot.todayStartVerse,
+            endSurah: snapshot.todayEndSurah,
+            endSurahArabic: snapshot.todayEndSurahArabic,
+            endVerse: snapshot.todayEndVerse
+        )
+    }
+
+    private func targetBlock(_ range: KhatamRange) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            rangeSide(
+                arabic: range.startSurahArabic,
+                surah: range.startSurah,
+                verse: range.startVerse,
+                leading: true
+            )
+
+            Image(systemName: "arrow.right")
+                .font(.system(size: WidgetType.micro, weight: .semibold))
+                .foregroundColor(WidgetTheme.muted)
+
+            rangeSide(
+                arabic: range.endSurahArabic,
+                surah: range.endSurah,
+                verse: range.endVerse,
+                leading: false
+            )
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func rangeSide(
+        arabic: String,
+        surah: String,
+        verse: Int,
+        leading: Bool
+    ) -> some View {
+        VStack(
+            alignment: leading ? .leading : .trailing,
+            spacing: 1
+        ) {
+            if !arabic.isEmpty {
+                Text(arabic)
+                    .font(.system(size: WidgetType.arabic, weight: .regular))
+                    .foregroundColor(WidgetTheme.paper.opacity(0.95))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            Text(surah.isEmpty ? "—" : surah)
+                .font(.system(size: WidgetType.body, weight: .semibold))
                 .foregroundColor(WidgetTheme.paper)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-            Spacer(minLength: 8)
-            Text("Hari \(snapshot.day)/\(snapshot.totalDays)")
-                .font(.system(size: 10, weight: .medium))
+            Text(verse > 0 ? "Ayat \(verse)" : " ")
+                .font(.system(size: WidgetType.micro, weight: .regular))
                 .foregroundColor(WidgetTheme.muted)
-                .lineLimit(1)
         }
+        .frame(
+            maxWidth: .infinity,
+            alignment: leading ? .leading : .trailing
+        )
+    }
+
+    private func metaLine(_ snapshot: KhatamSnapshot) -> String {
+        var parts = ["Hari \(snapshot.day)/\(snapshot.totalDays)"]
+        parts.append("Sisa \(snapshot.daysRemaining) hari")
+        if snapshot.streak > 0 {
+            parts.append("\(snapshot.streak) hari beruntun")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func smallMeta(_ snapshot: KhatamSnapshot) -> String {
+        var parts = ["Hari \(snapshot.day)/\(snapshot.totalDays)"]
+        if snapshot.streak > 0 {
+            parts.append("\(snapshot.streak) hari")
+        }
+        if snapshot.isPaused {
+            parts.append("Dijeda")
+        }
+        return parts.joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -262,18 +328,18 @@ struct KhatamWidgetView: View {
         if snapshot.todayCompleted {
             HStack(spacing: 3) {
                 Image(systemName: "checkmark.circle")
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: WidgetType.micro, weight: .semibold))
                 Text("Selesai")
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: WidgetType.micro, weight: .semibold))
             }
             .foregroundColor(WidgetTheme.accent)
         } else if snapshot.isPaused {
             Text("Dijeda")
-                .font(.system(size: 9.5, weight: .medium))
+                .font(.system(size: WidgetType.micro, weight: .medium))
                 .foregroundColor(WidgetTheme.muted)
         } else {
             Text("Belum selesai")
-                .font(.system(size: 9.5, weight: .medium))
+                .font(.system(size: WidgetType.micro, weight: .medium))
                 .foregroundColor(WidgetTheme.muted)
         }
     }
@@ -298,19 +364,19 @@ struct KhatamWidgetView: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: "book.closed")
-                    .font(.system(size: 11, weight: .medium))
+                Image(systemName: "book")
+                    .font(.system(size: WidgetType.label, weight: .medium))
                     .foregroundColor(WidgetTheme.accent)
                 Text("Khatam")
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: WidgetType.micro, weight: .medium))
                     .foregroundColor(WidgetTheme.muted)
             }
             Spacer(minLength: 0)
             Text("Belum ada rencana khatam.")
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: WidgetType.body, weight: .medium))
                 .foregroundColor(WidgetTheme.paper)
             Text("Buat rencana di Qurafy untuk melihat progresmu di sini.")
-                .font(.system(size: 11))
+                .font(.system(size: WidgetType.label))
                 .foregroundColor(WidgetTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -322,16 +388,29 @@ struct KhatamWidgetView: View {
 enum KhatamSample {
     static let snapshot = KhatamSnapshot(
         name: "Khatam ke 3 - 2026",
-        day: 12,
+        day: 3,
         totalDays: 121,
         percent: 9,
         daysRemaining: 109,
-        todayRange: "An-Nisa 80 → 131",
-        todayCompleted: false,
+        streak: 3,
+        todayStartSurah: "An-Nisa",
+        todayStartSurahArabic: "النساء",
+        todayStartVerse: 80,
+        todayEndSurah: "An-Nisa",
+        todayEndSurahArabic: "النساء",
+        todayEndVerse: 131,
+        todayCompleted: true,
         isPaused: false,
         nextSchedules: [
-            KhatamUpcoming(day: 13, range: "An-Nisa 131 → 160"),
-            KhatamUpcoming(day: 14, range: "An-Nisa 160 → 176"),
+            KhatamUpcoming(
+                day: 4,
+                startSurah: "An-Nisa",
+                startSurahArabic: "النساء",
+                startVerse: 131,
+                endSurah: "Al-Ma'idah",
+                endSurahArabic: "المائدة",
+                endVerse: 7
+            ),
         ]
     )
 }
@@ -344,7 +423,7 @@ struct QurafyKhatamWidget: Widget {
             KhatamWidgetView(entry: entry)
         }
         .configurationDisplayName("Khatam Plan")
-        .description("Progres rencana khatam, target hari ini, dan jadwal berikutnya.")
+        .description("Progres rencana khatam dan jadwal bacaan hari ini atau besok.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

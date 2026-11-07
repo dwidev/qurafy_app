@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
-import 'package:qurafy_app/core/services/widget_data_service.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_bloc.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_event.dart';
@@ -19,7 +18,6 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart'
 import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/get_active_khatam_plan_use_case.dart';
-import 'package:qurafy_app/features/khatam/domain/usecases/get_plan_overview_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_cancelled_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_plan_updated_use_case.dart';
 import 'package:qurafy_app/features/khatam/domain/usecases/watch_schedule_completed_use_case.dart';
@@ -41,9 +39,6 @@ import 'package:qurafy_app/features/journey/domain/usecases/get_calendar_use_cas
 
 class MockGetActiveKhatamPlanUseCase extends Mock
     implements GetActiveKhatamPlanUseCase {}
-
-class MockGetPlanOverviewUseCase extends Mock
-    implements GetPlanOverviewUseCase {}
 
 class MockWatchScheduleCompletedUseCase extends Mock
     implements WatchScheduleCompletedUseCase {}
@@ -85,14 +80,8 @@ class MockGetCalendarMonthUseCase extends Mock
 
 class MockGetCalendarDayUseCase extends Mock implements GetCalendarDayUseCase {}
 
-class MockWidgetDataService extends Mock implements WidgetDataService {}
-
 void main() {
   setUpAll(() {
-    registerFallbackValue('');
-    registerFallbackValue(0);
-    registerFallbackValue(false);
-    registerFallbackValue(<Map<String, Object>>[]);
     registerFallbackValue(const NoParams());
     registerFallbackValue(const GetHabitsParams());
     registerFallbackValue(const GetCalendarMonthParams());
@@ -115,8 +104,6 @@ void main() {
   late MockWatchHabitDeletedUseCase mockWatchHabitDeleted;
   late MockGetCalendarMonthUseCase mockGetCalendarMonth;
   late MockGetCalendarDayUseCase mockGetCalendarDay;
-  late MockGetPlanOverviewUseCase mockGetPlanOverview;
-  late MockWidgetDataService mockWidgetData;
 
   late StreamController<CompleteScheduleResult> scheduleStreamController;
   late StreamController<String> planCancelledStreamController;
@@ -144,11 +131,6 @@ void main() {
     mockWatchHabitDeleted = MockWatchHabitDeletedUseCase();
     mockGetCalendarMonth = MockGetCalendarMonthUseCase();
     mockGetCalendarDay = MockGetCalendarDayUseCase();
-    mockGetPlanOverview = MockGetPlanOverviewUseCase();
-    mockWidgetData = MockWidgetDataService();
-
-    when(() => mockGetPlanOverview(any()))
-        .thenAnswer((_) async => const Left(ServerFailure(message: 'skip')));
 
     scheduleStreamController =
         StreamController<CompleteScheduleResult>.broadcast();
@@ -191,21 +173,6 @@ void main() {
         ),
       ),
     );
-    when(
-      () => mockWidgetData.updateKhatamPlan(
-        name: any(named: 'name'),
-        day: any(named: 'day'),
-        totalDays: any(named: 'totalDays'),
-        percent: any(named: 'percent'),
-        daysRemaining: any(named: 'daysRemaining'),
-        todayRange: any(named: 'todayRange'),
-        todayCompleted: any(named: 'todayCompleted'),
-        isPaused: any(named: 'isPaused'),
-        nextSchedules: any(named: 'nextSchedules'),
-      ),
-    ).thenAnswer((_) async {});
-    when(() => mockWidgetData.clearKhatamPlan()).thenAnswer((_) async {});
-
     when(() => mockGetCalendarDay(any())).thenAnswer(
       (_) async => Right(
         CalendarDay(
@@ -242,8 +209,6 @@ void main() {
       mockWatchHabitDeleted,
       mockGetCalendarMonth,
       mockGetCalendarDay,
-      mockGetPlanOverview,
-      mockWidgetData,
     );
   });
 
