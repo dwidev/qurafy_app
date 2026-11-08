@@ -221,12 +221,62 @@ class AppNavigator {
         '$resumeQuery';
   }
 
+  /// URL pembaca mushaf Khatam Bareng — padanan [groupReaderUrl] untuk
+  /// preferensi [UserSettings.readerMode] `'mushaf'`.
+  ///
+  /// Memakai rute [AppRouter.khatamMushafPath] dengan `isGroup=true` supaya
+  /// halaman menyimpan sesi ke endpoint grup (`POST /groups/{groupId}/sessions`,
+  /// §3.20.20), bukan endpoint jadwal personal.
+  ///
+  /// Halaman awal mengikuti [resumePage] bila porsi sudah punya sesi
+  /// (`RelaySlot.resumeFrom`, §3.20.0); [startPage]/[endPage] tetap dikirim
+  /// sebagai batas porsi sehingga pembaca tidak bisa keluar dari giliran.
+  static String groupMushafUrl({
+    required String groupId,
+    required String slotId,
+    required String title,
+    required int startSurah,
+    required int startVerse,
+    required int endSurah,
+    required int endVerse,
+    String? groupTitle,
+    int? startPage,
+    int? endPage,
+    int? resumePage,
+    int? juz,
+    int? endJuz,
+  }) {
+    final start = startPage ?? 1;
+    final end = endPage ?? start;
+    // Posisi buka: lanjutan sesi bila ada, kalau tidak awal porsi.
+    final page = (resumePage ?? start).clamp(start, end);
+    final startJuz = juz ?? 1;
+    final lastJuz = endJuz ?? startJuz;
+
+    return '${AppRouter.khatamMushafPath}'
+        '?isGroup=true'
+        '&groupId=$groupId'
+        '&slotId=$slotId'
+        '&page=$page'
+        '&juz=$startJuz'
+        '&endJuz=$lastJuz'
+        '&planTitle=${Uri.encodeComponent(groupTitle ?? 'Khatam Bareng')}'
+        '&targetTitle=${Uri.encodeComponent(title)}'
+        '&startSurah=$startSurah'
+        '&startVerse=$startVerse'
+        '&startPage=$start'
+        '&endSurah=$endSurah'
+        '&endVerse=$endVerse'
+        '&endPage=$end';
+  }
+
   /// Membuka [FocusModeSheet] untuk porsi baca grup (Khatam Bareng).
   ///
   /// Mirip dengan [openFocusModeSheet] untuk jadwal personal, tetapi tidak
   /// menampilkan label "HARI KE-" (tidak relevan untuk grup) dan mengarahkan
-  /// user ke `GroupReaderPage` (mode app) atau `GroupPhysicalTimerPage`
-  /// (mode fisik).
+  /// user ke pembaca sesuai [UserSettings.readerMode]: mushaf
+  /// ([groupMushafUrl]) atau per-ayat ([groupReaderUrl]). Mode fisik selalu ke
+  /// `GroupPhysicalTimerPage`.
   static void openGroupFocusModeSheet({
     required BuildContext context,
     required String groupId,
@@ -236,8 +286,11 @@ class AppNavigator {
     required int startVerse,
     required int endSurah,
     required int endVerse,
+    String? groupTitle,
     int? endPage,
     int? startPage,
+    int? startJuz,
+    int? endJuz,
     int? resumeSurah,
     int? resumeVerse,
     int? resumePage,
@@ -270,6 +323,32 @@ class AppNavigator {
               isFocusMode: isFocusMode,
             );
           } else {
+            final settingsState = context.read<SettingsBloc>().state;
+            final mode = settingsState is SettingsLoaded
+                ? settingsState.settings.readerMode
+                : const UserSettings().readerMode;
+
+            if (mode == 'mushaf' || mode == 'page') {
+              context.push(
+                groupMushafUrl(
+                  groupId: groupId,
+                  slotId: slotId,
+                  title: title,
+                  groupTitle: groupTitle,
+                  startSurah: startSurah,
+                  startVerse: startVerse,
+                  endSurah: endSurah,
+                  endVerse: endVerse,
+                  startPage: startPage,
+                  endPage: endPage,
+                  resumePage: resumePage,
+                  juz: resumeJuz ?? startJuz,
+                  endJuz: endJuz ?? resumeJuz ?? startJuz,
+                ),
+              );
+              return;
+            }
+
             context.push(
               groupReaderUrl(
                 groupId: groupId,

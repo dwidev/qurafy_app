@@ -222,6 +222,8 @@ class AppRouter {
             planTitle: query['planTitle'],
             targetTitle: query['targetTitle'],
             scheduleId: query['scheduleId'],
+            groupId: query['isGroup'] == 'true' ? query['groupId'] : null,
+            slotId: query['isGroup'] == 'true' ? query['slotId'] : null,
             startPosition: (startSurah != null && startVerse != null)
                 ? Position(
                     page: startPage ?? page,
