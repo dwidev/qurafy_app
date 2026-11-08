@@ -140,8 +140,8 @@ import '../../features/khatam/domain/usecases/get_plan_overview_use_case.dart'
     as _i519;
 import '../../features/khatam/domain/usecases/get_plan_schedules_use_case.dart'
     as _i162;
-import '../../features/khatam/domain/usecases/get_schedule_sessions_use_case.dart'
-    as _i247;
+import '../../features/khatam/domain/usecases/get_reading_sessions_use_case.dart'
+    as _i1004;
 import '../../features/khatam/domain/usecases/get_today_schedule_use_case.dart'
     as _i927;
 import '../../features/khatam/domain/usecases/pause_plan_use_case.dart'
@@ -162,6 +162,8 @@ import '../../features/khatam/presentation/bloc/khatam_archive/khatam_archive_bl
     as _i850;
 import '../../features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart'
     as _i828;
+import '../../features/khatam/presentation/bloc/reading_sessions/reading_sessions_cubit.dart'
+    as _i1067;
 import '../../features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart'
     as _i78;
 import '../../features/khatam/presentation/services/khatam_archive_file_service.dart'
@@ -186,8 +188,6 @@ import '../../features/khatam_group/domain/usecases/get_group_analytics_use_case
     as _i678;
 import '../../features/khatam_group/domain/usecases/get_group_detail_use_case.dart'
     as _i310;
-import '../../features/khatam_group/domain/usecases/get_group_reading_sessions_use_case.dart'
-    as _i449;
 import '../../features/khatam_group/domain/usecases/get_group_relay_slot_verses_use_case.dart'
     as _i782;
 import '../../features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart'
@@ -972,9 +972,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i162.GetPlanSchedulesUseCase>(
       () => _i162.GetPlanSchedulesUseCase(gh<_i652.KhatamRepository>()),
     );
-    gh.factory<_i247.GetScheduleSessionsUseCase>(
-      () => _i247.GetScheduleSessionsUseCase(gh<_i652.KhatamRepository>()),
-    );
     gh.factory<_i927.GetTodayScheduleUseCase>(
       () => _i927.GetTodayScheduleUseCase(gh<_i652.KhatamRepository>()),
     );
@@ -1061,6 +1058,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i175.GetPrayerScheduleUseCase>(),
       ),
     );
+    gh.factory<_i1004.GetReadingSessionsUseCase>(
+      () => _i1004.GetReadingSessionsUseCase(
+        gh<_i652.KhatamRepository>(),
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
     gh.factory<_i237.GetAnalyticsUseCase>(
       () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
     );
@@ -1114,11 +1117,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i310.GetGroupDetailUseCase>(
       () => _i310.GetGroupDetailUseCase(gh<_i989.KhatamGroupRepository>()),
-    );
-    gh.factory<_i449.GetGroupReadingSessionsUseCase>(
-      () => _i449.GetGroupReadingSessionsUseCase(
-        gh<_i989.KhatamGroupRepository>(),
-      ),
     );
     gh.factory<_i561.GetGroupRelaySlotsUseCase>(
       () => _i561.GetGroupRelaySlotsUseCase(gh<_i989.KhatamGroupRepository>()),
@@ -1409,6 +1407,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i489.CheckAuthStatusUseCase>(),
         gh<_i75.GetCurrentUserUseCase>(),
       ),
+    );
+    gh.factory<_i1067.ReadingSessionsCubit>(
+      () => _i1067.ReadingSessionsCubit(gh<_i1004.GetReadingSessionsUseCase>()),
     );
     gh.factory<_i245.SyncDeviceTimezoneUseCase>(
       () => _i245.SyncDeviceTimezoneUseCase(

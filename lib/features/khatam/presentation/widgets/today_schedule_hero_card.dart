@@ -5,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_plan_surface.dart';
+import '../../../../core/widgets/cards/qf_session_history_row.dart';
+import '../../../../core/widgets/sheets/reading_session_formatter.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
@@ -36,6 +38,23 @@ class TodayScheduleHeroCard extends StatelessWidget {
     this.onOpenSchedule,
     this.onCountdownComplete,
   });
+
+  /// Buka riwayat sesi jadwal ini. Dipisah dari `onTap` agar promosi
+  /// non-null [schedule] berlaku untuk seluruh argumen (bukan `!` berulang).
+  void _openSessionHistory(BuildContext context, KhatamSchedule s) {
+    ReadingSessionHistorySheet.show(
+      context,
+      scheduleId: s.id,
+      dayNumber: s.dayNumber,
+      scheduleTitle: s.formattedVerseRange,
+      sessionCount: s.sessionCount,
+      totalDurationMinutes: s.totalSessionMinutes,
+      lastReadPositionText: s.lastReadPosition == null
+          ? null
+          : ReadingSessionFormatter.positionText(s.lastReadPosition),
+      onContinueReading: () => onOpenSchedule?.call(s),
+    );
+  }
 
   String _getMonthName(int month) {
     const months = [
@@ -258,65 +277,13 @@ class TodayScheduleHeroCard extends StatelessWidget {
               !schedule!.isCompleted &&
               schedule!.hasSessions) ...[
             const SizedBox(height: 10),
-            Material(
-              color: Colors.transparent,
-              child: Ink(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    width: 1,
-                  ),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () {
-                    ReadingSessionHistorySheet.show(
-                      context,
-                      scheduleId: schedule!.id,
-                      dayNumber: schedule!.dayNumber,
-                      scheduleTitle: schedule!.formattedVerseRange,
-                      totalDurationMinutes: schedule!.totalSessionMinutes,
-                      onContinueReading: () => onOpenSchedule?.call(schedule!),
-                    );
-                  },
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            LucideIcons.history,
-                            size: 14,
-                            color: Colors.white.withValues(alpha: 0.75),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${schedule!.sessionCount} Sesi Tercatat • ${schedule!.totalSessionMinutes} mnt${schedule!.lastReadPosition != null ? " (Terakhir: ${schedule!.lastReadPosition!.surahNameId.isNotEmpty ? schedule!.lastReadPosition!.surahNameId : 'Ayat'}: ${schedule!.lastReadPosition!.verse})" : ""}',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                fontSize: 11.0,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            LucideIcons.chevronRight,
-                            size: 13,
-                            color: Colors.white.withValues(alpha: 0.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+            QfSessionHistoryRow(
+              label: ReadingSessionFormatter.summaryLabel(
+                sessionCount: schedule!.sessionCount,
+                totalDurationMinutes: schedule!.totalSessionMinutes,
+                lastReadPosition: schedule!.lastReadPosition,
               ),
+              onTap: () => _openSessionHistory(context, schedule!),
             ),
           ],
           const SizedBox(height: 16),

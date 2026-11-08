@@ -228,9 +228,10 @@ class AppNavigator {
   /// halaman menyimpan sesi ke endpoint grup (`POST /groups/{groupId}/sessions`,
   /// §3.20.20), bukan endpoint jadwal personal.
   ///
-  /// Halaman awal mengikuti [resumePage] bila porsi sudah punya sesi
-  /// (`RelaySlot.resumeFrom`, §3.20.0); [startPage]/[endPage] tetap dikirim
-  /// sebagai batas porsi sehingga pembaca tidak bisa keluar dari giliran.
+  /// Halaman awal dan posisi mulai mengikuti [resumeSurah]/[resumeVerse] bila
+  /// porsi sudah punya sesi (`RelaySlot.resumeFrom`, §3.20.0); [startPage]/
+  /// [endPage] tetap menjadi batas porsi sehingga pembaca tidak bisa keluar
+  /// dari giliran.
   static String groupMushafUrl({
     required String groupId,
     required String slotId,
@@ -242,14 +243,20 @@ class AppNavigator {
     String? groupTitle,
     int? startPage,
     int? endPage,
+    int? resumeSurah,
+    int? resumeVerse,
     int? resumePage,
     int? juz,
     int? endJuz,
   }) {
-    final start = startPage ?? 1;
-    final end = endPage ?? start;
+    final porsiStart = startPage ?? 1;
+    final end = endPage ?? porsiStart;
+    final hasResume = resumeSurah != null && resumeVerse != null;
     // Posisi buka: lanjutan sesi bila ada, kalau tidak awal porsi.
-    final page = (resumePage ?? start).clamp(start, end);
+    final page = (resumePage ?? porsiStart).clamp(porsiStart, end);
+    final effectiveStartSurah = hasResume ? resumeSurah : startSurah;
+    final effectiveStartVerse = hasResume ? resumeVerse : startVerse;
+    final effectiveStartPage = hasResume ? page : porsiStart;
     final startJuz = juz ?? 1;
     final lastJuz = endJuz ?? startJuz;
 
@@ -262,9 +269,9 @@ class AppNavigator {
         '&endJuz=$lastJuz'
         '&planTitle=${Uri.encodeComponent(groupTitle ?? 'Khatam Bareng')}'
         '&targetTitle=${Uri.encodeComponent(title)}'
-        '&startSurah=$startSurah'
-        '&startVerse=$startVerse'
-        '&startPage=$start'
+        '&startSurah=$effectiveStartSurah'
+        '&startVerse=$effectiveStartVerse'
+        '&startPage=$effectiveStartPage'
         '&endSurah=$endSurah'
         '&endVerse=$endVerse'
         '&endPage=$end';
@@ -341,6 +348,8 @@ class AppNavigator {
                   endVerse: endVerse,
                   startPage: startPage,
                   endPage: endPage,
+                  resumeSurah: resumeSurah,
+                  resumeVerse: resumeVerse,
                   resumePage: resumePage,
                   juz: resumeJuz ?? startJuz,
                   endJuz: endJuz ?? resumeJuz ?? startJuz,

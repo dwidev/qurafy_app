@@ -7,9 +7,9 @@ import '../entities/khatam_group.dart';
 import '../entities/khatam_group_analytics.dart';
 import '../entities/khatam_group_archive_summary.dart';
 import '../entities/khatam_group_member.dart';
-import '../entities/khatam_group_reading_session.dart';
 import '../entities/khatam_relay_slot.dart';
 import '../../../quran/domain/entities/position.dart';
+import '../../../khatam/domain/entities/reading_session.dart';
 
 /// Parameter pembuatan grup (`docs/api-contract.md` §3.20.2).
 class CreateGroupParams {
@@ -326,9 +326,11 @@ abstract class KhatamGroupRepository {
     CreateGroupReadingSessionParams params,
   );
 
-  /// `GET /groups/{id}/sessions` — daftar sesi bacaan grup.
-  Future<List<KhatamGroupReadingSession>> getGroupReadingSessions(
+  /// `GET /groups/{groupId}/relay-slots/{slotId}/sessions` — daftar sesi satu
+  /// porsi estafet (§3.20.22). Bentuk response sama dengan personal.
+  Future<List<ReadingSession>> getGroupReadingSessions(
     String groupId,
+    String slotId,
   );
 
   /// Siaran "sesi baru dibuat" lintas layar. Pendengar boleh memperbarui UI

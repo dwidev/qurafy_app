@@ -12,8 +12,6 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/qf_habit_check_dot.dart';
 import '../../../journey/domain/entities/calendar_month.dart';
 import '../bloc/home_bloc.dart';
-import '../bloc/home_event.dart';
-import '../bloc/home_state.dart';
 
 /// Satu kebiasaan ringkas untuk ditampilkan di kartu dashboard.
 class DashboardHabitItem {

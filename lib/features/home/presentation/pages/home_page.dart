@@ -6,6 +6,7 @@ import '../../../../core/design_system/habit_icon.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/sheets/reading_session_formatter.dart';
 import '../../../../core/router/app_navigator.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../khatam/presentation/widgets/reading_session_history_sheet.dart';
@@ -27,8 +28,6 @@ import '../../../subscription/presentation/cubit/entitlement_state.dart';
 import '../../../subscription/presentation/widgets/entitlement_listener.dart';
 import '../../../weekly_recap/presentation/widgets/weekly_recap_banner_host.dart';
 import '../bloc/home_bloc.dart';
-import '../bloc/home_event.dart';
-import '../bloc/home_state.dart';
 import '../widgets/dashboard_shortcut_cards.dart';
 import '../widgets/home_analytics_tile.dart';
 import '../widgets/home_dashboard_body.dart';
@@ -288,6 +287,13 @@ class _HomePageViewState extends State<_HomePageView>
                   final scheduleRange =
                       schedule?.formattedVerseRange ?? 'Al-Baqarah 1 → 10';
 
+                  final scheduleLastReadText =
+                      schedule?.lastReadPosition == null
+                      ? null
+                      : ReadingSessionFormatter.positionText(
+                          schedule!.lastReadPosition,
+                        );
+
                   final prayerState = context.watch<PrayerTimeBloc>().state;
                   final prayerSchedule = prayerState is PrayerTimeLoaded
                       ? prayerState.schedule
@@ -400,8 +406,10 @@ class _HomePageViewState extends State<_HomePageView>
                                     dayNumber: schedule.dayNumber,
                                     scheduleTitle:
                                         schedule.formattedResumeVerseRange,
+                                    sessionCount: schedule.sessionCount,
                                     totalDurationMinutes:
                                         schedule.totalSessionMinutes,
+                                    lastReadPositionText: scheduleLastReadText,
                                     onContinueReading: () =>
                                         _startReading(context),
                                   );

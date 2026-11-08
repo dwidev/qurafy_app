@@ -1,5 +1,7 @@
 import '../../domain/entities/khatam_relay_slot.dart';
 import '../../domain/entities/relay_slot_member.dart';
+
+import 'relay_slot_session_summary_model.dart';
 import 'verse_position_model.dart';
 
 /// DTO `RelaySlot` (`docs/api-contract.md` §3.20.0).
@@ -20,7 +22,9 @@ class RelaySlotModel extends KhatamRelaySlot {
     super.member,
     super.isMe,
     super.isOpenForRelay,
+    super.isOverdue,
     super.resumeFrom,
+    super.sessionSummary,
   });
 
   factory RelaySlotModel.fromJson(Map<String, dynamic> json) {
@@ -37,7 +41,13 @@ class RelaySlotModel extends KhatamRelaySlot {
       member: _memberFromJson(json['member']),
       isMe: json['isMe'] as bool? ?? false,
       isOpenForRelay: json['isOpenForRelay'] as bool? ?? false,
+      isOverdue: json['isOverdue'] as bool? ?? false,
       resumeFrom: VersePositionModel.tryFromJson(json['resumeFrom']),
+      // Ringkasan sesi porsi (§3.20.3). Objek `null` = porsi belum punya sesi;
+      // jangan dinormalkan menjadi objek berisi nol.
+      sessionSummary: RelaySlotSessionSummaryModel.tryFromJson(
+        json['sessionSummary'],
+      ),
     );
   }
 
@@ -89,6 +99,7 @@ class RelaySlotModel extends KhatamRelaySlot {
         },
       'isMe': isMe,
       'isOpenForRelay': isOpenForRelay,
+      'isOverdue': isOverdue,
       if (resumeModel != null)
         'resumeFrom': VersePositionModel(
           page: resumeModel.page,
@@ -98,6 +109,14 @@ class RelaySlotModel extends KhatamRelaySlot {
           surahNameId: resumeModel.surahNameId,
           surahNameArabic: resumeModel.surahNameArabic,
         ).toJson(),
+      'sessionSummary': sessionSummary == null
+          ? null
+          : RelaySlotSessionSummaryModel(
+              sessionCount: sessionSummary!.sessionCount,
+              totalDuration: sessionSummary!.totalDuration,
+              lastReadPosition: sessionSummary!.lastReadPosition,
+              resumePosition: sessionSummary!.resumePosition,
+            ).toJson(),
     };
   }
 }

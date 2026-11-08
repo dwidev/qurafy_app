@@ -1,7 +1,9 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/data/quran_data.dart';
 import 'calendar_day.dart';
 import 'relay_slot_member.dart';
+import 'relay_slot_session_summary.dart';
 import '../../../quran/domain/entities/position.dart';
 
 /// Status satu porsi relay di papan giliran.
@@ -47,6 +49,7 @@ enum RelayStatus {
 /// anggota (`docs/khatam-group-ui.md` §7).
 class KhatamRelaySlot extends Equatable {
   final String id;
+
   final int dayNumber;
   final DateTime date;
 
@@ -92,6 +95,21 @@ class KhatamRelaySlot extends Equatable {
   /// pemegang**, bukan porsi terlewat.
   final bool isOpenForRelay;
 
+  /// Porsi sudah **lewat hari gilirannya** dan belum tuntas
+  /// (`docs/api-contract.md` §3.20.0).
+  ///
+  /// Porsi seperti ini tetap milik pemegangnya, sekaligus terbuka untuk dibantu
+  /// orang lain. UI menandainya "Lewat tenggat" — netral, tanpa nada gagal.
+  final bool isOverdue;
+
+  /// Ringkasan sesi baca **porsi ini** (`docs/api-contract.md` §3.20.3), atau
+  /// `null` bila porsi belum punya sesi.
+  ///
+  /// Diisi untuk porsi siapa pun (bukan hanya milik pemanggil), tetapi
+  /// [RelaySlotSessionSummary.resumePosition] di dalamnya tetap `null` untuk
+  /// porsi orang lain. **Jangan** menyimpulkan "ada sesi ⇒ ada posisi lanjut".
+  final RelaySlotSessionSummary? sessionSummary;
+
   /// **Ayat berikutnya yang belum dibaca** — ujung sesi terjauh + 1
   /// (`docs/api-contract.md` §3.20.0).
   ///
@@ -118,7 +136,9 @@ class KhatamRelaySlot extends Equatable {
     this.member,
     this.isMe = false,
     this.isOpenForRelay = false,
+    this.isOverdue = false,
     this.resumeFrom,
+    this.sessionSummary,
   });
 
   /// Teks pemegang porsi sesuai aturan tampilan.
@@ -126,6 +146,34 @@ class KhatamRelaySlot extends Equatable {
     final name = member?.name;
     if (name == null || name.isEmpty) return 'Belum dipegang';
     return name;
+  }
+
+  /// Label rentang bacaan mulai dari [resume] sampai akhir porsi — dipakai
+  /// popup konfirmasi dan header reader saat melanjutkan sesi, supaya yang
+  /// tampil adalah sisa bacaan, bukan target porsi secara utuh.
+  String verseRangeFrom(Position resume) {
+    final end = this.end;
+    if (end == null) return verseRange;
+    final isBeyondEnd =
+        resume.surah > end.surah ||
+        (resume.surah == end.surah && resume.verse > end.verse);
+    if (isBeyondEnd) return verseRange;
+    final resumeSurahName = resume.surahNameId.isNotEmpty
+        ? resume.surahNameId
+        : (resume.surah >= 1 && resume.surah <= quranSurahs.length
+              ? quranSurahs[resume.surah - 1].name
+              : verseRange);
+    final endSurahName = end.surahNameId.isNotEmpty
+        ? end.surahNameId
+        : (end.surah >= 1 && end.surah <= quranSurahs.length
+              ? quranSurahs[end.surah - 1].name
+              : resumeSurahName);
+    final resumeVerse = resume.verse > 0 ? resume.verse : 1;
+    final endVerse = end.verse > 0 ? end.verse : 1;
+    if (resume.surah == end.surah || resumeSurahName == endSurahName) {
+      return '$resumeSurahName $resumeVerse → $endVerse';
+    }
+    return '$resumeSurahName $resumeVerse → $endSurahName $endVerse';
   }
 
   /// `true` bila porsi ini milik pemanggil — dasar "giliranmu".
@@ -188,7 +236,9 @@ class KhatamRelaySlot extends Equatable {
     RelaySlotMember? member,
     bool? isMe,
     bool? isOpenForRelay,
+    bool? isOverdue,
     Position? resumeFrom,
+    RelaySlotSessionSummary? sessionSummary,
   }) {
     return KhatamRelaySlot(
       id: id,
@@ -203,7 +253,9 @@ class KhatamRelaySlot extends Equatable {
       member: member ?? this.member,
       isMe: isMe ?? this.isMe,
       isOpenForRelay: isOpenForRelay ?? this.isOpenForRelay,
+      isOverdue: isOverdue ?? this.isOverdue,
       resumeFrom: resumeFrom ?? this.resumeFrom,
+      sessionSummary: sessionSummary ?? this.sessionSummary,
     );
   }
 
@@ -221,6 +273,8 @@ class KhatamRelaySlot extends Equatable {
     member,
     isMe,
     isOpenForRelay,
+    isOverdue,
     resumeFrom,
+    sessionSummary,
   ];
 }

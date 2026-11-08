@@ -10,9 +10,9 @@ import '../../domain/entities/group_user.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/khatam_group_archive_summary.dart';
-import '../../domain/entities/khatam_group_reading_session.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
 import '../../domain/repositories/khatam_group_repository.dart';
+import '../../../khatam/domain/entities/reading_session.dart';
 import '../../domain/services/khatam_group_widget_data_service.dart';
 import '../datasources/khatam_group_remote_data_source.dart';
 
@@ -273,7 +273,8 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
   }
 
   @override
-  Future<List<KhatamGroupReadingSession>> getGroupReadingSessions(
+  Future<List<ReadingSession>> getGroupReadingSessions(
     String groupId,
-  ) => _remote.getGroupReadingSessions(groupId);
+    String slotId,
+  ) => _remote.getGroupReadingSessions(groupId, slotId);
 }

@@ -176,7 +176,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
             // → bersihkan bila begitu, jangan simpan nilai lama.
             mySlot: detail.mySlot,
             clearMySlot: detail.mySlot == null,
-            // Tumpukan "Giliranku" (§3.20.3 `mySlots`, urut menaik) — langsung
+            // Daftar "Giliranku" (§3.20.3 `mySlots`, urut menaik) — langsung
             // dari server.
             mySlots: detail.mySlots,
             // Buang kartu tahanan yang kini muncul lagi di `mySlots` server
@@ -306,7 +306,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
   /// tersedia (respons `take`), ia ditaruh di tempat yang benar menurut
   /// aturan `mySlots` §3.20.3:
   /// - gilirannya **hari ini atau sebelumnya** → [GroupDetailState.mySlots],
-  ///   supaya langsung tampil di tumpukan "Giliranku" **dan bisa dibaca**;
+  ///   supaya langsung tampil di daftar "Giliranku" **dan bisa dibaca**;
   /// - gilirannya **mendatang** → [GroupDetailState.relaySlots] (porsi
   ///   pemanggil yang akan datang memang tinggal di potongan itu).
   GroupDetailState _withTakenLocally(
@@ -636,7 +636,7 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     final nextMySlot = state.mySlot?.id == slot.id ? slot : null;
     final nextRelaySlots = _replaceSlotById(state.relaySlots, slot);
     final nextOpenRelaySlots = _replaceSlotById(state.openRelaySlots, slot);
-    // Tumpukan "Giliranku" membaca `mySlots` — perbarui juga agar kartu yang
+    // Daftar "Giliranku" membaca `mySlots` — perbarui juga agar kartu yang
     // baru selesai dibaca langsung berubah jejaknya (mis. "Selesai hari ini").
     final nextMySlots = _replaceSlotById(state.mySlots, slot);
     // Slot yang baru dibaca ditahan di [GroupDetailState.readMySlots] supaya
@@ -644,8 +644,9 @@ class GroupDetailBloc extends Bloc<GroupDetailEvent, GroupDetailState> {
     // `mySlots` (§3.20.3 mengecualikan porsi `done`) — dek baru hilang saat
     // semua kartu tuntas.
     final nextReadMySlots = _upsertSlotById(state.readMySlots, slot);
-    // Tandai jika slot ini baru selesai dibaca → tumpukan kartu menggesernya
-    // halus ke belakang (hanya saat id ini berubah dari sebelumnya).
+    // Tandai jika slot ini baru selesai dibaca → kartunya tetap tampil
+    // bertanda "Selesai dibaca" walau server sudah mengeluarkannya dari
+    // `mySlots` (hanya saat id ini berubah dari sebelumnya).
     final nextJustCompleted = slot.isDone ? slot.id : state.justCompletedSlotId;
     final nextGroup = state.group?.copyWith(
       collectiveProgressPercent: result.collectiveProgressPercent,

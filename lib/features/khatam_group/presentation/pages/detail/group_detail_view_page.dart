@@ -14,6 +14,7 @@ import '../../../domain/entities/khatam_group.dart';
 import '../../../domain/entities/khatam_group_member.dart';
 import '../../../domain/entities/khatam_relay_board.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
+import '../../../../quran/domain/entities/position.dart';
 import '../../bloc/group_detail/group_detail_bloc.dart';
 import '../../widgets/group_member_tile.dart';
 import '../../widgets/my_turn_deck.dart';
@@ -24,6 +25,7 @@ import '../../widgets/detail/group_detail_misc.dart';
 import '../../widgets/detail/group_detail_open_slots.dart';
 import '../../widgets/detail/group_detail_primitives.dart';
 import '../../widgets/detail/group_detail_upcoming.dart';
+import '../../widgets/detail/group_slot_sessions_sheet.dart';
 
 /// Isi layar Detail grup (`docs` §6 & §8).
 ///
@@ -99,20 +101,28 @@ class _GroupDetailBody extends StatelessWidget {
     this.headerLeading,
   });
 
-  void _openReader(BuildContext context, KhatamRelaySlot slot) {
+  void _openReader(
+    BuildContext context,
+    KhatamRelaySlot slot, {
+    Position? resumeFrom,
+  }) {
     final group = context.read<GroupDetailBloc>().state.group;
     if (group == null) return;
 
     // Bila porsi ini milik pemanggil dan sudah punya sesi baca, `resumeFrom`
     // berisi ayat lanjutan (ujung sesi terjauh + 1, §3.20.0). Reader lalu
-    // membuka & auto-scroll ke posisi itu alih-alih awal porsi.
-    final resume = slot.resumeFrom;
+    // membuka & auto-scroll ke posisi itu alih-alih awal porsi. Pemanggil dari
+    // sheet riwayat bisa menimpanya dengan posisi sesi terakhir.
+    final resume = resumeFrom ?? slot.resumeFrom;
+    final title = resume == null
+        ? slot.verseRange
+        : slot.verseRangeFrom(resume);
 
     AppNavigator.openGroupFocusModeSheet(
       context: context,
       groupId: group.id,
       slotId: slot.id,
-      title: slot.verseRange,
+      title: title,
       groupTitle: group.name,
       startSurah: slot.start?.surah ?? 1,
       startVerse: slot.start?.verse ?? 1,
@@ -126,6 +136,24 @@ class _GroupDetailBody extends StatelessWidget {
       resumeVerse: resume?.verse,
       resumePage: resume?.page,
       resumeJuz: resume?.juz,
+    );
+  }
+
+  /// Membuka sheet riwayat sesi **satu porsi**.
+  ///
+  /// Sheet memuat riwayat sendiri lewat `ReadingSessionsCubit` (usecase yang
+  /// sama dengan Khatam personal). "Lanjutkan Membaca" dari sheet membuka
+  /// reader di **lanjutan sesi terakhir**, bukan awal porsi.
+  void _openSessions(BuildContext context, KhatamRelaySlot slot) {
+    final group = context.read<GroupDetailBloc>().state.group;
+    if (group == null) return;
+
+    GroupSlotSessionsSheet.show(
+      context,
+      groupId: group.id,
+      slot: slot,
+      onContinueReading: (resumeFrom) =>
+          _openReader(context, slot, resumeFrom: resumeFrom),
     );
   }
 
@@ -157,6 +185,7 @@ class _GroupDetailBody extends StatelessWidget {
       itemBuilder: (context, index) => MyTurnBlock(
         slot: slots[index],
         onRead: () => _openReader(context, slots[index]),
+        onOpenSessions: () => _openSessions(context, slots[index]),
       ),
     );
   }
