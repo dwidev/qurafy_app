@@ -79,6 +79,60 @@ void main() {
     expect(children.first.style!.color, TajweedColors.light.pink);
   });
 
+  testWidgets('tasydid setelah huruf berwarna ikut terwarnai', (tester) async {
+    await tester.pumpWidget(
+      _wrap(_text(tajweedText: '<rule class=idgham_shafawi>م</rule>ّ')),
+    );
+
+    final text = tester.widget<Text>(find.byType(Text));
+    final span = text.textSpan! as TextSpan;
+    final child = span.children!.single as TextSpan;
+
+    // م + tasydid terserap jadi satu token.
+    expect(child.text, '\u0645\u0651');
+    expect(child.style!.color, TajweedColors.light.pink);
+  });
+
+  testWidgets('tanda madd setelah huruf berwarna lain ikut terserap', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        _text(
+          tajweedText:
+              '<rule class=idgham_ghunnah>و</rule>'
+              '<rule class=madda_normal>ٰ</rule>',
+        ),
+      ),
+    );
+
+    final text = tester.widget<Text>(find.byType(Text));
+    final span = text.textSpan! as TextSpan;
+    final child = span.children!.single as TextSpan;
+
+    // و (U+0648) + alif kecil (U+0670) jadi satu token madd.
+    expect(child.text, '\u0648\u0670');
+    expect(child.style!.color, TajweedColors.light.green);
+  });
+
+  testWidgets('dammah tetap ikut huruf dasarnya, bukan aturan tag berikutnya', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(_text(tajweedText: 'ك<rule class=idgham_shafawi>ُم</rule>')),
+    );
+
+    final text = tester.widget<Text>(find.byType(Text));
+    final span = text.textSpan! as TextSpan;
+    final children = span.children!.cast<TextSpan>();
+
+    // ك + dammah tetap tinta biasa; م saja yang berwarna idgham (pink).
+    expect(children.first.text, '\u0643\u064F');
+    expect(children.first.style!.color, QurafyColors.light.ink);
+    expect(children.last.text, '\u0645');
+    expect(children.last.style!.color, TajweedColors.light.pink);
+  });
+
   testWidgets('custom-alef-maksora bersarang tetap mewarnai huruf dasar', (
     tester,
   ) async {

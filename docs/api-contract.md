@@ -4323,6 +4323,7 @@ _(Catatan Android: server memposting lewat channel notifikasi `qurafy_reminders`
     "recitationId": 7,
     "showTranslation": true,
     "showTransliteration": true,
+    "showTajweed": false,
     "updatedAt": "2026-09-06T15:00:00Z"
   }
 }
@@ -4342,7 +4343,8 @@ _(Catatan Android: server memposting lewat channel notifikasi `qurafy_reminders`
   "arabicFontFamily": "uthmanic",
   "recitationId": 7,
   "showTranslation": true,
-  "showTransliteration": false
+  "showTransliteration": false,
+  "showTajweed": true
 }
 ```
 
@@ -4354,6 +4356,17 @@ _(Catatan Android: server memposting lewat channel notifikasi `qurafy_reminders`
   "message": "Success update user settings"
 }
 ```
+
+**Validasi Nilai (camelCase):**
+
+- `theme`: `"light"`, `"dark"`, atau `"system"`
+- `readerMode`: `"verse"` atau `"mushaf"`
+- `arabicFontSize`: integer dalam rentang **`24` s/d `52`**
+- `arabicFontFamily`: `"scheherazade"`, `"uthmanic"`, `"indopak"`, atau `"amiri"`
+- `recitationId`: integer positif
+- `showTranslation`: boolean
+- `showTransliteration`: boolean
+- `showTajweed`: boolean
 
 ### 6.3 User Timezone (`/api/v1/me/timezone`)
 
@@ -5544,25 +5557,25 @@ Tiga endpoint, semuanya `GET` dan read-only. Business rule: BR-CAL-1…10 di
 
 Berlaku di ketiga endpoint.
 
-| Aturan                 | Detail                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plan personal          | Hanya `khatam_plans.status = 'active'`. Plan `cancelled`/`completed` **tidak pernah** muncul                                                                                                                                                                                                                                                                           |
-| Grup                   | Hanya `khatam_groups.status = 'active'`; grup `completed`/`archived` tidak muncul                                                                                                                                                                                                                                                                                      |
-| Grup yang diikuti      | Anggota `membership_status = 'active'` **atau** pemegang porsi `done` (porsi tuntas tetap tampil setelah keluar grup)                                                                                                                                                                                                                                                  |
-| Porsi yang dipancarkan | Porsi milik pembaca, atau porsi `open_for_relay = true`                                                                                                                                                                                                                                                                                                                |
-| Status personal        | `completed`/`missed` tersimpan dipakai apa adanya; sisanya diturunkan dari tanggal — lampau → `missed`, hari ini → `today`, depan → `upcoming`                                                                                                                                                                                                                         |
-| Status grup            | Belum mulai → `paused`; semua `done` → `completed`; sebagian → `partial`; lampau → `missed`; hari ini → `today`; depan → `upcoming`                                                                                                                                                                                                                                    |
-| Jeda (`plan_pauses`)   | Tanggal dalam rentang jeda → `paused`, **menimpa** `missed`                                                                                                                                                                                                                                                                                                            |
-| Strip juz              | Menunjuk juz yang memuat **ayat awal** slot, untuk ayat mana pun (bukan hanya batas juz). `null` hanya bila posisi tidak diketahui (porsi grup belum dibagi)                                                                                                                                                                                                           |
-| Jam slot personal      | Selalu `null`. Hanya `prayerWindow` (key saja, tanpa label)                                                                                                                                                                                                                                                                                                            |
-| Zona waktu             | Header `X-Timezone` → `users.timezone` → `Asia/Jakarta`. Header invalid **diabaikan**, bukan `400`                                                                                                                                                                                                                                                                     |
-| Tulis                  | Kalender tidak pernah menulis; `Idempotency-Key` tidak berefek                                                                                                                                                                                                                                                                                                         |
-| Habit                  | **Setiap** habit aktif `source = 'manual'` muncul di **setiap** tanggal dalam rentang; habit tanpa entry tetap tampil dengan `value: 0` / `status: "pending"`. Diagregasi di SQL (`generate_series` tanggal × habit, `LEFT JOIN` entry); `done` ditentukan server (`mode done`: `value >= 1`; `mode increment`: `value >= target`, atau `value > 0` bila tanpa target) |
+| Aturan                 | Detail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plan personal          | Hanya `khatam_plans.status = 'active'`. Plan `cancelled`/`completed` **tidak pernah** muncul                                                                                                                                                                                                                                                                                                                                                                                               |
+| Grup                   | Hanya `khatam_groups.status = 'active'`; grup `completed`/`archived` tidak muncul                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Grup yang diikuti      | Anggota `membership_status = 'active'` **atau** pemegang porsi `done` (porsi tuntas tetap tampil setelah keluar grup)                                                                                                                                                                                                                                                                                                                                                                      |
+| Porsi yang dipancarkan | Porsi milik pembaca, atau porsi `open_for_relay = true`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Status personal        | `completed`/`missed` tersimpan dipakai apa adanya; sisanya diturunkan dari tanggal — lampau → `missed`, hari ini → `today`, depan → `upcoming`                                                                                                                                                                                                                                                                                                                                             |
+| Status grup            | Belum mulai → `paused`; semua `done` → `completed`; sebagian → `partial`; lampau → `missed`; hari ini → `today`; depan → `upcoming`                                                                                                                                                                                                                                                                                                                                                        |
+| Jeda (`plan_pauses`)   | Tanggal dalam rentang jeda → `paused`, **menimpa** `missed`                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Strip juz              | Menunjuk juz yang memuat **ayat awal** slot, untuk ayat mana pun (bukan hanya batas juz). `null` hanya bila posisi tidak diketahui (porsi grup belum dibagi)                                                                                                                                                                                                                                                                                                                               |
+| Jam slot personal      | Selalu `null`. Hanya `prayerWindow` (key saja, tanpa label)                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Zona waktu             | Header `X-Timezone` → `users.timezone` → `Asia/Jakarta`. Header invalid **diabaikan**, bukan `400`                                                                                                                                                                                                                                                                                                                                                                                         |
+| Tulis                  | Kalender tidak pernah menulis; `Idempotency-Key` tidak berefek                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Habit                  | **Setiap** habit aktif `source = 'manual'` muncul sejak tanggal `created_at`-nya (waktu lokal user; tanggal sebelum habit dibuat tidak dibawa) di setiap tanggal rentang; habit tanpa entry tetap tampil dengan `value: 0`. Diagregasi di SQL (`generate_series` tanggal × habit, `LEFT JOIN` entry); `done` ditentukan server (`mode done`: `value >= 1`; `mode increment`: `value >= target`, atau `value > 0` bila tanpa target). Tanggal lampau yang belum tuntas → `status: "missed"` |
 
 **Nilai `system`:** `personalPlan` (plan khatam pribadi), `group` (Khatam Bareng),
 `habit` (habit harian). Habit `derived_tilawah` tidak dipancarkan — nilainya sudah tercermin
-sebagai jadwal baca / statistik harian. Habit tidak punya status `missed`: hanya `done`,
-`inProgress`, dan `pending` (belum disentuh, `value: 0`).
+sebagai jadwal baca / statistik harian. Status habit: `done`, `inProgress`, `pending`
+(belum disentuh, hari ini/depan), dan `missed` (tanggal lampau yang belum tuntas).
 
 **Label interval sholat** (`Ba'da Subuh`) dan **jam sholat** tidak dikirim server — itu tanggung
 jawab klien. Server hanya mengirim key `prayerWindow`.
@@ -5914,19 +5927,20 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
 lalu `sourceId` + `id` naik. Deterministik.
 
 **Field `habits[]`:** satu baris untuk **setiap** habit aktif (`source = "manual"`) pada tanggal
-itu — termasuk habit yang belum disentuh (`value: 0`, `status: "pending"`). Urut `isPinned` desc
-lalu `createdAt`. Terpisah dari `schedules[]` dan **tidak** dihitung ke `counts`.
+itu, sejak tanggal pembuatannya — tanggal sebelum `createdAt` tidak dibawa. Habit yang belum
+disentuh tampil `value: 0`; tanggal lampau yang belum tuntas berstatus `"missed"`. Urut `isPinned`
+desc lalu `createdAt`. Terpisah dari `schedules[]` dan **tidak** dihitung ke `counts`.
 `derived_tilawah` tidak pernah muncul.
 
-| Field     | Tipe        | Keterangan                                                                                                                               |
-| --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`      | string      | ID habit                                                                                                                                 |
-| `title`   | string      | Nama habit                                                                                                                               |
-| `iconKey` | string      | Kunci ikon katalog habit                                                                                                                 |
-| `mode`    | string      | `done` \| `increment`                                                                                                                    |
-| `value`   | int         | Hitungan hari itu; `0` bila belum disentuh                                                                                               |
-| `target`  | int \| null | Kuota harian mode `increment`; `null` untuk mode `done`                                                                                  |
-| `status`  | string      | `done` (target tercapai) \| `inProgress` (mode `increment`, `value > 0` tapi belum target) \| `pending` (`value: 0`). Tidak ada `missed` |
+| Field     | Tipe        | Keterangan                                                                                                                                                                                |
+| --------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`      | string      | ID habit                                                                                                                                                                                  |
+| `title`   | string      | Nama habit                                                                                                                                                                                |
+| `iconKey` | string      | Kunci ikon katalog habit                                                                                                                                                                  |
+| `mode`    | string      | `done` \| `increment`                                                                                                                                                                     |
+| `value`   | int         | Hitungan hari itu; `0` bila belum disentuh                                                                                                                                                |
+| `target`  | int \| null | Kuota harian mode `increment`; `null` untuk mode `done`                                                                                                                                   |
+| `status`  | string      | `done` (target tercapai) \| `inProgress` (mode `increment`, `value > 0` belum target, hari ini/depan) \| `pending` (`value: 0`, hari ini/depan) \| `missed` (tanggal lampau belum tuntas) |
 
 **`groupInfo.dailyTargetPages`** diturunkan dari rentang ayat target grup ÷ jumlah porsi ÷ 10 ayat
 per halaman, dibulatkan ke atas (minimal 1). Bernilai `0` bila grup belum punya target ayat.

@@ -17,7 +17,6 @@ import 'package:qurafy_app/features/settings/presentation/widgets/arabic_font_si
 import 'package:qurafy_app/features/settings/presentation/widgets/audio_murottal_section.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_content_toggles.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_mode_selector.dart';
-import 'package:qurafy_app/features/settings/presentation/widgets/reader_preferences_constants.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reader_preview_card.dart';
 import 'package:qurafy_app/features/settings/presentation/widgets/reciter_picker_bottom_sheet.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
@@ -68,8 +67,16 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
 
   void _handleSave(BuildContext context, UserSettings currentSettings) {
     final settingsToSave = _overrideSettings ?? currentSettings;
+
+    // Apply Tajwid font conversion for backend: if Tajwid is enabled and font is uthmanic, convert to indopak
+    final finalSettings =
+        settingsToSave.showTajweed &&
+            settingsToSave.arabicFontFamily == 'uthmanic'
+        ? settingsToSave.copyWith(arabicFontFamily: 'indopak')
+        : settingsToSave;
+
     context.read<SettingsBloc>().add(
-      UpdateSettingsEvent(settingsToSave, persist: !_isGuest),
+      UpdateSettingsEvent(finalSettings, persist: !_isGuest),
     );
     Navigator.of(context).pop();
     QfSnackBar.success(
@@ -118,6 +125,11 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
         final showTajweed = settings.showTajweed;
         final recitationId = settings.recitationId;
         final isPageMode = currentMode == 'mushaf' || currentMode == 'page';
+
+        // Jika Tajwid aktif dan font saat ini adalah Mushaf Madinah, ganti ke IndoPak
+        final effectiveFontKey = showTajweed && currentFontKey == 'uthmanic'
+            ? 'indopak'
+            : currentFontKey;
 
         return BlocBuilder<RecitersCubit, RecitersState>(
           builder: (context, recitersState) {
@@ -239,50 +251,6 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                     QfFormCard(
                       title: 'Teks ayat',
                       children: [
-                        ReaderToggleItem(
-                          icon: LucideIcons.palette,
-                          title: 'Tajwid berwarna',
-                          subtitle: 'Beri warna pada huruf sesuai hukum tajwid',
-                          value: showTajweed,
-                          onChanged: (val) {
-                            _updateSettings(
-                              settings.copyWith(
-                                showTajweed: val,
-                                arabicFontFamily: val
-                                    ? 'uthmanic'
-                                    : currentFontKey,
-                              ),
-                            );
-                          },
-                        ),
-                        const QfCardDivider(),
-                        ArabicFontSelector(
-                          currentFontKey: currentFontKey,
-                          disabledFontKeys: showTajweed
-                              ? ReaderPreferencesConstants.availableFonts
-                                    .map((font) => font['key']!)
-                                    .where((key) => key != 'uthmanic')
-                                    .toSet()
-                              : const {},
-                          onFontSelected: (fontKey) {
-                            _updateSettings(
-                              settings.copyWith(arabicFontFamily: fontKey),
-                            );
-                          },
-                        ),
-                        if (showTajweed) ...[
-                          const SizedBox(height: 8.0),
-                          Text(
-                            'Mode tajwid memakai Khat Mushaf Madinah (Uthmani) '
-                            'dan tidak bisa diganti.',
-                            style: typography.caption.copyWith(
-                              color: colors.muted,
-                              fontSize: 12.0,
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
-                        const QfCardDivider(),
                         ArabicFontSizeSlider(
                           currentFontSize: currentFontSize,
                           onFontSizeChanged: (newSize) {
@@ -290,6 +258,36 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                               settings.copyWith(arabicFontSize: newSize),
                             );
                           },
+                        ),
+                        const QfCardDivider(),
+                        ReaderToggleItem(
+                          icon: LucideIcons.palette,
+                          title: 'Tajwid berwarna',
+                          subtitle: 'Beri warna pada huruf sesuai hukum tajwid',
+                          value: showTajweed,
+                          onChanged: (val) {
+                            _updateSettings(
+                              settings.copyWith(showTajweed: val),
+                            );
+                          },
+                        ),
+                        const QfCardDivider(),
+                        ArabicFontSelector(
+                          currentFontKey: effectiveFontKey,
+                          onFontSelected: (fontKey) {
+                            final actualFontKey =
+                                showTajweed && fontKey == 'uthmanic'
+                                ? 'indopak'
+                                : fontKey;
+                            _updateSettings(
+                              settings.copyWith(
+                                arabicFontFamily: actualFontKey,
+                              ),
+                            );
+                          },
+                          disabledFontKeys: showTajweed
+                              ? {'uthmanic'}
+                              : const {},
                         ),
                       ],
                     ),

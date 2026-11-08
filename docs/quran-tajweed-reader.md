@@ -456,21 +456,13 @@ Karena `textUthmaniTajweed` adalah varian teks tersendiri, mode tajwid **tidak**
 melewati `Verse.textForFont()` (yang memilih `textImlaei`/`textIndopak`).
 Saat `showTajweed` menyala, sumber teks dipaksa `textUthmaniTajweed`.
 
-**Aturan UI (sudah diterapkan di `ReaderPreferencesPage`):**
+**Aturan UI:**
 
-1. Saat tajwid ON, `ArabicFontSelector` **menonaktifkan semua font selain
-   `uthmanic`** (Mushaf Madinah), dengan hint "Mode tajwid memakai Khat Mushaf
-   Madinah (Uthmani) dan tidak bisa diganti". Font tetap ditampilkan agar
-   pengguna tahu pilihannya, hanya tidak bisa dipilih.
-2. Saat tajwid dinyalakan, preferensi **otomatis berpindah ke `uthmanic`**
-   apa pun font sebelumnya.
-3. Saat tajwid OFF, semua opsi font aktif kembali.
-4. Ukuran font (`arabicFontSize`) **tetap bisa diubah**; yang dikunci hanya
-   jenis font.
-
-**Catatan render:** reader juga memaksa `arabicFontFamily = 'uthmanic'` saat
-`showTajweed` true (di `QfVerseReaderShell`), sebagai jaring pengaman bila
-preferensi lama tersimpan font lain. Bila kelak BE mengekspos varian tajwid
+1. Mode tajwid memakai **font apa pun** yang dipilih pengguna —
+   `ArabicFontSelector` selalu ditampilkan dan tidak dikunci/di-disable.
+2. Ukuran font (`arabicFontSize`) tetap bisa diubah.
+3. Pewarnaan tajwid memakai `textUthmaniTajweed` apa pun font yang dipilih
+   (pengguna bertanggung jawab atas kenyamanan khat masing-masing). Bila kelak BE mengekspos varian tajwid
 IndoPak (`text_indopak_nastaleeq` ber-tajwid), aturan ini perlu dilonggarkan.
 
 ---
@@ -550,6 +542,9 @@ MVP ayat-level sudah memberi nilai penuh (membaca tajwid berwarna di verse mode)
 - `enabled: true` → rentang `madda`/`ghunnah`/`qalqalah` punya warna sesuai token.
 - Token madd yang isinya cuma tanda (`ـٰ`) menyerap huruf dasarnya, jadi satu
   huruf diwarnai utuh (bukan cuma tandanya).
+- Harakat/tasydid yang berada tepat setelah tag berwarna (mis. `م</rule>ّ` atau
+  `نّ</rule>َ`) ikut terserap ke huruf berwarna, sehingga tanda baca tidak
+  terlihat hitam.
 - `tajweedText` kosong → fallback ke `fallbackText`.
 
 **Widget (`test/features/settings/.../arabic_font_selector_test.dart`):**

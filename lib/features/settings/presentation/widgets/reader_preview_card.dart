@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_ornaments.dart';
+import '../../../../core/widgets/reader/qf_tajweed_text.dart';
 import '../../domain/entities/user_settings.dart';
 import 'reader_preferences_constants.dart';
 
@@ -101,15 +102,30 @@ class ReaderPreviewCard extends StatelessWidget {
               width: double.infinity,
               child: Directionality(
                 textDirection: TextDirection.rtl,
-                child: Text(
-                  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                  textAlign: TextAlign.right,
-                  style: QurafyTypography.getArabicTextStyle(
-                    fontFamilyKey: settings.arabicFontFamily,
-                    fontSize: settings.arabicFontSize.clamp(22.0, 34.0),
-                    color: colors.ink,
-                  ),
-                ),
+                child: settings.showTajweed
+                    ? QfTajweedText(
+                        tajweedText: 'بِسۡمِ <rule class=ham_wasl>ٱ</rule>للَّهِ <rule class=ham_wasl>ٱ</rule><rule class=laam_shamsiyah>ل</rule>رَّحۡمَ<rule class=madda_normal>ـٰ</rule>نِ <rule class=ham_wasl>ٱ</rule><rule class=laam_shamsiyah>ل</rule>رَّح<rule class=madda_permissible>ِي</rule>مِ',
+                        fallbackText: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                        baseStyle: QurafyTypography.getArabicTextStyle(
+                          fontFamilyKey: settings.arabicFontFamily,
+                          fontSize: settings.arabicFontSize.clamp(22.0, 34.0),
+                        ),
+                        colors: colors,
+                        tajweedColors:
+                            Theme.of(context).brightness == Brightness.dark
+                            ? TajweedColors.dark
+                            : TajweedColors.light,
+                        enabled: true,
+                      )
+                    : Text(
+                        'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                        textAlign: TextAlign.right,
+                        style: QurafyTypography.getArabicTextStyle(
+                          fontFamilyKey: settings.arabicFontFamily,
+                          fontSize: settings.arabicFontSize.clamp(22.0, 34.0),
+                          color: colors.ink,
+                        ),
+                      ),
               ),
             ),
             if (settings.showTransliteration) ...[

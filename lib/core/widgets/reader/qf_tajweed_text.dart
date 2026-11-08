@@ -72,87 +72,69 @@ class _QfTajweedTextState extends State<QfTajweedText> {
     }
   }
 
-  /// Merapikan token supaya harakat ikut huruf dasarnya dan huruf dasar ikut
-  /// tanda madd-nya, sehingga tiap huruf (termasuk harakat) satu warna utuh.
-  static List<TajweedToken> _normalizeTokens(List<TajweedToken> tokens) {
-    final list = List<TajweedToken>.of(tokens);
-    // Satukan harakat pembuka token berikutnya ke token ini (harakat milik
-    // huruf dasar yang mendahuluinya, mis. fatha setelah tag ghunnah `نّ`).
-    // Token yang isinya cuma tanda (madd) dilewati — diurus _attachCarriers.
-    for (var i = 0; i < list.length - 1; i++) {
-      if (_marksOnly.hasMatch(list[i].text)) continue;
-      final lead = _leadingMarks(list[i + 1].text);
-      if (lead.isEmpty) continue;
-      list[i] = TajweedToken(list[i].text + lead, list[i].rule);
-      list[i + 1] = TajweedToken(
-        list[i + 1].text.substring(lead.length),
-        list[i + 1].rule,
-      );
-    }
-    final attached = _attachCarriers(list);
-    return [
-      for (final t in attached)
-        if (t.text.isNotEmpty) t,
-    ];
-  }
-
-  /// Awalan [text] yang berupa harakat (tanda kombinasi, bukan huruf dasar).
-  /// Mengembalikan kosong bila seluruh [text] hanyalah tanda, supaya tanda
-  /// milik token madd tidak dicuri ke token sebelumnya.
-  static String _leadingMarks(String text) {
-    var i = 0;
-    while (i < text.length && _isMark(text.codeUnitAt(i))) {
-      i++;
-    }
-    if (i == text.length) return '';
-    return text.substring(0, i);
-  }
-
-  /// Menempelkan huruf dasar ke token berwarna yang isinya cuma tanda.
+  /// Merapikan token menjadi satu span per grapheme (huruf dasar + seluruh
+  /// tanda yang menempel), supaya tidak ada harakat/maddah/dammah yang berada
+  /// di span berbeda dari hurufnya — penyebab tanda terlihat "kepotong".
   ///
-  /// Markup madd sering hanya menandai tanda (mis. `ـٰ`), sehingga huruf
-  /// dasarnya tetap tinta biasa dan warnanya terlihat "tidak penuh". Di sini
-  /// huruf dasar di ujung token sebelumnya diserap ke token madd agar satu
-  /// huruf diwarnai utuh.
-  static List<TajweedToken> _attachCarriers(List<TajweedToken> tokens) {
-    final out = <TajweedToken>[];
+  /// Warna tiap grapheme: tanda madd (alif kecil, maddah, tatweel, wau/ya
+  /// kecil) yang berwarna menang; bila tidak ada, pakai warna huruf dasarnya.
+  /// Ini membuat harakat biasa (dammah/fatha/kasra) ikut warna huruf dasarnya,
+  /// sedangkan tanda madd mewarnai huruf pembawanya juga.
+  static List<TajweedToken> _normalizeTokens(List<TajweedToken> tokens) {
+    final runes = <int>[];
+    final rules = <TajweedRule?>[];
     for (final token in tokens) {
-      final canAbsorb =
-          token.rule != null &&
-          _marksOnly.hasMatch(token.text) &&
-          out.isNotEmpty &&
-          out.last.rule == null;
-      if (!canAbsorb) {
-        out.add(token);
-        continue;
+      for (final rune in token.text.runes) {
+        runes.add(rune);
+        rules.add(token.rule);
       }
-      final previous = out.removeLast();
-      final split = _splitLastCluster(previous.text);
-      if (split == null) {
-        out.add(previous);
-        out.add(token);
-        continue;
+    }
+
+    final out = <TajweedToken>[];
+    void emit(String text, TajweedRule? rule) {
+      if (text.isEmpty) return;
+      if (out.isNotEmpty && out.last.rule == rule) {
+        out[out.length - 1] = TajweedToken(out.last.text + text, rule);
+      } else {
+        out.add(TajweedToken(text, rule));
       }
-      if (split.prefix.isNotEmpty) {
-        out.add(TajweedToken(split.prefix, null));
+    }
+
+    var i = 0;
+    while (i < runes.length) {
+      final start = i;
+      var end = i + 1;
+      while (end < runes.length && _attaches(runes[end])) {
+        end++;
       }
-      out.add(TajweedToken(split.base + token.text, token.rule));
+      TajweedRule? baseRule;
+      if (!_attaches(runes[start])) baseRule = rules[start];
+      TajweedRule? maddRule;
+      for (var k = start; k < end; k++) {
+        if (_isMaddSignificant(runes[k]) && rules[k] != null) {
+          maddRule ??= rules[k];
+        }
+      }
+      emit(
+        String.fromCharCodes(runes.sublist(start, end)),
+        maddRule ?? baseRule,
+      );
+      i = end;
     }
     return out;
   }
 
-  /// Memisah klaster terakhir [text] jadi (prefix, base) untuk diserap.
-  /// Mengembalikan `null` bila klaster terakhir bukan huruf dasar (mis. spasi).
-  static ({String prefix, String base})? _splitLastCluster(String text) {
-    if (text.isEmpty) return null;
-    var i = text.length;
-    while (i > 0 && _isMark(text.codeUnitAt(i - 1))) {
-      i--;
-    }
-    if (i == 0) return null;
-    final base = text.codeUnitAt(i - 1);
-    if (base == 0x20 || base == 0x09 || base == 0x0A) return null;
-    return (prefix: text.substring(0, i - 1), base: text.substring(i - 1));
+  /// Karakter yang menempel ke huruf dasar sebelumnya (tanda kombinasi atau
+  /// tatweel penyambung).
+  static bool _attaches(int code) => _isMark(code) || code == 0x0640;
+
+  /// Tanda penanda bacaan panjang (madd).
+  static bool _isMaddSignificant(int code) {
+    return code == 0x0670 || // alif kecil / superscript alef
+        code == 0x0653 || // maddah di atas
+        code == 0x0640 || // tatweel (pemanjangan)
+        code == 0x06E5 || // wau kecil
+        code == 0x06E6; // ya kecil
   }
 
   static bool _isMark(int code) {
@@ -162,11 +144,6 @@ class _QfTajweedTextState extends State<QfTajweedText> {
         (code >= 0x06D6 && code <= 0x06ED) ||
         (code >= 0x08D3 && code <= 0x08FF);
   }
-
-  /// Tanda Arab + tatweel, tanpa huruf dasar.
-  static final RegExp _marksOnly = RegExp(
-    r'^[\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]+$',
-  );
 
   Color _colorFor(TajweedRule? rule) {
     switch (rule) {
