@@ -10,6 +10,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
@@ -127,6 +128,10 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   /// hanya dilanjutkan kalau memang dijeda oleh audio.
   bool _timerPausedByAudio = false;
 
+  /// `true` selama layar preferensi terbuka, supaya henti-audio tidak
+  /// melanjutkan timer sesi di belakang layar pengaturan.
+  bool _isPreferencesOpen = false;
+
   late final TodayScheduleBloc _todayScheduleBloc;
   late final KhatamReaderCompletionPolicy _completionPolicy;
   bool _isSubmitting = false;
@@ -218,6 +223,11 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   void _handleAudioPlayingChanged(bool isPlaying) {
     if (!mounted) return;
 
+    if (_isPreferencesOpen) {
+      if (!isPlaying) _timerPausedByAudio = false;
+      return;
+    }
+
     if (isPlaying) {
       if (!_isTimerRunning) return;
       _sessionTimer?.cancel();
@@ -240,6 +250,41 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       icon: LucideIcons.play,
       accent: true,
     );
+  }
+
+  /// Membuka preferensi bacaan dari sesi mushaf. Audio dihentikan dan timer
+  /// dijeda selama layar terbuka, lalu keduanya dipulihkan saat kembali dengan
+  /// toast yang sama seperti perilaku audio. Mode dan qari dikunci selama
+  /// membaca.
+  Future<void> _openPreferences() async {
+    final shouldResume = _isTimerRunning || _timerPausedByAudio;
+
+    _isPreferencesOpen = true;
+    _shellKey.currentState?.stopAudio();
+    _timerPausedByAudio = false;
+    if (shouldResume) {
+      _sessionTimer?.cancel();
+      setState(() => _isTimerRunning = false);
+      QfMiniToast.show(
+        context,
+        'Timer dijeda selama membuka preferensi.',
+        icon: LucideIcons.pause,
+      );
+    }
+
+    await context.push('${AppRouter.readerPreferencesPath}?lockMode=true');
+    if (!mounted) return;
+
+    _isPreferencesOpen = false;
+    if (shouldResume) {
+      _startSessionTimer();
+      QfMiniToast.show(
+        context,
+        'Timer berjalan kembali.',
+        icon: LucideIcons.play,
+        accent: true,
+      );
+    }
   }
 
   String _formatTimer(int totalSeconds) {
@@ -762,6 +807,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
           onTajweedInfoPressed: showTajweed
               ? () => context.push(TajweedInfoPage.path)
               : null,
+          onPreferencesPressed: _openPreferences,
           timerText: _formatTimer(_secondsElapsed),
           isTimerRunning: _isTimerRunning,
           onToggleTimer: _toggleTimer,

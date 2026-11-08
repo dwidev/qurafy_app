@@ -25,19 +25,25 @@ import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 
 class ReaderPreferencesPage extends StatelessWidget {
-  const ReaderPreferencesPage({super.key});
+  /// `true` bila dibuka dari dalam pembaca. Mode bacaan sudah ditentukan
+  /// halaman yang sedang terbuka, jadi tidak boleh diubah dari sini.
+  final bool lockMode;
+
+  const ReaderPreferencesPage({super.key, this.lockMode = false});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => getIt<RecitersCubit>()..loadReciters(),
-      child: const _ReaderPreferencesView(),
+      child: _ReaderPreferencesView(lockMode: lockMode),
     );
   }
 }
 
 class _ReaderPreferencesView extends StatefulWidget {
-  const _ReaderPreferencesView();
+  final bool lockMode;
+
+  const _ReaderPreferencesView({required this.lockMode});
 
   @override
   State<_ReaderPreferencesView> createState() => _ReaderPreferencesViewState();
@@ -229,10 +235,24 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                     children: [
                       ReaderModeSelector(
                         currentMode: currentMode,
+                        enabled: !widget.lockMode,
                         onModeChanged: (mode) {
                           _updateSettings(settings.copyWith(readerMode: mode));
                         },
                       ),
+                      if (widget.lockMode) ...[
+                        const SizedBox(height: QurafySpacing.space2),
+                        Text(
+                          'Mode bacaan dikunci selama membaca. Untuk '
+                          'mengganti mode, ubah sebelum membuka halaman '
+                          'atau surah.',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.0,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                       if (isPageMode) ...[
                         const SizedBox(height: QurafySpacing.space3),
                         Text(
@@ -323,9 +343,22 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                     children: [
                       AudioMurottalSection(
                         reciterName: reciterName,
+                        enabled: !widget.lockMode,
                         onSelectReciter: () =>
                             _openReciterPicker(context, recitationId, settings),
                       ),
+                      if (widget.lockMode) ...[
+                        const SizedBox(height: QurafySpacing.space2),
+                        Text(
+                          'Qari dikunci selama membaca. Untuk mengganti, '
+                          'ubah sebelum membuka halaman atau surah.',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.0,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],

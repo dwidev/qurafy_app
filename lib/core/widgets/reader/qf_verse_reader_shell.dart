@@ -39,6 +39,7 @@ import '../../reader/reader_save_policy.dart';
 import '../../reader/reader_verse_source.dart';
 import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
+import '../../router/app_router.dart';
 import '../qf_mini_toast.dart';
 import '../qf_snack_bar.dart';
 import '../qf_verse_card.dart';
@@ -232,6 +233,10 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   /// Cubit audio milik shell ini. Dibuat sekali (bukan tiap build) supaya
   /// langganan stream tidak menumpuk dan bisa dihentikan saat halaman ditutup.
   late final QuranAudioCubit _audioCubit;
+
+  /// `true` selama layar preferensi terbuka, supaya henti-audio tidak
+  /// melanjutkan timer sesi di belakang layar pengaturan.
+  bool _isPreferencesOpen = false;
 
   @override
   void initState() {
@@ -698,6 +703,40 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     }
   }
 
+  /// Membuka preferensi dari pembaca. Audio dihentikan lebih dulu supaya tidak
+  /// terus berputar di belakang layar pengaturan. Pada sesi baca, timer dijeda
+  /// selama layar terbuka lalu dilanjutkan saat kembali — dengan toast yang
+  /// sama seperti perilaku audio. Mode dan qari dikunci selama membaca.
+  Future<void> _openPreferences() async {
+    final session = widget.session;
+    final hasTimer = session != null && session.isStarted;
+
+    _isPreferencesOpen = true;
+    _audioCubit.stop();
+    if (hasTimer) {
+      session.pauseTimer();
+      QfMiniToast.show(
+        context,
+        'Timer dijeda selama membuka preferensi.',
+        icon: LucideIcons.pause,
+      );
+    }
+
+    await context.push('${AppRouter.readerPreferencesPath}?lockMode=true');
+    if (!mounted) return;
+
+    _isPreferencesOpen = false;
+    if (hasTimer) {
+      session.resumeTimer();
+      QfMiniToast.show(
+        context,
+        'Timer berjalan kembali.',
+        icon: LucideIcons.play,
+        accent: true,
+      );
+    }
+  }
+
   Future<void> _onBack() async {
     // Bila host menyediakan callback [onBack], host yang bertanggung jawab
     // penuh atas flow keluar — termasuk dialog konfirmasi, save, dan pop.
@@ -954,7 +993,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
               _ensureActiveVerseBuilt(activeVerse.verseKey, state.verses);
             }
             final session = widget.session;
-            if (session == null) return;
+            if (session == null || _isPreferencesOpen) return;
 
             if (audioState.isPlaying) {
               if (!session.isTimerPaused) {
@@ -1113,6 +1152,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     totalVersesCount: totalCount,
                     progressFraction: progressFraction,
                     onBackPressed: _onBack,
+                    onPreferencesPressed: _openPreferences,
                     onTajweedInfoPressed: showTajweed
                         ? () => context.push(TajweedInfoPage.path)
                         : null,
@@ -1121,6 +1161,9 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     surahName: title,
                     statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
                     onBackPressed: _onBack,
+                    onPreferencesPressed: widget.enableAudio
+                        ? _openPreferences
+                        : null,
                     onTajweedInfoPressed: showTajweed
                         ? () => context.push(TajweedInfoPage.path)
                         : null,

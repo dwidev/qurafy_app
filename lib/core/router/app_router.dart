@@ -514,7 +514,9 @@ class AppRouter {
       ),
       GoRoute(
         path: readerPreferencesPath,
-        builder: (context, state) => const ReaderPreferencesPage(),
+        builder: (context, state) => ReaderPreferencesPage(
+          lockMode: state.uri.queryParameters['lockMode'] == 'true',
+        ),
       ),
       GoRoute(
         path: subscriptionPlansPath,

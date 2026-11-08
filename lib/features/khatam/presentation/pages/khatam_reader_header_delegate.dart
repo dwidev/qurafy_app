@@ -26,6 +26,10 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   /// disembunyikan (mis. saat tajwid berwarna sedang mati).
   final VoidCallback? onTajweedInfoPressed;
 
+  /// Menampilkan ikon preferensi bacaan di kanan header. Null = ikon
+  /// disembunyikan.
+  final VoidCallback? onPreferencesPressed;
+
   const KhatamReaderHeaderDelegate({
     required this.surahName,
     required this.isFocusMode,
@@ -37,6 +41,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.progressFraction,
     required this.onBackPressed,
     this.onTajweedInfoPressed,
+    this.onPreferencesPressed,
   });
 
   @override
@@ -55,7 +60,8 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
         oldDelegate.currentVerseNumber != currentVerseNumber ||
         oldDelegate.totalVersesCount != totalVersesCount ||
         oldDelegate.progressFraction != progressFraction ||
-        oldDelegate.onTajweedInfoPressed != onTajweedInfoPressed;
+        oldDelegate.onTajweedInfoPressed != onTajweedInfoPressed ||
+        oldDelegate.onPreferencesPressed != onPreferencesPressed;
   }
 
   double _lerp(double a, double b, double t) => a + (b - a) * t;
@@ -166,6 +172,19 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (onPreferencesPressed != null) ...[
+                  IconButton(
+                    icon: Icon(
+                      LucideIcons.slidersHorizontal,
+                      color: colors.ink,
+                      size: 20.0,
+                    ),
+                    onPressed: onPreferencesPressed,
+                    tooltip: 'Preferensi bacaan',
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  const SizedBox(width: 4.0),
+                ],
                 if (onTajweedInfoPressed != null) ...[
                   IconButton(
                     icon: Icon(

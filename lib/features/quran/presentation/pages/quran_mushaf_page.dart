@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_ayah_save_actions.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_gesture_hint_overlay.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_tutorial_prefs.dart';
@@ -31,22 +32,10 @@ class QuranMushafPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isGuest = getIt<AuthBloc>().state is! Authenticated;
-    final settingsState = context.read<SettingsBloc>().state;
-    final recitationId = settingsState is SettingsLoaded
-        ? settingsState.settings.recitationId
-        : 7;
-    final showTajweed = settingsState is SettingsLoaded
-        ? settingsState.settings.showTajweed
-        : false;
 
     return BlocProvider<SavedVersesBloc>(
       create: (_) => getIt<SavedVersesBloc>(),
-      child: _QuranMushafView(
-        initialPage: initialPage,
-        isGuest: isGuest,
-        recitationId: recitationId,
-        showTajweed: showTajweed,
-      ),
+      child: _QuranMushafView(initialPage: initialPage, isGuest: isGuest),
     );
   }
 }
@@ -54,15 +43,8 @@ class QuranMushafPage extends StatelessWidget {
 class _QuranMushafView extends StatefulWidget {
   final int initialPage;
   final bool isGuest;
-  final int recitationId;
-  final bool showTajweed;
 
-  const _QuranMushafView({
-    required this.initialPage,
-    required this.isGuest,
-    required this.recitationId,
-    this.showTajweed = false,
-  });
+  const _QuranMushafView({required this.initialPage, required this.isGuest});
 
   @override
   State<_QuranMushafView> createState() => _QuranMushafViewState();
@@ -94,12 +76,16 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
   @override
   Widget build(BuildContext context) {
     final saved = context.watch<SavedVersesBloc>().state;
+    final settings = context.watch<SettingsBloc>().state;
+    final userSettings = settings is SettingsLoaded ? settings.settings : null;
+    final recitationId = userSettings?.recitationId ?? 7;
+    final showTajweed = userSettings?.showTajweed ?? false;
 
     return QfMushafShell(
       key: _shellKey,
       initialPage: widget.initialPage,
-      recitationId: widget.recitationId,
-      showTajweed: widget.showTajweed,
+      recitationId: recitationId,
+      showTajweed: showTajweed,
       favoriteAyahsBySurah: saved.favoritesBySurah,
       bookmarkedAyahsBySurah: saved.bookmarksBySurah,
       onAyahTap: _showAyahSheet,
@@ -122,13 +108,22 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
           surahNameArabic: surah?.nameArabic ?? '',
           pageNumber: info.page?.pageNumber ?? info.activePage,
           juzNumber: info.page?.juzNumber ?? 1,
-          onTajweedInfoPressed: widget.showTajweed
+          onTajweedInfoPressed: showTajweed
               ? () => context.push(TajweedInfoPage.path)
               : null,
+          onPreferencesPressed: _openPreferences,
           onBackPressed: () => context.pop(),
         );
       },
     );
+  }
+
+  /// Membuka preferensi bacaan dari dalam mushaf. Audio dihentikan lebih dulu
+  /// supaya tidak terus berputar di belakang layar pengaturan, dan mode bacaan
+  /// dikunci karena halaman ini sudah terbuka dalam mode mushaf.
+  void _openPreferences() {
+    _shellKey.currentState?.stopAudio();
+    context.push('${AppRouter.readerPreferencesPath}?lockMode=true');
   }
 
   /// Muat status simpan/favorit untuk **semua** surah di halaman, sekali per

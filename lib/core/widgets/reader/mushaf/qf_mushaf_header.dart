@@ -29,6 +29,10 @@ class QfMushafHeader extends StatelessWidget {
   /// (mis. saat tajwid berwarna sedang mati).
   final VoidCallback? onTajweedInfoPressed;
 
+  /// Menampilkan ikon preferensi bacaan. Null = ikon tidak ditampilkan
+  /// (mis. pembaca sesi khatam).
+  final VoidCallback? onPreferencesPressed;
+
   const QfMushafHeader({
     super.key,
     required this.surahName,
@@ -41,6 +45,7 @@ class QfMushafHeader extends StatelessWidget {
     this.onToggleTimer,
     this.targetTitle,
     this.onTajweedInfoPressed,
+    this.onPreferencesPressed,
   });
 
   @override
@@ -154,6 +159,17 @@ class QfMushafHeader extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (onPreferencesPressed != null)
+                  IconButton(
+                    icon: Icon(
+                      LucideIcons.slidersHorizontal,
+                      color: colors.ink,
+                      size: 20.0,
+                    ),
+                    onPressed: onPreferencesPressed,
+                    tooltip: 'Preferensi bacaan',
+                    visualDensity: VisualDensity.compact,
+                  ),
                 if (onTajweedInfoPressed != null)
                   IconButton(
                     icon: Icon(
