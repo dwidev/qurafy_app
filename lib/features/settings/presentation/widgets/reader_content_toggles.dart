@@ -50,6 +50,9 @@ class ReaderToggleItem extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
 
+  /// Ikon info opsional di sisi kanan judul. Null = ikon tidak ditampilkan.
+  final VoidCallback? onInfoPressed;
+
   const ReaderToggleItem({
     super.key,
     required this.icon,
@@ -57,6 +60,7 @@ class ReaderToggleItem extends StatelessWidget {
     required this.subtitle,
     required this.value,
     required this.onChanged,
+    this.onInfoPressed,
   });
 
   @override
@@ -94,6 +98,13 @@ class ReaderToggleItem extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8.0),
+          if (onInfoPressed != null)
+            IconButton(
+              icon: Icon(LucideIcons.info, size: 18.0, color: colors.accent),
+              onPressed: onInfoPressed,
+              tooltip: 'Panduan warna tajwid',
+              visualDensity: VisualDensity.compact,
+            ),
           Switch.adaptive(
             value: value,
             activeTrackColor: colors.accent,

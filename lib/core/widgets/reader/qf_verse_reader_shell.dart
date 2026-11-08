@@ -13,6 +13,7 @@ import '../../../features/khatam/presentation/pages/khatam_reader_header_delegat
 import '../../../features/khatam/presentation/pages/khatam_reader_scroll_tracker.dart';
 import '../../../features/khatam/presentation/pages/reading_session_controller.dart';
 import '../../../features/quran/presentation/pages/quran_reader_header_delegate.dart';
+import '../../../features/quran/presentation/pages/tajweed_info_page.dart';
 import '../../../features/quran/domain/entities/schedule_verses.dart';
 import '../../../features/quran/domain/entities/verse.dart';
 import '../../../features/quran/domain/utils/surah_bismillah_helper.dart';
@@ -1079,6 +1080,10 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     Duration audioPosition = Duration.zero,
   }) {
     _currentVerses = verses;
+    final showTajweed = context.select<SettingsBloc, bool>((bloc) {
+      final state = bloc.state;
+      return state is SettingsLoaded && state.settings.showTajweed;
+    });
     return NotificationListener<ScrollNotification>(
       onNotification: (scrollInfo) {
         _onScrollNotification(verses);
@@ -1108,11 +1113,17 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     totalVersesCount: totalCount,
                     progressFraction: progressFraction,
                     onBackPressed: _onBack,
+                    onTajweedInfoPressed: showTajweed
+                        ? () => context.push(TajweedInfoPage.path)
+                        : null,
                   )
                 : QuranReaderHeaderDelegate(
                     surahName: title,
                     statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
                     onBackPressed: _onBack,
+                    onTajweedInfoPressed: showTajweed
+                        ? () => context.push(TajweedInfoPage.path)
+                        : null,
                   ),
           ),
           BlocBuilder<SettingsBloc, SettingsState>(

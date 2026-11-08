@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_form_card.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
+import 'package:qurafy_app/features/quran/presentation/pages/tajweed_info_page.dart';
 import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_cubit.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_state.dart';
@@ -269,6 +271,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                         onChanged: (val) {
                           _updateSettings(settings.copyWith(showTajweed: val));
                         },
+                        onInfoPressed: () => context.push(TajweedInfoPage.path),
                       ),
                       if (!isPageMode) ...[
                         const QfCardDivider(),

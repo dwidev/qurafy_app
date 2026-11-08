@@ -25,6 +25,10 @@ class QfMushafHeader extends StatelessWidget {
   /// Judul target jadwal. Bila null, pita "TARGET JADWAL" tidak ditampilkan.
   final String? targetTitle;
 
+  /// Menampilkan ikon info warna tajwid. Null = ikon tidak ditampilkan
+  /// (mis. saat tajwid berwarna sedang mati).
+  final VoidCallback? onTajweedInfoPressed;
+
   const QfMushafHeader({
     super.key,
     required this.surahName,
@@ -36,6 +40,7 @@ class QfMushafHeader extends StatelessWidget {
     this.isTimerRunning = true,
     this.onToggleTimer,
     this.targetTitle,
+    this.onTajweedInfoPressed,
   });
 
   @override
@@ -149,6 +154,17 @@ class QfMushafHeader extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (onTajweedInfoPressed != null)
+                  IconButton(
+                    icon: Icon(
+                      LucideIcons.info,
+                      color: colors.muted,
+                      size: 20.0,
+                    ),
+                    onPressed: onTajweedInfoPressed,
+                    tooltip: 'Panduan warna tajwid',
+                    visualDensity: VisualDensity.compact,
+                  ),
                 if (timerText != null && onToggleTimer != null)
                   InkWell(
                     onTap: onToggleTimer,

@@ -16,6 +16,7 @@ import '../../../saved_verses/presentation/bloc/saved_verses_bloc.dart';
 import '../../../saved_verses/presentation/bloc/saved_verses_event.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
+import 'tajweed_info_page.dart';
 
 /// Reader mushaf 15 baris per halaman standar Madinah (Naskh) — mode global.
 ///
@@ -121,6 +122,9 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
           surahNameArabic: surah?.nameArabic ?? '',
           pageNumber: info.page?.pageNumber ?? info.activePage,
           juzNumber: info.page?.juzNumber ?? 1,
+          onTajweedInfoPressed: widget.showTajweed
+              ? () => context.push(TajweedInfoPage.path)
+              : null,
           onBackPressed: () => context.pop(),
         );
       },

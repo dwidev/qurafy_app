@@ -13,10 +13,15 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double statusBarHeight;
   final VoidCallback onBackPressed;
 
+  /// Menampilkan ikon info warna tajwid di kanan header. Null = ikon
+  /// disembunyikan (mis. saat tajwid berwarna sedang mati).
+  final VoidCallback? onTajweedInfoPressed;
+
   const QuranReaderHeaderDelegate({
     required this.surahName,
     required this.statusBarHeight,
     required this.onBackPressed,
+    this.onTajweedInfoPressed,
   });
 
   @override
@@ -28,7 +33,8 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant QuranReaderHeaderDelegate oldDelegate) {
     return oldDelegate.surahName != surahName ||
-        oldDelegate.statusBarHeight != statusBarHeight;
+        oldDelegate.statusBarHeight != statusBarHeight ||
+        oldDelegate.onTajweedInfoPressed != onTajweedInfoPressed;
   }
 
   @override
@@ -75,6 +81,17 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
               ),
             ),
           ),
+
+          if (onTajweedInfoPressed != null)
+            Positioned(
+              top: statusBarHeight + 4,
+              right: 4,
+              child: IconButton(
+                icon: Icon(LucideIcons.info, color: colors.muted, size: 22),
+                onPressed: onTajweedInfoPressed,
+                tooltip: 'Panduan warna tajwid',
+              ),
+            ),
         ],
       ),
     );

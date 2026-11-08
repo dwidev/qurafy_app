@@ -22,6 +22,10 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double progressFraction;
   final VoidCallback onBackPressed;
 
+  /// Menampilkan ikon info warna tajwid di kanan header. Null = ikon
+  /// disembunyikan (mis. saat tajwid berwarna sedang mati).
+  final VoidCallback? onTajweedInfoPressed;
+
   const KhatamReaderHeaderDelegate({
     required this.surahName,
     required this.isFocusMode,
@@ -32,6 +36,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.totalVersesCount,
     required this.progressFraction,
     required this.onBackPressed,
+    this.onTajweedInfoPressed,
   });
 
   @override
@@ -49,7 +54,8 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
         oldDelegate.isTimerPaused != isTimerPaused ||
         oldDelegate.currentVerseNumber != currentVerseNumber ||
         oldDelegate.totalVersesCount != totalVersesCount ||
-        oldDelegate.progressFraction != progressFraction;
+        oldDelegate.progressFraction != progressFraction ||
+        oldDelegate.onTajweedInfoPressed != onTajweedInfoPressed;
   }
 
   double _lerp(double a, double b, double t) => a + (b - a) * t;
@@ -157,43 +163,61 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
           Positioned(
             right: 16,
             top: _lerp(minExtent + 12, statusBarHeight + 12, t),
-            child: Transform.scale(
-              scale: _lerp(1.0, 0.85, t),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.edgeSoft,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isTimerPaused)
-                      Icon(LucideIcons.pause, size: 10, color: colors.muted)
-                    else
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    const SizedBox(width: 6),
-                    Text(
-                      timerText,
-                      style: typography.caption.copyWith(
-                        color: isTimerPaused ? colors.muted : colors.ink,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.0,
-                      ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (onTajweedInfoPressed != null) ...[
+                  IconButton(
+                    icon: Icon(
+                      LucideIcons.info,
+                      color: colors.muted,
+                      size: 20.0,
                     ),
-                  ],
+                    onPressed: onTajweedInfoPressed,
+                    tooltip: 'Panduan warna tajwid',
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  const SizedBox(width: 4.0),
+                ],
+                Transform.scale(
+                  scale: _lerp(1.0, 0.85, t),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.edgeSoft,
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isTimerPaused)
+                          Icon(LucideIcons.pause, size: 10, color: colors.muted)
+                        else
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: colors.accent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        const SizedBox(width: 6),
+                        Text(
+                          timerText,
+                          style: typography.caption.copyWith(
+                            color: isTimerPaused ? colors.muted : colors.ink,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12.0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
 

@@ -28,6 +28,7 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../quran/domain/entities/mushaf_page.dart';
 import '../../../quran/domain/entities/position.dart';
+import '../../../quran/presentation/pages/tajweed_info_page.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
 import '../../domain/repositories/khatam_repository.dart';
@@ -758,6 +759,9 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
           surahNameArabic: surah?.nameArabic ?? '',
           pageNumber: info.page?.pageNumber ?? info.activePage,
           juzNumber: info.page?.juzNumber ?? 1,
+          onTajweedInfoPressed: showTajweed
+              ? () => context.push(TajweedInfoPage.path)
+              : null,
           timerText: _formatTimer(_secondsElapsed),
           isTimerRunning: _isTimerRunning,
           onToggleTimer: _toggleTimer,

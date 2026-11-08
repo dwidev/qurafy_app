@@ -39,6 +39,7 @@ import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/khatam/presentation/pages/khatam_mushaf_page.dart';
 import '../../features/quran/presentation/pages/quran_mushaf_page.dart';
+import '../../features/quran/presentation/pages/tajweed_info_page.dart';
 import '../data/quran_data.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
@@ -85,6 +86,7 @@ class AppRouter {
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
   static const String quranMushafPath = '/quran/mushaf';
+  static const String tajweedInfoPath = TajweedInfoPage.path;
 
   /// Rute reader mushaf mode sesi plan khatam (timer, target, blur ayat).
   static const String khatamMushafPath = '/khatam/mushaf';
@@ -188,6 +190,10 @@ class AppRouter {
               int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1;
           return QuranMushafPage(initialPage: page);
         },
+      ),
+      GoRoute(
+        path: tajweedInfoPath,
+        builder: (context, state) => const TajweedInfoPage(),
       ),
       GoRoute(
         path: khatamMushafPath,
