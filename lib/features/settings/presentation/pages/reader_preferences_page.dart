@@ -247,10 +247,10 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   ),
                   const SizedBox(height: QurafySpacing.space4),
 
-                  if (!isPageMode) ...[
-                    QfFormCard(
-                      title: 'Teks ayat',
-                      children: [
+                  QfFormCard(
+                    title: isPageMode ? 'Tampilan mushaf' : 'Teks ayat',
+                    children: [
+                      if (!isPageMode) ...[
                         ArabicFontSizeSlider(
                           currentFontSize: currentFontSize,
                           onFontSizeChanged: (newSize) {
@@ -260,17 +260,17 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                           },
                         ),
                         const QfCardDivider(),
-                        ReaderToggleItem(
-                          icon: LucideIcons.palette,
-                          title: 'Tajwid berwarna',
-                          subtitle: 'Beri warna pada huruf sesuai hukum tajwid',
-                          value: showTajweed,
-                          onChanged: (val) {
-                            _updateSettings(
-                              settings.copyWith(showTajweed: val),
-                            );
-                          },
-                        ),
+                      ],
+                      ReaderToggleItem(
+                        icon: LucideIcons.palette,
+                        title: 'Tajwid berwarna',
+                        subtitle: 'Beri warna pada huruf sesuai hukum tajwid',
+                        value: showTajweed,
+                        onChanged: (val) {
+                          _updateSettings(settings.copyWith(showTajweed: val));
+                        },
+                      ),
+                      if (!isPageMode) ...[
                         const QfCardDivider(),
                         ArabicFontSelector(
                           currentFontKey: effectiveFontKey,
@@ -290,9 +290,9 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                               : const {},
                         ),
                       ],
-                    ),
-                    const SizedBox(height: QurafySpacing.space4),
-                  ],
+                    ],
+                  ),
+                  const SizedBox(height: QurafySpacing.space4),
 
                   QfFormCard(
                     title: 'Konten ayat',
