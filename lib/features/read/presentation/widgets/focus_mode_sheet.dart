@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qurafy_app/core/router/app_router.dart';
-import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
 
 import '../../../../core/constants/feature_flags.dart';
 import '../../../../core/constants/focus_lock_status.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/design_system/theme.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/qf_info_dialog.dart';
 import '../../../focus_lock/presentation/bloc/focus_lock_bloc.dart';
@@ -83,14 +83,46 @@ class _FocusModeSheetState extends State<FocusModeSheet> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      widget.isResume ? 'Lanjutkan Membaca' : 'Mulai Membaca',
-                      style: typography.heading.copyWith(
-                        color: colors.ink,
-                        fontSize: 19.0,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.isResume
+                              ? 'Lanjutkan Membaca'
+                              : 'Mulai Membaca',
+                          style: typography.heading.copyWith(
+                            color: colors.ink,
+                            fontSize: 19.0,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        SizedBox(width: QurafySpacing.space2),
+                        if (widget.dayNumber != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.edge,
+                              borderRadius: BorderRadius.circular(
+                                QurafySpacing.radiusPill,
+                              ),
+                            ),
+                            child: Text(
+                              'Hari ke-${widget.dayNumber}',
+                              style: typography.caption.copyWith(
+                                color: colors.body,
+                                fontSize: 10.0,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: QurafySpacing.space3),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 3.0),
                     Text(
@@ -581,24 +613,6 @@ class _TargetCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (dayNumber != null) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: colors.accentSoft,
-                borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
-              ),
-              child: Text(
-                'Hari ke-$dayNumber',
-                style: typography.caption.copyWith(
-                  color: colors.accent,
-                  fontSize: 11.0,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: QurafySpacing.space3),
-          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
