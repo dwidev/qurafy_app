@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
@@ -84,6 +85,12 @@ class _QfVerseCardState extends State<QfVerseCard> {
   late bool _isFavorite;
   late List<List<TajweedToken>> _tajweedWords;
 
+  /// Status buka terjemahan disimpan di state kartu, bukan di widget
+  /// terjemahan. Saat audio mulai berjalan struktur subtree kartu berubah
+  /// (pembungkus posisi aktif), sehingga state turunan bisa ter-reset dan
+  /// terjemahan yang sedang terbuka ikut mengecil.
+  bool _translationExpanded = false;
+
   @override
   void initState() {
     super.initState();
@@ -99,6 +106,9 @@ class _QfVerseCardState extends State<QfVerseCard> {
     _isFavorite = widget.isFavorite;
     if (oldWidget.tajweedText != widget.tajweedText) {
       _tajweedWords = _parseTajweedWords();
+    }
+    if (oldWidget.translation != widget.translation) {
+      _translationExpanded = false;
     }
   }
 
@@ -376,13 +386,17 @@ class _QfVerseCardState extends State<QfVerseCard> {
           // Translation Text (Relaxed leading)
           if (widget.showTranslation && widget.translation.isNotEmpty) ...[
             const SizedBox(height: QurafySpacing.space3),
-            Text(
-              widget.translation,
+            _ExpandableTranslation(
+              text: widget.translation,
+              expanded: _translationExpanded,
+              onToggle: () =>
+                  setState(() => _translationExpanded = !_translationExpanded),
               style: typography.body.copyWith(
                 color: colors.ink.withValues(alpha: 0.85),
                 fontSize: 15.0,
                 height: 1.6,
               ),
+              colors: colors,
             ),
           ],
         ],
@@ -413,6 +427,88 @@ class _QfVerseCardState extends State<QfVerseCard> {
     }
 
     return result;
+  }
+}
+
+/// Terjemahan ayat yang diringkas tiga baris.
+///
+/// Tombol "Selengkapnya" hanya muncul bila teks benar-benar melebihi tiga baris,
+/// supaya kartu ayat panjang tidak mendominasi layar saat audio diputar.
+/// Status buka/tutup dikendalikan parent agar tidak hilang saat kartu di-rebuild
+/// karena audio mulai berjalan.
+class _ExpandableTranslation extends StatelessWidget {
+  static const _collapsedLines = 3;
+
+  final String text;
+  final TextStyle style;
+  final QurafyColors colors;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  const _ExpandableTranslation({
+    required this.text,
+    required this.style,
+    required this.colors,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          maxLines: _collapsedLines,
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final overflows = painter.didExceedMaxLines;
+        painter.dispose();
+
+        final isExpanded = expanded && overflows;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedSize(
+              duration: const Duration(milliseconds: 180),
+              alignment: Alignment.topCenter,
+              child: Text(
+                text,
+                style: style,
+                maxLines: isExpanded ? null : _collapsedLines,
+                overflow: isExpanded
+                    ? TextOverflow.clip
+                    : TextOverflow.ellipsis,
+              ),
+            ),
+            if (overflows)
+              TextButton.icon(
+                onPressed: onToggle,
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.accent,
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                ),
+                iconAlignment: IconAlignment.end,
+                icon: Icon(
+                  isExpanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                  size: 16,
+                ),
+                label: Text(
+                  isExpanded ? 'Sembunyikan' : 'Selengkapnya',
+                  style: style.copyWith(
+                    fontSize: 13.0,
+                    color: colors.accent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 }
 

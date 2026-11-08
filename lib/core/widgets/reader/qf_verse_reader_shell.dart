@@ -210,6 +210,18 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   /// Ayat terakhir yang sudah ditempatkan di awal pembacaannya.
   String? _lastPositionedVerse;
 
+  /// Ayat yang sedang dianimasikan ke posisi awalnya. Mencegah laporan rect
+  /// berikutnya memulai animasi tandingan di ayat yang sama.
+  String? _positioningVerseKey;
+
+  /// Ayat audio yang aktif pada build terakhir, dipakai memastikan animasi yang
+  /// selesai belakangan tidak menggulir ke ayat yang sudah tidak aktif.
+  String? _activeAudioVerseKey;
+
+  /// Daftar ayat pada build terakhir, dipakai menjadwalkan ulang gulir saat
+  /// ayat aktif berganti sebelum animasi sebelumnya selesai.
+  List<Verse> _currentVerses = const [];
+
   /// Jam dinding saat layar ini hidup. Dipakai sebagai batas bawah jam mulai
   /// sesi: sesi tak mungkin dimulai sebelum halamannya ada, jadi bila jam
   /// perangkat mundur dan rekonstruksi `now - durasi` tergelincir ke belakang,
@@ -383,20 +395,31 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     _scrollToInitialVerse(verses, targetIndex);
   }
 
-  /// Menempatkan awal ayat aktif di paling atas area baca (di bawah header),
-  /// dengan animasi yang mengikuti jarak. Ayat panjang sudah tergulir pelan
-  /// mengikuti bacaan, jadi saat ayat berikutnya aktif jaraknya kecil dan
-  /// perpindahannya tidak melompat dari bawah.
-  void _ensureActiveVersePosition(String verseKey, Rect rect) {
+  /// Menempatkan awal ayat aktif di paling atas area baca (di bawah header).
+  ///
+  /// Posisi dihitung ulang dari render box ayat (bukan rect laporan lama) dan
+  /// diulang setelah animasi selesai sampai benar-benar sejajar. Ayat panjang
+  /// yang lebih tinggi dari layar butuh beberapa kali gulir; tanpa pemeriksaan
+  /// ulang, gulir berhenti di akhir ayat dan fokus tidak pindah ke ayat
+  /// berikutnya.
+  void _ensureActiveVersePosition(String verseKey, Rect reportedRect) {
     if (_lastPositionedVerse == verseKey) return;
-    if (!_scrollController.hasClients) return;
+    _positionActiveVerse(verseKey, reportedRect, 0);
+  }
 
+  void _positionActiveVerse(String verseKey, Rect reportedRect, int attempt) {
+    if (!mounted || _lastPositionedVerse == verseKey) return;
+    if (_activeAudioVerseKey != verseKey) return;
+    if (!_scrollController.hasClients) return;
+    if (_positioningVerseKey == verseKey) return;
+
+    final currentRect = _renderedVerseRect(verseKey) ?? reportedRect;
     final media = MediaQuery.of(context);
     final headerBottom =
         (_isFocusMode ? 8.0 : media.padding.top) + kToolbarHeight;
     final desiredTop = headerBottom + 8.0;
+    final delta = currentRect.top - desiredTop;
 
-    final delta = rect.top - desiredTop;
     if (delta.abs() < 1.0) {
       _lastPositionedVerse = verseKey;
       return;
@@ -409,18 +432,79 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     );
     final distance = (target - position.pixels).abs();
     if (distance < 1.0) {
-      _lastPositionedVerse = verseKey;
+      if (attempt >= 3) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _positionActiveVerse(verseKey, currentRect, attempt + 1);
+      });
       return;
     }
 
-    _lastPositionedVerse = verseKey;
-    _scrollController.animateTo(
-      target,
-      duration: Duration(
-        milliseconds: (distance * 1.0).clamp(350.0, 800.0).round(),
-      ),
-      curve: Curves.easeInOutCubic,
-    );
+    _positioningVerseKey = verseKey;
+    _scrollController
+        .animateTo(
+          target,
+          duration: Duration(
+            milliseconds: (distance * 1.0).clamp(350.0, 800.0).round(),
+          ),
+          curve: Curves.easeInOutCubic,
+        )
+        .whenComplete(() {
+          if (_positioningVerseKey == verseKey) _positioningVerseKey = null;
+          if (!mounted) return;
+          final currentKey = _activeAudioVerseKey;
+          if (currentKey != null && currentKey != verseKey) {
+            _ensureActiveVerseBuilt(currentKey, _currentVerses);
+            return;
+          }
+          if (attempt >= 6) return;
+          _positionActiveVerse(verseKey, currentRect, attempt + 1);
+        });
+  }
+
+  /// Memastikan kartu ayat aktif sudah terbangun di dalam SliverList.
+  ///
+  /// Ayat panjang (terutama dengan terjemahan panjang) bisa mendorong kartu
+  /// ayat berikutnya keluar dari cacheExtent, sehingga tidak ada reporter rect
+  /// yang memicu penempatan posisi. Untuk kasus itu reader melompat ke indeks
+  /// ayat lewat [AutoScrollController], lalu menyerahkan perataan akhir ke
+  /// [_positionActiveVerse].
+  void _ensureActiveVerseBuilt(String verseKey, List<Verse> verses) {
+    if (!mounted || _lastPositionedVerse == verseKey) return;
+    if (_renderedVerseRect(verseKey) != null) return;
+    if (_positioningVerseKey != null || _scrollController.isAutoScrolling) {
+      return;
+    }
+
+    final index = verses.indexWhere((verse) => verse.verseKey == verseKey);
+    if (index < 0) return;
+
+    _positioningVerseKey = verseKey;
+    _scrollController
+        .scrollToIndex(
+          index,
+          preferPosition: AutoScrollPosition.begin,
+          duration: const Duration(milliseconds: 350),
+        )
+        .catchError((Object _) {})
+        .whenComplete(() {
+          if (_positioningVerseKey == verseKey) _positioningVerseKey = null;
+          if (!mounted) return;
+          final currentKey = _activeAudioVerseKey;
+          if (currentKey != null && currentKey != verseKey) {
+            _ensureActiveVerseBuilt(currentKey, _currentVerses);
+            return;
+          }
+          final rect = _renderedVerseRect(verseKey);
+          if (rect != null) _positionActiveVerse(verseKey, rect, 0);
+        });
+  }
+
+  /// Rect render box ayat saat ini; `null` bila kartunya belum terpasang.
+  Rect? _renderedVerseRect(String verseKey) {
+    final context = _verseKeys[verseKey]?.currentContext;
+    final box = context?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
   }
 
   /// Membawa kata yang sedang diputar kembali ke garis baca di bagian atas
@@ -431,6 +515,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   /// Hanya bergerak sekali per kata; kalau kata berikutnya masih di atas garis,
   /// tidak ada gulir.
   void _ensureActiveWordVisible(String anchor, Rect rect) {
+    if (_positioningVerseKey != null) return;
     if (_lastFollowedWord == anchor) return;
     if (!_scrollController.hasClients) return;
 
@@ -862,6 +947,11 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
               return;
             }
             _prefetchAheadOfAudio(blocContext, audioState, state);
+            final activeVerse = audioState.activeVerse;
+            if (activeVerse != null && state is ReaderLoaded) {
+              _activeAudioVerseKey = activeVerse.verseKey;
+              _ensureActiveVerseBuilt(activeVerse.verseKey, state.verses);
+            }
             final session = widget.session;
             if (session == null) return;
 
@@ -892,6 +982,8 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
               final hasActiveAudio = audioState.hasActiveAudio;
               final audioCubit = context.read<QuranAudioCubit>();
 
+              _activeAudioVerseKey = activeVerseKey;
+
               return _buildScrollContent(
                 blocContext,
                 context,
@@ -916,6 +1008,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     : (v) {
                         _lastFollowedWord = null;
                         _lastPositionedVerse = null;
+                        _positioningVerseKey = null;
 
                         // Tap pada ayat yang sedang aktif langsung menghentikan
                         // audio — tidak ada pause, supaya state bersih.
@@ -985,6 +1078,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     ValueChanged<Rect>? onActiveVerseRect,
     Duration audioPosition = Duration.zero,
   }) {
+    _currentVerses = verses;
     return NotificationListener<ScrollNotification>(
       onNotification: (scrollInfo) {
         _onScrollNotification(verses);
@@ -1040,7 +1134,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     isLoading: isLoading,
                     errorMessage: errorMessage,
                     verseKeyMap: _verseKeys,
-                    attachVerseKeys: session != null,
+                    attachVerseKeys: true,
                     arabicFontFamily: fontFamily,
                     arabicFontSize: fontSize,
                     showTranslation: showTranslation,
