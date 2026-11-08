@@ -11,6 +11,7 @@ class QuranAudioState extends Equatable {
   final Duration position;
   final Duration duration;
   final List<Verse> playlist;
+  final String? errorMessage;
 
   const QuranAudioState({
     this.isPlaying = false,
@@ -21,6 +22,7 @@ class QuranAudioState extends Equatable {
     this.position = Duration.zero,
     this.duration = Duration.zero,
     this.playlist = const [],
+    this.errorMessage,
   });
 
   bool get hasActiveAudio => activeVerse != null;
@@ -34,6 +36,7 @@ class QuranAudioState extends Equatable {
     Duration? position,
     Duration? duration,
     List<Verse>? playlist,
+    String? Function()? errorMessage,
   }) {
     return QuranAudioState(
       isPlaying: isPlaying ?? this.isPlaying,
@@ -46,6 +49,7 @@ class QuranAudioState extends Equatable {
       position: position ?? this.position,
       duration: duration ?? this.duration,
       playlist: playlist ?? this.playlist,
+      errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
     );
   }
 
@@ -59,5 +63,6 @@ class QuranAudioState extends Equatable {
     position,
     duration,
     playlist,
+    errorMessage,
   ];
 }

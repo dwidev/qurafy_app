@@ -849,8 +849,18 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
         return BlocListener<QuranAudioCubit, QuranAudioState>(
           listenWhen: (previous, current) =>
               previous.isPlaying != current.isPlaying ||
-              previous.activeVerse?.verseKey != current.activeVerse?.verseKey,
+              previous.activeVerse?.verseKey != current.activeVerse?.verseKey ||
+              previous.errorMessage != current.errorMessage,
           listener: (context, audioState) {
+            final errorMessage = audioState.errorMessage;
+            if (errorMessage != null) {
+              QfMiniToast.show(
+                context,
+                errorMessage,
+                icon: LucideIcons.alertCircle,
+              );
+              return;
+            }
             _prefetchAheadOfAudio(blocContext, audioState, state);
             final session = widget.session;
             if (session == null) return;

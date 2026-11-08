@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../features/quran/domain/entities/mushaf_page.dart';
 import '../../../features/quran/domain/entities/position.dart';
@@ -14,6 +15,7 @@ import 'mushaf/mushaf_madinah_page.dart';
 import '../../design_system/spacing.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
+import '../qf_mini_toast.dart';
 
 /// Ringkasan data halaman aktif yang disuplai [QfMushafShell] ke [headerBuilder].
 class MushafHeaderInfo {
@@ -383,74 +385,90 @@ class QfMushafShellState extends State<QfMushafShell>
         value: _audioCubit,
         child: BlocListener<QuranAudioCubit, QuranAudioState>(
           listenWhen: (previous, current) =>
-              previous.isPlaying != current.isPlaying,
-          listener: (context, state) =>
-              widget.onAudioPlayingChanged?.call(state.isPlaying),
+              previous.errorMessage != current.errorMessage,
+          listener: (context, state) {
+            final errorMessage = state.errorMessage;
+            if (errorMessage != null) {
+              QfMiniToast.show(
+                context,
+                errorMessage,
+                icon: LucideIcons.alertCircle,
+              );
+            }
+          },
           child: BlocListener<QuranAudioCubit, QuranAudioState>(
             listenWhen: (previous, current) =>
-                previous.activeVerse?.verseKey != current.activeVerse?.verseKey,
-            listener: (context, state) {
-              _followActiveVerse(state.activeVerse);
-              _prefetchAudioNextPage();
-            },
-            child: PopScope(
-              canPop: widget.onBack == null,
-              onPopInvokedWithResult: (didPop, result) {
-                if (didPop || widget.onBack == null) return;
-                widget.onBack!();
+                previous.isPlaying != current.isPlaying,
+            listener: (context, state) =>
+                widget.onAudioPlayingChanged?.call(state.isPlaying),
+            child: BlocListener<QuranAudioCubit, QuranAudioState>(
+              listenWhen: (previous, current) =>
+                  previous.activeVerse?.verseKey !=
+                  current.activeVerse?.verseKey,
+              listener: (context, state) {
+                _followActiveVerse(state.activeVerse);
+                _prefetchAudioNextPage();
               },
-              child: Scaffold(
-                backgroundColor: colors.paper,
-                body: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    SafeArea(
-                      child: Column(
-                        children: [
-                          BlocBuilder<MushafPageCubit, MushafPageState>(
-                            bloc: _mushafCubit,
-                            builder: (context, state) {
-                              final pageData = state is MushafPageLoaded
-                                  ? state.page
-                                  : null;
-                              return widget.headerBuilder(
-                                context,
-                                MushafHeaderInfo(
-                                  page: pageData,
-                                  activePage: _activePage,
-                                ),
-                              );
-                            },
-                          ),
-                          Expanded(
-                            child: BlocBuilder<QuranAudioCubit, QuranAudioState>(
-                              // Rebuild hanya saat kata/ayat aktif berubah, bukan
-                              // tiap tick posisi audio. Tanpa ini halaman ikut
-                              // rebuild ~5x/detik dan highlight terlihat berkedip.
-                              buildWhen: (previous, current) =>
-                                  previous.activeVerse?.verseKey !=
-                                      current.activeVerse?.verseKey ||
-                                  previous.activeWordPosition !=
-                                      current.activeWordPosition ||
-                                  previous.isPlaying != current.isPlaying,
-                              builder: (context, audioState) => _buildBody(
-                                activeVerseKey:
-                                    audioState.activeVerse?.verseKey,
-                                activeWordPosition:
-                                    audioState.activeWordPosition,
-                                activeWordDuration: _activeWordDuration(
-                                  audioState,
-                                ),
-                                isAudioPlaying: audioState.isPlaying,
-                              ),
+              child: PopScope(
+                canPop: widget.onBack == null,
+                onPopInvokedWithResult: (didPop, result) {
+                  if (didPop || widget.onBack == null) return;
+                  widget.onBack!();
+                },
+                child: Scaffold(
+                  backgroundColor: colors.paper,
+                  body: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      SafeArea(
+                        child: Column(
+                          children: [
+                            BlocBuilder<MushafPageCubit, MushafPageState>(
+                              bloc: _mushafCubit,
+                              builder: (context, state) {
+                                final pageData = state is MushafPageLoaded
+                                    ? state.page
+                                    : null;
+                                return widget.headerBuilder(
+                                  context,
+                                  MushafHeaderInfo(
+                                    page: pageData,
+                                    activePage: _activePage,
+                                  ),
+                                );
+                              },
                             ),
-                          ),
-                        ],
+                            Expanded(
+                              child:
+                                  BlocBuilder<QuranAudioCubit, QuranAudioState>(
+                                    // Rebuild hanya saat kata/ayat aktif berubah, bukan
+                                    // tiap tick posisi audio. Tanpa ini halaman ikut
+                                    // rebuild ~5x/detik dan highlight terlihat berkedip.
+                                    buildWhen: (previous, current) =>
+                                        previous.activeVerse?.verseKey !=
+                                            current.activeVerse?.verseKey ||
+                                        previous.activeWordPosition !=
+                                            current.activeWordPosition ||
+                                        previous.isPlaying != current.isPlaying,
+                                    builder: (context, audioState) =>
+                                        _buildBody(
+                                          activeVerseKey:
+                                              audioState.activeVerse?.verseKey,
+                                          activeWordPosition:
+                                              audioState.activeWordPosition,
+                                          activeWordDuration:
+                                              _activeWordDuration(audioState),
+                                          isAudioPlaying: audioState.isPlaying,
+                                        ),
+                                  ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    if (widget.overlay != null)
-                      Positioned.fill(child: widget.overlay!),
-                  ],
+                      if (widget.overlay != null)
+                        Positioned.fill(child: widget.overlay!),
+                    ],
+                  ),
                 ),
               ),
             ),

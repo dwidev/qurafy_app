@@ -93,7 +93,9 @@ class QuranAudioPlayerService {
     });
   }
 
-  Future<void> playVerseList(
+  /// Mengembalikan `false` bila playlist gagal dimuat, supaya pemanggil bisa
+  /// menampilkan status error alih-alih diam.
+  Future<bool> playVerseList(
     List<Verse> verses, {
     int startIndex = 0,
     bool autoPlay = true,
@@ -109,13 +111,13 @@ class QuranAudioPlayerService {
     return result;
   }
 
-  Future<void> _playVerseList(
+  Future<bool> _playVerseList(
     List<Verse> verses, {
     required int startIndex,
     required bool autoPlay,
   }) async {
     final validVerses = verses.where((v) => v.fullAudioUrl != null).toList();
-    if (validVerses.isEmpty) return;
+    if (validVerses.isEmpty) return false;
 
     _currentPlaylistVerses = validVerses;
 
@@ -138,9 +140,10 @@ class QuranAudioPlayerService {
           _player.play().catchError((Object error) => debugPrint('$error')),
         );
       }
+      return true;
     } catch (e) {
       debugPrint("$e");
-      // Audio playback initialization error handled silently
+      return false;
     }
   }
 
@@ -182,13 +185,13 @@ class QuranAudioPlayerService {
     return newVerses;
   }
 
-  Future<void> playVerse(Verse verse) {
+  Future<bool> playVerse(Verse verse) {
     return _enqueue(() => _playVerse(verse));
   }
 
-  Future<void> _playVerse(Verse verse) async {
+  Future<bool> _playVerse(Verse verse) async {
     final url = verse.fullAudioUrl;
-    if (url == null) return;
+    if (url == null) return false;
 
     _currentPlaylistVerses = [verse];
     _currentVerseIndex = 0;
@@ -199,8 +202,9 @@ class QuranAudioPlayerService {
       unawaited(
         _player.play().catchError((Object error) => debugPrint('$error')),
       );
+      return true;
     } catch (_) {
-      // Silent error fallback
+      return false;
     }
   }
 

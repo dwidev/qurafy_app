@@ -10,6 +10,10 @@ import 'quran_audio_state.dart';
 
 @injectable
 class QuranAudioCubit extends Cubit<QuranAudioState> {
+  /// Pesan yang ditampilkan toast saat audio gagal dimuat.
+  static const _audioErrorMessage =
+      'Audio tidak bisa diputar, coba beberapa saat lagi';
+
   final QuranAudioPlayerService _audioService;
   late final StreamSubscription _playerStateSub;
   late final StreamSubscription _verseSub;
@@ -77,8 +81,13 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
   }
 
   Future<void> playVerses(List<Verse> verses, {int initialIndex = 0}) async {
-    emit(state.copyWith(playlist: verses));
-    await _audioService.playVerseList(verses, startIndex: initialIndex);
+    emit(state.copyWith(playlist: verses, errorMessage: () => null));
+    final played = await _audioService.playVerseList(
+      verses,
+      startIndex: initialIndex,
+    );
+    if (isClosed || played) return;
+    emit(state.copyWith(errorMessage: () => _audioErrorMessage));
   }
 
   /// Menambahkan ayat halaman berikutnya ke playlist yang aktif, supaya
@@ -92,8 +101,10 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
   }
 
   Future<void> playSingleVerse(Verse verse) async {
-    emit(state.copyWith(playlist: [verse]));
-    await _audioService.playVerse(verse);
+    emit(state.copyWith(playlist: [verse], errorMessage: () => null));
+    final played = await _audioService.playVerse(verse);
+    if (isClosed || played) return;
+    emit(state.copyWith(errorMessage: () => _audioErrorMessage));
   }
 
   Future<void> togglePlayPause() async {
