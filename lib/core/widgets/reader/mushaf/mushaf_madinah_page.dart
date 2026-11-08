@@ -78,6 +78,9 @@ class MushafMadinahPage extends StatelessWidget {
   /// Kata pada/sebelum posisi ini tampil memudar (belum bisa disimpan).
   final Position? sessionStartPosition;
 
+  /// Warnai teks mushaf dengan aturan tajwid (`textUthmaniTajweed`).
+  final bool showTajweed;
+
   const MushafMadinahPage({
     super.key,
     required this.pageData,
@@ -96,6 +99,7 @@ class MushafMadinahPage extends StatelessWidget {
     this.startVerseKey,
     this.highlightStartVerse = false,
     this.sessionStartPosition,
+    this.showTajweed = false,
   });
 
   bool get _hasBlurredContent {
@@ -145,6 +149,7 @@ class MushafMadinahPage extends StatelessWidget {
         startVerseKey: startVerseKey,
         highlightStartVerse: highlightStartVerse,
         sessionStartPosition: sessionStartPosition,
+        showTajweed: showTajweed,
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(
         surahId: slot.surahId ?? 1,
@@ -186,6 +191,7 @@ class MushafMadinahPage extends StatelessWidget {
         startVerseKey: startVerseKey,
         highlightStartVerse: highlightStartVerse,
         sessionStartPosition: sessionStartPosition,
+        showTajweed: showTajweed,
       );
     }
 
@@ -331,6 +337,9 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   /// Kata pada/sebelum posisi ini tampil memudar (belum bisa disimpan).
   final Position? sessionStartPosition;
 
+  /// Warnai teks mushaf dengan aturan tajwid (`textUthmaniTajweed`).
+  final bool showTajweed;
+
   const MushafOpeningSpreadPage({
     super.key,
     required this.pageData,
@@ -349,6 +358,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
     this.startVerseKey,
     this.highlightStartVerse = false,
     this.sessionStartPosition,
+    this.showTajweed = false,
   });
 
   bool get _hasBlurredContent {
@@ -406,6 +416,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           startVerseKey: startVerseKey,
           highlightStartVerse: highlightStartVerse,
           sessionStartPosition: sessionStartPosition,
+          showTajweed: showTajweed,
         ),
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(

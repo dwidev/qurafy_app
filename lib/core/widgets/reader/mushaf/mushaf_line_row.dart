@@ -9,10 +9,12 @@ import '../../../extensions/context_extension.dart';
 
 import '../../../../features/quran/domain/entities/mushaf_page.dart';
 import '../../../../features/quran/domain/entities/position.dart';
+import '../../../../features/quran/domain/utils/tajweed_parser.dart';
 
 import 'mushaf_ornaments.dart';
 import '../qf_animated_saved_icon.dart';
 import '../qf_flowing_word.dart';
+import '../qf_tajweed_text.dart';
 
 /// Menentukan apakah kata tertentu berada setelah posisi target bacaan hari ini.
 bool isWordAfterTarget(MushafWord word, Position? endPosition) {
@@ -82,6 +84,10 @@ class MushafJustifiedLineRow extends StatefulWidget {
   /// baris tetap terisi rapat.
   final double scale;
 
+  /// Warnai teks dengan aturan tajwid dari `textUthmaniTajweed`. Saat aktif,
+  /// teks Uthmani itu menggantikan `text` (Imlaei) sepenuhnya.
+  final bool showTajweed;
+
   const MushafJustifiedLineRow({
     super.key,
     required this.line,
@@ -100,6 +106,7 @@ class MushafJustifiedLineRow extends StatefulWidget {
     this.favoriteAyahsBySurah = const {},
     this.bookmarkedAyahsBySurah = const {},
     this.scale = 1.0,
+    this.showTajweed = false,
   });
 
   @override
@@ -110,6 +117,7 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
     with SingleTickerProviderStateMixin {
   MushafLine? _layoutLine;
   double _layoutScale = 1.0;
+  bool _layoutShowTajweed = false;
   TextStyle? _style;
   List<_MushafWordSpec> _specs = const [];
   double _wordsTotalWidth = 0.0;
@@ -148,7 +156,9 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
   @override
   void didUpdateWidget(covariant MushafJustifiedLineRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.line != widget.line || oldWidget.scale != widget.scale) {
+    if (oldWidget.line != widget.line ||
+        oldWidget.scale != widget.scale ||
+        oldWidget.showTajweed != widget.showTajweed) {
       _layoutLine = null;
       _computeLayout();
     }
@@ -162,7 +172,11 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
   /// audio. TextPainter per kata adalah bagian termahal dari render baris, jadi
   /// di-cache lintas tick highlight.
   void _computeLayout() {
-    if (_layoutLine == widget.line && _layoutScale == widget.scale) return;
+    if (_layoutLine == widget.line &&
+        _layoutScale == widget.scale &&
+        _layoutShowTajweed == widget.showTajweed) {
+      return;
+    }
 
     final colors = context.colors;
     final style = TextStyle(
@@ -181,6 +195,20 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
         totalWidth += 29.0 * widget.scale;
         continue;
       }
+      final tokens = _parseTajweed(word);
+      if (tokens != null) {
+        final cleanText = tokens.map((token) => token.text).join();
+        final tp = TextPainter(
+          text: TextSpan(
+            children: [for (final token in tokens) TextSpan(text: token.text)],
+            style: style,
+          ),
+          textDirection: TextDirection.rtl,
+        )..layout();
+        specs.add(_MushafWordSpec(word, cleanText, false, tokens));
+        totalWidth += tp.width;
+        continue;
+      }
       final cleanText = word.text.replaceAllMapped(
         RegExp(r'\s+([\u06D6-\u06ED])'),
         (m) => m.group(1)!,
@@ -195,9 +223,45 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
 
     _layoutLine = widget.line;
     _layoutScale = widget.scale;
+    _layoutShowTajweed = widget.showTajweed;
     _style = style;
     _specs = specs;
     _wordsTotalWidth = totalWidth;
+  }
+
+  /// Token tajwid kata ini, atau `null` bila mode tajwid mati / markup rusak
+  /// (baris lalu jatuh ke `text` biasa alih-alih menampilkan tag mentah).
+  List<TajweedToken>? _parseTajweed(MushafWord word) {
+    if (!widget.showTajweed) return null;
+    final source = word.textUthmaniTajweed;
+    if (source == null || source.isEmpty) return null;
+    try {
+      return TajweedParser.normalize(TajweedParser.parse(source));
+    } on TajweedParseException {
+      return null;
+    }
+  }
+
+  /// Span berwarna untuk satu kata tajwid. Harakat ikut warna aturan hurufnya.
+  List<InlineSpan> _tajweedSpans(
+    List<TajweedToken> tokens,
+    TextStyle style,
+    QurafyColors colors,
+  ) {
+    final tajweedColors = context.tajweedColors;
+    return [
+      for (final token in tokens)
+        TextSpan(
+          text: token.text,
+          style: style.copyWith(
+            color: tajweedColorFor(
+              token.rule,
+              colors: colors,
+              tajweedColors: tajweedColors,
+            ),
+          ),
+        ),
+    ];
   }
 
   /// Satu tap dalam ayat membuka lembar ayat, memberi haptic, dan memicu badge
@@ -277,7 +341,18 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
         final isPast =
             isActiveVerse && activePos != null && wordPos < activePos;
 
-        if (isCurrent) {
+        if (spec.tokens != null) {
+          wordWidget = QfFlowingWord(
+            text: spec.cleanText,
+            spans: _tajweedSpans(spec.tokens!, style, colors),
+            isCurrent: isCurrent,
+            isPast: isPast,
+            duration: widget.activeWordDuration,
+            baseStyle: style,
+            colors: colors,
+            trailingSpace: false,
+          );
+        } else if (isCurrent) {
           // Sapuan disetel ke durasi audio kata aktif supaya isi warnanya
           // selesai tepat saat kata berganti (tidak berhenti di tengah).
           wordWidget = QfFlowingWord(
@@ -436,8 +511,14 @@ class _MushafWordSpec {
   final MushafWord word;
   final String cleanText;
   final bool isAyahEnd;
+  final List<TajweedToken>? tokens;
 
-  const _MushafWordSpec(this.word, this.cleanText, this.isAyahEnd);
+  const _MushafWordSpec(
+    this.word,
+    this.cleanText,
+    this.isAyahEnd, [
+    this.tokens,
+  ]);
 }
 
 /// Lencana penanda akhir ayat bergaya medali geometris Islam modern (Rub el Hizb 8 sudut).

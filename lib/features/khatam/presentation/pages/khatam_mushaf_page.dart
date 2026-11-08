@@ -696,6 +696,9 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     final recitationId = settingsState is SettingsLoaded
         ? settingsState.settings.recitationId
         : 7;
+    final showTajweed = settingsState is SettingsLoaded
+        ? settingsState.settings.showTajweed
+        : false;
 
     return QfMushafShell(
       key: _shellKey,
@@ -706,6 +709,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       minPage: widget.startPosition?.page ?? widget.initialPage,
       targetEndPosition: widget.endPosition,
       recitationId: recitationId,
+      showTajweed: showTajweed,
       favoriteAyahsBySurah: saved.favoritesBySurah,
       bookmarkedAyahsBySurah: saved.bookmarksBySurah,
       onUserInteraction: _dismissOverlay,

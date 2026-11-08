@@ -110,6 +110,9 @@ class QfMushafShell extends StatefulWidget {
   /// Posisi mulai sesi; kata pada/sebelum posisi ini ditampilkan memudar.
   final Position? sessionStartPosition;
 
+  /// Warnai teks mushaf dengan aturan tajwid (`textUthmaniTajweed`).
+  final bool showTajweed;
+
   /// Callback tombol back (header & tombol sistem).
   ///
   /// Bila `null`, shell langsung `context.pop()`. Host yang ingin menahan
@@ -140,6 +143,7 @@ class QfMushafShell extends StatefulWidget {
     this.startVerseKey,
     this.highlightStartVerse = false,
     this.sessionStartPosition,
+    this.showTajweed = false,
     this.onBack,
     this.onAudioPlayingChanged,
   });
@@ -544,6 +548,7 @@ class QfMushafShellState extends State<QfMushafShell>
                     startVerseKey: widget.startVerseKey,
                     highlightStartVerse: widget.highlightStartVerse,
                     sessionStartPosition: widget.sessionStartPosition,
+                    showTajweed: widget.showTajweed,
                     onAyahTap: (surahId, ayahNumber) => widget.onAyahTap?.call(
                       surahId,
                       ayahNumber,

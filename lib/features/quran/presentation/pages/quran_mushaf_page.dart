@@ -34,6 +34,9 @@ class QuranMushafPage extends StatelessWidget {
     final recitationId = settingsState is SettingsLoaded
         ? settingsState.settings.recitationId
         : 7;
+    final showTajweed = settingsState is SettingsLoaded
+        ? settingsState.settings.showTajweed
+        : false;
 
     return BlocProvider<SavedVersesBloc>(
       create: (_) => getIt<SavedVersesBloc>(),
@@ -41,6 +44,7 @@ class QuranMushafPage extends StatelessWidget {
         initialPage: initialPage,
         isGuest: isGuest,
         recitationId: recitationId,
+        showTajweed: showTajweed,
       ),
     );
   }
@@ -50,11 +54,13 @@ class _QuranMushafView extends StatefulWidget {
   final int initialPage;
   final bool isGuest;
   final int recitationId;
+  final bool showTajweed;
 
   const _QuranMushafView({
     required this.initialPage,
     required this.isGuest,
     required this.recitationId,
+    this.showTajweed = false,
   });
 
   @override
@@ -92,6 +98,7 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
       key: _shellKey,
       initialPage: widget.initialPage,
       recitationId: widget.recitationId,
+      showTajweed: widget.showTajweed,
       favoriteAyahsBySurah: saved.favoritesBySurah,
       bookmarkedAyahsBySurah: saved.bookmarksBySurah,
       onAyahTap: _showAyahSheet,

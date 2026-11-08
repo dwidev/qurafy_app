@@ -6,6 +6,7 @@ class MushafWordModel extends MushafWord {
   const MushafWordModel({
     required super.wordId,
     required super.text,
+    super.textUthmaniTajweed,
     required super.verseKey,
     super.verseId,
     required super.surahId,
@@ -30,6 +31,7 @@ class MushafWordModel extends MushafWord {
     return MushafWordModel(
       wordId: (json['wordId'] as num?)?.toInt() ?? 0,
       text: (json['text'] as String?) ?? '',
+      textUthmaniTajweed: json['textUthmaniTajweed'] as String?,
       verseKey: (json['verseKey'] as String?) ?? '',
       verseId: (json['verseId'] as num?)?.toInt(),
       surahId: (json['surahId'] as num?)?.toInt() ?? 0,
