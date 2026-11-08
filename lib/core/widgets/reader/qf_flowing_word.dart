@@ -4,6 +4,12 @@ import '../../design_system/colors.dart';
 
 class QfFlowingWord extends StatefulWidget {
   final String text;
+
+  /// Span berwarna pengganti [text] (mis. warna tajwid per huruf). Bila diisi,
+  /// kata yang belum tersentuh audio tetap memakai warna span; kata aktif tetap
+  /// disapu accent seperti flowing biasa, dan kata lewat menjadi accent.
+  final List<InlineSpan>? spans;
+
   final bool isCurrent;
   final bool isPast;
   final Duration? duration;
@@ -22,6 +28,7 @@ class QfFlowingWord extends StatefulWidget {
   const QfFlowingWord({
     super.key,
     required this.text,
+    this.spans,
     required this.isCurrent,
     required this.isPast,
     this.duration,
@@ -96,6 +103,11 @@ class _QfFlowingWordState extends State<QfFlowingWord>
   @override
   Widget build(BuildContext context) {
     final text = widget.trailingSpace ? '${widget.text} ' : widget.text;
+    final spans = widget.spans;
+
+    // Mode tajwid: warna aturan tidak pernah diganti. Kata aktif hanya diberi
+    // lapisan accent transparan berbentuk huruf yang merambat mengikuti audio.
+    if (spans != null) return _buildTajweedWord(spans);
 
     // 1. Kata yang belum aktif sama sekali: Render Text murni tanpa ShaderMask
     if (!widget.isCurrent && !widget.isPast) {
@@ -147,6 +159,68 @@ class _QfFlowingWordState extends State<QfFlowingWord>
           ),
         );
       },
+    );
+  }
+
+  /// Kata bermode tajwid mengikuti gaya flowing biasa: kata lewat berwarna
+  /// accent, kata aktif disapu accent. Bedanya, bagian kata aktif yang belum
+  /// tersentuh sapuan dan kata yang belum dibaca tetap memakai warna tajwid.
+  Widget _buildTajweedWord(List<InlineSpan> spans) {
+    if (!widget.isCurrent && !widget.isPast) return _richText(spans);
+
+    if (widget.isPast) {
+      return Text(
+        widget.trailingSpace ? '${widget.text} ' : widget.text,
+        style: widget.baseStyle.copyWith(color: widget.colors.accent),
+        textDirection: TextDirection.rtl,
+      );
+    }
+
+    final base = _richText(spans);
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final sweep = _controller.value;
+        const bandWidth = 0.15;
+
+        final double stop1 = sweep.clamp(0.0, 1.0);
+        final double stop2 = (sweep + bandWidth).clamp(0.0, 1.0);
+        final accent = widget.colors.accent;
+        final clear = accent.withValues(alpha: 0.0);
+
+        return Stack(
+          children: [
+            base,
+            ShaderMask(
+              shaderCallback: (Rect bounds) {
+                return LinearGradient(
+                  begin: Alignment.centerRight,
+                  end: Alignment.centerLeft,
+                  colors: [accent, accent, clear, clear],
+                  stops: [0.0, stop1, stop2, 1.0],
+                ).createShader(bounds);
+              },
+              blendMode: BlendMode.srcIn,
+              child: _richText(spans),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Merender span berwarna kata; spasi antarkata ditambahkan di luar span agar
+  /// jarak `Wrap` tetap sama seperti teks biasa.
+  Widget _richText(List<InlineSpan> spans) {
+    return Text.rich(
+      TextSpan(
+        children: [
+          ...spans,
+          if (widget.trailingSpace) const TextSpan(text: ' '),
+        ],
+      ),
+      style: widget.baseStyle,
+      textDirection: TextDirection.rtl,
     );
   }
 }

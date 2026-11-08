@@ -8,6 +8,7 @@ import 'package:qurafy_app/core/widgets/reader/qf_animated_saved_icon.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_flowing_word.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_tajweed_text.dart';
 import 'package:qurafy_app/features/quran/domain/entities/verse.dart';
+import 'package:qurafy_app/features/quran/domain/utils/tajweed_parser.dart';
 
 class QfVerseCard extends StatefulWidget {
   final String verseNumber;
@@ -81,12 +82,14 @@ class QfVerseCard extends StatefulWidget {
 class _QfVerseCardState extends State<QfVerseCard> {
   late bool _isBookmarked;
   late bool _isFavorite;
+  late List<List<TajweedToken>> _tajweedWords;
 
   @override
   void initState() {
     super.initState();
     _isBookmarked = widget.isBookmarked;
     _isFavorite = widget.isFavorite;
+    _tajweedWords = _parseTajweedWords();
   }
 
   @override
@@ -94,6 +97,45 @@ class _QfVerseCardState extends State<QfVerseCard> {
     super.didUpdateWidget(oldWidget);
     _isBookmarked = widget.isBookmarked;
     _isFavorite = widget.isFavorite;
+    if (oldWidget.tajweedText != widget.tajweedText) {
+      _tajweedWords = _parseTajweedWords();
+    }
+  }
+
+  /// Token berwarna dari `textUthmaniTajweed`, dipecah per kata. Kata yang
+  /// belum dibaca memakai warna ini; kata yang sudah lewat tetap hijau sampai
+  /// ayat berganti. Kosong bila markup rusak atau data tidak ada.
+  List<List<TajweedToken>> _parseTajweedWords() {
+    final text = widget.tajweedText;
+    if (text == null || text.isEmpty) return const [];
+    try {
+      return TajweedParser.wordTokens(text);
+    } on TajweedParseException {
+      return const [];
+    }
+  }
+
+  /// Span berwarna untuk satu kata tajwid. Warna diambil dari token per huruf,
+  /// jadi harakat dan tanda madd ikut warna aturannya.
+  List<InlineSpan> _tajweedSpans(
+    List<TajweedToken> tokens,
+    TextStyle baseStyle,
+    QurafyColors colors,
+  ) {
+    final tajweedColors = context.tajweedColors;
+    return [
+      for (final token in tokens)
+        TextSpan(
+          text: token.text,
+          style: baseStyle.copyWith(
+            color: tajweedColorFor(
+              token.rule,
+              colors: colors,
+              tajweedColors: tajweedColors,
+            ),
+          ),
+        ),
+    ];
   }
 
   /// Umpan balik taktil + mulai/hentikan audio. Dipakai tap kartu dan tombol
@@ -118,7 +160,20 @@ class _QfVerseCardState extends State<QfVerseCard> {
     QurafyColors colors,
   ) {
     final tajweedText = widget.tajweedText;
-    if (widget.showTajweed && tajweedText != null && tajweedText.isNotEmpty) {
+    final hasTajweed =
+        widget.showTajweed && tajweedText != null && tajweedText.isNotEmpty;
+
+    final currentPos = (widget.isActive && widget.activeWordPosition != null)
+        ? widget.activeWordPosition
+        : null;
+
+    // Tanpa kata aktif, teks tetap diwarnai tajwid. Begitu audio berjalan,
+    // flowing biasa dipakai: kata lewat hijau, kata aktif disapu accent per
+    // huruf. Kata/bagian kata yang belum tersentuh audio tetap warna tajwid.
+    final tajweedReady =
+        hasTajweed && _tajweedWords.length == widget.words.length;
+    if (hasTajweed &&
+        (currentPos == null || widget.words.isEmpty || !tajweedReady)) {
       return QfTajweedText(
         tajweedText: tajweedText,
         fallbackText: widget.arabicText,
@@ -129,9 +184,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
     }
 
     if (widget.words.isNotEmpty) {
-      final currentPos = (widget.isActive && widget.activeWordPosition != null)
-          ? widget.activeWordPosition
-          : null;
+      final useTajweedWords = hasTajweed;
 
       return Directionality(
         textDirection: TextDirection.rtl,
@@ -171,7 +224,12 @@ class _QfVerseCardState extends State<QfVerseCard> {
               key: ValueKey(
                 'word_${widget.verseNumber}_${word.position}_$index',
               ),
-              text: word.textForFont(widget.arabicFontFamily),
+              text: useTajweedWords
+                  ? _tajweedWords[index].map((token) => token.text).join()
+                  : word.textForFont(widget.arabicFontFamily),
+              spans: useTajweedWords
+                  ? _tajweedSpans(_tajweedWords[index], arabicStyle, colors)
+                  : null,
               isCurrent: isCurrent,
               isPast: isPast,
               duration: segmentDuration,
@@ -213,10 +271,6 @@ class _QfVerseCardState extends State<QfVerseCard> {
       color: colors.ink,
     );
 
-    final cardBgColor = widget.isActive
-        ? colors.accent.withValues(alpha: 0.04)
-        : colors.paper;
-
     final card = AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(
@@ -224,7 +278,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
         horizontal: QurafySpacing.space2,
       ),
       decoration: BoxDecoration(
-        color: cardBgColor,
+        color: colors.paper,
         borderRadius: widget.isActive ? BorderRadius.circular(12) : null,
         border: widget.showBottomBorder
             ? Border(

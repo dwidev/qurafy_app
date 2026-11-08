@@ -42,6 +42,17 @@ void main() {
     expect(tokens.single.rule, isNull);
   });
 
+  test('wordTokens membuang markup dan menjaga urutan kata', () {
+    final words = TajweedParser.wordTokens(
+      'بِسْمِ <rule class=ham_wasl>ٱ</rule>للَّهِ <rule class=laam_shamsiyah>ل</rule>رَّحۡمَ<rule class=madda_normal>ـٰ</rule>نِ',
+    );
+
+    expect(words, hasLength(3));
+    expect(words[0].map((t) => t.text).join(), 'بِسْمِ');
+    expect(words[1].map((t) => t.text).join(), 'ٱللَّهِ');
+    expect(words[2].map((t) => t.text).join(), 'لرَّحۡمَـٰنِ');
+  });
+
   test('teks di luar tag dipertahankan berurutan', () {
     final tokens = TajweedParser.parse(
       'بِسْمِ <rule class=ham_wasl>ٱ</rule>للَّهِ',

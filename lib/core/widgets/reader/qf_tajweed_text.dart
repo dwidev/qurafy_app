@@ -59,116 +59,24 @@ class _QfTajweedTextState extends State<QfTajweedText> {
       return;
     }
     try {
-      final tokens = _normalizeTokens(TajweedParser.parse(widget.tajweedText));
+      final tokens = TajweedParser.normalize(
+        TajweedParser.parse(widget.tajweedText),
+      );
       _spans = [
         for (final token in tokens)
           TextSpan(
             text: token.text,
-            style: widget.baseStyle.copyWith(color: _colorFor(token.rule)),
+            style: widget.baseStyle.copyWith(
+              color: tajweedColorFor(
+                token.rule,
+                colors: widget.colors,
+                tajweedColors: widget.tajweedColors,
+              ),
+            ),
           ),
       ];
     } on TajweedParseException {
       _spans = const [];
-    }
-  }
-
-  /// Merapikan token menjadi satu span per grapheme (huruf dasar + seluruh
-  /// tanda yang menempel), supaya tidak ada harakat/maddah/dammah yang berada
-  /// di span berbeda dari hurufnya — penyebab tanda terlihat "kepotong".
-  ///
-  /// Warna tiap grapheme: tanda madd (alif kecil, maddah, tatweel, wau/ya
-  /// kecil) yang berwarna menang; bila tidak ada, pakai warna huruf dasarnya.
-  /// Ini membuat harakat biasa (dammah/fatha/kasra) ikut warna huruf dasarnya,
-  /// sedangkan tanda madd mewarnai huruf pembawanya juga.
-  static List<TajweedToken> _normalizeTokens(List<TajweedToken> tokens) {
-    final runes = <int>[];
-    final rules = <TajweedRule?>[];
-    for (final token in tokens) {
-      for (final rune in token.text.runes) {
-        runes.add(rune);
-        rules.add(token.rule);
-      }
-    }
-
-    final out = <TajweedToken>[];
-    void emit(String text, TajweedRule? rule) {
-      if (text.isEmpty) return;
-      if (out.isNotEmpty && out.last.rule == rule) {
-        out[out.length - 1] = TajweedToken(out.last.text + text, rule);
-      } else {
-        out.add(TajweedToken(text, rule));
-      }
-    }
-
-    var i = 0;
-    while (i < runes.length) {
-      final start = i;
-      var end = i + 1;
-      while (end < runes.length && _attaches(runes[end])) {
-        end++;
-      }
-      TajweedRule? baseRule;
-      if (!_attaches(runes[start])) baseRule = rules[start];
-      TajweedRule? maddRule;
-      for (var k = start; k < end; k++) {
-        if (_isMaddSignificant(runes[k]) && rules[k] != null) {
-          maddRule ??= rules[k];
-        }
-      }
-      emit(
-        String.fromCharCodes(runes.sublist(start, end)),
-        maddRule ?? baseRule,
-      );
-      i = end;
-    }
-    return out;
-  }
-
-  /// Karakter yang menempel ke huruf dasar sebelumnya (tanda kombinasi atau
-  /// tatweel penyambung).
-  static bool _attaches(int code) => _isMark(code) || code == 0x0640;
-
-  /// Tanda penanda bacaan panjang (madd).
-  static bool _isMaddSignificant(int code) {
-    return code == 0x0670 || // alif kecil / superscript alef
-        code == 0x0653 || // maddah di atas
-        code == 0x0640 || // tatweel (pemanjangan)
-        code == 0x06E5 || // wau kecil
-        code == 0x06E6; // ya kecil
-  }
-
-  static bool _isMark(int code) {
-    return (code >= 0x0610 && code <= 0x061A) ||
-        (code >= 0x064B && code <= 0x065F) ||
-        code == 0x0670 ||
-        (code >= 0x06D6 && code <= 0x06ED) ||
-        (code >= 0x08D3 && code <= 0x08FF);
-  }
-
-  Color _colorFor(TajweedRule? rule) {
-    switch (rule) {
-      case TajweedRule.silent:
-        return widget.tajweedColors.silent;
-      case TajweedRule.idghamBilaghunnah:
-        return widget.tajweedColors.red;
-      case TajweedRule.idghamBighunnah:
-        return widget.tajweedColors.pink;
-      case TajweedRule.ghunnah:
-        return widget.tajweedColors.pink;
-      case TajweedRule.maddLazim:
-        return widget.tajweedColors.pink;
-      case TajweedRule.iqlab:
-        return widget.tajweedColors.blue;
-      case TajweedRule.maddWajib:
-        return widget.tajweedColors.blue;
-      case TajweedRule.ikhfa:
-        return widget.tajweedColors.green;
-      case TajweedRule.madd:
-        return widget.tajweedColors.green;
-      case TajweedRule.qalqalah:
-        return widget.tajweedColors.purple;
-      case null:
-        return widget.colors.ink;
     }
   }
 
@@ -189,5 +97,37 @@ class _QfTajweedTextState extends State<QfTajweedText> {
       textDirection: TextDirection.rtl,
       textAlign: TextAlign.right,
     );
+  }
+}
+
+/// Warna tinta untuk satu aturan tajwid; `null` berarti teks biasa.
+Color tajweedColorFor(
+  TajweedRule? rule, {
+  required QurafyColors colors,
+  required TajweedColors tajweedColors,
+}) {
+  switch (rule) {
+    case TajweedRule.silent:
+      return tajweedColors.silent;
+    case TajweedRule.idghamBilaghunnah:
+      return tajweedColors.red;
+    case TajweedRule.idghamBighunnah:
+      return tajweedColors.pink;
+    case TajweedRule.ghunnah:
+      return tajweedColors.pink;
+    case TajweedRule.maddLazim:
+      return tajweedColors.pink;
+    case TajweedRule.iqlab:
+      return tajweedColors.blue;
+    case TajweedRule.maddWajib:
+      return tajweedColors.blue;
+    case TajweedRule.ikhfa:
+      return tajweedColors.green;
+    case TajweedRule.madd:
+      return tajweedColors.green;
+    case TajweedRule.qalqalah:
+      return tajweedColors.purple;
+    case null:
+      return colors.ink;
   }
 }

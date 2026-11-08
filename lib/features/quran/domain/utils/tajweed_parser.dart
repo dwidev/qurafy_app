@@ -107,6 +107,112 @@ class TajweedParser {
     return tokens;
   }
 
+  /// Merapikan token menjadi satu token per grapheme (huruf dasar + seluruh
+  /// tanda yang menempel), supaya tidak ada harakat/maddah/dammah yang berada
+  /// di token berbeda dari hurufnya — penyebab tanda terlihat "kepotong".
+  ///
+  /// Warna tiap grapheme: tanda madd (alif kecil, maddah, tatweel, wau/ya
+  /// kecil) yang berwarna menang; bila tidak ada, pakai warna huruf dasarnya.
+  /// Ini membuat harakat biasa (dammah/fatha/kasra) ikut warna huruf dasarnya,
+  /// sedangkan tanda madd mewarnai huruf pembawanya juga.
+  static List<TajweedToken> normalize(List<TajweedToken> tokens) {
+    final runes = <int>[];
+    final rules = <TajweedRule?>[];
+    for (final token in tokens) {
+      for (final rune in token.text.runes) {
+        runes.add(rune);
+        rules.add(token.rule);
+      }
+    }
+
+    final out = <TajweedToken>[];
+    void emit(String text, TajweedRule? rule) {
+      if (text.isEmpty) return;
+      if (out.isNotEmpty && out.last.rule == rule) {
+        out[out.length - 1] = TajweedToken(out.last.text + text, rule);
+      } else {
+        out.add(TajweedToken(text, rule));
+      }
+    }
+
+    var i = 0;
+    while (i < runes.length) {
+      final start = i;
+      var end = i + 1;
+      while (end < runes.length && _attaches(runes[end])) {
+        end++;
+      }
+      TajweedRule? baseRule;
+      if (!_attaches(runes[start])) baseRule = rules[start];
+      TajweedRule? maddRule;
+      for (var k = start; k < end; k++) {
+        if (_isMaddSignificant(runes[k]) && rules[k] != null) {
+          maddRule ??= rules[k];
+        }
+      }
+      emit(
+        String.fromCharCodes(runes.sublist(start, end)),
+        maddRule ?? baseRule,
+      );
+      i = end;
+    }
+    return out;
+  }
+
+  /// Token berwarna yang sudah dipecah per kata (urutan dan jumlahnya selaras
+  /// dengan `words[]` ayat). Dipakai flowing word supaya kata yang belum dibaca
+  /// tetap menampilkan warna tajwidnya. Melempar [TajweedParseException] bila
+  /// markup rusak, sama seperti [parse].
+  static List<List<TajweedToken>> wordTokens(String source) {
+    final words = <List<TajweedToken>>[];
+    var current = <TajweedToken>[];
+
+    for (final token in normalize(parse(source))) {
+      final buffer = StringBuffer();
+      for (final rune in token.text.runes) {
+        final char = String.fromCharCode(rune);
+        if (char.trim().isEmpty) {
+          if (buffer.isNotEmpty) {
+            current.add(TajweedToken(buffer.toString(), token.rule));
+            buffer.clear();
+          }
+          if (current.isNotEmpty) {
+            words.add(current);
+            current = <TajweedToken>[];
+          }
+        } else {
+          buffer.write(char);
+        }
+      }
+      if (buffer.isNotEmpty) {
+        current.add(TajweedToken(buffer.toString(), token.rule));
+      }
+    }
+    if (current.isNotEmpty) words.add(current);
+    return words;
+  }
+
+  /// Karakter yang menempel ke huruf dasar sebelumnya (tanda kombinasi atau
+  /// tatweel penyambung).
+  static bool _attaches(int code) => _isMark(code) || code == 0x0640;
+
+  /// Tanda penanda bacaan panjang (madd).
+  static bool _isMaddSignificant(int code) {
+    return code == 0x0670 || // alif kecil / superscript alef
+        code == 0x0653 || // maddah di atas
+        code == 0x0640 || // tatweel (pemanjangan)
+        code == 0x06E5 || // wau kecil
+        code == 0x06E6; // ya kecil
+  }
+
+  static bool _isMark(int code) {
+    return (code >= 0x0610 && code <= 0x061A) ||
+        (code >= 0x064B && code <= 0x065F) ||
+        code == 0x0670 ||
+        (code >= 0x06D6 && code <= 0x06ED) ||
+        (code >= 0x08D3 && code <= 0x08FF);
+  }
+
   /// Menambah potongan teks biasa; `<` yang tersisa berarti tag tidak tertutup.
   static void _addPlain(List<TajweedToken> out, String raw) {
     if (raw.contains('<')) {
