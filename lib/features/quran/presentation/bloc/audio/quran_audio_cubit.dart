@@ -68,7 +68,15 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
     });
 
     _wordSub = _audioService.activeWordPositionStream.listen((wordPos) {
-      emit(state.copyWith(activeWordPosition: () => wordPos));
+      // Sertakan posisi player terkini: event kata dan event posisi datang dari
+      // dua stream terpisah, sehingga tanpa ini sapuan kata baru bisa memakai
+      // posisi tick sebelumnya dan tertinggal dari audio.
+      emit(
+        state.copyWith(
+          activeWordPosition: () => wordPos,
+          position: _audioService.player.position,
+        ),
+      );
     });
 
     _positionSub = _audioService.positionStream.listen((pos) {

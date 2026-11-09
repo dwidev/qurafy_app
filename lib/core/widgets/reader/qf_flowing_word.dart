@@ -25,6 +25,12 @@ class QfFlowingWord extends StatefulWidget {
   /// sapuan tidak tertinggal/terlalu cepat dari bacaan.
   final double startProgress;
 
+  /// Area cat tambahan di luar kotak teks (px). Harakat dan tanda waqf bisa
+  /// menonjol keluar kotak teks; tanpa area ini bagian tersebut tidak ikut
+  /// tersapu `ShaderMask` dan tetap hitam sampai kata dianggap lewat. `0` =
+  /// tanpa perluasan (dipakai saat style sudah punya line-height besar).
+  final double maskBleed;
+
   const QfFlowingWord({
     super.key,
     required this.text,
@@ -36,6 +42,7 @@ class QfFlowingWord extends StatefulWidget {
     required this.colors,
     this.trailingSpace = true,
     this.startProgress = 0.0,
+    this.maskBleed = 0.0,
   });
 
   @override
@@ -86,6 +93,10 @@ class _QfFlowingWordState extends State<QfFlowingWord>
     } else if (widget.isCurrent) {
       if (!oldWidget.isCurrent) {
         _controller.forward(from: _initialProgress);
+      } else if (widget.startProgress > _controller.value) {
+        // Posisi audio bisa tiba setelah status kata aktif pada tick yang sama;
+        // susulkan sapuan agar tidak tertinggal dari bacaan.
+        _controller.forward(from: widget.startProgress.clamp(0.0, 0.95));
       }
     } else {
       if (_controller.value > 0.0) {
@@ -137,7 +148,9 @@ class _QfFlowingWordState extends State<QfFlowingWord>
         final double stop1 = sweep.clamp(0.0, 1.0);
         final double stop2 = (sweep + bandWidth).clamp(0.0, 1.0);
 
-        return ShaderMask(
+        return _BleedShaderMask(
+          verticalBleed: widget.maskBleed,
+          horizontalBleed: widget.maskBleed * 0.35,
           shaderCallback: (Rect bounds) {
             return LinearGradient(
               begin: Alignment.centerRight,
@@ -191,7 +204,9 @@ class _QfFlowingWordState extends State<QfFlowingWord>
         return Stack(
           children: [
             base,
-            ShaderMask(
+            _BleedShaderMask(
+              verticalBleed: widget.maskBleed,
+              horizontalBleed: widget.maskBleed * 0.35,
               shaderCallback: (Rect bounds) {
                 return LinearGradient(
                   begin: Alignment.centerRight,
@@ -221,6 +236,65 @@ class _QfFlowingWordState extends State<QfFlowingWord>
       ),
       style: widget.baseStyle,
       textDirection: TextDirection.rtl,
+    );
+  }
+}
+
+/// [ShaderMask] yang area catnya dilebarkan tanpa mengubah ukuran layout.
+///
+/// Harakat dan tanda waqf dapat menonjol keluar kotak teks, terutama pada gaya
+/// baris mushaf yang line-height-nya rapat. Tanpa area tambahan, bagian yang
+/// menonjol tidak tersentuh shader dan tetap berwarna tinta sampai kata
+/// digambar ulang sebagai teks biasa. Salinan teks tak terlihat di belakang
+/// menjaga ukuran layout tetap sama agar baris tidak bergeser.
+class _BleedShaderMask extends StatelessWidget {
+  final Widget child;
+  final double verticalBleed;
+  final double horizontalBleed;
+  final Shader Function(Rect bounds) shaderCallback;
+  final BlendMode blendMode;
+
+  const _BleedShaderMask({
+    required this.child,
+    required this.verticalBleed,
+    required this.horizontalBleed,
+    required this.shaderCallback,
+    required this.blendMode,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (verticalBleed <= 0 && horizontalBleed <= 0) {
+      return ShaderMask(
+        shaderCallback: shaderCallback,
+        blendMode: blendMode,
+        child: child,
+      );
+    }
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        ExcludeSemantics(child: Opacity(opacity: 0.0, child: child)),
+        Positioned(
+          left: -horizontalBleed,
+          right: 0.0,
+          top: -verticalBleed,
+          bottom: -verticalBleed,
+          child: ShaderMask(
+            shaderCallback: shaderCallback,
+            blendMode: blendMode,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: horizontalBleed,
+                top: verticalBleed,
+                bottom: verticalBleed,
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

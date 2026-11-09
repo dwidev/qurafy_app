@@ -64,6 +64,9 @@ class MushafJustifiedLineRow extends StatefulWidget {
   /// Durasi audio kata aktif, dipakai menyetel kecepatan sapuan flowing word.
   final Duration? activeWordDuration;
 
+  /// Progres awal sapuan kata aktif (0..1) agar tidak tertinggal dari audio.
+  final double activeWordStartProgress;
+
   /// Apakah audio murottal sedang diputar.
   final bool isAudioPlaying;
 
@@ -100,6 +103,7 @@ class MushafJustifiedLineRow extends StatefulWidget {
     this.activeVerseKey,
     this.activeWordPosition,
     this.activeWordDuration,
+    this.activeWordStartProgress = 0.0,
     this.isAudioPlaying = false,
     this.onStopAudio,
     this.pulseVerseKey,
@@ -348,6 +352,8 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
             isCurrent: isCurrent,
             isPast: isPast,
             duration: widget.activeWordDuration,
+            startProgress: widget.activeWordStartProgress,
+            maskBleed: (style.fontSize ?? 21.0) * 0.85,
             baseStyle: style,
             colors: colors,
             trailingSpace: false,
@@ -360,6 +366,8 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
             isCurrent: true,
             isPast: false,
             duration: widget.activeWordDuration,
+            startProgress: widget.activeWordStartProgress,
+            maskBleed: (style.fontSize ?? 21.0) * 0.85,
             baseStyle: style,
             colors: colors,
             trailingSpace: false,

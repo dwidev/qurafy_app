@@ -477,25 +477,32 @@ class QfMushafShellState extends State<QfMushafShell>
                             Expanded(
                               child:
                                   BlocBuilder<QuranAudioCubit, QuranAudioState>(
-                                    // Rebuild hanya saat kata/ayat aktif berubah, bukan
-                                    // tiap tick posisi audio. Tanpa ini halaman ikut
-                                    // rebuild ~5x/detik dan highlight terlihat berkedip.
+                                    // Rebuild saat kata/ayat aktif atau posisi audio
+                                    // berubah. Posisi dipakai `QfFlowingWord` untuk
+                                    // menyusul sapuan (sama seperti verse list),
+                                    // supaya isian tidak tertinggal saat kata lewat.
                                     buildWhen: (previous, current) =>
                                         previous.activeVerse?.verseKey !=
                                             current.activeVerse?.verseKey ||
                                         previous.activeWordPosition !=
                                             current.activeWordPosition ||
+                                        previous.position != current.position ||
                                         previous.isPlaying != current.isPlaying,
-                                    builder: (context, audioState) =>
-                                        _buildBody(
-                                          activeVerseKey:
-                                              audioState.activeVerse?.verseKey,
-                                          activeWordPosition:
-                                              audioState.activeWordPosition,
-                                          activeWordDuration:
-                                              _activeWordDuration(audioState),
-                                          isAudioPlaying: audioState.isPlaying,
-                                        ),
+                                    builder: (context, audioState) {
+                                      final timing = _activeWordTiming(
+                                        audioState,
+                                      );
+                                      return _buildBody(
+                                        activeVerseKey:
+                                            audioState.activeVerse?.verseKey,
+                                        activeWordPosition:
+                                            audioState.activeWordPosition,
+                                        activeWordDuration: timing.duration,
+                                        activeWordStartProgress:
+                                            timing.startProgress,
+                                        isAudioPlaying: audioState.isPlaying,
+                                      );
+                                    },
                                   ),
                             ),
                           ],
@@ -514,25 +521,35 @@ class QfMushafShellState extends State<QfMushafShell>
     );
   }
 
-  /// Durasi audio kata aktif, dipakai `QfFlowingWord` supaya sapuan menyala
-  /// pas dengan panjang kata di audio (bukan default 450ms).
-  Duration? _activeWordDuration(QuranAudioState state) {
+  /// Durasi dan progres awal segmen audio kata aktif. Progres awal mencegah
+  /// sapuan tertinggal ketika kata baru terdeteksi beberapa milidetik setelah
+  /// segmennya benar-benar mulai (posisi audio diambil dari state yang sama).
+  ({Duration? duration, double startProgress}) _activeWordTiming(
+    QuranAudioState state,
+  ) {
+    const empty = (duration: null, startProgress: 0.0);
     final segments = state.activeVerse?.audio?.segments;
     final position = state.activeWordPosition;
-    if (segments == null || position == null) return null;
+    if (segments == null || position == null) return empty;
 
     for (final segment in segments) {
       if (segment.wordPosition != position) continue;
-      final ms = segment.endMs - segment.startMs;
-      return ms > 0 ? Duration(milliseconds: ms) : null;
+      final total = segment.endMs - segment.startMs;
+      if (total <= 0) return empty;
+      final elapsed = state.position.inMilliseconds - segment.startMs;
+      return (
+        duration: Duration(milliseconds: total),
+        startProgress: elapsed <= 0 ? 0.0 : (elapsed / total).clamp(0.0, 0.95),
+      );
     }
-    return null;
+    return empty;
   }
 
   Widget _buildBody({
     String? activeVerseKey,
     int? activeWordPosition,
     Duration? activeWordDuration,
+    double activeWordStartProgress = 0.0,
     bool isAudioPlaying = false,
   }) {
     final colors = context.colors;
@@ -571,6 +588,7 @@ class QfMushafShellState extends State<QfMushafShell>
                     activeVerseKey: activeVerseKey,
                     activeWordPosition: activeWordPosition,
                     activeWordDuration: activeWordDuration,
+                    activeWordStartProgress: activeWordStartProgress,
                     isAudioPlaying: isAudioPlaying,
                     onStopAudio: () => _audioCubit.stop(),
                     pulseVerseKey: _pulseVerseKey,

@@ -49,6 +49,9 @@ class MushafMadinahPage extends StatelessWidget {
   /// Durasi audio kata aktif (untuk kecepatan sapuan flowing word).
   final Duration? activeWordDuration;
 
+  /// Progres awal sapuan kata aktif (0..1) mengikuti posisi audio.
+  final double activeWordStartProgress;
+
   /// Apakah audio murottal sedang diputar.
   final bool isAudioPlaying;
 
@@ -89,6 +92,7 @@ class MushafMadinahPage extends StatelessWidget {
     this.activeVerseKey,
     this.activeWordPosition,
     this.activeWordDuration,
+    this.activeWordStartProgress = 0.0,
     this.isAudioPlaying = false,
     this.onStopAudio,
     this.pulseVerseKey,
@@ -140,6 +144,7 @@ class MushafMadinahPage extends StatelessWidget {
         activeVerseKey: activeVerseKey,
         activeWordPosition: activeWordPosition,
         activeWordDuration: activeWordDuration,
+        activeWordStartProgress: activeWordStartProgress,
         isAudioPlaying: isAudioPlaying,
         onStopAudio: onStopAudio,
         pulseVerseKey: pulseVerseKey,
@@ -182,6 +187,7 @@ class MushafMadinahPage extends StatelessWidget {
         activeVerseKey: activeVerseKey,
         activeWordPosition: activeWordPosition,
         activeWordDuration: activeWordDuration,
+        activeWordStartProgress: activeWordStartProgress,
         isAudioPlaying: isAudioPlaying,
         onStopAudio: onStopAudio,
         pulseVerseKey: pulseVerseKey,
@@ -308,6 +314,9 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   /// Durasi audio kata aktif (untuk kecepatan sapuan flowing word).
   final Duration? activeWordDuration;
 
+  /// Progres awal sapuan kata aktif (0..1) mengikuti posisi audio.
+  final double activeWordStartProgress;
+
   /// Apakah audio murottal sedang diputar.
   final bool isAudioPlaying;
 
@@ -348,6 +357,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
     this.activeVerseKey,
     this.activeWordPosition,
     this.activeWordDuration,
+    this.activeWordStartProgress = 0.0,
     this.isAudioPlaying = false,
     this.onStopAudio,
     this.pulseVerseKey,
@@ -407,6 +417,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           activeVerseKey: activeVerseKey,
           activeWordPosition: activeWordPosition,
           activeWordDuration: activeWordDuration,
+          activeWordStartProgress: activeWordStartProgress,
           isAudioPlaying: isAudioPlaying,
           onStopAudio: onStopAudio,
           pulseVerseKey: pulseVerseKey,
