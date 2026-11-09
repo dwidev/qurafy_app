@@ -27,7 +27,14 @@ class MushafHeaderInfo {
   /// Nomor halaman yang sedang aktif (1–604).
   final int activePage;
 
-  const MushafHeaderInfo({required this.page, required this.activePage});
+  /// Apakah audio murottal sedang diputar.
+  final bool isAudioPlaying;
+
+  const MushafHeaderInfo({
+    required this.page,
+    required this.activePage,
+    this.isAudioPlaying = false,
+  });
 }
 
 /// Dipanggil saat badge nomor ayat diketuk, lengkap dengan konteks halaman.
@@ -447,12 +454,23 @@ class QfMushafShellState extends State<QfMushafShell>
                                 final pageData = state is MushafPageLoaded
                                     ? state.page
                                     : null;
-                                return widget.headerBuilder(
-                                  context,
-                                  MushafHeaderInfo(
-                                    page: pageData,
-                                    activePage: _activePage,
-                                  ),
+                                return BlocBuilder<
+                                  QuranAudioCubit,
+                                  QuranAudioState
+                                >(
+                                  bloc: _audioCubit,
+                                  buildWhen: (previous, current) =>
+                                      previous.isPlaying != current.isPlaying,
+                                  builder: (context, audioState) {
+                                    return widget.headerBuilder(
+                                      context,
+                                      MushafHeaderInfo(
+                                        page: pageData,
+                                        activePage: _activePage,
+                                        isAudioPlaying: audioState.isPlaying,
+                                      ),
+                                    );
+                                  },
                                 );
                               },
                             ),

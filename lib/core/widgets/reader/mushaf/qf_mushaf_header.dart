@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../design_system/spacing.dart';
 import '../../../extensions/context_extension.dart';
+import '../qf_reciter_audio_avatar.dart';
 
 /// Header reader mushaf.
 ///
@@ -33,6 +34,15 @@ class QfMushafHeader extends StatelessWidget {
   /// (mis. pembaca sesi khatam).
   final VoidCallback? onPreferencesPressed;
 
+  /// Menandakan audio murottal sedang diputar.
+  final bool isAudioPlaying;
+
+  /// ID qari yang sedang aktif untuk menampilkan avatar qari.
+  final int? reciterId;
+
+  /// Callback saat avatar audio diketuk (mis. menghentikan murottal).
+  final VoidCallback? onAudioTap;
+
   const QfMushafHeader({
     super.key,
     required this.surahName,
@@ -46,6 +56,9 @@ class QfMushafHeader extends StatelessWidget {
     this.targetTitle,
     this.onTajweedInfoPressed,
     this.onPreferencesPressed,
+    this.isAudioPlaying = false,
+    this.reciterId,
+    this.onAudioTap,
   });
 
   @override
@@ -159,6 +172,71 @@ class QfMushafHeader extends StatelessWidget {
                     ],
                   ),
                 ),
+
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(
+                            begin: 0.75,
+                            end: 1.0,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: isAudioPlaying && reciterId != null
+                        ? SizedBox(
+                            key: const ValueKey('mushaf_audio_avatar'),
+                            width: 36.0,
+                            height: 36.0,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: onAudioTap,
+                              child: Center(
+                                child: QfReciterAudioAvatar(
+                                  reciterId: reciterId!,
+                                  isPlaying: true,
+                                  size: 28.0,
+                                ),
+                              ),
+                            ),
+                          )
+                        : (onTajweedInfoPressed != null
+                              ? SizedBox(
+                                  key: const ValueKey('mushaf_tajweed_info'),
+                                  width: 36.0,
+                                  height: 36.0,
+                                  child: Center(
+                                    child: IconButton(
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 36.0,
+                                        minHeight: 36.0,
+                                      ),
+                                      icon: Icon(
+                                        LucideIcons.info,
+                                        color: colors.muted,
+                                        size: 20.0,
+                                      ),
+                                      onPressed: onTajweedInfoPressed,
+                                      tooltip: 'Panduan warna tajwid',
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  ),
+                                )
+                              : const SizedBox.shrink(
+                                  key: ValueKey('mushaf_empty_slot'),
+                                )),
+                  ),
+                ),
                 if (onPreferencesPressed != null)
                   IconButton(
                     icon: Icon(
@@ -168,17 +246,6 @@ class QfMushafHeader extends StatelessWidget {
                     ),
                     onPressed: onPreferencesPressed,
                     tooltip: 'Preferensi bacaan',
-                    visualDensity: VisualDensity.compact,
-                  ),
-                if (onTajweedInfoPressed != null)
-                  IconButton(
-                    icon: Icon(
-                      LucideIcons.info,
-                      color: colors.muted,
-                      size: 20.0,
-                    ),
-                    onPressed: onTajweedInfoPressed,
-                    tooltip: 'Panduan warna tajwid',
                     visualDensity: VisualDensity.compact,
                   ),
                 if (timerText != null && onToggleTimer != null)

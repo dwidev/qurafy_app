@@ -754,6 +754,10 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     context.pop();
   }
 
+  void _onStopAudio() {
+    _audioCubit.stop();
+  }
+
   // -------------------------------------------------------------------------
   // Saved-verse interactions
   // -------------------------------------------------------------------------
@@ -1119,10 +1123,14 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     Duration audioPosition = Duration.zero,
   }) {
     _currentVerses = verses;
-    final showTajweed = context.select<SettingsBloc, bool>((bloc) {
-      final state = bloc.state;
-      return state is SettingsLoaded && state.settings.showTajweed;
-    });
+    final (showTajweed, recitationId) = context
+        .select<SettingsBloc, (bool, int)>((bloc) {
+          final state = bloc.state;
+          if (state is SettingsLoaded) {
+            return (state.settings.showTajweed, state.settings.recitationId);
+          }
+          return (false, 7);
+        });
     return NotificationListener<ScrollNotification>(
       onNotification: (scrollInfo) {
         _onScrollNotification(verses);
@@ -1156,6 +1164,9 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     onTajweedInfoPressed: showTajweed
                         ? () => context.push(TajweedInfoPage.path)
                         : null,
+                    isAudioPlaying: isPlaying,
+                    reciterId: recitationId,
+                    onAudioTap: _onStopAudio,
                   )
                 : QuranReaderHeaderDelegate(
                     surahName: title,
@@ -1167,6 +1178,9 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     onTajweedInfoPressed: showTajweed
                         ? () => context.push(TajweedInfoPage.path)
                         : null,
+                    isAudioPlaying: isPlaying,
+                    reciterId: recitationId,
+                    onAudioTap: _onStopAudio,
                   ),
           ),
           BlocBuilder<SettingsBloc, SettingsState>(

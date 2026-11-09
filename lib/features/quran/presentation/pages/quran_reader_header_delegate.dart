@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/reader/qf_reciter_audio_avatar.dart';
 
 /// Simple collapsing header for free Quran reading (no khatam target, no
 /// timer, no progress bar). Only shows the surah name and back button.
@@ -21,12 +22,24 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   /// disembunyikan (mis. pembaca sesi khatam).
   final VoidCallback? onPreferencesPressed;
 
+  /// Menandakan audio murottal sedang diputar.
+  final bool isAudioPlaying;
+
+  /// ID qari yang sedang aktif untuk menampilkan avatar qari.
+  final int? reciterId;
+
+  /// Callback saat avatar audio diketuk (mis. menghentikan murottal).
+  final VoidCallback? onAudioTap;
+
   const QuranReaderHeaderDelegate({
     required this.surahName,
     required this.statusBarHeight,
     required this.onBackPressed,
     this.onTajweedInfoPressed,
     this.onPreferencesPressed,
+    this.isAudioPlaying = false,
+    this.reciterId,
+    this.onAudioTap,
   });
 
   @override
@@ -40,7 +53,10 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     return oldDelegate.surahName != surahName ||
         oldDelegate.statusBarHeight != statusBarHeight ||
         oldDelegate.onTajweedInfoPressed != onTajweedInfoPressed ||
-        oldDelegate.onPreferencesPressed != onPreferencesPressed;
+        oldDelegate.onPreferencesPressed != onPreferencesPressed ||
+        oldDelegate.isAudioPlaying != isAudioPlaying ||
+        oldDelegate.reciterId != reciterId ||
+        (oldDelegate.onAudioTap != null) != (onAudioTap != null);
   }
 
   @override
@@ -64,7 +80,11 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
             top: statusBarHeight + 4,
             left: 4,
             child: IconButton(
-              icon: Icon(LucideIcons.chevronLeft, color: colors.ink, size: 24),
+              icon: Icon(
+                LucideIcons.chevronLeft,
+                color: colors.ink,
+                size: 24.0,
+              ),
               onPressed: onBackPressed,
             ),
           ),
@@ -79,7 +99,7 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                 surahName,
                 style: typography.fontVoice.copyWith(
                   color: colors.ink,
-                  fontSize: 20,
+                  fontSize: 20.0,
                   fontWeight: FontWeight.w600,
                 ),
                 maxLines: 1,
@@ -88,36 +108,89 @@ class QuranReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
 
-          if (onTajweedInfoPressed != null || onPreferencesPressed != null)
-            Positioned(
-              top: statusBarHeight + 4,
-              right: 4,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (onTajweedInfoPressed != null)
-                    IconButton(
-                      icon: Icon(
-                        LucideIcons.info,
-                        color: colors.muted,
-                        size: 22,
-                      ),
-                      onPressed: onTajweedInfoPressed,
-                      tooltip: 'Panduan warna tajwid',
+          Positioned(
+            top: statusBarHeight + 4,
+            right: 4,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(
+                            begin: 0.75,
+                            end: 1.0,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: isAudioPlaying && reciterId != null
+                        ? SizedBox(
+                            key: const ValueKey('verse_audio_avatar'),
+                            width: 40.0,
+                            height: 40.0,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: onAudioTap,
+                              child: Center(
+                                child: QfReciterAudioAvatar(
+                                  reciterId: reciterId!,
+                                  isPlaying: true,
+                                  size: 32.0,
+                                ),
+                              ),
+                            ),
+                          )
+                        : (onTajweedInfoPressed != null
+                              ? SizedBox(
+                                  key: const ValueKey('verse_tajweed_info'),
+                                  width: 40.0,
+                                  height: 40.0,
+                                  child: Center(
+                                    child: IconButton(
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 40.0,
+                                        minHeight: 40.0,
+                                      ),
+                                      icon: Icon(
+                                        LucideIcons.info,
+                                        color: colors.muted,
+                                        size: 20.0,
+                                      ),
+                                      onPressed: onTajweedInfoPressed,
+                                      tooltip: 'Panduan warna tajwid',
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  ),
+                                )
+                              : const SizedBox.shrink(
+                                  key: ValueKey('verse_empty_slot'),
+                                )),
+                  ),
+                ),
+                if (onPreferencesPressed != null)
+                  IconButton(
+                    icon: Icon(
+                      LucideIcons.slidersHorizontal,
+                      color: colors.ink,
+                      size: 20.0,
                     ),
-                  if (onPreferencesPressed != null)
-                    IconButton(
-                      icon: Icon(
-                        LucideIcons.slidersHorizontal,
-                        color: colors.ink,
-                        size: 20,
-                      ),
-                      onPressed: onPreferencesPressed,
-                      tooltip: 'Preferensi bacaan',
-                    ),
-                ],
-              ),
+                    onPressed: onPreferencesPressed,
+                    tooltip: 'Preferensi bacaan',
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );

@@ -216,6 +216,7 @@ class QuranAudioPlayerService {
         _currentVerseIndex = null;
         _activeVerseController.add(null);
         await _player.setUrl(sampleUrl);
+        await _player.seek(Duration.zero);
         unawaited(
           _player.play().catchError((Object error) => debugPrint('$error')),
         );

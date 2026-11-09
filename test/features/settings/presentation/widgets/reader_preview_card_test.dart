@@ -66,4 +66,23 @@ void main() {
     expect(colored, plain);
     expect(find.textContaining('<'), findsNothing);
   });
+
+  testWidgets('menampilkan tipe/gaya qari jika tersedia', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: QurafyTheme.light,
+        home: const Scaffold(
+          body: ReaderPreviewCard(
+            settings: UserSettings(readerMode: 'verse'),
+            reciterName: 'Mohamed Siddiq al-Minshawi',
+            reciterStyle: 'Mujawwad',
+            reciterId: 8,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Mohamed Siddiq al-Minshawi (Mujawwad)'), findsOneWidget);
+  });
 }

@@ -52,11 +52,15 @@ const _previewLines = [
 class ReaderPreviewCard extends StatelessWidget {
   final UserSettings settings;
   final String reciterName;
+  final String? reciterStyle;
+  final int? reciterId;
 
   const ReaderPreviewCard({
     super.key,
     required this.settings,
     required this.reciterName,
+    this.reciterStyle,
+    this.reciterId,
   });
 
   @override
@@ -195,11 +199,27 @@ class ReaderPreviewCard extends StatelessWidget {
               const SizedBox(width: 6.0),
               Text(isPageMode ? 'Per halaman' : 'Per ayat', style: metaStyle),
               const SizedBox(width: 16.0),
-              Icon(LucideIcons.mic, size: 14.0, color: colors.muted),
-              const SizedBox(width: 6.0),
+              if (reciterId != null) ...[
+                ClipOval(
+                  child: Image.asset(
+                    'assets/images/reciters/$reciterId.jpg',
+                    width: 16.0,
+                    height: 16.0,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        Icon(LucideIcons.mic, size: 14.0, color: colors.muted),
+                  ),
+                ),
+                const SizedBox(width: 6.0),
+              ] else ...[
+                Icon(LucideIcons.mic, size: 14.0, color: colors.muted),
+                const SizedBox(width: 6.0),
+              ],
               Expanded(
                 child: Text(
-                  reciterName,
+                  (reciterStyle != null && reciterStyle!.isNotEmpty)
+                      ? '$reciterName ($reciterStyle)'
+                      : reciterName,
                   style: metaStyle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

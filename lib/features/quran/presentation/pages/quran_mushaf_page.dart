@@ -108,6 +108,9 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
           surahNameArabic: surah?.nameArabic ?? '',
           pageNumber: info.page?.pageNumber ?? info.activePage,
           juzNumber: info.page?.juzNumber ?? 1,
+          isAudioPlaying: info.isAudioPlaying,
+          reciterId: recitationId,
+          onAudioTap: () => _shellKey.currentState?.stopAudio(),
           onTajweedInfoPressed: showTajweed
               ? () => context.push(TajweedInfoPage.path)
               : null,

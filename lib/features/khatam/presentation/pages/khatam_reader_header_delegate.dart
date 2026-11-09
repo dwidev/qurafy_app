@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_progress_bar.dart';
+import '../../../../core/widgets/reader/qf_reciter_audio_avatar.dart';
 
 /// Collapsing header for the khatam reader: back button, the target surah
 /// title, a live timer pill, and a progress bar — all of which animate between
@@ -30,6 +31,15 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
   /// disembunyikan.
   final VoidCallback? onPreferencesPressed;
 
+  /// Menandakan audio murottal sedang diputar.
+  final bool isAudioPlaying;
+
+  /// ID qari yang sedang aktif untuk menampilkan avatar qari.
+  final int? reciterId;
+
+  /// Callback saat avatar audio diketuk (mis. menghentikan murottal).
+  final VoidCallback? onAudioTap;
+
   const KhatamReaderHeaderDelegate({
     required this.surahName,
     required this.isFocusMode,
@@ -42,6 +52,9 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.onBackPressed,
     this.onTajweedInfoPressed,
     this.onPreferencesPressed,
+    this.isAudioPlaying = false,
+    this.reciterId,
+    this.onAudioTap,
   });
 
   @override
@@ -61,7 +74,10 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
         oldDelegate.totalVersesCount != totalVersesCount ||
         oldDelegate.progressFraction != progressFraction ||
         oldDelegate.onTajweedInfoPressed != onTajweedInfoPressed ||
-        oldDelegate.onPreferencesPressed != onPreferencesPressed;
+        oldDelegate.onPreferencesPressed != onPreferencesPressed ||
+        oldDelegate.isAudioPlaying != isAudioPlaying ||
+        oldDelegate.reciterId != reciterId ||
+        (oldDelegate.onAudioTap != null) != (onAudioTap != null);
   }
 
   double _lerp(double a, double b, double t) => a + (b - a) * t;
@@ -185,19 +201,70 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
                   ),
                   const SizedBox(width: 4.0),
                 ],
-                if (onTajweedInfoPressed != null) ...[
-                  IconButton(
-                    icon: Icon(
-                      LucideIcons.info,
-                      color: colors.muted,
-                      size: 20.0,
-                    ),
-                    onPressed: onTajweedInfoPressed,
-                    tooltip: 'Panduan warna tajwid',
-                    visualDensity: VisualDensity.compact,
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(
+                            begin: 0.75,
+                            end: 1.0,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: isAudioPlaying && reciterId != null
+                        ? SizedBox(
+                            key: const ValueKey('khatam_audio_avatar'),
+                            width: 36.0,
+                            height: 36.0,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: onAudioTap,
+                              child: Center(
+                                child: QfReciterAudioAvatar(
+                                  reciterId: reciterId!,
+                                  isPlaying: true,
+                                  size: 30.0,
+                                ),
+                              ),
+                            ),
+                          )
+                        : (onTajweedInfoPressed != null
+                              ? SizedBox(
+                                  key: const ValueKey('khatam_tajweed_info'),
+                                  width: 36.0,
+                                  height: 36.0,
+                                  child: Center(
+                                    child: IconButton(
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 36.0,
+                                        minHeight: 36.0,
+                                      ),
+                                      icon: Icon(
+                                        LucideIcons.info,
+                                        color: colors.muted,
+                                        size: 20.0,
+                                      ),
+                                      onPressed: onTajweedInfoPressed,
+                                      tooltip: 'Panduan warna tajwid',
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  ),
+                                )
+                              : const SizedBox.shrink(
+                                  key: ValueKey('khatam_empty_slot'),
+                                )),
                   ),
-                  const SizedBox(width: 4.0),
-                ],
+                ),
                 Transform.scale(
                   scale: _lerp(1.0, 0.85, t),
                   child: Container(

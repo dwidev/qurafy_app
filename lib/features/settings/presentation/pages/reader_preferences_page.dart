@@ -52,6 +52,7 @@ class _ReaderPreferencesView extends StatefulWidget {
 class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
   UserSettings? _overrideSettings;
   String? _selectedReciterName;
+  String? _selectedReciterStyle;
   late final bool _isGuest;
 
   @override
@@ -106,6 +107,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
       onReciterSelected: (reciter) {
         setState(() {
           _selectedReciterName = reciter.displayName;
+          _selectedReciterStyle = reciter.style;
         });
         _updateSettings(settings.copyWith(recitationId: reciter.id));
       },
@@ -142,10 +144,14 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
         return BlocBuilder<RecitersCubit, RecitersState>(
           builder: (context, recitersState) {
             String reciterName = _selectedReciterName ?? '';
-            if (reciterName.isEmpty && recitersState is RecitersLoaded) {
+            String? reciterStyle = _selectedReciterStyle;
+            if (recitersState is RecitersLoaded) {
               for (final r in recitersState.reciters) {
                 if (r.id == recitationId) {
-                  reciterName = r.displayName;
+                  if (reciterName.isEmpty) {
+                    reciterName = r.displayName;
+                  }
+                  reciterStyle ??= r.style;
                   break;
                 }
               }
@@ -224,9 +230,37 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   ),
                   const SizedBox(height: QurafySpacing.space5),
 
+                  QfFormCard(
+                    title: 'Audio murottal',
+                    children: [
+                      AudioMurottalSection(
+                        reciterName: reciterName,
+                        reciterStyle: reciterStyle,
+                        reciterId: recitationId,
+                        enabled: !widget.lockMode,
+                        onSelectReciter: () =>
+                            _openReciterPicker(context, recitationId, settings),
+                      ),
+                      if (widget.lockMode) ...[
+                        const SizedBox(height: QurafySpacing.space2),
+                        Text(
+                          'Qari dikunci selama membaca. Untuk mengganti, '
+                          'ubah sebelum membuka halaman atau surah.',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.0,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: QurafySpacing.space5),
                   ReaderPreviewCard(
                     settings: settings,
                     reciterName: reciterName,
+                    reciterStyle: reciterStyle,
+                    reciterId: recitationId,
                   ),
                   const SizedBox(height: QurafySpacing.space5),
 
@@ -337,30 +371,6 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                     ],
                   ),
                   const SizedBox(height: QurafySpacing.space4),
-
-                  QfFormCard(
-                    title: 'Audio murottal',
-                    children: [
-                      AudioMurottalSection(
-                        reciterName: reciterName,
-                        enabled: !widget.lockMode,
-                        onSelectReciter: () =>
-                            _openReciterPicker(context, recitationId, settings),
-                      ),
-                      if (widget.lockMode) ...[
-                        const SizedBox(height: QurafySpacing.space2),
-                        Text(
-                          'Qari dikunci selama membaca. Untuk mengganti, '
-                          'ubah sebelum membuka halaman atau surah.',
-                          style: typography.caption.copyWith(
-                            color: colors.muted,
-                            fontSize: 12.0,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
                 ],
               ),
             );
