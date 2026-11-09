@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import '../../../features/quran/presentation/bloc/audio/quran_audio_state.dart';
 import '../../../features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart';
 import '../../../features/quran/presentation/bloc/mushaf/mushaf_page_state.dart';
 import 'mushaf/mushaf_madinah_page.dart';
+import 'mushaf/mushaf_page_skeleton.dart';
 import '../../design_system/spacing.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
@@ -124,6 +126,10 @@ class QfMushafShell extends StatefulWidget {
   /// menjeda timer sesi selama audio berjalan.
   final ValueChanged<bool>? onAudioPlayingChanged;
 
+  /// Dipanggil saat halaman aktif selesai dimuat. Host sesi memakai ini untuk
+  /// menahan mulai membaca sampai mushaf benar-benar siap ditampilkan.
+  final ValueChanged<MushafPage>? onPageLoaded;
+
   const QfMushafShell({
     super.key,
     required this.headerBuilder,
@@ -146,6 +152,7 @@ class QfMushafShell extends StatefulWidget {
     this.showTajweed = false,
     this.onBack,
     this.onAudioPlayingChanged,
+    this.onPageLoaded,
   });
 
   @override
@@ -157,6 +164,7 @@ class QfMushafShellState extends State<QfMushafShell>
   late final PageController _pageController;
   late final MushafPageCubit _mushafCubit;
   late final QuranAudioCubit _audioCubit;
+  StreamSubscription<MushafPageState>? _pageSubscription;
   final TransformationController _transformController =
       TransformationController();
 
@@ -198,6 +206,11 @@ class QfMushafShellState extends State<QfMushafShell>
     _pageController = PageController(initialPage: _activePage - _firstPage);
     _mushafCubit = getIt<MushafPageCubit>();
     _mushafCubit.setPageBounds(_firstPage, _lastPage);
+    _pageSubscription = _mushafCubit.stream.listen((state) {
+      if (state is MushafPageLoaded && state.page.pageNumber == _activePage) {
+        widget.onPageLoaded?.call(state.page);
+      }
+    });
     _audioCubit = getIt<QuranAudioCubit>();
     _transformController.addListener(_handleTransformChange);
     _animController =
@@ -219,6 +232,7 @@ class QfMushafShellState extends State<QfMushafShell>
     _animController.dispose();
     _transformController.dispose();
     _pulseVerseKey.dispose();
+    _pageSubscription?.cancel();
     _audioCubit.stop();
     _audioCubit.close();
     _mushafCubit.close();
@@ -519,6 +533,7 @@ class QfMushafShellState extends State<QfMushafShell>
         if (pageNumber < _firstPage || pageNumber > _lastPage) {
           return const SizedBox.shrink();
         }
+
         return BlocBuilder<MushafPageCubit, MushafPageState>(
           bloc: _mushafCubit,
           builder: (context, state) {
@@ -561,23 +576,22 @@ class QfMushafShellState extends State<QfMushafShell>
               );
             }
 
-            if (state is MushafPageError && pageNumber == _activePage) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(QurafySpacing.space6),
-                  child: Text(
-                    'Gagal memuat: ${state.failure.message}',
-                    textAlign: TextAlign.center,
-                    style: context.typography.caption.copyWith(
-                      color: colors.muted,
-                    ),
-                  ),
-                ),
-              );
-            }
-
-            return Center(
-              child: CircularProgressIndicator(color: colors.accent),
+            return AnimatedSwitcher(
+              duration: Duration(milliseconds: 500),
+              child: state is MushafPageError && pageNumber == _activePage
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(QurafySpacing.space6),
+                        child: Text(
+                          'Gagal memuat: ${state.failure.message}',
+                          textAlign: TextAlign.center,
+                          style: context.typography.caption.copyWith(
+                            color: colors.muted,
+                          ),
+                        ),
+                      ),
+                    )
+                  : const MushafPageSkeleton(),
             );
           },
         );

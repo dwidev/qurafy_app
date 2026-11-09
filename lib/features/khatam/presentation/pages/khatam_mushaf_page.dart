@@ -7,7 +7,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/di/injection.dart';
-import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_router.dart';
@@ -40,6 +39,7 @@ import '../reader/group_mushaf_session.dart';
 import '../reader/khatam_mushaf_session.dart';
 import '../reader/khatam_reader_policies.dart';
 import '../reader/plan_mushaf_session.dart';
+import '../widgets/target_confirmation_dialog.dart';
 import 'reading_session_controller.dart';
 
 /// Reader mushaf mode sesi plan khatam.
@@ -145,6 +145,10 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   final Set<int> _loadedSurahs = {};
   bool _hasConfirmedTarget = false;
 
+  /// `true` setelah halaman mushaf aktif selesai dimuat. Tombol mulai sesi
+  /// ditahan sampai halaman benar-benar bisa dibaca.
+  final ValueNotifier<bool> _isPageReady = ValueNotifier<bool>(false);
+
   /// Sorotan ayat mulai baru dinyalakan setelah sesi benar-benar dimulai.
   bool _highlightStart = false;
 
@@ -245,6 +249,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   @override
   void dispose() {
     _sessionTimer?.cancel();
+    _isPageReady.dispose();
     _mushafSession.dispose();
     super.dispose();
   }
@@ -358,126 +363,23 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   }
 
   /// Menampilkan modal konfirmasi target bacaan sebelum sesi dimulai.
+  ///
+  /// Dialog yang sama dipakai sesi personal dan Khatam Bareng. Timer baru
+  /// berjalan setelah halaman mushaf siap dan tombol mulai ditekan.
   void _showTargetConfirmationDialog() {
     _hasConfirmedTarget = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          final colors = dialogContext.colors;
-          final typography = dialogContext.typography;
-
-          return AlertDialog(
-            backgroundColor: colors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: colors.edgeSoft, width: 1.0),
-            ),
-            titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-            contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: colors.accentSoft,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    LucideIcons.bookOpenCheck,
-                    size: 20,
-                    color: colors.accent,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Konfirmasi Target Bacaan',
-                    style: typography.heading.copyWith(
-                      fontSize: 16.0,
-                      fontWeight: FontWeight.w600,
-                      color: colors.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.planTitle ?? 'Target Khatam',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.0,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12.0,
-                    vertical: 10.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.paper,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: colors.edgeSoft, width: 1.0),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(LucideIcons.flag, size: 16, color: colors.accent),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          widget.targetTitle ?? 'Halaman $_activePage',
-                          style: typography.body.copyWith(
-                            fontSize: 14.0,
-                            fontWeight: FontWeight.w600,
-                            color: colors.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Timer sesi membaca akan mulai berjalan begitu kamu menekan tombol di bawah.',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.0,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              Row(
-                children: [
-                  Expanded(
-                    child: QfButton(
-                      label: 'Mulai Membaca',
-                      variant: QfButtonVariant.dark,
-                      size: QfButtonSize.md,
-                      expand: true,
-                      onPressed: () {
-                        Navigator.of(dialogContext).pop(true);
-                        _startSessionTimer();
-                        setState(() => _highlightStart = true);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          );
-        },
+      final confirmed = await TargetConfirmationDialog.show(
+        context,
+        planTitle: widget.planTitle,
+        targetTitle: widget.targetTitle,
+        activePage: _activePage,
+        isPageReady: _isPageReady,
       );
+      if (confirmed != true || !mounted) return;
+      _startSessionTimer();
+      setState(() => _highlightStart = true);
     });
   }
 
@@ -721,6 +623,15 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     final start = widget.startPosition;
     if (!_mushafSession.canSave || start == null) return;
 
+    if (_secondsElapsed < ReadingSessionController.minSessionSeconds) {
+      QfMiniToast.show(
+        context,
+        'Selesaikan sesi butuh minimal 1 menit membaca.',
+        icon: LucideIcons.clock,
+      );
+      return;
+    }
+
     final now = DateTime.now();
     final end = _enrichPosition(widget.endPosition ?? start);
 
@@ -858,6 +769,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       highlightStartVerse: _highlightStart,
       sessionStartPosition: widget.startPosition,
       onAudioPlayingChanged: _handleAudioPlayingChanged,
+      onPageLoaded: (_) => _isPageReady.value = true,
       belowTargetAction: !_mushafSession.canSave
           ? null
           : QfButton(
