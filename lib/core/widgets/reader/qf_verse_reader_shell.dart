@@ -1219,10 +1219,13 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     isAudioPlaying: isPlaying,
                     audioPosition: audioPosition,
                     onPlayVerse: onPlayVerse,
-                    onTafsirVerse: (verse) => context.push(
-                      AppRouter.tafsirPath,
-                      extra: TafsirRouteParams.fromVerse(verse),
-                    ),
+                    onTafsirVerse: (verse) {
+                      _audioCubit.stop();
+                      context.push(
+                        AppRouter.tafsirPath,
+                        extra: TafsirRouteParams.fromVerse(verse),
+                      );
+                    },
                     favoriteVerseNumbers: savedState.currentSurahFavorites,
                     bookmarkedVerseNumbers: savedState.currentSurahBookmarks,
                     onFavoriteVerse: isGuest

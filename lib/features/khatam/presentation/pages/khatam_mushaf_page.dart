@@ -480,6 +480,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
 
     switch (action) {
       case MushafAyahAction.tafsir:
+        _shellKey.currentState?.stopAudio();
         context.push(
           AppRouter.tafsirPath,
           extra: TafsirRouteParams(
