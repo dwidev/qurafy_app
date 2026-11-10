@@ -30,6 +30,7 @@ void main() {
                   'wordId': 6905,
                   'text': 'إِنَّ',
                   'textUthmaniTajweed': 'إِ<rule class=ghunnah>نّ</rule>َ',
+                  'translation': {'text': 'Indeed', 'textId': 'sesungguhnya'},
                   'verseKey': '2:6',
                   'surahId': 2,
                   'positionInLine': 1,
@@ -76,6 +77,7 @@ void main() {
       expect(word.wordId, 6905);
       expect(word.text, 'إِنَّ');
       expect(word.textUthmaniTajweed, 'إِ<rule class=ghunnah>نّ</rule>َ');
+      expect(word.translation, 'sesungguhnya');
       expect(word.verseKey, '2:6');
       expect(word.charType, 'word');
       expect(word.isAyahEnd, false);

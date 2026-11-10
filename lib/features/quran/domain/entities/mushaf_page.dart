@@ -76,6 +76,9 @@ class MushafWord extends Equatable {
   /// mode tajwid aktif — skripnya berbeda (Uthmani vs Imlaei), jadi keduanya
   /// tidak boleh dirender bersebelahan.
   final String? textUthmaniTajweed;
+
+  /// Arti kata bahasa Indonesia (`translation.textId`, fallback `translation.text`).
+  final String? translation;
   final String verseKey;
   final int? verseId;
   final int surahId;
@@ -91,6 +94,7 @@ class MushafWord extends Equatable {
     required this.wordId,
     required this.text,
     this.textUthmaniTajweed,
+    this.translation,
     required this.verseKey,
     this.verseId,
     required this.surahId,
@@ -111,6 +115,7 @@ class MushafWord extends Equatable {
     wordId,
     text,
     textUthmaniTajweed,
+    translation,
     verseKey,
     verseId,
     surahId,

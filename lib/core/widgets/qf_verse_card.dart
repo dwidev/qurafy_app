@@ -6,6 +6,7 @@ import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_animated_saved_icon.dart';
+import 'package:qurafy_app/core/widgets/reader/qf_bouncy_word_tap.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_flowing_word.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_tajweed_text.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_word_tooltip.dart';
@@ -292,7 +293,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
               final content = itemWidget;
               itemWidget = Builder(
                 builder: (wordContext) {
-                  return _BouncyWordTap(
+                  return QfBouncyWordTap(
                     onTap: () => _handleWordTap(wordContext, word),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 1.5),
@@ -639,60 +640,4 @@ class _ActiveRectReporterState extends State<_ActiveRectReporter> {
 
   @override
   Widget build(BuildContext context) => widget.child;
-}
-
-/// Pembungkus kata dengan animasi membal (scale down lalu normal) dan haptic saat diketuk.
-class _BouncyWordTap extends StatefulWidget {
-  final Widget child;
-  final VoidCallback onTap;
-
-  const _BouncyWordTap({required this.child, required this.onTap});
-
-  @override
-  State<_BouncyWordTap> createState() => _BouncyWordTapState();
-}
-
-class _BouncyWordTapState extends State<_BouncyWordTap>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _scaleAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 90),
-    );
-    _scaleAnimation = Tween<double>(
-      begin: 1.0,
-      end: 0.88,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _handleTap() async {
-    HapticFeedback.lightImpact();
-    await _controller.forward();
-    if (mounted) {
-      await _controller.reverse();
-    }
-    widget.onTap();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _controller.forward(),
-      onTapCancel: () => _controller.reverse(),
-      onTap: _handleTap,
-      child: ScaleTransition(scale: _scaleAnimation, child: widget.child),
-    );
-  }
 }

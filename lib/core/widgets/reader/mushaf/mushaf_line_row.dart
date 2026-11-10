@@ -13,8 +13,10 @@ import '../../../../features/quran/domain/utils/tajweed_parser.dart';
 
 import 'mushaf_ornaments.dart';
 import '../qf_animated_saved_icon.dart';
+import '../qf_bouncy_word_tap.dart';
 import '../qf_flowing_word.dart';
 import '../qf_tajweed_text.dart';
+import '../qf_word_tooltip.dart';
 
 /// Menentukan apakah kata tertentu berada setelah posisi target bacaan hari ini.
 bool isWordAfterTarget(MushafWord word, Position? endPosition) {
@@ -268,8 +270,8 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
     ];
   }
 
-  /// Satu tap dalam ayat membuka lembar ayat, memberi haptic, dan memicu badge
-  /// nomor ayat untuk mengecil-membesar. Kata setelah target hari ini
+  /// Ketuk badge nomor ayat membuka lembar ayat, memberi haptic, dan memicu
+  /// badge itu untuk mengecil-membesar. Kata setelah target hari ini
   /// (`targetEndPosition`) dikecualikan karena tampil ter-blur.
   void _handleAyahTap(int surahId, int ayahNumber, String verseKey) {
     final onAyahTap = widget.onAyahTap;
@@ -284,6 +286,25 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
     }
 
     onAyahTap(surahId, ayahNumber);
+  }
+
+  /// Membuka tooltip kata beserta pemutaran audio kata (WBW) dan arti kata
+  /// dari `words[].translation` pada response halaman mushaf.
+  void _showWordTooltip(BuildContext wordContext, _MushafWordSpec spec) {
+    final box = wordContext.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return;
+
+    QfWordTooltip.showAt(
+      context: wordContext,
+      targetRect: box.localToGlobal(Offset.zero) & box.size,
+      verseKey: spec.word.verseKey,
+      wordPosition: spec.word.positionInVerse,
+      arabicText: spec.cleanText,
+      translation: spec.word.translation,
+      contextLabel:
+          'QS ${spec.word.verseKey} • Kata ${spec.word.positionInVerse}',
+      fontFamilyKey: 'scheherazade',
+    );
   }
 
   /// Kata pada/sebelum titik mulai sesi ditampilkan memudar.
@@ -431,15 +452,25 @@ class _MushafJustifiedLineRowState extends State<MushafJustifiedLineRow>
             onTap: widget.onStopAudio,
             child: wordWidget,
           );
-        } else if (widget.onAyahTap != null) {
+        } else if (spec.isAyahEnd) {
+          if (widget.onAyahTap != null) {
+            final tappedWord = wordWidget;
+            final ayahNumber = word.ayahNumber ?? 0;
+            wordWidget = GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => !isBeforeStart
+                  ? _handleAyahTap(word.surahId, ayahNumber, word.verseKey)
+                  : null,
+              child: tappedWord,
+            );
+          }
+        } else if (widget.onAyahTap != null && !isBeforeStart) {
           final tappedWord = wordWidget;
-          final ayahNumber = word.ayahNumber ?? 0;
-          wordWidget = GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => !isBeforeStart
-                ? _handleAyahTap(word.surahId, ayahNumber, word.verseKey)
-                : null,
-            child: tappedWord,
+          wordWidget = Builder(
+            builder: (wordContext) => QfBouncyWordTap(
+              onTap: () => _showWordTooltip(wordContext, spec),
+              child: tappedWord,
+            ),
           );
         }
       }

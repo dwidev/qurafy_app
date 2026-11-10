@@ -7,6 +7,7 @@ class MushafWordModel extends MushafWord {
     required super.wordId,
     required super.text,
     super.textUthmaniTajweed,
+    super.translation,
     required super.verseKey,
     super.verseId,
     required super.surahId,
@@ -32,6 +33,7 @@ class MushafWordModel extends MushafWord {
       wordId: (json['wordId'] as num?)?.toInt() ?? 0,
       text: (json['text'] as String?) ?? '',
       textUthmaniTajweed: json['textUthmaniTajweed'] as String?,
+      translation: _translation(json['translation']),
       verseKey: (json['verseKey'] as String?) ?? '',
       verseId: (json['verseId'] as num?)?.toInt(),
       surahId: (json['surahId'] as num?)?.toInt() ?? 0,
@@ -43,6 +45,15 @@ class MushafWordModel extends MushafWord {
       pageNumber: (json['pageNumber'] as num?)?.toInt() ?? 0,
       lineNumber: (json['lineNumber'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  /// Arti kata Indonesia (`textId`) dengan fallback Inggris (`text`).
+  static String? _translation(Object? raw) {
+    if (raw is! Map<String, dynamic>) return null;
+    final id = (raw['textId'] as String?)?.trim();
+    if (id != null && id.isNotEmpty) return id;
+    final en = (raw['text'] as String?)?.trim();
+    return en != null && en.isNotEmpty ? en : null;
   }
 }
 

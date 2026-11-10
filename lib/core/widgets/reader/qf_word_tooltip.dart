@@ -275,6 +275,7 @@ class _QfWordTooltipState extends State<QfWordTooltip> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Baris Atas: Tombol play segitiga di kiri, Teks Arab di kanan
+              SizedBox(height: QurafySpacing.space3),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -303,7 +304,7 @@ class _QfWordTooltipState extends State<QfWordTooltip> {
                   ),
                 ],
               ),
-              SizedBox(height: QurafySpacing.space4),
+              SizedBox(height: QurafySpacing.space3),
               // Sisi Kiri Bawah: Arti / terjemahan kata
               Text(
                 widget.translation?.trim().isNotEmpty == true
@@ -321,7 +322,7 @@ class _QfWordTooltipState extends State<QfWordTooltip> {
                   fontWeight: FontWeight.w400,
                 ),
               ),
-              const SizedBox(height: 8.0),
+              const SizedBox(height: QurafySpacing.space4),
               // Di bawah artinya: Progress bar audio gradasi
               _buildProgressBar(
                 colors: colors,
@@ -408,7 +409,7 @@ class _QfWordTooltipState extends State<QfWordTooltip> {
     );
 
     return Container(
-      height: 4.0,
+      height: 2.0,
       width: double.infinity,
       decoration: BoxDecoration(
         color: colors.edgeSoft.withValues(alpha: 0.7),
