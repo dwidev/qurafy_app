@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
@@ -61,5 +63,37 @@ void main() {
     await cubit.playVerses([verse]);
 
     expect(cubit.state.errorMessage, isNull);
+  });
+
+  test('memulai playlist baru mengosongkan ayat aktif lama', () async {
+    final activeVerseController = StreamController<Verse?>.broadcast();
+    final localService = _MockAudioService();
+    when(() => localService.playerStateStream)
+        .thenAnswer((_) => const Stream<PlayerState>.empty());
+    when(() => localService.activeVerseStream)
+        .thenAnswer((_) => activeVerseController.stream);
+    when(() => localService.activeWordPositionStream)
+        .thenAnswer((_) => const Stream<int?>.empty());
+    when(() => localService.positionStream)
+        .thenAnswer((_) => const Stream<Duration>.empty());
+    when(() => localService.durationStream)
+        .thenAnswer((_) => const Stream<Duration?>.empty());
+    when(
+      () => localService.playVerseList(
+        any(),
+        startIndex: any(named: 'startIndex'),
+      ),
+    ).thenAnswer((_) async => true);
+    final localCubit = QuranAudioCubit(localService);
+
+    activeVerseController.add(verse);
+    await Future<void>.delayed(Duration.zero);
+    expect(localCubit.state.activeVerse, verse);
+
+    await localCubit.playVerses([verse]);
+    expect(localCubit.state.activeVerse, isNull);
+
+    await activeVerseController.close();
+    await localCubit.close();
   });
 }

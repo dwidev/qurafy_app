@@ -23,6 +23,12 @@ class QuranAudioPlayerService extends BaseAudioPlayerService {
   /// halaman berikutnya dan mushaf langsung berganti halaman.
   Future<void> _playerQueue = Future<void>.value();
 
+  /// True selama sumber playlist baru sedang dipasang. `just_audio` masih
+  /// memancarkan index dari sequence lama saat itu; index ter sebut bila
+  /// dipetakan ke playlist baru menunjuk ayat yang salah, sehingga pembaca
+  /// sempat menggulir ke ayat terakhir yang diputar sebelumnya.
+  bool _isSettingPlaylist = false;
+
   final _wordPositionController = StreamController<int?>.broadcast();
   final _activeVerseController = StreamController<Verse?>.broadcast();
 
@@ -45,6 +51,7 @@ class QuranAudioPlayerService extends BaseAudioPlayerService {
 
   void _initStreams() {
     _indexSub = _player.currentIndexStream.listen((index) {
+      if (_isSettingPlaylist) return;
       _currentVerseIndex = index;
       if (index != null &&
           index >= 0 &&
@@ -109,6 +116,8 @@ class QuranAudioPlayerService extends BaseAudioPlayerService {
     return result;
   }
 
+  /// Memasang playlist baru lalu memancarkan ayat awal secara eksplisit,
+  /// karena index dari sequence lama diabaikan selama pemasangan.
   Future<bool> _playVerseList(
     List<Verse> verses, {
     required int startIndex,
@@ -126,23 +135,30 @@ class QuranAudioPlayerService extends BaseAudioPlayerService {
       if (found != -1) targetIndex = found;
     }
 
+    final audioSources = validVerses.map((v) {
+      return AudioSource.uri(Uri.parse(v.fullAudioUrl!), tag: v);
+    }).toList();
+
+    _isSettingPlaylist = true;
     try {
-      final audioSources = validVerses.map((v) {
-        return AudioSource.uri(Uri.parse(v.fullAudioUrl!), tag: v);
-      }).toList();
-
       await _player.setAudioSources(audioSources, initialIndex: targetIndex);
-
-      if (autoPlay) {
-        unawaited(
-          _player.play().catchError((Object error) => debugPrint('$error')),
-        );
-      }
-      return true;
     } catch (e) {
       debugPrint("$e");
       return false;
+    } finally {
+      _isSettingPlaylist = false;
     }
+
+    _currentVerseIndex = targetIndex;
+    _activeVerseController.add(validVerses[targetIndex]);
+    _wordPositionController.add(null);
+
+    if (autoPlay) {
+      unawaited(
+        _player.play().catchError((Object error) => debugPrint('$error')),
+      );
+    }
+    return true;
   }
 
   /// Menyambung playlist yang sedang diputar dengan ayat dari halaman

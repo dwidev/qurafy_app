@@ -88,8 +88,17 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
     });
   }
 
+  /// Memulai playlist baru. Ayat aktif lama dikosongkan lebih dulu supaya
+  /// pembaca tidak sempat menggulir ke ayat yang sudah tidak diputar.
   Future<void> playVerses(List<Verse> verses, {int initialIndex = 0}) async {
-    emit(state.copyWith(playlist: verses, errorMessage: () => null));
+    emit(
+      state.copyWith(
+        playlist: verses,
+        activeVerse: () => null,
+        activeWordPosition: () => null,
+        errorMessage: () => null,
+      ),
+    );
     final played = await _audioService.playVerseList(
       verses,
       startIndex: initialIndex,
