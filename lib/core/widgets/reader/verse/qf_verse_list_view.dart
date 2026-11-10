@@ -33,6 +33,13 @@ class QfVerseListView extends StatelessWidget {
   final ValueChanged<Verse>? onPlayVerse;
   final ValueChanged<Verse>? onBookmarkVerse;
   final ValueChanged<Verse>? onFavoriteVerse;
+
+  /// Dipanggil saat tombol audio kata pada tooltip ditekan.
+  final void Function(Verse verse, int wordPosition)? onPlayWord;
+
+  /// Dipanggil saat sebuah kata dalam ayat diketuk pengguna (opsional penanganan kustom).
+  final void Function(Verse verse, WordItem word, Rect targetRect)? onWordTap;
+
   final Set<int> favoriteVerseNumbers;
   final Set<int> bookmarkedVerseNumbers;
   final bool isLoadingMore;
@@ -80,6 +87,8 @@ class QfVerseListView extends StatelessWidget {
     this.onPlayVerse,
     this.onBookmarkVerse,
     this.onFavoriteVerse,
+    this.onPlayWord,
+    this.onWordTap,
     this.favoriteVerseNumbers = const {},
     this.bookmarkedVerseNumbers = const {},
     this.isLoadingMore = false,
@@ -165,6 +174,7 @@ class QfVerseListView extends StatelessWidget {
 
               final verseCard = QfVerseCard(
                 key: cardKey,
+                verseKey: verse.verseKey,
                 verseNumber: '${verse.verseNumber}',
                 arabicText: verse.textForFont(arabicFontFamily),
                 tajweedText: verse.textUthmaniTajweed,
@@ -199,6 +209,12 @@ class QfVerseListView extends StatelessWidget {
                     : null,
                 onFavoritePressed: onFavoriteVerse != null
                     ? () => onFavoriteVerse!(verse)
+                    : null,
+                onPlayWordPressed: onPlayWord != null
+                    ? (wordPos) => onPlayWord!(verse, wordPos)
+                    : null,
+                onWordTap: onWordTap != null
+                    ? (word, rect) => onWordTap!(verse, word, rect)
                     : null,
               );
 

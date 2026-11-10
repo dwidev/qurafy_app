@@ -6,9 +6,11 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../../features/quran/domain/entities/verse.dart';
 
+import 'base_audio_player_service.dart';
+
 @lazySingleton
-class QuranAudioPlayerService {
-  final AudioPlayer _player = AudioPlayer();
+class QuranAudioPlayerService extends BaseAudioPlayerService {
+  AudioPlayer get _player => super.player;
 
   List<Verse> _currentPlaylistVerses = [];
   int? _currentVerseIndex;
@@ -24,7 +26,6 @@ class QuranAudioPlayerService {
   final _wordPositionController = StreamController<int?>.broadcast();
   final _activeVerseController = StreamController<Verse?>.broadcast();
 
-  AudioPlayer get player => _player;
   List<Verse> get currentPlaylistVerses => _currentPlaylistVerses;
   int? get currentVerseIndex => _currentVerseIndex;
   Verse? get currentVerse =>
@@ -34,9 +35,6 @@ class QuranAudioPlayerService {
       ? _currentPlaylistVerses[_currentVerseIndex!]
       : null;
 
-  Stream<PlayerState> get playerStateStream => _player.playerStateStream;
-  Stream<Duration> get positionStream => _player.positionStream;
-  Stream<Duration?> get durationStream => _player.durationStream;
   Stream<int?> get activeVerseIndexStream => _player.currentIndexStream;
   Stream<int?> get activeWordPositionStream => _wordPositionController.stream;
   Stream<Verse?> get activeVerseStream => _activeVerseController.stream;
@@ -226,22 +224,7 @@ class QuranAudioPlayerService {
     });
   }
 
-  Future<void> play() async {
-    await _player.play();
-  }
-
-  Future<void> pause() async {
-    await _player.pause();
-  }
-
-  Future<void> togglePlay() async {
-    if (_player.playing) {
-      await _player.pause();
-    } else {
-      await _player.play();
-    }
-  }
-
+  @override
   Future<void> stop() {
     // Kosongkan playlist lebih dulu: `_player.stop()` bisa memancarkan ulang
     // `currentIndexStream` dengan index lama, dan listener index akan
@@ -265,16 +248,13 @@ class QuranAudioPlayerService {
     }
   }
 
-  Future<void> seek(Duration position) async {
-    await _player.seek(position);
-  }
-
+  @override
   @disposeMethod
   void dispose() {
     _positionSub?.cancel();
     _indexSub?.cancel();
     _wordPositionController.close();
     _activeVerseController.close();
-    _player.dispose();
+    super.dispose();
   }
 }

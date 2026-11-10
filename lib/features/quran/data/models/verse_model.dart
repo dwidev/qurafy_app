@@ -88,22 +88,34 @@ class WordItemModel extends WordItem {
     required super.textUthmani,
     super.textIndopak,
     super.translation,
+    super.translationEn,
   });
 
   factory WordItemModel.fromJson(Map<String, dynamic> json) {
-    String? trans;
+    String? transId;
+    String? transEn;
     if (json['translation'] is Map<String, dynamic>) {
-      trans = (json['translation'] as Map<String, dynamic>)['text'] as String?;
+      final transMap = json['translation'] as Map<String, dynamic>;
+      transId = transMap['textId'] as String?;
+      transEn = transMap['text'] as String?;
     } else if (json['translation'] is String) {
-      trans = json['translation'] as String;
+      transId = json['translation'] as String;
+    } else if (json['translationId'] is String) {
+      transId = json['translationId'] as String;
     }
+
+    // Sesuai docs/api-contract.md §2.3: Utamakan 'textId' (Indonesia), fallback ke 'text' (Inggris)
+    final effectiveTranslation = (transId != null && transId.trim().isNotEmpty)
+        ? transId.trim()
+        : transEn?.trim();
 
     return WordItemModel(
       position: json['position'] as int? ?? 0,
       charTypeName: json['charTypeName'] as String?,
       textUthmani: json['textImlaei'] as String? ?? '',
       textIndopak: json['textIndopak'] as String? ?? '',
-      translation: trans,
+      translation: effectiveTranslation,
+      translationEn: transEn?.trim(),
     );
   }
 
@@ -112,7 +124,11 @@ class WordItemModel extends WordItem {
     if (charTypeName != null) 'charTypeName': charTypeName,
     'textImlaei': textUthmani,
     if (textIndopak.isNotEmpty) 'textIndopak': textIndopak,
-    if (translation != null) 'translation': {'text': translation},
+    if (translation != null || translationEn != null)
+      'translation': {
+        if (translationEn != null) 'text': translationEn,
+        if (translation != null) 'textId': translation,
+      },
   };
 }
 
@@ -256,9 +272,13 @@ class VerseModel extends Verse {
                 : {
                     'position': w.position,
                     if (w.charTypeName != null) 'charTypeName': w.charTypeName,
-                    'qpcUthmaniHafs': w.textUthmani,
-                    if (w.translation != null)
-                      'translation': {'text': w.translation},
+                    'textImlaei': w.textUthmani,
+                    if (w.textIndopak.isNotEmpty) 'textIndopak': w.textIndopak,
+                    if (w.translation != null || w.translationEn != null)
+                      'translation': {
+                        if (w.translationEn != null) 'text': w.translationEn,
+                        if (w.translation != null) 'textId': w.translation,
+                      },
                   },
           )
           .toList(),

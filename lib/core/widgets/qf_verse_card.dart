@@ -8,10 +8,12 @@ import 'package:qurafy_app/core/widgets/chips/qf_chip.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_animated_saved_icon.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_flowing_word.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_tajweed_text.dart';
+import 'package:qurafy_app/core/widgets/reader/qf_word_tooltip.dart';
 import 'package:qurafy_app/features/quran/domain/entities/verse.dart';
 import 'package:qurafy_app/features/quran/domain/utils/tajweed_parser.dart';
 
 class QfVerseCard extends StatefulWidget {
+  final String? verseKey;
   final String verseNumber;
   final String arabicText;
   final String? tajweedText;
@@ -47,8 +49,16 @@ class QfVerseCard extends StatefulWidget {
   /// reader untuk menempatkan awal ayat (tengah layar atau paling atas).
   final ValueChanged<Rect>? onActiveVerseRect;
 
+  /// Dipanggil saat sebuah kata dalam ayat diketuk pengguna. Bila `null`,
+  /// kartu menampilkan [QfWordTooltip] bawaan secara otomatis.
+  final void Function(WordItem word, Rect targetRect)? onWordTap;
+
+  /// Dipanggil saat tombol audio kata pada tooltip ditekan.
+  final ValueChanged<int>? onPlayWordPressed;
+
   const QfVerseCard({
     super.key,
+    this.verseKey,
     required this.verseNumber,
     required this.arabicText,
     this.tajweedText,
@@ -73,6 +83,8 @@ class QfVerseCard extends StatefulWidget {
     this.onFavoritePressed,
     this.onActiveWordRect,
     this.onActiveVerseRect,
+    this.onWordTap,
+    this.onPlayWordPressed,
     this.audioPosition = Duration.zero,
   });
 
@@ -164,6 +176,20 @@ class _QfVerseCardState extends State<QfVerseCard> {
     widget.onFavoritePressed!();
   }
 
+  List<WordItem> _extractFallbackWords(String text) {
+    final tokens = text.trim().split(RegExp(r'\s+'));
+    final list = <WordItem>[];
+    var pos = 1;
+    for (final token in tokens) {
+      if (token.isNotEmpty) {
+        list.add(
+          WordItem(position: pos++, textUthmani: token, textIndopak: token),
+        );
+      }
+    }
+    return list;
+  }
+
   Widget _buildArabicContent(
     BuildContext context,
     TextStyle arabicStyle,
@@ -177,13 +203,15 @@ class _QfVerseCardState extends State<QfVerseCard> {
         ? widget.activeWordPosition
         : null;
 
-    // Tanpa kata aktif, teks tetap diwarnai tajwid. Begitu audio berjalan,
-    // flowing biasa dipakai: kata lewat hijau, kata aktif disapu accent per
-    // huruf. Kata/bagian kata yang belum tersentuh audio tetap warna tajwid.
+    final effectiveWords = widget.words.isNotEmpty
+        ? widget.words
+        : _extractFallbackWords(widget.arabicText);
+
     final tajweedReady =
-        hasTajweed && _tajweedWords.length == widget.words.length;
-    if (hasTajweed &&
-        (currentPos == null || widget.words.isEmpty || !tajweedReady)) {
+        hasTajweed && _tajweedWords.length == effectiveWords.length;
+
+    // Hanya fallback ke QfTajweedText jika tidak ada kata yang bisa dipecah
+    if (effectiveWords.isEmpty && hasTajweed) {
       return QfTajweedText(
         tajweedText: tajweedText,
         fallbackText: widget.arabicText,
@@ -193,15 +221,15 @@ class _QfVerseCardState extends State<QfVerseCard> {
       );
     }
 
-    if (widget.words.isNotEmpty) {
-      final useTajweedWords = hasTajweed;
+    if (effectiveWords.isNotEmpty) {
+      final useTajweedWords = hasTajweed && tajweedReady;
 
       return Directionality(
         textDirection: TextDirection.rtl,
         child: Wrap(
           alignment: WrapAlignment.start,
           crossAxisAlignment: WrapCrossAlignment.center,
-          children: widget.words.asMap().entries.map((entry) {
+          children: effectiveWords.asMap().entries.map((entry) {
             final index = entry.key;
             final word = entry.value;
             final isCurrent = currentPos != null && currentPos == word.position;
@@ -248,15 +276,32 @@ class _QfVerseCardState extends State<QfVerseCard> {
               colors: colors,
             );
 
+            Widget itemWidget = wordWidget;
+
             if (isCurrent && widget.onActiveWordRect != null) {
-              return _ActiveRectReporter(
+              itemWidget = _ActiveRectReporter(
                 key: wordWidget.key,
                 onReport: widget.onActiveWordRect!,
                 child: wordWidget,
               );
             }
 
-            return wordWidget;
+            if (widget.isInteractive) {
+              final content = itemWidget;
+              itemWidget = Builder(
+                builder: (wordContext) {
+                  return _BouncyWordTap(
+                    onTap: () => _handleWordTap(wordContext, word),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 1.5),
+                      child: content,
+                    ),
+                  );
+                },
+              );
+            }
+
+            return itemWidget;
           }).toList(),
         ),
       );
@@ -267,6 +312,38 @@ class _QfVerseCardState extends State<QfVerseCard> {
       style: arabicStyle,
       textDirection: TextDirection.rtl,
       textAlign: TextAlign.right,
+    );
+  }
+
+  /// Menampilkan tooltip arti kata dan kontrol audio saat sebuah kata diketuk.
+  void _handleWordTap(BuildContext wordContext, WordItem word) {
+    final box = wordContext.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return;
+    final targetRect = box.localToGlobal(Offset.zero) & box.size;
+
+    if (widget.onWordTap != null) {
+      widget.onWordTap!(word, targetRect);
+      return;
+    }
+
+    final isWordActive =
+        widget.isActive &&
+        widget.activeWordPosition == word.position &&
+        widget.isPlaying;
+
+    QfWordTooltip.showAt(
+      context: context,
+      targetRect: targetRect,
+      verseKey: widget.verseKey,
+      wordPosition: word.position,
+      arabicText: word.textForFont(widget.arabicFontFamily),
+      translation: word.translation,
+      contextLabel: 'QS ${widget.verseNumber} • Kata ${word.position}',
+      fontFamilyKey: widget.arabicFontFamily,
+      isPlaying: isWordActive,
+      onPlayAudio: widget.onPlayWordPressed != null
+          ? () => widget.onPlayWordPressed!(word.position)
+          : null,
     );
   }
 
@@ -403,18 +480,13 @@ class _QfVerseCardState extends State<QfVerseCard> {
       ),
     );
 
-    // Tap kartu memutar/menghentikan ayat; ketuk dua kali menandai favorit.
-    // Tombol di dalam kartu (play, favorit, bookmark) tetap menang lewat
-    // gesture arena.
+    // Audio ayat diputar lewat tombol play di header kartu, bukan tap seluruh
+    // kartu. Ketuk dua kali tetap menandai favorit.
     Widget result = card;
-    if (widget.isInteractive &&
-        (widget.onPlayPressed != null || widget.onFavoritePressed != null)) {
+    if (widget.isInteractive && widget.onFavoritePressed != null) {
       result = GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: widget.onPlayPressed != null ? _handlePlayPressed : null,
-        onDoubleTap: widget.onFavoritePressed != null
-            ? _handleFavoriteDoubleTap
-            : null,
+        onDoubleTap: _handleFavoriteDoubleTap,
         child: card,
       );
     }
@@ -555,4 +627,60 @@ class _ActiveRectReporterState extends State<_ActiveRectReporter> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Pembungkus kata dengan animasi membal (scale down lalu normal) dan haptic saat diketuk.
+class _BouncyWordTap extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+
+  const _BouncyWordTap({required this.child, required this.onTap});
+
+  @override
+  State<_BouncyWordTap> createState() => _BouncyWordTapState();
+}
+
+class _BouncyWordTapState extends State<_BouncyWordTap>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 90),
+    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 0.88,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleTap() async {
+    HapticFeedback.lightImpact();
+    await _controller.forward();
+    if (mounted) {
+      await _controller.reverse();
+    }
+    widget.onTap();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _controller.forward(),
+      onTapCancel: () => _controller.reverse(),
+      onTap: _handleTap,
+      child: ScaleTransition(scale: _scaleAnimation, child: widget.child),
+    );
+  }
 }

@@ -360,7 +360,7 @@ class _ReciterPickerBottomSheetState extends State<ReciterPickerBottomSheet> {
                             crossAxisCount: 3,
                             mainAxisSpacing: 14.0,
                             crossAxisSpacing: 8.0,
-                            childAspectRatio: 0.80,
+                            childAspectRatio: 0.65,
                           ),
                       itemCount: reciters.length,
                       itemBuilder: (context, index) {

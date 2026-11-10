@@ -338,6 +338,8 @@ import '../../features/quran/domain/usecases/sync_daily_verse_widget_use_case.da
     as _i623;
 import '../../features/quran/presentation/bloc/audio/quran_audio_cubit.dart'
     as _i860;
+import '../../features/quran/presentation/bloc/audio/quran_word_audio_cubit.dart'
+    as _i880;
 import '../../features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart'
     as _i17;
 import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
@@ -451,6 +453,7 @@ import '../network/dio_client.dart' as _i667;
 import '../reader/reading_session_draft_repository.dart' as _i103;
 import '../security/reflection_cipher_service.dart' as _i590;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
+import '../services/audio/quran_word_audio_player_service.dart' as _i418;
 import '../services/base_push_notification_service.dart' as _i845;
 import '../services/focus_lock_service.dart' as _i900;
 import '../services/live_activity_service.dart' as _i1053;
@@ -487,6 +490,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i715.QuranAudioPlayerService>(
       () => _i715.QuranAudioPlayerService(),
       dispose: (i) => i.dispose(),
+    );
+    gh.lazySingleton<_i418.QuranWordAudioPlayerService>(
+      () => _i418.QuranWordAudioPlayerService(),
     );
     gh.lazySingleton<_i845.BasePushNotificationService>(
       () => _i845.BasePushNotificationService(),
@@ -607,6 +613,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i259.CalendarRemoteDataSource>(
       () => _i259.CalendarRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.factory<_i880.QuranWordAudioCubit>(
+      () => _i880.QuranWordAudioCubit(gh<_i418.QuranWordAudioPlayerService>()),
     );
     gh.lazySingleton<_i965.AnalyticsRemoteDataSource>(
       () => _i965.AnalyticsRemoteDataSourceImpl(gh<_i667.DioClient>()),

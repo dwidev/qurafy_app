@@ -6,6 +6,7 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/qf_verse_card.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_flowing_word.dart';
 import 'package:qurafy_app/core/widgets/reader/qf_tajweed_text.dart';
+import 'package:qurafy_app/core/widgets/reader/qf_word_tooltip.dart';
 import 'package:qurafy_app/features/quran/domain/entities/verse.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
@@ -52,12 +53,18 @@ const _longTranslation =
     'saja, maka dia memperoleh separuh harta.';
 
 void main() {
-  testWidgets('tanpa audio aktif, warna tajwid tetap tampil', (tester) async {
-    await tester.pumpWidget(_wrap(_card()));
+  testWidgets(
+    'tanpa audio aktif, warna tajwid tetap tampil pada flowing word',
+    (tester) async {
+      await tester.pumpWidget(_wrap(_card()));
 
-    expect(find.byType(QfTajweedText), findsOneWidget);
-    expect(find.byType(QfFlowingWord), findsNothing);
-  });
+      final flowing = tester.widgetList<QfFlowingWord>(
+        find.byType(QfFlowingWord),
+      );
+      expect(flowing, isNotEmpty);
+      expect(flowing.first.spans, isNotNull);
+    },
+  );
 
   testWidgets('saat audio berjalan, flowing word memakai span tajwid', (
     tester,
@@ -154,5 +161,39 @@ void main() {
     );
 
     expect(find.text('Selengkapnya'), findsNothing);
+  });
+
+  testWidgets('mengetuk kata dalam ayat memunculkan tooltip detail kata', (
+    tester,
+  ) async {
+    const wordsWithTranslation = [
+      WordItem(position: 1, textUthmani: 'بِسْمِ', translation: 'Dengan nama'),
+      WordItem(position: 2, textUthmani: 'اللَّهِ', translation: 'Allah'),
+    ];
+
+    int? playedWordPos;
+
+    await tester.pumpWidget(
+      _wrap(
+        QfVerseCard(
+          verseNumber: '1',
+          arabicText: 'بِسْمِ اللَّهِ',
+          translation: 'Dengan nama Allah',
+          words: wordsWithTranslation,
+          showTajweed: false,
+          onPlayWordPressed: (pos) => playedWordPos = pos,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(QfFlowingWord).first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(QfWordTooltip), findsOneWidget);
+    expect(find.text('Dengan nama'), findsOneWidget);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    expect(playedWordPos, 1);
   });
 }
