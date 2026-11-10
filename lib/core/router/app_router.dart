@@ -40,6 +40,7 @@ import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/khatam/presentation/pages/khatam_mushaf_page.dart';
 import '../../features/quran/presentation/pages/quran_mushaf_page.dart';
 import '../../features/quran/presentation/pages/tajweed_info_page.dart';
+import '../../features/tafsir/presentation/pages/tafsir_page.dart';
 import '../data/quran_data.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
@@ -51,6 +52,7 @@ import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart'
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../monitoring/alice_service.dart';
 import 'params/physical_route_params.dart';
+import 'params/tafsir_route_params.dart';
 
 class AppRouter {
   AppRouter._();
@@ -87,6 +89,7 @@ class AppRouter {
   static const String quranReaderPath = '/quran/reader';
   static const String quranMushafPath = '/quran/mushaf';
   static const String tajweedInfoPath = TajweedInfoPage.path;
+  static const String tafsirPath = TafsirPage.path;
 
   /// Rute reader mushaf mode sesi plan khatam (timer, target, blur ayat).
   static const String khatamMushafPath = '/khatam/mushaf';
@@ -194,6 +197,13 @@ class AppRouter {
       GoRoute(
         path: tajweedInfoPath,
         builder: (context, state) => const TajweedInfoPage(),
+      ),
+      GoRoute(
+        path: tafsirPath,
+        builder: (context, state) {
+          final extra = state.extra;
+          return TafsirPage(params: extra is TafsirRouteParams ? extra : null);
+        },
       ),
       GoRoute(
         path: khatamMushafPath,

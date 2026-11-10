@@ -31,6 +31,7 @@ class QfVerseListView extends StatelessWidget {
   /// flowing word dengan bacaan.
   final Duration audioPosition;
   final ValueChanged<Verse>? onPlayVerse;
+  final ValueChanged<Verse>? onTafsirVerse;
   final ValueChanged<Verse>? onBookmarkVerse;
   final ValueChanged<Verse>? onFavoriteVerse;
 
@@ -85,6 +86,7 @@ class QfVerseListView extends StatelessWidget {
     this.isAudioPlaying = false,
     this.audioPosition = Duration.zero,
     this.onPlayVerse,
+    this.onTafsirVerse,
     this.onBookmarkVerse,
     this.onFavoriteVerse,
     this.onPlayWord,
@@ -203,6 +205,9 @@ class QfVerseListView extends StatelessWidget {
                 arabicFontSize: arabicFontSize,
                 onPlayPressed: onPlayVerse != null
                     ? () => onPlayVerse!(verse)
+                    : null,
+                onTafsirPressed: onTafsirVerse != null
+                    ? () => onTafsirVerse!(verse)
                     : null,
                 onBookmarkPressed: onBookmarkVerse != null
                     ? () => onBookmarkVerse!(verse)

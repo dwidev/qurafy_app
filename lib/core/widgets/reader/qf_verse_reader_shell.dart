@@ -40,6 +40,7 @@ import '../../reader/reader_verse_source.dart';
 import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
 import '../../router/app_router.dart';
+import '../../router/params/tafsir_route_params.dart';
 import '../qf_mini_toast.dart';
 import '../qf_snack_bar.dart';
 import '../qf_verse_card.dart';
@@ -1218,6 +1219,10 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     isAudioPlaying: isPlaying,
                     audioPosition: audioPosition,
                     onPlayVerse: onPlayVerse,
+                    onTafsirVerse: (verse) => context.push(
+                      AppRouter.tafsirPath,
+                      extra: TafsirRouteParams.fromVerse(verse),
+                    ),
                     favoriteVerseNumbers: savedState.currentSurahFavorites,
                     bookmarkedVerseNumbers: savedState.currentSurahBookmarks,
                     onFavoriteVerse: isGuest

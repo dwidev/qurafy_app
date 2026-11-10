@@ -12,6 +12,7 @@ import 'mushaf_ornaments.dart';
 /// Bagikan tidak termasuk: lembar ini mengerjakannya sendiri karena tidak
 /// membutuhkan state aplikasi.
 enum MushafAyahAction {
+  tafsir,
   bookmark,
   favorite,
   playAudio,
@@ -244,6 +245,16 @@ class QfMushafAyahSheet extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: QurafySpacing.space4),
+              QfButton(
+                variant: QfButtonVariant.secondary,
+                size: QfButtonSize.md,
+                label: 'Tafsir ayat ini',
+                icon: LucideIcons.messageCircle,
+                expand: true,
+                onPressed: () =>
+                    Navigator.pop(context, MushafAyahAction.tafsir),
+              ),
+              const SizedBox(height: QurafySpacing.space3),
               Row(
                 children: [
                   Expanded(

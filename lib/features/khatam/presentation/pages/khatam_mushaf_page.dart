@@ -10,6 +10,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/params/tafsir_route_params.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
@@ -478,6 +479,19 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     if (!mounted) return;
 
     switch (action) {
+      case MushafAyahAction.tafsir:
+        context.push(
+          AppRouter.tafsirPath,
+          extra: TafsirRouteParams(
+            surah: surahId,
+            ayah: ayahNumber,
+            surahName: surah.name,
+            surahNameArabic: surah.arabicName,
+            juz: juzNumber,
+            verseText: ayahText ?? '',
+            translation: translation ?? '',
+          ),
+        );
       case MushafAyahAction.bookmark:
         context.toggleAyahBookmark(
           surahNumber: surahId,

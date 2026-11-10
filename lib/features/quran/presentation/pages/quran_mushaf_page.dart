@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/params/tafsir_route_params.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_ayah_save_actions.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_gesture_hint_overlay.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_tutorial_prefs.dart';
@@ -185,6 +186,19 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
     if (!mounted) return;
 
     switch (action) {
+      case MushafAyahAction.tafsir:
+        context.push(
+          AppRouter.tafsirPath,
+          extra: TafsirRouteParams(
+            surah: surahId,
+            ayah: ayahNumber,
+            surahName: surah.name,
+            surahNameArabic: surah.arabicName,
+            juz: juzNumber,
+            verseText: ayahText ?? '',
+            translation: translation ?? '',
+          ),
+        );
       case MushafAyahAction.bookmark:
         context.toggleAyahBookmark(
           surahNumber: surahId,
