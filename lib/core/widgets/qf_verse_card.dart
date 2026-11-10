@@ -408,7 +408,7 @@ class _QfVerseCardState extends State<QfVerseCard> {
                       IconButton(
                         tooltip: 'Tafsir',
                         icon: Icon(
-                          LucideIcons.messageCircle,
+                          LucideIcons.bookOpen,
                           size: 20,
                           color: colors.muted,
                         ),

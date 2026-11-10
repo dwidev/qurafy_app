@@ -436,6 +436,14 @@ import '../../features/subscription/presentation/cubit/entitlement_cubit.dart'
     as _i157;
 import '../../features/subscription/presentation/cubit/subscription_plans_cubit.dart'
     as _i809;
+import '../../features/tafsir/data/datasources/tafsir_remote_data_source.dart'
+    as _i393;
+import '../../features/tafsir/data/repositories/tafsir_repository_impl.dart'
+    as _i898;
+import '../../features/tafsir/domain/repositories/tafsir_repository.dart'
+    as _i403;
+import '../../features/tafsir/domain/usecases/get_tafsir_use_case.dart' as _i29;
+import '../../features/tafsir/presentation/bloc/tafsir_bloc.dart' as _i357;
 import '../../features/weekly_recap/data/datasources/weekly_recap_local_data_source.dart'
     as _i857;
 import '../../features/weekly_recap/data/datasources/weekly_recap_remote_data_source.dart'
@@ -681,6 +689,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i630.NotificationRepository>(),
       ),
     );
+    gh.lazySingleton<_i393.TafsirRemoteDataSource>(
+      () => _i393.TafsirRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i194.ReminderRemoteDataSource>(
       () => _i194.ReminderRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -707,6 +718,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i806.PrayerTimeBloc>(
       () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
+    );
+    gh.lazySingleton<_i403.TafsirRepository>(
+      () => _i898.TafsirRepositoryImpl(gh<_i393.TafsirRemoteDataSource>()),
     );
     gh.lazySingleton<_i896.WeeklyRecapRemoteDataSource>(
       () => _i896.WeeklyRecapRemoteDataSourceImpl(gh<_i667.DioClient>()),
@@ -856,6 +870,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1044.AnalyticsRepository>(
       () =>
           _i425.AnalyticsRepositoryImpl(gh<_i965.AnalyticsRemoteDataSource>()),
+    );
+    gh.factory<_i29.GetTafsirUseCase>(
+      () => _i29.GetTafsirUseCase(gh<_i403.TafsirRepository>()),
     );
     gh.lazySingleton<_i378.CreateBookmarkUseCase>(
       () => _i378.CreateBookmarkUseCase(gh<_i542.SavedVersesRepository>()),
@@ -1240,6 +1257,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i523.ExportKhatamArchivesUseCase>(),
         gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
       ),
+    );
+    gh.factory<_i357.TafsirBloc>(
+      () => _i357.TafsirBloc(gh<_i29.GetTafsirUseCase>()),
     );
     gh.factory<_i556.UpdateUserTimezoneUseCase>(
       () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),

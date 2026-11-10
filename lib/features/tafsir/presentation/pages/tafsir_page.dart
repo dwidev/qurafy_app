@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/params/tafsir_route_params.dart';
+import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
-import '../../../../core/widgets/chips/qf_pill.dart';
-import '../../domain/entities/tafsir_message.dart';
+import '../bloc/tafsir_bloc.dart';
+import '../bloc/tafsir_event.dart';
+import '../bloc/tafsir_state.dart';
+import '../widgets/tafsir_answer_card.dart';
+import '../widgets/tafsir_answer_skeleton.dart';
+import '../widgets/tafsir_verse_card.dart';
 
-/// Ruang tafsir satu ayat, dibentuk seperti ruang obrolan.
+/// Ruang tafsir satu ayat.
 ///
-/// Ayat duduk di kartu konteks paling atas, percakapan mengalir di bawahnya,
-/// dan composer menetap di dasar layar supaya ruang ini terasa seperti chat —
-/// bukan halaman artikel.
+/// Ayat duduk di kartu konteks di puncak, lalu tafsir dari API mengalir di
+/// bawahnya. Sumber yang tersedia dimuat sekali; berpindah sumber hanya
+/// mengganti isi kartu, bukan memanggil ulang API.
 class TafsirPage extends StatelessWidget {
   static const String path = '/quran/tafsir';
 
@@ -27,22 +34,11 @@ class TafsirPage extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final data = params;
-    final conversation = data == null
-        ? const <TafsirMessage>[]
-        : _messagesFor(data);
-    final firstIsUser =
-        conversation.isNotEmpty &&
-        conversation.first.author == TafsirAuthor.user;
-    final openingQuestion = firstIsUser ? conversation.first.text : null;
-    final firstTafsirIndex = conversation.indexWhere(
-      (message) => message.author == TafsirAuthor.tafsir,
-    );
-    final sources = data != null && data.surah == 1 ? _mockTafsirSources : null;
-    final tafsirStartsAt = firstTafsirIndex - (firstIsUser ? 1 : 0);
 
     return Scaffold(
       backgroundColor: colors.paper,
       appBar: AppBar(
+        centerTitle: true,
         backgroundColor: colors.paper,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
@@ -53,7 +49,6 @@ class TafsirPage extends StatelessWidget {
         ),
         titleSpacing: 0,
         title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
@@ -67,7 +62,7 @@ class TafsirPage extends StatelessWidget {
             ),
             if (data != null)
               Text(
-                'QS ${data.surahName} · Ayat ${data.ayah}',
+                'QS ${data.displaySurahName} · Ayat ${data.ayah}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: typography.caption.copyWith(
@@ -80,486 +75,123 @@ class TafsirPage extends StatelessWidget {
       ),
       body: data == null
           ? const _MissingVerse()
-          : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                QurafySpacing.space4,
-                QurafySpacing.space2,
-                QurafySpacing.space4,
-                QurafySpacing.space8,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _VerseContextCard(params: data, question: openingQuestion),
-                  const SizedBox(height: QurafySpacing.space6),
-                  for (final (index, message)
-                      in (firstIsUser ? conversation.skip(1) : conversation)
-                          .indexed)
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: QurafySpacing.space4,
-                      ),
-                      child: _ChatMessage(
-                        message: message,
-                        sources: index == tafsirStartsAt ? sources : null,
-                      ),
-                    ),
-                  const _ComingSoonNote(),
-                ],
-              ),
+          : BlocProvider(
+              create: (_) => getIt<TafsirBloc>(),
+              child: _TafsirBody(params: data),
             ),
     );
   }
-
-  List<TafsirMessage> _messagesFor(TafsirRouteParams params) {
-    if (params.surah == 1 && params.ayah == 1) {
-      return const [
-        TafsirMessage(
-          author: TafsirAuthor.user,
-          text: 'Boleh jelasin makna ayat ini?',
-        ),
-        TafsirMessage(author: TafsirAuthor.tafsir, text: _fatihahTafsir),
-        TafsirMessage(
-          author: TafsirAuthor.user,
-          text: 'Kalau versi singkatnya gimana?',
-        ),
-        TafsirMessage(
-          author: TafsirAuthor.tafsir,
-          text:
-              '• Setiap kegiatan baik dimulai dengan menyebut nama Allah.\n\n'
-              '• Kasih sayang Allah mendahului murka-Nya.\n\n'
-              '• Menyebut nama Allah adalah pengakuan akan kebutuhan kita '
-              'pada-Nya, bukan sekadar lafal pembuka.',
-        ),
-      ];
-    }
-
-    return [
-      TafsirMessage(
-        author: TafsirAuthor.user,
-        text:
-            'Apa isi dari tafsir QS ${params.surahName} ayat '
-            '${params.ayah}?',
-      ),
-      const TafsirMessage(
-        author: TafsirAuthor.tafsir,
-        text:
-            'Tafsir lengkap untuk ayat ini belum tersedia di versi ini.\n\n'
-            'Ruang ini sudah disiapkan sebagai percakapan: pertanyaan di '
-            'kanan, penjelasan di kiri.\n\n'
-            'Nanti AI Qurafy yang akan mengisi jawabannya, dan kamu bisa '
-            'bertanya lanjutan tanpa berpindah layar.',
-      ),
-    ];
-  }
 }
 
-const String _fatihahTafsir =
-    'Ayat ini dibuka dengan menyebut nama Allah, Dzat yang Maha '
-    'Pengasih dan Maha Penyayang. Memulai bacaan dengan basmalah '
-    'menandakan bahwa seluruh aktivitas — termasuk membaca '
-    'Al-Qur\'an — disandarkan pada nama-Nya.\n\n'
-    'Ar-Rahman dan Ar-Rahim sama-sama menunjuk kasih sayang Allah. '
-    'Ar-Rahman mencakup kasih sayang yang luas bagi seluruh '
-    'makhluk, sedangkan Ar-Rahim khusus bagi orang-orang beriman '
-    'di akhirat.\n\n'
-    'Karena itu basmalah bukan pembuka formalitas, melainkan '
-    'pengakuan bahwa kita bergantung pada Allah sebelum melangkah.';
-
-/// Satu sumber tafsir: nama mufassir dan isi penjelasannya.
-class _TafsirSource {
-  final String name;
-  final String body;
-
-  const _TafsirSource(this.name, this.body);
-}
-
-/// Data contoh sampai endpoint tafsir masuk `docs/api-contract.md`.
-/// Urutan menentukan sumber yang aktif saat kartu dibuka.
-const List<_TafsirSource> _mockTafsirSources = [
-  _TafsirSource(
-    'Kemenag',
-    'Dengan menyebut nama Allah Yang Maha Pemurah lagi Maha '
-        'Penyayang. Kalimat ini menjadi pembuka setiap surah, penanda '
-        'bahwa bacaan Al-Qur\'an dilakukan dengan niat ibadah.',
-  ),
-  _TafsirSource('Ibnu Katsir', _fatihahTafsir),
-  _TafsirSource(
-    'Al-Muyassar',
-    'Aku memulai bacaan dengan nama Allah, memohon pertolongan dan '
-        'keberkahan dari-Nya. Ar-Rahman adalah yang luas rahmat-Nya bagi '
-        'seluruh makhluk, Ar-Rahim adalah yang rahmat-Nya khusus bagi '
-        'orang beriman.',
-  ),
-  _TafsirSource(
-    'Ringkas',
-    'Memulai dengan nama Allah, menyandarkan seluruh aktivitas kepada-Nya, '
-        'dengan keyakinan bahwa rahmat-Nya mendahului murka-Nya.',
-  ),
-];
-
-/// Ayat, terjemahan, dan pertanyaan pembuka pengguna dalam satu kartu.
-///
-/// Nama pengirim dan avatarnya sengaja tinggal di luar kartu supaya kartu ini
-/// tetap terbaca sebagai satu konteks ayat, bukan balon chat.
-class _VerseContextCard extends StatelessWidget {
+class _TafsirBody extends StatefulWidget {
   final TafsirRouteParams params;
-  final String? question;
 
-  const _VerseContextCard({required this.params, this.question});
+  const _TafsirBody({required this.params});
+
+  @override
+  State<_TafsirBody> createState() => _TafsirBodyState();
+}
+
+class _TafsirBodyState extends State<_TafsirBody> {
+  String get _verseKey => '${widget.params.surah}:${widget.params.ayah}';
+
+  @override
+  void initState() {
+    super.initState();
+    // Request ditembak setelah halaman tampil, supaya skeleton terlihat utuh
+    // alih-alih tertutup animasi transisi rute.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<TafsirBloc>().add(LoadTafsirEvent(_verseKey));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        QfSurfaceCard(
-          radius: 18.0,
-          padding: const EdgeInsets.all(QurafySpacing.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      params.surahName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typography.body.copyWith(
-                        fontSize: 13.0,
-                        fontWeight: FontWeight.w600,
-                        color: colors.ink,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    'Ayat ${params.ayah} · Juz ${params.juz}',
-                    style: typography.caption.copyWith(
-                      fontSize: 11.5,
-                      color: colors.muted,
-                    ),
-                  ),
-                ],
-              ),
-              if (params.verseText.isNotEmpty) ...[
-                const SizedBox(height: QurafySpacing.space3),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    params.verseText,
-                    textDirection: TextDirection.rtl,
-                    textAlign: TextAlign.right,
-                    style: QurafyTypography.getArabicTextStyle(
-                      fontSize: 18.0,
-                      color: colors.ink,
-                    ),
-                  ),
-                ),
-              ],
-              if (params.translation.isNotEmpty) ...[
-                const SizedBox(height: QurafySpacing.space2),
-                Text(
-                  params.translation,
-                  style: typography.body.copyWith(
-                    fontSize: 12.0,
-                    height: 1.6,
-                    color: colors.muted,
-                  ),
-                ),
-              ],
-              if (question != null) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: QurafySpacing.space3,
-                  ),
-                  child: Container(height: 1, color: colors.edgeSoft),
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    question!,
-                    textAlign: TextAlign.right,
-                    style: typography.body.copyWith(
-                      fontSize: 13.5,
-                      height: 1.5,
-                      color: colors.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        QurafySpacing.space4,
+        QurafySpacing.space2,
+        QurafySpacing.space4,
+        QurafySpacing.space8,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TafsirVerseCard(
+            params: widget.params,
+            question: 'Boleh jelasin makna ayat ini?',
           ),
-        ),
-        if (question != null) ...[
-          const SizedBox(height: QurafySpacing.space2),
-          const Align(
-            alignment: Alignment.centerRight,
-            child: _MonogramAvatar(label: 'K', size: 24.0),
+          const SizedBox(height: QurafySpacing.space6),
+          BlocBuilder<TafsirBloc, TafsirState>(
+            builder: (context, state) {
+              return switch (state) {
+                TafsirLoaded() => TafsirAnswerCard(
+                  sources: state.sources,
+                  selectedIndex: state.selectedIndex,
+                  onSelect: (index) => context.read<TafsirBloc>().add(
+                    SelectTafsirSourceEvent(index),
+                  ),
+                ),
+                TafsirError() => _TafsirErrorCard(
+                  message: state.message,
+                  onRetry: () => context.read<TafsirBloc>().add(
+                    LoadTafsirEvent(_verseKey),
+                  ),
+                ),
+                TafsirInitial() ||
+                TafsirLoading() => const TafsirAnswerSkeleton(),
+              };
+            },
           ),
         ],
-      ],
+      ),
     );
   }
 }
 
-/// Satu balon percakapan: pertanyaan pengguna di kanan, jawaban Qurafy di kiri.
-class _ChatMessage extends StatelessWidget {
-  final TafsirMessage message;
+class _TafsirErrorCard extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
 
-  /// Sumber tafsir yang bisa dipilih untuk balon ini. `null` = jawaban biasa.
-  final List<_TafsirSource>? sources;
-
-  const _ChatMessage({required this.message, this.sources});
+  const _TafsirErrorCard({required this.message, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
-    if (message.author == TafsirAuthor.user) {
-      return _UserMessage(text: message.text);
-    }
-    return _QurafyMessage(text: message.text, sources: sources);
-  }
-}
-
-/// Pertanyaan lanjutan pengguna, dibentuk sama seperti pertanyaan pembuka:
-/// teks rata kanan di dalam kartu, avatar di luar kartu bagian bawah kanan.
-class _UserMessage extends StatelessWidget {
-  final String text;
-
-  const _UserMessage({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
+    final colors = context.colors;
     final typography = context.typography;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        QfSurfaceCard(
-          radius: 18.0,
-          padding: const EdgeInsets.all(QurafySpacing.space3 + 2),
-          child: Text(
-            text,
-            textAlign: TextAlign.right,
+    return QfSurfaceCard(
+      radius: 18.0,
+      padding: const EdgeInsets.all(QurafySpacing.space4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Tafsir belum bisa dimuat',
             style: typography.body.copyWith(
               fontSize: 13.5,
-              height: 1.5,
-              color: context.colors.ink,
+              fontWeight: FontWeight.w600,
+              color: colors.ink,
             ),
           ),
-        ),
-        const SizedBox(height: QurafySpacing.space2),
-        const _MonogramAvatar(label: 'K', size: 24.0),
-      ],
-    );
-  }
-}
-
-/// Jawaban Qurafy. Bila [sources] diisi, isi balon berganti mengikuti sumber
-/// tafsir yang dipilih lewat deretan pill di atasnya.
-class _QurafyMessage extends StatefulWidget {
-  final String text;
-  final List<_TafsirSource>? sources;
-
-  const _QurafyMessage({required this.text, this.sources});
-
-  @override
-  State<_QurafyMessage> createState() => _QurafyMessageState();
-}
-
-class _QurafyMessageState extends State<_QurafyMessage> {
-  int _selectedSource = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-    final sources = widget.sources;
-    final body = sources == null ? widget.text : sources[_selectedSource].body;
-    final paragraphs = body.split('\n\n');
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _QurafyAvatar(size: 24.0),
-        const SizedBox(width: QurafySpacing.space2 + 2),
-        Flexible(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(
-                  left: QurafySpacing.space1,
-                  bottom: QurafySpacing.space2 - 2,
-                ),
-                child: _BubbleLabel('Qurafy', isUser: false),
-              ),
-              QfSurfaceCard(
-                radius: 18.0,
-                padding: const EdgeInsets.all(QurafySpacing.space3 + 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (sources != null) ...[
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final (index, source) in sources.indexed)
-                              Padding(
-                                padding: EdgeInsets.only(
-                                  right: index == sources.length - 1
-                                      ? 0
-                                      : QurafySpacing.space2,
-                                ),
-                                child: QfPill(
-                                  label: source.name,
-                                  isSelected: index == _selectedSource,
-                                  dense: true,
-                                  onTap: () =>
-                                      setState(() => _selectedSource = index),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: QurafySpacing.space3),
-                    ],
-                    for (final (index, paragraph) in paragraphs.indexed)
-                      Padding(
-                        padding: EdgeInsets.only(
-                          bottom: index == paragraphs.length - 1
-                              ? 0
-                              : QurafySpacing.space3,
-                        ),
-                        child: Text(
-                          paragraph,
-                          style: typography.body.copyWith(
-                            fontSize: 13.5,
-                            height: 1.65,
-                            color: colors.body,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+          const SizedBox(height: QurafySpacing.space2),
+          Text(
+            message,
+            style: typography.body.copyWith(
+              fontSize: 12.5,
+              height: 1.5,
+              color: colors.muted,
+            ),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Nama pengirim di atas tiap balon.
-class _BubbleLabel extends StatelessWidget {
-  final String label;
-  final bool isUser;
-
-  const _BubbleLabel(this.label, {required this.isUser});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Text(
-      label,
-      style: typography.body.copyWith(
-        fontSize: isUser ? 11.5 : 12.5,
-        fontWeight: isUser ? FontWeight.w400 : FontWeight.w600,
-        color: isUser ? colors.muted : colors.ink,
-      ),
-    );
-  }
-}
-
-/// Avatar inisial untuk pengguna. Lebih personal daripada ikon orang generik
-/// dan tidak perlu foto profil.
-class _MonogramAvatar extends StatelessWidget {
-  final String label;
-  final double size;
-
-  const _MonogramAvatar({required this.label, this.size = 24.0});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: colors.edgeSoft, shape: BoxShape.circle),
-      child: Text(
-        label,
-        style: typography.label.copyWith(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          color: colors.muted,
-        ),
-      ),
-    );
-  }
-}
-
-/// Avatar Qurafy memakai logo aplikasi sampai aset maskot AI tersedia.
-class _QurafyAvatar extends StatelessWidget {
-  final double size;
-
-  const _QurafyAvatar({this.size = 24.0});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: colors.surface,
-        shape: BoxShape.circle,
-        border: Border.all(color: colors.edgeSoft, width: 1),
-        boxShadow: qfCardShadow(context),
-      ),
-      child: ClipOval(
-        child: Padding(
-          padding: EdgeInsets.all(size * 0.06),
-          child: Image.asset(
-            'assets/logo.png',
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.medium,
-            cacheWidth: (size * 3).round(),
+          const SizedBox(height: QurafySpacing.space3),
+          QfButton(
+            label: 'Coba lagi',
+            variant: QfButtonVariant.secondary,
+            size: QfButtonSize.sm,
+            onPressed: onRetry,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ComingSoonNote extends StatelessWidget {
-  const _ComingSoonNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: QurafySpacing.space3),
-      child: Text(
-        'Tanya jawab langsung dengan Qurafy segera hadir',
-        textAlign: TextAlign.center,
-        style: typography.caption.copyWith(
-          fontSize: 11.5,
-          height: 1.5,
-          color: colors.faint,
-        ),
+        ],
       ),
     );
   }

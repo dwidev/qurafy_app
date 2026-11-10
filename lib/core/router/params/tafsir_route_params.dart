@@ -1,4 +1,5 @@
 import '../../../features/quran/domain/entities/verse.dart';
+import '../../data/quran_data.dart';
 
 /// Data ayat yang dibawa ke ruang tafsir.
 ///
@@ -26,6 +27,16 @@ class TafsirRouteParams {
     this.verseText = '',
     this.translation = '',
   });
+
+  /// Nama surah siap tampil.
+  ///
+  /// Ayat dari reader tidak selalu membawa `surahName`, jadi namanya diambil
+  /// dari katalog lokal 114 surah saat field itu kosong.
+  String get displaySurahName {
+    if (surahName.isNotEmpty) return surahName;
+    if (surah < 1 || surah > quranSurahs.length) return 'QS $surah';
+    return quranSurahs[surah - 1].name;
+  }
 
   factory TafsirRouteParams.fromVerse(Verse verse) {
     return TafsirRouteParams(

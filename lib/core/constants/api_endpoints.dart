@@ -28,6 +28,8 @@ class ApiEndpoints {
   static String quranGroupRelaySlotVerses(String groupId, String slotId) =>
       '/api/v1/quran/groups/$groupId/relay-slots/$slotId/verses';
   static String quranMushafPage(int page) => '/api/v1/quran/pages/$page';
+  static String quranTafsir(String verseKey) =>
+      '/api/v1/quran/tafsirs/$verseKey';
   static const String readProgress = '/api/v1/read/progress';
 
   // Khatam Tracker
