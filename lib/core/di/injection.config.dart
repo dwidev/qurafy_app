@@ -469,6 +469,19 @@ import '../../features/weekly_recap/domain/usecases/get_weekly_recap_use_case.da
     as _i397;
 import '../../features/weekly_recap/presentation/cubit/weekly_recap_cubit.dart'
     as _i639;
+import '../../features/zakat/data/datasources/gold_price_local_data_source.dart'
+    as _i348;
+import '../../features/zakat/data/datasources/gold_price_remote_data_source.dart'
+    as _i113;
+import '../../features/zakat/data/repositories/gold_price_repository_impl.dart'
+    as _i577;
+import '../../features/zakat/domain/repositories/gold_price_repository.dart'
+    as _i712;
+import '../../features/zakat/domain/usecases/calculate_zakat_use_case.dart'
+    as _i319;
+import '../../features/zakat/domain/usecases/get_gold_price_per_gram_use_case.dart'
+    as _i874;
+import '../../features/zakat/presentation/bloc/zakat_bloc.dart' as _i167;
 import '../../features/zikir/presentation/cubit/zikir_counter_cubit.dart'
     as _i862;
 import '../monitoring/alice_service.dart' as _i630;
@@ -503,6 +516,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i791.ResolveDeviceTimezoneUseCase>(
       () => const _i791.ResolveDeviceTimezoneUseCase(),
+    );
+    gh.factory<_i319.CalculateZakatUseCase>(
+      () => const _i319.CalculateZakatUseCase(),
     );
     gh.factory<_i862.ZikirCounterCubit>(() => _i862.ZikirCounterCubit());
     gh.lazySingleton<_i361.Dio>(() => registerModule.dio);
@@ -579,6 +595,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i857.WeeklyRecapLocalDataSource>(
       () => _i857.WeeklyRecapLocalDataSource(gh<_i460.SharedPreferences>()),
     );
+    gh.lazySingleton<_i348.GoldPriceLocalDataSource>(
+      () => _i348.GoldPriceLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
     gh.lazySingleton<_i997.QiblaLocalDataSource>(
       () => _i997.QiblaLocalDataSourceImpl(gh<_i669.LocationService>()),
     );
@@ -590,6 +609,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
       () => _i912.PrayerTimeLocalDataSourceImpl(gh<_i669.LocationService>()),
+    );
+    gh.lazySingleton<_i113.GoldPriceRemoteDataSource>(
+      () => _i113.GoldPriceRemoteDataSourceImpl(),
     );
     gh.lazySingleton<_i732.FocusLockRepository>(
       () => _i62.FocusLockRepositoryImpl(
@@ -646,6 +668,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i259.CalendarRemoteDataSource>(
       () => _i259.CalendarRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i712.GoldPriceRepository>(
+      () => _i577.GoldPriceRepositoryImpl(
+        gh<_i113.GoldPriceRemoteDataSource>(),
+        gh<_i348.GoldPriceLocalDataSource>(),
+      ),
+    );
     gh.factory<_i880.QuranWordAudioCubit>(
       () => _i880.QuranWordAudioCubit(gh<_i418.QuranWordAudioPlayerService>()),
     );
@@ -660,6 +688,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i912.PrayerTimeLocalDataSource>(),
         gh<_i234.PrayerWidgetDataService>(),
       ),
+    );
+    gh.factory<_i874.GetGoldPricePerGramUseCase>(
+      () => _i874.GetGoldPricePerGramUseCase(gh<_i712.GoldPriceRepository>()),
     );
     gh.factory<_i860.QuranAudioCubit>(
       () => _i860.QuranAudioCubit(gh<_i715.QuranAudioPlayerService>()),
@@ -766,6 +797,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i590.ReflectionCipherService>(
       () => _i590.ReflectionCipherServiceImpl(gh<_i666.SecureStorageService>()),
+    );
+    gh.factory<_i167.ZakatBloc>(
+      () => _i167.ZakatBloc(
+        gh<_i319.CalculateZakatUseCase>(),
+        gh<_i874.GetGoldPricePerGramUseCase>(),
+      ),
     );
     gh.lazySingleton<_i542.SavedVersesRepository>(
       () => _i311.SavedVersesRepositoryImpl(
