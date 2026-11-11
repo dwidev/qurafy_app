@@ -43,8 +43,11 @@ import '../../features/quran/presentation/pages/tajweed_info_page.dart';
 import '../../features/tafsir/presentation/pages/tafsir_page.dart';
 import '../data/quran_data.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
+import '../../features/qibla/presentation/pages/qibla_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/zakat/presentation/pages/zakat_calculator_page.dart';
+import '../../features/zikir/presentation/pages/zikir_counter_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
@@ -121,6 +124,11 @@ class AppRouter {
   static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
+
+  /// Alat bantu di halaman Pengaturan.
+  static const String qiblaPath = '/settings/qibla';
+  static const String zakatCalculatorPath = '/settings/zakat';
+  static const String zikirCounterPath = '/settings/zikir';
   static const String subscriptionPlansPath = '/subscription/plans';
   static const String habitTrackerPath = '/habits';
 
@@ -150,6 +158,15 @@ class AppRouter {
       GoRoute(
         path: notificationSettingsPath,
         builder: (context, state) => const NotificationSettingsPage(),
+      ),
+      GoRoute(path: qiblaPath, builder: (context, state) => const QiblaPage()),
+      GoRoute(
+        path: zakatCalculatorPath,
+        builder: (context, state) => const ZakatCalculatorPage(),
+      ),
+      GoRoute(
+        path: zikirCounterPath,
+        builder: (context, state) => const ZikirCounterPage(),
       ),
       GoRoute(
         path: analyticsPath,

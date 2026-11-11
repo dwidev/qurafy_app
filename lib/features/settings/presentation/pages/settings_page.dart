@@ -379,7 +379,37 @@ class _SettingsPageViewState extends State<_SettingsPageView> {
                       ),
                       const SizedBox(height: QurafySpacing.space4 + 4),
 
-                      // 4. Lainnya Group
+                      // 5. Alat Bantu
+                      const QfSectionLabel('Alat Bantu'),
+                      const SizedBox(height: QurafySpacing.space1),
+                      SettingsGroup(
+                        children: [
+                          SettingsItem(
+                            icon: LucideIcons.compass,
+                            title: 'Arah Kiblat',
+                            onTap: () {
+                              context.push(AppRouter.qiblaPath);
+                            },
+                          ),
+                          SettingsItem(
+                            icon: LucideIcons.calculator,
+                            title: 'Kalkulator Zakat',
+                            onTap: () {
+                              context.push(AppRouter.zakatCalculatorPath);
+                            },
+                          ),
+                          SettingsItem(
+                            icon: LucideIcons.circleDot,
+                            title: 'Tasbih digital',
+                            onTap: () {
+                              context.push(AppRouter.zikirCounterPath);
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: QurafySpacing.space4 + 4),
+
+                      // 6. Lainnya Group
                       const QfSectionLabel('Lainnya'),
                       const SizedBox(height: QurafySpacing.space1),
                       SettingsGroup(
