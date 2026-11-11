@@ -306,6 +306,19 @@ import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.
     as _i175;
 import '../../features/prayer_time/presentation/bloc/prayer_time_bloc.dart'
     as _i806;
+import '../../features/qibla/data/datasources/qibla_compass_data_source.dart'
+    as _i491;
+import '../../features/qibla/data/datasources/qibla_local_data_source.dart'
+    as _i997;
+import '../../features/qibla/data/repositories/qibla_repository_impl.dart'
+    as _i232;
+import '../../features/qibla/domain/repositories/qibla_repository.dart'
+    as _i994;
+import '../../features/qibla/domain/usecases/get_qibla_direction_use_case.dart'
+    as _i1030;
+import '../../features/qibla/domain/usecases/watch_compass_heading_use_case.dart'
+    as _i19;
+import '../../features/qibla/presentation/bloc/qibla_bloc.dart' as _i106;
 import '../../features/quran/data/datasources/quran_remote_data_source.dart'
     as _i704;
 import '../../features/quran/data/repositories/quran_repository_impl.dart'
@@ -467,6 +480,7 @@ import '../services/audio/quran_word_audio_player_service.dart' as _i418;
 import '../services/base_push_notification_service.dart' as _i845;
 import '../services/focus_lock_service.dart' as _i900;
 import '../services/live_activity_service.dart' as _i1053;
+import '../services/location_service.dart' as _i669;
 import '../services/quran_cache_manager.dart' as _i109;
 import '../services/reminder_notification_presenter.dart' as _i829;
 import '../services/reminder_push_notification_service.dart' as _i774;
@@ -512,6 +526,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1053.LiveActivityService>(
       () => _i1053.LiveActivityService(),
     );
+    gh.lazySingleton<_i669.LocationService>(() => _i669.LocationService());
     gh.lazySingleton<_i109.QuranCacheManager>(() => _i109.QuranCacheManager());
     gh.lazySingleton<_i829.ReminderNotificationPresenter>(
       () => _i829.ReminderNotificationPresenter(),
@@ -564,11 +579,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i857.WeeklyRecapLocalDataSource>(
       () => _i857.WeeklyRecapLocalDataSource(gh<_i460.SharedPreferences>()),
     );
+    gh.lazySingleton<_i997.QiblaLocalDataSource>(
+      () => _i997.QiblaLocalDataSourceImpl(gh<_i669.LocationService>()),
+    );
+    gh.lazySingleton<_i491.QiblaCompassDataSource>(
+      () => const _i491.QiblaCompassDataSourceImpl(),
+    );
     gh.lazySingleton<_i289.EntitlementLocalDataSource>(
       () => _i289.EntitlementLocalDataSourceImpl(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
-      () => _i912.PrayerTimeLocalDataSourceImpl(),
+      () => _i912.PrayerTimeLocalDataSourceImpl(gh<_i669.LocationService>()),
     );
     gh.lazySingleton<_i732.FocusLockRepository>(
       () => _i62.FocusLockRepositoryImpl(
@@ -663,6 +684,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
       () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i994.QiblaRepository>(
+      () => _i232.QiblaRepositoryImpl(
+        gh<_i997.QiblaLocalDataSource>(),
+        gh<_i491.QiblaCompassDataSource>(),
+      ),
     );
     gh.lazySingleton<_i630.NotificationRepository>(
       () => _i407.NotificationRepositoryImpl(
@@ -802,6 +829,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i84.RequestFocusLockAuthUseCase>(
       () => _i84.RequestFocusLockAuthUseCase(gh<_i732.FocusLockRepository>()),
     );
+    gh.factory<_i1030.GetQiblaDirectionUseCase>(
+      () => _i1030.GetQiblaDirectionUseCase(gh<_i994.QiblaRepository>()),
+    );
+    gh.factory<_i19.WatchCompassHeadingUseCase>(
+      () => _i19.WatchCompassHeadingUseCase(gh<_i994.QiblaRepository>()),
+    );
     gh.lazySingleton<_i96.WeeklyRecapRepository>(
       () => _i938.WeeklyRecapRepositoryImpl(
         gh<_i896.WeeklyRecapRemoteDataSource>(),
@@ -839,6 +872,12 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i82.QuranRepositoryImpl(
         gh<_i704.QuranRemoteDataSource>(),
         gh<_i109.QuranCacheManager>(),
+      ),
+    );
+    gh.factory<_i106.QiblaBloc>(
+      () => _i106.QiblaBloc(
+        gh<_i1030.GetQiblaDirectionUseCase>(),
+        gh<_i19.WatchCompassHeadingUseCase>(),
       ),
     );
     gh.factory<_i839.FocusLockBloc>(
