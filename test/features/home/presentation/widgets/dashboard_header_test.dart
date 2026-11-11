@@ -127,7 +127,7 @@ void main() {
 
     expect(find.text('Bandung, ID'), findsOneWidget);
     expect(find.textContaining('Dzuhur'), findsOneWidget);
-    expect(find.byIcon(LucideIcons.mapPin), findsOneWidget);
+    expect(find.byIcon(LucideIcons.compass), findsOneWidget);
   });
 
   testWidgets(
