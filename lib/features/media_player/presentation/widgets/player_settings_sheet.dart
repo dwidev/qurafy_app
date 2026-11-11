@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/constants/feature_keys.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/inputs/qf_segmented_tabs.dart';
+import 'package:qurafy_app/core/widgets/pickers/qf_inline_time_picker.dart';
 import 'package:qurafy_app/core/widgets/qf_pro_feature_wrapper.dart';
 
 import '../../domain/entities/ambient_sound.dart';
@@ -24,10 +24,7 @@ import 'player_volume_slider.dart';
 /// Disusun sebagai satu alur vertikal tanpa kartu bertumpuk — sheet ini sudah
 /// berdiri di atas `surface`, jadi pemisah antarbagian cukup ruang dan label,
 /// sesuai pola halaman Pengaturan.
-class PlayerSettingsSheet extends StatelessWidget {
-  static const _speeds = [0.75, 1.0, 1.25, 1.5, 2.0];
-  static const _sleepOptions = [15, 30, 60];
-
+class PlayerSettingsSheet extends StatefulWidget {
   const PlayerSettingsSheet({super.key});
 
   static Future<void> show(BuildContext context) {
@@ -39,6 +36,10 @@ class PlayerSettingsSheet extends StatelessWidget {
       context: context,
       backgroundColor: colors.surface,
       isScrollControlled: true,
+      useSafeArea: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.92,
+      ),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
       ),
@@ -50,6 +51,89 @@ class PlayerSettingsSheet extends StatelessWidget {
         child: const PlayerSettingsSheet(),
       ),
     );
+  }
+
+  @override
+  State<PlayerSettingsSheet> createState() => _PlayerSettingsSheetState();
+}
+
+class _PlayerSettingsSheetState extends State<PlayerSettingsSheet> {
+  static const _speeds = [0.75, 1.0, 1.25, 1.5, 2.0];
+  static const _sleepOptions = [15, 30, 60];
+
+  bool _customSelected = false;
+  bool _customInitialized = false;
+  int _customHour = 0;
+  int _customMinute = 0;
+  int _nowHour = 0;
+  int _nowMinute = 0;
+  int _nowTotalMinutes = 0;
+
+  int get _customMinutes {
+    final target = (_customHour * 60) + _customMinute;
+    final diff = target - _nowTotalMinutes;
+    return diff < 1 ? 1 : diff;
+  }
+
+  void _initializeCustom(MediaSettingsState settings) {
+    if (_customInitialized) return;
+    _customInitialized = true;
+
+    final now = DateTime.now();
+    _nowHour = now.hour;
+    _nowMinute = now.minute;
+    _nowTotalMinutes = (_nowHour * 60) + _nowMinute;
+    _customHour = _nowHour;
+    _customMinute = _nowMinute;
+
+    final minutes = settings.sleepTimerMinutes;
+    _customSelected = minutes != null && !_sleepOptions.contains(minutes);
+  }
+
+  void _onSleepOptionChanged(MediaSettingsCubit cubit, int index) {
+    if (index == 3) {
+      setState(() => _customSelected = true);
+      return;
+    }
+    setState(() => _customSelected = false);
+    cubit.setSleepTimer(_sleepOptions[index]);
+    Navigator.of(context).pop();
+  }
+
+  void _toggleSleepTimer(MediaSettingsCubit cubit, bool enabled) {
+    if (!enabled) {
+      setState(() => _customSelected = false);
+      cubit.setSleepTimer(null);
+      return;
+    }
+    setState(() => _customSelected = false);
+    cubit.setSleepTimer(_sleepOptions.first);
+  }
+
+  void _onCustomChanged(int hour, int minute) {
+    final safeMinute = hour == _nowHour && minute < _nowMinute
+        ? _nowMinute
+        : minute;
+    setState(() {
+      _customHour = hour;
+      _customMinute = safeMinute;
+    });
+    context.read<MediaSettingsCubit>().setSleepTimer(_customMinutes);
+  }
+
+  String _formatSleep(int minutes) {
+    final hours = minutes ~/ 60;
+    final rest = minutes % 60;
+    if (hours == 0) return '$rest mnt';
+    if (rest == 0) return '$hours jam';
+    return '$hours j $rest mnt';
+  }
+
+  String _formatClock(int totalMinutes) {
+    final hour = (totalMinutes ~/ 60) % 24;
+    final minute = totalMinutes % 60;
+    return '${hour.toString().padLeft(2, '0')}:'
+        '${minute.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -67,19 +151,28 @@ class PlayerSettingsSheet extends StatelessWidget {
               builder: (context, playback) {
                 final settingsCubit = context.read<MediaSettingsCubit>();
                 final playbackCubit = context.read<MediaPlaybackCubit>();
+                _initializeCustom(settings);
                 final speedIndex = _speeds.indexOf(settings.speed);
-                final sleepIndex = settings.sleepTimerMinutes == null
-                    ? 0
-                    : _sleepOptions.indexOf(settings.sleepTimerMinutes!) + 1;
+                final presetIndex = settings.sleepTimerMinutes == null
+                    ? -1
+                    : _sleepOptions.indexOf(settings.sleepTimerMinutes!);
+                final sleepEnabled =
+                    settings.sleepTimerMinutes != null || _customSelected;
+                final sleepIndex = _customSelected
+                    ? 3
+                    : presetIndex >= 0
+                    ? presetIndex
+                    : 0;
 
                 return SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const PlayerSheetHeader(
+                      PlayerSheetHeader(
                         title: 'Pengaturan pemutaran',
                         subtitle:
                             'Sesuaikan cara murottal diputar di perangkat ini.',
+                        onClose: () => Navigator.of(context).pop(),
                       ),
                       const SizedBox(height: 28.0),
                       const QfSectionLabel('Kecepatan putar'),
@@ -210,39 +303,77 @@ class PlayerSettingsSheet extends StatelessWidget {
                       const SizedBox(height: 20.0),
                       Row(
                         children: [
-                          Text(
-                            'Timer tidur',
-                            style: typography.body.copyWith(
-                              color: colors.ink,
-                              fontSize: 14.0,
-                              fontWeight: FontWeight.w500,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Timer tidur',
+                                  style: typography.body.copyWith(
+                                    color: colors.ink,
+                                    fontSize: 14.0,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                if (sleepEnabled) ...[
+                                  const SizedBox(height: 2.0),
+                                  Text(
+                                    _customSelected
+                                        ? _formatClock(
+                                            _nowTotalMinutes +
+                                                settings.sleepTimerMinutes!,
+                                          )
+                                        : _formatSleep(
+                                            settings.sleepTimerMinutes!,
+                                          ),
+                                    style: typography.caption.copyWith(
+                                      color: colors.accent,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                          const Spacer(),
-                          if (settings.sleepTimerMinutes == null)
-                            Icon(
-                              LucideIcons.moon,
-                              size: 15.0,
-                              color: colors.faint,
-                            )
-                          else
-                            Text(
-                              '${settings.sleepTimerMinutes} menit',
-                              style: typography.caption.copyWith(
-                                color: colors.accent,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
+                          const SizedBox(width: 12.0),
+                          Switch.adaptive(
+                            value: sleepEnabled,
+                            activeThumbColor: colors.accent,
+                            onChanged: (value) =>
+                                _toggleSleepTimer(settingsCubit, value),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 10.0),
-                      QfSegmentedTabs(
-                        labels: const ['Mati', '15 mnt', '30 mnt', '60 mnt'],
-                        selectedIndex: sleepIndex,
-                        onChanged: (index) => settingsCubit.setSleepTimer(
-                          index == 0 ? null : _sleepOptions[index - 1],
+                      if (sleepEnabled) ...[
+                        const SizedBox(height: 10.0),
+                        QfSegmentedTabs(
+                          labels: const [
+                            '15 mnt',
+                            '30 mnt',
+                            '60 mnt',
+                            'Custom',
+                          ],
+                          selectedIndex: sleepIndex,
+                          onChanged: (index) =>
+                              _onSleepOptionChanged(settingsCubit, index),
                         ),
-                      ),
+                        if (_customSelected) ...[
+                          const SizedBox(height: 2.0),
+                          Center(
+                            child: QfInlineTimePicker(
+                              hour: _customHour,
+                              minute: _customMinute,
+                              hourStart: 0,
+                              hourCount: 24,
+                              disabledHourBefore: _nowHour,
+                              disabledMinuteBefore: _nowMinute,
+                              onChanged: _onCustomChanged,
+                              onMinuteSelected: () =>
+                                  Navigator.of(context).pop(),
+                            ),
+                          ),
+                        ],
+                      ],
                     ],
                   ),
                 );

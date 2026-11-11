@@ -643,9 +643,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
       () => _i912.PrayerTimeLocalDataSourceImpl(gh<_i669.LocationService>()),
     );
-    gh.factory<_i74.MediaSettingsCubit>(
-      () => _i74.MediaSettingsCubit(gh<_i253.ChapterAudioPlayerService>()),
-    );
     gh.lazySingleton<_i113.GoldPriceRemoteDataSource>(
       () => _i113.GoldPriceRemoteDataSourceImpl(),
     );
@@ -760,6 +757,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i268.MediaPlaybackCubit>(
       () => _i268.MediaPlaybackCubit(
+        gh<_i253.ChapterAudioPlayerService>(),
+        gh<_i144.AmbientMediaService>(),
+      ),
+    );
+    gh.factory<_i74.MediaSettingsCubit>(
+      () => _i74.MediaSettingsCubit(
         gh<_i253.ChapterAudioPlayerService>(),
         gh<_i144.AmbientMediaService>(),
       ),

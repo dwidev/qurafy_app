@@ -18,6 +18,9 @@ class PlayerSourceCard extends StatelessWidget {
   final AmbientSound ambient;
   final double ambientVolume;
   final bool ambientLoading;
+
+  /// Info timer tidur, mis. "Mati 15 mnt". Ditampilkan di baris suara latar.
+  final String? sleepTimerLabel;
   final VoidCallback onSelectQari;
   final VoidCallback onSelectSurah;
   final VoidCallback onSelectAmbient;
@@ -29,6 +32,7 @@ class PlayerSourceCard extends StatelessWidget {
     required this.ambient,
     required this.ambientVolume,
     this.ambientLoading = false,
+    this.sleepTimerLabel,
     required this.onSelectQari,
     required this.onSelectSurah,
     required this.onSelectAmbient,
@@ -90,9 +94,11 @@ class PlayerSourceCard extends StatelessWidget {
             ),
             title: 'Suara latar',
             value: ambientLoading ? 'Memuat...' : ambient.label,
-            badge: ambientLoading || ambient == AmbientSound.none
-                ? null
-                : '${(ambientVolume * 100).round()}%',
+            badge:
+                sleepTimerLabel ??
+                (ambientLoading || ambient == AmbientSound.none
+                    ? null
+                    : '${(ambientVolume * 100).round()}%'),
             onTap: onSelectAmbient,
           ),
         ],

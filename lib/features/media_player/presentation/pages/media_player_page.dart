@@ -91,6 +91,7 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
     final playback = context.read<MediaPlaybackCubit>();
     if (state == AppLifecycleState.resumed) {
       playback.handleAppResumed();
+      context.read<MediaSettingsCubit>().checkSleepTimer();
       return;
     }
     if (state != AppLifecycleState.paused) return;
@@ -262,6 +263,7 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
                 ambient: playback.ambient,
                 ambientVolume: playback.ambientVolume,
                 ambientLoading: playback.isAmbientLoading,
+                sleepTimerLabel: _sleepTimerLabel(settings.sleepTimerMinutes),
                 onSelectQari: () => QariPickerSheet.show(context),
                 onSelectSurah: () => SurahPickerSheet.show(context),
                 onSelectAmbient: () => PlayerSettingsSheet.show(context),
@@ -272,17 +274,6 @@ class _MediaPlayerViewState extends State<_MediaPlayerView>
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (settings.sleepTimerMinutes != null) ...[
-                      Icon(LucideIcons.timer, size: 14.0, color: colors.accent),
-                      const SizedBox(width: 4.0),
-                      Text(
-                        '${settings.sleepTimerMinutes} menit',
-                        style: typography.caption.copyWith(
-                          color: colors.accent,
-                        ),
-                      ),
-                      const SizedBox(width: 8.0),
-                    ],
                     Text(
                       '${upNext.length} surah',
                       style: typography.caption.copyWith(color: colors.muted),
@@ -505,4 +496,13 @@ LinearGradient _playerScrimGradient(QurafyColors colors) {
     stops: const [0.32, 0.72],
     colors: [Colors.transparent, colors.paper],
   );
+}
+
+String? _sleepTimerLabel(int? minutes) {
+  if (minutes == null) return null;
+  final hours = minutes ~/ 60;
+  final rest = minutes % 60;
+  if (hours == 0) return 'Mati $rest mnt';
+  if (rest == 0) return 'Mati $hours jam';
+  return 'Mati $hours j $rest mnt';
 }
