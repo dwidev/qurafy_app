@@ -12,6 +12,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_section_label.dart';
+import '../../../../core/widgets/inputs/qf_field_surface.dart';
 import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../domain/entities/tasflow.dart';
 import '../../domain/entities/zikir_reading.dart';
@@ -688,135 +689,357 @@ class _TasflowSheet extends StatefulWidget {
 }
 
 class _TasflowSheetState extends State<_TasflowSheet> {
+  static const List<String> _countLabels = ['33', '99', '100'];
+  static const List<int> _countValues = [33, 99, 100];
+
   late List<TasflowStep> _steps = List.of(widget.steps);
 
-  Future<void> _addStep() async {
-    final step = await _editStep(
-      const TasflowStep(readingIndex: 0, target: 33),
-      'Tambah langkah',
-    );
-    if (step == null) return;
+  /// Halaman aktif: 0 = daftar langkah, 1 = pemilih satu langkah.
+  int _page = 0;
 
-    setState(() => _steps = [..._steps, step]);
-  }
+  /// Arah geser halaman berikutnya, supaya animasi bolak-balik terasa benar.
+  bool _forward = true;
 
-  Future<void> _editStepAt(int index) async {
-    final step = await _editStep(_steps[index], 'Ubah langkah ${index + 1}');
-    if (step == null) return;
+  /// Langkah yang sedang diubah; null berarti sedang menambah langkah baru.
+  int? _editingIndex;
 
+  int _draftReading = 0;
+  int _countIndex = 0;
+
+  void _goToPage(int page, {required bool forward}) {
     setState(() {
-      final next = List.of(_steps);
-      next[index] = step;
-      _steps = next;
+      _page = page;
+      _forward = forward;
     });
   }
 
-  Future<TasflowStep?> _editStep(TasflowStep initial, String title) {
-    return showModalBottomSheet<TasflowStep>(
-      context: context,
-      backgroundColor: context.colors.surface,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _FlowStepEditSheet(initial: initial, title: title),
+  void _openStepEditor([int? index]) {
+    setState(() {
+      _editingIndex = index;
+      _draftReading = index == null ? 0 : _steps[index].readingIndex;
+      _countIndex = math.max(
+        0,
+        _countValues.indexOf(index == null ? 33 : _steps[index].target),
+      );
+    });
+    _goToPage(1, forward: true);
+  }
+
+  void _saveDraft() {
+    final step = TasflowStep(
+      readingIndex: _draftReading,
+      target: _countValues[_countIndex],
     );
+    setState(() {
+      final next = List.of(_steps);
+      if (_editingIndex == null) {
+        next.add(step);
+      } else {
+        next[_editingIndex!] = step;
+      }
+      _steps = next;
+    });
+    _goToPage(0, forward: false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: context.mediaQuery.size.height * 0.78,
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20.0, 10.0, 20.0, 20.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36.0,
-                  height: 4.0,
-                  decoration: BoxDecoration(
-                    color: colors.edge,
-                    borderRadius: BorderRadius.circular(2.0),
-                  ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10.0),
+            Center(
+              child: Container(
+                width: 36.0,
+                height: 4.0,
+                decoration: BoxDecoration(
+                  color: context.colors.edge,
+                  borderRadius: BorderRadius.circular(2.0),
                 ),
               ),
-              const SizedBox(height: QurafySpacing.space4),
+            ),
+            const SizedBox(height: QurafySpacing.space4),
+            Flexible(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  final incoming = (child.key as ValueKey<int>).value == _page;
+                  final edge = _forward ? 1.0 : -1.0;
+                  return SlideTransition(
+                    position: Tween<Offset>(
+                      begin: Offset(incoming ? edge : -edge, 0.0),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  );
+                },
+                child: _page == 0
+                    ? KeyedSubtree(
+                        key: const ValueKey(0),
+                        child: _buildStepList(),
+                      )
+                    : KeyedSubtree(
+                        key: const ValueKey(1),
+                        child: _buildStepForm(),
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStepList() {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20.0, 0.0, 20.0, 20.0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Tasflow',
+            style: typography.body.copyWith(
+              color: colors.ink,
+              fontSize: 15.0,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space2),
+          Text(
+            'Rangkaian zikir berurutan. Hitungan pindah bacaan sendiri '
+            'begitu satu langkah selesai.',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 12.5,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space5),
+
+          if (_steps.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: QurafySpacing.space3),
+              child: Text(
+                'Belum ada langkah.',
+                style: typography.caption.copyWith(
+                  color: colors.faint,
+                  fontSize: 12.5,
+                ),
+              ),
+            )
+          else
+            ...List.generate(
+              _steps.length,
+              (index) => _StepRow(
+                index: index,
+                step: _steps[index],
+                reading: kZikirReadings[_steps[index].readingIndex],
+                isFirst: index == 0,
+                onTap: () => _openStepEditor(index),
+                onRemove: () =>
+                    setState(() => _steps = [..._steps]..removeAt(index)),
+              ),
+            ),
+
+          _AddStepRow(connected: _steps.isNotEmpty, onTap: _openStepEditor),
+          const SizedBox(height: QurafySpacing.space5),
+
+          if (_steps.isNotEmpty) ...[
+            QfButton(
+              label: 'Simpan tasflow',
+              variant: QfButtonVariant.dark,
+              expand: true,
+              onPressed: () => Navigator.of(context).pop(_steps),
+            ),
+            const SizedBox(height: QurafySpacing.space2),
+          ],
+          if (widget.steps.isNotEmpty)
+            QfButton(
+              label: 'Matikan tasflow',
+              variant: QfButtonVariant.ghost,
+              expand: true,
+              onPressed: () => Navigator.of(context).pop(const <TasflowStep>[]),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStepForm() {
+    final colors = context.colors;
+    final typography = context.typography;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20.0, 0.0, 20.0, 20.0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Kembali',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(
+                  minWidth: 36.0,
+                  minHeight: 36.0,
+                ),
+                icon: Icon(
+                  LucideIcons.arrowLeft,
+                  size: 18.0,
+                  color: colors.ink,
+                ),
+                onPressed: () => _goToPage(0, forward: false),
+              ),
+              const SizedBox(width: QurafySpacing.space1),
               Text(
-                'Tasflow',
+                _editingIndex == null
+                    ? 'Tambah langkah'
+                    : 'Ubah langkah ${_editingIndex! + 1}',
                 style: typography.body.copyWith(
                   color: colors.ink,
                   fontSize: 15.0,
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: QurafySpacing.space2),
-              Text(
-                'Rangkaian zikir berurutan. Hitungan pindah bacaan sendiri '
-                'begitu satu langkah selesai.',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 12.5,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space5),
-
-              if (_steps.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: QurafySpacing.space3),
-                  child: Text(
-                    'Belum ada langkah.',
-                    style: typography.caption.copyWith(
-                      color: colors.faint,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                )
-              else
-                ...List.generate(
-                  _steps.length,
-                  (index) => _StepRow(
-                    index: index,
-                    step: _steps[index],
-                    reading: kZikirReadings[_steps[index].readingIndex],
-                    isFirst: index == 0,
-                    onTap: () => _editStepAt(index),
-                    onRemove: () =>
-                        setState(() => _steps = [..._steps]..removeAt(index)),
-                  ),
-                ),
-
-              _AddStepRow(connected: _steps.isNotEmpty, onTap: _addStep),
-              const SizedBox(height: QurafySpacing.space5),
-
-              if (_steps.isNotEmpty) ...[
-                QfButton(
-                  label: 'Simpan tasflow',
-                  variant: QfButtonVariant.dark,
-                  expand: true,
-                  onPressed: () => Navigator.of(context).pop(_steps),
-                ),
-                const SizedBox(height: QurafySpacing.space2),
-              ],
-              if (widget.steps.isNotEmpty)
-                QfButton(
-                  label: 'Matikan tasflow',
-                  variant: QfButtonVariant.ghost,
-                  expand: true,
-                  onPressed: () =>
-                      Navigator.of(context).pop(const <TasflowStep>[]),
+            ],
+          ),
+          const SizedBox(height: QurafySpacing.space3),
+          Text(
+            'Pilih bacaan',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 12.5,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space2),
+          Wrap(
+            spacing: QurafySpacing.space2,
+            runSpacing: QurafySpacing.space2,
+            children: [
+              for (var index = 0; index < kZikirReadings.length; index++)
+                _ReadingChoice(
+                  reading: kZikirReadings[index],
+                  isSelected: index == _draftReading,
+                  onTap: () => setState(() => _draftReading = index),
                 ),
             ],
           ),
+          const SizedBox(height: QurafySpacing.space4),
+          Text(
+            'Jumlah',
+            style: typography.caption.copyWith(
+              color: colors.muted,
+              fontSize: 12.5,
+            ),
+          ),
+          const SizedBox(height: QurafySpacing.space2),
+          QfSegmentedTabs(
+            labels: _countLabels,
+            selectedIndex: _countIndex,
+            height: 38.0,
+            onChanged: (index) => setState(() => _countIndex = index),
+          ),
+          const SizedBox(height: QurafySpacing.space5),
+          QfButton(
+            label: 'Simpan langkah',
+            variant: QfButtonVariant.dark,
+            expand: true,
+            onPressed: _saveDraft,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pilihan satu bacaan zikir di dalam `Wrap`: teks Arab di atas, latin di bawah.
+class _ReadingChoice extends StatelessWidget {
+  final ZikirReading reading;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ReadingChoice({
+    required this.reading,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typography = context.typography;
+    final isDark = context.theme.brightness == Brightness.dark;
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
+        decoration: BoxDecoration(
+          gradient: isSelected
+              ? QfFieldSurface.selectedGradientOf(context)
+              : QfFieldSurface.gradientOf(context),
+          borderRadius: BorderRadius.circular(QurafySpacing.radiusPill),
+          border: isSelected
+              ? Border.all(
+                  color: colors.accent.withValues(alpha: isDark ? 0.14 : 0.10),
+                  width: 1.0,
+                )
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              width: isSelected ? 5.0 : 0.0,
+              height: 5.0,
+              margin: EdgeInsets.only(right: isSelected ? 6.0 : 0.0),
+              decoration: BoxDecoration(
+                color: colors.accent.withValues(alpha: 0.85),
+                shape: BoxShape.circle,
+              ),
+            ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reading.arabic,
+                  textDirection: TextDirection.rtl,
+                  style: typography.arabic.copyWith(
+                    color: colors.ink,
+                    fontSize: 17.0,
+                    height: 1.5,
+                  ),
+                ),
+                Text(
+                  reading.latin,
+                  style: typography.caption.copyWith(
+                    color: isSelected ? colors.ink : colors.muted,
+                    fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -1022,146 +1245,5 @@ class _TimelineLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(width: 1.0, color: context.colors.edgeSoft);
-  }
-}
-
-/// Sheet pemilih isi satu langkah: bacaan dan jumlah hitungannya.
-class _FlowStepEditSheet extends StatefulWidget {
-  final TasflowStep initial;
-  final String title;
-
-  const _FlowStepEditSheet({required this.initial, required this.title});
-
-  @override
-  State<_FlowStepEditSheet> createState() => _FlowStepEditSheetState();
-}
-
-class _FlowStepEditSheetState extends State<_FlowStepEditSheet> {
-  static const List<String> _countLabels = ['33', '99', '100'];
-  static const List<int> _countValues = [33, 99, 100];
-
-  late int _readingIndex = widget.initial.readingIndex;
-  late int _countIndex = math.max(
-    0,
-    _countValues.indexOf(widget.initial.target),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: context.mediaQuery.size.height * 0.8,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20.0, 10.0, 20.0, 20.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36.0,
-                  height: 4.0,
-                  decoration: BoxDecoration(
-                    color: colors.edge,
-                    borderRadius: BorderRadius.circular(2.0),
-                  ),
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space4),
-              Text(
-                widget.title,
-                style: typography.body.copyWith(
-                  color: colors.ink,
-                  fontSize: 15.0,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space3),
-
-              ...List.generate(kZikirReadings.length, (index) {
-                final reading = kZikirReadings[index];
-                final isSelected = index == _readingIndex;
-
-                return InkWell(
-                  onTap: () => setState(() => _readingIndex = index),
-                  borderRadius: BorderRadius.circular(12.0),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: QurafySpacing.space3,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                reading.arabic,
-                                textDirection: TextDirection.rtl,
-                                style: typography.arabic.copyWith(
-                                  color: colors.ink,
-                                  fontSize: 22.0,
-                                ),
-                              ),
-                              const SizedBox(height: 4.0),
-                              Text(
-                                reading.latin,
-                                style: typography.caption.copyWith(
-                                  color: colors.muted,
-                                  fontSize: 12.0,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (isSelected)
-                          Icon(
-                            LucideIcons.check,
-                            size: 18.0,
-                            color: colors.accent,
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-
-              const SizedBox(height: QurafySpacing.space3),
-              Text(
-                'Jumlah',
-                style: typography.caption.copyWith(
-                  color: colors.muted,
-                  fontSize: 12.5,
-                ),
-              ),
-              const SizedBox(height: QurafySpacing.space2),
-              QfSegmentedTabs(
-                labels: _countLabels,
-                selectedIndex: _countIndex,
-                height: 38.0,
-                onChanged: (index) => setState(() => _countIndex = index),
-              ),
-              const SizedBox(height: QurafySpacing.space5),
-              QfButton(
-                label: 'Simpan langkah',
-                variant: QfButtonVariant.dark,
-                expand: true,
-                onPressed: () => Navigator.of(context).pop(
-                  TasflowStep(
-                    readingIndex: _readingIndex,
-                    target: _countValues[_countIndex],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
