@@ -38,6 +38,7 @@ class QfSectionLabel extends StatelessWidget {
     if (trailing == null) return label;
 
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         // Label mengambil sisa ruang dan memendek lebih dulu; `trailing`
         // diberi kelonggaran sendiri supaya widget kanan yang lebar (mis.
