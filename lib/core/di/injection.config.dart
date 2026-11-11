@@ -456,6 +456,8 @@ import '../../features/weekly_recap/domain/usecases/get_weekly_recap_use_case.da
     as _i397;
 import '../../features/weekly_recap/presentation/cubit/weekly_recap_cubit.dart'
     as _i639;
+import '../../features/zikir/presentation/cubit/zikir_counter_cubit.dart'
+    as _i862;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../reader/reading_session_draft_repository.dart' as _i103;
@@ -488,6 +490,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i791.ResolveDeviceTimezoneUseCase>(
       () => const _i791.ResolveDeviceTimezoneUseCase(),
     );
+    gh.factory<_i862.ZikirCounterCubit>(() => _i862.ZikirCounterCubit());
     gh.lazySingleton<_i361.Dio>(() => registerModule.dio);
     gh.lazySingleton<_i558.FlutterSecureStorage>(
       () => registerModule.secureStorage,
