@@ -33,6 +33,21 @@ const List<ZikirReading> kZikirReadings = [
     latin: 'La haula wa la quwwata illa billah',
     meaning: 'Tiada daya tanpa pertolongan Allah',
   ),
+  ZikirReading(
+    arabic: 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ',
+    latin: "Allahumma shalli 'ala Muhammad",
+    meaning: 'Shalawat untuk Nabi Muhammad',
+  ),
+  ZikirReading(
+    arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ سُبْحَانَ اللَّهِ الْعَظِيمِ',
+    latin: "Subhanallahi wa bihamdihi subhanallahil 'adzim",
+    meaning: 'Dua kalimat ringan di lisan, berat di timbangan',
+  ),
+  ZikirReading(
+    arabic: 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ',
+    latin: "Hasbunallah wa ni'mal wakil",
+    meaning: 'Cukuplah Allah, sebaik-baik pelindung',
+  ),
 ];
 
 /// Pilihan target hitungan di mode bebas.
