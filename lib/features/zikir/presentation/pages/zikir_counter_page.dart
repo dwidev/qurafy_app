@@ -90,11 +90,12 @@ class _ZikirCounterViewState extends State<_ZikirCounterView>
     if (result != ZikirTapResult.counted) _longVibration();
   }
 
-  /// Flutter tidak punya API durasi getaran, jadi langkah selesai ditandai
-  /// beberapa ketukan berat berurutan supaya terasa lebih lama.
+  /// Flutter tidak punya API durasi getaran, jadi target tercapai atau langkah
+  /// Tasflow selesai ditandai beberapa ketukan berat berurutan supaya terasa
+  /// lebih lama daripada ketukan hitungan biasa.
   Future<void> _longVibration() async {
     for (var i = 0; i < 4; i++) {
-      await HapticFeedback.heavyImpact();
+      await HapticFeedback.vibrate();
       await Future<void>.delayed(const Duration(milliseconds: 80));
     }
   }

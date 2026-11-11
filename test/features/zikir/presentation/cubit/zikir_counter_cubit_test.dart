@@ -22,6 +22,18 @@ void main() {
     expect(cubit.state.isReached, isTrue);
   });
 
+  test('ketukan yang tepat mencapai target memberi hasil targetReached', () {
+    final cubit = ZikirCounterCubit();
+
+    for (var i = 1; i < 33; i++) {
+      expect(cubit.tap(), ZikirTapResult.counted);
+    }
+    expect(cubit.tap(), ZikirTapResult.targetReached);
+
+    expect(cubit.tap(), ZikirTapResult.counted);
+    expect(cubit.state.count, 34);
+  });
+
   test('langkah selesai pindah bacaan dan mereset hitungan', () {
     final cubit = ZikirCounterCubit()..applyFlow(flow);
 

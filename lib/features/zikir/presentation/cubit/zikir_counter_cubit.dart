@@ -10,6 +10,9 @@ enum ZikirTapResult {
   /// Tasflow sudah tuntas; ketukan diabaikan.
   ignored,
   counted,
+
+  /// Ketukan tepat mencapai target pada hitungan bebas, bukan Tasflow.
+  targetReached,
   stepCompleted,
   flowFinished,
 }
@@ -60,7 +63,11 @@ class ZikirCounterCubit extends Cubit<ZikirCounterState> {
           : ZikirTapResult.stepCompleted;
     }
 
-    emit(state.copyWith(count: state.count + 1, beadStep: state.beadStep + 1));
-    return ZikirTapResult.counted;
+    final nextCount = state.count + 1;
+    emit(state.copyWith(count: nextCount, beadStep: state.beadStep + 1));
+
+    return nextCount == state.target
+        ? ZikirTapResult.targetReached
+        : ZikirTapResult.counted;
   }
 }
