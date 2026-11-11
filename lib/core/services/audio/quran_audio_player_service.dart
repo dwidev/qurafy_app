@@ -6,9 +6,11 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../../features/quran/domain/entities/verse.dart';
 
+import 'base_audio_player_service.dart';
+
 @lazySingleton
-class QuranAudioPlayerService {
-  final AudioPlayer _player = AudioPlayer();
+class QuranAudioPlayerService extends BaseAudioPlayerService {
+  AudioPlayer get _player => super.player;
 
   List<Verse> _currentPlaylistVerses = [];
   int? _currentVerseIndex;
@@ -21,10 +23,15 @@ class QuranAudioPlayerService {
   /// halaman berikutnya dan mushaf langsung berganti halaman.
   Future<void> _playerQueue = Future<void>.value();
 
+  /// True selama sumber playlist baru sedang dipasang. `just_audio` masih
+  /// memancarkan index dari sequence lama saat itu; index ter sebut bila
+  /// dipetakan ke playlist baru menunjuk ayat yang salah, sehingga pembaca
+  /// sempat menggulir ke ayat terakhir yang diputar sebelumnya.
+  bool _isSettingPlaylist = false;
+
   final _wordPositionController = StreamController<int?>.broadcast();
   final _activeVerseController = StreamController<Verse?>.broadcast();
 
-  AudioPlayer get player => _player;
   List<Verse> get currentPlaylistVerses => _currentPlaylistVerses;
   int? get currentVerseIndex => _currentVerseIndex;
   Verse? get currentVerse =>
@@ -34,9 +41,6 @@ class QuranAudioPlayerService {
       ? _currentPlaylistVerses[_currentVerseIndex!]
       : null;
 
-  Stream<PlayerState> get playerStateStream => _player.playerStateStream;
-  Stream<Duration> get positionStream => _player.positionStream;
-  Stream<Duration?> get durationStream => _player.durationStream;
   Stream<int?> get activeVerseIndexStream => _player.currentIndexStream;
   Stream<int?> get activeWordPositionStream => _wordPositionController.stream;
   Stream<Verse?> get activeVerseStream => _activeVerseController.stream;
@@ -47,6 +51,7 @@ class QuranAudioPlayerService {
 
   void _initStreams() {
     _indexSub = _player.currentIndexStream.listen((index) {
+      if (_isSettingPlaylist) return;
       _currentVerseIndex = index;
       if (index != null &&
           index >= 0 &&
@@ -93,7 +98,9 @@ class QuranAudioPlayerService {
     });
   }
 
-  Future<void> playVerseList(
+  /// Mengembalikan `false` bila playlist gagal dimuat, supaya pemanggil bisa
+  /// menampilkan status error alih-alih diam.
+  Future<bool> playVerseList(
     List<Verse> verses, {
     int startIndex = 0,
     bool autoPlay = true,
@@ -109,13 +116,15 @@ class QuranAudioPlayerService {
     return result;
   }
 
-  Future<void> _playVerseList(
+  /// Memasang playlist baru lalu memancarkan ayat awal secara eksplisit,
+  /// karena index dari sequence lama diabaikan selama pemasangan.
+  Future<bool> _playVerseList(
     List<Verse> verses, {
     required int startIndex,
     required bool autoPlay,
   }) async {
     final validVerses = verses.where((v) => v.fullAudioUrl != null).toList();
-    if (validVerses.isEmpty) return;
+    if (validVerses.isEmpty) return false;
 
     _currentPlaylistVerses = validVerses;
 
@@ -126,22 +135,30 @@ class QuranAudioPlayerService {
       if (found != -1) targetIndex = found;
     }
 
+    final audioSources = validVerses.map((v) {
+      return AudioSource.uri(Uri.parse(v.fullAudioUrl!), tag: v);
+    }).toList();
+
+    _isSettingPlaylist = true;
     try {
-      final audioSources = validVerses.map((v) {
-        return AudioSource.uri(Uri.parse(v.fullAudioUrl!), tag: v);
-      }).toList();
-
       await _player.setAudioSources(audioSources, initialIndex: targetIndex);
-
-      if (autoPlay) {
-        unawaited(
-          _player.play().catchError((Object error) => debugPrint('$error')),
-        );
-      }
     } catch (e) {
       debugPrint("$e");
-      // Audio playback initialization error handled silently
+      return false;
+    } finally {
+      _isSettingPlaylist = false;
     }
+
+    _currentVerseIndex = targetIndex;
+    _activeVerseController.add(validVerses[targetIndex]);
+    _wordPositionController.add(null);
+
+    if (autoPlay) {
+      unawaited(
+        _player.play().catchError((Object error) => debugPrint('$error')),
+      );
+    }
+    return true;
   }
 
   /// Menyambung playlist yang sedang diputar dengan ayat dari halaman
@@ -182,13 +199,13 @@ class QuranAudioPlayerService {
     return newVerses;
   }
 
-  Future<void> playVerse(Verse verse) {
+  Future<bool> playVerse(Verse verse) {
     return _enqueue(() => _playVerse(verse));
   }
 
-  Future<void> _playVerse(Verse verse) async {
+  Future<bool> _playVerse(Verse verse) async {
     final url = verse.fullAudioUrl;
-    if (url == null) return;
+    if (url == null) return false;
 
     _currentPlaylistVerses = [verse];
     _currentVerseIndex = 0;
@@ -199,8 +216,9 @@ class QuranAudioPlayerService {
       unawaited(
         _player.play().catchError((Object error) => debugPrint('$error')),
       );
+      return true;
     } catch (_) {
-      // Silent error fallback
+      return false;
     }
   }
 
@@ -212,6 +230,7 @@ class QuranAudioPlayerService {
         _currentVerseIndex = null;
         _activeVerseController.add(null);
         await _player.setUrl(sampleUrl);
+        await _player.seek(Duration.zero);
         unawaited(
           _player.play().catchError((Object error) => debugPrint('$error')),
         );
@@ -221,22 +240,7 @@ class QuranAudioPlayerService {
     });
   }
 
-  Future<void> play() async {
-    await _player.play();
-  }
-
-  Future<void> pause() async {
-    await _player.pause();
-  }
-
-  Future<void> togglePlay() async {
-    if (_player.playing) {
-      await _player.pause();
-    } else {
-      await _player.play();
-    }
-  }
-
+  @override
   Future<void> stop() {
     // Kosongkan playlist lebih dulu: `_player.stop()` bisa memancarkan ulang
     // `currentIndexStream` dengan index lama, dan listener index akan
@@ -260,16 +264,13 @@ class QuranAudioPlayerService {
     }
   }
 
-  Future<void> seek(Duration position) async {
-    await _player.seek(position);
-  }
-
+  @override
   @disposeMethod
   void dispose() {
     _positionSub?.cancel();
     _indexSub?.cancel();
     _wordPositionController.close();
     _activeVerseController.close();
-    _player.dispose();
+    super.dispose();
   }
 }

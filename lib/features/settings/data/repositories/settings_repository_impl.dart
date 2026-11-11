@@ -27,6 +27,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
       recitationId: settings.recitationId,
       showTranslation: settings.showTranslation,
       showTransliteration: settings.showTransliteration,
+      showTajweed: settings.showTajweed,
     );
     return _remoteDataSource.updateSettings(model);
   }

@@ -29,6 +29,12 @@ class QfPill extends StatelessWidget {
   /// mendorong pill keluar baris kalau dibiarkan; ini menjaga satu baris.
   final double? maxWidth;
 
+  /// Versi lebih rapat: padding dan huruf mengecil satu tingkat.
+  ///
+  /// Dipakai saat pill hanya jadi pemilih sekunder di dalam kartu (mis. sumber
+  /// tafsir), bukan pilihan utama yang harus langsung terlihat.
+  final bool dense;
+
   /// Matikan pill tanpa menyembunyikannya.
   ///
   /// Dipakai saat satu pilihan ada di daftar tetapi belum boleh diambil
@@ -44,6 +50,7 @@ class QfPill extends StatelessWidget {
     this.leading,
     this.maxWidth,
     this.enabled = true,
+    this.dense = false,
   });
 
   @override
@@ -58,7 +65,9 @@ class QfPill extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+        padding: dense
+            ? const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0)
+            : const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
         decoration: BoxDecoration(
           gradient: isSelected
               ? QfFieldSurface.selectedGradientOf(context)
@@ -100,7 +109,7 @@ class QfPill extends StatelessWidget {
                     ? colors.ink.withValues(alpha: 0.90)
                     : colors.muted.withValues(alpha: 0.90),
                 fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
-                fontSize: 12.5,
+                fontSize: dense ? 11.5 : 12.5,
               ),
             ),
           ],

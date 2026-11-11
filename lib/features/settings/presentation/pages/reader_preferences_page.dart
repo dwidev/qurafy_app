@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_form_card.dart';
 import 'package:qurafy_app/core/widgets/qf_snack_bar.dart';
+import 'package:qurafy_app/features/quran/presentation/pages/tajweed_info_page.dart';
 import 'package:qurafy_app/features/settings/domain/entities/user_settings.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_cubit.dart';
 import 'package:qurafy_app/features/settings/presentation/bloc/reciters/reciters_state.dart';
@@ -23,19 +25,25 @@ import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_state.dart';
 
 class ReaderPreferencesPage extends StatelessWidget {
-  const ReaderPreferencesPage({super.key});
+  /// `true` bila dibuka dari dalam pembaca. Mode bacaan sudah ditentukan
+  /// halaman yang sedang terbuka, jadi tidak boleh diubah dari sini.
+  final bool lockMode;
+
+  const ReaderPreferencesPage({super.key, this.lockMode = false});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => getIt<RecitersCubit>()..loadReciters(),
-      child: const _ReaderPreferencesView(),
+      child: _ReaderPreferencesView(lockMode: lockMode),
     );
   }
 }
 
 class _ReaderPreferencesView extends StatefulWidget {
-  const _ReaderPreferencesView();
+  final bool lockMode;
+
+  const _ReaderPreferencesView({required this.lockMode});
 
   @override
   State<_ReaderPreferencesView> createState() => _ReaderPreferencesViewState();
@@ -44,6 +52,7 @@ class _ReaderPreferencesView extends StatefulWidget {
 class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
   UserSettings? _overrideSettings;
   String? _selectedReciterName;
+  String? _selectedReciterStyle;
   late final bool _isGuest;
 
   @override
@@ -67,8 +76,16 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
 
   void _handleSave(BuildContext context, UserSettings currentSettings) {
     final settingsToSave = _overrideSettings ?? currentSettings;
+
+    // Apply Tajwid font conversion for backend: if Tajwid is enabled and font is uthmanic, convert to indopak
+    final finalSettings =
+        settingsToSave.showTajweed &&
+            settingsToSave.arabicFontFamily == 'uthmanic'
+        ? settingsToSave.copyWith(arabicFontFamily: 'indopak')
+        : settingsToSave;
+
     context.read<SettingsBloc>().add(
-      UpdateSettingsEvent(settingsToSave, persist: !_isGuest),
+      UpdateSettingsEvent(finalSettings, persist: !_isGuest),
     );
     Navigator.of(context).pop();
     QfSnackBar.success(
@@ -90,6 +107,7 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
       onReciterSelected: (reciter) {
         setState(() {
           _selectedReciterName = reciter.displayName;
+          _selectedReciterStyle = reciter.style;
         });
         _updateSettings(settings.copyWith(recitationId: reciter.id));
       },
@@ -114,16 +132,26 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
         final currentFontSize = settings.arabicFontSize;
         final showTranslation = settings.showTranslation;
         final showTransliteration = settings.showTransliteration;
+        final showTajweed = settings.showTajweed;
         final recitationId = settings.recitationId;
         final isPageMode = currentMode == 'mushaf' || currentMode == 'page';
+
+        // Jika Tajwid aktif dan font saat ini adalah Mushaf Madinah, ganti ke IndoPak
+        final effectiveFontKey = showTajweed && currentFontKey == 'uthmanic'
+            ? 'indopak'
+            : currentFontKey;
 
         return BlocBuilder<RecitersCubit, RecitersState>(
           builder: (context, recitersState) {
             String reciterName = _selectedReciterName ?? '';
-            if (reciterName.isEmpty && recitersState is RecitersLoaded) {
+            String? reciterStyle = _selectedReciterStyle;
+            if (recitersState is RecitersLoaded) {
               for (final r in recitersState.reciters) {
                 if (r.id == recitationId) {
-                  reciterName = r.displayName;
+                  if (reciterName.isEmpty) {
+                    reciterName = r.displayName;
+                  }
+                  reciterStyle ??= r.style;
                   break;
                 }
               }
@@ -202,9 +230,37 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   ),
                   const SizedBox(height: QurafySpacing.space5),
 
+                  QfFormCard(
+                    title: 'Audio murottal',
+                    children: [
+                      AudioMurottalSection(
+                        reciterName: reciterName,
+                        reciterStyle: reciterStyle,
+                        reciterId: recitationId,
+                        enabled: !widget.lockMode,
+                        onSelectReciter: () =>
+                            _openReciterPicker(context, recitationId, settings),
+                      ),
+                      if (widget.lockMode) ...[
+                        const SizedBox(height: QurafySpacing.space2),
+                        Text(
+                          'Qari dikunci selama membaca. Untuk mengganti, '
+                          'ubah sebelum membuka halaman atau surah.',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.0,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: QurafySpacing.space5),
                   ReaderPreviewCard(
                     settings: settings,
                     reciterName: reciterName,
+                    reciterStyle: reciterStyle,
+                    reciterId: recitationId,
                   ),
                   const SizedBox(height: QurafySpacing.space5),
 
@@ -213,10 +269,24 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                     children: [
                       ReaderModeSelector(
                         currentMode: currentMode,
+                        enabled: !widget.lockMode,
                         onModeChanged: (mode) {
                           _updateSettings(settings.copyWith(readerMode: mode));
                         },
                       ),
+                      if (widget.lockMode) ...[
+                        const SizedBox(height: QurafySpacing.space2),
+                        Text(
+                          'Mode bacaan dikunci selama membaca. Untuk '
+                          'mengganti mode, ubah sebelum membuka halaman '
+                          'atau surah.',
+                          style: typography.caption.copyWith(
+                            color: colors.muted,
+                            fontSize: 12.0,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                       if (isPageMode) ...[
                         const SizedBox(height: QurafySpacing.space3),
                         Text(
@@ -233,19 +303,10 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                   ),
                   const SizedBox(height: QurafySpacing.space4),
 
-                  if (!isPageMode) ...[
-                    QfFormCard(
-                      title: 'Teks ayat',
-                      children: [
-                        ArabicFontSelector(
-                          currentFontKey: currentFontKey,
-                          onFontSelected: (fontKey) {
-                            _updateSettings(
-                              settings.copyWith(arabicFontFamily: fontKey),
-                            );
-                          },
-                        ),
-                        const QfCardDivider(),
+                  QfFormCard(
+                    title: isPageMode ? 'Tampilan mushaf' : 'Teks ayat',
+                    children: [
+                      if (!isPageMode) ...[
                         ArabicFontSizeSlider(
                           currentFontSize: currentFontSize,
                           onFontSizeChanged: (newSize) {
@@ -254,10 +315,41 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                             );
                           },
                         ),
+                        const QfCardDivider(),
                       ],
-                    ),
-                    const SizedBox(height: QurafySpacing.space4),
-                  ],
+                      ReaderToggleItem(
+                        icon: LucideIcons.palette,
+                        title: 'Tajwid berwarna',
+                        subtitle: 'Beri warna pada huruf sesuai hukum tajwid',
+                        value: showTajweed,
+                        onChanged: (val) {
+                          _updateSettings(settings.copyWith(showTajweed: val));
+                        },
+                        onInfoPressed: () => context.push(TajweedInfoPage.path),
+                      ),
+                      if (!isPageMode) ...[
+                        const QfCardDivider(),
+                        ArabicFontSelector(
+                          currentFontKey: effectiveFontKey,
+                          onFontSelected: (fontKey) {
+                            final actualFontKey =
+                                showTajweed && fontKey == 'uthmanic'
+                                ? 'indopak'
+                                : fontKey;
+                            _updateSettings(
+                              settings.copyWith(
+                                arabicFontFamily: actualFontKey,
+                              ),
+                            );
+                          },
+                          disabledFontKeys: showTajweed
+                              ? {'uthmanic'}
+                              : const {},
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: QurafySpacing.space4),
 
                   QfFormCard(
                     title: 'Konten ayat',
@@ -279,17 +371,6 @@ class _ReaderPreferencesViewState extends State<_ReaderPreferencesView> {
                     ],
                   ),
                   const SizedBox(height: QurafySpacing.space4),
-
-                  QfFormCard(
-                    title: 'Audio murottal',
-                    children: [
-                      AudioMurottalSection(
-                        reciterName: reciterName,
-                        onSelectReciter: () =>
-                            _openReciterPicker(context, recitationId, settings),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             );

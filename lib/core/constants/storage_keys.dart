@@ -16,6 +16,11 @@ class StorageKeys {
   static const String weeklyRecapDismissed = 'weekly_recap_dismissed';
   static const String locationOnboardingDone = 'onboarding_location_done';
 
+  /// Harga emas terakhir (rupiah per troy ounce) dan waktu simpannya, dipakai
+  /// kalkulator zakat saat jaringan gagal.
+  static const String goldPriceIdrPerOunce = 'zakat_gold_price_idr_per_ounce';
+  static const String goldPriceSavedAt = 'zakat_gold_price_saved_at';
+
   /// Sekali tampil, panduan gestur mushaf tidak ditampilkan lagi di perangkat
   /// ini — baik dari reader mushaf biasa maupun sesi khatam.
   static const String mushafGestureTutorialSeen =

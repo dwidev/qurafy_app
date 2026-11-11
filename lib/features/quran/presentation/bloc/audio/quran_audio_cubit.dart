@@ -10,6 +10,10 @@ import 'quran_audio_state.dart';
 
 @injectable
 class QuranAudioCubit extends Cubit<QuranAudioState> {
+  /// Pesan yang ditampilkan toast saat audio gagal dimuat.
+  static const _audioErrorMessage =
+      'Audio tidak bisa diputar, coba beberapa saat lagi';
+
   final QuranAudioPlayerService _audioService;
   late final StreamSubscription _playerStateSub;
   late final StreamSubscription _verseSub;
@@ -64,7 +68,15 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
     });
 
     _wordSub = _audioService.activeWordPositionStream.listen((wordPos) {
-      emit(state.copyWith(activeWordPosition: () => wordPos));
+      // Sertakan posisi player terkini: event kata dan event posisi datang dari
+      // dua stream terpisah, sehingga tanpa ini sapuan kata baru bisa memakai
+      // posisi tick sebelumnya dan tertinggal dari audio.
+      emit(
+        state.copyWith(
+          activeWordPosition: () => wordPos,
+          position: _audioService.player.position,
+        ),
+      );
     });
 
     _positionSub = _audioService.positionStream.listen((pos) {
@@ -76,9 +88,23 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
     });
   }
 
+  /// Memulai playlist baru. Ayat aktif lama dikosongkan lebih dulu supaya
+  /// pembaca tidak sempat menggulir ke ayat yang sudah tidak diputar.
   Future<void> playVerses(List<Verse> verses, {int initialIndex = 0}) async {
-    emit(state.copyWith(playlist: verses));
-    await _audioService.playVerseList(verses, startIndex: initialIndex);
+    emit(
+      state.copyWith(
+        playlist: verses,
+        activeVerse: () => null,
+        activeWordPosition: () => null,
+        errorMessage: () => null,
+      ),
+    );
+    final played = await _audioService.playVerseList(
+      verses,
+      startIndex: initialIndex,
+    );
+    if (isClosed || played) return;
+    emit(state.copyWith(errorMessage: () => _audioErrorMessage));
   }
 
   /// Menambahkan ayat halaman berikutnya ke playlist yang aktif, supaya
@@ -92,8 +118,10 @@ class QuranAudioCubit extends Cubit<QuranAudioState> {
   }
 
   Future<void> playSingleVerse(Verse verse) async {
-    emit(state.copyWith(playlist: [verse]));
-    await _audioService.playVerse(verse);
+    emit(state.copyWith(playlist: [verse], errorMessage: () => null));
+    final played = await _audioService.playVerse(verse);
+    if (isClosed || played) return;
+    emit(state.copyWith(errorMessage: () => _audioErrorMessage));
   }
 
   Future<void> togglePlayPause() async {

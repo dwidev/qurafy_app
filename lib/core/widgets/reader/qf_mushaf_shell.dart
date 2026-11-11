@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../features/quran/domain/entities/mushaf_page.dart';
 import '../../../features/quran/domain/entities/position.dart';
@@ -11,9 +13,11 @@ import '../../../features/quran/presentation/bloc/audio/quran_audio_state.dart';
 import '../../../features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart';
 import '../../../features/quran/presentation/bloc/mushaf/mushaf_page_state.dart';
 import 'mushaf/mushaf_madinah_page.dart';
+import 'mushaf/mushaf_page_skeleton.dart';
 import '../../design_system/spacing.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
+import '../qf_mini_toast.dart';
 
 /// Ringkasan data halaman aktif yang disuplai [QfMushafShell] ke [headerBuilder].
 class MushafHeaderInfo {
@@ -23,7 +27,14 @@ class MushafHeaderInfo {
   /// Nomor halaman yang sedang aktif (1–604).
   final int activePage;
 
-  const MushafHeaderInfo({required this.page, required this.activePage});
+  /// Apakah audio murottal sedang diputar.
+  final bool isAudioPlaying;
+
+  const MushafHeaderInfo({
+    required this.page,
+    required this.activePage,
+    this.isAudioPlaying = false,
+  });
 }
 
 /// Dipanggil saat badge nomor ayat diketuk, lengkap dengan konteks halaman.
@@ -108,6 +119,9 @@ class QfMushafShell extends StatefulWidget {
   /// Posisi mulai sesi; kata pada/sebelum posisi ini ditampilkan memudar.
   final Position? sessionStartPosition;
 
+  /// Warnai teks mushaf dengan aturan tajwid (`textUthmaniTajweed`).
+  final bool showTajweed;
+
   /// Callback tombol back (header & tombol sistem).
   ///
   /// Bila `null`, shell langsung `context.pop()`. Host yang ingin menahan
@@ -118,6 +132,10 @@ class QfMushafShell extends StatefulWidget {
   /// Dipanggil setiap status putar audio berubah. Host plan memakai ini untuk
   /// menjeda timer sesi selama audio berjalan.
   final ValueChanged<bool>? onAudioPlayingChanged;
+
+  /// Dipanggil saat halaman aktif selesai dimuat. Host sesi memakai ini untuk
+  /// menahan mulai membaca sampai mushaf benar-benar siap ditampilkan.
+  final ValueChanged<MushafPage>? onPageLoaded;
 
   const QfMushafShell({
     super.key,
@@ -138,8 +156,10 @@ class QfMushafShell extends StatefulWidget {
     this.startVerseKey,
     this.highlightStartVerse = false,
     this.sessionStartPosition,
+    this.showTajweed = false,
     this.onBack,
     this.onAudioPlayingChanged,
+    this.onPageLoaded,
   });
 
   @override
@@ -151,6 +171,7 @@ class QfMushafShellState extends State<QfMushafShell>
   late final PageController _pageController;
   late final MushafPageCubit _mushafCubit;
   late final QuranAudioCubit _audioCubit;
+  StreamSubscription<MushafPageState>? _pageSubscription;
   final TransformationController _transformController =
       TransformationController();
 
@@ -192,6 +213,11 @@ class QfMushafShellState extends State<QfMushafShell>
     _pageController = PageController(initialPage: _activePage - _firstPage);
     _mushafCubit = getIt<MushafPageCubit>();
     _mushafCubit.setPageBounds(_firstPage, _lastPage);
+    _pageSubscription = _mushafCubit.stream.listen((state) {
+      if (state is MushafPageLoaded && state.page.pageNumber == _activePage) {
+        widget.onPageLoaded?.call(state.page);
+      }
+    });
     _audioCubit = getIt<QuranAudioCubit>();
     _transformController.addListener(_handleTransformChange);
     _animController =
@@ -213,6 +239,7 @@ class QfMushafShellState extends State<QfMushafShell>
     _animController.dispose();
     _transformController.dispose();
     _pulseVerseKey.dispose();
+    _pageSubscription?.cancel();
     _audioCubit.stop();
     _audioCubit.close();
     _mushafCubit.close();
@@ -383,74 +410,108 @@ class QfMushafShellState extends State<QfMushafShell>
         value: _audioCubit,
         child: BlocListener<QuranAudioCubit, QuranAudioState>(
           listenWhen: (previous, current) =>
-              previous.isPlaying != current.isPlaying,
-          listener: (context, state) =>
-              widget.onAudioPlayingChanged?.call(state.isPlaying),
+              previous.errorMessage != current.errorMessage,
+          listener: (context, state) {
+            final errorMessage = state.errorMessage;
+            if (errorMessage != null) {
+              QfMiniToast.show(
+                context,
+                errorMessage,
+                icon: LucideIcons.alertCircle,
+              );
+            }
+          },
           child: BlocListener<QuranAudioCubit, QuranAudioState>(
             listenWhen: (previous, current) =>
-                previous.activeVerse?.verseKey != current.activeVerse?.verseKey,
-            listener: (context, state) {
-              _followActiveVerse(state.activeVerse);
-              _prefetchAudioNextPage();
-            },
-            child: PopScope(
-              canPop: widget.onBack == null,
-              onPopInvokedWithResult: (didPop, result) {
-                if (didPop || widget.onBack == null) return;
-                widget.onBack!();
+                previous.isPlaying != current.isPlaying,
+            listener: (context, state) =>
+                widget.onAudioPlayingChanged?.call(state.isPlaying),
+            child: BlocListener<QuranAudioCubit, QuranAudioState>(
+              listenWhen: (previous, current) =>
+                  previous.activeVerse?.verseKey !=
+                  current.activeVerse?.verseKey,
+              listener: (context, state) {
+                _followActiveVerse(state.activeVerse);
+                _prefetchAudioNextPage();
               },
-              child: Scaffold(
-                backgroundColor: colors.paper,
-                body: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    SafeArea(
-                      child: Column(
-                        children: [
-                          BlocBuilder<MushafPageCubit, MushafPageState>(
-                            bloc: _mushafCubit,
-                            builder: (context, state) {
-                              final pageData = state is MushafPageLoaded
-                                  ? state.page
-                                  : null;
-                              return widget.headerBuilder(
-                                context,
-                                MushafHeaderInfo(
-                                  page: pageData,
-                                  activePage: _activePage,
-                                ),
-                              );
-                            },
-                          ),
-                          Expanded(
-                            child: BlocBuilder<QuranAudioCubit, QuranAudioState>(
-                              // Rebuild hanya saat kata/ayat aktif berubah, bukan
-                              // tiap tick posisi audio. Tanpa ini halaman ikut
-                              // rebuild ~5x/detik dan highlight terlihat berkedip.
-                              buildWhen: (previous, current) =>
-                                  previous.activeVerse?.verseKey !=
-                                      current.activeVerse?.verseKey ||
-                                  previous.activeWordPosition !=
-                                      current.activeWordPosition ||
-                                  previous.isPlaying != current.isPlaying,
-                              builder: (context, audioState) => _buildBody(
-                                activeVerseKey:
-                                    audioState.activeVerse?.verseKey,
-                                activeWordPosition:
-                                    audioState.activeWordPosition,
-                                activeWordDuration: _activeWordDuration(
-                                  audioState,
-                                ),
-                                isAudioPlaying: audioState.isPlaying,
-                              ),
+              child: PopScope(
+                canPop: widget.onBack == null,
+                onPopInvokedWithResult: (didPop, result) {
+                  if (didPop || widget.onBack == null) return;
+                  widget.onBack!();
+                },
+                child: Scaffold(
+                  backgroundColor: colors.paper,
+                  body: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      SafeArea(
+                        child: Column(
+                          children: [
+                            BlocBuilder<MushafPageCubit, MushafPageState>(
+                              bloc: _mushafCubit,
+                              builder: (context, state) {
+                                final pageData = state is MushafPageLoaded
+                                    ? state.page
+                                    : null;
+                                return BlocBuilder<
+                                  QuranAudioCubit,
+                                  QuranAudioState
+                                >(
+                                  bloc: _audioCubit,
+                                  buildWhen: (previous, current) =>
+                                      previous.isPlaying != current.isPlaying,
+                                  builder: (context, audioState) {
+                                    return widget.headerBuilder(
+                                      context,
+                                      MushafHeaderInfo(
+                                        page: pageData,
+                                        activePage: _activePage,
+                                        isAudioPlaying: audioState.isPlaying,
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
                             ),
-                          ),
-                        ],
+                            Expanded(
+                              child:
+                                  BlocBuilder<QuranAudioCubit, QuranAudioState>(
+                                    // Rebuild saat kata/ayat aktif atau posisi audio
+                                    // berubah. Posisi dipakai `QfFlowingWord` untuk
+                                    // menyusul sapuan (sama seperti verse list),
+                                    // supaya isian tidak tertinggal saat kata lewat.
+                                    buildWhen: (previous, current) =>
+                                        previous.activeVerse?.verseKey !=
+                                            current.activeVerse?.verseKey ||
+                                        previous.activeWordPosition !=
+                                            current.activeWordPosition ||
+                                        previous.position != current.position ||
+                                        previous.isPlaying != current.isPlaying,
+                                    builder: (context, audioState) {
+                                      final timing = _activeWordTiming(
+                                        audioState,
+                                      );
+                                      return _buildBody(
+                                        activeVerseKey:
+                                            audioState.activeVerse?.verseKey,
+                                        activeWordPosition:
+                                            audioState.activeWordPosition,
+                                        activeWordDuration: timing.duration,
+                                        activeWordStartProgress:
+                                            timing.startProgress,
+                                        isAudioPlaying: audioState.isPlaying,
+                                      );
+                                    },
+                                  ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    if (widget.overlay != null)
-                      Positioned.fill(child: widget.overlay!),
-                  ],
+                      if (widget.overlay != null)
+                        Positioned.fill(child: widget.overlay!),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -460,25 +521,35 @@ class QfMushafShellState extends State<QfMushafShell>
     );
   }
 
-  /// Durasi audio kata aktif, dipakai `QfFlowingWord` supaya sapuan menyala
-  /// pas dengan panjang kata di audio (bukan default 450ms).
-  Duration? _activeWordDuration(QuranAudioState state) {
+  /// Durasi dan progres awal segmen audio kata aktif. Progres awal mencegah
+  /// sapuan tertinggal ketika kata baru terdeteksi beberapa milidetik setelah
+  /// segmennya benar-benar mulai (posisi audio diambil dari state yang sama).
+  ({Duration? duration, double startProgress}) _activeWordTiming(
+    QuranAudioState state,
+  ) {
+    const empty = (duration: null, startProgress: 0.0);
     final segments = state.activeVerse?.audio?.segments;
     final position = state.activeWordPosition;
-    if (segments == null || position == null) return null;
+    if (segments == null || position == null) return empty;
 
     for (final segment in segments) {
       if (segment.wordPosition != position) continue;
-      final ms = segment.endMs - segment.startMs;
-      return ms > 0 ? Duration(milliseconds: ms) : null;
+      final total = segment.endMs - segment.startMs;
+      if (total <= 0) return empty;
+      final elapsed = state.position.inMilliseconds - segment.startMs;
+      return (
+        duration: Duration(milliseconds: total),
+        startProgress: elapsed <= 0 ? 0.0 : (elapsed / total).clamp(0.0, 0.95),
+      );
     }
-    return null;
+    return empty;
   }
 
   Widget _buildBody({
     String? activeVerseKey,
     int? activeWordPosition,
     Duration? activeWordDuration,
+    double activeWordStartProgress = 0.0,
     bool isAudioPlaying = false,
   }) {
     final colors = context.colors;
@@ -497,6 +568,7 @@ class QfMushafShellState extends State<QfMushafShell>
         if (pageNumber < _firstPage || pageNumber > _lastPage) {
           return const SizedBox.shrink();
         }
+
         return BlocBuilder<MushafPageCubit, MushafPageState>(
           bloc: _mushafCubit,
           builder: (context, state) {
@@ -516,6 +588,7 @@ class QfMushafShellState extends State<QfMushafShell>
                     activeVerseKey: activeVerseKey,
                     activeWordPosition: activeWordPosition,
                     activeWordDuration: activeWordDuration,
+                    activeWordStartProgress: activeWordStartProgress,
                     isAudioPlaying: isAudioPlaying,
                     onStopAudio: () => _audioCubit.stop(),
                     pulseVerseKey: _pulseVerseKey,
@@ -526,6 +599,7 @@ class QfMushafShellState extends State<QfMushafShell>
                     startVerseKey: widget.startVerseKey,
                     highlightStartVerse: widget.highlightStartVerse,
                     sessionStartPosition: widget.sessionStartPosition,
+                    showTajweed: widget.showTajweed,
                     onAyahTap: (surahId, ayahNumber) => widget.onAyahTap?.call(
                       surahId,
                       ayahNumber,
@@ -538,23 +612,22 @@ class QfMushafShellState extends State<QfMushafShell>
               );
             }
 
-            if (state is MushafPageError && pageNumber == _activePage) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(QurafySpacing.space6),
-                  child: Text(
-                    'Gagal memuat: ${state.failure.message}',
-                    textAlign: TextAlign.center,
-                    style: context.typography.caption.copyWith(
-                      color: colors.muted,
-                    ),
-                  ),
-                ),
-              );
-            }
-
-            return Center(
-              child: CircularProgressIndicator(color: colors.accent),
+            return AnimatedSwitcher(
+              duration: Duration(milliseconds: 500),
+              child: state is MushafPageError && pageNumber == _activePage
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(QurafySpacing.space6),
+                        child: Text(
+                          'Gagal memuat: ${state.failure.message}',
+                          textAlign: TextAlign.center,
+                          style: context.typography.caption.copyWith(
+                            color: colors.muted,
+                          ),
+                        ),
+                      ),
+                    )
+                  : const MushafPageSkeleton(),
             );
           },
         );

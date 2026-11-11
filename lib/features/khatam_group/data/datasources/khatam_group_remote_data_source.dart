@@ -10,9 +10,10 @@ import '../../domain/entities/group_user.dart';
 import '../../domain/entities/khatam_group.dart';
 import '../../domain/entities/khatam_group_analytics.dart';
 import '../../domain/entities/khatam_group_archive_summary.dart';
-import '../../domain/entities/khatam_group_reading_session.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
 import '../../domain/repositories/khatam_group_repository.dart';
+import '../../../khatam/data/models/reading_session_model.dart';
+import '../../../khatam/domain/entities/reading_session.dart';
 import '../models/group_analytics_model.dart';
 import '../models/group_archive_summary_model.dart';
 import '../models/group_detail_model.dart';
@@ -23,7 +24,6 @@ import '../models/group_model.dart';
 import '../models/group_session_created_result_model.dart';
 import '../models/group_user_model.dart';
 import '../models/member_relay_analytics_model.dart';
-import '../models/khatam_group_reading_session_model.dart';
 import '../models/relay_slot_model.dart';
 import '../models/relay_slot_page_model.dart';
 import '../models/requests/create_group_request_model.dart';
@@ -86,8 +86,9 @@ abstract class KhatamGroupRemoteDataSource {
   Future<GroupSessionCreatedResult> createGroupReadingSession(
     CreateGroupReadingSessionParams params,
   );
-  Future<List<KhatamGroupReadingSession>> getGroupReadingSessions(
+  Future<List<ReadingSession>> getGroupReadingSessions(
     String groupId,
+    String slotId,
   );
 }
 
@@ -385,16 +386,19 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
   }
 
   @override
-  Future<List<KhatamGroupReadingSession>> getGroupReadingSessions(
+  Future<List<ReadingSession>> getGroupReadingSessions(
     String groupId,
+    String slotId,
   ) async {
-    final response = await _client.get(ApiEndpoints.groupSessions(groupId));
+    final response = await _client.get(
+      ApiEndpoints.groupRelaySlotSessions(groupId, slotId),
+    );
     final raw = response.data as Map<String, dynamic>;
     final data = raw['data'] as Map<String, dynamic>? ?? const {};
     final list = data['sessions'] as List<dynamic>? ?? const [];
     return list
         .whereType<Map<String, dynamic>>()
-        .map(KhatamGroupReadingSessionModel.fromJson)
+        .map(ReadingSessionModel.fromJson)
         .toList();
   }
 }

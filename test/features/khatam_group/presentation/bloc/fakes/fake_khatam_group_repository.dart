@@ -15,6 +15,7 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_re
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_slot.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
 
 /// Grup contoh untuk perekaman hasil palsu.
 KhatamGroup sampleGroup({
@@ -177,7 +178,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   /// Parameter terakhir `createGroupReadingSession` (§3.20.20).
   CreateGroupReadingSessionParams? lastCreateSessionParams;
   GroupSessionCreatedResult? createSessionResult;
-  List<KhatamGroupReadingSession> sessions = const [];
+  List<ReadingSession> sessions = const [];
   final StreamController<GroupSessionCreatedResult> _sessionCreatedController =
       StreamController<GroupSessionCreatedResult>.broadcast();
   final StreamController<GroupChangedEvent> _groupChangedController =
@@ -534,8 +535,9 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
   }
 
   @override
-  Future<List<KhatamGroupReadingSession>> getGroupReadingSessions(
+  Future<List<ReadingSession>> getGroupReadingSessions(
     String groupId,
+    String slotId,
   ) async => sessions;
 
   @override

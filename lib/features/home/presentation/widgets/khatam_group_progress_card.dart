@@ -28,6 +28,11 @@ import 'home_card.dart';
 ///
 /// Data grup dibaca lewat `HomeBloc` (`GetMyGroupUseCase`); `home_page.dart`
 /// mengoper [group] dan [isLoading] hasilnya ke kartu ini.
+///
+/// **Kartu ini sengaja tidak memuat riwayat sesi.** Sesi baca grup adalah milik
+/// **porsi** relay, bukan milik grup, sehingga tempatnya di kartu "Giliranku"
+/// (Detail grup). Menampilkannya di sini akan menyesatkan — angka sesi grup
+/// tidak bisa diatribusikan ke pemegang kartu Home mana pun.
 class KhatamGroupProgressCard extends StatelessWidget {
   /// Grup milik pengguna, atau `null` bila belum ikut grup.
   final KhatamGroup? group;

@@ -15,6 +15,10 @@ class QfTextField extends StatelessWidget {
   final String? hint;
   final String? label;
   final TextStyle? style;
+
+  /// Gaya placeholder. Default mengikuti ukuran teks isian biasa; isi bila
+  /// field memakai ukuran teks khusus supaya hint tidak tampak mengecil.
+  final TextStyle? hintStyle;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
@@ -55,6 +59,7 @@ class QfTextField extends StatelessWidget {
     this.hint,
     this.label,
     this.style,
+    this.hintStyle,
     this.keyboardType,
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
@@ -120,11 +125,13 @@ class QfTextField extends StatelessWidget {
               : null,
           filled: false,
           isDense: true,
-          hintStyle: TextStyle(
-            color: colors.faint,
-            fontSize: 15.0,
-            fontWeight: FontWeight.w400,
-          ),
+          hintStyle:
+              hintStyle ??
+              TextStyle(
+                color: colors.faint,
+                fontSize: 15.0,
+                fontWeight: FontWeight.w400,
+              ),
           prefixIcon: prefixIcon,
           suffixIcon: suffixIcon,
           contentPadding: contentPadding,

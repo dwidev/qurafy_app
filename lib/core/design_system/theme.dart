@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import 'colors.dart';
+import 'tajweed_colors.dart';
 import 'typography.dart';
 
 class QurafyTheme {
@@ -32,7 +33,7 @@ class QurafyTheme {
           statusBarBrightness: Brightness.light,
         ),
       ),
-      extensions: [colors, typography],
+      extensions: [colors, typography, TajweedColors.light],
       cardTheme: CardThemeData(
         color: colors.surface,
         elevation: 0,
@@ -88,7 +89,7 @@ class QurafyTheme {
           statusBarBrightness: Brightness.dark,
         ),
       ),
-      extensions: [colors, typography],
+      extensions: [colors, typography, TajweedColors.dark],
       cardTheme: CardThemeData(
         color: colors.surface,
         elevation: 0,

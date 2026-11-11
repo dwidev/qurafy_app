@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/core/services/location_service.dart';
 import 'package:qurafy_app/features/prayer_time/data/datasources/prayer_time_local_data_source.dart';
 
 void main() {
   late PrayerTimeLocalDataSourceImpl dataSource;
 
   setUp(() {
-    dataSource = PrayerTimeLocalDataSourceImpl();
+    dataSource = PrayerTimeLocalDataSourceImpl(LocationService());
   });
 
   group('PrayerTimeLocalDataSource', () {

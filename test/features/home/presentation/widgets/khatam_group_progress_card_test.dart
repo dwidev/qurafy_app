@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/khatam_group_progress_card.dart';
+import 'package:qurafy_app/features/home/presentation/widgets/quick_reading_card.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group.dart';
 import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_group_member.dart';
 import 'package:qurafy_app/features/khatam_group/presentation/widgets/group_member_avatar.dart';
@@ -245,5 +247,17 @@ void main() {
     await pumpCard(tester, group: group);
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('kartu grup tidak menampilkan sesi baca', (tester) async {
+    // Sesi grup milik **porsi**, bukan grup — tempatnya di kartu "Giliranku".
+    // Kartu Home hanya memuat progres kolektif, jadi tidak boleh ada baris
+    // sesi/riwayat di sini.
+    await pumpCard(tester, group: group);
+
+    expect(find.byType(QuickReadingCard), findsNothing);
+    expect(find.textContaining('Sesi'), findsNothing);
+    expect(find.textContaining('Terakhir dibaca'), findsNothing);
+    expect(find.byIcon(LucideIcons.history), findsNothing);
   });
 }

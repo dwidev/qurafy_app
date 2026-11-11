@@ -69,7 +69,7 @@ Business rule di balik tiap endpoint (kenapa suatu validasi ada, bagaimana cara 
   - [3.20.18 Error register (Khatam Bareng)](#32018-error-register-khatam-bareng)
   - [3.20.19 Undangan pending (diundang → Terima/Tolak)](#32019-undangan-pending-diundang--terimatolak)
   - [3.20.20 `POST /groups/{groupId}/sessions` — Catat sesi baca grup](#3220-post-groupsgroupidsessions--catat-sesi-baca-grup)
-  - [3.20.21 `GET /groups/{groupId}/sessions` — Riwayat sesi baca grup](#3221-get-groupsgroupidsessions--riwayat-sesi-baca-grup)
+  - [3.20.22 `GET /groups/{groupId}/relay-slots/{slotId}/sessions` — Riwayat sesi satu porsi](#3222-get-groupsgroupidrelay-slotsslotidsessions--riwayat-sesi-satu-porsi)
 - [4. Reminders (`/api/v1/reminders`)](#4-reminders-apiv1reminders)
   - [4.1 Get Reminders](#41-get-reminders)
   - [4.2 Update Reminders](#42-update-reminders)
@@ -233,6 +233,7 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
 | `GET /api/v1/quran/juz/:juz/verses`                            | Ayat per juz                                                |
 | `GET /api/v1/quran/schedules/:id/verses`                       | List ayat sesuai rentang schedule (Focus/Reader mode)       |
 | `GET /api/v1/quran/groups/:groupId/relay-slots/:slotId/verses` | List ayat sesuai rentang porsi grup (Khatam Bareng)         |
+| `GET /api/v1/quran/tafsirs/:verseKey`                          | Tafsir ayat (QF + sumber Indonesia on-demand)               |
 
 ### 2.1 Quran Metadata (Master Data)
 
@@ -386,7 +387,8 @@ Semua endpoint di bawah ini: **Auth:** API Security Headers. Proxy read-only ke 
           "textImlaei": "بِسْمِ",
           "textIndopak": "بِسۡمِ",
           "translation": {
-            "text": "In (the) name"
+            "text": "In (the) name",
+            "textId": "dengan nama"
           }
         }
       ]
@@ -414,6 +416,18 @@ pengguna. Backend tidak perlu tahu font yang dipakai.
 Nama field sengaja sama persis dengan nama sumbernya di Content Sync
 (`text_imlaei`, `text_indopak`), jadi tidak ada penerjemahan nama antara
 `qf_raw` dan API.
+
+**`words[].translation` — arti per kata, dua bahasa.** Setiap kata membawa arti
+Inggris dan Indonesia dari resource `word_by_word_translations` QF (59 dan 100).
+
+| Field    | Isi                       | Sumber | Catatan                              |
+| -------- | ------------------------- | ------ | ------------------------------------ |
+| `text`   | Arti bahasa **Inggris**   | 59     | Selalu terisi                        |
+| `textId` | Arti bahasa **Indonesia** | 100    | Bisa kosong untuk 1 kata (sumber QF) |
+
+`text` dipertahankan sebagai nama lama supaya klien yang sudah membacanya tidak
+rusak. Aplikasi berbahasa Indonesia sebaiknya memakai `textId` dan jatuh ke
+`text` bila `textId` kosong.
 
 #### Pemetaan `arabicFontFamily` → font → field
 
@@ -821,18 +835,24 @@ Mengembalikan data satu halaman Al-Qur'an (halaman 1–604) berformat 15 baris m
             "wordId": 6905,
             "codeV1": "ﭑ",
             "text": "إِنَّ",
+            "textUthmaniTajweed": "إِ<rule class=ghunnah>نّ</rule>َ",
             "verseKey": "2:6",
             "surahId": 2,
             "positionInLine": 1,
             "positionInVerse": 1,
             "charType": "word",
             "pageNumber": 3,
-            "lineNumber": 1
+            "lineNumber": 1,
+            "translation": {
+              "text": "Indeed",
+              "textId": "sesungguhnya"
+            }
           },
           {
             "wordId": 6916,
             "codeV1": "ﭜ",
             "text": "٦",
+            "textUthmaniTajweed": "٦",
             "verseKey": "2:6",
             "surahId": 2,
             "positionInLine": 3,
@@ -840,7 +860,11 @@ Mengembalikan data satu halaman Al-Qur'an (halaman 1–604) berformat 15 baris m
             "charType": "end",
             "ayahNumber": 6,
             "pageNumber": 3,
-            "lineNumber": 2
+            "lineNumber": 2,
+            "translation": {
+              "text": "(6)",
+              "textId": "(6)"
+            }
           }
         ]
       }
@@ -887,7 +911,12 @@ Mengembalikan data satu halaman Al-Qur'an (halaman 1–604) berformat 15 baris m
 
 - `codeV1`: Glyph kode QCF V1 (U+FB50+) untuk font ligatur mushaf Madinah. **Ini yang dirender di mode mushaf.**
 - `text`: Teks Arab per kata dari `text_imlaei` — sama persis dengan `quran.verses.words[].textImlaei`, jadi reader mushaf dan reader ayat menampilkan teks identik. Dipakai sebagai fallback bila font QCF belum termuat. Konsekuensi: ham wasl tampil `ا` (bukan `ٱ`) dan harakat lebih sedikit daripada varian Uthmani.
+- `textUthmaniTajweed`: Teks Arab **per kata** dalam skrip **Uthmani** dengan markup tajwid inline, bentuknya `<rule class=ham_wasl>ٱ</rule>` — nama hukum ada di atribut `class` (**tanpa kutip**, **tanpa atribut `rule`**). Ditambahkan saat Content Sync (Layer B), bukan saat request, jadi tidak ada overhead runtime. Selalu terisi (fallback ke `text` bila sumber tajwid kosong). Tiga hal yang wajib diperhatikan mobile:
+  - **Ini pengganti penuh `text`, bukan pelengkap.** Skripnya Uthmani, jadi karakter-per-karakternya **tidak identik** dengan `text` (Imlaei) — mis. `text` = `فَاسْتَجَابَ` sedangkan `textUthmaniTajweed` = `فَ<rule class=ham_wasl>ٱ</rule>سۡتَجَابَ`. Jangan merender keduanya bersebelahan.
+  - **Tidak setiap kata memuat tag.** Kata tanpa hukum tajwid hanya berisi teksnya, mis. `"لَهُمۡ"`. Untuk `charType:"end"`, isinya angka Arab penanda ayat tanpa markup (`"٦"`).
+  - **Nama `class` tidak berdaftar tetap.** Contoh terverifikasi dari data riil: `ham_wasl`, `ghunnah`, `madda_normal`, `madda_obligatory_monfasel`, `madda_obligatory_mottasel`, `madda_permissible`, `idgham_ghunnah`, `idgham_shafawi`, `ikhafa`, `iqlab`, `qalaqah`, `slnt`, `laam_shamsiyah`. Mobile sebaiknya memetakan CSS per `class` dari nilai yang benar-benar muncul, bukan dari daftar statis.
 - `charType`: `"word"` (kata ayat) atau `"end"` (nomor/lingkaran penutup ayat). Untuk `"end"`, `text` sudah berisi angka Arab (`"٦"`).
+- `translation`: Arti per kata, bentuknya sama dengan `words[].translation` di verse list (§2.3): `text` = Inggris (resource 59), `textId` = Indonesia (resource 100). Sumbernya identik dengan `quran.verses.words[].translation`, jadi arti kata di reader mushaf dan reader ayat sama persis. Untuk `charType:"end"` isinya penanda dari sumber QF (mis. `"(10)"`), bukan arti kata — jangan dirender. Field selalu ada; bila sumber kosong nilainya `""`.
 - `ayahNumber`: Nomor ayat sebagai integer Latin (`6`), terpisah dari `text` yang berisi angka Arab. Hanya ada bila `charType == "end"`.
 - `positionInLine`: Nomor urut kata dalam baris, **selalu 1..n berurutan** (dihitung ulang saat build, bukan nilai mentah QF).
 - `positionInVerse`: Posisi kata dalam ayatnya (1..n).
@@ -898,6 +927,66 @@ Mengembalikan data satu halaman Al-Qur'an (halaman 1–604) berformat 15 baris m
 | ---- | ----------------------- | ------------------------------------------------------------ |
 | 400  | `INVALID_REQUEST`       | `page` bukan integer valid atau di luar rentang 1–604        |
 | 404  | `MUSHAF_PAGE_NOT_FOUND` | Halaman valid tapi belum ada di database (build belum jalan) |
+
+---
+
+### 2.11 Tafsir Ayat
+
+Mengembalikan tafsir untuk satu ayat. Tafsir QF (Ibn Kathir) dibaca dari hasil Content Sync; tiga sumber Indonesia diambil on-demand dari sumber masing-masing dan di-cache per ayat selama 24 jam.
+
+- **Endpoint:** `GET /api/v1/quran/tafsirs/{verseKey}`
+- **Auth:** API Security Headers
+- **Cache-Control:** `public, max-age=86400`
+
+**Path Parameters:**
+
+| Parameter  | Type   | Keterangan                                     |
+| ---------- | ------ | ---------------------------------------------- |
+| `verseKey` | string | Kunci ayat, format `surah:ayah` (mis. `2:255`) |
+
+**Query Parameters:**
+
+| Parameter | Type   | Default | Keterangan                                                               |
+| --------- | ------ | ------- | ------------------------------------------------------------------------ |
+| `source`  | string | semua   | `qf`, `kemenag`, `mukhtasar`, atau `saadi`. Kosong berarti semua sumber. |
+
+**Response `200 OK`:**
+
+```json
+{
+  "code": "200",
+  "message": "success",
+  "data": [
+    {
+      "source": "qf",
+      "name": "Ibn Kathir (Abridged)",
+      "language": "en",
+      "author": "Hafiz Ibn Kathir",
+      "attribution": "Tafsir Ibn Kathir (Abridged), Quran Foundation (resource 169)",
+      "verseKey": "100:5",
+      "verseKeyFrom": "100:1",
+      "verseKeyTo": "100:11",
+      "versesCount": 11,
+      "text": "<h2>...</h2><p>...</p>"
+    }
+  ]
+}
+```
+
+**Keterangan:**
+
+- Tafsir QF dikelompokkan per rentang ayat: `verseKeyFrom`/`verseKeyTo` menunjukkan ayat yang dijelaskan `text`, sementara `verseKey` tetap ayat yang diminta.
+- `data` selalu berupa array, walau `source` hanya satu. Sumber yang tidak punya tafsir untuk ayat itu tidak disertakan.
+- `text` QF berupa HTML dari sumbernya; mobile yang merender.
+- Atribusi wajib ditampilkan di UI.
+
+**Error:**
+
+| HTTP | Code                    | Kapan                                                         |
+| ---- | ----------------------- | ------------------------------------------------------------- |
+| 400  | `INVALID_REQUEST`       | `verseKey` bukan format `surah:ayah` atau surah di luar 1–114 |
+| 400  | `TAFSIR_SOURCE_INVALID` | `source` tidak dikenal                                        |
+| 404  | `TAFSIR_NOT_FOUND`      | Tidak ada sumber yang menyediakan tafsir untuk ayat itu       |
 
 ---
 
@@ -2768,6 +2857,49 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
           "juz": 1,
           "surahNameId": "Al-Baqarah",
           "surahNameArabic": "البقرة"
+        },
+        "sessionSummary": null
+      },
+      {
+        "id": "slot-4",
+        "dayNumber": 3,
+        "date": "2026-09-14",
+        "timeRange": "05:00 – 14:00",
+        "verseRange": "Al-Baqarah 61 – 80",
+        "start": {
+          "page": 7,
+          "surah": 2,
+          "verse": 61,
+          "juz": 1,
+          "surahNameId": "Al-Baqarah",
+          "surahNameArabic": "البقرة"
+        },
+        "end": {
+          "page": 9,
+          "surah": 2,
+          "verse": 80,
+          "juz": 1,
+          "surahNameId": "Al-Baqarah",
+          "surahNameArabic": "البقرة"
+        },
+        "verseCount": 20,
+        "status": "taken",
+        "member": { "id": "u-2", "name": "Aisyah", "image": null },
+        "isMe": false,
+        "isOpenForRelay": false,
+        "resumeFrom": null,
+        "sessionSummary": {
+          "sessionCount": 1,
+          "totalDuration": { "seconds": 420, "minutes": 7, "hours": 0.1 },
+          "lastReadPosition": {
+            "page": 8,
+            "surah": 2,
+            "verse": 70,
+            "juz": 1,
+            "surahNameId": "Al-Baqarah",
+            "surahNameArabic": "البقرة"
+          },
+          "resumePosition": null
         }
       }
     ],
@@ -2808,6 +2940,26 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
           "juz": 1,
           "surahNameId": "Al-Baqarah",
           "surahNameArabic": "البقرة"
+        },
+        "sessionSummary": {
+          "sessionCount": 2,
+          "totalDuration": { "seconds": 780, "minutes": 13, "hours": 0.2 },
+          "lastReadPosition": {
+            "page": 3,
+            "surah": 2,
+            "verse": 20,
+            "juz": 1,
+            "surahNameId": "Al-Baqarah",
+            "surahNameArabic": "البقرة"
+          },
+          "resumePosition": {
+            "page": 3,
+            "surah": 2,
+            "verse": 21,
+            "juz": 1,
+            "surahNameId": "Al-Baqarah",
+            "surahNameArabic": "البقرة"
+          }
         }
       },
       {
@@ -2844,7 +2996,8 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
           "juz": 1,
           "surahNameId": "Al-Baqarah",
           "surahNameArabic": "البقرة"
-        }
+        },
+        "sessionSummary": null
       }
     ]
   }
@@ -2857,6 +3010,21 @@ Payload digabung supaya satu panggilan cukup untuk layar Detail. Roster anggota 
 | `mySlots`            | **Array `RelaySlot`** — giliran pemanggil dengan `date <= hari ini` yang **belum tuntas** (termasuk porsi pinjaman lewat tenggat). Porsi `done` **tidak** ikut. Urut tanggal menaik (paling terlambat lebih dulu). `[]` bila tak ada.                                                           | **Kartu "Giliranku"** — render satu kartu per entri; entri pertama = yang paling mendesak.                                         |
 | `openRelayCount`     | Angka porsi terbuka yang **bisa dibantu pemanggil** — porsi terbuka, **kecuali** porsi **lampau** (`scheduledDate` < hari ini) yang **masih dipegang pemanggil sendiri**. Porsi lampau **tanpa pemegang** atau milik **anggota lain** tetap dihitung. Angka ini **bisa berbeda antar anggota**. | Badge jumlah di label "Bagian terbuka". Selalu **cocok** dengan `pagination.totalItems` dari §3.20.4 `?status=open`.               |
 | `canRegenerateRelay` | bool. `true` hanya bila **ketiganya**: pemanggil **host**, grup **sudah berjalan** (`isStarted`), **dan** ada porsi terbuka (`openForRelay:true`) pada tanggal **> hari ini** (zona host). Selain itu `false` (termasuk untuk semua anggota non-host dan saat lobby).                           | Show/hide tombol **"Susun ulang"** (§3.20.6b). `true` ⇒ aman ditekan: regenerate akan benar-benar menyusun ulang, **bukan** no-op. |
+
+> **`sessionSummary` pada setiap `RelaySlot` (§3.20.3, §3.20.4, §3.20.20).** Ringkasan sesi baca **PORSI** — bukan orang. Bentuknya sengaja meniru `sessionSummary` khatam personal (§3.3/§3.5/§3.11) supaya klien bisa memakai **satu tipe & parser** untuk keduanya:
+>
+> | Field              | Isi                                                            | `null` bila                                                                                                       |
+> | ------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+> | `sessionCount`     | jumlah sesi pada porsi itu                                     | _(objek `sessionSummary` sendiri `null` bila belum ada sesi)_                                                     |
+> | `totalDuration`    | jumlah durasi seluruh sesi porsi                               | idem                                                                                                              |
+> | `lastReadPosition` | `end` sesi **terakhir** yang berakhir                          | tak ada sesi yang punya `end`                                                                                     |
+> | `resumePosition`   | ayat **setelah ujung TERJAUH** sesi porsi — posisi lanjut baca | porsi **bukan milik pemanggil**, porsi `done`, belum ada sesi berakhir, atau sudah sampai ayat terakhir Al-Qur'an |
+>
+> Dua definisi yang sengaja berbeda dan **jangan disamakan**: `lastReadPosition` = posisi terakhir yang **disentuh** (sesi terakhir), sedangkan `resumePosition` = posisi **lanjut** (ujung terjauh + 1). Rumus `resumePosition` identik dengan `resumeFrom` di level porsi dan dengan `resumePosition` khatam personal.
+>
+> **Privasi.** Sesi porsi dihitung untuk **semua** porsi (termasuk milik orang lain) karena porsi adalah unit bacaan bersama dalam estafet — inilah bedanya dari `resumeFrom`. Tetapi `resumePosition` tetap **hanya untuk porsi pemanggil** (`BR-GROUP-1`): ia menyatakan seberapa jauh pembaca berhenti, sehingga nilainya `null` pada porsi orang lain. Karena itu **jangan** mengasumsikan "`sessionSummary` ada ⇒ `resumePosition` ada"; selalu tangani `resumePosition` sebagai nullable.
+>
+> Untuk porsi sendiri, `sessionSummary.resumePosition` dan `RelaySlot.resumeFrom` **selalu bernilai sama** — keduanya pilihan baca yang sah untuk `start` sesi berikutnya.
 
 > **`mySlots` selalu hadir sebagai array** (tak pernah `null`; `[]` bila kosong). Porsi **mendatang** (`date > hari ini`) **tidak** ikut di sini — porsi pemanggil yang akan datang tetap muncul di `relaySlots`.
 >
@@ -3658,7 +3826,27 @@ penulis status `done`, dan yang membuat `collectiveProgressPercent` bergerak.
       "createdAt": "2026-09-12T08:10:01Z"
     },
     "slot": {
-      "...": "RelaySlot terkini (§3.20.4) — status menjadi done bila tertutup penuh"
+      "...": "RelaySlot terkini (§3.20.4) — status menjadi done bila tertutup penuh",
+      "sessionSummary": {
+        "sessionCount": 1,
+        "totalDuration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
+        "lastReadPosition": {
+          "page": 3,
+          "surah": 2,
+          "verse": 20,
+          "juz": 1,
+          "surahNameId": "Al-Baqarah",
+          "surahNameArabic": "البقرة"
+        },
+        "resumePosition": {
+          "page": 3,
+          "surah": 2,
+          "verse": 21,
+          "juz": 1,
+          "surahNameId": "Al-Baqarah",
+          "surahNameArabic": "البقرة"
+        }
+      }
     },
     "collectiveProgressPercent": 42,
     "myProgressPercent": 46
@@ -3685,15 +3873,25 @@ penulis status `done`, dan yang membuat `collectiveProgressPercent` bergerak.
 > balik nilai itu sebagai `start` pada sesi berikutnya untuk melanjutkan. Bila sesi ini
 > **menuntaskan** porsi (`slot.status:"done"`), `resumeFrom` bernilai `null`: tak ada lagi
 > yang perlu dibaca.
+>
+> **`slot.sessionSummary`** (§3.20.3) ikut dikirim sebagai ringkasan porsi **setelah**
+> sesi ini tersimpan, sehingga klien tak perlu memuat ulang riwayat hanya untuk
+> memperbarui kartu "sesi saya" pada porsi itu. Aturan `resumePosition` di dalamnya
+> sama dengan `resumeFrom`: porsi milik pemanggil dan **belum** `done` → terisi;
+> sesi yang menuntaskan porsi → `resumePosition: null`.
 
 **Efek analytics:** sesi ditulis ke rollup harian dengan `scope="group"`. Bar
 mingguan/bulanan menampilkan segmen **personal** dan **grup** terpisah (bertumpuk)
 pada hari yang sama; **streak pribadi tidak tersentuh** (`BR-GROUP-12`).
 
-### 3.20.21 `GET /groups/{groupId}/sessions` — Riwayat sesi baca grup
+### 3.20.22 `GET /groups/{groupId}/relay-slots/{slotId}/sessions` — Riwayat sesi satu porsi
 
-- **Endpoint:** `GET /api/v1/khatam/groups/{groupId}/sessions`
+- **Endpoint:** `GET /api/v1/khatam/groups/{groupId}/relay-slots/{slotId}/sessions`
 - **Auth:** Bearer Token.
+
+Riwayat sesi **satu porsi** estafet, meniru `GET /tracker/khatam/schedules/{id}/sessions`
+(§3.x): `slotId` berperan sebagai `scheduleId`. Sesinya dibaca dalam satu query lalu
+dirangkum di memori — tanpa perulangan per porsi.
 
 **Response `200 OK`:**
 
@@ -3702,26 +3900,65 @@ pada hari yang sama; **streak pribadi tidak tersentuh** (`BR-GROUP-12`).
   "code": "200",
   "message": "success",
   "data": {
+    "slotId": "uuid-porsi",
+    "totalSessions": 2,
+    "totalDuration": { "seconds": 900, "minutes": 15, "hours": 0.3 },
+    "sessionSummary": {
+      "sessionCount": 2,
+      "totalDuration": { "seconds": 900, "minutes": 15, "hours": 0.3 },
+      "lastReadPosition": {
+        "page": 2,
+        "surah": 2,
+        "verse": 10,
+        "juz": 1,
+        "surahNameId": "Al-Baqarah",
+        "surahNameArabic": "البقرة"
+      },
+      "resumePosition": {
+        "page": 2,
+        "surah": 2,
+        "verse": 11,
+        "juz": 1,
+        "surahNameId": "Al-Baqarah",
+        "surahNameArabic": "البقرة"
+      }
+    },
     "sessions": [
       {
         "id": "uuid-sesi",
-        "groupId": "uuid-grup",
-        "slotId": "uuid-porsi",
-        "userId": "uuid-user",
-        "start": { "...": "" },
-        "end": { "...": "" },
+        "sessionNumber": 1,
+        "startPosition": {
+          "page": 2,
+          "surah": 2,
+          "verse": 1,
+          "juz": 1,
+          "surahNameId": "Al-Baqarah",
+          "surahNameArabic": "البقرة"
+        },
+        "endPosition": {
+          "page": 2,
+          "surah": 2,
+          "verse": 5,
+          "juz": 1,
+          "surahNameId": "Al-Baqarah",
+          "surahNameArabic": "البقرة"
+        },
         "startedAt": "2026-09-12T08:00:00Z",
         "endedAt": "2026-09-12T08:10:00Z",
-        "duration": { "seconds": 600, "minutes": 10, "hours": 0.2 },
-        "createdAt": "2026-09-12T08:10:01Z"
+        "duration": { "seconds": 600, "minutes": 10, "hours": 0.2 }
       }
     ]
   }
 }
 ```
 
-**Privasi (`BR-GROUP-1`):** sesi anggota tanpa `progressVisible` **disembunyikan**
-dari anggota lain; host melihat semua; setiap anggota selalu melihat sesinya sendiri.
+**Privasi (`BR-GROUP-1`):** `sessionSummary.resumePosition` hanya diisi bila porsi
+milik pemanggil (sama seperti `resumeFrom` di level porsi); anggota lain mendapat
+`null`. `lastReadPosition` dan daftar `sessions` mengikuti perilaku papan — menggambarkan
+porsi (unit bacaan bersama), bukan aktivitas pribadi pemanggil.
+
+**Error:** `GROUP_NOT_FOUND` / `GROUP_NOT_MEMBER` / `RELAY_SLOT_NOT_FOUND`
+(lihat §3.20.18).
 
 ### 3.20.18 Error register (Khatam Bareng)
 
@@ -4323,6 +4560,7 @@ _(Catatan Android: server memposting lewat channel notifikasi `qurafy_reminders`
     "recitationId": 7,
     "showTranslation": true,
     "showTransliteration": true,
+    "showTajweed": false,
     "updatedAt": "2026-09-06T15:00:00Z"
   }
 }
@@ -4342,7 +4580,8 @@ _(Catatan Android: server memposting lewat channel notifikasi `qurafy_reminders`
   "arabicFontFamily": "uthmanic",
   "recitationId": 7,
   "showTranslation": true,
-  "showTransliteration": false
+  "showTransliteration": false,
+  "showTajweed": true
 }
 ```
 
@@ -4354,6 +4593,17 @@ _(Catatan Android: server memposting lewat channel notifikasi `qurafy_reminders`
   "message": "Success update user settings"
 }
 ```
+
+**Validasi Nilai (camelCase):**
+
+- `theme`: `"light"`, `"dark"`, atau `"system"`
+- `readerMode`: `"verse"` atau `"mushaf"`
+- `arabicFontSize`: integer dalam rentang **`24` s/d `52`**
+- `arabicFontFamily`: `"scheherazade"`, `"uthmanic"`, `"indopak"`, atau `"amiri"`
+- `recitationId`: integer positif
+- `showTranslation`: boolean
+- `showTransliteration`: boolean
+- `showTajweed`: boolean
 
 ### 6.3 User Timezone (`/api/v1/me/timezone`)
 
@@ -5544,25 +5794,25 @@ Tiga endpoint, semuanya `GET` dan read-only. Business rule: BR-CAL-1…10 di
 
 Berlaku di ketiga endpoint.
 
-| Aturan                 | Detail                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plan personal          | Hanya `khatam_plans.status = 'active'`. Plan `cancelled`/`completed` **tidak pernah** muncul                                                                                                                                                                                                                                                                           |
-| Grup                   | Hanya `khatam_groups.status = 'active'`; grup `completed`/`archived` tidak muncul                                                                                                                                                                                                                                                                                      |
-| Grup yang diikuti      | Anggota `membership_status = 'active'` **atau** pemegang porsi `done` (porsi tuntas tetap tampil setelah keluar grup)                                                                                                                                                                                                                                                  |
-| Porsi yang dipancarkan | Porsi milik pembaca, atau porsi `open_for_relay = true`                                                                                                                                                                                                                                                                                                                |
-| Status personal        | `completed`/`missed` tersimpan dipakai apa adanya; sisanya diturunkan dari tanggal — lampau → `missed`, hari ini → `today`, depan → `upcoming`                                                                                                                                                                                                                         |
-| Status grup            | Belum mulai → `paused`; semua `done` → `completed`; sebagian → `partial`; lampau → `missed`; hari ini → `today`; depan → `upcoming`                                                                                                                                                                                                                                    |
-| Jeda (`plan_pauses`)   | Tanggal dalam rentang jeda → `paused`, **menimpa** `missed`                                                                                                                                                                                                                                                                                                            |
-| Strip juz              | Menunjuk juz yang memuat **ayat awal** slot, untuk ayat mana pun (bukan hanya batas juz). `null` hanya bila posisi tidak diketahui (porsi grup belum dibagi)                                                                                                                                                                                                           |
-| Jam slot personal      | Selalu `null`. Hanya `prayerWindow` (key saja, tanpa label)                                                                                                                                                                                                                                                                                                            |
-| Zona waktu             | Header `X-Timezone` → `users.timezone` → `Asia/Jakarta`. Header invalid **diabaikan**, bukan `400`                                                                                                                                                                                                                                                                     |
-| Tulis                  | Kalender tidak pernah menulis; `Idempotency-Key` tidak berefek                                                                                                                                                                                                                                                                                                         |
-| Habit                  | **Setiap** habit aktif `source = 'manual'` muncul di **setiap** tanggal dalam rentang; habit tanpa entry tetap tampil dengan `value: 0` / `status: "pending"`. Diagregasi di SQL (`generate_series` tanggal × habit, `LEFT JOIN` entry); `done` ditentukan server (`mode done`: `value >= 1`; `mode increment`: `value >= target`, atau `value > 0` bila tanpa target) |
+| Aturan                 | Detail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plan personal          | Hanya `khatam_plans.status = 'active'`. Plan `cancelled`/`completed` **tidak pernah** muncul                                                                                                                                                                                                                                                                                                                                                                                               |
+| Grup                   | Hanya `khatam_groups.status = 'active'`; grup `completed`/`archived` tidak muncul                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Grup yang diikuti      | Anggota `membership_status = 'active'` **atau** pemegang porsi `done` (porsi tuntas tetap tampil setelah keluar grup)                                                                                                                                                                                                                                                                                                                                                                      |
+| Porsi yang dipancarkan | Porsi milik pembaca, atau porsi `open_for_relay = true`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Status personal        | `completed`/`missed` tersimpan dipakai apa adanya; sisanya diturunkan dari tanggal — lampau → `missed`, hari ini → `today`, depan → `upcoming`                                                                                                                                                                                                                                                                                                                                             |
+| Status grup            | Belum mulai → `paused`; semua `done` → `completed`; sebagian → `partial`; lampau → `missed`; hari ini → `today`; depan → `upcoming`                                                                                                                                                                                                                                                                                                                                                        |
+| Jeda (`plan_pauses`)   | Tanggal dalam rentang jeda → `paused`, **menimpa** `missed`                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Strip juz              | Menunjuk juz yang memuat **ayat awal** slot, untuk ayat mana pun (bukan hanya batas juz). `null` hanya bila posisi tidak diketahui (porsi grup belum dibagi)                                                                                                                                                                                                                                                                                                                               |
+| Jam slot personal      | Selalu `null`. Hanya `prayerWindow` (key saja, tanpa label)                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Zona waktu             | Header `X-Timezone` → `users.timezone` → `Asia/Jakarta`. Header invalid **diabaikan**, bukan `400`                                                                                                                                                                                                                                                                                                                                                                                         |
+| Tulis                  | Kalender tidak pernah menulis; `Idempotency-Key` tidak berefek                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Habit                  | **Setiap** habit aktif `source = 'manual'` muncul sejak tanggal `created_at`-nya (waktu lokal user; tanggal sebelum habit dibuat tidak dibawa) di setiap tanggal rentang; habit tanpa entry tetap tampil dengan `value: 0`. Diagregasi di SQL (`generate_series` tanggal × habit, `LEFT JOIN` entry); `done` ditentukan server (`mode done`: `value >= 1`; `mode increment`: `value >= target`, atau `value > 0` bila tanpa target). Tanggal lampau yang belum tuntas → `status: "missed"` |
 
 **Nilai `system`:** `personalPlan` (plan khatam pribadi), `group` (Khatam Bareng),
 `habit` (habit harian). Habit `derived_tilawah` tidak dipancarkan — nilainya sudah tercermin
-sebagai jadwal baca / statistik harian. Habit tidak punya status `missed`: hanya `done`,
-`inProgress`, dan `pending` (belum disentuh, `value: 0`).
+sebagai jadwal baca / statistik harian. Status habit: `done`, `inProgress`, `pending`
+(belum disentuh, hari ini/depan), dan `missed` (tanggal lampau yang belum tuntas).
 
 **Label interval sholat** (`Ba'da Subuh`) dan **jam sholat** tidak dikirim server — itu tanggung
 jawab klien. Server hanya mengirim key `prayerWindow`.
@@ -5914,19 +6164,20 @@ jawab klien. Server hanya mengirim key `prayerWindow`.
 lalu `sourceId` + `id` naik. Deterministik.
 
 **Field `habits[]`:** satu baris untuk **setiap** habit aktif (`source = "manual"`) pada tanggal
-itu — termasuk habit yang belum disentuh (`value: 0`, `status: "pending"`). Urut `isPinned` desc
-lalu `createdAt`. Terpisah dari `schedules[]` dan **tidak** dihitung ke `counts`.
+itu, sejak tanggal pembuatannya — tanggal sebelum `createdAt` tidak dibawa. Habit yang belum
+disentuh tampil `value: 0`; tanggal lampau yang belum tuntas berstatus `"missed"`. Urut `isPinned`
+desc lalu `createdAt`. Terpisah dari `schedules[]` dan **tidak** dihitung ke `counts`.
 `derived_tilawah` tidak pernah muncul.
 
-| Field     | Tipe        | Keterangan                                                                                                                               |
-| --------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`      | string      | ID habit                                                                                                                                 |
-| `title`   | string      | Nama habit                                                                                                                               |
-| `iconKey` | string      | Kunci ikon katalog habit                                                                                                                 |
-| `mode`    | string      | `done` \| `increment`                                                                                                                    |
-| `value`   | int         | Hitungan hari itu; `0` bila belum disentuh                                                                                               |
-| `target`  | int \| null | Kuota harian mode `increment`; `null` untuk mode `done`                                                                                  |
-| `status`  | string      | `done` (target tercapai) \| `inProgress` (mode `increment`, `value > 0` tapi belum target) \| `pending` (`value: 0`). Tidak ada `missed` |
+| Field     | Tipe        | Keterangan                                                                                                                                                                                |
+| --------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`      | string      | ID habit                                                                                                                                                                                  |
+| `title`   | string      | Nama habit                                                                                                                                                                                |
+| `iconKey` | string      | Kunci ikon katalog habit                                                                                                                                                                  |
+| `mode`    | string      | `done` \| `increment`                                                                                                                                                                     |
+| `value`   | int         | Hitungan hari itu; `0` bila belum disentuh                                                                                                                                                |
+| `target`  | int \| null | Kuota harian mode `increment`; `null` untuk mode `done`                                                                                                                                   |
+| `status`  | string      | `done` (target tercapai) \| `inProgress` (mode `increment`, `value > 0` belum target, hari ini/depan) \| `pending` (`value: 0`, hari ini/depan) \| `missed` (tanggal lampau belum tuntas) |
 
 **`groupInfo.dailyTargetPages`** diturunkan dari rentang ayat target grup ÷ jumlah porsi ÷ 10 ayat
 per halaman, dibulatkan ke atas (minimal 1). Bernilai `0` bila grup belum punya target ayat.
@@ -6327,6 +6578,7 @@ GET /api/v1/quran/schedules/:id/verses
 GET /api/v1/quran/recitations
 GET /api/v1/quran/recitations/:recitationId/chapters/:chapter
 GET /api/v1/quran/recitations/:recitationId/verses/:verseKey
+GET /api/v1/quran/tafsirs/:verseKey
 
 # Khatam Plan
 POST   /api/v1/tracker/khatam/plans

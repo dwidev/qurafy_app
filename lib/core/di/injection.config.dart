@@ -140,8 +140,8 @@ import '../../features/khatam/domain/usecases/get_plan_overview_use_case.dart'
     as _i519;
 import '../../features/khatam/domain/usecases/get_plan_schedules_use_case.dart'
     as _i162;
-import '../../features/khatam/domain/usecases/get_schedule_sessions_use_case.dart'
-    as _i247;
+import '../../features/khatam/domain/usecases/get_reading_sessions_use_case.dart'
+    as _i1004;
 import '../../features/khatam/domain/usecases/get_today_schedule_use_case.dart'
     as _i927;
 import '../../features/khatam/domain/usecases/pause_plan_use_case.dart'
@@ -162,6 +162,8 @@ import '../../features/khatam/presentation/bloc/khatam_archive/khatam_archive_bl
     as _i850;
 import '../../features/khatam/presentation/bloc/khatam_plan/khatam_plan_bloc.dart'
     as _i828;
+import '../../features/khatam/presentation/bloc/reading_sessions/reading_sessions_cubit.dart'
+    as _i1067;
 import '../../features/khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart'
     as _i78;
 import '../../features/khatam/presentation/services/khatam_archive_file_service.dart'
@@ -186,8 +188,6 @@ import '../../features/khatam_group/domain/usecases/get_group_analytics_use_case
     as _i678;
 import '../../features/khatam_group/domain/usecases/get_group_detail_use_case.dart'
     as _i310;
-import '../../features/khatam_group/domain/usecases/get_group_reading_sessions_use_case.dart'
-    as _i449;
 import '../../features/khatam_group/domain/usecases/get_group_relay_slot_verses_use_case.dart'
     as _i782;
 import '../../features/khatam_group/domain/usecases/get_group_relay_slots_use_case.dart'
@@ -306,6 +306,19 @@ import '../../features/prayer_time/domain/usecases/get_prayer_schedule_use_case.
     as _i175;
 import '../../features/prayer_time/presentation/bloc/prayer_time_bloc.dart'
     as _i806;
+import '../../features/qibla/data/datasources/qibla_compass_data_source.dart'
+    as _i491;
+import '../../features/qibla/data/datasources/qibla_local_data_source.dart'
+    as _i997;
+import '../../features/qibla/data/repositories/qibla_repository_impl.dart'
+    as _i232;
+import '../../features/qibla/domain/repositories/qibla_repository.dart'
+    as _i994;
+import '../../features/qibla/domain/usecases/get_qibla_direction_use_case.dart'
+    as _i1030;
+import '../../features/qibla/domain/usecases/watch_compass_heading_use_case.dart'
+    as _i19;
+import '../../features/qibla/presentation/bloc/qibla_bloc.dart' as _i106;
 import '../../features/quran/data/datasources/quran_remote_data_source.dart'
     as _i704;
 import '../../features/quran/data/repositories/quran_repository_impl.dart'
@@ -338,6 +351,8 @@ import '../../features/quran/domain/usecases/sync_daily_verse_widget_use_case.da
     as _i623;
 import '../../features/quran/presentation/bloc/audio/quran_audio_cubit.dart'
     as _i860;
+import '../../features/quran/presentation/bloc/audio/quran_word_audio_cubit.dart'
+    as _i880;
 import '../../features/quran/presentation/bloc/mushaf/mushaf_page_cubit.dart'
     as _i17;
 import '../../features/quran/presentation/bloc/reader/reader_bloc.dart'
@@ -434,6 +449,14 @@ import '../../features/subscription/presentation/cubit/entitlement_cubit.dart'
     as _i157;
 import '../../features/subscription/presentation/cubit/subscription_plans_cubit.dart'
     as _i809;
+import '../../features/tafsir/data/datasources/tafsir_remote_data_source.dart'
+    as _i393;
+import '../../features/tafsir/data/repositories/tafsir_repository_impl.dart'
+    as _i898;
+import '../../features/tafsir/domain/repositories/tafsir_repository.dart'
+    as _i403;
+import '../../features/tafsir/domain/usecases/get_tafsir_use_case.dart' as _i29;
+import '../../features/tafsir/presentation/bloc/tafsir_bloc.dart' as _i357;
 import '../../features/weekly_recap/data/datasources/weekly_recap_local_data_source.dart'
     as _i857;
 import '../../features/weekly_recap/data/datasources/weekly_recap_remote_data_source.dart'
@@ -446,14 +469,31 @@ import '../../features/weekly_recap/domain/usecases/get_weekly_recap_use_case.da
     as _i397;
 import '../../features/weekly_recap/presentation/cubit/weekly_recap_cubit.dart'
     as _i639;
+import '../../features/zakat/data/datasources/gold_price_local_data_source.dart'
+    as _i348;
+import '../../features/zakat/data/datasources/gold_price_remote_data_source.dart'
+    as _i113;
+import '../../features/zakat/data/repositories/gold_price_repository_impl.dart'
+    as _i577;
+import '../../features/zakat/domain/repositories/gold_price_repository.dart'
+    as _i712;
+import '../../features/zakat/domain/usecases/calculate_zakat_use_case.dart'
+    as _i319;
+import '../../features/zakat/domain/usecases/get_gold_price_per_gram_use_case.dart'
+    as _i874;
+import '../../features/zakat/presentation/bloc/zakat_bloc.dart' as _i167;
+import '../../features/zikir/presentation/cubit/zikir_counter_cubit.dart'
+    as _i862;
 import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../reader/reading_session_draft_repository.dart' as _i103;
 import '../security/reflection_cipher_service.dart' as _i590;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
+import '../services/audio/quran_word_audio_player_service.dart' as _i418;
 import '../services/base_push_notification_service.dart' as _i845;
 import '../services/focus_lock_service.dart' as _i900;
 import '../services/live_activity_service.dart' as _i1053;
+import '../services/location_service.dart' as _i669;
 import '../services/quran_cache_manager.dart' as _i109;
 import '../services/reminder_notification_presenter.dart' as _i829;
 import '../services/reminder_push_notification_service.dart' as _i774;
@@ -477,6 +517,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i791.ResolveDeviceTimezoneUseCase>(
       () => const _i791.ResolveDeviceTimezoneUseCase(),
     );
+    gh.factory<_i319.CalculateZakatUseCase>(
+      () => const _i319.CalculateZakatUseCase(),
+    );
+    gh.factory<_i862.ZikirCounterCubit>(() => _i862.ZikirCounterCubit());
     gh.lazySingleton<_i361.Dio>(() => registerModule.dio);
     gh.lazySingleton<_i558.FlutterSecureStorage>(
       () => registerModule.secureStorage,
@@ -488,6 +532,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i715.QuranAudioPlayerService(),
       dispose: (i) => i.dispose(),
     );
+    gh.lazySingleton<_i418.QuranWordAudioPlayerService>(
+      () => _i418.QuranWordAudioPlayerService(),
+    );
     gh.lazySingleton<_i845.BasePushNotificationService>(
       () => _i845.BasePushNotificationService(),
     );
@@ -495,6 +542,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1053.LiveActivityService>(
       () => _i1053.LiveActivityService(),
     );
+    gh.lazySingleton<_i669.LocationService>(() => _i669.LocationService());
     gh.lazySingleton<_i109.QuranCacheManager>(() => _i109.QuranCacheManager());
     gh.lazySingleton<_i829.ReminderNotificationPresenter>(
       () => _i829.ReminderNotificationPresenter(),
@@ -547,11 +595,23 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i857.WeeklyRecapLocalDataSource>(
       () => _i857.WeeklyRecapLocalDataSource(gh<_i460.SharedPreferences>()),
     );
+    gh.lazySingleton<_i348.GoldPriceLocalDataSource>(
+      () => _i348.GoldPriceLocalDataSource(gh<_i460.SharedPreferences>()),
+    );
+    gh.lazySingleton<_i997.QiblaLocalDataSource>(
+      () => _i997.QiblaLocalDataSourceImpl(gh<_i669.LocationService>()),
+    );
+    gh.lazySingleton<_i491.QiblaCompassDataSource>(
+      () => const _i491.QiblaCompassDataSourceImpl(),
+    );
     gh.lazySingleton<_i289.EntitlementLocalDataSource>(
       () => _i289.EntitlementLocalDataSourceImpl(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
-      () => _i912.PrayerTimeLocalDataSourceImpl(),
+      () => _i912.PrayerTimeLocalDataSourceImpl(gh<_i669.LocationService>()),
+    );
+    gh.lazySingleton<_i113.GoldPriceRemoteDataSource>(
+      () => _i113.GoldPriceRemoteDataSourceImpl(),
     );
     gh.lazySingleton<_i732.FocusLockRepository>(
       () => _i62.FocusLockRepositoryImpl(
@@ -608,6 +668,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i259.CalendarRemoteDataSource>(
       () => _i259.CalendarRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i712.GoldPriceRepository>(
+      () => _i577.GoldPriceRepositoryImpl(
+        gh<_i113.GoldPriceRemoteDataSource>(),
+        gh<_i348.GoldPriceLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i880.QuranWordAudioCubit>(
+      () => _i880.QuranWordAudioCubit(gh<_i418.QuranWordAudioPlayerService>()),
+    );
     gh.lazySingleton<_i965.AnalyticsRemoteDataSource>(
       () => _i965.AnalyticsRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -619,6 +688,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i912.PrayerTimeLocalDataSource>(),
         gh<_i234.PrayerWidgetDataService>(),
       ),
+    );
+    gh.factory<_i874.GetGoldPricePerGramUseCase>(
+      () => _i874.GetGoldPricePerGramUseCase(gh<_i712.GoldPriceRepository>()),
     );
     gh.factory<_i860.QuranAudioCubit>(
       () => _i860.QuranAudioCubit(gh<_i715.QuranAudioPlayerService>()),
@@ -643,6 +715,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
       () => _i208.KhatamRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
+    gh.lazySingleton<_i994.QiblaRepository>(
+      () => _i232.QiblaRepositoryImpl(
+        gh<_i997.QiblaLocalDataSource>(),
+        gh<_i491.QiblaCompassDataSource>(),
+      ),
     );
     gh.lazySingleton<_i630.NotificationRepository>(
       () => _i407.NotificationRepositoryImpl(
@@ -672,6 +750,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i630.NotificationRepository>(),
       ),
     );
+    gh.lazySingleton<_i393.TafsirRemoteDataSource>(
+      () => _i393.TafsirRemoteDataSourceImpl(gh<_i667.DioClient>()),
+    );
     gh.lazySingleton<_i194.ReminderRemoteDataSource>(
       () => _i194.ReminderRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -699,6 +780,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i806.PrayerTimeBloc>(
       () => _i806.PrayerTimeBloc(gh<_i175.GetPrayerScheduleUseCase>()),
     );
+    gh.lazySingleton<_i403.TafsirRepository>(
+      () => _i898.TafsirRepositoryImpl(gh<_i393.TafsirRemoteDataSource>()),
+    );
     gh.lazySingleton<_i896.WeeklyRecapRemoteDataSource>(
       () => _i896.WeeklyRecapRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -713,6 +797,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i590.ReflectionCipherService>(
       () => _i590.ReflectionCipherServiceImpl(gh<_i666.SecureStorageService>()),
+    );
+    gh.factory<_i167.ZakatBloc>(
+      () => _i167.ZakatBloc(
+        gh<_i319.CalculateZakatUseCase>(),
+        gh<_i874.GetGoldPricePerGramUseCase>(),
+      ),
     );
     gh.lazySingleton<_i542.SavedVersesRepository>(
       () => _i311.SavedVersesRepositoryImpl(
@@ -776,6 +866,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i84.RequestFocusLockAuthUseCase>(
       () => _i84.RequestFocusLockAuthUseCase(gh<_i732.FocusLockRepository>()),
     );
+    gh.factory<_i1030.GetQiblaDirectionUseCase>(
+      () => _i1030.GetQiblaDirectionUseCase(gh<_i994.QiblaRepository>()),
+    );
+    gh.factory<_i19.WatchCompassHeadingUseCase>(
+      () => _i19.WatchCompassHeadingUseCase(gh<_i994.QiblaRepository>()),
+    );
     gh.lazySingleton<_i96.WeeklyRecapRepository>(
       () => _i938.WeeklyRecapRepositoryImpl(
         gh<_i896.WeeklyRecapRemoteDataSource>(),
@@ -815,6 +911,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i109.QuranCacheManager>(),
       ),
     );
+    gh.factory<_i106.QiblaBloc>(
+      () => _i106.QiblaBloc(
+        gh<_i1030.GetQiblaDirectionUseCase>(),
+        gh<_i19.WatchCompassHeadingUseCase>(),
+      ),
+    );
     gh.factory<_i839.FocusLockBloc>(
       () => _i839.FocusLockBloc(
         gh<_i1034.GetFocusLockConfigUseCase>(),
@@ -847,6 +949,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1044.AnalyticsRepository>(
       () =>
           _i425.AnalyticsRepositoryImpl(gh<_i965.AnalyticsRemoteDataSource>()),
+    );
+    gh.factory<_i29.GetTafsirUseCase>(
+      () => _i29.GetTafsirUseCase(gh<_i403.TafsirRepository>()),
     );
     gh.lazySingleton<_i378.CreateBookmarkUseCase>(
       () => _i378.CreateBookmarkUseCase(gh<_i542.SavedVersesRepository>()),
@@ -972,9 +1077,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i162.GetPlanSchedulesUseCase>(
       () => _i162.GetPlanSchedulesUseCase(gh<_i652.KhatamRepository>()),
     );
-    gh.factory<_i247.GetScheduleSessionsUseCase>(
-      () => _i247.GetScheduleSessionsUseCase(gh<_i652.KhatamRepository>()),
-    );
     gh.factory<_i927.GetTodayScheduleUseCase>(
       () => _i927.GetTodayScheduleUseCase(gh<_i652.KhatamRepository>()),
     );
@@ -1061,6 +1163,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i175.GetPrayerScheduleUseCase>(),
       ),
     );
+    gh.factory<_i1004.GetReadingSessionsUseCase>(
+      () => _i1004.GetReadingSessionsUseCase(
+        gh<_i652.KhatamRepository>(),
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
     gh.factory<_i237.GetAnalyticsUseCase>(
       () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
     );
@@ -1114,11 +1222,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i310.GetGroupDetailUseCase>(
       () => _i310.GetGroupDetailUseCase(gh<_i989.KhatamGroupRepository>()),
-    );
-    gh.factory<_i449.GetGroupReadingSessionsUseCase>(
-      () => _i449.GetGroupReadingSessionsUseCase(
-        gh<_i989.KhatamGroupRepository>(),
-      ),
     );
     gh.factory<_i561.GetGroupRelaySlotsUseCase>(
       () => _i561.GetGroupRelaySlotsUseCase(gh<_i989.KhatamGroupRepository>()),
@@ -1233,6 +1336,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i523.ExportKhatamArchivesUseCase>(),
         gh<_i795.GetKhatamArchiveShareSummaryUseCase>(),
       ),
+    );
+    gh.factory<_i357.TafsirBloc>(
+      () => _i357.TafsirBloc(gh<_i29.GetTafsirUseCase>()),
     );
     gh.factory<_i556.UpdateUserTimezoneUseCase>(
       () => _i556.UpdateUserTimezoneUseCase(gh<_i377.UserTimezoneRepository>()),
@@ -1409,6 +1515,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i489.CheckAuthStatusUseCase>(),
         gh<_i75.GetCurrentUserUseCase>(),
       ),
+    );
+    gh.factory<_i1067.ReadingSessionsCubit>(
+      () => _i1067.ReadingSessionsCubit(gh<_i1004.GetReadingSessionsUseCase>()),
     );
     gh.factory<_i245.SyncDeviceTimezoneUseCase>(
       () => _i245.SyncDeviceTimezoneUseCase(

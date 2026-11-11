@@ -49,6 +49,9 @@ class MushafMadinahPage extends StatelessWidget {
   /// Durasi audio kata aktif (untuk kecepatan sapuan flowing word).
   final Duration? activeWordDuration;
 
+  /// Progres awal sapuan kata aktif (0..1) mengikuti posisi audio.
+  final double activeWordStartProgress;
+
   /// Apakah audio murottal sedang diputar.
   final bool isAudioPlaying;
 
@@ -78,6 +81,9 @@ class MushafMadinahPage extends StatelessWidget {
   /// Kata pada/sebelum posisi ini tampil memudar (belum bisa disimpan).
   final Position? sessionStartPosition;
 
+  /// Warnai teks mushaf dengan aturan tajwid (`textUthmaniTajweed`).
+  final bool showTajweed;
+
   const MushafMadinahPage({
     super.key,
     required this.pageData,
@@ -86,6 +92,7 @@ class MushafMadinahPage extends StatelessWidget {
     this.activeVerseKey,
     this.activeWordPosition,
     this.activeWordDuration,
+    this.activeWordStartProgress = 0.0,
     this.isAudioPlaying = false,
     this.onStopAudio,
     this.pulseVerseKey,
@@ -96,6 +103,7 @@ class MushafMadinahPage extends StatelessWidget {
     this.startVerseKey,
     this.highlightStartVerse = false,
     this.sessionStartPosition,
+    this.showTajweed = false,
   });
 
   bool get _hasBlurredContent {
@@ -136,6 +144,7 @@ class MushafMadinahPage extends StatelessWidget {
         activeVerseKey: activeVerseKey,
         activeWordPosition: activeWordPosition,
         activeWordDuration: activeWordDuration,
+        activeWordStartProgress: activeWordStartProgress,
         isAudioPlaying: isAudioPlaying,
         onStopAudio: onStopAudio,
         pulseVerseKey: pulseVerseKey,
@@ -145,6 +154,7 @@ class MushafMadinahPage extends StatelessWidget {
         startVerseKey: startVerseKey,
         highlightStartVerse: highlightStartVerse,
         sessionStartPosition: sessionStartPosition,
+        showTajweed: showTajweed,
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(
         surahId: slot.surahId ?? 1,
@@ -177,6 +187,7 @@ class MushafMadinahPage extends StatelessWidget {
         activeVerseKey: activeVerseKey,
         activeWordPosition: activeWordPosition,
         activeWordDuration: activeWordDuration,
+        activeWordStartProgress: activeWordStartProgress,
         isAudioPlaying: isAudioPlaying,
         onStopAudio: onStopAudio,
         pulseVerseKey: pulseVerseKey,
@@ -186,6 +197,7 @@ class MushafMadinahPage extends StatelessWidget {
         startVerseKey: startVerseKey,
         highlightStartVerse: highlightStartVerse,
         sessionStartPosition: sessionStartPosition,
+        showTajweed: showTajweed,
       );
     }
 
@@ -302,6 +314,9 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   /// Durasi audio kata aktif (untuk kecepatan sapuan flowing word).
   final Duration? activeWordDuration;
 
+  /// Progres awal sapuan kata aktif (0..1) mengikuti posisi audio.
+  final double activeWordStartProgress;
+
   /// Apakah audio murottal sedang diputar.
   final bool isAudioPlaying;
 
@@ -331,6 +346,9 @@ class MushafOpeningSpreadPage extends StatelessWidget {
   /// Kata pada/sebelum posisi ini tampil memudar (belum bisa disimpan).
   final Position? sessionStartPosition;
 
+  /// Warnai teks mushaf dengan aturan tajwid (`textUthmaniTajweed`).
+  final bool showTajweed;
+
   const MushafOpeningSpreadPage({
     super.key,
     required this.pageData,
@@ -339,6 +357,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
     this.activeVerseKey,
     this.activeWordPosition,
     this.activeWordDuration,
+    this.activeWordStartProgress = 0.0,
     this.isAudioPlaying = false,
     this.onStopAudio,
     this.pulseVerseKey,
@@ -349,6 +368,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
     this.startVerseKey,
     this.highlightStartVerse = false,
     this.sessionStartPosition,
+    this.showTajweed = false,
   });
 
   bool get _hasBlurredContent {
@@ -397,6 +417,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           activeVerseKey: activeVerseKey,
           activeWordPosition: activeWordPosition,
           activeWordDuration: activeWordDuration,
+          activeWordStartProgress: activeWordStartProgress,
           isAudioPlaying: isAudioPlaying,
           onStopAudio: onStopAudio,
           pulseVerseKey: pulseVerseKey,
@@ -406,6 +427,7 @@ class MushafOpeningSpreadPage extends StatelessWidget {
           startVerseKey: startVerseKey,
           highlightStartVerse: highlightStartVerse,
           sessionStartPosition: sessionStartPosition,
+          showTajweed: showTajweed,
         ),
       ),
       MushafSlotType.surahHeader => MushafSurahHeaderLine(

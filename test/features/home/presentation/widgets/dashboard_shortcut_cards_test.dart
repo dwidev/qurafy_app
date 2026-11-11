@@ -8,8 +8,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_bloc.dart';
-import 'package:qurafy_app/features/home/presentation/bloc/home_event.dart';
-import 'package:qurafy_app/features/home/presentation/bloc/home_state.dart';
 import 'package:qurafy_app/features/home/presentation/widgets/dashboard_shortcut_cards.dart';
 import 'package:qurafy_app/features/journey/domain/entities/calendar_month.dart';
 

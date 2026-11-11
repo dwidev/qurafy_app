@@ -70,6 +70,15 @@ class MushafPageVerse extends Equatable {
 class MushafWord extends Equatable {
   final int wordId;
   final String text;
+
+  /// Teks Uthmani kata ini dengan markup tajwid inline
+  /// (`<rule class=...>...</rule>`). Bila diisi, ia **menggantikan** [text] saat
+  /// mode tajwid aktif — skripnya berbeda (Uthmani vs Imlaei), jadi keduanya
+  /// tidak boleh dirender bersebelahan.
+  final String? textUthmaniTajweed;
+
+  /// Arti kata bahasa Indonesia (`translation.textId`, fallback `translation.text`).
+  final String? translation;
   final String verseKey;
   final int? verseId;
   final int surahId;
@@ -84,6 +93,8 @@ class MushafWord extends Equatable {
   const MushafWord({
     required this.wordId,
     required this.text,
+    this.textUthmaniTajweed,
+    this.translation,
     required this.verseKey,
     this.verseId,
     required this.surahId,
@@ -103,6 +114,8 @@ class MushafWord extends Equatable {
   List<Object?> get props => [
     wordId,
     text,
+    textUthmaniTajweed,
+    translation,
     verseKey,
     verseId,
     surahId,

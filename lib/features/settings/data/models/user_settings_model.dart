@@ -13,6 +13,7 @@ class UserSettingsModel extends UserSettings {
     super.recitationId,
     super.showTranslation,
     super.showTransliteration,
+    super.showTajweed,
     this.updatedAt,
   });
 
@@ -35,6 +36,7 @@ class UserSettingsModel extends UserSettings {
     final rawFontFamily = json['arabicFontFamily'] as String?;
     final rawShowTranslation = json['showTranslation'] as bool?;
     final rawShowTransliteration = json['showTransliteration'] as bool?;
+    final rawShowTajweed = json['showTajweed'] as bool?;
     final rawUpdatedAt = json['updatedAt'] as String?;
 
     return UserSettingsModel(
@@ -46,10 +48,15 @@ class UserSettingsModel extends UserSettings {
       recitationId: parsedRecitationId,
       showTranslation: rawShowTranslation ?? true,
       showTransliteration: rawShowTransliteration ?? false,
+      showTajweed: rawShowTajweed ?? false,
       updatedAt: rawUpdatedAt != null ? DateTime.tryParse(rawUpdatedAt) : null,
     );
   }
 
+  /// Payload `PATCH /settings`.
+  ///
+  /// `showTajweed` kini DIDUKUNG oleh BE (lihat docs/api-contract.md).
+  /// Field ini dikirim bersama preferensi lainnya.
   Map<String, dynamic> toJson() {
     final mode = (readerMode == 'mushaf' || readerMode == 'page')
         ? 'mushaf'
@@ -63,6 +70,7 @@ class UserSettingsModel extends UserSettings {
       'recitationId': recitationId,
       'showTranslation': showTranslation,
       'showTransliteration': showTransliteration,
+      'showTajweed': showTajweed,
     };
   }
 }

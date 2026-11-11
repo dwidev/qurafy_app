@@ -23,7 +23,7 @@ class ReaderContentToggles extends StatelessWidget {
 
     return Column(
       children: [
-        _ReaderToggleItem(
+        ReaderToggleItem(
           icon: LucideIcons.languages,
           title: 'Terjemahan',
           subtitle: 'Terjemahan Kemenag dalam bahasa Indonesia',
@@ -31,7 +31,7 @@ class ReaderContentToggles extends StatelessWidget {
           onChanged: onTranslationChanged,
         ),
         Divider(height: 1.0, color: colors.edgeSoft.withValues(alpha: 0.85)),
-        _ReaderToggleItem(
+        ReaderToggleItem(
           icon: LucideIcons.type,
           title: 'Transliterasi',
           subtitle: 'Bantuan pelafalan dalam huruf Latin',
@@ -43,19 +43,24 @@ class ReaderContentToggles extends StatelessWidget {
   }
 }
 
-class _ReaderToggleItem extends StatelessWidget {
+class ReaderToggleItem extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  const _ReaderToggleItem({
+  /// Ikon info opsional di sisi kanan judul. Null = ikon tidak ditampilkan.
+  final VoidCallback? onInfoPressed;
+
+  const ReaderToggleItem({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.value,
     required this.onChanged,
+    this.onInfoPressed,
   });
 
   @override
@@ -93,6 +98,13 @@ class _ReaderToggleItem extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8.0),
+          if (onInfoPressed != null)
+            IconButton(
+              icon: Icon(LucideIcons.info, size: 18.0, color: colors.accent),
+              onPressed: onInfoPressed,
+              tooltip: 'Panduan warna tajwid',
+              visualDensity: VisualDensity.compact,
+            ),
           Switch.adaptive(
             value: value,
             activeTrackColor: colors.accent,

@@ -9,8 +9,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/home/presentation/bloc/home_bloc.dart';
-import 'package:qurafy_app/features/home/presentation/bloc/home_event.dart';
-import 'package:qurafy_app/features/home/presentation/bloc/home_state.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/complete_schedule_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';

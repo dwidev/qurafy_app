@@ -28,6 +28,8 @@ class ApiEndpoints {
   static String quranGroupRelaySlotVerses(String groupId, String slotId) =>
       '/api/v1/quran/groups/$groupId/relay-slots/$slotId/verses';
   static String quranMushafPage(int page) => '/api/v1/quran/pages/$page';
+  static String quranTafsir(String verseKey) =>
+      '/api/v1/quran/tafsirs/$verseKey';
   static const String readProgress = '/api/v1/read/progress';
 
   // Khatam Tracker
@@ -92,6 +94,8 @@ class ApiEndpoints {
       '/api/v1/khatam/groups/history/$id';
   static String groupSessions(String id) =>
       '/api/v1/khatam/groups/$id/sessions';
+  static String groupRelaySlotSessions(String groupId, String slotId) =>
+      '/api/v1/khatam/groups/$groupId/relay-slots/$slotId/sessions';
   // Undangan pending (§3.20.19). `invitations` (literal) terdaftar sebelum
   // `/{groupId}` di server, jadi tak perlu URL-encoding.
   static String get groupInvitations => '/api/v1/khatam/groups/invitations';

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/di/injection.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/router/params/tafsir_route_params.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_ayah_save_actions.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_gesture_hint_overlay.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_tutorial_prefs.dart';
@@ -16,6 +18,7 @@ import '../../../saved_verses/presentation/bloc/saved_verses_bloc.dart';
 import '../../../saved_verses/presentation/bloc/saved_verses_event.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
+import 'tajweed_info_page.dart';
 
 /// Reader mushaf 15 baris per halaman standar Madinah (Naskh) — mode global.
 ///
@@ -30,18 +33,10 @@ class QuranMushafPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isGuest = getIt<AuthBloc>().state is! Authenticated;
-    final settingsState = context.read<SettingsBloc>().state;
-    final recitationId = settingsState is SettingsLoaded
-        ? settingsState.settings.recitationId
-        : 7;
 
     return BlocProvider<SavedVersesBloc>(
       create: (_) => getIt<SavedVersesBloc>(),
-      child: _QuranMushafView(
-        initialPage: initialPage,
-        isGuest: isGuest,
-        recitationId: recitationId,
-      ),
+      child: _QuranMushafView(initialPage: initialPage, isGuest: isGuest),
     );
   }
 }
@@ -49,13 +44,8 @@ class QuranMushafPage extends StatelessWidget {
 class _QuranMushafView extends StatefulWidget {
   final int initialPage;
   final bool isGuest;
-  final int recitationId;
 
-  const _QuranMushafView({
-    required this.initialPage,
-    required this.isGuest,
-    required this.recitationId,
-  });
+  const _QuranMushafView({required this.initialPage, required this.isGuest});
 
   @override
   State<_QuranMushafView> createState() => _QuranMushafViewState();
@@ -87,11 +77,16 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
   @override
   Widget build(BuildContext context) {
     final saved = context.watch<SavedVersesBloc>().state;
+    final settings = context.watch<SettingsBloc>().state;
+    final userSettings = settings is SettingsLoaded ? settings.settings : null;
+    final recitationId = userSettings?.recitationId ?? 7;
+    final showTajweed = userSettings?.showTajweed ?? false;
 
     return QfMushafShell(
       key: _shellKey,
       initialPage: widget.initialPage,
-      recitationId: widget.recitationId,
+      recitationId: recitationId,
+      showTajweed: showTajweed,
       favoriteAyahsBySurah: saved.favoritesBySurah,
       bookmarkedAyahsBySurah: saved.bookmarksBySurah,
       onAyahTap: _showAyahSheet,
@@ -114,10 +109,25 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
           surahNameArabic: surah?.nameArabic ?? '',
           pageNumber: info.page?.pageNumber ?? info.activePage,
           juzNumber: info.page?.juzNumber ?? 1,
+          isAudioPlaying: info.isAudioPlaying,
+          reciterId: recitationId,
+          onAudioTap: () => _shellKey.currentState?.stopAudio(),
+          onTajweedInfoPressed: showTajweed
+              ? () => context.push(TajweedInfoPage.path)
+              : null,
+          onPreferencesPressed: _openPreferences,
           onBackPressed: () => context.pop(),
         );
       },
     );
+  }
+
+  /// Membuka preferensi bacaan dari dalam mushaf. Audio dihentikan lebih dulu
+  /// supaya tidak terus berputar di belakang layar pengaturan, dan mode bacaan
+  /// dikunci karena halaman ini sudah terbuka dalam mode mushaf.
+  void _openPreferences() {
+    _shellKey.currentState?.stopAudio();
+    context.push('${AppRouter.readerPreferencesPath}?lockMode=true');
   }
 
   /// Muat status simpan/favorit untuk **semua** surah di halaman, sekali per
@@ -176,6 +186,20 @@ class _QuranMushafViewState extends State<_QuranMushafView> {
     if (!mounted) return;
 
     switch (action) {
+      case MushafAyahAction.tafsir:
+        _shellKey.currentState?.stopAudio();
+        context.push(
+          AppRouter.tafsirPath,
+          extra: TafsirRouteParams(
+            surah: surahId,
+            ayah: ayahNumber,
+            surahName: surah.name,
+            surahNameArabic: surah.arabicName,
+            juz: juzNumber,
+            verseText: ayahText ?? '',
+            translation: translation ?? '',
+          ),
+        );
       case MushafAyahAction.bookmark:
         context.toggleAyahBookmark(
           surahNumber: surahId,

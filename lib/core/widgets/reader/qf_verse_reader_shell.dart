@@ -13,6 +13,7 @@ import '../../../features/khatam/presentation/pages/khatam_reader_header_delegat
 import '../../../features/khatam/presentation/pages/khatam_reader_scroll_tracker.dart';
 import '../../../features/khatam/presentation/pages/reading_session_controller.dart';
 import '../../../features/quran/presentation/pages/quran_reader_header_delegate.dart';
+import '../../../features/quran/presentation/pages/tajweed_info_page.dart';
 import '../../../features/quran/domain/entities/schedule_verses.dart';
 import '../../../features/quran/domain/entities/verse.dart';
 import '../../../features/quran/domain/utils/surah_bismillah_helper.dart';
@@ -38,6 +39,8 @@ import '../../reader/reader_save_policy.dart';
 import '../../reader/reader_verse_source.dart';
 import '../../reader/reading_session_start_time.dart';
 import '../../reader/save_context.dart';
+import '../../router/app_router.dart';
+import '../../router/params/tafsir_route_params.dart';
 import '../qf_mini_toast.dart';
 import '../qf_snack_bar.dart';
 import '../qf_verse_card.dart';
@@ -210,6 +213,18 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   /// Ayat terakhir yang sudah ditempatkan di awal pembacaannya.
   String? _lastPositionedVerse;
 
+  /// Ayat yang sedang dianimasikan ke posisi awalnya. Mencegah laporan rect
+  /// berikutnya memulai animasi tandingan di ayat yang sama.
+  String? _positioningVerseKey;
+
+  /// Ayat audio yang aktif pada build terakhir, dipakai memastikan animasi yang
+  /// selesai belakangan tidak menggulir ke ayat yang sudah tidak aktif.
+  String? _activeAudioVerseKey;
+
+  /// Daftar ayat pada build terakhir, dipakai menjadwalkan ulang gulir saat
+  /// ayat aktif berganti sebelum animasi sebelumnya selesai.
+  List<Verse> _currentVerses = const [];
+
   /// Jam dinding saat layar ini hidup. Dipakai sebagai batas bawah jam mulai
   /// sesi: sesi tak mungkin dimulai sebelum halamannya ada, jadi bila jam
   /// perangkat mundur dan rekonstruksi `now - durasi` tergelincir ke belakang,
@@ -219,6 +234,10 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   /// Cubit audio milik shell ini. Dibuat sekali (bukan tiap build) supaya
   /// langganan stream tidak menumpuk dan bisa dihentikan saat halaman ditutup.
   late final QuranAudioCubit _audioCubit;
+
+  /// `true` selama layar preferensi terbuka, supaya henti-audio tidak
+  /// melanjutkan timer sesi di belakang layar pengaturan.
+  bool _isPreferencesOpen = false;
 
   @override
   void initState() {
@@ -383,20 +402,31 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     _scrollToInitialVerse(verses, targetIndex);
   }
 
-  /// Menempatkan awal ayat aktif di paling atas area baca (di bawah header),
-  /// dengan animasi yang mengikuti jarak. Ayat panjang sudah tergulir pelan
-  /// mengikuti bacaan, jadi saat ayat berikutnya aktif jaraknya kecil dan
-  /// perpindahannya tidak melompat dari bawah.
-  void _ensureActiveVersePosition(String verseKey, Rect rect) {
+  /// Menempatkan awal ayat aktif di paling atas area baca (di bawah header).
+  ///
+  /// Posisi dihitung ulang dari render box ayat (bukan rect laporan lama) dan
+  /// diulang setelah animasi selesai sampai benar-benar sejajar. Ayat panjang
+  /// yang lebih tinggi dari layar butuh beberapa kali gulir; tanpa pemeriksaan
+  /// ulang, gulir berhenti di akhir ayat dan fokus tidak pindah ke ayat
+  /// berikutnya.
+  void _ensureActiveVersePosition(String verseKey, Rect reportedRect) {
     if (_lastPositionedVerse == verseKey) return;
-    if (!_scrollController.hasClients) return;
+    _positionActiveVerse(verseKey, reportedRect, 0);
+  }
 
+  void _positionActiveVerse(String verseKey, Rect reportedRect, int attempt) {
+    if (!mounted || _lastPositionedVerse == verseKey) return;
+    if (_activeAudioVerseKey != verseKey) return;
+    if (!_scrollController.hasClients) return;
+    if (_positioningVerseKey == verseKey) return;
+
+    final currentRect = _renderedVerseRect(verseKey) ?? reportedRect;
     final media = MediaQuery.of(context);
     final headerBottom =
         (_isFocusMode ? 8.0 : media.padding.top) + kToolbarHeight;
     final desiredTop = headerBottom + 8.0;
+    final delta = currentRect.top - desiredTop;
 
-    final delta = rect.top - desiredTop;
     if (delta.abs() < 1.0) {
       _lastPositionedVerse = verseKey;
       return;
@@ -409,18 +439,79 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     );
     final distance = (target - position.pixels).abs();
     if (distance < 1.0) {
-      _lastPositionedVerse = verseKey;
+      if (attempt >= 3) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _positionActiveVerse(verseKey, currentRect, attempt + 1);
+      });
       return;
     }
 
-    _lastPositionedVerse = verseKey;
-    _scrollController.animateTo(
-      target,
-      duration: Duration(
-        milliseconds: (distance * 1.0).clamp(350.0, 800.0).round(),
-      ),
-      curve: Curves.easeInOutCubic,
-    );
+    _positioningVerseKey = verseKey;
+    _scrollController
+        .animateTo(
+          target,
+          duration: Duration(
+            milliseconds: (distance * 1.0).clamp(350.0, 800.0).round(),
+          ),
+          curve: Curves.easeInOutCubic,
+        )
+        .whenComplete(() {
+          if (_positioningVerseKey == verseKey) _positioningVerseKey = null;
+          if (!mounted) return;
+          final currentKey = _activeAudioVerseKey;
+          if (currentKey != null && currentKey != verseKey) {
+            _ensureActiveVerseBuilt(currentKey, _currentVerses);
+            return;
+          }
+          if (attempt >= 6) return;
+          _positionActiveVerse(verseKey, currentRect, attempt + 1);
+        });
+  }
+
+  /// Memastikan kartu ayat aktif sudah terbangun di dalam SliverList.
+  ///
+  /// Ayat panjang (terutama dengan terjemahan panjang) bisa mendorong kartu
+  /// ayat berikutnya keluar dari cacheExtent, sehingga tidak ada reporter rect
+  /// yang memicu penempatan posisi. Untuk kasus itu reader melompat ke indeks
+  /// ayat lewat [AutoScrollController], lalu menyerahkan perataan akhir ke
+  /// [_positionActiveVerse].
+  void _ensureActiveVerseBuilt(String verseKey, List<Verse> verses) {
+    if (!mounted || _lastPositionedVerse == verseKey) return;
+    if (_renderedVerseRect(verseKey) != null) return;
+    if (_positioningVerseKey != null || _scrollController.isAutoScrolling) {
+      return;
+    }
+
+    final index = verses.indexWhere((verse) => verse.verseKey == verseKey);
+    if (index < 0) return;
+
+    _positioningVerseKey = verseKey;
+    _scrollController
+        .scrollToIndex(
+          index,
+          preferPosition: AutoScrollPosition.begin,
+          duration: const Duration(milliseconds: 350),
+        )
+        .catchError((Object _) {})
+        .whenComplete(() {
+          if (_positioningVerseKey == verseKey) _positioningVerseKey = null;
+          if (!mounted) return;
+          final currentKey = _activeAudioVerseKey;
+          if (currentKey != null && currentKey != verseKey) {
+            _ensureActiveVerseBuilt(currentKey, _currentVerses);
+            return;
+          }
+          final rect = _renderedVerseRect(verseKey);
+          if (rect != null) _positionActiveVerse(verseKey, rect, 0);
+        });
+  }
+
+  /// Rect render box ayat saat ini; `null` bila kartunya belum terpasang.
+  Rect? _renderedVerseRect(String verseKey) {
+    final context = _verseKeys[verseKey]?.currentContext;
+    final box = context?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
   }
 
   /// Membawa kata yang sedang diputar kembali ke garis baca di bagian atas
@@ -431,6 +522,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   /// Hanya bergerak sekali per kata; kalau kata berikutnya masih di atas garis,
   /// tidak ada gulir.
   void _ensureActiveWordVisible(String anchor, Rect rect) {
+    if (_positioningVerseKey != null) return;
     if (_lastFollowedWord == anchor) return;
     if (!_scrollController.hasClients) return;
 
@@ -612,6 +704,40 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     }
   }
 
+  /// Membuka preferensi dari pembaca. Audio dihentikan lebih dulu supaya tidak
+  /// terus berputar di belakang layar pengaturan. Pada sesi baca, timer dijeda
+  /// selama layar terbuka lalu dilanjutkan saat kembali — dengan toast yang
+  /// sama seperti perilaku audio. Mode dan qari dikunci selama membaca.
+  Future<void> _openPreferences() async {
+    final session = widget.session;
+    final hasTimer = session != null && session.isStarted;
+
+    _isPreferencesOpen = true;
+    _audioCubit.stop();
+    if (hasTimer) {
+      session.pauseTimer();
+      QfMiniToast.show(
+        context,
+        'Timer dijeda selama membuka preferensi.',
+        icon: LucideIcons.pause,
+      );
+    }
+
+    await context.push('${AppRouter.readerPreferencesPath}?lockMode=true');
+    if (!mounted) return;
+
+    _isPreferencesOpen = false;
+    if (hasTimer) {
+      session.resumeTimer();
+      QfMiniToast.show(
+        context,
+        'Timer berjalan kembali.',
+        icon: LucideIcons.play,
+        accent: true,
+      );
+    }
+  }
+
   Future<void> _onBack() async {
     // Bila host menyediakan callback [onBack], host yang bertanggung jawab
     // penuh atas flow keluar — termasuk dialog konfirmasi, save, dan pop.
@@ -627,6 +753,10 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     if (!mounted) return;
 
     context.pop();
+  }
+
+  void _onStopAudio() {
+    _audioCubit.stop();
   }
 
   // -------------------------------------------------------------------------
@@ -849,11 +979,26 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
         return BlocListener<QuranAudioCubit, QuranAudioState>(
           listenWhen: (previous, current) =>
               previous.isPlaying != current.isPlaying ||
-              previous.activeVerse?.verseKey != current.activeVerse?.verseKey,
+              previous.activeVerse?.verseKey != current.activeVerse?.verseKey ||
+              previous.errorMessage != current.errorMessage,
           listener: (context, audioState) {
+            final errorMessage = audioState.errorMessage;
+            if (errorMessage != null) {
+              QfMiniToast.show(
+                context,
+                errorMessage,
+                icon: LucideIcons.alertCircle,
+              );
+              return;
+            }
             _prefetchAheadOfAudio(blocContext, audioState, state);
+            final activeVerse = audioState.activeVerse;
+            if (activeVerse != null && state is ReaderLoaded) {
+              _activeAudioVerseKey = activeVerse.verseKey;
+              _ensureActiveVerseBuilt(activeVerse.verseKey, state.verses);
+            }
             final session = widget.session;
-            if (session == null) return;
+            if (session == null || _isPreferencesOpen) return;
 
             if (audioState.isPlaying) {
               if (!session.isTimerPaused) {
@@ -882,6 +1027,8 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
               final hasActiveAudio = audioState.hasActiveAudio;
               final audioCubit = context.read<QuranAudioCubit>();
 
+              _activeAudioVerseKey = activeVerseKey;
+
               return _buildScrollContent(
                 blocContext,
                 context,
@@ -906,6 +1053,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     : (v) {
                         _lastFollowedWord = null;
                         _lastPositionedVerse = null;
+                        _positioningVerseKey = null;
 
                         // Tap pada ayat yang sedang aktif langsung menghentikan
                         // audio — tidak ada pause, supaya state bersih.
@@ -975,6 +1123,15 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
     ValueChanged<Rect>? onActiveVerseRect,
     Duration audioPosition = Duration.zero,
   }) {
+    _currentVerses = verses;
+    final (showTajweed, recitationId) = context
+        .select<SettingsBloc, (bool, int)>((bloc) {
+          final state = bloc.state;
+          if (state is SettingsLoaded) {
+            return (state.settings.showTajweed, state.settings.recitationId);
+          }
+          return (false, 7);
+        });
     return NotificationListener<ScrollNotification>(
       onNotification: (scrollInfo) {
         _onScrollNotification(verses);
@@ -1004,11 +1161,27 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     totalVersesCount: totalCount,
                     progressFraction: progressFraction,
                     onBackPressed: _onBack,
+                    onPreferencesPressed: _openPreferences,
+                    onTajweedInfoPressed: showTajweed
+                        ? () => context.push(TajweedInfoPage.path)
+                        : null,
+                    isAudioPlaying: isPlaying,
+                    reciterId: recitationId,
+                    onAudioTap: _onStopAudio,
                   )
                 : QuranReaderHeaderDelegate(
                     surahName: title,
                     statusBarHeight: _isFocusMode ? 8 : statusBarHeight,
                     onBackPressed: _onBack,
+                    onPreferencesPressed: widget.enableAudio
+                        ? _openPreferences
+                        : null,
+                    onTajweedInfoPressed: showTajweed
+                        ? () => context.push(TajweedInfoPage.path)
+                        : null,
+                    isAudioPlaying: isPlaying,
+                    reciterId: recitationId,
+                    onAudioTap: _onStopAudio,
                   ),
           ),
           BlocBuilder<SettingsBloc, SettingsState>(
@@ -1016,6 +1189,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
               final settings = (settingsState is SettingsLoaded)
                   ? settingsState.settings
                   : null;
+              final showTajweed = settings?.showTajweed ?? false;
               final fontFamily = settings?.arabicFontFamily;
               final fontSize = settings?.arabicFontSize;
               final showTranslation = settings?.showTranslation ?? true;
@@ -1029,11 +1203,12 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     isLoading: isLoading,
                     errorMessage: errorMessage,
                     verseKeyMap: _verseKeys,
-                    attachVerseKeys: session != null,
+                    attachVerseKeys: true,
                     arabicFontFamily: fontFamily,
                     arabicFontSize: fontSize,
                     showTranslation: showTranslation,
                     showTransliteration: showTransliteration,
+                    showTajweed: showTajweed,
                     autoScrollController: _scrollController,
                     showSurahBismillahHeader: true,
                     isLoadingMore: isLoadingMore,
@@ -1044,6 +1219,13 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                     isAudioPlaying: isPlaying,
                     audioPosition: audioPosition,
                     onPlayVerse: onPlayVerse,
+                    onTafsirVerse: (verse) {
+                      _audioCubit.stop();
+                      context.push(
+                        AppRouter.tafsirPath,
+                        extra: TafsirRouteParams.fromVerse(verse),
+                      );
+                    },
                     favoriteVerseNumbers: savedState.currentSurahFavorites,
                     bookmarkedVerseNumbers: savedState.currentSurahBookmarks,
                     onFavoriteVerse: isGuest

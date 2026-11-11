@@ -13,21 +13,33 @@ class ReaderModeSelector extends StatelessWidget {
   final String currentMode;
   final ValueChanged<String> onModeChanged;
 
+  /// Saat `false`, pilihan ditampilkan tetapi tidak bisa diubah. Dipakai
+  /// preferensi yang dibuka dari dalam pembaca: mode sudah ditentukan halaman
+  /// yang sedang terbuka.
+  final bool enabled;
+
   const ReaderModeSelector({
     super.key,
     required this.currentMode,
     required this.onModeChanged,
+    this.enabled = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final isMushaf = currentMode == 'mushaf' || currentMode == 'page';
 
-    return QfSegmentedTabs(
-      labels: const ['Per Ayat', 'Per Halaman (Mushaf)'],
-      icons: const [LucideIcons.list, LucideIcons.bookOpen],
-      selectedIndex: isMushaf ? 1 : 0,
-      onChanged: (index) => onModeChanged(index == 1 ? 'mushaf' : 'verse'),
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.45,
+      child: IgnorePointer(
+        ignoring: !enabled,
+        child: QfSegmentedTabs(
+          labels: const ['Per Ayat', 'Per Halaman (Mushaf)'],
+          icons: const [LucideIcons.list, LucideIcons.bookOpen],
+          selectedIndex: isMushaf ? 1 : 0,
+          onChanged: (index) => onModeChanged(index == 1 ? 'mushaf' : 'verse'),
+        ),
+      ),
     );
   }
 }

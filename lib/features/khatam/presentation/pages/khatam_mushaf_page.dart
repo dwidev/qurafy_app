@@ -7,9 +7,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/data/quran_data.dart';
 import '../../../../core/di/injection.dart';
-import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/router/params/tafsir_route_params.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/qf_snack_bar.dart';
@@ -26,15 +27,20 @@ import '../../../saved_verses/presentation/bloc/saved_verses_event.dart';
 import '../../../saved_verses/presentation/bloc/saved_verses_state.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../khatam_group/presentation/bloc/group_reading_session/group_reading_session_bloc.dart';
+import '../../../khatam_group/presentation/bloc/group_reading_session/group_reading_session_state.dart';
 import '../../../quran/domain/entities/mushaf_page.dart';
 import '../../../quran/domain/entities/position.dart';
+import '../../../quran/presentation/pages/tajweed_info_page.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
-import '../../domain/repositories/khatam_repository.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
-import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
+import '../reader/group_mushaf_session.dart';
+import '../reader/khatam_mushaf_session.dart';
 import '../reader/khatam_reader_policies.dart';
+import '../reader/plan_mushaf_session.dart';
+import '../widgets/target_confirmation_dialog.dart';
 import 'reading_session_controller.dart';
 
 /// Reader mushaf mode sesi plan khatam.
@@ -51,8 +57,15 @@ class KhatamMushafPage extends StatelessWidget {
   /// Rincian target hari ini (mis. "Al-Baqarah 1 → 10").
   final String? targetTitle;
 
-  /// ID jadwal plan, dipakai untuk integrasi simpan sesi.
+  /// ID jadwal plan, dipakai untuk integrasi simpan sesi **personal**.
   final String? scheduleId;
+
+  /// ID grup Khatam Bareng. Bila terisi (bersama [slotId]), sesi disimpan ke
+  /// endpoint grup, bukan jadwal personal.
+  final String? groupId;
+
+  /// ID porsi relay milik pemanggil (§3.20.0).
+  final String? slotId;
 
   /// Posisi awal bacaan.
   final Position? startPosition;
@@ -66,9 +79,14 @@ class KhatamMushafPage extends StatelessWidget {
     this.planTitle,
     this.targetTitle,
     this.scheduleId,
+    this.groupId,
+    this.slotId,
     this.startPosition,
     this.endPosition,
   });
+
+  /// `true` bila halaman melayani porsi Khatam Bareng.
+  bool get isGroupSession => groupId != null && groupId!.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +99,8 @@ class KhatamMushafPage extends StatelessWidget {
         planTitle: planTitle,
         targetTitle: targetTitle,
         scheduleId: scheduleId,
+        groupId: groupId,
+        slotId: slotId,
         startPosition: startPosition,
         endPosition: endPosition,
       ),
@@ -93,6 +113,8 @@ class _KhatamMushafView extends StatefulWidget {
   final String? planTitle;
   final String? targetTitle;
   final String? scheduleId;
+  final String? groupId;
+  final String? slotId;
   final Position? startPosition;
   final Position? endPosition;
 
@@ -101,9 +123,14 @@ class _KhatamMushafView extends StatefulWidget {
     this.planTitle,
     this.targetTitle,
     this.scheduleId,
+    this.groupId,
+    this.slotId,
     this.startPosition,
     this.endPosition,
   });
+
+  /// `true` bila halaman melayani porsi Khatam Bareng.
+  bool get isGroupSession => groupId != null && groupId!.isNotEmpty;
 
   @override
   State<_KhatamMushafView> createState() => _KhatamMushafViewState();
@@ -119,6 +146,10 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   final Set<int> _loadedSurahs = {};
   bool _hasConfirmedTarget = false;
 
+  /// `true` setelah halaman mushaf aktif selesai dimuat. Tombol mulai sesi
+  /// ditahan sampai halaman benar-benar bisa dibaca.
+  final ValueNotifier<bool> _isPageReady = ValueNotifier<bool>(false);
+
   /// Sorotan ayat mulai baru dinyalakan setelah sesi benar-benar dimulai.
   bool _highlightStart = false;
 
@@ -126,8 +157,19 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   /// hanya dilanjutkan kalau memang dijeda oleh audio.
   bool _timerPausedByAudio = false;
 
+  /// `true` selama layar preferensi terbuka, supaya henti-audio tidak
+  /// melanjutkan timer sesi di belakang layar pengaturan.
+  bool _isPreferencesOpen = false;
+
   late final TodayScheduleBloc _todayScheduleBloc;
   late final KhatamReaderCompletionPolicy _completionPolicy;
+
+  /// Pemilik endpoint simpan sesi: jadwal personal atau porsi Khatam Bareng.
+  ///
+  /// Halaman tidak pernah bercabang `if (isGroup)` di jalur simpan — semua
+  /// perbedaan endpoint tinggal di implementasi [KhatamMushafSession].
+  late final KhatamMushafSession _mushafSession;
+
   bool _isSubmitting = false;
   bool _isSavingSession = false;
   String? _selectedFeelingEmoji;
@@ -149,16 +191,38 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     super.initState();
     _activePage = widget.initialPage;
     _isGuest = getIt<AuthBloc>().state is! Authenticated;
-    _todayScheduleBloc = getIt<TodayScheduleBloc>();
-    _completionPolicy = KhatamReaderCompletionPolicy(
-      bloc: _todayScheduleBloc,
-      planTitle: widget.planTitle ?? 'Target Khatam',
-      scheduleId: widget.scheduleId ?? '',
-      onFeelingSelected: (emoji) => _selectedFeelingEmoji = emoji,
-      onSubmittingStarted: () {
-        if (mounted) setState(() => _isSubmitting = true);
-      },
-    );
+
+    if (widget.isGroupSession) {
+      _mushafSession = GroupMushafSession(
+        bloc: getIt<GroupReadingSessionBloc>(),
+        groupId: widget.groupId ?? '',
+        slotId: widget.slotId ?? '',
+      );
+      // Jadwal personal tidak dipakai di sesi grup; halaman detail grup yang
+      // memegang progresnya.
+      _todayScheduleBloc = getIt<TodayScheduleBloc>();
+      _completionPolicy = KhatamReaderCompletionPolicy(
+        bloc: _todayScheduleBloc,
+        planTitle: widget.planTitle ?? 'Target Khatam',
+        scheduleId: '',
+      );
+    } else {
+      _todayScheduleBloc = getIt<TodayScheduleBloc>();
+      _completionPolicy = KhatamReaderCompletionPolicy(
+        bloc: _todayScheduleBloc,
+        planTitle: widget.planTitle ?? 'Target Khatam',
+        scheduleId: widget.scheduleId ?? '',
+        onFeelingSelected: (emoji) => _selectedFeelingEmoji = emoji,
+        onSubmittingStarted: () {
+          if (mounted) setState(() => _isSubmitting = true);
+        },
+      );
+      _mushafSession = PlanMushafSession(
+        bloc: _todayScheduleBloc,
+        completion: _completionPolicy,
+        scheduleId: widget.scheduleId ?? '',
+      );
+    }
 
     final startSurah = widget.startPosition?.surah;
     if (!_isGuest && startSurah != null) {
@@ -186,7 +250,8 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   @override
   void dispose() {
     _sessionTimer?.cancel();
-    _todayScheduleBloc.close();
+    _isPageReady.dispose();
+    _mushafSession.dispose();
     super.dispose();
   }
 
@@ -217,6 +282,11 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   void _handleAudioPlayingChanged(bool isPlaying) {
     if (!mounted) return;
 
+    if (_isPreferencesOpen) {
+      if (!isPlaying) _timerPausedByAudio = false;
+      return;
+    }
+
     if (isPlaying) {
       if (!_isTimerRunning) return;
       _sessionTimer?.cancel();
@@ -241,6 +311,41 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     );
   }
 
+  /// Membuka preferensi bacaan dari sesi mushaf. Audio dihentikan dan timer
+  /// dijeda selama layar terbuka, lalu keduanya dipulihkan saat kembali dengan
+  /// toast yang sama seperti perilaku audio. Mode dan qari dikunci selama
+  /// membaca.
+  Future<void> _openPreferences() async {
+    final shouldResume = _isTimerRunning || _timerPausedByAudio;
+
+    _isPreferencesOpen = true;
+    _shellKey.currentState?.stopAudio();
+    _timerPausedByAudio = false;
+    if (shouldResume) {
+      _sessionTimer?.cancel();
+      setState(() => _isTimerRunning = false);
+      QfMiniToast.show(
+        context,
+        'Timer dijeda selama membuka preferensi.',
+        icon: LucideIcons.pause,
+      );
+    }
+
+    await context.push('${AppRouter.readerPreferencesPath}?lockMode=true');
+    if (!mounted) return;
+
+    _isPreferencesOpen = false;
+    if (shouldResume) {
+      _startSessionTimer();
+      QfMiniToast.show(
+        context,
+        'Timer berjalan kembali.',
+        icon: LucideIcons.play,
+        accent: true,
+      );
+    }
+  }
+
   String _formatTimer(int totalSeconds) {
     final minutes = totalSeconds ~/ 60;
     final seconds = totalSeconds % 60;
@@ -259,139 +364,41 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   }
 
   /// Menampilkan modal konfirmasi target bacaan sebelum sesi dimulai.
+  ///
+  /// Dialog yang sama dipakai sesi personal dan Khatam Bareng. Timer baru
+  /// berjalan setelah halaman mushaf siap dan tombol mulai ditekan.
   void _showTargetConfirmationDialog() {
     _hasConfirmedTarget = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          final colors = dialogContext.colors;
-          final typography = dialogContext.typography;
-
-          return AlertDialog(
-            backgroundColor: colors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: colors.edgeSoft, width: 1.0),
-            ),
-            titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-            contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: colors.accentSoft,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    LucideIcons.bookOpenCheck,
-                    size: 20,
-                    color: colors.accent,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Konfirmasi Target Bacaan',
-                    style: typography.heading.copyWith(
-                      fontSize: 16.0,
-                      fontWeight: FontWeight.w600,
-                      color: colors.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.planTitle ?? 'Target Khatam',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.0,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12.0,
-                    vertical: 10.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.paper,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: colors.edgeSoft, width: 1.0),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(LucideIcons.flag, size: 16, color: colors.accent),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          widget.targetTitle ?? 'Halaman $_activePage',
-                          style: typography.body.copyWith(
-                            fontSize: 14.0,
-                            fontWeight: FontWeight.w600,
-                            color: colors.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Timer sesi membaca akan mulai berjalan begitu kamu menekan tombol di bawah.',
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 12.0,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              Row(
-                children: [
-                  Expanded(
-                    child: QfButton(
-                      label: 'Mulai Membaca',
-                      variant: QfButtonVariant.dark,
-                      size: QfButtonSize.md,
-                      expand: true,
-                      onPressed: () {
-                        Navigator.of(dialogContext).pop(true);
-                        _startSessionTimer();
-                        setState(() => _highlightStart = true);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          );
-        },
+      final confirmed = await TargetConfirmationDialog.show(
+        context,
+        planTitle: widget.planTitle,
+        targetTitle: widget.targetTitle,
+        activePage: _activePage,
+        isPageReady: _isPageReady,
       );
+      if (confirmed != true || !mounted) return;
+      _startSessionTimer();
+      setState(() => _highlightStart = true);
     });
   }
 
   /// Konfirmasi keluar bergaya native (CupertinoActionSheet di iOS, dialog
   /// Material di Android) — sama seperti sesi physical timer.
   Future<bool?> _showExitConfirmDialog() {
+    final targetLabel = widget.isGroupSession
+        ? 'Target porsi'
+        : 'Target hari ini';
+    final ownerLabel = widget.isGroupSession ? 'Giliran ini' : 'plan ini';
+
     return QfNativeConfirmDialog.show(
       context: context,
       title: 'Keluar Sesi?',
       message:
-          'Target hari ini: ${widget.targetTitle ?? widget.planTitle ?? 'Halaman $_activePage'}.\n\n'
+          '$targetLabel: ${widget.targetTitle ?? widget.planTitle ?? 'Halaman $_activePage'}.\n\n'
           'Waktu baca ${_formatTimer(_secondsElapsed)} akan dihentikan dan '
-          'posisi bacaan plan ini tidak tersimpan.',
+          'posisi bacaan $ownerLabel tidak tersimpan.',
       confirmLabel: 'Keluar',
       cancelLabel: 'Batal',
       isDestructive: true,
@@ -465,14 +472,27 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       isFavorite: isFavorite,
       canSave: !_isGuest,
       showSaveSession:
-          widget.scheduleId != null && !_isGuest && !isLastAyah && isAfterStart,
-      showCompleteSchedule:
-          widget.scheduleId != null && !_isGuest && isLastAyah,
+          _mushafSession.canSave && !_isGuest && !isLastAyah && isAfterStart,
+      showCompleteSchedule: _mushafSession.canSave && !_isGuest && isLastAyah,
     );
 
     if (!mounted) return;
 
     switch (action) {
+      case MushafAyahAction.tafsir:
+        _shellKey.currentState?.stopAudio();
+        context.push(
+          AppRouter.tafsirPath,
+          extra: TafsirRouteParams(
+            surah: surahId,
+            ayah: ayahNumber,
+            surahName: surah.name,
+            surahNameArabic: surah.arabicName,
+            juz: juzNumber,
+            verseText: ayahText ?? '',
+            translation: translation ?? '',
+          ),
+        );
       case MushafAyahAction.bookmark:
         context.toggleAyahBookmark(
           surahNumber: surahId,
@@ -571,12 +591,11 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     );
   }
 
-  /// Menyimpan sesi baca berjalan ke jadwal hari ini, lalu kembali ke plan
-  /// setelah request selesai.
+  /// Menyimpan sesi baca berjalan ke endpoint pemilik sesi (jadwal personal
+  /// atau porsi Khatam Bareng), lalu kembali setelah request selesai.
   void _saveSession(BuildContext context) {
-    final scheduleId = widget.scheduleId;
     final start = widget.startPosition;
-    if (scheduleId == null || scheduleId.isEmpty || start == null) return;
+    if (!_mushafSession.canSave || start == null) return;
 
     if (_secondsElapsed < ReadingSessionController.minSessionSeconds) {
       QfMiniToast.show(
@@ -597,33 +616,48 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     if (!_isAfterSessionStart(end.surah, end.verse)) return;
 
     final now = DateTime.now();
-    _isSavingSession = true;
-    _todayScheduleBloc.add(
-      SaveReadingSessionEvent(
-        CreateReadingSessionParams(
-          scheduleId: scheduleId,
-          startPosition: _enrichPosition(start, fallbackJuz: end.juz),
-          endPosition: end,
-          startedAt: ReadingSessionStartTime.startedAtFrom(
-            now: now,
-            secondsElapsed: _secondsElapsed,
-          ),
-          endedAt: now,
-          durationSeconds: _secondsElapsed,
+    setState(() => _isSavingSession = true);
+    if (_mushafSession is GroupMushafSession) QfLoadingDialog.show(context);
+    _mushafSession.save(
+      SaveContext(
+        start: _enrichPosition(start, fallbackJuz: end.juz),
+        end: end,
+        startedAt: ReadingSessionStartTime.startedAtFrom(
+          now: now,
+          secondsElapsed: _secondsElapsed,
         ),
+        endedAt: now,
+        durationSeconds: _secondsElapsed,
       ),
     );
   }
 
-  /// Menjalankan alur selesai jadwal: refleksi + emoji dulu, baru ditutup.
+  /// Menjalankan alur tuntas sesi: personal lewat refleksi + emoji, grup
+  /// langsung disimpan (relay tidak punya endpoint completion).
   Future<void> _startCompletion(BuildContext context) async {
-    final scheduleId = widget.scheduleId;
     final start = widget.startPosition;
-    if (scheduleId == null || scheduleId.isEmpty || start == null) return;
+    if (!_mushafSession.canSave || start == null) return;
+
+    if (_secondsElapsed < ReadingSessionController.minSessionSeconds) {
+      QfMiniToast.show(
+        context,
+        'Selesaikan sesi butuh minimal 1 menit membaca.',
+        icon: LucideIcons.clock,
+      );
+      return;
+    }
 
     final now = DateTime.now();
     final end = _enrichPosition(widget.endPosition ?? start);
-    await _completionPolicy.complete(
+
+    // Grup tidak punya alur completion: menuntaskan = menyimpan sesi, dan
+    // halaman ditutup oleh listener setelah server mengonfirmasi.
+    if (_mushafSession is GroupMushafSession) {
+      setState(() => _isSavingSession = true);
+      QfLoadingDialog.show(context);
+    }
+
+    await _mushafSession.complete(
       context,
       SaveContext(
         start: _enrichPosition(start, fallbackJuz: end.juz),
@@ -653,6 +687,30 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
   @override
   Widget build(BuildContext context) {
     final saved = context.watch<SavedVersesBloc>().state;
+    final session = _mushafSession;
+
+    // Sesi grup menyimpan lewat `GroupReadingSessionBloc`; status layarnya
+    // (loading, snackbar error, lalu pop) pun dilayani bloc itu. Sesi personal
+    // tetap memakai `TodayScheduleBloc` beserta alur completion-nya.
+    if (session is GroupMushafSession) {
+      return BlocProvider.value(
+        value: session.bloc,
+        child: BlocListener<GroupReadingSessionBloc, GroupReadingSessionState>(
+          listener: (context, state) {
+            if (state is GroupReadingSessionSaved) {
+              QfLoadingDialog.hide(context);
+              session.popAfterSaved(context);
+            } else if (state is GroupReadingSessionError) {
+              QfLoadingDialog.hide(context);
+              session.clearSaving();
+              if (mounted) setState(() => _isSavingSession = false);
+              QfSnackBar.error(context, state.message);
+            }
+          },
+          child: _buildShell(saved),
+        ),
+      );
+    }
 
     return BlocProvider.value(
       value: _todayScheduleBloc,
@@ -696,6 +754,9 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     final recitationId = settingsState is SettingsLoaded
         ? settingsState.settings.recitationId
         : 7;
+    final showTajweed = settingsState is SettingsLoaded
+        ? settingsState.settings.showTajweed
+        : false;
 
     return QfMushafShell(
       key: _shellKey,
@@ -706,6 +767,7 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       minPage: widget.startPosition?.page ?? widget.initialPage,
       targetEndPosition: widget.endPosition,
       recitationId: recitationId,
+      showTajweed: showTajweed,
       favoriteAyahsBySurah: saved.favoritesBySurah,
       bookmarkedAyahsBySurah: saved.bookmarksBySurah,
       onUserInteraction: _dismissOverlay,
@@ -722,12 +784,15 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
       highlightStartVerse: _highlightStart,
       sessionStartPosition: widget.startPosition,
       onAudioPlayingChanged: _handleAudioPlayingChanged,
-      belowTargetAction: widget.scheduleId == null
+      onPageLoaded: (_) => _isPageReady.value = true,
+      belowTargetAction: !_mushafSession.canSave
           ? null
           : QfButton(
               variant: QfButtonVariant.dark,
               size: QfButtonSize.md,
-              label: 'Selesaikan jadwal',
+              label: widget.isGroupSession
+                  ? 'Selesaikan sesi'
+                  : 'Selesaikan jadwal',
               icon: LucideIcons.check,
               onPressed: () => _startCompletion(context),
             ),
@@ -754,6 +819,13 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
           surahNameArabic: surah?.nameArabic ?? '',
           pageNumber: info.page?.pageNumber ?? info.activePage,
           juzNumber: info.page?.juzNumber ?? 1,
+          isAudioPlaying: info.isAudioPlaying,
+          reciterId: recitationId,
+          onAudioTap: () => _shellKey.currentState?.stopAudio(),
+          onTajweedInfoPressed: showTajweed
+              ? () => context.push(TajweedInfoPage.path)
+              : null,
+          onPreferencesPressed: _openPreferences,
           timerText: _formatTimer(_secondsElapsed),
           isTimerRunning: _isTimerRunning,
           onToggleTimer: _toggleTimer,

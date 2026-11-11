@@ -4,19 +4,63 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
 import '../../../../core/widgets/reader/mushaf/mushaf_ornaments.dart';
+import '../../../../core/widgets/reader/qf_tajweed_text.dart';
+import '../../../../features/quran/domain/utils/tajweed_parser.dart';
 import '../../domain/entities/user_settings.dart';
 import 'reader_preferences_constants.dart';
+
+/// Markup tajwid asli dari data (bentuk `<tajweed class=...>`). Teks yang
+/// terlihat diturunkan dari markup ini, jadi pratinjau menampilkan ayat yang
+/// sama persis saat tajwid menyala maupun mati.
+const _previewBismillahTajweed =
+    'بِسۡمِ <tajweed class=ham_wasl>ٱ</tajweed>للَّهِ '
+    '<tajweed class=ham_wasl>ٱ</tajweed><tajweed class=laam_shamsiyah>ل</tajweed>'
+    'رَّحۡمَ<tajweed class=madda_normal>ـٰ</tajweed>نِ '
+    '<tajweed class=ham_wasl>ٱ</tajweed><tajweed class=laam_shamsiyah>ل</tajweed>'
+    'رَّح<tajweed class=madda_permissible>ِي</tajweed>مِ';
+
+/// Al-Baqarah 2:2–4 — ayat dengan aturan tajwid berlapis (mad, ikhfa, ghunnah,
+/// idgham, qalqalah) supaya pratinjau benar-benar memperlihatkan warna tajwid.
+const _previewLines = [
+  'ذ<tajweed class=madda_normal>َٲ</tajweed>لِكَ '
+      '<tajweed class=ham_wasl>ٱ</tajweed>لْكِتَ'
+      '<tajweed class=madda_normal>ـٰ</tajweed>بُ لَا رَيْبَ‌ۛ فِيهِ‌ۛ هُ'
+      '<tajweed class=idgham_wo_ghunnah>دًى ل</tajweed>ِّلْمُتَّق'
+      '<tajweed class=madda_permissible>ِي</tajweed>نَ',
+  'ٱلَّذِينَ يُؤْمِنُونَ بِ<tajweed class=ham_wasl>ٱ</tajweed>لْغَيْبِ '
+      'وَيُقِيمُونَ <tajweed class=ham_wasl>ٱ</tajweed>'
+      '<tajweed class=laam_shamsiyah>ل</tajweed>صَّلَ'
+      '<tajweed class=slnt>و</tajweed><tajweed class=madda_normal>ٲ</tajweed>ةَ '
+      'وَمِ<tajweed class=ghunnah>مّ</tajweed>َا رَزَ'
+      '<tajweed class=qalaqah>قْ</tajweed>نَ'
+      '<tajweed class=madda_normal>ـٰ</tajweed>هُمْ يُ'
+      '<tajweed class=ikhafa>نف</tajweed>ِق'
+      '<tajweed class=madda_permissible>ُو</tajweed>نَ',
+  'وَ<tajweed class=ham_wasl>ٱ</tajweed>لَّذِينَ يُؤْمِنُونَ بِم'
+      '<tajweed class=madda_obligatory>َآ</tajweed> أُ'
+      '<tajweed class=ikhafa>نز</tajweed>ِلَ إِلَيْكَ وَم'
+      '<tajweed class=madda_obligatory>َآ</tajweed> أُ'
+      '<tajweed class=ikhafa>نز</tajweed>ِلَ مِ'
+      '<tajweed class=ikhafa>ن ق</tajweed>َ'
+      '<tajweed class=qalaqah>بْ</tajweed>لِكَ وَبِ'
+      '<tajweed class=ham_wasl>ٱ</tajweed>لْأَخِرَةِ هُمْ يُوقِن'
+      '<tajweed class=madda_permissible>ُو</tajweed>نَ',
+];
 
 /// Pratinjau ringan berisi contoh teks ayat dengan preferensi yang sedang
 /// dipilih, memakai permukaan kartu form agar menyatu dengan isian di bawahnya.
 class ReaderPreviewCard extends StatelessWidget {
   final UserSettings settings;
   final String reciterName;
+  final String? reciterStyle;
+  final int? reciterId;
 
   const ReaderPreviewCard({
     super.key,
     required this.settings,
     required this.reciterName,
+    this.reciterStyle,
+    this.reciterId,
   });
 
   @override
@@ -36,6 +80,11 @@ class ReaderPreviewCard extends StatelessWidget {
     final pageArabicStyle = QurafyTypography.getArabicTextStyle(
       fontFamilyKey: 'scheherazade',
       fontSize: 17.0,
+      color: colors.ink,
+    );
+    final verseArabicStyle = QurafyTypography.getArabicTextStyle(
+      fontFamilyKey: settings.arabicFontFamily,
+      fontSize: settings.arabicFontSize.clamp(22.0, 34.0),
       color: colors.ink,
     );
 
@@ -85,12 +134,10 @@ class ReaderPreviewCard extends StatelessWidget {
                     ),
                     child: _pageLineText(
                       pageArabicStyle,
-                      const [
-                        'إِنَّ الَّذِينَ كَفَرُوا سَوَاءٌ عَلَيْهِمْ أَأَنذَرْتَهُمْ أَمْ لَمْ تُنذِرْهُمْ لَا يُؤْمِنُونَ',
-                        'خَتَمَ اللَّهُ عَلَىٰ قُلُوبِهِمْ وَعَلَىٰ سَمْعِهِمْ ۖ وَعَلَىٰ أَبْصَارِهِمْ غِشَاوَةٌ ۖ وَلَهُمْ عَذَابٌ عَظِيمٌ',
-                        'وَمِنَ النَّاسِ مَن يَقُولُ آمَنَّا بِاللَّهِ وَبِالْيَوْمِ الْآخِرِ وَمَا هُم بِمُؤْمِنِينَ',
-                      ],
-                      const [6, 7, 8, 9, 10, 11],
+                      _previewLines,
+                      const [2, 3, 4],
+                      context: context,
+                      showTajweed: settings.showTajweed,
                     ),
                   ),
                 ),
@@ -101,14 +148,18 @@ class ReaderPreviewCard extends StatelessWidget {
               width: double.infinity,
               child: Directionality(
                 textDirection: TextDirection.rtl,
-                child: Text(
-                  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                  textAlign: TextAlign.right,
-                  style: QurafyTypography.getArabicTextStyle(
-                    fontFamilyKey: settings.arabicFontFamily,
-                    fontSize: settings.arabicFontSize.clamp(22.0, 34.0),
-                    color: colors.ink,
+                child: Text.rich(
+                  TextSpan(
+                    children: _tajweedSpans(
+                      context,
+                      _previewBismillahTajweed,
+                      verseArabicStyle,
+                      colored: settings.showTajweed,
+                    ),
                   ),
+                  textAlign: TextAlign.right,
+                  textDirection: TextDirection.rtl,
+                  style: verseArabicStyle,
                 ),
               ),
             ),
@@ -148,11 +199,27 @@ class ReaderPreviewCard extends StatelessWidget {
               const SizedBox(width: 6.0),
               Text(isPageMode ? 'Per halaman' : 'Per ayat', style: metaStyle),
               const SizedBox(width: 16.0),
-              Icon(LucideIcons.mic, size: 14.0, color: colors.muted),
-              const SizedBox(width: 6.0),
+              if (reciterId != null) ...[
+                ClipOval(
+                  child: Image.asset(
+                    'assets/images/reciters/$reciterId.jpg',
+                    width: 16.0,
+                    height: 16.0,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        Icon(LucideIcons.mic, size: 14.0, color: colors.muted),
+                  ),
+                ),
+                const SizedBox(width: 6.0),
+              ] else ...[
+                Icon(LucideIcons.mic, size: 14.0, color: colors.muted),
+                const SizedBox(width: 6.0),
+              ],
               Expanded(
                 child: Text(
-                  reciterName,
+                  (reciterStyle != null && reciterStyle!.isNotEmpty)
+                      ? '$reciterName ($reciterStyle)'
+                      : reciterName,
                   style: metaStyle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -170,11 +237,16 @@ class ReaderPreviewCard extends StatelessWidget {
   Widget _pageLineText(
     TextStyle style,
     List<String> verses,
-    List<int> numbers,
-  ) {
+    List<int> numbers, {
+    required BuildContext context,
+    required bool showTajweed,
+  }) {
     final spans = <InlineSpan>[];
     for (var i = 0; i < verses.length; i++) {
-      spans.add(TextSpan(text: '${verses[i]} '));
+      spans.addAll(
+        _tajweedSpans(context, verses[i], style, colored: showTajweed),
+      );
+      spans.add(const TextSpan(text: ' '));
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
@@ -190,6 +262,43 @@ class ReaderPreviewCard extends StatelessWidget {
       textAlign: TextAlign.justify,
       textDirection: TextDirection.rtl,
     );
+  }
+
+  /// Span satu potong teks tajwid. Teks selalu diturunkan dari markup, jadi
+  /// saat [colored] mati pun yang tampil adalah ayat yang sama — hanya tanpa
+  /// warna aturan.
+  List<InlineSpan> _tajweedSpans(
+    BuildContext context,
+    String source,
+    TextStyle style, {
+    required bool colored,
+  }) {
+    List<TajweedToken> tokens;
+    try {
+      tokens = TajweedParser.normalize(TajweedParser.parse(source));
+    } on TajweedParseException {
+      return [TextSpan(text: source, style: style)];
+    }
+
+    if (!colored) {
+      return [TextSpan(text: tokens.map((token) => token.text).join())];
+    }
+
+    final colors = context.colors;
+    final tajweedColors = context.tajweedColors;
+    return [
+      for (final token in tokens)
+        TextSpan(
+          text: token.text,
+          style: style.copyWith(
+            color: tajweedColorFor(
+              token.rule,
+              colors: colors,
+              tajweedColors: tajweedColors,
+            ),
+          ),
+        ),
+    ];
   }
 }
 

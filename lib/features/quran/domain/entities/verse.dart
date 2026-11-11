@@ -64,7 +64,11 @@ class WordItem extends Equatable {
   /// Diisi dari `words[].textIndopak` (BE). Boleh mengandung PUA penanda waqf.
   final String textIndopak;
 
+  /// Terjemahan kata bahasa Indonesia (prioritas `textId`, fallback ke `text`).
   final String? translation;
+
+  /// Terjemahan kata bahasa Inggris (`text`), jika tersedia.
+  final String? translationEn;
 
   const WordItem({
     required this.position,
@@ -72,6 +76,7 @@ class WordItem extends Equatable {
     required this.textUthmani,
     this.textIndopak = '',
     this.translation,
+    this.translationEn,
   });
 
   /// Pilih varian teks sesuai preferensi font pengguna.
@@ -95,6 +100,7 @@ class WordItem extends Equatable {
     textUthmani,
     textIndopak,
     translation,
+    translationEn,
   ];
 }
 

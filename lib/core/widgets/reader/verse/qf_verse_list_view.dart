@@ -22,6 +22,7 @@ class QfVerseListView extends StatelessWidget {
   final double? arabicFontSize;
   final bool showTranslation;
   final bool showTransliteration;
+  final bool showTajweed;
   final String? activeVerseKey;
   final int? activeWordPosition;
   final bool isAudioPlaying;
@@ -30,8 +31,16 @@ class QfVerseListView extends StatelessWidget {
   /// flowing word dengan bacaan.
   final Duration audioPosition;
   final ValueChanged<Verse>? onPlayVerse;
+  final ValueChanged<Verse>? onTafsirVerse;
   final ValueChanged<Verse>? onBookmarkVerse;
   final ValueChanged<Verse>? onFavoriteVerse;
+
+  /// Dipanggil saat tombol audio kata pada tooltip ditekan.
+  final void Function(Verse verse, int wordPosition)? onPlayWord;
+
+  /// Dipanggil saat sebuah kata dalam ayat diketuk pengguna (opsional penanganan kustom).
+  final void Function(Verse verse, WordItem word, Rect targetRect)? onWordTap;
+
   final Set<int> favoriteVerseNumbers;
   final Set<int> bookmarkedVerseNumbers;
   final bool isLoadingMore;
@@ -71,13 +80,17 @@ class QfVerseListView extends StatelessWidget {
     this.arabicFontSize,
     this.showTranslation = true,
     this.showTransliteration = false,
+    this.showTajweed = false,
     this.activeVerseKey,
     this.activeWordPosition,
     this.isAudioPlaying = false,
     this.audioPosition = Duration.zero,
     this.onPlayVerse,
+    this.onTafsirVerse,
     this.onBookmarkVerse,
     this.onFavoriteVerse,
+    this.onPlayWord,
+    this.onWordTap,
     this.favoriteVerseNumbers = const {},
     this.bookmarkedVerseNumbers = const {},
     this.isLoadingMore = false,
@@ -163,8 +176,11 @@ class QfVerseListView extends StatelessWidget {
 
               final verseCard = QfVerseCard(
                 key: cardKey,
+                verseKey: verse.verseKey,
                 verseNumber: '${verse.verseNumber}',
                 arabicText: verse.textForFont(arabicFontFamily),
+                tajweedText: verse.textUthmaniTajweed,
+                showTajweed: showTajweed,
                 translation: verse.translationIndo,
                 latinTransliteration: verse.latinTransliteration,
                 words: verse.words,
@@ -190,11 +206,20 @@ class QfVerseListView extends StatelessWidget {
                 onPlayPressed: onPlayVerse != null
                     ? () => onPlayVerse!(verse)
                     : null,
+                onTafsirPressed: onTafsirVerse != null
+                    ? () => onTafsirVerse!(verse)
+                    : null,
                 onBookmarkPressed: onBookmarkVerse != null
                     ? () => onBookmarkVerse!(verse)
                     : null,
                 onFavoritePressed: onFavoriteVerse != null
                     ? () => onFavoriteVerse!(verse)
+                    : null,
+                onPlayWordPressed: onPlayWord != null
+                    ? (wordPos) => onPlayWord!(verse, wordPos)
+                    : null,
+                onWordTap: onWordTap != null
+                    ? (word, rect) => onWordTap!(verse, word, rect)
                     : null,
               );
 

@@ -1,3 +1,6 @@
+export 'home_event.dart';
+export 'home_state.dart';
+
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';

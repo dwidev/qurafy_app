@@ -39,10 +39,15 @@ import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/khatam/presentation/pages/khatam_mushaf_page.dart';
 import '../../features/quran/presentation/pages/quran_mushaf_page.dart';
+import '../../features/quran/presentation/pages/tajweed_info_page.dart';
+import '../../features/tafsir/presentation/pages/tafsir_page.dart';
 import '../data/quran_data.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
+import '../../features/qibla/presentation/pages/qibla_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/zakat/presentation/pages/zakat_calculator_page.dart';
+import '../../features/zikir/presentation/pages/zikir_counter_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/subscription/presentation/pages/subscription_plans_page.dart';
@@ -50,6 +55,7 @@ import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart'
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../monitoring/alice_service.dart';
 import 'params/physical_route_params.dart';
+import 'params/tafsir_route_params.dart';
 
 class AppRouter {
   AppRouter._();
@@ -85,6 +91,8 @@ class AppRouter {
   static const String settingsPath = '/home/settings';
   static const String quranReaderPath = '/quran/reader';
   static const String quranMushafPath = '/quran/mushaf';
+  static const String tajweedInfoPath = TajweedInfoPage.path;
+  static const String tafsirPath = TafsirPage.path;
 
   /// Rute reader mushaf mode sesi plan khatam (timer, target, blur ayat).
   static const String khatamMushafPath = '/khatam/mushaf';
@@ -116,6 +124,11 @@ class AppRouter {
   static const String khatamReaderPath = '/khatam/reader';
   static const String physicalTimerPath = '/read/physical-timer';
   static const String readerPreferencesPath = '/settings/reader-preferences';
+
+  /// Alat bantu di halaman Pengaturan.
+  static const String qiblaPath = '/settings/qibla';
+  static const String zakatCalculatorPath = '/settings/zakat';
+  static const String zikirCounterPath = '/settings/zikir';
   static const String subscriptionPlansPath = '/subscription/plans';
   static const String habitTrackerPath = '/habits';
 
@@ -145,6 +158,15 @@ class AppRouter {
       GoRoute(
         path: notificationSettingsPath,
         builder: (context, state) => const NotificationSettingsPage(),
+      ),
+      GoRoute(path: qiblaPath, builder: (context, state) => const QiblaPage()),
+      GoRoute(
+        path: zakatCalculatorPath,
+        builder: (context, state) => const ZakatCalculatorPage(),
+      ),
+      GoRoute(
+        path: zikirCounterPath,
+        builder: (context, state) => const ZikirCounterPage(),
       ),
       GoRoute(
         path: analyticsPath,
@@ -190,6 +212,17 @@ class AppRouter {
         },
       ),
       GoRoute(
+        path: tajweedInfoPath,
+        builder: (context, state) => const TajweedInfoPage(),
+      ),
+      GoRoute(
+        path: tafsirPath,
+        builder: (context, state) {
+          final extra = state.extra;
+          return TafsirPage(params: extra is TafsirRouteParams ? extra : null);
+        },
+      ),
+      GoRoute(
         path: khatamMushafPath,
         builder: (context, state) {
           final query = state.uri.queryParameters;
@@ -216,6 +249,8 @@ class AppRouter {
             planTitle: query['planTitle'],
             targetTitle: query['targetTitle'],
             scheduleId: query['scheduleId'],
+            groupId: query['isGroup'] == 'true' ? query['groupId'] : null,
+            slotId: query['isGroup'] == 'true' ? query['slotId'] : null,
             startPosition: (startSurah != null && startVerse != null)
                 ? Position(
                     page: startPage ?? page,
@@ -508,7 +543,9 @@ class AppRouter {
       ),
       GoRoute(
         path: readerPreferencesPath,
-        builder: (context, state) => const ReaderPreferencesPage(),
+        builder: (context, state) => ReaderPreferencesPage(
+          lockMode: state.uri.queryParameters['lockMode'] == 'true',
+        ),
       ),
       GoRoute(
         path: subscriptionPlansPath,

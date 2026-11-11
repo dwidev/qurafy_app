@@ -4,7 +4,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/utils/date_formatters.dart';
+import '../../../../../core/widgets/cards/qf_session_history_row.dart';
 import '../../../../../core/widgets/qf_progress_bar.dart';
+import '../../../../../core/widgets/sheets/reading_session_formatter.dart';
 
 import '../../../domain/entities/khatam_group.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
@@ -91,7 +93,16 @@ class MyTurnBlock extends StatelessWidget {
   final KhatamRelaySlot slot;
   final VoidCallback onRead;
 
-  const MyTurnBlock({super.key, required this.slot, required this.onRead});
+  /// Membuka riwayat sesi porsi ini. `null` → baris ringkasan tetap tampil
+  /// sebagai informasi tetapi tidak bisa diketuk.
+  final VoidCallback? onOpenSessions;
+
+  const MyTurnBlock({
+    super.key,
+    required this.slot,
+    required this.onRead,
+    this.onOpenSessions,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -126,6 +137,7 @@ class MyTurnBlock extends StatelessWidget {
     final startTime = slot.timeRange.split('–').first.trim();
     final endTime = slot.timeRange.split('–').last.trim();
     final meta = slotMetaLine(slot, '');
+    final sessionSummary = slot.sessionSummary;
 
     // Porsi ini MILIKKU, jadi selalu bisa dibaca — terlepas dari `timeRange`
     // yang hanyalah perkiraan. "Menyembunyikan tombol baca di luar timeRange
@@ -203,6 +215,20 @@ class MyTurnBlock extends StatelessWidget {
             ],
             onDark: onDark,
           ),
+
+          // ── Riwayat sesi porsi: bisa diketuk → sheet riwayat yang sama
+          // dengan Khatam personal. ───────────────────────────────────────
+          if (sessionSummary != null && sessionSummary.hasSessions) ...[
+            const SizedBox(height: 12.0),
+            QfSessionHistoryRow(
+              label: ReadingSessionFormatter.summaryLabel(
+                sessionCount: sessionSummary.sessionCount,
+                totalDurationMinutes: sessionSummary.totalDurationMinutes,
+                lastReadPosition: sessionSummary.lastReadPosition,
+              ),
+              onTap: onOpenSessions,
+            ),
+          ],
 
           const SizedBox(height: 16.0),
           ReadButton(

@@ -1,441 +1,128 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/buttons/qf_button.dart';
+import '../../../../core/widgets/sheets/reading_session_formatter.dart';
+import '../../../../core/widgets/sheets/reading_sessions_sheet.dart';
 import '../../domain/entities/reading_session.dart';
-import '../../domain/usecases/get_schedule_sessions_use_case.dart';
+import '../../domain/usecases/get_reading_sessions_use_case.dart';
+import '../bloc/reading_sessions/reading_sessions_cubit.dart';
+import '../bloc/reading_sessions/reading_sessions_state.dart';
 
-class ReadingSessionItem {
-  final int sessionNumber;
-  final String timeRange;
-  final int durationMinutes;
-  final String startPositionText;
-  final String endPositionText;
+export '../../../../core/widgets/sheets/reading_sessions_sheet.dart'
+    show ReadingSessionItem, ReadingSessionSubject, ReadingSessionSummary;
 
-  const ReadingSessionItem({
-    required this.sessionNumber,
-    required this.timeRange,
-    required this.durationMinutes,
-    required this.startPositionText,
-    required this.endPositionText,
-  });
-}
+/// Riwayat sesi baca **Khatam personal** — adapter tipis di atas
+/// [ReadingSessionsSheet] yang dipakai bersama Khatam Bareng.
+///
+/// Tugasnya hanya tiga, dan tak satu pun memanggil use case langsung:
+/// 1. minta data lewat [ReadingSessionsCubit] (dimiliki sheet ini),
+/// 2. petakan `ReadingSession` → [ReadingSessionItem] dengan
+///    [ReadingSessionFormatter], lalu
+/// 3. serahkan seluruh tampilan ke [ReadingSessionsSheet].
+///
+/// Cubit lokal membuat sheet bisa dibuka dari Home maupun layar Rencana tanpa
+/// bergantung pada BLoC halaman mana pun. Karena bentuk UI, spasi, dan teksnya
+/// berasal dari widget bersama, sheet ini dan versi grup tidak bisa lagi
+/// menyimpang satu sama lain.
+class ReadingSessionHistorySheet extends StatelessWidget {
+  /// Jadwal yang riwayatnya ditampilkan.
+  final String scheduleId;
 
-class ReadingSessionHistorySheet extends StatefulWidget {
-  final String? scheduleId;
-  final int dayNumber;
-  final String scheduleTitle;
-  final int totalDurationMinutes;
-  final List<ReadingSessionItem>? initialSessions;
+  final ReadingSessionSubject subject;
+
+  /// Ringkasan dari kartu (`sessionSummary`) — tampil sebelum jaringan menjawab.
+  final ReadingSessionSummary summary;
+
   final VoidCallback? onContinueReading;
 
   const ReadingSessionHistorySheet({
     super.key,
-    this.scheduleId,
-    required this.dayNumber,
-    required this.scheduleTitle,
-    this.totalDurationMinutes = 0,
-    this.initialSessions,
+    required this.scheduleId,
+    required this.subject,
+    required this.summary,
     this.onContinueReading,
   });
 
+  /// Membuka sheet riwayat untuk satu jadwal. Pemanggil cukup menyediakan data
+  /// yang sudah ada di kartu; daftar rinci dimuat sheet sendiri.
   static Future<void> show(
     BuildContext context, {
-    String? scheduleId,
+    required String scheduleId,
     required int dayNumber,
     required String scheduleTitle,
-    int totalDurationMinutes = 0,
-    List<ReadingSessionItem>? sessions,
+    required int sessionCount,
+    required int totalDurationMinutes,
+    String? lastReadPositionText,
     VoidCallback? onContinueReading,
   }) {
-    final colors = context.colors;
+    final summary = ReadingSessionSummary(
+      sessionCount: sessionCount,
+      totalDurationMinutes: totalDurationMinutes,
+      lastReadPositionText: lastReadPositionText,
+    );
+    final subject = ReadingSessionSubject(
+      dayNumber: dayNumber,
+      title: scheduleTitle,
+    );
+
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: colors.surface,
+      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => ReadingSessionHistorySheet(
-        scheduleId: scheduleId,
-        dayNumber: dayNumber,
-        scheduleTitle: scheduleTitle,
-        totalDurationMinutes: totalDurationMinutes,
-        initialSessions: sessions,
-        onContinueReading: onContinueReading,
+      builder: (_) => BlocProvider(
+        create: (_) =>
+            getIt<ReadingSessionsCubit>()
+              ..load(GetReadingSessionsParams.personal(scheduleId: scheduleId)),
+        child: BlocBuilder<ReadingSessionsCubit, ReadingSessionsState>(
+          builder: (context, state) {
+            final sessions = state is ReadingSessionsLoaded
+                ? state.sessions
+                : null;
+
+            return ReadingSessionsSheet(
+              subject: subject,
+              summary: summary,
+              sessions: sessions == null
+                  ? null
+                  : [
+                      for (var i = 0; i < sessions.length; i++)
+                        _toItem(sessions[i], i + 1),
+                    ],
+              isLoading: state is ReadingSessionsLoading,
+              isFailed: state is ReadingSessionsFailed,
+              actionLabel: 'Lanjutkan Membaca',
+              onAction: onContinueReading,
+            );
+          },
+        ),
       ),
     );
   }
 
-  @override
-  State<ReadingSessionHistorySheet> createState() =>
-      _ReadingSessionHistorySheetState();
-}
-
-class _ReadingSessionHistorySheetState
-    extends State<ReadingSessionHistorySheet> {
-  late List<ReadingSessionItem> _sessions;
-  late int _totalDurationMinutes;
-  bool _isLoading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _totalDurationMinutes = widget.totalDurationMinutes;
-    _sessions = widget.initialSessions ?? const [];
-
-    if (widget.scheduleId != null && widget.scheduleId!.isNotEmpty) {
-      _fetchRemoteSessions();
-    }
-  }
-
-  Future<void> _fetchRemoteSessions() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    final useCase = getIt<GetScheduleSessionsUseCase>();
-    final result = await useCase(widget.scheduleId!);
-
-    if (!mounted) return;
-
-    result.fold(
-      (_) {
-        setState(() {
-          _isLoading = false;
-        });
-      },
-      (remoteSessions) {
-        if (remoteSessions.isNotEmpty) {
-          final mapped = remoteSessions.map(_mapToSessionItem).toList();
-
-          // Total menit **tidak** dijumlah ulang di sini.
-          //
-          // `widget.totalDurationMinutes` berasal dari
-          // `schedule.sessionSummary.totalDuration.minutes` — angka yang sudah
-          // dibulatkan server. Menjumlah detik tiap sesi lalu membulatkan
-          // sendiri menghasilkan definisi menit kedua, yang bisa berbeda dari
-          // angka di kartu jadwal dan rekap untuk durasi yang sama.
-          setState(() {
-            _sessions = mapped;
-            _isLoading = false;
-          });
-        } else {
-          setState(() {
-            _isLoading = false;
-          });
-        }
-      },
-    );
-  }
-
-  ReadingSessionItem _mapToSessionItem(ReadingSession s) {
-    final startHour = s.startedAt.toLocal().hour.toString().padLeft(2, '0');
-    final startMin = s.startedAt.toLocal().minute.toString().padLeft(2, '0');
-    final endHour = s.endedAt.toLocal().hour.toString().padLeft(2, '0');
-    final endMin = s.endedAt.toLocal().minute.toString().padLeft(2, '0');
-
-    final startSurahName = s.startPosition.surahNameId.isNotEmpty
-        ? s.startPosition.surahNameId
-        : 'Ayat';
-    final endSurahName = s.endPosition.surahNameId.isNotEmpty
-        ? s.endPosition.surahNameId
-        : 'Ayat';
-    final startPos =
-        'Hal ${s.startPosition.page} ($startSurahName: ${s.startPosition.verse})';
-    final endPos =
-        'Hal ${s.endPosition.page} ($endSurahName: ${s.endPosition.verse})';
-
-    return ReadingSessionItem(
-      sessionNumber: s.sessionNumber,
-      timeRange: '$startHour:$startMin – $endHour:$endMin',
+  static ReadingSessionItem _toItem(ReadingSession s, int number) {
+    return ReadingSessionFormatter.item(
+      number: number,
+      startedAt: s.startedAt.toLocal(),
+      endedAt: s.endedAt.toLocal(),
       durationMinutes: s.durationMinutes,
-      startPositionText: startPos,
-      endPositionText: endPos,
+      start: s.startPosition,
+      end: s.endPosition,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final typography = context.typography;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Drag Handle
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.edge,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Header Title
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Riwayat Sesi Membaca',
-                      style: typography.heading.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colors.ink,
-                        fontSize: 18.0,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Hari ke-${widget.dayNumber} • ${widget.scheduleTitle}',
-                      style: typography.caption.copyWith(color: colors.muted),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.accentSoft,
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Text(
-                    '${_sessions.length} Sesi',
-                    style: typography.caption.copyWith(
-                      color: colors.accent,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11.0,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Summary Stats Row
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colors.paper,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: colors.edgeSoft, width: 1),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _buildSummaryItem(
-                      label: 'TOTAL WAKTU',
-                      value: '$_totalDurationMinutes Menit',
-                      icon: LucideIcons.clock,
-                      colors: colors,
-                      typography: typography,
-                    ),
-                  ),
-                  Container(width: 1, height: 28, color: colors.edgeSoft),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 12),
-                      child: _buildSummaryItem(
-                        label: 'TERAKHIR DIBACA',
-                        value: _sessions.isNotEmpty
-                            ? _sessions.last.endPositionText
-                            : '-',
-                        icon: LucideIcons.bookOpen,
-                        colors: colors,
-                        typography: typography,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Session List
-            Text(
-              'DAFTAR SESI HARI INI',
-              style: typography.caption.copyWith(
-                color: colors.faint,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.8,
-                fontSize: 10.0,
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            if (_isLoading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else if (_sessions.isEmpty)
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text(
-                    'Belum ada sesi membaca untuk jadwal ini.',
-                    style: typography.body.copyWith(
-                      color: colors.muted,
-                      fontSize: 13.0,
-                    ),
-                  ),
-                ),
-              )
-            else
-              ..._sessions.map(
-                (session) => _buildSessionTile(session, colors, typography),
-              ),
-
-            const SizedBox(height: 16),
-
-            // Action Button
-            QfButton(
-              onPressed: () {
-                Navigator.pop(context);
-                if (widget.onContinueReading != null) {
-                  widget.onContinueReading!();
-                }
-              },
-              variant: QfButtonVariant.dark,
-              size: QfButtonSize.lg,
-              label: 'Lanjutkan Membaca',
-              expand: true,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSummaryItem({
-    required String label,
-    required String value,
-    required IconData icon,
-    required QurafyColors colors,
-    required QurafyTypography typography,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 11, color: colors.muted),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: typography.caption.copyWith(
-                color: colors.muted,
-                fontSize: 9.5,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: typography.body.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colors.ink,
-            fontSize: 12.5,
-          ),
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSessionTile(
-    ReadingSessionItem session,
-    QurafyColors colors,
-    QurafyTypography typography,
-  ) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.edgeSoft, width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: colors.edgeSoft,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: Text(
-                '#${session.sessionNumber}',
-                style: typography.caption.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.ink,
-                  fontSize: 11.0,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${session.startPositionText} → ${session.endPositionText}',
-                  style: typography.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.ink,
-                    fontSize: 12.5,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  session.timeRange,
-                  style: typography.caption.copyWith(
-                    color: colors.muted,
-                    fontSize: 11.0,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: colors.edgeSoft,
-              borderRadius: BorderRadius.circular(100),
-            ),
-            child: Text(
-              '${session.durationMinutes} mnt',
-              style: typography.caption.copyWith(
-                color: colors.body,
-                fontWeight: FontWeight.w600,
-                fontSize: 10.5,
-              ),
-            ),
-          ),
-        ],
-      ),
+    // Sheet dibuka lewat [show]; kelas ini hanya wadah data → tampilan.
+    return ReadingSessionsSheet(
+      subject: subject,
+      summary: summary,
+      actionLabel: 'Lanjutkan Membaca',
+      onAction: onContinueReading,
     );
   }
 }
