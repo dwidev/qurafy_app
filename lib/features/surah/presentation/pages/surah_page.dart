@@ -68,6 +68,11 @@ class _SurahPageViewState extends State<_SurahPageView> {
         ),
         actions: [
           IconButton(
+            icon: Icon(LucideIcons.headphones, color: colors.ink, size: 20),
+            tooltip: 'Pemutar murottal',
+            onPressed: () => context.push(AppRouter.mediaPlayerPath),
+          ),
+          IconButton(
             icon: Icon(
               LucideIcons.slidersHorizontal,
               color: colors.ink,

@@ -248,6 +248,8 @@ import '../../features/khatam_group/presentation/bloc/rotation_board/group_rotat
     as _i695;
 import '../../features/khatam_group/presentation/bloc/user_search/user_search_bloc.dart'
     as _i120;
+import '../../features/media_player/presentation/bloc/player/media_player_cubit.dart'
+    as _i567;
 import '../../features/notification/data/datasources/notification_remote_data_source.dart'
     as _i906;
 import '../../features/notification/data/repositories/notification_repository_impl.dart'
@@ -488,6 +490,7 @@ import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../reader/reading_session_draft_repository.dart' as _i103;
 import '../security/reflection_cipher_service.dart' as _i590;
+import '../services/audio/ambient_audio_service.dart' as _i429;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
 import '../services/audio/quran_word_audio_player_service.dart' as _i418;
 import '../services/base_push_notification_service.dart' as _i845;
@@ -528,6 +531,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i59.FirebaseAuth>(() => registerModule.firebaseAuth);
     gh.lazySingleton<_i116.GoogleSignIn>(() => registerModule.googleSignIn);
     gh.lazySingleton<_i630.AliceService>(() => _i630.AliceService());
+    gh.lazySingleton<_i429.AmbientAudioService>(
+      () => _i429.AmbientAudioService(),
+      dispose: (i) => i.dispose(),
+    );
     gh.lazySingleton<_i715.QuranAudioPlayerService>(
       () => _i715.QuranAudioPlayerService(),
       dispose: (i) => i.dispose(),
@@ -1492,6 +1499,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i75.GetCurrentUserUseCase>(),
         gh<_i1014.SignInWithGoogleUseCase>(),
         gh<_i711.LogoutUseCase>(),
+      ),
+    );
+    gh.factory<_i567.MediaPlayerCubit>(
+      () => _i567.MediaPlayerCubit(
+        gh<_i703.GetRecitationsUseCase>(),
+        gh<_i658.GetChaptersUseCase>(),
+        gh<_i429.AmbientAudioService>(),
       ),
     );
     gh.factory<_i17.MushafPageCubit>(
