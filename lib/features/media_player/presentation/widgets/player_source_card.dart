@@ -17,6 +17,7 @@ class PlayerSourceCard extends StatelessWidget {
   final int surahCount;
   final AmbientSound ambient;
   final double ambientVolume;
+  final bool ambientLoading;
   final VoidCallback onSelectQari;
   final VoidCallback onSelectSurah;
   final VoidCallback onSelectAmbient;
@@ -27,6 +28,7 @@ class PlayerSourceCard extends StatelessWidget {
     required this.surahCount,
     required this.ambient,
     required this.ambientVolume,
+    this.ambientLoading = false,
     required this.onSelectQari,
     required this.onSelectSurah,
     required this.onSelectAmbient,
@@ -87,8 +89,8 @@ class PlayerSourceCard extends StatelessWidget {
               ),
             ),
             title: 'Suara latar',
-            value: ambient.label,
-            badge: ambient == AmbientSound.none
+            value: ambientLoading ? 'Memuat...' : ambient.label,
+            badge: ambientLoading || ambient == AmbientSound.none
                 ? null
                 : '${(ambientVolume * 100).round()}%',
             onTap: onSelectAmbient,

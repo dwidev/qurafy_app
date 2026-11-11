@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
 import '../../domain/entities/ambient_sound.dart';
-import 'player_gradient_track_shape.dart';
 
 /// Ikon per jenis suara latar.
 IconData ambientSoundIcon(AmbientSound sound) {
@@ -26,91 +25,39 @@ IconData ambientSoundIcon(AmbientSound sound) {
   }
 }
 
-/// Pemilih suara latar berbentuk deret ikon horizontal, dengan pengatur volume
-/// yang hanya muncul saat ada suara yang dipilih.
+/// Pemilih suara latar berbentuk deret ikon horizontal.
 class AmbientSoundPicker extends StatelessWidget {
   final AmbientSound selected;
-  final double volume;
+  final bool isLoading;
   final ValueChanged<AmbientSound> onSelected;
-  final ValueChanged<double> onVolumeChanged;
 
   const AmbientSoundPicker({
     super.key,
     required this.selected,
-    required this.volume,
+    this.isLoading = false,
     required this.onSelected,
-    required this.onVolumeChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Column(
-      children: [
-        SizedBox(
-          height: 92.0,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            itemCount: AmbientSound.values.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 6.0),
-            itemBuilder: (context, index) {
-              final sound = AmbientSound.values[index];
-              return _AmbientTile(
-                sound: sound,
-                isSelected: sound == selected,
-                onTap: () => onSelected(sound),
-              );
-            },
-          ),
-        ),
-        if (selected != AmbientSound.none) ...[
-          Divider(height: 1.0, thickness: 1.0, color: colors.edgeSoft),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(0.0, 10.0, 0.0, 6.0),
-            child: Row(
-              children: [
-                Icon(LucideIcons.volume1, size: 15.0, color: colors.muted),
-                Expanded(
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 4.0,
-                      activeTrackColor: colors.accent,
-                      inactiveTrackColor: colors.edge,
-                      thumbColor: colors.accent,
-                      overlayColor: colors.accent.withValues(alpha: 0.12),
-                      thumbShape: const RoundSliderThumbShape(
-                        enabledThumbRadius: 7.0,
-                      ),
-                      overlayShape: const RoundSliderOverlayShape(
-                        overlayRadius: 14.0,
-                      ),
-                      trackShape: PlayerGradientTrackShape(
-                        gradient: kPlayerTrackGradient,
-                      ),
-                    ),
-                    child: Slider(value: volume, onChanged: onVolumeChanged),
-                  ),
-                ),
-                Icon(LucideIcons.volume2, size: 15.0, color: colors.muted),
-                const SizedBox(width: 8.0),
-                SizedBox(
-                  width: 34.0,
-                  child: Text(
-                    '${(volume * 100).round()}%',
-                    textAlign: TextAlign.end,
-                    style: context.typography.caption.copyWith(
-                      color: colors.muted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
+    return SizedBox(
+      height: 92.0,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        itemCount: AmbientSound.values.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 6.0),
+        itemBuilder: (context, index) {
+          final sound = AmbientSound.values[index];
+          return _AmbientTile(
+            sound: sound,
+            isSelected: sound == selected,
+            isLoading: isLoading && sound == selected,
+            onTap: () => onSelected(sound),
+          );
+        },
+      ),
     );
   }
 }
@@ -119,11 +66,13 @@ class AmbientSoundPicker extends StatelessWidget {
 class _AmbientTile extends StatelessWidget {
   final AmbientSound sound;
   final bool isSelected;
+  final bool isLoading;
   final VoidCallback onTap;
 
   const _AmbientTile({
     required this.sound,
     required this.isSelected,
+    required this.isLoading,
     required this.onTap,
   });
 
@@ -155,15 +104,23 @@ class _AmbientTile extends StatelessWidget {
                       )
                     : null,
               ),
-              child: Icon(
-                ambientSoundIcon(sound),
-                size: 19.0,
-                color: isSelected ? colors.accent : colors.muted,
-              ),
+              child: isLoading
+                  ? Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.0,
+                        color: colors.accent,
+                      ),
+                    )
+                  : Icon(
+                      ambientSoundIcon(sound),
+                      size: 19.0,
+                      color: isSelected ? colors.accent : colors.muted,
+                    ),
             ),
             const SizedBox(height: 6.0),
             Text(
-              sound.label,
+              isLoading ? 'Memuat...' : sound.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,

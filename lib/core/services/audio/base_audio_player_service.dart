@@ -10,8 +10,13 @@ abstract class BaseAudioPlayerService {
   final AudioPlayer player = AudioPlayer();
 
   Stream<PlayerState> get playerStateStream => player.playerStateStream;
+  Stream<ProcessingState> get processingStateStream =>
+      player.processingStateStream;
   Stream<Duration> get positionStream => player.positionStream;
+  Stream<Duration> get bufferedPositionStream => player.bufferedPositionStream;
   Stream<Duration?> get durationStream => player.durationStream;
+  Stream<int?> get currentIndexStream => player.currentIndexStream;
+  Stream<double> get speedStream => player.speedStream;
 
   Future<void> play() => player.play();
 
@@ -26,6 +31,13 @@ abstract class BaseAudioPlayerService {
   }
 
   Future<void> seek(Duration position) => player.seek(position);
+
+  Future<void> setSpeed(double speed) => player.setSpeed(speed);
+
+  Future<void> setVolume(double volume) =>
+      player.setVolume(volume.clamp(0.0, 1.0).toDouble());
+
+  Future<void> setLoopMode(LoopMode mode) => player.setLoopMode(mode);
 
   Future<void> stop() => player.stop();
 

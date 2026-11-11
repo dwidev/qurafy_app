@@ -1,111 +1,87 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
-import '../../domain/entities/ambient_media.dart';
-import '../../domain/entities/ambient_sound.dart';
-
 /// Latar video bergerak untuk suara latar yang dipilih.
 ///
-/// Klip video dan audio per kategori ada di `ambientMediaCatalog`. Video
-/// diputar tanpa suara, berulang, dan sengaja diredupkan lewat [opacity] supaya
-/// tidak menyaingi teks.
+/// Controller dimiliki `AmbientMediaService`; widget hanya merender. Video
+/// tampil segera setelah controller initialized — tidak menunggu status audio.
 class AmbientVideoBackdrop extends StatefulWidget {
-  final AmbientSound ambient;
+  final VideoPlayerController? controller;
 
   /// Seberapa kuat video terlihat di atas latar gradient.
   static const double opacity = 0.38;
 
-  const AmbientVideoBackdrop({super.key, required this.ambient});
+  const AmbientVideoBackdrop({super.key, required this.controller});
 
   @override
   State<AmbientVideoBackdrop> createState() => _AmbientVideoBackdropState();
 }
 
-class _AmbientVideoBackdropState extends State<AmbientVideoBackdrop>
-    with WidgetsBindingObserver {
-  VideoPlayerController? _controller;
-  String? _currentUrl;
-  bool _isReady = false;
+class _AmbientVideoBackdropState extends State<AmbientVideoBackdrop> {
+  Size? _size;
+  bool _initialized = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final controller = _controller;
-    if (controller == null || !_isReady) return;
-    if (state == AppLifecycleState.resumed) {
-      controller.play();
-    } else {
-      controller.pause();
-    }
+    _attach();
   }
 
   @override
   void didUpdateWidget(covariant AmbientVideoBackdrop oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.ambient != widget.ambient) _sync();
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?.removeListener(_onValueChanged);
+      _attach();
+    }
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _controller?.dispose();
+    widget.controller?.removeListener(_onValueChanged);
     super.dispose();
   }
 
-  void _sync() {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final url = reduceMotion
-        ? null
-        : ambientMediaCatalog[widget.ambient]?.videoUrl;
-    if (url == _currentUrl) return;
-    _currentUrl = url;
+  void _attach() {
+    final controller = widget.controller;
+    if (controller == null) {
+      _initialized = false;
+      _size = null;
+      return;
+    }
+    _initialized = controller.value.isInitialized;
+    _size = controller.value.size;
+    controller.addListener(_onValueChanged);
+  }
 
-    final previous = _controller;
-    _controller = null;
-    previous?.dispose();
-    if (mounted) setState(() => _isReady = false);
-
-    if (url == null) return;
-
-    final controller = VideoPlayerController.networkUrl(Uri.parse(url));
-    _controller = controller;
-    controller.setLooping(true);
-    controller.setVolume(0.0);
-    controller
-        .initialize()
-        .then((_) {
-          if (!mounted || _controller != controller) return;
-          setState(() => _isReady = true);
-          controller.play();
-        })
-        .catchError((Object error) {
-          debugPrint('Video latar gagal dimuat: $error');
-        });
+  void _onValueChanged() {
+    final value = widget.controller?.value;
+    if (value == null) return;
+    if (value.isInitialized == _initialized && value.size == _size) return;
+    setState(() {
+      _initialized = value.isInitialized;
+      _size = value.size;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = _controller;
-    if (!_isReady || controller == null) return const SizedBox.shrink();
+    final controller = widget.controller;
+    if (controller == null || !_initialized) {
+      return const SizedBox.shrink();
+    }
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return const SizedBox.shrink();
+    }
 
-    final size = controller.value.size;
-    if (size.width <= 0 || size.height <= 0) return const SizedBox.shrink();
+    final size = _size;
+    final width = (size != null && size.width > 0) ? size.width : 1920.0;
+    final height = (size != null && size.height > 0) ? size.height : 1080.0;
 
     return IgnorePointer(
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: 0.0, end: 1.0),
-        duration: const Duration(milliseconds: 900),
+        duration: const Duration(milliseconds: 600),
         curve: Curves.easeOutCubic,
         builder: (context, value, child) {
           return Opacity(
@@ -118,9 +94,9 @@ class _AmbientVideoBackdropState extends State<AmbientVideoBackdrop>
             fit: BoxFit.cover,
             clipBehavior: Clip.hardEdge,
             child: SizedBox(
-              width: size.width,
-              height: size.height,
-              child: VideoPlayer(controller),
+              width: width,
+              height: height,
+              child: VideoPlayer(key: ValueKey(controller), controller),
             ),
           ),
         ),

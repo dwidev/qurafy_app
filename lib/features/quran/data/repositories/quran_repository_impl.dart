@@ -5,17 +5,25 @@ import '../../domain/entities/juz.dart';
 import '../../domain/entities/mushaf_page.dart';
 import '../../domain/entities/quran_metadata.dart';
 import '../../domain/entities/reciter.dart';
+import '../../domain/entities/reciter_chapter_tracks.dart';
 import '../../domain/entities/schedule_verses.dart';
 import '../../domain/entities/surah.dart';
 import '../../domain/entities/verse.dart';
 import '../../domain/entities/verse_page.dart';
 import '../../domain/repositories/quran_repository.dart';
 import '../../../khatam_group/domain/entities/group_relay_slot_verses.dart';
+import '../datasources/reciter_chapter_tracks_local_data_source.dart';
 import 'quran_repository_base.dart';
 
 @LazySingleton(as: QuranRepository)
 class QuranRepositoryImpl extends QuranRepositoryBase {
-  const QuranRepositoryImpl(super.remoteDataSource, super.cache);
+  final ReciterChapterTracksLocalDataSource _chapterTracksCache;
+
+  const QuranRepositoryImpl(
+    super.remoteDataSource,
+    super.cache,
+    this._chapterTracksCache,
+  );
 
   @override
   Future<QuranMetadata> getMetadata() {
@@ -48,6 +56,31 @@ class QuranRepositoryImpl extends QuranRepositoryBase {
       'quran:recitations:$language',
       () => remoteDataSource.getRecitations(language: language),
     );
+  }
+
+  /// Cache lokal 3 jam per qari. Cache kedaluwarsa tetap dipakai bila server
+  /// gagal dihubungi, supaya daftar track tidak hilang saat offline.
+  @override
+  Future<ReciterChapterTracks> getReciterChapterTracks(int recitationId) async {
+    final cachedTracks = _chapterTracksCache.read(recitationId);
+    if (cachedTracks != null && cachedTracks.isFresh) {
+      return ReciterChapterTracks(tracks: cachedTracks.tracks);
+    }
+
+    try {
+      final remoteTracks = await remoteDataSource.getReciterChapters(
+        recitationId,
+      );
+      if (remoteTracks.isNotEmpty) {
+        await _chapterTracksCache.write(recitationId, remoteTracks);
+      }
+      return ReciterChapterTracks(tracks: remoteTracks);
+    } catch (_) {
+      if (cachedTracks != null) {
+        return ReciterChapterTracks(tracks: cachedTracks.tracks, isStale: true);
+      }
+      rethrow;
+    }
   }
 
   @override

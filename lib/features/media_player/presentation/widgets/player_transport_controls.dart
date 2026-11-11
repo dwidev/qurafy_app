@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 
-import '../bloc/player/media_player_state.dart';
+import '../../domain/entities/player_repeat_mode.dart';
 import 'player_gradient_track_shape.dart';
 
 /// Label kecepatan putar yang dipakai tombol transport dan lembar pengaturan.

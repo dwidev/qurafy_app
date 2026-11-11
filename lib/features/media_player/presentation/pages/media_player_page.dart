@@ -5,13 +5,24 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/constants/feature_keys.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_section_label.dart';
 import 'package:qurafy_app/core/widgets/cards/qf_surface_card.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_state.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:qurafy_app/features/settings/presentation/bloc/settings_state.dart';
 
-import '../bloc/player/media_player_cubit.dart';
-import '../bloc/player/media_player_state.dart';
+import '../bloc/catalog/media_catalog_cubit.dart';
+import '../bloc/catalog/media_catalog_state.dart';
+import '../bloc/playback/media_playback_cubit.dart';
+import '../bloc/playback/media_playback_state.dart';
+import '../bloc/settings/media_settings_cubit.dart';
+import '../bloc/settings/media_settings_state.dart';
+import '../../domain/entities/player_repeat_mode.dart';
+import '../../domain/entities/player_track.dart';
 import '../widgets/ambient_video_backdrop.dart';
 import '../widgets/player_artwork.dart';
 import '../widgets/player_progress_bar.dart';
@@ -33,72 +44,180 @@ class MediaPlayerPage extends StatelessWidget {
     // dari konteks ini.
     return Theme(
       data: QurafyTheme.dark,
-      child: BlocProvider(
-        create: (_) => getIt<MediaPlayerCubit>(),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (context) {
+              final settings = context.read<SettingsBloc>().state;
+              final recitationId = settings is SettingsLoaded
+                  ? settings.settings.recitationId
+                  : 7;
+              return getIt<MediaCatalogCubit>()
+                ..load(recitationId: recitationId);
+            },
+          ),
+          BlocProvider(create: (_) => getIt<MediaPlaybackCubit>()),
+          BlocProvider(create: (_) => getIt<MediaSettingsCubit>()),
+        ],
         child: const _MediaPlayerView(),
       ),
     );
   }
 }
 
-class _MediaPlayerView extends StatelessWidget {
+class _MediaPlayerView extends StatefulWidget {
   const _MediaPlayerView();
+
+  @override
+  State<_MediaPlayerView> createState() => _MediaPlayerViewState();
+}
+
+class _MediaPlayerViewState extends State<_MediaPlayerView>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final playback = context.read<MediaPlaybackCubit>();
+    if (state == AppLifecycleState.resumed) {
+      playback.handleAppResumed();
+      return;
+    }
+    if (state != AppLifecycleState.paused) return;
+
+    final isPro = context.read<EntitlementCubit>().state.hasFeature(
+      FeatureKeys.backgroundAudio,
+    );
+    final backgroundEnabled = context
+        .read<MediaSettingsCubit>()
+        .state
+        .backgroundAudioEnabled;
+    playback.handleAppBackgrounded(
+      isPro: isPro,
+      backgroundEnabled: backgroundEnabled,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        backgroundColor: colors.paper,
-        body: BlocBuilder<MediaPlayerCubit, MediaPlayerState>(
-          builder: (context, state) {
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: _playerBackgroundGradient(colors),
-                  ),
-                ),
-                AmbientVideoBackdrop(ambient: state.ambient),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: _playerScrimGradient(colors),
-                  ),
-                ),
-                _buildContent(context, state),
-              ],
-            );
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<MediaCatalogCubit, MediaCatalogState>(
+          listenWhen: (previous, current) =>
+              current.queue != previous.queue && current.queue.isNotEmpty,
+          listener: (context, state) {
+            context.read<MediaPlaybackCubit>().setQueue(state.queue);
           },
+        ),
+        BlocListener<MediaSettingsCubit, MediaSettingsState>(
+          listenWhen: (previous, current) =>
+              current.autoNext != previous.autoNext,
+          listener: (context, state) {
+            context.read<MediaPlaybackCubit>().setAutoNext(state.autoNext);
+          },
+        ),
+      ],
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: colors.paper,
+          body: BlocBuilder<MediaCatalogCubit, MediaCatalogState>(
+            builder: (context, catalog) {
+              return BlocBuilder<MediaPlaybackCubit, MediaPlaybackState>(
+                builder: (context, playback) {
+                  return BlocBuilder<MediaSettingsCubit, MediaSettingsState>(
+                    builder: (context, settings) {
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: _playerBackgroundGradient(colors),
+                            ),
+                          ),
+                          AmbientVideoBackdrop(
+                            controller: playback.ambientVideoController,
+                          ),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: _playerScrimGradient(colors),
+                            ),
+                          ),
+                          _buildContent(context, catalog, playback, settings),
+                        ],
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildContent(BuildContext context, MediaPlayerState state) {
+  Widget _buildContent(
+    BuildContext context,
+    MediaCatalogState catalog,
+    MediaPlaybackState playback,
+    MediaSettingsState settings,
+  ) {
     final colors = context.colors;
     final typography = context.typography;
 
-    if (state.status == MediaPlayerStatus.loading) {
-      return const _PlayerLoading();
-    }
-
-    if (state.status == MediaPlayerStatus.error || state.currentTrack == null) {
+    final isCatalogError = catalog.status == MediaCatalogStatus.error;
+    final isPlaybackError = playback.status == MediaPlaybackStatus.error;
+    if (isCatalogError || isPlaybackError) {
+      final message = isCatalogError
+          ? catalog.errorMessage
+          : playback.errorMessage;
       return _PlayerError(
-        message: state.errorMessage ?? 'Murottal tidak bisa dimuat',
+        message: message ?? 'Murottal tidak bisa dimuat',
+        onRetry: () {
+          if (isCatalogError) {
+            context.read<MediaCatalogCubit>().load();
+            return;
+          }
+          context.read<MediaPlaybackCubit>().setQueue(catalog.queue);
+        },
       );
     }
 
-    final cubit = context.read<MediaPlayerCubit>();
-    final upNext = state.upNext;
+    final currentTrack = playback.currentTrack;
+    if (catalog.status == MediaCatalogStatus.loading ||
+        catalog.status == MediaCatalogStatus.initial ||
+        playback.status == MediaPlaybackStatus.loading ||
+        playback.status == MediaPlaybackStatus.idle ||
+        currentTrack == null) {
+      return const _PlayerLoading();
+    }
+
+    final player = context.read<MediaPlaybackCubit>();
+    final mediaSettings = context.read<MediaSettingsCubit>();
+    final upNext = catalog.queue
+        .skip(playback.currentIndex + 1)
+        .take(4)
+        .toList();
 
     return ListView(
       padding: EdgeInsets.zero,
       children: [
         _PlayerHero(
-          state: state,
+          currentTrack: currentTrack,
+          isPlaying: playback.isPlaying,
           onClose: () => context.pop(),
           onSettings: () => PlayerSettingsSheet.show(context),
         ),
@@ -107,33 +226,42 @@ class _MediaPlayerView extends StatelessWidget {
           child: Column(
             children: [
               PlayerProgressBar(
-                position: state.position,
-                duration: state.duration,
-                onSeek: cubit.seek,
+                position: playback.position,
+                duration: playback.duration,
+                onSeek: player.seek,
               ),
               const SizedBox(height: 6.0),
               PlayerTransportControls(
-                isPlaying: state.isPlaying,
-                speed: state.speed,
-                repeatMode: state.repeatMode,
-                onPlayPause: cubit.togglePlay,
-                onPrevious: cubit.previous,
-                onNext: cubit.next,
-                onRepeat: () => cubit.setRepeatMode(
-                  state.repeatMode == PlayerRepeatMode.one
+                isPlaying: playback.isPlaying,
+                speed: settings.speed,
+                repeatMode: settings.repeatMode,
+                onPlayPause: player.togglePlay,
+                onPrevious: player.previous,
+                onNext: player.next,
+                onRepeat: () => mediaSettings.setRepeatMode(
+                  settings.repeatMode == PlayerRepeatMode.one
                       ? PlayerRepeatMode.off
-                      : state.repeatMode == PlayerRepeatMode.all
+                      : settings.repeatMode == PlayerRepeatMode.all
                       ? PlayerRepeatMode.one
                       : PlayerRepeatMode.all,
                 ),
                 onSpeedTap: () => PlayerSettingsSheet.show(context),
               ),
               const SizedBox(height: 24.0),
+              if (catalog.isTracksStale) ...[
+                Text(
+                  'Daftar track dimuat dari simpanan offline.',
+                  textAlign: TextAlign.center,
+                  style: typography.caption.copyWith(color: colors.muted),
+                ),
+                const SizedBox(height: 8.0),
+              ],
               PlayerSourceCard(
-                reciter: state.currentReciter,
-                surahCount: state.queue.length,
-                ambient: state.ambient,
-                ambientVolume: state.ambientVolume,
+                reciter: catalog.selectedReciter,
+                surahCount: catalog.queue.length,
+                ambient: playback.ambient,
+                ambientVolume: playback.ambientVolume,
+                ambientLoading: playback.isAmbientLoading,
                 onSelectQari: () => QariPickerSheet.show(context),
                 onSelectSurah: () => SurahPickerSheet.show(context),
                 onSelectAmbient: () => PlayerSettingsSheet.show(context),
@@ -144,11 +272,11 @@ class _MediaPlayerView extends StatelessWidget {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (state.sleepTimerMinutes != null) ...[
+                    if (settings.sleepTimerMinutes != null) ...[
                       Icon(LucideIcons.timer, size: 14.0, color: colors.accent),
                       const SizedBox(width: 4.0),
                       Text(
-                        '${state.sleepTimerMinutes} menit',
+                        '${settings.sleepTimerMinutes} menit',
                         style: typography.caption.copyWith(
                           color: colors.accent,
                         ),
@@ -171,9 +299,9 @@ class _MediaPlayerView extends StatelessWidget {
                     vertical: 2.0,
                   ),
                   child: PlayerQueueList(
-                    queue: state.queue,
-                    currentIndex: state.currentIndex,
-                    onSelected: cubit.selectSurah,
+                    queue: catalog.queue,
+                    currentIndex: playback.currentIndex,
+                    onSelected: player.playTrackAt,
                   ),
                 ),
               ),
@@ -187,12 +315,14 @@ class _MediaPlayerView extends StatelessWidget {
 
 /// Puncak layar: bar atas dan identitas track.
 class _PlayerHero extends StatelessWidget {
-  final MediaPlayerState state;
+  final PlayerTrack currentTrack;
+  final bool isPlaying;
   final VoidCallback onClose;
   final VoidCallback onSettings;
 
   const _PlayerHero({
-    required this.state,
+    required this.currentTrack,
+    required this.isPlaying,
     required this.onClose,
     required this.onSettings,
   });
@@ -228,7 +358,7 @@ class _PlayerHero extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (state.isPlaying) ...[
+                    if (isPlaying) ...[
                       Container(
                         width: 6.0,
                         height: 6.0,
@@ -240,7 +370,7 @@ class _PlayerHero extends StatelessWidget {
                       const SizedBox(width: 6.0),
                     ],
                     Text(
-                      state.isPlaying ? 'Sedang diputar' : 'Siap diputar',
+                      isPlaying ? 'Sedang diputar' : 'Siap diputar',
                       style: typography.caption.copyWith(color: colors.muted),
                     ),
                   ],
@@ -258,7 +388,7 @@ class _PlayerHero extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6.0),
-          PlayerArtwork(track: state.currentTrack!, isPlaying: state.isPlaying),
+          PlayerArtwork(track: currentTrack, isPlaying: isPlaying),
         ],
       ),
     );
@@ -300,8 +430,9 @@ class _PlayerLoading extends StatelessWidget {
 
 class _PlayerError extends StatelessWidget {
   final String message;
+  final VoidCallback onRetry;
 
-  const _PlayerError({required this.message});
+  const _PlayerError({required this.message, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -324,7 +455,7 @@ class _PlayerError extends StatelessWidget {
               ),
               const SizedBox(height: 12.0),
               TextButton.icon(
-                onPressed: () => context.read<MediaPlayerCubit>().load(),
+                onPressed: onRetry,
                 icon: Icon(
                   LucideIcons.refreshCw,
                   size: 16.0,

@@ -5,10 +5,12 @@ import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/di/injection.dart';
+import 'package:qurafy_app/core/services/audio/chapter_audio_handler.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
 import 'package:qurafy_app/core/services/notification_permission_service.dart';
 import 'package:qurafy_app/core/services/reminder_notification_presenter.dart';
@@ -51,13 +53,25 @@ Future<void> main() async {
   // 3. Configure Dependencies (GetIt / Injectable)
   await configureDependencies();
 
-  // 4. Siapkan push & presenter notifikasi.
+  // 4. Background audio: satu handler khusus chapter player, sehingga player
+  // lain (audio ayat, word audio, suara latar) tidak ikut terikat padanya.
+  await AudioService.init(
+    builder: () => getIt<ChapterAudioHandler>(),
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'id.qurafy.app.audio',
+      androidNotificationChannelName: 'Pemutaran murottal',
+      androidNotificationOngoing: true,
+      androidStopForegroundOnPause: true,
+    ),
+  );
+
+  // 5. Siapkan push & presenter notifikasi.
   await getIt<ReminderPushNotificationService>().initialize();
   await getIt<SystemPushNotificationService>().initialize();
   await getIt<ReminderNotificationPresenter>().initialize();
   await getIt<SystemNotificationPresenter>().initialize();
 
-  // 5. init locale
+  // 6. init locale
   await initializeDateFormatting('id_ID', null);
 
   runApp(const MyApp());
