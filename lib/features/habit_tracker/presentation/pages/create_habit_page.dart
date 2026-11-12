@@ -13,7 +13,7 @@ import '../../../../core/design_system/habit_icon.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/habit_category_catalog.dart';
 import '../../domain/habit_templates.dart';
-import '../widgets/inline_time_picker.dart';
+import '../../../../core/widgets/pickers/qf_inline_time_picker.dart';
 
 /// Form pembuatan habit.
 ///
@@ -433,7 +433,7 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
                             padding: const EdgeInsets.only(
                               top: QurafySpacing.space3,
                             ),
-                            child: InlineTimePicker(
+                            child: QfInlineTimePicker(
                               hour: _customHour,
                               minute: _customMinute,
                               onChanged: (hour, minute) => setState(() {

@@ -64,6 +64,8 @@ dependencies:
   scroll_to_index: ^3.0.1
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.0.1
+  video_player: ^2.14.1
+  audio_service: ^0.18.19
 
 dev_dependencies:
   flutter_test:

@@ -248,6 +248,12 @@ import '../../features/khatam_group/presentation/bloc/rotation_board/group_rotat
     as _i695;
 import '../../features/khatam_group/presentation/bloc/user_search/user_search_bloc.dart'
     as _i120;
+import '../../features/media_player/presentation/bloc/catalog/media_catalog_cubit.dart'
+    as _i406;
+import '../../features/media_player/presentation/bloc/playback/media_playback_cubit.dart'
+    as _i268;
+import '../../features/media_player/presentation/bloc/settings/media_settings_cubit.dart'
+    as _i74;
 import '../../features/notification/data/datasources/notification_remote_data_source.dart'
     as _i906;
 import '../../features/notification/data/repositories/notification_repository_impl.dart'
@@ -321,6 +327,8 @@ import '../../features/qibla/domain/usecases/watch_compass_heading_use_case.dart
 import '../../features/qibla/presentation/bloc/qibla_bloc.dart' as _i106;
 import '../../features/quran/data/datasources/quran_remote_data_source.dart'
     as _i704;
+import '../../features/quran/data/datasources/reciter_chapter_tracks_local_data_source.dart'
+    as _i167;
 import '../../features/quran/data/repositories/quran_repository_impl.dart'
     as _i82;
 import '../../features/quran/domain/repositories/quran_repository.dart'
@@ -345,6 +353,8 @@ import '../../features/quran/domain/usecases/get_quran_metadata_use_case.dart'
     as _i126;
 import '../../features/quran/domain/usecases/get_recitations_use_case.dart'
     as _i703;
+import '../../features/quran/domain/usecases/get_reciter_chapter_tracks_use_case.dart'
+    as _i494;
 import '../../features/quran/domain/usecases/get_schedule_verses_use_case.dart'
     as _i1018;
 import '../../features/quran/domain/usecases/sync_daily_verse_widget_use_case.dart'
@@ -488,12 +498,17 @@ import '../monitoring/alice_service.dart' as _i630;
 import '../network/dio_client.dart' as _i667;
 import '../reader/reading_session_draft_repository.dart' as _i103;
 import '../security/reflection_cipher_service.dart' as _i590;
+import '../services/audio/ambient_audio_service.dart' as _i429;
+import '../services/audio/chapter_audio_handler.dart' as _i290;
+import '../services/audio/chapter_audio_player_service.dart' as _i253;
 import '../services/audio/quran_audio_player_service.dart' as _i715;
 import '../services/audio/quran_word_audio_player_service.dart' as _i418;
 import '../services/base_push_notification_service.dart' as _i845;
 import '../services/focus_lock_service.dart' as _i900;
 import '../services/live_activity_service.dart' as _i1053;
 import '../services/location_service.dart' as _i669;
+import '../services/media/ambient_media_service.dart' as _i144;
+import '../services/media/ambient_video_player_service.dart' as _i61;
 import '../services/quran_cache_manager.dart' as _i109;
 import '../services/reminder_notification_presenter.dart' as _i829;
 import '../services/reminder_push_notification_service.dart' as _i774;
@@ -528,6 +543,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i59.FirebaseAuth>(() => registerModule.firebaseAuth);
     gh.lazySingleton<_i116.GoogleSignIn>(() => registerModule.googleSignIn);
     gh.lazySingleton<_i630.AliceService>(() => _i630.AliceService());
+    gh.lazySingleton<_i429.AmbientAudioService>(
+      () => _i429.AmbientAudioService(),
+      dispose: (i) => i.dispose(),
+    );
+    gh.lazySingleton<_i253.ChapterAudioPlayerService>(
+      () => _i253.ChapterAudioPlayerService(),
+      dispose: (i) => i.dispose(),
+    );
     gh.lazySingleton<_i715.QuranAudioPlayerService>(
       () => _i715.QuranAudioPlayerService(),
       dispose: (i) => i.dispose(),
@@ -543,6 +566,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i1053.LiveActivityService(),
     );
     gh.lazySingleton<_i669.LocationService>(() => _i669.LocationService());
+    gh.lazySingleton<_i61.AmbientVideoPlayerService>(
+      () => _i61.AmbientVideoPlayerService(),
+    );
     gh.lazySingleton<_i109.QuranCacheManager>(() => _i109.QuranCacheManager());
     gh.lazySingleton<_i829.ReminderNotificationPresenter>(
       () => _i829.ReminderNotificationPresenter(),
@@ -607,11 +633,22 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i289.EntitlementLocalDataSource>(
       () => _i289.EntitlementLocalDataSourceImpl(gh<_i460.SharedPreferences>()),
     );
+    gh.lazySingleton<_i144.AmbientMediaService>(
+      () => _i144.AmbientMediaService(
+        gh<_i429.AmbientAudioService>(),
+        gh<_i61.AmbientVideoPlayerService>(),
+      ),
+      dispose: (i) => i.dispose(),
+    );
     gh.lazySingleton<_i912.PrayerTimeLocalDataSource>(
       () => _i912.PrayerTimeLocalDataSourceImpl(gh<_i669.LocationService>()),
     );
     gh.lazySingleton<_i113.GoldPriceRemoteDataSource>(
       () => _i113.GoldPriceRemoteDataSourceImpl(),
+    );
+    gh.lazySingleton<_i290.ChapterAudioHandler>(
+      () => _i290.ChapterAudioHandler(gh<_i253.ChapterAudioPlayerService>()),
+      dispose: (i) => i.dispose(),
     );
     gh.lazySingleton<_i732.FocusLockRepository>(
       () => _i62.FocusLockRepositoryImpl(
@@ -680,6 +717,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i965.AnalyticsRemoteDataSource>(
       () => _i965.AnalyticsRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
+    gh.lazySingleton<_i167.ReciterChapterTracksLocalDataSource>(
+      () => _i167.ReciterChapterTracksLocalDataSource(
+        gh<_i460.SharedPreferences>(),
+      ),
+    );
     gh.lazySingleton<_i567.SavedVersesRemoteDataSource>(
       () => _i567.SavedVersesRemoteDataSourceImpl(gh<_i667.DioClient>()),
     );
@@ -711,6 +753,18 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i852.AuthLocalDataSourceImpl(
         gh<_i666.SecureStorageService>(),
         gh<_i460.SharedPreferences>(),
+      ),
+    );
+    gh.factory<_i268.MediaPlaybackCubit>(
+      () => _i268.MediaPlaybackCubit(
+        gh<_i253.ChapterAudioPlayerService>(),
+        gh<_i144.AmbientMediaService>(),
+      ),
+    );
+    gh.factory<_i74.MediaSettingsCubit>(
+      () => _i74.MediaSettingsCubit(
+        gh<_i253.ChapterAudioPlayerService>(),
+        gh<_i144.AmbientMediaService>(),
       ),
     );
     gh.lazySingleton<_i208.KhatamRemoteDataSource>(
@@ -905,12 +959,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i187.UpdateNotificationPreferencesUseCase>(),
       ),
     );
-    gh.lazySingleton<_i498.QuranRepository>(
-      () => _i82.QuranRepositoryImpl(
-        gh<_i704.QuranRemoteDataSource>(),
-        gh<_i109.QuranCacheManager>(),
-      ),
-    );
     gh.factory<_i106.QiblaBloc>(
       () => _i106.QiblaBloc(
         gh<_i1030.GetQiblaDirectionUseCase>(),
@@ -980,6 +1028,13 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i57.KhatamGroupRepositoryImpl(
         gh<_i402.KhatamGroupRemoteDataSource>(),
         gh<_i189.KhatamGroupWidgetDataService>(),
+      ),
+    );
+    gh.lazySingleton<_i498.QuranRepository>(
+      () => _i82.QuranRepositoryImpl(
+        gh<_i704.QuranRemoteDataSource>(),
+        gh<_i109.QuranCacheManager>(),
+        gh<_i167.ReciterChapterTracksLocalDataSource>(),
       ),
     );
     gh.lazySingleton<_i787.AuthRepository>(
@@ -1202,6 +1257,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i703.GetRecitationsUseCase>(
       () => _i703.GetRecitationsUseCase(gh<_i498.QuranRepository>()),
+    );
+    gh.factory<_i494.GetReciterChapterTracksUseCase>(
+      () => _i494.GetReciterChapterTracksUseCase(gh<_i498.QuranRepository>()),
     );
     gh.factory<_i1018.GetScheduleVersesUseCase>(
       () => _i1018.GetScheduleVersesUseCase(gh<_i498.QuranRepository>()),
@@ -1533,6 +1591,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i672.RecitersCubit>(
       () => _i672.RecitersCubit(gh<_i703.GetRecitationsUseCase>()),
+    );
+    gh.factory<_i406.MediaCatalogCubit>(
+      () => _i406.MediaCatalogCubit(
+        gh<_i703.GetRecitationsUseCase>(),
+        gh<_i494.GetReciterChapterTracksUseCase>(),
+      ),
     );
     gh.factory<_i418.LocationPermissionCubit>(
       () => _i418.LocationPermissionCubit(

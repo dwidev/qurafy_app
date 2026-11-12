@@ -32,6 +32,10 @@ class QfProFeatureWrapper extends StatelessWidget {
   final bool showBadge;
   final bool isLoading;
 
+  /// Opasitas saat fitur terkunci. Default mengikuti gaya kontrol yang
+  /// dinonaktifkan di aplikasi.
+  final double dimOpacity;
+
   const QfProFeatureWrapper({
     super.key,
     required this.featureKey,
@@ -39,6 +43,7 @@ class QfProFeatureWrapper extends StatelessWidget {
     this.dimmed = false,
     this.showBadge = false,
     this.isLoading = false,
+    this.dimOpacity = 0.6,
   });
 
   @override
@@ -51,7 +56,9 @@ class QfProFeatureWrapper extends StatelessWidget {
         if (state.hasFeature(featureKey)) return child;
 
         // Free user: disable child (AbsorbPointer) + tangkap tap di layer atas
-        final gatedChild = dimmed ? Opacity(opacity: 0.6, child: child) : child;
+        final gatedChild = dimmed
+            ? Opacity(opacity: dimOpacity, child: child)
+            : child;
 
         return Stack(
           clipBehavior: Clip.none,

@@ -1,15 +1,15 @@
 package id.qurafy.app
 
 import android.os.Bundle
+import com.ryanheise.audioservice.AudioServiceActivity
 import id.qurafy.app.focuslock.FocusDndController
 import id.qurafy.app.focuslock.FocusLockManager
 import id.qurafy.app.focuslock.FocusSessionSignal
 import id.qurafy.app.focuslock.setupFocusLockChannel
 import id.qurafy.app.liveactivity.setupLiveActivityChannel
-import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 

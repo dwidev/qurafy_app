@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/mushaf_page_model.dart';
+import '../models/chapter_audio_track_model.dart';
 import '../models/quran_metadata_model.dart';
 import '../models/reciter_model.dart';
 import '../models/schedule_verses_model.dart';
@@ -15,6 +16,9 @@ abstract class QuranRemoteDataSource {
   Future<QuranMetadataModel> getMetadata();
   Future<List<SurahModel>> getChapters();
   Future<List<ReciterModel>> getRecitations({String language = 'id'});
+
+  /// Semua track full-surah milik satu qari (§2.12).
+  Future<List<ChapterAudioTrackModel>> getReciterChapters(int recitationId);
   Future<VersePageModel> getChapterVerses(
     int chapterNumber, {
     required int page,
@@ -71,6 +75,22 @@ class QuranRemoteDataSourceImpl implements QuranRemoteDataSource {
 
     return data
         .map((e) => ReciterModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  @override
+  Future<List<ChapterAudioTrackModel>> getReciterChapters(
+    int recitationId,
+  ) async {
+    final response = await _client.get(
+      ApiEndpoints.quranReciterChapters(recitationId),
+    );
+    final raw = response.data as Map<String, dynamic>;
+    final data = raw['data'] as List<dynamic>? ?? const [];
+
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(ChapterAudioTrackModel.fromJson)
         .toList();
   }
 

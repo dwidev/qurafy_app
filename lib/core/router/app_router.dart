@@ -36,6 +36,7 @@ import '../../features/onboarding/presentation/pages/location_permission_page.da
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 import '../../features/journey/presentation/pages/journey_calendar_page.dart';
 import '../../features/weekly_recap/presentation/pages/weekly_recap_detail_page.dart';
+import '../../features/media_player/presentation/pages/media_player_page.dart';
 import '../../features/quran/presentation/pages/quran_reader_page.dart';
 import '../../features/khatam/presentation/pages/khatam_mushaf_page.dart';
 import '../../features/quran/presentation/pages/quran_mushaf_page.dart';
@@ -89,6 +90,7 @@ class AppRouter {
   static const String planPath = '/home/plan';
   static const String surahPath = '/home/surah';
   static const String settingsPath = '/home/settings';
+  static const String mediaPlayerPath = '/player';
   static const String quranReaderPath = '/quran/reader';
   static const String quranMushafPath = '/quran/mushaf';
   static const String tajweedInfoPath = TajweedInfoPage.path;
@@ -202,6 +204,30 @@ class AppRouter {
             initialVerse: initialVerse,
           );
         },
+      ),
+      GoRoute(
+        path: mediaPlayerPath,
+        pageBuilder: (context, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          child: const MediaPlayerPage(),
+          transitionDuration: const Duration(milliseconds: 320),
+          reverseTransitionDuration: const Duration(milliseconds: 240),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            if (MediaQuery.disableAnimationsOf(context)) return child;
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.0, 1.0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            );
+          },
+        ),
       ),
       GoRoute(
         path: quranMushafPath,

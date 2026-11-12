@@ -7,6 +7,7 @@ class ReciterModel extends Reciter {
     super.style,
     super.translatedName,
     super.sampleAudioUrl,
+    super.hasChapterAudio,
   });
 
   factory ReciterModel.fromJson(Map<String, dynamic> json) {
@@ -24,6 +25,9 @@ class ReciterModel extends Reciter {
       style: json['style'] as String?,
       translatedName: translatedName,
       sampleAudioUrl: json['sampleAudioUrl'] as String?,
+      // Backend lama tidak mengirim field ini; anggap punya audio supaya
+      // perilaku lama tetap berjalan.
+      hasChapterAudio: json['hasChapterAudio'] as bool? ?? true,
     );
   }
 
@@ -35,6 +39,7 @@ class ReciterModel extends Reciter {
       if (translatedName != null)
         'translatedName': {'name': translatedName, 'languageName': 'english'},
       if (sampleAudioUrl != null) 'sampleAudioUrl': sampleAudioUrl,
+      'hasChapterAudio': hasChapterAudio,
     };
   }
 }

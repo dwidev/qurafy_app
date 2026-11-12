@@ -1,5 +1,6 @@
 import '../entities/juz.dart';
 import '../entities/mushaf_page.dart';
+import '../entities/reciter_chapter_tracks.dart';
 import '../entities/quran_metadata.dart';
 import '../entities/reciter.dart';
 import '../entities/schedule_verses.dart';
@@ -12,6 +13,7 @@ abstract class QuranRepository {
   Future<QuranMetadata> getMetadata();
   Future<List<Surah>> getChapters();
   Future<List<Reciter>> getRecitations({String language = 'id'});
+  Future<ReciterChapterTracks> getReciterChapterTracks(int recitationId);
   Future<VersePage> getChapterVerses(
     int chapterNumber, {
     required int page,
