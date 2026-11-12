@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'base_audio_player_service.dart';
 import 'playable_audio_track.dart';
@@ -20,6 +23,7 @@ class ChapterAudioPlayerService extends BaseAudioPlayerService {
   List<PlayableAudioTrack> _tracks = const [];
   final _tracksController =
       StreamController<List<PlayableAudioTrack>>.broadcast();
+  final Map<int, Future<Uri?>> _artUriCache = {};
 
   List<PlayableAudioTrack> get tracks => _tracks;
 
@@ -81,13 +85,35 @@ class ChapterAudioPlayerService extends BaseAudioPlayerService {
   }
 
   /// Metadata yang juga dipakai handler untuk notifikasi.
-  static MediaItem mediaItemOf(PlayableAudioTrack track) {
+  static MediaItem mediaItemOf(PlayableAudioTrack track, {Uri? artUri}) {
     return MediaItem(
       id: track.id,
       album: track.album,
       title: track.title,
       duration: track.duration,
+      artUri: artUri,
     );
+  }
+
+  /// Foto qari untuk artwork Now Playing. `audio_service` hanya membaca
+  /// artwork dari file atau URL, jadi asset Flutter disalin sekali ke cache.
+  Future<Uri?> artUriFor(int reciterId) {
+    return _artUriCache.putIfAbsent(reciterId, () async {
+      try {
+        final directory = await getTemporaryDirectory();
+        final file = File('${directory.path}/qurafy_reciter_$reciterId.jpg');
+        if (!file.existsSync()) {
+          final data = await rootBundle.load(
+            'assets/images/reciters/$reciterId.jpg',
+          );
+          await file.writeAsBytes(data.buffer.asUint8List(), flush: true);
+        }
+        return file.uri;
+      } catch (error) {
+        debugPrint('Artwork qari $reciterId tidak tersedia: $error');
+        return null;
+      }
+    });
   }
 
   @override

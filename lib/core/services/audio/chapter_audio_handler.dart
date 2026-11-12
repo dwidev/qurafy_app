@@ -25,7 +25,11 @@ class ChapterAudioHandler extends BaseAudioHandler with SeekHandler {
       ..add(
         _service.player.processingStateStream.listen((_) => _broadcastState()),
       )
-      ..add(_service.currentIndexStream.listen((_) => _broadcastMediaItem()))
+      ..add(
+        _service.currentIndexStream.listen(
+          (_) => unawaited(_broadcastMediaItem()),
+        ),
+      )
       ..add(_service.tracksStream.listen(_broadcastQueue));
   }
 
@@ -33,13 +37,18 @@ class ChapterAudioHandler extends BaseAudioHandler with SeekHandler {
     queue.add(
       tracks.map(ChapterAudioPlayerService.mediaItemOf).toList(growable: false),
     );
-    _broadcastMediaItem();
+    unawaited(_broadcastMediaItem());
   }
 
-  void _broadcastMediaItem() {
+  Future<void> _broadcastMediaItem() async {
     final track = _service.currentTrack;
     if (track == null) return;
+
     mediaItem.add(ChapterAudioPlayerService.mediaItemOf(track));
+
+    final artUri = await _service.artUriFor(track.reciterId);
+    if (artUri == null || _service.currentTrack?.id != track.id) return;
+    mediaItem.add(ChapterAudioPlayerService.mediaItemOf(track, artUri: artUri));
   }
 
   void _broadcastState() {

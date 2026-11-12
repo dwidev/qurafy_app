@@ -119,6 +119,7 @@ class MediaPlaybackCubit extends Cubit<MediaPlaybackState> {
             title: track.surah.name,
             album: track.reciter.displayName,
             duration: track.duration,
+            reciterId: track.reciter.id,
           ),
         )
         .toList(growable: false);
