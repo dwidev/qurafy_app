@@ -21,6 +21,9 @@ class PrayerTimeLocalDataSourceImpl implements PrayerTimeLocalDataSource {
 
   const PrayerTimeLocalDataSourceImpl(this._locationService);
 
+  /// Parameter Kemenag RI: Subuh 20°, Isya 18°, madzhab Syafi'i, plus ihtiyat 2
+  /// menit. Terbit digeser -2 menit karena terbit menandai akhir waktu Subuh,
+  /// jadi pembulatannya ke bawah.
   CalculationParameters getKemenagParameters() {
     final params = CalculationMethod.singapore.getParameters();
     params.fajrAngle = 20.0;
@@ -28,6 +31,7 @@ class PrayerTimeLocalDataSourceImpl implements PrayerTimeLocalDataSource {
     params.madhab = Madhab.shafi;
 
     params.adjustments.fajr = 2;
+    params.adjustments.sunrise = -2;
     params.adjustments.dhuhr = 2;
     params.adjustments.asr = 2;
     params.adjustments.maghrib = 2;

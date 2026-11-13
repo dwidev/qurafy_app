@@ -122,7 +122,7 @@ class PrayerTimeService {
   /// Parameter Resmi Kemenag RI:
   /// - Subuh: 20.0°
   /// - Isya: 18.0°
-  /// - Ihtiyat (Pengaman): +2 menit
+  /// - Ihtiyat (Pengaman): +2 menit, kecuali Terbit -2 menit
   /// - Madhab: Shafi'i
   static CalculationParameters getKemenagParameters() {
     final params = CalculationMethod.singapore.getParameters();
@@ -132,6 +132,7 @@ class PrayerTimeService {
 
     // Safety margin ihtiyat Kemenag RI
     params.adjustments.fajr = 2;
+    params.adjustments.sunrise = -2;
     params.adjustments.dhuhr = 2;
     params.adjustments.asr = 2;
     params.adjustments.maghrib = 2;

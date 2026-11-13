@@ -139,7 +139,7 @@ membuat widget yang bagus justru tenggelam.
 - **Keluarga:** `systemMedium` (utama, wajib untuk daftar lengkap) + `systemSmall` (versi
   ringkas) + `accessoryRectangular`/`accessoryInline` (Lock Screen).
 - **Data:** on-device. `PrayerTimeLocalDataSourceImpl` sudah menghitung Kemenag RI
-  (Subuh 20°, Isya 18°, ihtiyat +2 menit, madhab Syafi'i) lewat package `adhan`.
+  (Subuh 20°, Isya 18°, ihtiyat +2 menit kecuali Terbit -2, madhab Syafi'i) lewat package `adhan`.
 - **Isi:** **semua waktu sholat** — Subuh, Dzuhur, Ashar, Maghrib, Isya. Terbit/Syuruq
   opsional (ditampilkan lebih redup sebagai penanda, bukan sholat).
 - **Strategi data:** snapshot jadwal (detail §5.2) — aplikasi menulis 7 hari ke depan ke
@@ -322,7 +322,7 @@ Karena waktu sholat murni astronomis dan tidak butuh login, ada dua pilihan untu
 Rekomendasi: **mulai dengan (1)**, naik ke (2) hanya kalau ternyata jadwal sering basi
 (setelah beberapa hari tanpa membuka app). Perhitungan Kemenag sudah dipakai identik di
 `prayer_time_local_data_source.dart`; port Swift-nya harus menyalin angka yang sama persis
-(Subuh 20°, Isya 18°, ihtiyat +2, madhab Syafi'i).
+(Subuh 20°, Isya 18°, ihtiyat +2 kecuali Terbit -2, madhab Syafi'i).
 
 ### 5.3 Bentuk snapshot
 
