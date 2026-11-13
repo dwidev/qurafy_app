@@ -1,12 +1,16 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/design_system/spacing.dart';
+import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_mini_toast.dart';
+import '../bloc/share_card_tool_settings_cubit.dart';
+import '../bloc/share_card_tool_settings_state.dart';
 import '../widgets/cards/share_card_preview.dart';
 import '../widgets/controls/share_card_backdrop_picker.dart';
 import '../widgets/controls/share_card_color_picker.dart';
@@ -25,16 +29,28 @@ import '../widgets/stage/share_card_page_dots.dart';
 /// pilihan gayanya berbeda (lima susunan capaian), dan alat yang relevan pun
 /// lebih sedikit. Yang sama hanya bahan UI-nya — bar alat dan panel setelan
 /// dipakai bersama lewat `widgets/controls/`.
-class ShareCardSessionPage extends StatefulWidget {
+class ShareCardSessionPage extends StatelessWidget {
   final ShareCardSessionData data;
 
   const ShareCardSessionPage({super.key, required this.data});
 
   @override
-  State<ShareCardSessionPage> createState() => _ShareCardSessionPageState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => getIt<ShareCardToolSettingsCubit>(),
+    child: _ShareCardSessionView(data: data),
+  );
 }
 
-class _ShareCardSessionPageState extends State<ShareCardSessionPage> {
+class _ShareCardSessionView extends StatefulWidget {
+  final ShareCardSessionData data;
+
+  const _ShareCardSessionView({required this.data});
+
+  @override
+  State<_ShareCardSessionView> createState() => _ShareCardSessionViewState();
+}
+
+class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
   static const double _stagePadding = QurafySpacing.space4;
   static const Duration _sheetMotion = Duration(milliseconds: 260);
   static const double _sheetMaxSize = 0.5;
@@ -43,21 +59,13 @@ class _ShareCardSessionPageState extends State<ShareCardSessionPage> {
   final GlobalKey _panelContentKey = GlobalKey();
   double _panelHeight = 0.0;
 
-  ShareCardBackdrop _backdrop = ShareCardBackdrop.none;
-  ShareCardRatio _ratio = ShareCardRatio.story;
-  double _backdropOpacity = 0.55;
-  double _backdropBlur = 0.0;
-  double _gradientOpacity = 0.5;
-  double _glow = 0.0;
-  int _styleIndex = 0;
-  ShareCardGradient? _gradient;
-  Color? _textColor;
-  bool _showWatermark = true;
-  bool _showSurahName = true;
-  bool _showPlan = true;
-  bool _showDay = true;
-  bool _showStreak = true;
   ShareCardToolId? _activeTool;
+
+  ShareCardToolSettings get _settings =>
+      context.read<ShareCardToolSettingsCubit>().state;
+
+  ShareCardToolSettingsCubit get _cubit =>
+      context.read<ShareCardToolSettingsCubit>();
 
   @override
   void dispose() {
@@ -105,10 +113,6 @@ class _ShareCardSessionPageState extends State<ShareCardSessionPage> {
     });
   }
 
-  void _selectBackdrop(ShareCardBackdrop backdrop) {
-    setState(() => _backdrop = backdrop);
-  }
-
   String get _activeToolTitle => switch (_activeTool) {
     ShareCardToolId.ratio => 'Rasio kartu',
     ShareCardToolId.font => 'Font ayat',
@@ -122,6 +126,7 @@ class _ShareCardSessionPageState extends State<ShareCardSessionPage> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final typography = context.typography;
+    context.watch<ShareCardToolSettingsCubit>();
 
     return Scaffold(
       appBar: AppBar(
@@ -182,7 +187,7 @@ class _ShareCardSessionPageState extends State<ShareCardSessionPage> {
                       Expanded(child: _buildStage()),
                       ShareCardPageDots(
                         count: ShareCardSessionStyle.values.length,
-                        currentIndex: _styleIndex,
+                        currentIndex: _settings.styleIndex,
                       ),
                       const SizedBox(height: QurafySpacing.space2),
                     ],
@@ -286,40 +291,39 @@ class _ShareCardSessionPageState extends State<ShareCardSessionPage> {
 
   Widget _buildToolContent(ShareCardToolId tool) => switch (tool) {
     ShareCardToolId.ratio => ShareCardRatioPicker(
-      selected: _ratio,
-      onChanged: (ratio) => setState(() => _ratio = ratio),
+      selected: _settings.ratio,
+      onChanged: _cubit.setRatio,
     ),
     ShareCardToolId.font => const SizedBox.shrink(),
     ShareCardToolId.ink => ShareCardColorPicker(
-      value: _textColor,
-      onChanged: (color) => setState(() => _textColor = color),
+      value: _settings.textColor,
+      onChanged: _cubit.setTextColor,
     ),
     ShareCardToolId.elements => ShareCardElementPicker(
-      watermark: _showWatermark,
-      surahName: _showSurahName,
-      onWatermarkChanged: (value) => setState(() => _showWatermark = value),
-      onSurahNameChanged: (value) => setState(() => _showSurahName = value),
-      plan: _showPlan,
-      day: _showDay,
-      streak: _showStreak,
-      onPlanChanged: (value) => setState(() => _showPlan = value),
-      onDayChanged: (value) => setState(() => _showDay = value),
-      onStreakChanged: (value) => setState(() => _showStreak = value),
+      watermark: _settings.showWatermark,
+      surahName: _settings.showSurahName,
+      onWatermarkChanged: (value) => _cubit.setWatermark(show: value),
+      onSurahNameChanged: (value) => _cubit.setSurahName(show: value),
+      plan: _settings.showPlan,
+      day: _settings.showDay,
+      streak: _settings.showStreak,
+      onPlanChanged: (value) => _cubit.setPlan(show: value),
+      onDayChanged: (value) => _cubit.setDay(show: value),
+      onStreakChanged: (value) => _cubit.setStreak(show: value),
     ),
     ShareCardToolId.backdrop => ShareCardBackdropPicker(
-      selected: _backdrop,
-      onChanged: _selectBackdrop,
-      gradient: _gradient,
-      onGradientChanged: (gradient) => setState(() => _gradient = gradient),
-      opacity: _backdropOpacity,
-      onOpacityChanged: (value) => setState(() => _backdropOpacity = value),
-      blur: _backdropBlur,
-      onBlurChanged: (value) => setState(() => _backdropBlur = value),
-      gradientOpacity: _gradientOpacity,
-      onGradientOpacityChanged: (value) =>
-          setState(() => _gradientOpacity = value),
-      glow: _glow,
-      onGlowChanged: (value) => setState(() => _glow = value),
+      selected: _settings.backdrop,
+      onChanged: _cubit.setBackdrop,
+      gradient: _settings.gradient,
+      onGradientChanged: _cubit.setGradient,
+      opacity: _settings.backdropOpacity,
+      onOpacityChanged: _cubit.setBackdropOpacity,
+      blur: _settings.backdropBlur,
+      onBlurChanged: _cubit.setBackdropBlur,
+      gradientOpacity: _settings.gradientOpacity,
+      onGradientOpacityChanged: _cubit.setGradientOpacity,
+      glow: _settings.glow,
+      onGlowChanged: _cubit.setGlow,
     ),
   };
 
@@ -336,36 +340,27 @@ class _ShareCardSessionPageState extends State<ShareCardSessionPage> {
             constraints.maxHeight - _stagePadding * 2,
             1.0,
           );
-          final cardWidth = math.min(maxWidth, maxHeight * _ratio.aspectRatio);
-          final cardHeight = cardWidth / _ratio.aspectRatio;
+          final cardWidth = math.min(
+            maxWidth,
+            maxHeight * _settings.ratio.aspectRatio,
+          );
+          final cardHeight = cardWidth / _settings.ratio.aspectRatio;
 
           return PageView.builder(
             controller: _pageController,
-            onPageChanged: (index) => setState(() => _styleIndex = index),
+            onPageChanged: _cubit.setStyleIndex,
             itemCount: ShareCardSessionStyle.values.length,
             itemBuilder: (context, index) => Center(
               child: ShareCardCardFrame(
                 width: cardWidth,
                 height: cardHeight,
-                radius: 18.0 * cardWidth / _ratio.baseWidth,
+                radius: 18.0 * cardWidth / _settings.ratio.baseWidth,
                 child: ShareCardPreview(
                   style: ShareCardStyle.kertas,
                   sessionStyle: ShareCardSessionStyle.values[index],
-                  gradient: _gradient,
                   subject: ShareCardSubject.session,
                   data: widget.data,
-                  backdrop: _backdrop,
-                  backdropOpacity: _backdropOpacity,
-                  backdropBlur: _backdropBlur,
-                  gradientOpacity: _gradientOpacity,
-                  glow: _glow,
-                  ratio: _ratio,
-                  textColor: _textColor,
-                  showWatermark: _showWatermark,
-                  showSurahName: _showSurahName,
-                  showPlan: _showPlan,
-                  showDay: _showDay,
-                  showStreak: _showStreak,
+                  settings: _settings,
                 ),
               ),
             ),

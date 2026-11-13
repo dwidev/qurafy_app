@@ -442,6 +442,8 @@ import '../../features/settings/domain/usecases/update_settings_use_case.dart'
 import '../../features/settings/presentation/bloc/reciters/reciters_cubit.dart'
     as _i672;
 import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
+import '../../features/share_card/presentation/bloc/share_card_tool_settings_cubit.dart'
+    as _i680;
 import '../../features/splash/presentation/bloc/splash_bloc.dart' as _i442;
 import '../../features/subscription/data/datasources/entitlement_local_data_source.dart'
     as _i289;
@@ -531,6 +533,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i791.ResolveDeviceTimezoneUseCase>(
       () => const _i791.ResolveDeviceTimezoneUseCase(),
+    );
+    gh.factory<_i680.ShareCardToolSettingsCubit>(
+      () => _i680.ShareCardToolSettingsCubit(),
     );
     gh.factory<_i319.CalculateZakatUseCase>(
       () => const _i319.CalculateZakatUseCase(),

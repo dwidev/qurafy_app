@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../core/extensions/context_extension.dart';
 import '../../share_card_data.dart';
+import '../../bloc/share_card_tool_settings_state.dart';
 import '../share_card_gradient.dart';
 import '../share_card_scope.dart';
 import 'share_card_backdrop_image.dart';
@@ -30,69 +31,33 @@ class ShareCardPreview extends StatelessWidget {
   final ShareCardStyle style;
   final ShareCardSubject subject;
   final ShareCardData data;
-  final ShareCardBackdrop backdrop;
-  final double backdropOpacity;
 
-  /// Kekaburan foto latar, sigma blur dalam piksel kanvas. `0` = tajam.
-  final double backdropBlur;
-
-  /// Kepekatan lapisan gradasi saat foto latar aktif. Tanpa foto, gradasi
-  /// tetap penuh karena ia satu-satunya latar.
-  final double gradientOpacity;
-
-  /// Kekuatan efek cahaya (gradasi radial putih) di atas latar. `0` = mati.
-  final double glow;
-  final ShareCardRatio ratio;
-  final ShareCardFont font;
-
-  /// Warna huruf blok ayat & terjemahan. `null` = ikut palet gaya kartu.
-  final Color? textColor;
+  /// Setelan tampilan dari alat di bar bawah (rasio, font, latar, elemen).
+  final ShareCardToolSettings settings;
 
   /// Susunan kartu saat subjeknya hasil tilawah.
   final ShareCardSessionStyle sessionStyle;
-
-  /// Gradasi latar pilihan pengguna. Bisa dipakai di semua gaya.
-  final ShareCardGradient? gradient;
-
-  /// Elemen kartu yang bisa disembunyikan lewat alat Elemen.
-  final bool showWatermark;
-  final bool showSurahName;
-  final bool showArabic;
-  final bool showTranslation;
-  final bool showPlan;
-  final bool showDay;
-  final bool showStreak;
 
   const ShareCardPreview({
     super.key,
     required this.style,
     required this.subject,
     this.data = kDemoShareCardVerse,
-    this.backdrop = ShareCardBackdrop.none,
-    this.backdropOpacity = 0.6,
-    this.backdropBlur = 0.0,
-    this.gradientOpacity = 0.5,
-    this.glow = 0.0,
-    this.ratio = ShareCardRatio.story,
-    this.font = ShareCardFont.uthmanic,
-    this.textColor,
+    this.settings = const ShareCardToolSettings(),
     this.sessionStyle = ShareCardSessionStyle.ringkas,
-    this.gradient,
-    this.showWatermark = true,
-    this.showSurahName = true,
-    this.showArabic = true,
-    this.showTranslation = true,
-    this.showPlan = true,
-    this.showDay = true,
-    this.showStreak = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final settings = this.settings;
+    final backdrop = settings.backdrop;
+    final gradient = settings.gradient;
+    final ratio = settings.ratio;
+    final font = settings.font;
     final hasBackdrop = backdrop.asset != null;
     final hasGradient = gradient != null;
     final gradientIsDark =
-        gradient != null && shareCardGradientUsesDarkInk(gradient!);
+        gradient != null && shareCardGradientUsesDarkInk(gradient);
     final colors = hasBackdrop
         ? _photoColors(QurafyColors.light)
         : hasGradient
@@ -101,7 +66,7 @@ class ShareCardPreview extends StatelessWidget {
     final typography = QurafyTypography.standard.copyWith(
       arabic: QurafyTypography.getArabicTextStyle(fontFamilyKey: font.key),
     );
-    final contentColor = textColor;
+    final contentColor = settings.textColor;
 
     return AspectRatio(
       aspectRatio: ratio.aspectRatio,
@@ -118,10 +83,10 @@ class ShareCardPreview extends StatelessWidget {
                 const ColoredBox(color: _photoBlack),
                 if (hasBackdrop)
                   Opacity(
-                    opacity: backdropOpacity.clamp(0.15, 1.0),
+                    opacity: settings.backdropOpacity.clamp(0.15, 1.0),
                     child: ShareCardBackdropImage(
                       asset: backdrop.asset!,
-                      blur: backdropBlur,
+                      blur: settings.backdropBlur,
                     ),
                   ),
                 if (hasBackdrop)
@@ -131,7 +96,7 @@ class ShareCardPreview extends StatelessWidget {
                 if (hasGradient)
                   Opacity(
                     opacity: hasBackdrop
-                        ? gradientOpacity.clamp(0.0, 1.0)
+                        ? settings.gradientOpacity.clamp(0.0, 1.0)
                         : 1.0,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -139,16 +104,16 @@ class ShareCardPreview extends StatelessWidget {
                           begin: Alignment.topRight,
                           end: Alignment.bottomLeft,
                           colors: shareCardGradientColors(
-                            gradient!,
+                            gradient,
                             QurafyColors.light,
                           ),
                         ),
                       ),
                     ),
                   ),
-                if (glow > 0.01)
+                if (settings.glow > 0.01)
                   Opacity(
-                    opacity: glow.clamp(0.0, 1.0),
+                    opacity: settings.glow.clamp(0.0, 1.0),
                     child: const DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: RadialGradient(
@@ -166,13 +131,13 @@ class ShareCardPreview extends StatelessWidget {
                   child: ShareCardCanvasScope(
                     height: ratio.baseHeight,
                     contentColor: contentColor,
-                    showWatermark: showWatermark,
-                    showSurahName: showSurahName,
-                    showArabic: showArabic,
-                    showTranslation: showTranslation,
-                    showPlan: showPlan,
-                    showDay: showDay,
-                    showStreak: showStreak,
+                    showWatermark: settings.showWatermark,
+                    showSurahName: settings.showSurahName,
+                    showArabic: settings.showArabic,
+                    showTranslation: settings.showTranslation,
+                    showPlan: settings.showPlan,
+                    showDay: settings.showDay,
+                    showStreak: settings.showStreak,
                     child: Builder(
                       builder: (inner) {
                         final darkBackdrop =

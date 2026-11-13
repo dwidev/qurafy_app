@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_pill.dart';
+import 'package:qurafy_app/features/share_card/presentation/bloc/share_card_tool_settings_cubit.dart';
+import 'package:qurafy_app/features/share_card/presentation/bloc/share_card_tool_settings_state.dart';
 import 'package:qurafy_app/features/share_card/presentation/pages/share_card_page.dart';
 import 'package:qurafy_app/features/share_card/presentation/pages/share_card_session_page.dart';
 import 'package:qurafy_app/features/share_card/presentation/share_card_data.dart';
@@ -16,6 +19,13 @@ bool _isLogoImage(ImageProvider provider) => switch (provider) {
 };
 
 void main() {
+  setUp(
+    () => getIt.registerFactory<ShareCardToolSettingsCubit>(
+      ShareCardToolSettingsCubit.new,
+    ),
+  );
+  tearDown(getIt.reset);
+
   testWidgets('halaman kartu ayat tampil dengan alatnya', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -456,7 +466,7 @@ void main() {
             child: SizedBox(
               width: 328.0,
               height: 410.0,
-              child: ShareCardPreview(
+              child: _preview(
                 style: ShareCardStyle.kertas,
                 subject: ShareCardSubject.session,
                 data: kDemoShareCardSession,
@@ -516,7 +526,7 @@ void main() {
                     child: SizedBox(
                       width: 328.0,
                       height: 410.0,
-                      child: ShareCardPreview(
+                      child: _preview(
                         style: style,
                         subject: subject,
                         backdrop: backdrop,
@@ -584,7 +594,7 @@ void main() {
                 child: SizedBox(
                   width: 328.0,
                   height: 410.0,
-                  child: ShareCardPreview(
+                  child: _preview(
                     style: style,
                     subject: ShareCardSubject.verse,
                     data: data,
@@ -651,7 +661,7 @@ void main() {
             child: SizedBox(
               width: 340.0,
               height: 425.0,
-              child: ShareCardPreview(
+              child: _preview(
                 style: ShareCardStyle.mihrab,
                 subject: ShareCardSubject.verse,
                 data: kDemoShareCardVerse,
@@ -691,7 +701,7 @@ void main() {
               child: SizedBox(
                 width: 340.0,
                 height: 425.0,
-                child: ShareCardPreview(
+                child: _preview(
                   style: style,
                   subject: ShareCardSubject.verse,
                   data: kDemoShareCardVerse,
@@ -719,7 +729,7 @@ void main() {
               child: SizedBox(
                 width: 340.0,
                 height: 425.0,
-                child: ShareCardPreview(
+                child: _preview(
                   style: ShareCardStyle.kertas,
                   sessionStyle: style,
                   subject: ShareCardSubject.session,
@@ -740,3 +750,33 @@ void main() {
     }
   });
 }
+
+/// Pratinjau dengan setelan alat yang dipakai test, tanpa mengulang objek
+/// setelan di tiap kasus.
+ShareCardPreview _preview({
+  required ShareCardStyle style,
+  required ShareCardSubject subject,
+  ShareCardData data = kDemoShareCardVerse,
+  ShareCardSessionStyle sessionStyle = ShareCardSessionStyle.ringkas,
+  ShareCardRatio ratio = ShareCardRatio.story,
+  ShareCardBackdrop backdrop = ShareCardBackdrop.none,
+  double backdropOpacity = 0.55,
+  double backdropBlur = 0.0,
+  ShareCardGradient? gradient,
+  double gradientOpacity = 0.5,
+  double glow = 0.0,
+}) => ShareCardPreview(
+  style: style,
+  subject: subject,
+  data: data,
+  sessionStyle: sessionStyle,
+  settings: ShareCardToolSettings(
+    ratio: ratio,
+    backdrop: backdrop,
+    backdropOpacity: backdropOpacity,
+    backdropBlur: backdropBlur,
+    gradient: gradient,
+    gradientOpacity: gradientOpacity,
+    glow: glow,
+  ),
+);
