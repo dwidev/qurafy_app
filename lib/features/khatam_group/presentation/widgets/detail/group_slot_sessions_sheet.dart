@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../../core/data/quran_data.dart';
 import '../../../../../core/di/injection.dart';
 import '../../../../../core/extensions/context_extension.dart';
 import '../../../../../core/widgets/sheets/reading_session_formatter.dart';
@@ -100,10 +101,17 @@ class GroupSlotSessionsSheet extends StatelessWidget {
   /// yang menunjuk ujung terjauh, dan bukan awal porsi/target harian).
   ///
   /// Bila tak ada sesi, hasilnya `null` sehingga pemanggil jatuh ke
-  /// `slot.resumeFrom`.
+  /// `slot.resumeFrom`. Sesi tanpa `endPosition` (atau berakhir di ayat
+  /// terakhir surah) juga `null`: posisi lanjutnya harus datang dari server —
+  /// menebak `end + 1` di situ menghasilkan surah 0 / ayat di luar surah dan
+  /// membuat reader membuka dari awal porsi.
   static Position? _resumeAfterLastSession(List<ReadingSession>? sessions) {
     if (sessions == null || sessions.isEmpty) return null;
     final end = sessions.last.endPosition;
+    if (end.surah < 1 || end.surah > quranSurahs.length || end.verse < 1) {
+      return null;
+    }
+    if (end.verse >= quranSurahs[end.surah - 1].totalVerses) return null;
     return Position(
       page: end.page,
       surah: end.surah,

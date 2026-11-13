@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -500,6 +502,57 @@ class TimeBadge extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tombol bagikan "kaca" di pojok kartu gelap: lingkaran tembus pandang dengan
+/// blur latar, garis tepi putih tipis, dan ikon bagikan. Dipakai kartu yang
+/// sudah tuntas dibaca, tempat tombol baca tidak lagi ditawarkan.
+class GlassShareButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  /// Label aksesibilitas + tooltip tombol.
+  final String label;
+
+  const GlassShareButton({
+    super.key,
+    required this.onTap,
+    this.label = 'Bagikan bacaan',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipOval(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
+        child: Material(
+          color: Colors.white.withValues(alpha: 0.12),
+          shape: CircleBorder(
+            side: BorderSide(
+              color: Colors.white.withValues(alpha: 0.24),
+              width: 1.0,
+            ),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 40.0,
+              height: 40.0,
+              child: Tooltip(
+                message: label,
+                child: Icon(
+                  LucideIcons.share2,
+                  size: 17.0,
+                  color: Colors.white,
+                  semanticLabel: label,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

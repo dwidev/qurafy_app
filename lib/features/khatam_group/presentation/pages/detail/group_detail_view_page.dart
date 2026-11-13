@@ -15,6 +15,7 @@ import '../../../domain/entities/khatam_group_member.dart';
 import '../../../domain/entities/khatam_relay_board.dart';
 import '../../../domain/entities/khatam_relay_slot.dart';
 import '../../../../quran/domain/entities/position.dart';
+import '../../../../share_card/domain/entities/share_card_session_reference.dart';
 import '../../bloc/group_detail/group_detail_bloc.dart';
 import '../../widgets/group_member_tile.dart';
 import '../../widgets/my_turn_deck.dart';
@@ -157,6 +158,18 @@ class _GroupDetailBody extends StatelessWidget {
     );
   }
 
+  /// Membuka kartu bagikan porsi yang sudah tuntas. Ringkasan dimuat halaman
+  /// kartu dari server (§3.20.23), jadi cukup kirim id grup + porsi.
+  void _openShareCard(BuildContext context, KhatamRelaySlot slot) {
+    final group = context.read<GroupDetailBloc>().state.group;
+    if (group == null) return;
+
+    AppNavigator.openShareCardSession(
+      context,
+      ShareCardRelayReference(groupId: group.id, slotId: slot.id),
+    );
+  }
+
   /// Tumpukan "Giliranku": [MyTurnDeck] (mekanik swipe) yang isinya kartu
   /// [MyTurnBlock] per giliran. Index awal diarahkan ke giliran **belum tuntas**
   /// paling awal (paling mendesak); kartu `done` yang lebih tua mengintip kiri.
@@ -186,6 +199,7 @@ class _GroupDetailBody extends StatelessWidget {
         slot: slots[index],
         onRead: () => _openReader(context, slots[index]),
         onOpenSessions: () => _openSessions(context, slots[index]),
+        onShare: () => _openShareCard(context, slots[index]),
       ),
     );
   }

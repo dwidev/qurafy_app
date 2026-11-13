@@ -316,19 +316,24 @@ class AppNavigator {
         isResume: hasResume,
         onStart: (isPhysical, isFocusMode) {
           if (isPhysical) {
-            _navigateToGroupPhysicalTimer(
-              context: context,
-              groupId: groupId,
-              slotId: slotId,
-              title: title,
-              startSurah: startSurah,
-              startVerse: startVerse,
-              endSurah: endSurah,
-              endVerse: endVerse,
-              endPage: endPage,
-              startPage: startPage,
-              juz: resumeJuz,
-              isFocusMode: isFocusMode,
+            context.push(
+              groupPhysicalTimerUrl(
+                groupId: groupId,
+                slotId: slotId,
+                title: title,
+                startSurah: startSurah,
+                startVerse: startVerse,
+                endSurah: endSurah,
+                endVerse: endVerse,
+                startPage: startPage,
+                endPage: endPage,
+                startJuz: startJuz,
+                resumeSurah: resumeSurah,
+                resumeVerse: resumeVerse,
+                resumePage: resumePage,
+                resumeJuz: resumeJuz,
+                focusMode: isFocusMode,
+              ),
             );
           } else {
             final settingsState = context.read<SettingsBloc>().state;
@@ -382,9 +387,13 @@ class AppNavigator {
     );
   }
 
-  /// Navigasi ke `GroupPhysicalTimerPage` (mode fisik) dengan konfigurasi grup.
-  static void _navigateToGroupPhysicalTimer({
-    required BuildContext context,
+  /// URL timer fisik Khatam Bareng — padanan [groupReaderUrl] untuk mode
+  /// `Al-Quran Fisik`.
+  ///
+  /// Bila porsi sudah punya sesi, mulai timer di `resumeFrom` supaya sesi yang
+  /// disimpan meneruskan bacaan (server menolak `start` yang mundur dari akhir
+  /// sesi sebelumnya), bukan mengulang dari awal porsi.
+  static String groupPhysicalTimerUrl({
     required String groupId,
     required String slotId,
     required String title,
@@ -392,38 +401,49 @@ class AppNavigator {
     required int startVerse,
     required int endSurah,
     required int endVerse,
-    int? endPage,
+    required bool focusMode,
     int? startPage,
-    int? juz,
-    required bool isFocusMode,
+    int? endPage,
+    int? startJuz,
+    int? resumeSurah,
+    int? resumeVerse,
+    int? resumePage,
+    int? resumeJuz,
   }) {
-    // Mode fisik sengaja **tidak** memakai posisi resume: `PhysicalTimerParams`
-    // mensyaratkan `start <= end` dan timer mengukur durasi bacaan dari awal
-    // porsi. Yang mengikuti posisi lanjutan adalah mode app (reader page).
-    //
-    // Policy & listener grup tidak lagi dikirim lewat `extra`: host page grup
-    // membangunnya sendiri dari `groupId`/`slotId`, sama seperti `GroupReaderPage`.
-    context.push(
-      '${AppRouter.physicalTimerPath}?focus=$isFocusMode'
-      '&isGroup=true'
-      '&groupId=$groupId'
-      '&slotId=$slotId'
-      '&scheduleId=$slotId'
-      '&startSurah=$startSurah'
-      '&startVerse=$startVerse'
-      '&startPage=${startPage ?? endPage ?? 1}'
-      '&endSurah=$endSurah'
-      '&endVerse=$endVerse'
-      '&endPage=${endPage ?? 1}'
-      '&juz=${juz ?? 1}'
-      // Porsi grup (relay) tidak punya konsep hari. Nilai wajib diisi agar
-      // `PhysicalTimerParams.tryParse` lolos, tetapi dipakai `1/1` supaya shell
-      // tahu ini bukan plan berhari-hari dan menyembunyikan metrik HARI.
-      '&dayNumber=1'
-      '&totalDays=1'
-      '&planTitle=${Uri.encodeComponent(title)}'
-      '&targetTitle=${Uri.encodeComponent(title)}',
-    );
+    // `PhysicalTimerParams` mensyaratkan `start <= end`. Resume yang sudah
+    // melewati ujung porsi (mis. sesi terakhir tepat di ayat terakhir) tidak
+    // bisa dipakai sebagai awal timer, jadi jatuh kembali ke awal porsi.
+    final hasResume =
+        resumeSurah != null &&
+        resumeVerse != null &&
+        (resumeSurah < endSurah ||
+            (resumeSurah == endSurah && resumeVerse <= endVerse));
+    final effectiveStartSurah = hasResume ? resumeSurah : startSurah;
+    final effectiveStartVerse = hasResume ? resumeVerse : startVerse;
+    final effectiveStartPage = hasResume
+        ? (resumePage ?? startPage ?? endPage ?? 1)
+        : (startPage ?? endPage ?? 1);
+    final juz = (hasResume ? resumeJuz : null) ?? startJuz ?? 1;
+
+    return '${AppRouter.physicalTimerPath}?focus=$focusMode'
+        '&isGroup=true'
+        '&groupId=$groupId'
+        '&slotId=$slotId'
+        '&scheduleId=$slotId'
+        '&startSurah=$effectiveStartSurah'
+        '&startVerse=$effectiveStartVerse'
+        '&startPage=$effectiveStartPage'
+        '&endSurah=$endSurah'
+        '&endVerse=$endVerse'
+        '&endPage=${endPage ?? effectiveStartPage}'
+        '&juz=$juz'
+        // Porsi grup (relay) tidak punya konsep hari. Nilai wajib diisi agar
+        // `PhysicalTimerParams.tryParse` lolos, tetapi dipakai `1/1` supaya
+        // shell tahu ini bukan plan berhari-hari dan menyembunyikan metrik HARI.
+        '&dayNumber=1'
+        '&totalDays=1'
+        '&planTitle=${Uri.encodeComponent(title)}'
+        '&targetTitle=${Uri.encodeComponent(title)}';
   }
 
   /// Membuka halaman kartu bagikan untuk satu jadwal/porsi.

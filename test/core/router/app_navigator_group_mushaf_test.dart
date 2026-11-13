@@ -119,6 +119,79 @@ void main() {
     });
   });
 
+  group('AppNavigator.groupPhysicalTimerUrl', () {
+    test('tanpa resume: timer mulai di awal porsi', () {
+      final url = AppNavigator.groupPhysicalTimerUrl(
+        groupId: 'grp-1',
+        slotId: 'slot-3',
+        title: 'Al-Baqarah 41 – 60',
+        startSurah: 2,
+        startVerse: 41,
+        endSurah: 2,
+        endVerse: 60,
+        startPage: 5,
+        endPage: 9,
+        startJuz: 1,
+        focusMode: false,
+      );
+
+      expect(url, contains('startSurah=2'));
+      expect(url, contains('startVerse=41'));
+      expect(url, contains('startPage=5'));
+      expect(url, contains('endVerse=60'));
+      expect(url, contains('juz=1'));
+    });
+
+    test('dengan resume: timer meneruskan dari sesi, bukan awal porsi', () {
+      final url = AppNavigator.groupPhysicalTimerUrl(
+        groupId: 'grp-1',
+        slotId: 'slot-3',
+        title: 'Al-Baqarah 41 – 60',
+        startSurah: 2,
+        startVerse: 41,
+        endSurah: 2,
+        endVerse: 60,
+        startPage: 5,
+        endPage: 9,
+        startJuz: 1,
+        resumeSurah: 2,
+        resumeVerse: 50,
+        resumePage: 7,
+        resumeJuz: 1,
+        focusMode: true,
+      );
+
+      expect(url, contains('startSurah=2'));
+      expect(url, contains('startVerse=50'));
+      expect(url, contains('startPage=7'));
+      expect(url, contains('focus=true'));
+      // Batas akhir porsi tetap utuh.
+      expect(url, contains('endVerse=60'));
+      expect(url, contains('endPage=9'));
+    });
+
+    test('resume melewati ujung porsi: jatuh ke awal porsi', () {
+      final url = AppNavigator.groupPhysicalTimerUrl(
+        groupId: 'grp-1',
+        slotId: 'slot-3',
+        title: 'Al-Baqarah 41 – 60',
+        startSurah: 2,
+        startVerse: 41,
+        endSurah: 2,
+        endVerse: 60,
+        startPage: 5,
+        endPage: 9,
+        resumeSurah: 2,
+        resumeVerse: 61,
+        resumePage: 10,
+        focusMode: false,
+      );
+
+      expect(url, contains('startVerse=41'));
+      expect(url, contains('startPage=5'));
+    });
+  });
+
   group('openGroupFocusModeSheet', () {
     late MockSettingsBloc settingsBloc;
 

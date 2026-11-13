@@ -97,11 +97,16 @@ class MyTurnBlock extends StatelessWidget {
   /// sebagai informasi tetapi tidak bisa diketuk.
   final VoidCallback? onOpenSessions;
 
+  /// Membuka kartu bagikan porsi ini. Hanya tampil pada kartu yang sudah
+  /// selesai dibaca, menggantikan baris riwayat sesi.
+  final VoidCallback? onShare;
+
   const MyTurnBlock({
     super.key,
     required this.slot,
     required this.onRead,
     this.onOpenSessions,
+    this.onShare,
   });
 
   @override
@@ -174,7 +179,10 @@ class MyTurnBlock extends StatelessWidget {
               ),
               // Badge jam adalah **perkiraan urutan**, bukan jadwal mengikat —
               // diberi awalan "±" agar tak terbaca sebagai gerbang waktu.
-              if (!isDone && !isMissed) ...[
+              if (isDone && onShare != null) ...[
+                const SizedBox(width: 8.0),
+                GlassShareButton(onTap: onShare!),
+              ] else if (!isDone && !isMissed) ...[
                 const SizedBox(width: 8.0),
                 TimeBadge(
                   label: '± $startTime–$endTime',
@@ -217,8 +225,11 @@ class MyTurnBlock extends StatelessWidget {
           ),
 
           // ── Riwayat sesi porsi: bisa diketuk → sheet riwayat yang sama
-          // dengan Khatam personal. ───────────────────────────────────────
-          if (sessionSummary != null && sessionSummary.hasSessions) ...[
+          // dengan Khatam personal. Kartu tuntas tidak lagi menampilkannya —
+          // di sana yang relevan hanya bagikan hasil bacaan. ────────────────
+          if (!isDone &&
+              sessionSummary != null &&
+              sessionSummary.hasSessions) ...[
             const SizedBox(height: 12.0),
             QfSessionHistoryRow(
               label: ReadingSessionFormatter.summaryLabel(
