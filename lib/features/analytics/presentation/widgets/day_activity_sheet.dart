@@ -237,16 +237,22 @@ class DayActivitySheet extends StatelessWidget {
                       pagesOrVerses = '$durationMins mnt';
                     }
 
+                    final item = ReadingHistoryItem(
+                      title: session.title,
+                      dateText: timeRange,
+                      durationMinutes: durationMins,
+                      pagesOrVerses: pagesOrVerses,
+                      isCompleted: session.isCompleted,
+                      scope: session.scope,
+                      positionRange: _positionRange(session),
+                      scheduleId: session.scheduleId,
+                      groupId: session.groupId,
+                      slotId: session.slotId,
+                    );
+
                     return ReadingHistoryTile(
-                      item: ReadingHistoryItem(
-                        title: session.title,
-                        dateText: timeRange,
-                        durationMinutes: durationMins,
-                        pagesOrVerses: pagesOrVerses,
-                        isCompleted: session.isCompleted,
-                        scope: session.scope,
-                        positionRange: _positionRange(session),
-                      ),
+                      item: item,
+                      onShare: readingHistoryShareAction(context, item),
                     );
                   }),
               ],

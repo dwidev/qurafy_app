@@ -5,17 +5,16 @@ import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/reader_save_policy.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_navigator.dart';
-import '../../../../core/router/app_router.dart';
-import '../../../../core/widgets/sheets/schedule_completed_sheet.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../domain/entities/complete_schedule_result.dart';
 import '../../domain/repositories/khatam_repository.dart';
 import '../../domain/usecases/complete_schedule_use_case.dart';
+import '../../../share_card/domain/entities/share_card_session_reference.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
-import '../../../share_card/presentation/share_card_data.dart';
 import '../widgets/feel_after_read_overlay.dart';
+import 'khatam_schedule_completion.dart';
 
 /// Persists an individual (non-group) khatam reading session by dispatching
 /// [SaveReadingSessionEvent] to [TodayScheduleBloc].
@@ -137,6 +136,10 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
   /// Navigates to the khatam completion page (or pops with the emoji) once the
   /// [TodayScheduleBloc] emits [TodayScheduleCompleteSuccess].
   ///
+  /// Jadwal hari yang tuntas hanya mengembalikan emoji perasaan ke halaman plan;
+  /// halaman itulah yang menampilkan hujan emoji beserta tawaran berbagi, jadi
+  /// tidak ada dialog berbagi kedua di sini.
+  ///
   /// Called by the host's BlocListener — kept here so the navigation logic
   /// stays co-located with the rest of the completion flow.
   void finishSession(
@@ -145,27 +148,11 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
     String? selectedFeelingEmoji,
   }) {
     if (!result.isPlanCompleted) {
-      // Jadwal hari ini tuntas: tawarkan berbagi capaiannya dulu, baru tutup
-      // pembaca. Khatam penuh punya layar perayaannya sendiri.
-      ScheduleCompletedSheet.show(
-        context,
-        dayNumber: result.progress.dayNumber,
-        totalDays: result.progress.totalDays,
-        percentCompleted: result.progress.percentCompleted,
-        streakDays: result.progress.streak,
-        onShare: () {
-          context.pushReplacement(
-            AppRouter.shareCardSessionPath,
-            extra: ShareCardSessionData.fromScheduleDay(
-              dayNumber: result.progress.dayNumber,
-              totalDays: result.progress.totalDays,
-              percentCompleted: result.progress.percentCompleted,
-              streakDays: result.progress.streak,
-              planName: _planTitle,
-            ),
-          );
-        },
-        onDismiss: () => context.pop(selectedFeelingEmoji),
+      context.pop(
+        KhatamScheduleCompletion(
+          emoji: selectedFeelingEmoji,
+          reference: ShareCardScheduleReference(_scheduleId),
+        ),
       );
       return;
     }

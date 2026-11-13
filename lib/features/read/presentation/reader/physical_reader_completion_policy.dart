@@ -4,17 +4,16 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_navigator.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
-import '../../../../core/widgets/sheets/schedule_completed_sheet.dart';
 import '../../../khatam/domain/entities/complete_schedule_result.dart';
-import '../../../share_card/presentation/share_card_data.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_event.dart';
+import '../../../khatam/presentation/reader/khatam_schedule_completion.dart';
 import '../../../khatam/presentation/widgets/feel_after_read_overlay.dart';
+import '../../../share_card/domain/entities/share_card_session_reference.dart';
 
 /// Runs the post-save completion flow for a physical (mushaf) reading session:
 /// shows [FeelAfterReadOverlay], dispatches [CompleteTodayScheduleEvent] with
@@ -104,6 +103,10 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
   /// Navigates to the khatam completion page (or pops with the emoji) once the
   /// [TodayScheduleBloc] emits [TodayScheduleCompleteSuccess].
   ///
+  /// Jadwal hari yang tuntas hanya mengembalikan emoji perasaan ke halaman plan;
+  /// halaman itulah yang menampilkan hujan emoji beserta tawaran berbagi, jadi
+  /// tidak ada dialog berbagi kedua di sini.
+  ///
   /// Called by the host's BlocListener — kept here so the navigation logic
   /// stays co-located with the rest of the completion flow.
   void finishSession(
@@ -113,25 +116,11 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
     required String planTitle,
   }) {
     if (!result.isPlanCompleted) {
-      ScheduleCompletedSheet.show(
-        context,
-        dayNumber: result.progress.dayNumber,
-        totalDays: result.progress.totalDays,
-        percentCompleted: result.progress.percentCompleted,
-        streakDays: result.progress.streak,
-        onShare: () {
-          context.pushReplacement(
-            AppRouter.shareCardSessionPath,
-            extra: ShareCardSessionData.fromScheduleDay(
-              dayNumber: result.progress.dayNumber,
-              totalDays: result.progress.totalDays,
-              percentCompleted: result.progress.percentCompleted,
-              streakDays: result.progress.streak,
-              planName: params.planTitle,
-            ),
-          );
-        },
-        onDismiss: () => context.pop(selectedFeelingEmoji),
+      context.pop(
+        KhatamScheduleCompletion(
+          emoji: selectedFeelingEmoji,
+          reference: ShareCardScheduleReference(params.scheduleId),
+        ),
       );
       return;
     }

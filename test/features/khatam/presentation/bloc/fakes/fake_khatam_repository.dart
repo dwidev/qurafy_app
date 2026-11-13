@@ -11,6 +11,7 @@ import 'package:qurafy_app/features/khatam/domain/entities/khatam_overview.dart'
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_plan.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_progress.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule_share_summary.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedules_pagination.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/pause_result.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/plan_created_notification.dart';
@@ -166,6 +167,17 @@ class FakeKhatamRepository implements KhatamRepository {
   }
 
   // ── Bagian lain: nilai minimal, tak dipakai layar arsip ──────────────────
+
+  @override
+  Future<KhatamScheduleShareSummary> getScheduleShareSummary(
+    String scheduleId,
+  ) async {
+    return const KhatamScheduleShareSummary(
+      dayNumber: 1,
+      startPosition: sampleStartPosition,
+      endPosition: sampleStartPosition,
+    );
+  }
 
   @override
   Stream<CompleteScheduleResult> get onScheduleCompleted =>

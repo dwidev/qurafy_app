@@ -7,6 +7,7 @@ library;
 
 export '../domain/constants/share_card_constants.dart';
 export '../domain/entities/share_card_data.dart';
+export '../domain/entities/share_card_session_reference.dart';
 export '../domain/entities/share_card_stat.dart';
 export '../domain/enums/share_card_backdrop.dart';
 export '../domain/enums/share_card_corners.dart';

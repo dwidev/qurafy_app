@@ -190,6 +190,9 @@ class AnalyticsUiMapper {
             ? 'Hari ke-${session.dayNumber}'
             : null,
         juzLabel: (juz ?? 0) > 0 ? 'Juz $juz' : null,
+        scheduleId: session.scheduleId,
+        groupId: session.groupId,
+        slotId: session.slotId,
       );
     }).toList();
   }

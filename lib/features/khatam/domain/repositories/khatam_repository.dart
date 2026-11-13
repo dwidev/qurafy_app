@@ -7,6 +7,7 @@ import '../entities/khatam_archive_share_summary.dart';
 import '../entities/khatam_overview.dart';
 import '../entities/khatam_plan.dart';
 import '../entities/khatam_schedule.dart';
+import '../entities/khatam_schedule_share_summary.dart';
 import '../entities/khatam_schedules_pagination.dart';
 import '../entities/pause_reason.dart';
 import '../entities/pause_result.dart';
@@ -153,5 +154,10 @@ abstract class KhatamRepository {
   Future<KhatamArchiveDetail> getKhatamArchive(String planId);
   Future<List<int>> exportKhatamArchives();
   Future<KhatamArchiveShareSummary> getKhatamArchiveShareSummary(String planId);
+
+  /// `GET /tracker/khatam/schedules/:id/share` — ringkasan satu jadwal untuk
+  /// kartu bagikan (§3.19).
+  Future<KhatamScheduleShareSummary> getScheduleShareSummary(String scheduleId);
+
   void clearCache();
 }

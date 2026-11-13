@@ -10,6 +10,7 @@ import '../../domain/entities/khatam_archive_share_summary.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../domain/entities/khatam_schedule_share_summary.dart';
 import '../../domain/entities/khatam_schedules_pagination.dart';
 import '../../domain/entities/pause_result.dart';
 import '../../domain/entities/plan_created_notification.dart';
@@ -222,6 +223,13 @@ class KhatamRepositoryImpl implements KhatamRepository {
     String planId,
   ) {
     return _remoteDataSource.getKhatamArchiveShareSummary(planId);
+  }
+
+  @override
+  Future<KhatamScheduleShareSummary> getScheduleShareSummary(
+    String scheduleId,
+  ) {
+    return _remoteDataSource.getScheduleShareSummary(scheduleId);
   }
 
   @override

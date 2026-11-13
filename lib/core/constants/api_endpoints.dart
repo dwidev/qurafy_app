@@ -60,6 +60,8 @@ class ApiEndpoints {
       '/api/v1/tracker/khatam/plans/$id/schedules';
   static String khatamScheduleSessions(String id) =>
       '/api/v1/tracker/khatam/schedules/$id/sessions';
+  static String khatamScheduleShare(String id) =>
+      '/api/v1/tracker/khatam/schedules/$id/share';
   static String khatamScheduleComplete(String id) =>
       '/api/v1/tracker/khatam/schedules/$id/complete';
 
@@ -98,6 +100,8 @@ class ApiEndpoints {
       '/api/v1/khatam/groups/$id/sessions';
   static String groupRelaySlotSessions(String groupId, String slotId) =>
       '/api/v1/khatam/groups/$groupId/relay-slots/$slotId/sessions';
+  static String groupRelaySlotShare(String groupId, String slotId) =>
+      '/api/v1/khatam/groups/$groupId/relay-slots/$slotId/share';
   // Undangan pending (§3.20.19). `invitations` (literal) terdaftar sebelum
   // `/{groupId}` di server, jadi tak perlu URL-encoding.
   static String get groupInvitations => '/api/v1/khatam/groups/invitations';

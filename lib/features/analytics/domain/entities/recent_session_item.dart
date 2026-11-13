@@ -33,6 +33,12 @@ class RecentSessionItem extends Equatable {
   final RecentSessionScope scope;
   final String? planId;
   final String? scheduleId;
+
+  /// Id grup & porsi untuk sesi Khatam Bareng. Kontrak §8.1 saat ini tidak
+  /// mengirimnya; bila tersedia, kartu sesi grup bisa dibagikan lewat endpoint
+  /// share porsi (§3.20.23).
+  final String? groupId;
+  final String? slotId;
   final String title;
   final int? dayNumber;
   final DateTime startedAt;
@@ -49,6 +55,8 @@ class RecentSessionItem extends Equatable {
     this.scope = RecentSessionScope.personal,
     this.planId,
     this.scheduleId,
+    this.groupId,
+    this.slotId,
     required this.title,
     this.dayNumber,
     required this.startedAt,
@@ -69,6 +77,8 @@ class RecentSessionItem extends Equatable {
     scope,
     planId,
     scheduleId,
+    groupId,
+    slotId,
     title,
     dayNumber,
     startedAt,

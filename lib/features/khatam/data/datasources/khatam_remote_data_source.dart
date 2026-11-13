@@ -13,6 +13,7 @@ import '../models/khatam_overview_model.dart';
 import '../models/khatam_plan_model.dart';
 import '../models/khatam_progress_model.dart';
 import '../models/khatam_schedule_model.dart';
+import '../models/khatam_schedule_share_summary_model.dart';
 import '../models/khatam_schedules_pagination_model.dart';
 import '../models/pause_result_model.dart';
 import '../models/plan_created_notification_model.dart';
@@ -74,6 +75,9 @@ abstract class KhatamRemoteDataSource {
   Future<List<int>> exportKhatamArchives();
   Future<KhatamArchiveShareSummaryModel> getKhatamArchiveShareSummary(
     String planId,
+  );
+  Future<KhatamScheduleShareSummaryModel> getScheduleShareSummary(
+    String scheduleId,
   );
 }
 
@@ -344,6 +348,19 @@ class KhatamRemoteDataSourceImpl implements KhatamRemoteDataSource {
     final response = await _client.get(ApiEndpoints.khatamArchiveShare(planId));
     final raw = response.data as Map<String, dynamic>;
     return KhatamArchiveShareSummaryModel.fromJson(
+      raw['data'] as Map<String, dynamic>,
+    );
+  }
+
+  @override
+  Future<KhatamScheduleShareSummaryModel> getScheduleShareSummary(
+    String scheduleId,
+  ) async {
+    final response = await _client.get(
+      ApiEndpoints.khatamScheduleShare(scheduleId),
+    );
+    final raw = response.data as Map<String, dynamic>;
+    return KhatamScheduleShareSummaryModel.fromJson(
       raw['data'] as Map<String, dynamic>,
     );
   }

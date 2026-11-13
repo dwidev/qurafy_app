@@ -14,6 +14,7 @@ import '../../domain/entities/khatam_relay_slot.dart';
 import '../../domain/repositories/khatam_group_repository.dart';
 import '../../../khatam/data/models/reading_session_model.dart';
 import '../../../khatam/domain/entities/reading_session.dart';
+import '../../../khatam/domain/entities/khatam_schedule_share_summary.dart';
 import '../models/group_analytics_model.dart';
 import '../models/group_archive_summary_model.dart';
 import '../models/group_detail_model.dart';
@@ -26,6 +27,7 @@ import '../models/group_user_model.dart';
 import '../models/member_relay_analytics_model.dart';
 import '../models/relay_slot_model.dart';
 import '../models/relay_slot_page_model.dart';
+import '../models/relay_slot_share_summary_model.dart';
 import '../models/requests/create_group_request_model.dart';
 import '../models/requests/create_group_reading_session_request_model.dart';
 import '../models/requests/group_consent_request_model.dart';
@@ -87,6 +89,10 @@ abstract class KhatamGroupRemoteDataSource {
     CreateGroupReadingSessionParams params,
   );
   Future<List<ReadingSession>> getGroupReadingSessions(
+    String groupId,
+    String slotId,
+  );
+  Future<KhatamScheduleShareSummary> getRelaySlotShareSummary(
     String groupId,
     String slotId,
   );
@@ -400,5 +406,19 @@ class KhatamGroupRemoteDataSourceImpl implements KhatamGroupRemoteDataSource {
         .whereType<Map<String, dynamic>>()
         .map(ReadingSessionModel.fromJson)
         .toList();
+  }
+
+  @override
+  Future<KhatamScheduleShareSummary> getRelaySlotShareSummary(
+    String groupId,
+    String slotId,
+  ) async {
+    final response = await _client.get(
+      ApiEndpoints.groupRelaySlotShare(groupId, slotId),
+    );
+    final raw = response.data as Map<String, dynamic>;
+    return RelaySlotShareSummaryModel.fromJson(
+      raw['data'] as Map<String, dynamic>,
+    );
   }
 }

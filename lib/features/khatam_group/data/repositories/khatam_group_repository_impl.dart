@@ -13,6 +13,7 @@ import '../../domain/entities/khatam_group_archive_summary.dart';
 import '../../domain/entities/khatam_relay_slot.dart';
 import '../../domain/repositories/khatam_group_repository.dart';
 import '../../../khatam/domain/entities/reading_session.dart';
+import '../../../khatam/domain/entities/khatam_schedule_share_summary.dart';
 import '../../domain/services/khatam_group_widget_data_service.dart';
 import '../datasources/khatam_group_remote_data_source.dart';
 
@@ -277,4 +278,10 @@ class KhatamGroupRepositoryImpl implements KhatamGroupRepository {
     String groupId,
     String slotId,
   ) => _remote.getGroupReadingSessions(groupId, slotId);
+
+  @override
+  Future<KhatamScheduleShareSummary> getRelaySlotShareSummary(
+    String groupId,
+    String slotId,
+  ) => _remote.getRelaySlotShareSummary(groupId, slotId);
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
+import 'package:qurafy_app/core/router/app_navigator.dart';
+import 'package:qurafy_app/features/share_card/domain/entities/share_card_session_reference.dart';
 
 import '../../domain/entities/recent_session_item.dart';
 
@@ -41,6 +43,14 @@ class ReadingHistoryItem {
   /// Pribadi atau Khatam Bareng — menentukan ikon, warna, dan label.
   final RecentSessionScope scope;
 
+  /// Id jadwal personal untuk kartu bagikan.
+  final String? scheduleId;
+
+  /// Id grup & porsi untuk sesi Khatam Bareng; opsional karena kontrak §8.1
+  /// belum tentu mengirimnya.
+  final String? groupId;
+  final String? slotId;
+
   const ReadingHistoryItem({
     required this.title,
     required this.dateText,
@@ -52,9 +62,44 @@ class ReadingHistoryItem {
     this.pagesReadText,
     this.dayLabel,
     this.juzLabel,
+    this.scheduleId,
+    this.groupId,
+    this.slotId,
   });
 
   bool get isGroup => scope == RecentSessionScope.group;
+}
+
+/// Aksi bagikan untuk sesi riwayat: hanya sesi yang sudah **tuntas** dan punya
+/// id jadwal/porsi. Sesi yang belum selesai tidak diberi tombol karena kartunya
+/// akan menampilkan target yang belum tentu benar-benar dibaca.
+VoidCallback? readingHistoryShareAction(
+  BuildContext context,
+  ReadingHistoryItem item,
+) {
+  if (!item.isCompleted) return null;
+
+  final scheduleId = item.scheduleId;
+  if (scheduleId != null && scheduleId.isNotEmpty) {
+    return () => AppNavigator.openShareCardSession(
+      context,
+      ShareCardScheduleReference(scheduleId),
+    );
+  }
+
+  final groupId = item.groupId;
+  final slotId = item.slotId;
+  if (groupId != null &&
+      groupId.isNotEmpty &&
+      slotId != null &&
+      slotId.isNotEmpty) {
+    return () => AppNavigator.openShareCardSession(
+      context,
+      ShareCardRelayReference(groupId: groupId, slotId: slotId),
+    );
+  }
+
+  return null;
 }
 
 /// Menggabungkan keterangan kecil yang tersedia menjadi satu baris bertitik.
@@ -69,8 +114,14 @@ String? _metaLine(ReadingHistoryItem item) {
 class ReadingHistoryTile extends StatelessWidget {
   final ReadingHistoryItem item;
   final VoidCallback? onTap;
+  final VoidCallback? onShare;
 
-  const ReadingHistoryTile({super.key, required this.item, this.onTap});
+  const ReadingHistoryTile({
+    super.key,
+    required this.item,
+    this.onTap,
+    this.onShare,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -197,6 +248,10 @@ class ReadingHistoryTile extends StatelessWidget {
                   colors: colors,
                   typography: typography,
                 ),
+                if (onShare != null) ...[
+                  const SizedBox(width: 8),
+                  _ShareButton(onTap: onShare!, colors: colors),
+                ],
               ],
             ),
           ],
@@ -326,6 +381,37 @@ class _StatusLabel extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Tombol bagikan ringkas: lingkaran tenang dengan ikon, duduk di ujung baris
+/// bawah agar tidak bersaing dengan judul dan status.
+class _ShareButton extends StatelessWidget {
+  final VoidCallback onTap;
+  final QurafyColors colors;
+
+  const _ShareButton({required this.onTap, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 28.0,
+          height: 28.0,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.paper,
+            shape: BoxShape.circle,
+            border: Border.all(color: colors.edgeSoft, width: 1),
+          ),
+          child: Icon(LucideIcons.share2, size: 13.0, color: colors.muted),
+        ),
+      ),
     );
   }
 }

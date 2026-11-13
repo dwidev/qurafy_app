@@ -142,6 +142,8 @@ import '../../features/khatam/domain/usecases/get_plan_schedules_use_case.dart'
     as _i162;
 import '../../features/khatam/domain/usecases/get_reading_sessions_use_case.dart'
     as _i1004;
+import '../../features/khatam/domain/usecases/get_schedule_share_summary_use_case.dart'
+    as _i206;
 import '../../features/khatam/domain/usecases/get_today_schedule_use_case.dart'
     as _i927;
 import '../../features/khatam/domain/usecases/pause_plan_use_case.dart'
@@ -442,6 +444,8 @@ import '../../features/settings/domain/usecases/update_settings_use_case.dart'
 import '../../features/settings/presentation/bloc/reciters/reciters_cubit.dart'
     as _i672;
 import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
+import '../../features/share_card/presentation/bloc/share_card_session_cubit.dart'
+    as _i540;
 import '../../features/share_card/presentation/bloc/share_card_tool_settings_cubit.dart'
     as _i680;
 import '../../features/share_card/presentation/services/share_card_image_service.dart'
@@ -1234,6 +1238,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i989.KhatamGroupRepository>(),
       ),
     );
+    gh.factory<_i206.GetScheduleShareSummaryUseCase>(
+      () => _i206.GetScheduleShareSummaryUseCase(
+        gh<_i652.KhatamRepository>(),
+        gh<_i989.KhatamGroupRepository>(),
+      ),
+    );
     gh.factory<_i237.GetAnalyticsUseCase>(
       () => _i237.GetAnalyticsUseCase(gh<_i1044.AnalyticsRepository>()),
     );
@@ -1502,6 +1512,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i273.RelaySlotTakeNotifier>(),
         gh<_i33.WatchGroupSessionCreatedUseCase>(),
         gh<_i1003.WatchGroupChangedUseCase>(),
+      ),
+    );
+    gh.factory<_i540.ShareCardSessionCubit>(
+      () => _i540.ShareCardSessionCubit(
+        gh<_i206.GetScheduleShareSummaryUseCase>(),
       ),
     );
     gh.factoryParam<

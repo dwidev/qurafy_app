@@ -5,6 +5,7 @@ import 'package:qurafy_app/features/khatam/presentation/bloc/khatam_plan/khatam_
 
 import '../data/quran_data.dart';
 import '../../features/khatam/domain/entities/khatam_schedule.dart';
+import '../../features/share_card/domain/entities/share_card_session_reference.dart';
 import '../../features/read/presentation/widgets/focus_mode_sheet.dart';
 import '../../features/settings/domain/entities/user_settings.dart';
 import '../../features/settings/presentation/bloc/settings_bloc.dart';
@@ -23,7 +24,7 @@ class AppNavigator {
 
   /// Membuka layar baca untuk [schedule] — mode fisik ([PhysicalTimerPage])
   /// atau mode app ([KhatamReaderPage]) — dengan posisi resume bila ada.
-  static Future<String?> navigateToReading({
+  static Future<Object?> navigateToReading({
     required BuildContext context,
     required KhatamSchedule schedule,
     required bool isPhysical,
@@ -84,7 +85,7 @@ class AppNavigator {
           '&totalDays=$tDays'
           '&planTitle=${Uri.encodeComponent(pTitle)}'
           '&targetTitle=${Uri.encodeComponent(resumeTitle)}';
-      return context.push<String>(
+      return context.push<Object?>(
         '${AppRouter.physicalTimerPath}?focus=$isFocusMode$scheduleQuery',
       );
     } else {
@@ -148,7 +149,7 @@ class AppNavigator {
             '&endSurah=$endSurah'
             '&endVerse=$endVerse'
             '&endPage=$endPage';
-        return context.push<String>(
+        return context.push<Object?>(
           '${AppRouter.khatamMushafPath}?$mushafQuery',
         );
       }
@@ -164,7 +165,7 @@ class AppNavigator {
           '&title=${Uri.encodeComponent(schedule.formattedVerseRange)}'
           '&sessionCount=${schedule.sessionCount}'
           '&planTitle=${Uri.encodeComponent(pTitle)}';
-      return context.push<String>(
+      return context.push<Object?>(
         '${AppRouter.khatamReaderPath}?focus=$isFocusMode$scheduleQuery',
       );
     }
@@ -425,6 +426,24 @@ class AppNavigator {
     );
   }
 
+  /// Membuka halaman kartu bagikan untuk satu jadwal/porsi.
+  ///
+  /// Id dikirim sebagai query, bukan `extra`, supaya rute tetap bisa dibuka
+  /// ulang tanpa kehilangan konteks dan halaman kartu memuat datanya sendiri.
+  static void openShareCardSession(
+    BuildContext context,
+    ShareCardSessionReference reference,
+  ) {
+    final query = switch (reference) {
+      ShareCardScheduleReference(:final scheduleId) =>
+        '?scheduleId=${Uri.encodeComponent(scheduleId)}',
+      ShareCardRelayReference(:final groupId, :final slotId) =>
+        '?groupId=${Uri.encodeComponent(groupId)}'
+            '&slotId=${Uri.encodeComponent(slotId)}',
+    };
+    context.push('${AppRouter.shareCardSessionPath}$query');
+  }
+
   /// Membuka layar khatam selesai.
   ///
   /// Angkanya dikirim sebagai query, sama seperti rute lain, dan bukan lewat
@@ -471,7 +490,7 @@ class AppNavigator {
     required KhatamSchedule schedule,
     String? planTitle,
     int? totalDays,
-    void Function(String? emoji)? onFinished,
+    void Function(Object? result)? onFinished,
   }) {
     showModalBottomSheet(
       context: context,
@@ -490,8 +509,8 @@ class AppNavigator {
             isFocusMode: isFocusMode,
             planTitle: planTitle,
             totalDays: totalDays,
-          ).then((emoji) {
-            onFinished?.call(emoji);
+          ).then((result) {
+            onFinished?.call(result);
           });
         },
       ),

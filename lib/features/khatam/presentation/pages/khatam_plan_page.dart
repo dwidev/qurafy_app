@@ -15,13 +15,14 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
-import '../../../share_card/presentation/share_card_data.dart';
+import '../../../share_card/domain/entities/share_card_session_reference.dart';
 import '../../domain/entities/schedule_filter.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
 import '../bloc/khatam_plan/khatam_plan_state.dart';
+import '../reader/khatam_schedule_completion.dart';
 import '../widgets/edit_plan_sheet.dart';
-import '../widgets/emoji_rain_animation.dart';
+import '../widgets/khatam_day_completed_share_overlay.dart';
 import '../widgets/khatam_empty_state.dart';
 import '../widgets/khatam_progress_card.dart';
 import '../widgets/missed_schedule_banner.dart';
@@ -74,7 +75,6 @@ class _KhatamPlanPageView extends StatefulWidget {
 
 class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   final ScrollController _scrollController = ScrollController();
-  String? _activeRainEmoji;
   String? _handledReadingToken;
 
   /// Smart Recovery hanya ditawarkan sekali per kunjungan layar. Tanpa penanda
@@ -116,11 +116,54 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     }
   }
 
-  void _triggerEmojiRain(String emoji) {
+  /// Merayakan jadwal hari ini yang baru tuntas: overlay capaian dengan hujan
+  /// emoji, lalu kartu bagikan.
+  ///
+  /// Yang dibawa ke halaman kartu hanya [ShareCardScheduleReference]; menit,
+  /// halaman, dan rentang bacaan dimuat dari server di sana (§3.19). Dengan
+  /// begitu kartu tidak pernah menampilkan angka lama dari state BLoC yang
+  /// belum memuat sesi penutup.
+  Future<void> _celebrateCompletedDay(
+    KhatamScheduleCompletion completion,
+  ) async {
     if (!mounted) return;
-    setState(() {
-      _activeRainEmoji = emoji;
-    });
+    final reference = completion.reference;
+    if (reference is! ShareCardScheduleReference ||
+        reference.scheduleId.isEmpty) {
+      return;
+    }
+
+    final state = context.read<KhatamPlanBloc>().state;
+    if (state is! KhatamPlanLoaded) return;
+    final overview = state.overview;
+    if (overview == null) return;
+
+    final completedSchedule = _scheduleById(overview, reference.scheduleId);
+
+    final shouldShare = await KhatamDayCompletedShareOverlay.show(
+      context,
+      planTitle: state.plan.title,
+      dayNumber: completedSchedule?.dayNumber ?? overview.currentDay,
+      totalDays: overview.totalDays,
+      percentCompleted: overview.progressPercentage.round(),
+      streakDays: overview.streakDays,
+      emoji: completion.emoji ?? '',
+    );
+    if (!mounted || !shouldShare) return;
+
+    AppNavigator.openShareCardSession(context, reference);
+  }
+
+  /// Mencari jadwal berdasarkan id di overview: cek `todaySchedule` lebih dulu,
+  /// lalu daftar jadwal yang tampil. Dipakai supaya overlay tetap menunjuk hari
+  /// yang barusan dibaca walau state sudah bergeser.
+  KhatamSchedule? _scheduleById(KhatamOverview? overview, String id) {
+    if (overview == null) return null;
+    if (overview.todaySchedule?.id == id) return overview.todaySchedule;
+    for (final schedule in overview.schedules) {
+      if (schedule.id == id) return schedule;
+    }
+    return null;
   }
 
   void _openFocusModeForSchedule(KhatamSchedule targetSchedule) {
@@ -136,9 +179,9 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
       schedule: targetSchedule,
       planTitle: planTitle,
       totalDays: totalDays,
-      onFinished: (emoji) {
-        if (emoji != null && emoji.isNotEmpty) {
-          _triggerEmojiRain(emoji);
+      onFinished: (result) {
+        if (result is KhatamScheduleCompletion) {
+          _celebrateCompletedDay(result);
         }
       },
     );
@@ -348,34 +391,13 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
   }
 
   /// Kartu capaian untuk satu hari yang sudah tuntas di daftar rencana.
+  ///
+  /// Hanya id jadwal yang dikirim; halaman kartu memuat ringkasannya dari
+  /// server, jadi angka menit selalu versi final.
   void _shareSchedule(KhatamSchedule schedule) {
-    final end = schedule.endPosition;
-    final planState = context.read<KhatamPlanBloc>().state;
-    final overview = planState is KhatamPlanLoaded ? planState.overview : null;
-    final summary = schedule.sessionSummary;
-    final minutes =
-        summary?.totalDurationMinutes ??
-        schedule.sessions.fold<int>(0, (sum, s) => sum + s.durationMinutes);
-
-    context.push(
-      AppRouter.shareCardSessionPath,
-      extra: ShareCardSessionData.fromSession(
-        minutes: minutes,
-        pages: (end.page - schedule.startPosition.page).abs() + 1,
-        surahName: end.surahNameId,
-        surahNameArabic: end.surahNameArabic,
-        surahNumber: '${end.surah}',
-        verseLabel: '${end.verse}',
-        positionLabel: '${end.surahNameId} · ${end.surah}:${end.verse}',
-        sessionRange:
-            '${schedule.startPosition.surahNameId} '
-            '${schedule.startPosition.surah}:${schedule.startPosition.verse} → '
-            '${end.surahNameId} ${end.surah}:${end.verse}',
-        dayNumber: schedule.dayNumber,
-        totalDays: overview?.totalDays,
-        planName: overview?.plan?.title,
-        streakDays: overview?.streakDays,
-      ),
+    AppNavigator.openShareCardSession(
+      context,
+      ShareCardScheduleReference(schedule.id),
     );
   }
 
@@ -858,19 +880,6 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                       ),
                     ),
             ),
-            if (_activeRainEmoji != null && _activeRainEmoji!.isNotEmpty)
-              Positioned.fill(
-                child: EmojiRainAnimation(
-                  emoji: _activeRainEmoji!,
-                  onFinished: () {
-                    if (mounted) {
-                      setState(() {
-                        _activeRainEmoji = null;
-                      });
-                    }
-                  },
-                ),
-              ),
           ],
         );
       },

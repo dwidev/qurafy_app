@@ -862,7 +862,10 @@ class _AnalyticsViewState extends State<_AnalyticsView> {
       ...items.map(
         (item) => Padding(
           padding: const EdgeInsets.only(bottom: 8.0),
-          child: ReadingHistoryTile(item: item),
+          child: ReadingHistoryTile(
+            item: item,
+            onShare: readingHistoryShareAction(context, item),
+          ),
         ),
       ),
     ];

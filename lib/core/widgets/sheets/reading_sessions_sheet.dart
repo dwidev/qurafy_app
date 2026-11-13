@@ -471,16 +471,6 @@ class _SessionTile extends StatelessWidget {
               ),
             ),
           ),
-          if (session.onShare != null) ...[
-            const SizedBox(width: 4),
-            IconButton(
-              onPressed: session.onShare,
-              tooltip: 'Bagikan sesi',
-              icon: Icon(LucideIcons.share2, size: 16, color: colors.muted),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-            ),
-          ],
         ],
       ),
     );

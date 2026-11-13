@@ -44,12 +44,11 @@ import '../../features/quran/presentation/pages/tajweed_info_page.dart';
 import '../../features/tafsir/presentation/pages/tafsir_page.dart';
 import '../data/quran_data.dart';
 import '../../features/read/presentation/pages/physical_timer_page.dart';
-import '../../features/read/presentation/pages/session_summary_page.dart';
 import '../../features/qibla/presentation/pages/qibla_page.dart';
 import '../../features/settings/presentation/pages/reader_preferences_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/share_card/presentation/pages/share_card_page.dart';
-import '../../features/share_card/presentation/pages/share_card_session_page.dart';
+import '../../features/share_card/presentation/pages/share_card_session_loader_page.dart';
 import '../../features/share_card/presentation/share_card_data.dart';
 import '../../features/zakat/presentation/pages/zakat_calculator_page.dart';
 import '../../features/zikir/presentation/pages/zikir_counter_page.dart';
@@ -60,7 +59,6 @@ import '../../features/habit_tracker/presentation/pages/habit_tracker_page.dart'
 import '../../features/surah/presentation/pages/surah_page.dart';
 import '../monitoring/alice_service.dart';
 import 'params/physical_route_params.dart';
-import 'params/session_summary_params.dart';
 import 'params/tafsir_route_params.dart';
 
 class AppRouter {
@@ -91,7 +89,6 @@ class AppRouter {
   static const String weeklyRecapPath = '/recaps/weekly';
   static const String shareCardPath = '/share-card';
   static const String shareCardSessionPath = '/share-card/tilawah';
-  static const String sessionSummaryPath = '/session-summary';
   static const String journeyCalendarPath = '/journey/calendar';
   static const String bookmarksPath = '/bookmarks';
   static const String dashboardPath = '/home/dashboard';
@@ -192,10 +189,6 @@ class AppRouter {
         path: shareCardPath,
         builder: (context, state) {
           final extra = state.extra;
-          // Kartu hasil tilawah punya layarnya sendiri.
-          if (extra is ShareCardSessionData) {
-            return ShareCardSessionPage(data: extra);
-          }
           return ShareCardPage(
             data: extra is ShareCardVerseData ? extra : null,
           );
@@ -203,34 +196,11 @@ class AppRouter {
       ),
       GoRoute(
         path: shareCardSessionPath,
-        builder: (context, state) {
-          final extra = state.extra;
-          return ShareCardSessionPage(
-            data: extra is ShareCardSessionData ? extra : kDemoShareCardSession,
-          );
-        },
-      ),
-      GoRoute(
-        path: sessionSummaryPath,
-        builder: (context, state) {
-          final extra = state.extra;
-          return SessionSummaryPage(
-            params: extra is SessionSummaryParams
-                ? extra
-                : SessionSummaryParams(
-                    durationMinutes: 0,
-                    pagesRead: 0,
-                    positionLabel: '-',
-                    sessionRange: '',
-                    surahName: '-',
-                    surahNameArabic: '',
-                    surahNumber: '0',
-                    verseLabel: '0',
-                    juzNumber: 0,
-                    completedAt: DateTime.now(),
-                  ),
-          );
-        },
+        builder: (context, state) => ShareCardSessionLoaderPage(
+          reference: shareCardSessionReferenceFromQuery(
+            state.uri.queryParameters,
+          ),
+        ),
       ),
       GoRoute(
         path: journeyCalendarPath,

@@ -16,6 +16,8 @@ import 'package:qurafy_app/features/khatam_group/domain/entities/khatam_relay_sl
 import 'package:qurafy_app/features/khatam_group/domain/entities/relay_slot_member.dart';
 import 'package:qurafy_app/features/khatam_group/domain/repositories/khatam_group_repository.dart';
 import 'package:qurafy_app/features/khatam/domain/entities/reading_session.dart';
+import 'package:qurafy_app/features/khatam/domain/entities/khatam_schedule_share_summary.dart';
+import 'package:qurafy_app/features/quran/domain/entities/position.dart';
 
 /// Grup contoh untuk perekaman hasil palsu.
 KhatamGroup sampleGroup({
@@ -539,6 +541,32 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
     String groupId,
     String slotId,
   ) async => sessions;
+
+  @override
+  Future<KhatamScheduleShareSummary> getRelaySlotShareSummary(
+    String groupId,
+    String slotId,
+  ) async {
+    return const KhatamScheduleShareSummary(
+      dayNumber: 1,
+      startPosition: Position(
+        page: 1,
+        surah: 1,
+        verse: 1,
+        juz: 1,
+        surahNameId: 'Al-Fatihah',
+        surahNameArabic: 'الفاتحة',
+      ),
+      endPosition: Position(
+        page: 1,
+        surah: 1,
+        verse: 1,
+        juz: 1,
+        surahNameId: 'Al-Fatihah',
+        surahNameArabic: 'الفاتحة',
+      ),
+    );
+  }
 
   @override
   Stream<GroupSessionCreatedResult> get onGroupSessionCreated =>

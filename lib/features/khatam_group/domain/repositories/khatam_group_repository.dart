@@ -10,6 +10,7 @@ import '../entities/khatam_group_member.dart';
 import '../entities/khatam_relay_slot.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../../khatam/domain/entities/reading_session.dart';
+import '../../../khatam/domain/entities/khatam_schedule_share_summary.dart';
 
 /// Parameter pembuatan grup (`docs/api-contract.md` §3.20.2).
 class CreateGroupParams {
@@ -329,6 +330,13 @@ abstract class KhatamGroupRepository {
   /// `GET /groups/{groupId}/relay-slots/{slotId}/sessions` — daftar sesi satu
   /// porsi estafet (§3.20.22). Bentuk response sama dengan personal.
   Future<List<ReadingSession>> getGroupReadingSessions(
+    String groupId,
+    String slotId,
+  );
+
+  /// `GET /groups/:groupId/relay-slots/:slotId/share` — ringkasan satu porsi
+  /// untuk kartu bagikan (§3.20.23).
+  Future<KhatamScheduleShareSummary> getRelaySlotShareSummary(
     String groupId,
     String slotId,
   );
