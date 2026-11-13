@@ -137,7 +137,7 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
           // Collapsing / Sliding Target Title
           Positioned(
             left: _lerp(72, 56, t),
-            top: _lerp(minExtent + 20, statusBarHeight + 16, t),
+            top: _lerp(minExtent + 25, statusBarHeight + 18, t),
             child: Text(
               surahName,
               style: typography.heading.copyWith(
@@ -157,16 +157,16 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
               child: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: colors.accentSoft,
+                  color: colors.edgeSoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(LucideIcons.target, color: colors.accent, size: 20),
+                child: Icon(LucideIcons.target, color: colors.faint, size: 20),
               ),
             ),
           ),
           Positioned(
             left: 72,
-            top: minExtent + 6,
+            top: minExtent + 11,
             child: Opacity(
               opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
               child: Text(
@@ -184,20 +184,42 @@ class KhatamReaderHeaderDelegate extends SliverPersistentHeaderDelegate {
           // Timer Pill: sliding from right of card to the header corner
           Positioned(
             right: 16,
-            top: _lerp(minExtent + 12, statusBarHeight + 12, t),
+            top: _lerp(minExtent + 12, statusBarHeight + 9, t),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (onPreferencesPressed != null) ...[
-                  IconButton(
-                    icon: Icon(
-                      LucideIcons.slidersHorizontal,
-                      color: colors.ink,
-                      size: 20.0,
+                  Opacity(
+                    opacity: (0.0 + t * 2.0).clamp(0.0, 1.0),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) {
+                        return FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            scale: Tween<double>(
+                              begin: 0.75,
+                              end: 1.0,
+                            ).animate(animation),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: !isAudioPlaying
+                          ? IconButton(
+                              icon: Icon(
+                                LucideIcons.slidersHorizontal,
+                                color: colors.ink,
+                                size: 17.0,
+                              ),
+                              onPressed: onPreferencesPressed,
+                              tooltip: 'Preferensi bacaan',
+                              visualDensity: VisualDensity.compact,
+                            )
+                          : SizedBox.shrink(),
                     ),
-                    onPressed: onPreferencesPressed,
-                    tooltip: 'Preferensi bacaan',
-                    visualDensity: VisualDensity.compact,
                   ),
                   const SizedBox(width: 4.0),
                 ],

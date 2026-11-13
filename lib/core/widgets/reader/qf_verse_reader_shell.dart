@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -900,48 +901,60 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
           body: SafeArea(
             top: false,
             child: _isFocusMode
-                ? Column(
-                    children: [
-                      Container(
-                        padding: EdgeInsets.only(
-                          top: statusBarHeight + 6,
-                          bottom: 8,
-                        ),
-                        width: double.infinity,
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [Color(0xFF22C55E), Color(0xFF15803D)],
+                ? AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: SystemUiOverlayStyle.light,
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.only(
+                            top: statusBarHeight + 6,
+                            bottom: 8,
                           ),
-                        ),
-                        child: Center(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                LucideIcons.lock,
-                                color: Colors.white,
-                                size: 14,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              colors: [
+                                colors.planSurfaceStart,
+                                colors.planSurfaceEnd,
+                              ],
+                            ),
+                            border: Border(
+                              bottom: BorderSide(
+                                color: colors.planSurfaceBorder,
+                                width: 1.0,
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'FOCUS MODE ACTIVE',
-                                style: typography.caption.copyWith(
+                            ),
+                          ),
+                          child: Center(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  LucideIcons.lock,
                                   color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.0,
-                                  fontSize: 10.0,
+                                  size: 14,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                Text(
+                                  'FOCUS MODE ACTIVE',
+                                  style: typography.caption.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1.0,
+                                    fontSize: 10.0,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      Expanded(
-                        child: _buildReaderContent(blocContext, isGuest),
-                      ),
-                    ],
+                        Expanded(
+                          child: _buildReaderContent(blocContext, isGuest),
+                        ),
+                      ],
+                    ),
                   )
                 : _buildReaderContent(blocContext, isGuest),
           ),
