@@ -36,7 +36,8 @@ const List<String> _kHeatmapMonthNames = [
   'Des',
 ];
 
-const List<String> _kHeatmapWeekdayLabels = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+/// Inisial hari, urut Minggu → Sabtu: M, S, S, R, K, J, S.
+const List<String> _kHeatmapWeekdayLabels = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
 
 /// Widget ritme konsistensi tilawah bergaya stamp card minimalis.
 ///
@@ -275,7 +276,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
 
           const SizedBox(height: 12.0),
 
-          // Label hari dalam seminggu (S S R K J S M)
+          // Label hari dalam seminggu (M S S R K J S)
           Row(
             children: _kHeatmapWeekdayLabels.map((weekday) {
               return Expanded(
@@ -689,7 +690,7 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
     );
   }
 
-  /// Menyusun daftar hari ke dalam baris-baris 7 kolom (Senin–Minggu).
+  /// Menyusun daftar hari ke dalam baris-baris 7 kolom (Minggu–Sabtu).
   List<List<QfHeatmapDay?>> _buildCalendarGrid(List<QfHeatmapDay> days) {
     if (days.isEmpty) return const [];
 
@@ -718,8 +719,8 @@ class _QfConsistencyHeatmapState extends State<QfConsistencyHeatmap> {
     final List<List<QfHeatmapDay?>> grid = [];
     List<QfHeatmapDay?> currentWeek = [];
 
-    final firstWeekday = firstWithDate!.date!.weekday;
-    for (var i = 1; i < firstWeekday; i++) {
+    final leadingBlanks = firstWithDate!.date!.weekday % 7;
+    for (var i = 0; i < leadingBlanks; i++) {
       currentWeek.add(null);
     }
 

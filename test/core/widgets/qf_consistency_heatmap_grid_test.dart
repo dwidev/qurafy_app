@@ -135,6 +135,32 @@ void main() {
       );
     });
 
+    testWidgets('tanggal 13 November 2026 jatuh di kolom Jumat', (
+      tester,
+    ) async {
+      // 13 November 2026 = Jumat. Dengan urutan kolom Minggu → Sabtu, sel itu
+      // harus berada di indeks 5 — bukan 6 (Sabtu).
+      await tester.pumpWidget(
+        build(
+          rangeStart: DateTime(2026, 11, 1),
+          rangeEnd: DateTime(2026, 11, 30),
+          initialMonth: DateTime(2026, 11, 1),
+        ),
+      );
+
+      final key = ValueKey(
+        'heatmap-cell-${DateTime(2026, 11, 13).toIso8601String()}',
+      );
+      final row = tester.widget<Row>(
+        find.ancestor(of: find.byKey(key), matching: find.byType(Row)).first,
+      );
+      final index = row.children.indexWhere(
+        (c) =>
+            (c as Expanded).child is Center && ((c).child as Center).key == key,
+      );
+      expect(index, 5);
+    });
+
     testWidgets('semua tanggal berangka, berapapun statusnya', (tester) async {
       // 1–3 selesai, 4 terlewat, 5 mendatang.
       final days = <QfHeatmapDay>[

@@ -56,11 +56,11 @@ void main() {
       expect(find.text('Konsistensi bacaan'), findsOneWidget);
       expect(find.text('30 hari terakhir'), findsOneWidget);
 
-      // Pastikan label kolom hari tampil (S, S, R, K, J, S, M)
+      // Pastikan label kolom hari tampil urut Minggu → Sabtu (M, S, S, R, K, J, S).
       expect(
         find.text('S'),
         findsNWidgets(3),
-      ); // S (Senin), S (Sabtu), S (Selasa)
+      ); // S (Senin), S (Selasa), S (Sabtu)
       expect(find.text('R'), findsOneWidget);
       expect(find.text('K'), findsOneWidget);
       expect(find.text('J'), findsOneWidget);
