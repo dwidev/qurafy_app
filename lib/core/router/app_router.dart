@@ -50,7 +50,7 @@ import '../../features/settings/presentation/pages/reader_preferences_page.dart'
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/share_card/presentation/pages/share_card_page.dart';
 import '../../features/share_card/presentation/pages/share_card_session_page.dart';
-import '../../features/share_card/presentation/widgets/share_card_data.dart';
+import '../../features/share_card/presentation/share_card_data.dart';
 import '../../features/zakat/presentation/pages/zakat_calculator_page.dart';
 import '../../features/zikir/presentation/pages/zikir_counter_page.dart';
 import '../../features/settings/presentation/pages/bookmarks_page.dart';

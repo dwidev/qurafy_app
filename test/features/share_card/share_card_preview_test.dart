@@ -4,9 +4,9 @@ import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/widgets/chips/qf_pill.dart';
 import 'package:qurafy_app/features/share_card/presentation/pages/share_card_page.dart';
 import 'package:qurafy_app/features/share_card/presentation/pages/share_card_session_page.dart';
-import 'package:qurafy_app/features/share_card/presentation/widgets/share_card_data.dart';
-import 'package:qurafy_app/features/share_card/presentation/widgets/share_card_templates.dart';
-import 'package:qurafy_app/features/share_card/presentation/widgets/share_card_tools.dart';
+import 'package:qurafy_app/features/share_card/presentation/share_card_data.dart';
+import 'package:qurafy_app/features/share_card/presentation/widgets/cards/share_card_preview.dart';
+import 'package:qurafy_app/features/share_card/presentation/widgets/controls/share_card_tool_panel.dart';
 
 /// Logo bisa dibungkus [ResizeImage] saat `Image.asset` diberi `cacheWidth`.
 bool _isLogoImage(ImageProvider provider) => switch (provider) {

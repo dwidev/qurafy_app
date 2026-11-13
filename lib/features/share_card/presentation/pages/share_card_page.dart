@@ -7,12 +7,18 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/widgets/qf_mini_toast.dart';
-import '../widgets/share_card_data.dart';
-import '../widgets/share_card_templates.dart';
-import '../widgets/share_card_tools.dart';
-
-/// Alat yang panelnya bisa dibuka di bawah pratinjau.
-enum _Tool { ratio, font, ink, elements, backdrop }
+import '../widgets/cards/share_card_preview.dart';
+import '../widgets/controls/share_card_backdrop_picker.dart';
+import '../widgets/controls/share_card_color_picker.dart';
+import '../widgets/controls/share_card_element_picker.dart';
+import '../widgets/controls/share_card_font_picker.dart';
+import '../widgets/controls/share_card_ratio_picker.dart';
+import '../widgets/controls/share_card_tool_bar.dart';
+import '../widgets/controls/share_card_tool_id.dart';
+import '../widgets/controls/share_card_tool_panel.dart';
+import '../share_card_data.dart';
+import '../widgets/stage/share_card_card_frame.dart';
+import '../widgets/stage/share_card_page_dots.dart';
 
 /// Layar kartu bagikan **ayat** — pratinjau penuh, alat di bar bawah.
 ///
@@ -50,7 +56,7 @@ class _ShareCardPageState extends State<ShareCardPage> {
   bool _showSurahName = true;
   bool _showArabic = true;
   bool _showTranslation = true;
-  _Tool? _activeTool;
+  ShareCardToolId? _activeTool;
 
   @override
   void dispose() {
@@ -91,7 +97,7 @@ class _ShareCardPageState extends State<ShareCardPage> {
     );
   }
 
-  void _toggleTool(_Tool tool) {
+  void _toggleTool(ShareCardToolId tool) {
     final opening = _activeTool != tool;
     setState(() {
       _activeTool = opening ? tool : null;
@@ -104,11 +110,11 @@ class _ShareCardPageState extends State<ShareCardPage> {
   }
 
   String get _activeToolTitle => switch (_activeTool) {
-    _Tool.ratio => 'Rasio kartu',
-    _Tool.font => 'Font ayat',
-    _Tool.ink => 'Warna huruf',
-    _Tool.elements => 'Elemen kartu',
-    _Tool.backdrop => 'Latar kartu',
+    ShareCardToolId.ratio => 'Rasio kartu',
+    ShareCardToolId.font => 'Font ayat',
+    ShareCardToolId.ink => 'Warna huruf',
+    ShareCardToolId.elements => 'Elemen kartu',
+    ShareCardToolId.backdrop => 'Latar kartu',
     null => '',
   };
 
@@ -174,7 +180,7 @@ class _ShareCardPageState extends State<ShareCardPage> {
                   child: Column(
                     children: [
                       Expanded(child: _buildStage()),
-                      _PageDots(
+                      ShareCardPageDots(
                         count: ShareCardStyle.values.length,
                         currentIndex: _styleIndex,
                       ),
@@ -206,7 +212,7 @@ class _ShareCardPageState extends State<ShareCardPage> {
     );
   }
 
-  Widget _buildSheet(_Tool? tool) {
+  Widget _buildSheet(ShareCardToolId? tool) {
     return Column(
       children: [
         _buildToolBar(),
@@ -253,51 +259,51 @@ class _ShareCardPageState extends State<ShareCardPage> {
         ShareCardTool(
           icon: LucideIcons.crop,
           label: 'Rasio',
-          active: _activeTool == _Tool.ratio,
-          onTap: () => _toggleTool(_Tool.ratio),
+          active: _activeTool == ShareCardToolId.ratio,
+          onTap: () => _toggleTool(ShareCardToolId.ratio),
         ),
         ShareCardTool(
           icon: LucideIcons.type,
           label: 'Font',
-          active: _activeTool == _Tool.font,
-          onTap: () => _toggleTool(_Tool.font),
+          active: _activeTool == ShareCardToolId.font,
+          onTap: () => _toggleTool(ShareCardToolId.font),
         ),
         ShareCardTool(
           icon: LucideIcons.palette,
           label: 'Warna',
-          active: _activeTool == _Tool.ink,
-          onTap: () => _toggleTool(_Tool.ink),
+          active: _activeTool == ShareCardToolId.ink,
+          onTap: () => _toggleTool(ShareCardToolId.ink),
         ),
         ShareCardTool(
           icon: LucideIcons.eyeOff,
           label: 'Elemen',
-          active: _activeTool == _Tool.elements,
-          onTap: () => _toggleTool(_Tool.elements),
+          active: _activeTool == ShareCardToolId.elements,
+          onTap: () => _toggleTool(ShareCardToolId.elements),
         ),
         ShareCardTool(
           icon: LucideIcons.image,
           label: 'Latar',
-          active: _activeTool == _Tool.backdrop,
-          onTap: () => _toggleTool(_Tool.backdrop),
+          active: _activeTool == ShareCardToolId.backdrop,
+          onTap: () => _toggleTool(ShareCardToolId.backdrop),
         ),
       ],
     );
   }
 
-  Widget _buildToolContent(_Tool tool) => switch (tool) {
-    _Tool.ratio => ShareCardRatioPicker(
+  Widget _buildToolContent(ShareCardToolId tool) => switch (tool) {
+    ShareCardToolId.ratio => ShareCardRatioPicker(
       selected: _ratio,
       onChanged: (ratio) => setState(() => _ratio = ratio),
     ),
-    _Tool.font => ShareCardFontPicker(
+    ShareCardToolId.font => ShareCardFontPicker(
       selected: _font,
       onChanged: (font) => setState(() => _font = font),
     ),
-    _Tool.ink => ShareCardColorPicker(
+    ShareCardToolId.ink => ShareCardColorPicker(
       value: _textColor,
       onChanged: (color) => setState(() => _textColor = color),
     ),
-    _Tool.elements => ShareCardElementPicker(
+    ShareCardToolId.elements => ShareCardElementPicker(
       watermark: _showWatermark,
       surahName: _showSurahName,
       arabic: _showArabic,
@@ -315,7 +321,7 @@ class _ShareCardPageState extends State<ShareCardPage> {
         if (!value) _showArabic = true;
       }),
     ),
-    _Tool.backdrop => ShareCardBackdropPicker(
+    ShareCardToolId.backdrop => ShareCardBackdropPicker(
       selected: _backdrop,
       onChanged: _selectBackdrop,
       gradient: _gradient,
@@ -354,7 +360,7 @@ class _ShareCardPageState extends State<ShareCardPage> {
             onPageChanged: (index) => setState(() => _styleIndex = index),
             itemCount: ShareCardStyle.values.length,
             itemBuilder: (context, index) => Center(
-              child: _CardFrame(
+              child: ShareCardCardFrame(
                 width: cardWidth,
                 height: cardHeight,
                 radius: 18.0 * cardWidth / _ratio.baseWidth,
@@ -387,74 +393,5 @@ class _ShareCardPageState extends State<ShareCardPage> {
   void _closeActiveTool() {
     final tool = _activeTool;
     if (tool != null) _toggleTool(tool);
-  }
-}
-
-/// Indikator posisi gaya: pil aktif memanjang, sisanya titik.
-class _PageDots extends StatelessWidget {
-  final int count;
-  final int currentIndex;
-
-  const _PageDots({required this.count, required this.currentIndex});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsets.symmetric(horizontal: 2.5),
-            width: i == currentIndex ? 16.0 : 5.0,
-            height: 5.0,
-            decoration: BoxDecoration(
-              color: i == currentIndex ? colors.ink : colors.edgeSoft,
-              borderRadius: BorderRadius.circular(3.0),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Bingkai tipis + bayangan lembut supaya kartu tetap terbaca sebagai kartu
-/// walau gayanya tidak punya border sendiri (mis. `mushaf`, `sunyi`).
-class _CardFrame extends StatelessWidget {
-  final double width;
-  final double height;
-  final double radius;
-  final Widget child;
-
-  const _CardFrame({
-    required this.width,
-    required this.height,
-    required this.radius,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: colors.edge, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 12.0,
-            offset: const Offset(0.0, 3.0),
-          ),
-        ],
-      ),
-      child: child,
-    );
   }
 }

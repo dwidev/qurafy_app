@@ -35,7 +35,7 @@ import '../../../quran/domain/entities/position.dart';
 import '../../../quran/presentation/pages/tajweed_info_page.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
-import '../../../share_card/presentation/widgets/share_card_data.dart';
+import '../../../share_card/presentation/share_card_data.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
 import '../reader/group_mushaf_session.dart';

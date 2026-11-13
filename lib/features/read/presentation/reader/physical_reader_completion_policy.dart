@@ -9,7 +9,7 @@ import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../../../core/widgets/sheets/schedule_completed_sheet.dart';
 import '../../../khatam/domain/entities/complete_schedule_result.dart';
-import '../../../share_card/presentation/widgets/share_card_data.dart';
+import '../../../share_card/presentation/share_card_data.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';

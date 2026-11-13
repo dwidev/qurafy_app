@@ -9,7 +9,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/router/params/session_summary_params.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_surface_card.dart';
-import '../../../share_card/presentation/widgets/share_card_data.dart';
+import '../../../share_card/presentation/share_card_data.dart';
 
 /// Layar "sesi tilawah selesai".
 ///

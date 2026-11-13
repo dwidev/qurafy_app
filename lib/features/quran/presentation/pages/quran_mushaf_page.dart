@@ -18,7 +18,7 @@ import '../../../saved_verses/presentation/bloc/saved_verses_bloc.dart';
 import '../../../saved_verses/presentation/bloc/saved_verses_event.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
-import '../../../share_card/presentation/widgets/share_card_data.dart';
+import '../../../share_card/presentation/share_card_data.dart';
 import 'tajweed_info_page.dart';
 
 /// Reader mushaf 15 baris per halaman standar Madinah (Naskh) — mode global.

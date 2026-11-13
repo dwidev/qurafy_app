@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../share_card/presentation/widgets/share_card_data.dart';
+import '../../../share_card/presentation/share_card_data.dart';
 import '../../../../core/widgets/sheets/reading_session_formatter.dart';
 import '../../../../core/widgets/sheets/reading_sessions_sheet.dart';
 import '../../domain/entities/reading_session.dart';

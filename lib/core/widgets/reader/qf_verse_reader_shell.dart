@@ -31,7 +31,7 @@ import '../../../features/saved_verses/presentation/bloc/saved_verses_state.dart
 import '../../../features/saved_verses/presentation/widgets/add_bookmark_note_sheet.dart';
 import '../../../features/settings/presentation/bloc/settings_bloc.dart';
 import '../../../features/settings/presentation/bloc/settings_state.dart';
-import '../../../features/share_card/presentation/widgets/share_card_data.dart';
+import '../../../features/share_card/presentation/share_card_data.dart';
 import '../../design_system/spacing.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';

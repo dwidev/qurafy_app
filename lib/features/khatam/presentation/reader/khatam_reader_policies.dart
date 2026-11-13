@@ -14,7 +14,7 @@ import '../../domain/usecases/complete_schedule_use_case.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
-import '../../../share_card/presentation/widgets/share_card_data.dart';
+import '../../../share_card/presentation/share_card_data.dart';
 import '../widgets/feel_after_read_overlay.dart';
 
 /// Persists an individual (non-group) khatam reading session by dispatching
