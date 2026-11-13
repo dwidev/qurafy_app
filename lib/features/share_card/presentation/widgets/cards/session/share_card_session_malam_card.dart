@@ -12,12 +12,14 @@ class ShareCardSessionMalamCard extends StatelessWidget {
   final ShareCardSessionData data;
   final bool darkBackdrop;
   final bool hasGradient;
+  final bool transparent;
 
   const ShareCardSessionMalamCard({
     super.key,
     required this.data,
     required this.darkBackdrop,
     required this.hasGradient,
+    this.transparent = false,
   });
 
   @override
@@ -31,13 +33,15 @@ class ShareCardSessionMalamCard extends StatelessWidget {
     );
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [v.colors.planSurfaceStart, v.colors.planSurfaceEnd],
-        ),
-      ),
+      decoration: transparent
+          ? null
+          : BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [v.colors.planSurfaceStart, v.colors.planSurfaceEnd],
+              ),
+            ),
       padding: ShareCardSessionView.padding,
       child: Stack(
         fit: StackFit.expand,

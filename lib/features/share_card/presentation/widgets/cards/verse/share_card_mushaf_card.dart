@@ -18,18 +18,20 @@ class ShareCardMushafCard extends StatelessWidget {
   final ShareCardVerseData data;
   final ShareCardSubject subject;
   final bool onPhoto;
+  final bool transparent;
 
   const ShareCardMushafCard({
     super.key,
     required this.data,
     required this.subject,
     required this.onPhoto,
+    this.transparent = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
-    final paper = onPhoto ? Colors.transparent : kMushafPaper;
+    final paper = onPhoto || transparent ? Colors.transparent : kMushafPaper;
     final ink = onPhoto ? Colors.white : kMushafInk;
     final gold = onPhoto ? Colors.white.withValues(alpha: 0.55) : kMushafGold;
 

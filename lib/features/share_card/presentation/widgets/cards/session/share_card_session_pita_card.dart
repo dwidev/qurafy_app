@@ -11,12 +11,14 @@ class ShareCardSessionPitaCard extends StatelessWidget {
   final ShareCardSessionData data;
   final bool darkBackdrop;
   final bool hasGradient;
+  final bool transparent;
 
   const ShareCardSessionPitaCard({
     super.key,
     required this.data,
     required this.darkBackdrop,
     required this.hasGradient,
+    this.transparent = false,
   });
 
   @override
@@ -30,13 +32,15 @@ class ShareCardSessionPitaCard extends StatelessWidget {
     );
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [v.colors.planSurfaceStart, v.colors.planSurfaceEnd],
-        ),
-      ),
+      decoration: transparent
+          ? null
+          : BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [v.colors.planSurfaceStart, v.colors.planSurfaceEnd],
+              ),
+            ),
       padding: ShareCardSessionView.padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

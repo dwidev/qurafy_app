@@ -9,6 +9,7 @@ export '../domain/constants/share_card_constants.dart';
 export '../domain/entities/share_card_data.dart';
 export '../domain/entities/share_card_stat.dart';
 export '../domain/enums/share_card_backdrop.dart';
+export '../domain/enums/share_card_corners.dart';
 export '../domain/enums/share_card_font.dart';
 export '../domain/enums/share_card_gradient_option.dart';
 export '../domain/enums/share_card_ratio.dart';

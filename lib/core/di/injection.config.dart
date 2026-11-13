@@ -444,6 +444,8 @@ import '../../features/settings/presentation/bloc/reciters/reciters_cubit.dart'
 import '../../features/settings/presentation/bloc/settings_bloc.dart' as _i585;
 import '../../features/share_card/presentation/bloc/share_card_tool_settings_cubit.dart'
     as _i680;
+import '../../features/share_card/presentation/services/share_card_image_service.dart'
+    as _i694;
 import '../../features/splash/presentation/bloc/splash_bloc.dart' as _i442;
 import '../../features/subscription/data/datasources/entitlement_local_data_source.dart'
     as _i289;
@@ -604,6 +606,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i246.DailyVerseWidgetDataService>(
       () => _i246.DailyVerseWidgetDataService(),
+    );
+    gh.lazySingleton<_i694.ShareCardImageService>(
+      () => _i694.ShareCardImageService(),
     );
     gh.lazySingleton<_i637.KhatamNotificationCenter>(
       () => _i637.KhatamNotificationCenter(

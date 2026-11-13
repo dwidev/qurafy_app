@@ -19,6 +19,7 @@ class ShareCardSessionCard extends StatelessWidget {
   final ShareCardSessionStyle style;
   final bool darkBackdrop;
   final bool hasGradient;
+  final bool transparent;
 
   const ShareCardSessionCard({
     super.key,
@@ -26,6 +27,7 @@ class ShareCardSessionCard extends StatelessWidget {
     required this.style,
     required this.darkBackdrop,
     required this.hasGradient,
+    this.transparent = false,
   });
 
   @override
@@ -49,6 +51,7 @@ class ShareCardSessionCard extends StatelessWidget {
       data: data,
       darkBackdrop: darkBackdrop,
       hasGradient: hasGradient,
+      transparent: transparent,
     ),
     ShareCardSessionStyle.lapis => ShareCardSessionLapisCard(
       data: data,
@@ -64,6 +67,7 @@ class ShareCardSessionCard extends StatelessWidget {
       data: data,
       darkBackdrop: darkBackdrop,
       hasGradient: hasGradient,
+      transparent: transparent,
     ),
     ShareCardSessionStyle.ornamen => ShareCardSessionOrnamenCard(
       data: data,

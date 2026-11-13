@@ -24,6 +24,9 @@ class ShareCardVerseCard extends StatelessWidget {
   final ShareCardRatio ratio;
   final bool onPhoto;
 
+  /// Tanpa latar: gaya yang menggambar latar sendiri tidak menggambarnya.
+  final bool transparent;
+
   const ShareCardVerseCard({
     super.key,
     required this.data,
@@ -31,12 +34,17 @@ class ShareCardVerseCard extends StatelessWidget {
     required this.style,
     required this.ratio,
     required this.onPhoto,
+    this.transparent = false,
   });
 
   @override
   Widget build(BuildContext context) => switch (style) {
     ShareCardStyle.kertas => ShareCardKertasCard(data: data, subject: subject),
-    ShareCardStyle.zamrud => ShareCardZamrudCard(data: data, subject: subject),
+    ShareCardStyle.zamrud => ShareCardZamrudCard(
+      data: data,
+      subject: subject,
+      transparent: transparent,
+    ),
     ShareCardStyle.mihrab => ShareCardMihrabCard(
       data: data,
       subject: subject,
@@ -46,8 +54,13 @@ class ShareCardVerseCard extends StatelessWidget {
       data: data,
       subject: subject,
       onPhoto: onPhoto,
+      transparent: transparent,
     ),
-    ShareCardStyle.malam => ShareCardMalamCard(data: data, subject: subject),
+    ShareCardStyle.malam => ShareCardMalamCard(
+      data: data,
+      subject: subject,
+      transparent: transparent,
+    ),
     ShareCardStyle.geometri => ShareCardGeometriCard(
       data: data,
       subject: subject,

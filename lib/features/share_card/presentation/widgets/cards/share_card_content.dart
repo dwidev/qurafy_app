@@ -18,6 +18,9 @@ class ShareCardContent extends StatelessWidget {
   final bool darkBackdrop;
   final bool hasGradient;
 
+  /// Tanpa latar: permukaan kartu dan lapisan latar tidak digambar.
+  final bool transparent;
+
   const ShareCardContent({
     super.key,
     required this.data,
@@ -28,6 +31,7 @@ class ShareCardContent extends StatelessWidget {
     required this.hasBackdrop,
     required this.darkBackdrop,
     required this.hasGradient,
+    required this.transparent,
   });
 
   @override
@@ -37,6 +41,7 @@ class ShareCardContent extends StatelessWidget {
       style: sessionStyle,
       darkBackdrop: darkBackdrop,
       hasGradient: hasGradient,
+      transparent: transparent,
     ),
     ShareCardVerseData verse => ShareCardVerseCard(
       data: verse,
@@ -44,6 +49,7 @@ class ShareCardContent extends StatelessWidget {
       style: style,
       ratio: ratio,
       onPhoto: hasBackdrop,
+      transparent: transparent,
     ),
   };
 }

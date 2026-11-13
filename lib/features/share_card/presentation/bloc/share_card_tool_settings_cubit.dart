@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../domain/enums/share_card_backdrop.dart';
+import '../../domain/enums/share_card_corners.dart';
 import '../../domain/enums/share_card_font.dart';
 import '../../domain/enums/share_card_gradient_option.dart';
 import '../../domain/enums/share_card_ratio.dart';
@@ -21,6 +22,12 @@ class ShareCardToolSettingsCubit extends Cubit<ShareCardToolSettings> {
   void setRatio(ShareCardRatio ratio) => emit(state.copyWith(ratio: ratio));
 
   void setFont(ShareCardFont font) => emit(state.copyWith(font: font));
+
+  void setCorners(ShareCardCorners corners) =>
+      emit(state.copyWith(corners: corners));
+
+  void setTransparent({required bool transparent}) =>
+      emit(state.copyWith(transparent: transparent));
 
   /// `null` mengembalikan warna huruf ke palet gaya kartu.
   void setTextColor(Color? color) => emit(

@@ -54,11 +54,14 @@ class ShareCardPreview extends StatelessWidget {
     final gradient = settings.gradient;
     final ratio = settings.ratio;
     final font = settings.font;
-    final hasBackdrop = backdrop.asset != null;
-    final hasGradient = gradient != null;
+    final transparent = settings.transparent;
+    final hasBackdrop = backdrop.asset != null && !transparent;
+    final hasGradient = gradient != null && !transparent;
     final gradientIsDark =
         gradient != null && shareCardGradientUsesDarkInk(gradient);
-    final colors = hasBackdrop
+    final colors = transparent
+        ? _noBackgroundColors(QurafyColors.light)
+        : hasBackdrop
         ? _photoColors(QurafyColors.light)
         : hasGradient
         ? _transparentSurfaceColors(QurafyColors.light, dark: gradientIsDark)
@@ -76,11 +79,11 @@ class ShareCardPreview extends StatelessWidget {
           width: ratio.baseWidth,
           height: ratio.baseHeight,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(18.0),
+            borderRadius: BorderRadius.circular(settings.corners.canvasRadius),
             child: Stack(
               fit: StackFit.expand,
               children: [
-                const ColoredBox(color: _photoBlack),
+                if (!transparent) const ColoredBox(color: _photoBlack),
                 if (hasBackdrop)
                   Opacity(
                     opacity: settings.backdropOpacity.clamp(0.15, 1.0),
@@ -157,6 +160,7 @@ class ShareCardPreview extends StatelessWidget {
                           hasBackdrop: hasBackdrop,
                           darkBackdrop: darkBackdrop,
                           hasGradient: hasGradient,
+                          transparent: transparent,
                         );
                       },
                     ),
@@ -170,6 +174,11 @@ class ShareCardPreview extends StatelessWidget {
     );
   }
 }
+
+/// Latar transparan: permukaan kartu tidak digambar, tetapi aksen dekoratif
+/// (panel gelap, lajur, bingkai) tetap tampil.
+QurafyColors _noBackgroundColors(QurafyColors base) =>
+    base.copyWith(paper: Colors.transparent, surface: Colors.transparent);
 
 /// Latar gradasi memakai permukaan transparan supaya gradasinya terlihat,
 /// dengan tinta putih untuk gradasi gelap dan tinta normal untuk yang lembut.

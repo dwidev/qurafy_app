@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/enums/share_card_backdrop.dart';
+import '../../domain/enums/share_card_corners.dart';
 import '../../domain/enums/share_card_font.dart';
 import '../../domain/enums/share_card_gradient_option.dart';
 import '../../domain/enums/share_card_ratio.dart';
@@ -14,6 +15,13 @@ import '../../domain/enums/share_card_ratio.dart';
 class ShareCardToolSettings extends Equatable {
   final ShareCardRatio ratio;
   final ShareCardFont font;
+
+  /// Bentuk sudut kartu — ikut menentukan hasil ekspor PNG.
+  final ShareCardCorners corners;
+
+  /// Tanpa latar sama sekali: foto, gradasi, dan permukaan kartu tidak
+  /// digambar, jadi PNG yang diekspor hanya berisi komponennya.
+  final bool transparent;
 
   /// Warna huruf blok ayat & terjemahan. `null` = ikut palet gaya kartu.
   final Color? textColor;
@@ -39,6 +47,8 @@ class ShareCardToolSettings extends Equatable {
   const ShareCardToolSettings({
     this.ratio = ShareCardRatio.story,
     this.font = ShareCardFont.uthmanic,
+    this.corners = ShareCardCorners.rounded,
+    this.transparent = true,
     this.textColor,
     this.backdrop = ShareCardBackdrop.none,
     this.backdropOpacity = 0.55,
@@ -59,6 +69,8 @@ class ShareCardToolSettings extends Equatable {
   ShareCardToolSettings copyWith({
     ShareCardRatio? ratio,
     ShareCardFont? font,
+    ShareCardCorners? corners,
+    bool? transparent,
     Color? textColor,
     ShareCardBackdrop? backdrop,
     double? backdropOpacity,
@@ -79,6 +91,8 @@ class ShareCardToolSettings extends Equatable {
   }) => ShareCardToolSettings(
     ratio: ratio ?? this.ratio,
     font: font ?? this.font,
+    corners: corners ?? this.corners,
+    transparent: transparent ?? this.transparent,
     textColor: clearTextColor ? null : textColor ?? this.textColor,
     backdrop: backdrop ?? this.backdrop,
     backdropOpacity: backdropOpacity ?? this.backdropOpacity,
@@ -100,6 +114,8 @@ class ShareCardToolSettings extends Equatable {
   List<Object?> get props => [
     ratio,
     font,
+    corners,
+    transparent,
     textColor,
     backdrop,
     backdropOpacity,

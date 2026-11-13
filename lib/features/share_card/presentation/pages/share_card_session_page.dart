@@ -3,23 +3,24 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
-import '../../../../core/widgets/qf_mini_toast.dart';
 import '../bloc/share_card_tool_settings_cubit.dart';
 import '../bloc/share_card_tool_settings_state.dart';
+import '../widgets/actions/share_card_actions_sheet.dart';
 import '../widgets/cards/share_card_preview.dart';
 import '../widgets/controls/share_card_backdrop_picker.dart';
 import '../widgets/controls/share_card_color_picker.dart';
+import '../widgets/controls/share_card_corners_picker.dart';
 import '../widgets/controls/share_card_element_picker.dart';
 import '../widgets/controls/share_card_ratio_picker.dart';
 import '../widgets/controls/share_card_tool_bar.dart';
 import '../widgets/controls/share_card_tool_id.dart';
 import '../widgets/controls/share_card_tool_panel.dart';
 import '../share_card_data.dart';
+import '../widgets/stage/share_card_alpha_backdrop.dart';
 import '../widgets/stage/share_card_card_frame.dart';
 import '../widgets/stage/share_card_page_dots.dart';
 
@@ -56,6 +57,10 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
   static const double _sheetMaxSize = 0.5;
 
   late final PageController _pageController = PageController();
+  late final List<GlobalKey> _cardKeys = List.generate(
+    ShareCardSessionStyle.values.length,
+    (_) => GlobalKey(),
+  );
   final GlobalKey _panelContentKey = GlobalKey();
   double _panelHeight = 0.0;
 
@@ -90,20 +95,11 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
     });
   }
 
-  void _showSaveToast() {
-    QfMiniToast.show(
-      context,
-      'Render kartu disambungkan setelah data siap',
-      icon: LucideIcons.download,
-    );
-  }
-
-  Future<void> _shareText() async {
-    final data = widget.data;
-    await SharePlus.instance.share(
-      ShareParams(text: data.shareText, subject: data.sourceLabel),
-    );
-  }
+  Future<void> _openActions() => ShareCardActionsSheet.show(
+    context,
+    data: widget.data,
+    cardKey: _cardKeys[_settings.styleIndex],
+  );
 
   void _toggleTool(ShareCardToolId tool) {
     final opening = _activeTool != tool;
@@ -119,6 +115,7 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
     ShareCardToolId.ink => 'Warna huruf',
     ShareCardToolId.elements => 'Elemen kartu',
     ShareCardToolId.backdrop => 'Latar kartu',
+    ShareCardToolId.corners => 'Sudut kartu',
     null => '',
   };
 
@@ -137,31 +134,10 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
         ),
         centerTitle: false,
         actions: [
-          PopupMenuButton<VoidCallback>(
-            icon: const Icon(LucideIcons.ellipsisVertical),
-            onSelected: (action) => action(),
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: _shareText,
-                child: Row(
-                  children: [
-                    const Icon(LucideIcons.share2, size: 18.0),
-                    const SizedBox(width: QurafySpacing.space3),
-                    const Text('Bagikan teks'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: _showSaveToast,
-                child: Row(
-                  children: [
-                    const Icon(LucideIcons.download, size: 18.0),
-                    const SizedBox(width: QurafySpacing.space3),
-                    const Text('Simpan gambar'),
-                  ],
-                ),
-              ),
-            ],
+          IconButton(
+            tooltip: 'Bagikan',
+            icon: const Icon(LucideIcons.share2),
+            onPressed: _openActions,
           ),
         ],
       ),
@@ -285,6 +261,12 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
           active: _activeTool == ShareCardToolId.backdrop,
           onTap: () => _toggleTool(ShareCardToolId.backdrop),
         ),
+        ShareCardTool(
+          icon: LucideIcons.squareRoundCorner,
+          label: 'Sudut',
+          active: _activeTool == ShareCardToolId.corners,
+          onTap: () => _toggleTool(ShareCardToolId.corners),
+        ),
       ],
     );
   }
@@ -324,6 +306,13 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
       onGradientOpacityChanged: _cubit.setGradientOpacity,
       glow: _settings.glow,
       onGlowChanged: _cubit.setGlow,
+      transparent: _settings.transparent,
+      onTransparentChanged: (value) =>
+          _cubit.setTransparent(transparent: value),
+    ),
+    ShareCardToolId.corners => ShareCardCornersPicker(
+      selected: _settings.corners,
+      onChanged: _cubit.setCorners,
     ),
   };
 
@@ -345,6 +334,10 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
             maxHeight * _settings.ratio.aspectRatio,
           );
           final cardHeight = cardWidth / _settings.ratio.aspectRatio;
+          final cardRadius =
+              _settings.corners.canvasRadius *
+              cardWidth /
+              _settings.ratio.baseWidth;
 
           return PageView.builder(
             controller: _pageController,
@@ -354,13 +347,26 @@ class _ShareCardSessionViewState extends State<_ShareCardSessionView> {
               child: ShareCardCardFrame(
                 width: cardWidth,
                 height: cardHeight,
-                radius: 18.0 * cardWidth / _settings.ratio.baseWidth,
-                child: ShareCardPreview(
-                  style: ShareCardStyle.kertas,
-                  sessionStyle: ShareCardSessionStyle.values[index],
-                  subject: ShareCardSubject.session,
-                  data: widget.data,
-                  settings: _settings,
+                radius: cardRadius,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (_settings.transparent)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(cardRadius),
+                        child: const ShareCardAlphaBackdrop(),
+                      ),
+                    RepaintBoundary(
+                      key: _cardKeys[index],
+                      child: ShareCardPreview(
+                        style: ShareCardStyle.kertas,
+                        sessionStyle: ShareCardSessionStyle.values[index],
+                        subject: ShareCardSubject.session,
+                        data: widget.data,
+                        settings: _settings,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

@@ -12,11 +12,13 @@ import '../../text/share_card_domain_label.dart';
 class ShareCardZamrudCard extends StatelessWidget {
   final ShareCardVerseData data;
   final ShareCardSubject subject;
+  final bool transparent;
 
   const ShareCardZamrudCard({
     super.key,
     required this.data,
     required this.subject,
+    this.transparent = false,
   });
 
   @override
@@ -25,13 +27,15 @@ class ShareCardZamrudCard extends StatelessWidget {
     final typography = context.typography;
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.accentDeep, colors.planSurfaceEnd],
-        ),
-      ),
+      decoration: transparent
+          ? null
+          : BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [colors.accentDeep, colors.planSurfaceEnd],
+              ),
+            ),
       child: Stack(
         children: [
           Positioned.fill(

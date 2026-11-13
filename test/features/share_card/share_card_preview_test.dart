@@ -162,6 +162,8 @@ void main() {
 
     await tester.tap(find.text('Latar'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
     final madinah = find.byKey(const ValueKey(ShareCardBackdrop.madinah));
     await tester.ensureVisible(madinah);
     await tester.tap(madinah);
@@ -268,6 +270,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Latar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey(ShareCardBackdrop.madinah)));
     await tester.pumpAndSettle();
@@ -415,6 +419,8 @@ void main() {
 
     await tester.tap(find.text('Latar'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey(ShareCardBackdrop.madinah)));
     await tester.pumpAndSettle();
 
@@ -422,38 +428,36 @@ void main() {
     expect(find.text('Opasitas foto'), findsOneWidget);
   });
 
-  testWidgets('pilih foto menaikkan panel, pilih tanpa mengembalikannya', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'pilih foto menampilkan kontrolnya, pilih tanpa menyembunyikannya',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardSessionPage(data: kDemoShareCardSession),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: QurafyTheme.light,
+          home: ShareCardSessionPage(data: kDemoShareCardSession),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Latar'));
-    await tester.pumpAndSettle();
-    final stageOpen = tester.getSize(find.byType(PageView)).height;
+      await tester.tap(find.text('Latar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey(ShareCardBackdrop.madinah)));
-    await tester.pumpAndSettle();
-    final stagePhoto = tester.getSize(find.byType(PageView)).height;
-    expect(stagePhoto, lessThan(stageOpen));
+      await tester.tap(find.byKey(const ValueKey(ShareCardBackdrop.madinah)));
+      await tester.pumpAndSettle();
+      expect(find.text('Opasitas foto'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey(ShareCardBackdrop.none)));
-    await tester.pumpAndSettle();
-    expect(
-      tester.getSize(find.byType(PageView)).height,
-      closeTo(stageOpen, 1.0),
-    );
-    expect(find.byType(ShareCardToolPanel), findsOneWidget);
-  });
+      await tester.tap(find.byKey(const ValueKey(ShareCardBackdrop.none)));
+      await tester.pumpAndSettle();
+      expect(find.text('Opasitas foto'), findsNothing);
+      expect(find.byType(ShareCardToolPanel), findsOneWidget);
+    },
+  );
 
   testWidgets('foto latar tetap tampil di bawah gradien, blur, dan cahaya', (
     tester,
@@ -778,5 +782,6 @@ ShareCardPreview _preview({
     gradient: gradient,
     gradientOpacity: gradientOpacity,
     glow: glow,
+    transparent: false,
   ),
 );
