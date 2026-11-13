@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../design_system/spacing.dart';
 import '../../../extensions/context_extension.dart';
@@ -10,8 +9,9 @@ import 'mushaf_ornaments.dart';
 
 /// Aksi tersimpan yang bisa dipilih dari [QfMushafAyahSheet].
 ///
-/// Bagikan tidak termasuk: lembar ini mengerjakannya sendiri karena tidak
-/// membutuhkan state aplikasi.
+/// Aksi di sini dikerjakan pemanggil karena butuh state aplikasi. Bagikan juga
+/// termasuk: pemanggil membuka kartu bagikan dengan data ayat yang sedang
+/// terbuka, bukan membagikan teks polos dari dalam lembar.
 enum MushafAyahAction {
   tafsir,
   bookmark,
@@ -19,6 +19,7 @@ enum MushafAyahAction {
   playAudio,
   saveSession,
   completeSchedule,
+  shareCard,
 }
 
 /// Lembar informasi ayat yang muncul saat nomor ayat di mushaf diketuk.
@@ -356,7 +357,10 @@ class _QfMushafAyahSheetState extends State<QfMushafAyahSheet> {
                         child: _SheetAction(
                           icon: LucideIcons.share,
                           label: 'Bagikan',
-                          onTap: () => _share(context),
+                          onTap: () => Navigator.pop(
+                            context,
+                            MushafAyahAction.shareCard,
+                          ),
                         ),
                       ),
                     ],
@@ -454,25 +458,6 @@ class _QfMushafAyahSheetState extends State<QfMushafAyahSheet> {
           ),
         ],
       ],
-    );
-  }
-
-  /// Membagikan kutipan ayat lalu menutup lembar.
-  void _share(BuildContext context) {
-    final parts = <String>[
-      if (widget.ayahText != null && widget.ayahText!.isNotEmpty)
-        '﴿ ${widget.ayahText} ﴾',
-      '${widget.surahName}: ${widget.ayahNumber}',
-      if (widget.translation != null && widget.translation!.isNotEmpty)
-        widget.translation!,
-    ];
-
-    Navigator.pop(context);
-    SharePlus.instance.share(
-      ShareParams(
-        text: parts.join('\n\n'),
-        subject: '${widget.surahName}: ${widget.ayahNumber}',
-      ),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Satu baris di [ReadingSessionsSheet] — bentuk **netral** yang sama untuk
 /// Khatam personal maupun Khatam Bareng.
 ///
@@ -18,12 +20,16 @@ class ReadingSessionItem {
   final String startPositionText;
   final String endPositionText;
 
+  /// Aksi bagikan untuk sesi ini. `null` → baris tampil tanpa tombol bagikan.
+  final VoidCallback? onShare;
+
   const ReadingSessionItem({
     required this.sessionNumber,
     required this.timeRange,
     required this.durationMinutes,
     required this.startPositionText,
     required this.endPositionText,
+    this.onShare,
   });
 }
 

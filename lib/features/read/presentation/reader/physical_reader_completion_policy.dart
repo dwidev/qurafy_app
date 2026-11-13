@@ -4,9 +4,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_navigator.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/router/params/physical_route_params.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
+import '../../../../core/widgets/sheets/schedule_completed_sheet.dart';
 import '../../../khatam/domain/entities/complete_schedule_result.dart';
+import '../../../share_card/presentation/widgets/share_card_data.dart';
 import '../../../quran/domain/entities/position.dart';
 import '../../../khatam/domain/usecases/complete_schedule_use_case.dart';
 import '../../../khatam/presentation/bloc/today_schedule/today_schedule_bloc.dart';
@@ -110,7 +113,26 @@ class PhysicalReaderCompletionPolicy implements ReaderCompletionPolicy {
     required String planTitle,
   }) {
     if (!result.isPlanCompleted) {
-      context.pop(selectedFeelingEmoji);
+      ScheduleCompletedSheet.show(
+        context,
+        dayNumber: result.progress.dayNumber,
+        totalDays: result.progress.totalDays,
+        percentCompleted: result.progress.percentCompleted,
+        streakDays: result.progress.streak,
+        onShare: () {
+          context.pushReplacement(
+            AppRouter.shareCardSessionPath,
+            extra: ShareCardSessionData.fromScheduleDay(
+              dayNumber: result.progress.dayNumber,
+              totalDays: result.progress.totalDays,
+              percentCompleted: result.progress.percentCompleted,
+              streakDays: result.progress.streak,
+              planName: params.planTitle,
+            ),
+          );
+        },
+        onDismiss: () => context.pop(selectedFeelingEmoji),
+      );
       return;
     }
 

@@ -15,6 +15,7 @@ import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../domain/entities/khatam_overview.dart';
 import '../../domain/entities/khatam_plan.dart';
 import '../../domain/entities/khatam_schedule.dart';
+import '../../../share_card/presentation/widgets/share_card_data.dart';
 import '../../domain/entities/schedule_filter.dart';
 import '../bloc/khatam_plan/khatam_plan_bloc.dart';
 import '../bloc/khatam_plan/khatam_plan_event.dart';
@@ -344,6 +345,38 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
     if (confirm == true && mounted) {
       context.read<KhatamPlanBloc>().add(CancelKhatamPlanEvent(plan.id));
     }
+  }
+
+  /// Kartu capaian untuk satu hari yang sudah tuntas di daftar rencana.
+  void _shareSchedule(KhatamSchedule schedule) {
+    final end = schedule.endPosition;
+    final planState = context.read<KhatamPlanBloc>().state;
+    final overview = planState is KhatamPlanLoaded ? planState.overview : null;
+    final summary = schedule.sessionSummary;
+    final minutes =
+        summary?.totalDurationMinutes ??
+        schedule.sessions.fold<int>(0, (sum, s) => sum + s.durationMinutes);
+
+    context.push(
+      AppRouter.shareCardSessionPath,
+      extra: ShareCardSessionData.fromSession(
+        minutes: minutes,
+        pages: (end.page - schedule.startPosition.page).abs() + 1,
+        surahName: end.surahNameId,
+        surahNameArabic: end.surahNameArabic,
+        surahNumber: '${end.surah}',
+        verseLabel: '${end.verse}',
+        positionLabel: '${end.surahNameId} · ${end.surah}:${end.verse}',
+        sessionRange:
+            '${schedule.startPosition.surahNameId} '
+            '${schedule.startPosition.surah}:${schedule.startPosition.verse} → '
+            '${end.surahNameId} ${end.surah}:${end.verse}',
+        dayNumber: schedule.dayNumber,
+        totalDays: overview?.totalDays,
+        planName: overview?.plan?.title,
+        streakDays: overview?.streakDays,
+      ),
+    );
   }
 
   @override
@@ -792,6 +825,7 @@ class _KhatamPlanPageViewState extends State<_KhatamPlanPageView> {
                                       currentScheduleId: schedule?.id,
                                       emptyMessage: emptyMsg,
                                       pauses: plan.pauses,
+                                      onShareSchedule: _shareSchedule,
                                     ),
 
                                     // 7. Pagination Skeleton

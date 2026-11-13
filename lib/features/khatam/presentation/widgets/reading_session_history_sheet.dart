@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:go_router/go_router.dart';
+
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../share_card/presentation/widgets/share_card_data.dart';
 import '../../../../core/widgets/sheets/reading_session_formatter.dart';
 import '../../../../core/widgets/sheets/reading_sessions_sheet.dart';
 import '../../domain/entities/reading_session.dart';
@@ -91,7 +95,7 @@ class ReadingSessionHistorySheet extends StatelessWidget {
                   ? null
                   : [
                       for (var i = 0; i < sessions.length; i++)
-                        _toItem(sessions[i], i + 1),
+                        _toItem(context, sessions[i], i + 1, subject.dayNumber),
                     ],
               isLoading: state is ReadingSessionsLoading,
               isFailed: state is ReadingSessionsFailed,
@@ -104,14 +108,45 @@ class ReadingSessionHistorySheet extends StatelessWidget {
     );
   }
 
-  static ReadingSessionItem _toItem(ReadingSession s, int number) {
-    return ReadingSessionFormatter.item(
+  static ReadingSessionItem _toItem(
+    BuildContext context,
+    ReadingSession s,
+    int number,
+    int dayNumber,
+  ) {
+    final end = s.endPosition;
+    final item = ReadingSessionFormatter.item(
       number: number,
       startedAt: s.startedAt.toLocal(),
       endedAt: s.endedAt.toLocal(),
       durationMinutes: s.durationMinutes,
       start: s.startPosition,
-      end: s.endPosition,
+      end: end,
+    );
+
+    return ReadingSessionItem(
+      sessionNumber: item.sessionNumber,
+      timeRange: item.timeRange,
+      durationMinutes: item.durationMinutes,
+      startPositionText: item.startPositionText,
+      endPositionText: item.endPositionText,
+      onShare: () => context.push(
+        AppRouter.shareCardSessionPath,
+        extra: ShareCardSessionData.fromSession(
+          minutes: s.durationMinutes,
+          pages: (end.page - s.startPosition.page).abs() + 1,
+          surahName: end.surahNameId,
+          surahNameArabic: end.surahNameArabic,
+          surahNumber: '${end.surah}',
+          verseLabel: '${end.verse}',
+          positionLabel: '${end.surahNameId} · ${end.surah}:${end.verse}',
+          sessionRange:
+              '${s.startPosition.surahNameId} '
+              '${s.startPosition.surah}:${s.startPosition.verse} → '
+              '${end.surahNameId} ${end.surah}:${end.verse}',
+          dayNumber: dayNumber,
+        ),
+      ),
     );
   }
 

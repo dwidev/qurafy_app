@@ -10,6 +10,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/reader/reading_session_start_time.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/params/session_summary_params.dart';
 import '../../../../core/router/params/tafsir_route_params.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
@@ -34,6 +35,7 @@ import '../../../quran/domain/entities/position.dart';
 import '../../../quran/presentation/pages/tajweed_info_page.dart';
 import '../../../settings/presentation/bloc/settings_bloc.dart';
 import '../../../settings/presentation/bloc/settings_state.dart';
+import '../../../share_card/presentation/widgets/share_card_data.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
 import '../reader/group_mushaf_session.dart';
@@ -172,6 +174,9 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
 
   bool _isSubmitting = false;
   bool _isSavingSession = false;
+
+  /// Ringkasan sesi yang menunggu konfirmasi server; dipakai layar selesai.
+  SessionSummaryParams? _pendingSummary;
   String? _selectedFeelingEmoji;
 
   /// Posisi ayat terakhir yang benar-benar dibuka/diputar user di halaman ini.
@@ -511,6 +516,19 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
         _saveSession(context);
       case MushafAyahAction.completeSchedule:
         _startCompletion(context);
+      case MushafAyahAction.shareCard:
+        context.push(
+          AppRouter.shareCardPath,
+          extra: ShareCardVerseData.fromVerse(
+            surahName: surah.name,
+            surahNameArabic: surah.arabicName,
+            surahNumber: '$surahId',
+            verseLabel: '$ayahNumber',
+            arabicText: ayahText ?? '',
+            translation: translation ?? '',
+            positionLabel: 'Juz $juzNumber',
+          ),
+        );
       case null:
         break;
     }
@@ -616,11 +634,34 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
     if (!_isAfterSessionStart(end.surah, end.verse)) return;
 
     final now = DateTime.now();
+    final startPosition = _enrichPosition(start, fallbackJuz: end.juz);
+    final scheduleState = _todayScheduleBloc.state;
+    final activeSchedule = scheduleState is TodayScheduleLoaded
+        ? scheduleState.schedule
+        : null;
+    _pendingSummary = SessionSummaryParams(
+      durationMinutes: (_secondsElapsed / 60).round().clamp(1, 999),
+      pagesRead: (end.page - startPosition.page).abs() + 1,
+      positionLabel: '${end.surahNameId} · ${end.surah}:${end.verse}',
+      sessionRange:
+          '${startPosition.surahNameId} '
+          '${startPosition.surah}:${startPosition.verse} → '
+          '${end.surahNameId} ${end.surah}:${end.verse}',
+      surahName: end.surahNameId,
+      surahNameArabic: end.surahNameArabic,
+      surahNumber: '${end.surah}',
+      verseLabel: '${end.verse}',
+      juzNumber: end.juz,
+      planName: widget.planTitle,
+      dayNumber: activeSchedule?.dayNumber,
+      totalDays: null,
+      completedAt: now,
+    );
     setState(() => _isSavingSession = true);
     if (_mushafSession is GroupMushafSession) QfLoadingDialog.show(context);
     _mushafSession.save(
       SaveContext(
-        start: _enrichPosition(start, fallbackJuz: end.juz),
+        start: startPosition,
         end: end,
         startedAt: ReadingSessionStartTime.startedAtFrom(
           now: now,
@@ -722,7 +763,20 @@ class _KhatamMushafViewState extends State<_KhatamMushafView> {
             QfLoadingDialog.hide(context);
             if (_isSavingSession) {
               _isSavingSession = false;
-              if (context.mounted) context.pop();
+              final summary = _pendingSummary;
+              _pendingSummary = null;
+              if (context.mounted) {
+                if (summary == null) {
+                  context.pop();
+                } else {
+                  // Layar ringkasan menggantikan mushaf: menutupnya kembali ke
+                  // halaman di bawah mushaf, bukan ke sesi yang sudah selesai.
+                  context.pushReplacement(
+                    AppRouter.sessionSummaryPath,
+                    extra: summary,
+                  );
+                }
+              }
             }
           } else if (state is TodayScheduleSessionSaveError) {
             QfLoadingDialog.hide(context);

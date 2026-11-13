@@ -32,6 +32,7 @@ class QfVerseListView extends StatelessWidget {
   final Duration audioPosition;
   final ValueChanged<Verse>? onPlayVerse;
   final ValueChanged<Verse>? onTafsirVerse;
+  final ValueChanged<Verse>? onShareVerse;
   final ValueChanged<Verse>? onBookmarkVerse;
   final ValueChanged<Verse>? onFavoriteVerse;
 
@@ -87,6 +88,7 @@ class QfVerseListView extends StatelessWidget {
     this.audioPosition = Duration.zero,
     this.onPlayVerse,
     this.onTafsirVerse,
+    this.onShareVerse,
     this.onBookmarkVerse,
     this.onFavoriteVerse,
     this.onPlayWord,
@@ -208,6 +210,9 @@ class QfVerseListView extends StatelessWidget {
                     : null,
                 onTafsirPressed: onTafsirVerse != null
                     ? () => onTafsirVerse!(verse)
+                    : null,
+                onSharePressed: onShareVerse != null
+                    ? () => onShareVerse!(verse)
                     : null,
                 onBookmarkPressed: onBookmarkVerse != null
                     ? () => onBookmarkVerse!(verse)

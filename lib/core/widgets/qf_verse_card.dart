@@ -36,6 +36,7 @@ class QfVerseCard extends StatefulWidget {
   final double? arabicFontSize;
   final VoidCallback? onPlayPressed;
   final VoidCallback? onTafsirPressed;
+  final VoidCallback? onSharePressed;
   final VoidCallback? onBookmarkPressed;
   final VoidCallback? onFavoritePressed;
 
@@ -82,6 +83,7 @@ class QfVerseCard extends StatefulWidget {
     this.arabicFontSize,
     this.onPlayPressed,
     this.onTafsirPressed,
+    this.onSharePressed,
     this.onBookmarkPressed,
     this.onFavoritePressed,
     this.onActiveWordRect,
@@ -414,6 +416,16 @@ class _QfVerseCardState extends State<QfVerseCard> {
                           color: colors.muted,
                         ),
                         onPressed: widget.onTafsirPressed,
+                      ),
+                    if (widget.onSharePressed != null)
+                      IconButton(
+                        tooltip: 'Bagikan',
+                        icon: Icon(
+                          LucideIcons.share2,
+                          size: 19,
+                          color: colors.muted,
+                        ),
+                        onPressed: widget.onSharePressed,
                       ),
                     if (widget.onFavoritePressed != null)
                       IconButton(

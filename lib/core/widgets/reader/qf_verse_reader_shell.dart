@@ -31,6 +31,7 @@ import '../../../features/saved_verses/presentation/bloc/saved_verses_state.dart
 import '../../../features/saved_verses/presentation/widgets/add_bookmark_note_sheet.dart';
 import '../../../features/settings/presentation/bloc/settings_bloc.dart';
 import '../../../features/settings/presentation/bloc/settings_state.dart';
+import '../../../features/share_card/presentation/widgets/share_card_data.dart';
 import '../../design_system/spacing.dart';
 import '../../di/injection.dart';
 import '../../extensions/context_extension.dart';
@@ -763,6 +764,28 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
   // Saved-verse interactions
   // -------------------------------------------------------------------------
 
+  /// Membuka layar kartu bagikan untuk satu ayat dari daftar.
+  void _onShareVerse(BuildContext context, Verse verse) {
+    _audioCubit.stop();
+    final surahNumber = verse.surahNumber > 0
+        ? verse.surahNumber
+        : widget.startPosition.surah;
+    context.push(
+      AppRouter.shareCardPath,
+      extra: ShareCardVerseData.fromVerse(
+        surahName: verse.surahName ?? widget.verseSource.title,
+        surahNameArabic:
+            verse.surahNameArabic ?? widget.startPosition.surahNameArabic,
+        surahNumber: '$surahNumber',
+        verseLabel: '${verse.verseNumber}',
+        arabicText: verse.textForFont('uthmanic'),
+        arabicTextIndopak: verse.textIndopak ?? '',
+        translation: verse.translationIndo,
+        positionLabel: 'Juz ${verse.juzNumber}',
+      ),
+    );
+  }
+
   void _onFavoriteVerse(BuildContext context, Verse verse) {
     final surahNum = verse.surahNumber > 0
         ? verse.surahNumber
@@ -1226,6 +1249,7 @@ class _QfReaderShellState extends State<QfVerseReaderShell>
                         extra: TafsirRouteParams.fromVerse(verse),
                       );
                     },
+                    onShareVerse: (verse) => _onShareVerse(context, verse),
                     favoriteVerseNumbers: savedState.currentSurahFavorites,
                     bookmarkedVerseNumbers: savedState.currentSurahBookmarks,
                     onFavoriteVerse: isGuest

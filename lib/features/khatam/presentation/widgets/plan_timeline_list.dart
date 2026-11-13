@@ -34,12 +34,16 @@ class PlanTimelineList extends StatelessWidget {
   /// ditandai netral "Dijeda" — bukan "Terlewat", karena jeda bukan kegagalan.
   final List<PlanPause> pauses;
 
+  /// Aksi bagikan untuk hari yang sudah selesai. `null` → tombol tidak tampil.
+  final void Function(KhatamSchedule schedule)? onShareSchedule;
+
   const PlanTimelineList({
     super.key,
     required this.schedules,
     this.currentScheduleId,
     this.emptyMessage,
     this.pauses = const [],
+    this.onShareSchedule,
   });
 
   String _formatDate(DateTime date) {
@@ -301,6 +305,23 @@ class PlanTimelineList extends StatelessWidget {
                 typography: typography,
                 isDark: isDark,
               ),
+              if (isCompleted && onShareSchedule != null) ...[
+                const SizedBox(width: 2.0),
+                IconButton(
+                  onPressed: () => onShareSchedule!(schedule),
+                  tooltip: 'Bagikan hari ini',
+                  icon: Icon(
+                    LucideIcons.share2,
+                    size: 16.0,
+                    color: colors.accent,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 30.0,
+                    height: 30.0,
+                  ),
+                ),
+              ],
             ],
           ),
 

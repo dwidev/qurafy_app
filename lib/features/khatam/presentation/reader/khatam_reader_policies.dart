@@ -5,6 +5,8 @@ import '../../../../core/reader/reader_completion_policy.dart';
 import '../../../../core/reader/reader_save_policy.dart';
 import '../../../../core/reader/save_context.dart';
 import '../../../../core/router/app_navigator.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/sheets/schedule_completed_sheet.dart';
 import '../../../../core/widgets/qf_loading_dialog.dart';
 import '../../domain/entities/complete_schedule_result.dart';
 import '../../domain/repositories/khatam_repository.dart';
@@ -12,6 +14,7 @@ import '../../domain/usecases/complete_schedule_use_case.dart';
 import '../bloc/today_schedule/today_schedule_bloc.dart';
 import '../bloc/today_schedule/today_schedule_event.dart';
 import '../bloc/today_schedule/today_schedule_state.dart';
+import '../../../share_card/presentation/widgets/share_card_data.dart';
 import '../widgets/feel_after_read_overlay.dart';
 
 /// Persists an individual (non-group) khatam reading session by dispatching
@@ -142,7 +145,28 @@ class KhatamReaderCompletionPolicy implements ReaderCompletionPolicy {
     String? selectedFeelingEmoji,
   }) {
     if (!result.isPlanCompleted) {
-      context.pop(selectedFeelingEmoji);
+      // Jadwal hari ini tuntas: tawarkan berbagi capaiannya dulu, baru tutup
+      // pembaca. Khatam penuh punya layar perayaannya sendiri.
+      ScheduleCompletedSheet.show(
+        context,
+        dayNumber: result.progress.dayNumber,
+        totalDays: result.progress.totalDays,
+        percentCompleted: result.progress.percentCompleted,
+        streakDays: result.progress.streak,
+        onShare: () {
+          context.pushReplacement(
+            AppRouter.shareCardSessionPath,
+            extra: ShareCardSessionData.fromScheduleDay(
+              dayNumber: result.progress.dayNumber,
+              totalDays: result.progress.totalDays,
+              percentCompleted: result.progress.percentCompleted,
+              streakDays: result.progress.streak,
+              planName: _planTitle,
+            ),
+          );
+        },
+        onDismiss: () => context.pop(selectedFeelingEmoji),
+      );
       return;
     }
 
