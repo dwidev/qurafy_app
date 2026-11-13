@@ -23,6 +23,10 @@ class ShareCardToolSettings extends Equatable {
   /// digambar, jadi PNG yang diekspor hanya berisi komponennya.
   final bool transparent;
 
+  /// Pengali ukuran huruf blok ayat & terjemahan. Teks panjang tetap dikecilkan
+  /// otomatis sampai muat, jadi nilai besar tidak memotong isi.
+  final double fontScale;
+
   /// Warna huruf blok ayat & terjemahan. `null` = ikut palet gaya kartu.
   final Color? textColor;
 
@@ -49,6 +53,7 @@ class ShareCardToolSettings extends Equatable {
     this.font = ShareCardFont.uthmanic,
     this.corners = ShareCardCorners.rounded,
     this.transparent = true,
+    this.fontScale = 1.0,
     this.textColor,
     this.backdrop = ShareCardBackdrop.none,
     this.backdropOpacity = 0.55,
@@ -71,6 +76,7 @@ class ShareCardToolSettings extends Equatable {
     ShareCardFont? font,
     ShareCardCorners? corners,
     bool? transparent,
+    double? fontScale,
     Color? textColor,
     ShareCardBackdrop? backdrop,
     double? backdropOpacity,
@@ -93,6 +99,7 @@ class ShareCardToolSettings extends Equatable {
     font: font ?? this.font,
     corners: corners ?? this.corners,
     transparent: transparent ?? this.transparent,
+    fontScale: fontScale ?? this.fontScale,
     textColor: clearTextColor ? null : textColor ?? this.textColor,
     backdrop: backdrop ?? this.backdrop,
     backdropOpacity: backdropOpacity ?? this.backdropOpacity,
@@ -116,6 +123,7 @@ class ShareCardToolSettings extends Equatable {
     font,
     corners,
     transparent,
+    fontScale,
     textColor,
     backdrop,
     backdropOpacity,

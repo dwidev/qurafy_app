@@ -652,6 +652,71 @@ void main() {
     }
   });
 
+  testWidgets(
+    'ukuran huruf membesar untuk teks pendek, dibatasi untuk teks panjang',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      const long = ShareCardVerseData(
+        surahName: 'Al-Ahzab',
+        surahNameArabic: 'الأحزاب',
+        surahNumber: '33',
+        verseLabel: '70–72',
+        arabicText:
+            'يَا أَيُّهَا الَّذِينَ آمَنُوا اتَّقُوا اللَّهَ وَقُولُوا قَوْلًا '
+            'سَدِيدًا يُصْلِحْ لَكُمْ أَعْمَالَكُمْ وَيَغْفِرْ لَكُمْ ذُنُوبَكُمْ '
+            'وَمَن يُطِعِ اللَّهَ وَرَسُولَهُ فَقَدْ فَازَ فَوْزًا عَظِيمًا '
+            'إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ '
+            'يَا أَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا',
+        translation:
+            'Hai orang-orang yang beriman, bertakwalah kamu kepada Allah dan '
+            'katakanlah perkataan yang benar, niscaya Allah memperbaiki bagimu '
+            'amalan-amalanmu dan mengampuni bagimu dosa-dosamu. Dan barangsiapa '
+            'menaati Allah dan Rasul-Nya, maka sesungguhnya ia telah mendapat '
+            'kemenangan yang besar.',
+        positionLabel: 'Juz 22',
+        dateLabel: '12 November 2026',
+      );
+
+      Future<double> arabicSize(ShareCardVerseData data) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: QurafyTheme.light,
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 340.0,
+                  height: 604.0,
+                  child: _preview(
+                    style: ShareCardStyle.kertas,
+                    subject: ShareCardSubject.verse,
+                    data: data,
+                    ratio: ShareCardRatio.story,
+                    fontScale: 1.6,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final arabic = tester
+            .widgetList<RichText>(find.byType(RichText))
+            .firstWhere((rich) => rich.text.toPlainText() == data.arabicText);
+        return arabic.text.style?.fontSize ?? 0.0;
+      }
+
+      final shortSize = await arabicSize(kDemoShareCardVerse);
+      final longSize = await arabicSize(long);
+
+      expect(shortSize, greaterThan(20.0));
+      expect(longSize, lessThan(shortSize));
+    },
+  );
+
   testWidgets('mihrab 4:5 memakai ukuran teks yang terbaca', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -769,6 +834,7 @@ ShareCardPreview _preview({
   ShareCardGradient? gradient,
   double gradientOpacity = 0.5,
   double glow = 0.0,
+  double fontScale = 1.0,
 }) => ShareCardPreview(
   style: style,
   subject: subject,
@@ -782,6 +848,7 @@ ShareCardPreview _preview({
     gradient: gradient,
     gradientOpacity: gradientOpacity,
     glow: glow,
+    fontScale: fontScale,
     transparent: false,
   ),
 );

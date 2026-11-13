@@ -29,6 +29,8 @@ class ShareCardToolSettingsCubit extends Cubit<ShareCardToolSettings> {
   void setTransparent({required bool transparent}) =>
       emit(state.copyWith(transparent: transparent));
 
+  void setFontScale(double scale) => emit(state.copyWith(fontScale: scale));
+
   /// `null` mengembalikan warna huruf ke palet gaya kartu.
   void setTextColor(Color? color) => emit(
     color == null

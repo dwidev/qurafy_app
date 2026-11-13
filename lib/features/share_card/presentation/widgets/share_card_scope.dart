@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 /// template lain memakainya untuk tahu elemen mana yang disembunyikan.
 class ShareCardCanvasScope extends InheritedWidget {
   final double height;
+  final double fontScale;
   final Color? contentColor;
   final bool showWatermark;
   final bool showSurahName;
@@ -18,6 +19,7 @@ class ShareCardCanvasScope extends InheritedWidget {
   const ShareCardCanvasScope({
     super.key,
     required this.height,
+    required this.fontScale,
     required this.contentColor,
     required this.showWatermark,
     required this.showSurahName,
@@ -33,6 +35,9 @@ class ShareCardCanvasScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<ShareCardCanvasScope>();
 
   static double? heightOf(BuildContext context) => maybeOf(context)?.height;
+
+  static double fontScaleOf(BuildContext context) =>
+      maybeOf(context)?.fontScale ?? 1.0;
 
   static bool showsWatermark(BuildContext context) =>
       maybeOf(context)?.showWatermark ?? true;
@@ -58,6 +63,7 @@ class ShareCardCanvasScope extends InheritedWidget {
   @override
   bool updateShouldNotify(ShareCardCanvasScope oldWidget) =>
       oldWidget.height != height ||
+      oldWidget.fontScale != fontScale ||
       oldWidget.contentColor != contentColor ||
       oldWidget.showWatermark != showWatermark ||
       oldWidget.showSurahName != showSurahName ||

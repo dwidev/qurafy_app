@@ -64,7 +64,9 @@ class ShareCardFitText extends StatelessWidget {
         final resolvedStyle = overrideColor == null
             ? style
             : style.copyWith(color: overrideColor);
-        final baseSize = resolvedStyle.fontSize ?? 14.0;
+        final baseSize =
+            (resolvedStyle.fontSize ?? 14.0) *
+            ShareCardCanvasScope.fontScaleOf(context);
 
         double heightAt(double size) {
           final painter = TextPainter(

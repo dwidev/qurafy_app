@@ -12,11 +12,13 @@ import '../bloc/share_card_tool_settings_state.dart';
 import '../widgets/actions/share_card_actions_sheet.dart';
 import '../widgets/cards/share_card_preview.dart';
 import '../widgets/controls/share_card_backdrop_picker.dart';
+import '../widgets/controls/share_card_backdrop_slider.dart';
 import '../widgets/controls/share_card_color_picker.dart';
 import '../widgets/controls/share_card_corners_picker.dart';
 import '../widgets/controls/share_card_element_picker.dart';
 import '../widgets/controls/share_card_font_picker.dart';
 import '../widgets/controls/share_card_ratio_picker.dart';
+import '../widgets/controls/share_card_section_label.dart';
 import '../widgets/controls/share_card_tool_bar.dart';
 import '../widgets/controls/share_card_tool_id.dart';
 import '../widgets/controls/share_card_tool_panel.dart';
@@ -110,7 +112,7 @@ class _ShareCardViewState extends State<_ShareCardView> {
 
   String get _activeToolTitle => switch (_activeTool) {
     ShareCardToolId.ratio => 'Rasio kartu',
-    ShareCardToolId.font => 'Font ayat',
+    ShareCardToolId.font => 'Font & warna',
     ShareCardToolId.ink => 'Warna huruf',
     ShareCardToolId.elements => 'Elemen kartu',
     ShareCardToolId.backdrop => 'Latar kartu',
@@ -249,12 +251,6 @@ class _ShareCardViewState extends State<_ShareCardView> {
           onTap: () => _toggleTool(ShareCardToolId.font),
         ),
         ShareCardTool(
-          icon: LucideIcons.palette,
-          label: 'Warna',
-          active: _activeTool == ShareCardToolId.ink,
-          onTap: () => _toggleTool(ShareCardToolId.ink),
-        ),
-        ShareCardTool(
           icon: LucideIcons.eyeOff,
           label: 'Elemen',
           active: _activeTool == ShareCardToolId.elements,
@@ -281,9 +277,35 @@ class _ShareCardViewState extends State<_ShareCardView> {
       selected: _settings.ratio,
       onChanged: _cubit.setRatio,
     ),
-    ShareCardToolId.font => ShareCardFontPicker(
-      selected: _settings.font,
-      onChanged: _cubit.setFont,
+    ShareCardToolId.font => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const ShareCardSectionLabel(text: 'Jenis huruf'),
+        const SizedBox(height: QurafySpacing.space2),
+        ShareCardFontPicker(
+          selected: _settings.font,
+          onChanged: _cubit.setFont,
+        ),
+        const SizedBox(height: QurafySpacing.space2),
+        ShareCardBackdropSlider(
+          label: 'Ukuran huruf',
+          value: _settings.fontScale,
+          min: 0.8,
+          max: 1.6,
+          valueLabel: '${(_settings.fontScale * 100).round()}%',
+          onChanged: _cubit.setFontScale,
+        ),
+        const SizedBox(height: QurafySpacing.space3),
+        ShareCardSectionLabel(
+          text: 'Warna huruf',
+          value: _settings.textColor == null ? 'Otomatis' : null,
+        ),
+        const SizedBox(height: QurafySpacing.space2),
+        ShareCardColorPicker(
+          value: _settings.textColor,
+          onChanged: _cubit.setTextColor,
+        ),
+      ],
     ),
     ShareCardToolId.ink => ShareCardColorPicker(
       value: _settings.textColor,

@@ -133,6 +133,7 @@ class ShareCardPreview extends StatelessWidget {
                       .copyWith(extensions: [colors, typography]),
                   child: ShareCardCanvasScope(
                     height: ratio.baseHeight,
+                    fontScale: settings.fontScale,
                     contentColor: contentColor,
                     showWatermark: settings.showWatermark,
                     showSurahName: settings.showSurahName,
