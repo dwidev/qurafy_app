@@ -27,6 +27,7 @@ import 'package:qurafy_app/features/khatam_group/domain/usecases/watch_group_cha
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit_day.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/get_habits_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_prayer_done_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/sync_habit_reminders_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_habit_entry_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_created_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/watch_habit_entry_changed_use_case.dart';
@@ -62,6 +63,9 @@ class MockSetPrayerDoneUseCase extends Mock implements SetPrayerDoneUseCase {}
 
 class MockSetHabitEntryUseCase extends Mock implements SetHabitEntryUseCase {}
 
+class MockSyncHabitRemindersUseCase extends Mock
+    implements SyncHabitRemindersUseCase {}
+
 class MockWatchHabitCreatedUseCase extends Mock
     implements WatchHabitCreatedUseCase {}
 
@@ -86,6 +90,9 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const NoParams());
     registerFallbackValue(const GetHabitsParams());
+    registerFallbackValue(
+      SyncHabitRemindersParams(habits: const [], now: DateTime(2026, 11, 6)),
+    );
     registerFallbackValue(const GetCalendarMonthParams());
     registerFallbackValue(const GetCalendarDayParams(''));
   });
@@ -104,6 +111,7 @@ void main() {
   late MockWatchHabitEntryChangedUseCase mockWatchHabitEntryChanged;
   late MockWatchHabitUpdatedUseCase mockWatchHabitUpdated;
   late MockWatchHabitDeletedUseCase mockWatchHabitDeleted;
+  late MockSyncHabitRemindersUseCase mockSyncHabitReminders;
   late MockGetCalendarMonthUseCase mockGetCalendarMonth;
   late MockGetCalendarDayUseCase mockGetCalendarDay;
   late MockSyncDailyVerseWidgetUseCase mockSyncDailyVerse;
@@ -132,6 +140,7 @@ void main() {
     mockWatchHabitEntryChanged = MockWatchHabitEntryChangedUseCase();
     mockWatchHabitUpdated = MockWatchHabitUpdatedUseCase();
     mockWatchHabitDeleted = MockWatchHabitDeletedUseCase();
+    mockSyncHabitReminders = MockSyncHabitRemindersUseCase();
     mockGetCalendarMonth = MockGetCalendarMonthUseCase();
     mockGetCalendarDay = MockGetCalendarDayUseCase();
     mockSyncDailyVerse = MockSyncDailyVerseWidgetUseCase();
@@ -162,6 +171,8 @@ void main() {
         .thenAnswer((_) => const Stream.empty());
     when(() => mockWatchHabitUpdated()).thenAnswer((_) => const Stream.empty());
     when(() => mockWatchHabitDeleted()).thenAnswer((_) => const Stream.empty());
+    when(() => mockSyncHabitReminders(any()))
+        .thenAnswer((_) async => const Right(null));
 
     when(() => mockGetMyGroup(any()))
         .thenAnswer((_) async => const Right(null));
@@ -213,6 +224,7 @@ void main() {
       mockWatchHabitEntryChanged,
       mockWatchHabitUpdated,
       mockWatchHabitDeleted,
+      mockSyncHabitReminders,
       mockGetCalendarMonth,
       mockGetCalendarDay,
       mockSyncDailyVerse,

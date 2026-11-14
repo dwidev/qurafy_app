@@ -1,7 +1,7 @@
 # Habit Reminder — Alarm Lokal Harian
 
-**Status:** Desain disetujui. Tahap 1 (UI + penyimpanan lokal sementara) sudah
-diimplementasikan; penjadwalan notifikasi dan sinkronisasi ke backend belum aktif.
+**Status:** Diimplementasikan. Konfigurasi disimpan ke backend dan notifikasi
+lokal dijadwalkan ulang setiap habit dimuat atau berubah.
 **Sumber kontrak:** `docs/api-contract.md` §12 (Habit Tracker).
 **Arsitektur acuan:** `AGENTS.md` §2, `docs/flutter-clean-architecture.md`, `docs/design-system.md`.
 **Pola rujukan penjadwalan lokal:** `features/prayer_time/data/datasources/prayer_alarm_local_data_source.dart`.
@@ -233,13 +233,10 @@ Tidak ada kode error baru. Tidak ada endpoint baru. Tidak ada perubahan pada
     ada tanggal.
   - Perbarui `copyWith` dan `props`.
 - `features/habit_tracker/domain/repositories/habit_reminder_scheduler.dart`
-  - Interface: `schedule(Habit habit, {required DateTime now})`,
-    `cancel(String habitId)`, `sync(List<Habit> habits, {required DateTime now})`,
+  - Interface: `sync(List<Habit> habits, {required DateTime now})` dan
     `cancelAll()`.
-- `features/habit_tracker/domain/usecases/set_habit_reminder_use_case.dart`
-  - PATCH ke repository → bila sukses, panggil scheduler → kembalikan `Habit`.
 - `features/habit_tracker/domain/usecases/sync_habit_reminders_use_case.dart`
-  - Dipanggil setelah daftar habit berhasil dimuat.
+  - Dipanggil setelah daftar habit berhasil dimuat dan setelah setiap mutasi.
 - Logika “jam berikutnya” dan “lewati hari ini” adalah fungsi murni di domain dan
   **wajib punya unit test**.
 
@@ -248,14 +245,12 @@ Tidak ada kode error baru. Tidak ada endpoint baru. Tidak ada perubahan pada
 - `habit_model.dart`: parse `reminderEnabled`/`reminderTime` apa adanya sesuai
   kontrak. `reminderTime` tidak valid → `null` + `reminderEnabled=false`, bukan
   menebak format lain.
-- `habit_reminder_local_data_source.dart`: penyimpanan sementara per perangkat
-  selama backend belum menyediakan field reminder. Ditandai `shortcut:` di kode.
-  Ganti dengan `PATCH /api/v1/habits/:id` lalu hapus kelas ini.
-- `update_habit_request_model.dart`: tambah `bool? reminderEnabled`,
-  `String? reminderTime`, dan flag presence untuk membedakan “tidak dikirim” dan
-  “null”.
-- `habit_remote_data_source.dart`: method `setHabitReminder`.
-- `habit_reminder_local_data_source.dart`: implementasi scheduler.
+- `create_habit_request_model.dart` dan `update_habit_request_model.dart`:
+  mengirim `reminderEnabled`/`reminderTime` bila reminder diatur. Field tidak
+  dikirim berarti tidak diubah.
+- `habit_remote_data_source.dart`: POST/PATCH sudah membawa field reminder lewat
+  request model; tidak ada endpoint khusus reminder.
+- `habit_reminder_scheduler_local_data_source.dart`: implementasi scheduler.
   - Gunakan `BaseNotificationPresenter.sharedPlugin`.
   - Channel Android: id `qurafy_habit_alarm`, nama `Pengingat habit`, importance
     `max`, priority `high`, `category: alarm`, `playSound: true`, `enableVibration: true`.
@@ -263,16 +258,15 @@ Tidak ada kode error baru. Tidak ada endpoint baru. Tidak ada perubahan pada
   - iOS: `DarwinNotificationDetails(presentSound: true)` dengan suara default.
   - `zonedSchedule` + `matchDateTimeComponents: DateTimeComponents.time`.
   - Mode exact: `exactAllowWhileIdle` bila diizinkan; jika tidak,
-    `inexactAllowWhileIdle`. Jangan menggandakan logika izin — ekstrak helper dari
-    `PrayerAlarmLocalDataSource` agar satu sumber.
+    `inexactAllowWhileIdle`.
   - ID notifikasi: range `7200–8199`. Simpan pemetaan `habitId → id` di
     `SharedPreferences` agar stabil dan tidak bertabrakan dengan alarm sholat
     (`7000–7199`). Saat slot habis, lewati dan catat log.
-  - `sync`: batalkan seluruh range, lalu jadwalkan ulang habit yang memenuhi
-    syarat. Ini juga memperbaiki jadwal setelah reboot/reinstall/perubahan zona.
+  - `sync`: batalkan notifikasi yang dipetakan, lalu jadwalkan ulang habit yang
+    memenuhi syarat. Ini juga memperbaiki jadwal setelah reboot/reinstall/perubahan zona.
   - Payload: `{"type":"habit_reminder","habitId":"<id>"}`.
-- `habit_repository_impl.dart`: teruskan PATCH dan siarkan `onHabitUpdated` agar
-  Home dan layar lain ikut segar.
+- `habit_repository_impl.dart`: teruskan POST/PATCH dan siarkan `onHabitUpdated`
+  agar Home dan layar lain ikut segar.
 
 ### 5.3 Presentation
 
@@ -286,18 +280,18 @@ Tidak ada kode error baru. Tidak ada endpoint baru. Tidak ada perubahan pada
 - `habit_tracker_bloc.dart`:
   - Event `UpdateHabitEvent`.
   - Setelah `LoadHabitsEvent` sukses → `SyncHabitRemindersUseCase`.
-  - Setelah `CreateHabitEvent`, `SetHabitEntryEvent`, `DeleteHabitEvent`,
-    `SetHabitPinEvent` (arsip) → scheduler menyesuaikan.
+  - Setelah `CreateHabitEvent`, `UpdateHabitEvent`, `SetHabitEntryEvent`,
+    `DeleteHabitEvent` → scheduler menyesuaikan.
+- `HomeBloc` juga memanggil sync setelah daftar habit dimuat, supaya jadwal
+  dipasang saat aplikasi dibuka tanpa harus membuka layar habit.
 - Root aplikasi:
-  - Respons notifikasi `habit_reminder` → `context.go('/habits')`.
-  - Tangani cold start lewat `getNotificationAppLaunchDetails` atau mekanisme
-    payload peluncuran yang sudah dipakai alarm sholat.
+  - `HabitReminderListener` meneruskan payload `habit_reminder` ke `/habits`,
+    termasuk saat app dibuka dari keadaan mati.
   - Saat logout → `cancelAll()`.
 - Izin notifikasi ditolak:
-  - Jangan gagal menyimpan ke server.
-  - Tampilkan satu baris bantuan + tombol “Buka pengaturan” memakai
-    `NotificationPermissionService.openSystemSettings`.
-  - Jangan menyalakan sakelar seolah alarm akan datang.
+  - Konfigurasi tetap disimpan ke server.
+  - Sakelar pengingat menampilkan peringatan agar pengguna membuka pengaturan
+    sistem; alarm tidak diklaim aktif kalau OS memblokirnya.
 
 ### 5.4 Urutan menjadwalkan
 

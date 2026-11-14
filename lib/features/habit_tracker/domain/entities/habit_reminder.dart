@@ -36,6 +36,8 @@ class HabitReminderTime extends Equatable {
 /// [time] tetap disimpan walau [enabled] `false` supaya pengguna tidak
 /// kehilangan jam saat mematikan lalu menyalakan lagi.
 class HabitReminder extends Equatable {
+  static const String payloadType = 'habit_reminder';
+
   final bool enabled;
   final HabitReminderTime time;
 
@@ -50,4 +52,20 @@ class HabitReminder extends Equatable {
 
   @override
   List<Object?> get props => [enabled, time];
+}
+
+/// Kemunculan berikutnya untuk alarm habit.
+///
+/// Hari ini dilewati bila alarm sudah lewat atau habit sudah selesai hari itu
+/// (`docs/habit-reminder.md` §5.4). Menambah hari memakai komponen tanggal,
+/// bukan `Duration`, supaya pergantian DST tetap mendarat di jam dinding yang
+/// sama.
+DateTime nextHabitReminderOccurrence({
+  required HabitReminderTime time,
+  required DateTime now,
+  required bool doneToday,
+}) {
+  final today = DateTime(now.year, now.month, now.day, time.hour, time.minute);
+  if (!doneToday && today.isAfter(now)) return today;
+  return DateTime(now.year, now.month, now.day + 1, time.hour, time.minute);
 }

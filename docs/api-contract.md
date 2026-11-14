@@ -6434,7 +6434,7 @@ kosong.
 
 **Zona waktu:** semua tanggal adalah tanggal lokal pengguna — header `X-Timezone` (§0.4) → `users.timezone` → `Asia/Jakarta`. Menulis tanggal masa depan ditolak.
 
-**Pengingat habit:** `reminderEnabled` + `reminderTime` hanya menyimpan konfigurasi alarm harian. Alarm **dijadwalkan lokal oleh perangkat**, bukan push dari server; detail perilaku ada di `docs/features/habit.md` §3.2–§3.3 dan §4. Waktu adalah wall-clock `HH:mm` tanpa zona, mengikuti zona perangkat saat dijadwalkan. Quiet hours di `/reminders` **tidak** berlaku untuk alarm habit.
+**Pengingat habit:** `reminderEnabled` + `reminderTime` hanya menyimpan konfigurasi alarm harian. Alarm **dijadwalkan lokal oleh perangkat**, bukan push dari server; detail perilaku ada di `docs/habit-reminder.md`. Waktu adalah wall-clock `HH:mm` tanpa zona, mengikuti zona perangkat saat dijadwalkan. Quiet hours di `/reminders` **tidak** berlaku untuk alarm habit.
 
 **Dua konsep yang dipisah:**
 

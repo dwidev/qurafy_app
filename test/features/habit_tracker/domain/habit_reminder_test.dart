@@ -1,11 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:qurafy_app/features/habit_tracker/data/datasources/habit_reminder_local_data_source.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit_reminder.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
   group('HabitReminderTime', () {
     test('parse dan format jam 24 jam', () {
       expect(HabitReminderTime.tryParse('00:00')?.label, '00:00');
@@ -20,35 +16,43 @@ void main() {
     });
   });
 
-  group('HabitReminderLocalDataSource', () {
-    setUp(() => SharedPreferences.setMockInitialValues({}));
+  group('nextHabitReminderOccurrence', () {
+    const reminder = HabitReminderTime(hour: 5, minute: 0);
 
-    test('menyimpan dan menghapus pengingat per habit', () async {
-      final prefs = await SharedPreferences.getInstance();
-      final source = HabitReminderLocalDataSource(prefs);
-
-      await source.write(
-        'habit-1',
-        const HabitReminder(
-          enabled: true,
-          time: HabitReminderTime(hour: 6, minute: 30),
-        ),
+    test('hari ini bila jam belum lewat dan belum selesai', () {
+      final next = nextHabitReminderOccurrence(
+        time: reminder,
+        now: DateTime(2026, 11, 14, 4, 30),
+        doneToday: false,
       );
-      expect(source.readAll()['habit-1']?.enabled, isTrue);
-      expect(source.readAll()['habit-1']?.time.label, '06:30');
+      expect(next, DateTime(2026, 11, 14, 5, 0));
+    });
 
-      await source.write(
-        'habit-1',
-        const HabitReminder(
-          enabled: false,
-          time: HabitReminderTime(hour: 6, minute: 30),
-        ),
+    test('besok bila jam sudah lewat', () {
+      final next = nextHabitReminderOccurrence(
+        time: reminder,
+        now: DateTime(2026, 11, 14, 5, 1),
+        doneToday: false,
       );
-      expect(source.readAll()['habit-1']?.enabled, isFalse);
-      expect(source.readAll()['habit-1']?.time.label, '06:30');
+      expect(next, DateTime(2026, 11, 15, 5, 0));
+    });
 
-      await source.remove('habit-1');
-      expect(source.readAll(), isEmpty);
+    test('besok bila habit sudah selesai hari ini', () {
+      final next = nextHabitReminderOccurrence(
+        time: reminder,
+        now: DateTime(2026, 11, 14, 4, 0),
+        doneToday: true,
+      );
+      expect(next, DateTime(2026, 11, 15, 5, 0));
+    });
+
+    test('tepat di menit alarm dihitung sudah lewat', () {
+      final next = nextHabitReminderOccurrence(
+        time: reminder,
+        now: DateTime(2026, 11, 14, 5, 0),
+        doneToday: false,
+      );
+      expect(next, DateTime(2026, 11, 15, 5, 0));
     });
   });
 }

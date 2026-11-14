@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/habit_tracker/data/models/requests/create_habit_request_model.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/entities/habit_reminder.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/habit_category_catalog.dart';
 
 const _serverIconKeys = {
@@ -56,5 +57,31 @@ void main() {
     final listed = habitCategoryCatalog.map((o) => o.category).toSet();
 
     expect(listed, HabitCategory.values.toSet()..remove(HabitCategory.prayer));
+  });
+
+  test('pengingat ikut dikirim saat diatur', () {
+    const habit = Habit(
+      id: 'h-1',
+      title: 'Dzikir pagi',
+      iconKey: 'heart',
+      reminder: HabitReminder(
+        enabled: true,
+        time: HabitReminderTime(hour: 6, minute: 30),
+      ),
+    );
+
+    final json = CreateHabitRequestModel.fromDomain(habit).toJson();
+
+    expect(json['reminderEnabled'], isTrue);
+    expect(json['reminderTime'], '06:30');
+  });
+
+  test('pengingat tidak dikirim bila tidak diatur', () {
+    const habit = Habit(id: 'h-1', title: 'Dzikir pagi', iconKey: 'heart');
+
+    final json = CreateHabitRequestModel.fromDomain(habit).toJson();
+
+    expect(json.containsKey('reminderEnabled'), isFalse);
+    expect(json.containsKey('reminderTime'), isFalse);
   });
 }

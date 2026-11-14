@@ -12,6 +12,8 @@ class UpdateHabitRequestModel {
   final String? targetUnit;
   final bool? isPinned;
   final HabitStatus? status;
+  final bool? reminderEnabled;
+  final String? reminderTime;
 
   const UpdateHabitRequestModel({
     this.title,
@@ -21,13 +23,15 @@ class UpdateHabitRequestModel {
     this.targetUnit,
     this.isPinned,
     this.status,
+    this.reminderEnabled,
+    this.reminderTime,
   });
 
-  /// Semua field yang boleh diubah dari form edit. `reminderEnabled` dan
-  /// `reminderTime` belum dikirim sampai backend menyediakan field tersebut
-  /// (`docs/habit-reminder.md` §4).
+  /// Semua field yang boleh diubah dari form edit. Pengingat ikut dikirim
+  /// sebagai partial update; `null` berarti tidak diubah.
   factory UpdateHabitRequestModel.fromDomain(Habit habit) {
     final isIncrement = habit.mode == HabitMode.increment;
+    final reminder = habit.reminder;
     return UpdateHabitRequestModel(
       title: habit.title,
       iconKey: habit.iconKey,
@@ -35,6 +39,8 @@ class UpdateHabitRequestModel {
       target: isIncrement ? habit.target : null,
       targetUnit: isIncrement ? habit.targetUnit : null,
       isPinned: habit.isPinned,
+      reminderEnabled: reminder?.enabled,
+      reminderTime: reminder?.time.label,
     );
   }
 
@@ -46,5 +52,7 @@ class UpdateHabitRequestModel {
     if (targetUnit != null) 'targetUnit': targetUnit,
     if (isPinned != null) 'isPinned': isPinned,
     if (status != null) 'status': status!.wireValue,
+    if (reminderEnabled != null) 'reminderEnabled': reminderEnabled,
+    if (reminderTime != null) 'reminderTime': reminderTime,
   };
 }

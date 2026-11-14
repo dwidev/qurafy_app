@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/features/habit_tracker/data/models/requests/update_habit_request_model.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/entities/habit_reminder.dart';
 
 void main() {
   test('edit habit mengirim field yang boleh diubah tanpa category/mode', () {
@@ -44,5 +45,22 @@ void main() {
 
     expect(json.containsKey('target'), isFalse);
     expect(json.containsKey('targetUnit'), isFalse);
+  });
+
+  test('pengingat yang dimatikan tetap mengirim jam', () {
+    const habit = Habit(
+      id: 'habit-3',
+      title: 'Dzikir',
+      iconKey: 'heart',
+      reminder: HabitReminder(
+        enabled: false,
+        time: HabitReminderTime(hour: 5, minute: 0),
+      ),
+    );
+
+    final json = UpdateHabitRequestModel.fromDomain(habit).toJson();
+
+    expect(json['reminderEnabled'], isFalse);
+    expect(json['reminderTime'], '05:00');
   });
 }

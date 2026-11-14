@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
@@ -10,10 +12,10 @@ import '../../domain/entities/habit_entry_result.dart';
 import '../../domain/usecases/create_habit_use_case.dart';
 import '../../domain/usecases/delete_habit_use_case.dart';
 import '../../domain/usecases/get_habits_use_case.dart';
-import '../../domain/usecases/save_habit_reminder_use_case.dart';
 import '../../domain/usecases/set_habit_entry_use_case.dart';
 import '../../domain/usecases/set_habit_pinned_use_case.dart';
 import '../../domain/usecases/set_prayer_done_use_case.dart';
+import '../../domain/usecases/sync_habit_reminders_use_case.dart';
 import '../../domain/usecases/update_habit_use_case.dart';
 import 'habit_tracker_event.dart';
 import 'habit_tracker_state.dart';
@@ -26,7 +28,7 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
   final UpdateHabitUseCase _updateHabit;
   final SetHabitEntryUseCase _setHabitEntry;
   final SetHabitPinnedUseCase _setHabitPinned;
-  final SaveHabitReminderUseCase _saveHabitReminder;
+  final SyncHabitRemindersUseCase _syncHabitReminders;
   final DeleteHabitUseCase _deleteHabit;
   final GetPrayerScheduleUseCase _getPrayerSchedule;
 
@@ -37,7 +39,7 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     this._updateHabit,
     this._setHabitEntry,
     this._setHabitPinned,
-    this._saveHabitReminder,
+    this._syncHabitReminders,
     this._deleteHabit,
     this._getPrayerSchedule,
   ) : super(const HabitTrackerInitial()) {
@@ -66,15 +68,21 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     final scheduleResult = await scheduleFuture;
     if (isClosed) return;
 
-    result.fold((failure) => emit(HabitTrackerFailure(failure.message)), (
-      data,
-    ) {
-      final PrayerSchedule? schedule = scheduleResult.fold(
-        (_) => null,
-        (s) => s,
-      );
-      emit(HabitTrackerLoaded(_withPrayerTimes(data, schedule)));
-    });
+    final PrayerSchedule? schedule = scheduleResult.fold((_) => null, (s) => s);
+    final day = result.fold<HabitDay?>((failure) {
+      emit(HabitTrackerFailure(failure.message));
+      return null;
+    }, (data) => _withPrayerTimes(data, schedule));
+    if (day == null || isClosed) return;
+
+    emit(HabitTrackerLoaded(day));
+    unawaited(_syncReminders(day.habits));
+  }
+
+  Future<void> _syncReminders(List<Habit> habits) {
+    return _syncHabitReminders(
+      SyncHabitRemindersParams(habits: habits, now: DateTime.now()),
+    );
   }
 
   /// Mengisi jam sholat dari PrayerSchedule agar checklist bisa menonaktifkan
@@ -189,11 +197,9 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
         final lastPinned = habits.lastIndexWhere((h) => h.isPinned);
         habits.insert(lastPinned + 1, habit);
 
-        emit(
-          HabitTrackerLoaded(
-            HabitDay(prayers: loaded.data.prayers, habits: habits),
-          ),
-        );
+        final day = HabitDay(prayers: loaded.data.prayers, habits: habits);
+        emit(HabitTrackerLoaded(day));
+        unawaited(_syncReminders(day.habits));
       },
     );
   }
@@ -214,40 +220,15 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     }, (habit) => habit);
     if (updated == null) return;
 
-    final reminder = event.habit.reminder;
-    if (reminder != null) {
-      final saved = await _saveHabitReminder(
-        SaveHabitReminderParams(
-          habitId: updated.id,
-          enabled: reminder.enabled,
-          hour: reminder.time.hour,
-          minute: reminder.time.minute,
-        ),
-      );
-      if (isClosed) return;
-
-      final error = saved.fold<String?>(
-        (failure) => failure.message,
-        (_) => null,
-      );
-      if (error != null) {
-        emit(HabitTrackerLoaded(loaded.data, errorMessage: error));
-        return;
-      }
-    }
-
-    final merged = updated.copyWith(reminder: reminder);
-    emit(
-      HabitTrackerLoaded(
-        HabitDay(
-          prayers: loaded.data.prayers,
-          habits: [
-            for (final habit in loaded.data.habits)
-              if (habit.id == merged.id) merged else habit,
-          ],
-        ),
-      ),
+    final day = HabitDay(
+      prayers: loaded.data.prayers,
+      habits: [
+        for (final habit in loaded.data.habits)
+          if (habit.id == updated.id) updated else habit,
+      ],
     );
+    emit(HabitTrackerLoaded(day));
+    unawaited(_syncReminders(day.habits));
   }
 
   Future<void> _onClearHabitError(
@@ -284,11 +265,9 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
           if (habit.id == entry.id) _applyEntry(habit, entry) else habit,
       ];
 
-      emit(
-        HabitTrackerLoaded(
-          HabitDay(prayers: loaded.data.prayers, habits: habits),
-        ),
-      );
+      final day = HabitDay(prayers: loaded.data.prayers, habits: habits);
+      emit(HabitTrackerLoaded(day));
+      unawaited(_syncReminders(day.habits));
     });
   }
 
@@ -335,17 +314,15 @@ class HabitTrackerBloc extends Bloc<HabitTrackerEvent, HabitTrackerState> {
     if (isClosed) return;
 
     result.fold((failure) => emit(HabitTrackerFailure(failure.message)), (_) {
-      emit(
-        HabitTrackerLoaded(
-          HabitDay(
-            prayers: loaded.data.prayers,
-            habits: [
-              for (final habit in loaded.data.habits)
-                if (habit.id != event.habitId) habit,
-            ],
-          ),
-        ),
+      final day = HabitDay(
+        prayers: loaded.data.prayers,
+        habits: [
+          for (final habit in loaded.data.habits)
+            if (habit.id != event.habitId) habit,
+        ],
       );
+      emit(HabitTrackerLoaded(day));
+      unawaited(_syncReminders(day.habits));
     });
   }
 

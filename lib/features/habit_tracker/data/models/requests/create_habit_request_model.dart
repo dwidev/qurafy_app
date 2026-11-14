@@ -13,6 +13,8 @@ class CreateHabitRequestModel {
   final String targetUnit;
   final bool isPinned;
   final String source;
+  final bool? reminderEnabled;
+  final String? reminderTime;
 
   const CreateHabitRequestModel({
     required this.requestId,
@@ -25,10 +27,13 @@ class CreateHabitRequestModel {
     required this.targetUnit,
     required this.isPinned,
     required this.source,
+    this.reminderEnabled,
+    this.reminderTime,
   });
 
   factory CreateHabitRequestModel.fromDomain(Habit habit) {
     final isIncrement = habit.mode == HabitMode.increment;
+    final reminder = habit.reminder;
     return CreateHabitRequestModel(
       requestId: generateRequestId(),
       title: habit.title,
@@ -40,6 +45,8 @@ class CreateHabitRequestModel {
       targetUnit: isIncrement ? habit.targetUnit : '',
       isPinned: habit.isPinned,
       source: 'manual',
+      reminderEnabled: reminder?.enabled,
+      reminderTime: reminder?.time.label,
     );
   }
 
@@ -77,5 +84,7 @@ class CreateHabitRequestModel {
     'targetUnit': targetUnit,
     'isPinned': isPinned,
     'source': source,
+    if (reminderEnabled != null) 'reminderEnabled': reminderEnabled,
+    if (reminderTime != null) 'reminderTime': reminderTime,
   };
 }

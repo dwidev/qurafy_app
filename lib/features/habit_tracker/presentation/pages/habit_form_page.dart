@@ -3,12 +3,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/services/notification_permission_service.dart';
 import '../../../../core/widgets/buttons/qf_button.dart';
 import '../../../../core/widgets/cards/qf_form_card.dart';
 import '../../../../core/widgets/chips/qf_pill.dart';
 import '../../../../core/widgets/inputs/qf_segmented_tabs.dart';
 import '../../../../core/widgets/inputs/qf_stepper_row.dart';
 import '../../../../core/widgets/inputs/qf_text_field.dart';
+import '../../../../core/widgets/qf_snack_bar.dart';
 import '../../../../core/design_system/habit_icon.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_reminder.dart';
@@ -522,11 +524,23 @@ class _HabitFormPageState extends State<HabitFormPage> {
                   Switch.adaptive(
                     value: _reminderEnabled,
                     activeTrackColor: colors.accent,
-                    onChanged: (value) => setState(() {
-                      _reminderTouched = true;
-                      _reminderEnabled = value;
-                      if (!value) _reminderTimeOpen = false;
-                    }),
+                    onChanged: (value) async {
+                      setState(() {
+                        _reminderTouched = true;
+                        _reminderEnabled = value;
+                        if (!value) _reminderTimeOpen = false;
+                      });
+                      if (!value || !context.mounted) return;
+
+                      final granted =
+                          await NotificationPermissionService.isGranted();
+                      if (!granted && context.mounted) {
+                        QfSnackBar.warning(
+                          context,
+                          'Izin notifikasi belum aktif. Aktifkan di pengaturan sistem.',
+                        );
+                      }
+                    },
                   ),
                 ],
               ),

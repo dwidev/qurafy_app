@@ -1,7 +1,6 @@
 import '../entities/habit.dart';
 import '../entities/habit_day.dart';
 import '../entities/habit_entry_result.dart';
-import '../entities/habit_reminder.dart';
 import '../entities/prayer_entry_result.dart';
 
 abstract class HabitRepository {
@@ -53,12 +52,6 @@ abstract class HabitRepository {
   Future<Habit> setHabitPinned({
     required String habitId,
     required bool isPinned,
-  });
-
-  /// Menyimpan pengingat harian habit.
-  Future<void> saveHabitReminder({
-    required String habitId,
-    required HabitReminder reminder,
   });
 
   /// Menghapus habit permanen beserta riwayatnya.

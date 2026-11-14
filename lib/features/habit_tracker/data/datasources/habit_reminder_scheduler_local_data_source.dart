@@ -1,0 +1,218 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:injectable/injectable.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../../../core/constants/storage_keys.dart';
+import '../../../../core/services/base_notification_presenter.dart';
+import '../../domain/entities/habit.dart';
+import '../../domain/entities/habit_reminder.dart';
+import '../../domain/repositories/habit_reminder_scheduler.dart';
+
+/// Penjadwal notifikasi lokal pengingat habit.
+///
+/// Memakai plugin bersama aplikasi supaya tidak ada dua instance yang berebut
+/// delegate platform. Satu habit = satu notifikasi harian berulang.
+@LazySingleton(as: HabitReminderScheduler)
+class HabitReminderSchedulerLocalDataSource implements HabitReminderScheduler {
+  static const String channelId = 'qurafy_habit_alarm';
+  static const String channelName = 'Pengingat habit';
+  static const String channelDescription =
+      'Notifikasi bersuara saat waktu pengingat habit tiba.';
+
+  static const int _firstId = 7200;
+  static const int _lastId = 8199;
+
+  final SharedPreferences _prefs;
+
+  bool _initialized = false;
+
+  HabitReminderSchedulerLocalDataSource(this._prefs);
+
+  FlutterLocalNotificationsPlugin? get _plugin =>
+      BaseNotificationPresenter.sharedPlugin;
+
+  @override
+  Future<void> sync(List<Habit> habits, {required DateTime now}) async {
+    await _initialize();
+    final plugin = _plugin;
+    if (plugin == null) return;
+
+    final ids = _readIds();
+    await _cancelMapped(plugin, ids.values);
+
+    final active = habits.where(_hasReminder).toList();
+    final used = <int>{};
+    final nextIds = <String, int>{};
+
+    for (final habit in active) {
+      final id = ids[habit.id] ?? _allocateId(ids.values, used);
+      if (id == null) {
+        debugPrint('[HabitReminder] slot notifikasi habis, lewati ${habit.id}');
+        continue;
+      }
+      used.add(id);
+      nextIds[habit.id] = id;
+      await _schedule(plugin, habit, id, now);
+    }
+
+    await _writeIds(nextIds);
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    await _initialize();
+    final plugin = _plugin;
+    if (plugin == null) return;
+
+    final ids = _readIds();
+    await _cancelMapped(plugin, ids.values);
+    await _prefs.remove(StorageKeys.habitReminderIds);
+  }
+
+  bool _hasReminder(Habit habit) =>
+      !habit.isPrayer &&
+      habit.status == HabitStatus.active &&
+      habit.source == HabitSource.manual &&
+      habit.reminder?.enabled == true;
+
+  Future<void> _schedule(
+    FlutterLocalNotificationsPlugin plugin,
+    Habit habit,
+    int id,
+    DateTime now,
+  ) async {
+    final reminder = habit.reminder!;
+    final next = nextHabitReminderOccurrence(
+      time: reminder.time,
+      now: now,
+      doneToday: habit.isDoneOn(now),
+    );
+    final payload = jsonEncode({
+      'type': HabitReminder.payloadType,
+      'habitId': habit.id,
+    });
+
+    try {
+      await plugin.zonedSchedule(
+        id,
+        habit.title,
+        'Waktunya menjalankan habit ini.',
+        tz.TZDateTime.from(next, tz.local),
+        _details(),
+        androidScheduleMode: await _scheduleMode(plugin),
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: payload,
+      );
+    } catch (error) {
+      debugPrint('[HabitReminder] gagal menjadwalkan ${habit.id}: $error');
+    }
+  }
+
+  Future<AndroidScheduleMode> _scheduleMode(
+    FlutterLocalNotificationsPlugin plugin,
+  ) async {
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return AndroidScheduleMode.inexactAllowWhileIdle;
+    }
+    final android = plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    final exact = await android?.canScheduleExactNotifications() ?? false;
+    return exact
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
+  NotificationDetails _details() {
+    return const NotificationDetails(
+      android: AndroidNotificationDetails(
+        channelId,
+        channelName,
+        channelDescription: channelDescription,
+        importance: Importance.max,
+        priority: Priority.high,
+        category: AndroidNotificationCategory.alarm,
+        visibility: NotificationVisibility.public,
+        playSound: true,
+        enableVibration: true,
+      ),
+      iOS: DarwinNotificationDetails(
+        presentSound: true,
+        presentBanner: true,
+        presentList: true,
+        presentAlert: true,
+      ),
+    );
+  }
+
+  Future<void> _initialize() async {
+    if (_initialized) return;
+    await BaseNotificationPresenter.ensurePluginInitialized();
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final android = _plugin
+          ?.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await android?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          channelId,
+          channelName,
+          description: channelDescription,
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+        ),
+      );
+    }
+    _initialized = true;
+  }
+
+  Future<void> _cancelMapped(
+    FlutterLocalNotificationsPlugin plugin,
+    Iterable<int> ids,
+  ) async {
+    for (final id in ids.toSet()) {
+      try {
+        await plugin.cancel(id);
+      } catch (error) {
+        debugPrint('[HabitReminder] gagal membatalkan $id: $error');
+      }
+    }
+  }
+
+  Map<String, int> _readIds() {
+    final raw = _prefs.getString(StorageKeys.habitReminderIds);
+    if (raw == null || raw.isEmpty) return {};
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return {};
+      return {
+        for (final entry in decoded.entries)
+          if (entry.value is int && entry.value >= _firstId)
+            entry.key: entry.value as int,
+      };
+    } catch (error) {
+      debugPrint('[HabitReminder] baca ID gagal: $error');
+      return {};
+    }
+  }
+
+  Future<void> _writeIds(Map<String, int> ids) async {
+    await _prefs.setString(StorageKeys.habitReminderIds, jsonEncode(ids));
+  }
+
+  int? _allocateId(Iterable<int> existing, Set<int> used) {
+    final taken = {...existing, ...used};
+    for (var id = _firstId; id <= _lastId; id++) {
+      if (!taken.contains(id)) return id;
+    }
+    return null;
+  }
+}

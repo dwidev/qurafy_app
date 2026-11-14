@@ -13,7 +13,7 @@ import 'package:qurafy_app/features/habit_tracker/domain/usecases/create_habit_u
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_habit_entry_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_prayer_done_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_habit_pinned_use_case.dart';
-import 'package:qurafy_app/features/habit_tracker/domain/usecases/save_habit_reminder_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/sync_habit_reminders_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/update_habit_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/delete_habit_use_case.dart';
 import 'package:qurafy_app/features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart';
@@ -33,8 +33,8 @@ class MockSetHabitEntryUseCase extends Mock implements SetHabitEntryUseCase {}
 
 class MockSetHabitPinnedUseCase extends Mock implements SetHabitPinnedUseCase {}
 
-class MockSaveHabitReminderUseCase extends Mock
-    implements SaveHabitReminderUseCase {}
+class MockSyncHabitRemindersUseCase extends Mock
+    implements SyncHabitRemindersUseCase {}
 
 class MockDeleteHabitUseCase extends Mock implements DeleteHabitUseCase {}
 
@@ -58,12 +58,7 @@ void main() {
       ),
     );
     registerFallbackValue(
-      const SaveHabitReminderParams(
-        habitId: 'habit-1',
-        enabled: true,
-        hour: 5,
-        minute: 0,
-      ),
+      SyncHabitRemindersParams(habits: const [], now: DateTime(2026, 11, 6)),
     );
     registerFallbackValue(
       const UpdateHabitParams(
@@ -79,7 +74,7 @@ void main() {
   late MockSetHabitEntryUseCase mockSetHabitEntry;
   late MockGetPrayerScheduleUseCase mockGetPrayerSchedule;
   late MockSetHabitPinnedUseCase mockSetHabitPinned;
-  late MockSaveHabitReminderUseCase mockSaveHabitReminder;
+  late MockSyncHabitRemindersUseCase mockSyncHabitReminders;
   late MockDeleteHabitUseCase mockDeleteHabit;
 
   final subuh = Habit(
@@ -109,8 +104,10 @@ void main() {
     mockSetHabitEntry = MockSetHabitEntryUseCase();
     mockGetPrayerSchedule = MockGetPrayerScheduleUseCase();
     mockSetHabitPinned = MockSetHabitPinnedUseCase();
-    mockSaveHabitReminder = MockSaveHabitReminderUseCase();
+    mockSyncHabitReminders = MockSyncHabitRemindersUseCase();
     mockDeleteHabit = MockDeleteHabitUseCase();
+    when(() => mockSyncHabitReminders(any()))
+        .thenAnswer((_) async => const Right(null));
     when(() => mockGetPrayerSchedule(any())).thenAnswer(
       (_) async => const Left(ServerFailure(message: 'no schedule')),
     );
@@ -131,7 +128,7 @@ void main() {
         mockUpdateHabit,
         mockSetHabitEntry,
         mockSetHabitPinned,
-        mockSaveHabitReminder,
+        mockSyncHabitReminders,
         mockDeleteHabit,
         mockGetPrayerSchedule,
       );
@@ -168,7 +165,7 @@ void main() {
         mockUpdateHabit,
         mockSetHabitEntry,
         mockSetHabitPinned,
-        mockSaveHabitReminder,
+        mockSyncHabitReminders,
         mockDeleteHabit,
         mockGetPrayerSchedule,
       );
@@ -211,7 +208,7 @@ void main() {
         mockUpdateHabit,
         mockSetHabitEntry,
         mockSetHabitPinned,
-        mockSaveHabitReminder,
+        mockSyncHabitReminders,
         mockDeleteHabit,
         mockGetPrayerSchedule,
       );
@@ -238,7 +235,7 @@ void main() {
   );
 
   blocTest<HabitTrackerBloc, HabitTrackerState>(
-    'ubah habit memperbarui state dan menyimpan pengingat',
+    'ubah habit memakai hasil server sebagai sumber pengingat',
     build: () {
       when(() => mockGetHabits(any())).thenAnswer(
         (_) async => Right(
@@ -252,11 +249,17 @@ void main() {
       );
       when(() => mockUpdateHabit(any())).thenAnswer(
         (_) async => const Right(
-          Habit(id: 'habit-1', title: 'Dzikir baru', iconKey: 'heart'),
+          Habit(
+            id: 'habit-1',
+            title: 'Dzikir baru',
+            iconKey: 'heart',
+            reminder: HabitReminder(
+              enabled: true,
+              time: HabitReminderTime(hour: 6, minute: 30),
+            ),
+          ),
         ),
       );
-      when(() => mockSaveHabitReminder(any()))
-          .thenAnswer((_) async => const Right(null));
       return HabitTrackerBloc(
         mockGetHabits,
         mockSetPrayerDone,
@@ -264,7 +267,7 @@ void main() {
         mockUpdateHabit,
         mockSetHabitEntry,
         mockSetHabitPinned,
-        mockSaveHabitReminder,
+        mockSyncHabitReminders,
         mockDeleteHabit,
         mockGetPrayerSchedule,
       );

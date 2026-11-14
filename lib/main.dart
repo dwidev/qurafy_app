@@ -27,6 +27,8 @@ import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_bloc
 import 'package:qurafy_app/features/focus_lock/presentation/bloc/focus_lock_event.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_failure_listener.dart';
 import 'package:qurafy_app/features/focus_lock/presentation/widgets/focus_lock_status_refresh.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/repositories/habit_reminder_scheduler.dart';
+import 'package:qurafy_app/features/habit_tracker/presentation/widgets/habit_reminder_listener.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_bloc.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/adhan_event.dart';
 import 'package:qurafy_app/features/prayer_time/presentation/bloc/prayer_time_bloc.dart';
@@ -129,8 +131,10 @@ class MyApp extends StatelessWidget {
         // preferensi user login terbawa ke sesi tanpa login.
         listenWhen: (previous, current) =>
             previous is Authenticated && current is Unauthenticated,
-        listener: (context, _) =>
-            context.read<SettingsBloc>().add(const UseGuestSettingsEvent()),
+        listener: (context, _) {
+          context.read<SettingsBloc>().add(const UseGuestSettingsEvent());
+          getIt<HabitReminderScheduler>().cancelAll();
+        },
         child: BlocBuilder<SettingsBloc, SettingsState>(
           buildWhen: (prev, curr) =>
               curr is SettingsLoaded &&
@@ -164,9 +168,11 @@ class MyApp extends StatelessWidget {
                 // Penyegaran status juga di sini: izin Android hanya berubah di
                 // Pengaturan sistem, jadi statusnya dibaca ulang tiap aplikasi
                 // kembali ke depan.
-                builder: (context, child) => FocusLockStatusRefresh(
-                  child: FocusLockFailureListener(
-                    child: child ?? const SizedBox.shrink(),
+                builder: (context, child) => HabitReminderListener(
+                  child: FocusLockStatusRefresh(
+                    child: FocusLockFailureListener(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ),

@@ -24,6 +24,7 @@ import '../../../habit_tracker/domain/entities/habit_entry_result.dart';
 import '../../../habit_tracker/domain/usecases/get_habits_use_case.dart';
 import '../../../habit_tracker/domain/usecases/set_habit_entry_use_case.dart';
 import '../../../habit_tracker/domain/usecases/set_prayer_done_use_case.dart';
+import '../../../habit_tracker/domain/usecases/sync_habit_reminders_use_case.dart';
 import '../../../habit_tracker/domain/usecases/watch_habit_created_use_case.dart';
 import '../../../habit_tracker/domain/usecases/watch_habit_deleted_use_case.dart';
 import '../../../habit_tracker/domain/usecases/watch_habit_entry_changed_use_case.dart';
@@ -49,6 +50,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final WatchHabitEntryChangedUseCase _watchHabitEntryChanged;
   final WatchHabitUpdatedUseCase _watchHabitUpdated;
   final WatchHabitDeletedUseCase _watchHabitDeleted;
+  final SyncHabitRemindersUseCase _syncHabitReminders;
 
   final GetCalendarMonthUseCase _getCalendarMonth;
   final GetCalendarDayUseCase _getCalendarDay;
@@ -79,6 +81,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this._watchHabitEntryChanged,
     this._watchHabitUpdated,
     this._watchHabitDeleted,
+    this._syncHabitReminders,
     this._getCalendarMonth,
     this._getCalendarDay,
     this._syncDailyVerse,
@@ -596,10 +599,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
       // Kegagalan habit tidak boleh menjatuhkan seluruh Home: kartu habit
       // cukup kosong, plan dan grup tetap tampil.
-      result.fold(
-        (_) {},
-        (data) => habits = [...data.prayers.items, ...data.habits],
-      );
+      result.fold((_) {}, (data) {
+        habits = [...data.prayers.items, ...data.habits];
+        unawaited(
+          _syncHabitReminders(
+            SyncHabitRemindersParams(habits: data.habits, now: DateTime.now()),
+          ),
+        );
+      });
       if (isClosed) return;
 
       publish();
