@@ -28,7 +28,7 @@ ShareCardSessionData shareCardSessionFromSummary(
     sessionRange:
         '${start.surahNameId} ${start.surah}:${start.verse} → '
         '${end.surahNameId} ${end.surah}:${end.verse}',
-    planName: summary.groupName,
+    planName: summary.sourceName,
     dayNumber: summary.dayNumber,
   );
 }

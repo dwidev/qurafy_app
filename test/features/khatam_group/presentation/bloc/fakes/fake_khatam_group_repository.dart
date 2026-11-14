@@ -565,6 +565,7 @@ class FakeKhatamGroupRepository implements KhatamGroupRepository {
         surahNameId: 'Al-Fatihah',
         surahNameArabic: 'الفاتحة',
       ),
+      sourceName: 'Test',
     );
   }
 

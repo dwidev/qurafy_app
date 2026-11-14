@@ -9,9 +9,9 @@ import '../../../quran/domain/entities/position.dart';
 /// sama: rentang bacaan, posisi, dan menit baca. Menyatukannya di sini membuat
 /// halaman kartu tidak perlu tahu asal datanya.
 class KhatamScheduleShareSummary extends Equatable {
-  /// Nama grup untuk porsi relay; `null` pada jadwal personal karena kontrak
-  /// §3.19 sengaja tidak mengirim nama plan.
-  final String? groupName;
+  /// Nama sumber bacaan: nama plan pada jadwal personal (`planName`, §3.19)
+  /// atau nama grup pada porsi relay (`groupName`, §3.20.23).
+  final String sourceName;
 
   final int dayNumber;
   final Position startPosition;
@@ -32,7 +32,7 @@ class KhatamScheduleShareSummary extends Equatable {
     required this.dayNumber,
     required this.startPosition,
     required this.endPosition,
-    this.groupName,
+    required this.sourceName,
     this.lastReadPosition,
     this.totalDurationMinutes,
     this.isCompleted = false,
@@ -45,7 +45,7 @@ class KhatamScheduleShareSummary extends Equatable {
 
   @override
   List<Object?> get props => [
-    groupName,
+    sourceName,
     dayNumber,
     startPosition,
     endPosition,

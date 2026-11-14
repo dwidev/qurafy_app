@@ -32,6 +32,7 @@ void main() {
     final summary = KhatamScheduleShareSummaryModel.fromJson({
       'scheduleId': 'sch-1',
       'planId': 'plan-1',
+      'planName': 'Khatam Ramadhan',
       'dayNumber': 12,
       'startPosition': _start,
       'endPosition': _end,
@@ -44,7 +45,7 @@ void main() {
     expect(summary.totalDurationMinutes, 15);
     expect(summary.startPosition.surahNameId, 'Al-Baqarah');
     expect(summary.endPosition.verse, 20);
-    expect(summary.groupName, isNull);
+    expect(summary.sourceName, 'Khatam Ramadhan');
   });
 
   test('jadwal personal tanpa sesi tidak mengarang menit', () {
@@ -123,7 +124,7 @@ void main() {
       'sessionSummary': _summary,
     });
 
-    expect(summary.groupName, 'Khatam Keluarga');
+    expect(summary.sourceName, 'Khatam Keluarga');
     expect(summary.dayNumber, 4);
     expect(summary.totalDurationMinutes, 15);
     expect(summary.endPosition.page, 23);

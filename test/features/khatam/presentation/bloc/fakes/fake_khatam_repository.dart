@@ -176,6 +176,7 @@ class FakeKhatamRepository implements KhatamRepository {
       dayNumber: 1,
       startPosition: sampleStartPosition,
       endPosition: sampleStartPosition,
+      sourceName: 'Test',
     );
   }
 

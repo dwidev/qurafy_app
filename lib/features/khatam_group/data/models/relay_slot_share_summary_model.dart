@@ -14,7 +14,7 @@ class RelaySlotShareSummaryModel extends KhatamScheduleShareSummary {
     required super.dayNumber,
     required super.startPosition,
     required super.endPosition,
-    super.groupName,
+    required super.sourceName,
     super.lastReadPosition,
     super.totalDurationMinutes,
     super.isCompleted,
@@ -36,7 +36,7 @@ class RelaySlotShareSummaryModel extends KhatamScheduleShareSummary {
     });
 
     return RelaySlotShareSummaryModel(
-      groupName: json['groupName'] as String?,
+      sourceName: json['groupName'] as String? ?? "",
       dayNumber: slot.dayNumber,
       startPosition: slot.start ?? _emptyPosition,
       endPosition: slot.end ?? slot.start ?? _emptyPosition,

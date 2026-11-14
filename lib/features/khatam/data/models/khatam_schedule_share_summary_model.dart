@@ -10,7 +10,7 @@ class KhatamScheduleShareSummaryModel extends KhatamScheduleShareSummary {
     required super.dayNumber,
     required super.startPosition,
     required super.endPosition,
-    super.groupName,
+    required super.sourceName,
     super.lastReadPosition,
     super.totalDurationMinutes,
     super.isCompleted,
@@ -35,6 +35,7 @@ class KhatamScheduleShareSummaryModel extends KhatamScheduleShareSummary {
         : null;
 
     return KhatamScheduleShareSummaryModel(
+      sourceName: json['planName'] as String? ?? "",
       dayNumber: json['dayNumber'] as int? ?? 0,
       startPosition: startPosition,
       endPosition: endPosition,
