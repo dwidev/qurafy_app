@@ -115,6 +115,19 @@ class HabitCheckTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (habit.reminder != null) ...[
+                    const SizedBox(height: 4.0),
+                    Text(
+                      "Pengingat ${habit.reminder?.time.label}",
+                      style: typo.caption.copyWith(
+                        fontSize: 11.5,
+                        height: 1.3,
+                        color: colors.muted,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                   // Riwayat 7 hari: hanya tampil di baris yang sudah selesai.
                   AnimatedSize(
                     duration: const Duration(milliseconds: 200),
@@ -183,8 +196,6 @@ class HabitCheckTile extends StatelessWidget {
       habit.category.label,
       if (habit.target != null) '${habit.target} ${habit.targetUnit}',
       if (habit.scheduleLabel.isNotEmpty) habit.scheduleLabel,
-      if (habit.reminder?.enabled ?? false)
-        'Pengingat ${habit.reminder!.time.label}',
       if (streak > 0) '$streak hari beruntun',
     ];
     return parts.join(' · ');
