@@ -7,6 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:qurafy_app/core/design_system/colors.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
 import 'package:qurafy_app/core/design_system/typography.dart';
+import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 import 'package:qurafy_app/features/auth/domain/entities/user.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:qurafy_app/features/auth/presentation/bloc/auth_event.dart';
@@ -160,6 +161,21 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'saat loading: hanya area lokasi dan waktu sholat yang memakai skeleton',
+    (tester) async {
+      when(() => prayerBloc.state).thenReturn(const PrayerTimeInitial());
+      await tester.pumpWidget(buildSubject());
+      await tester.pump();
+
+      expect(find.byType(DashboardGreeting), findsOneWidget);
+      expect(find.text('Ahmad'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.bell), findsOneWidget);
+      expect(find.byType(QfPrayerTimesStripSkeleton), findsOneWidget);
+      expect(find.byType(QfShimmer), findsNWidgets(3));
     },
   );
 

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qurafy_app/core/design_system/spacing.dart';
 import 'package:qurafy_app/core/extensions/context_extension.dart';
 import 'package:qurafy_app/core/router/app_router.dart';
+import 'package:qurafy_app/core/widgets/qf_skeleton.dart';
 
 import 'prayer_time_model.dart';
 
@@ -24,6 +25,10 @@ class DashboardHeader extends StatelessWidget {
   /// Opasitas sapaan mini saat transisi scroll.
   final double collapsedGreetingOpacity;
 
+  /// `true` saat jadwal sholat belum tersedia: lokasi dan pill waktu memakai
+  /// kerangka, sementara lonceng tetap aktif.
+  final bool isLoading;
+
   const DashboardHeader({
     super.key,
     required this.activeTime,
@@ -33,6 +38,7 @@ class DashboardHeader extends StatelessWidget {
     this.unreadCount = 0,
     this.collapsedGreeting,
     this.collapsedGreetingOpacity = 0.0,
+    this.isLoading = false,
   });
 
   /// Reset status peringatan untuk keperluan testing.
@@ -46,6 +52,55 @@ class DashboardHeader extends StatelessWidget {
     final colors = context.colors;
     final typography = context.typography;
     final isDark = context.theme.brightness == Brightness.dark;
+
+    if (isLoading) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Flexible(
+            child: QfShimmer(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const QfSkeleton.circle(size: 16),
+                  SizedBox(width: QurafySpacing.space3),
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      QfSkeleton(width: 80, height: 12),
+                      SizedBox(height: 4),
+                      QfSkeleton(width: 120, height: 10),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              QfShimmer(
+                child: const QfSkeleton(
+                  width: 80,
+                  height: 24,
+                  borderRadius: 100,
+                ),
+              ),
+              const SizedBox(width: 8),
+              _NotificationBellButton(
+                unreadCount: unreadCount,
+                isDark: isDark,
+                onTap: () => context.push(AppRouter.notificationPath),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
     final headerTextColor = isDark ? Colors.white : colors.body;
     final info = prayerDisplayData[activeTime]!;
     final formattedTime =

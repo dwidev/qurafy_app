@@ -149,13 +149,61 @@ class HomePrayerHeaderDelegate extends SliverPersistentHeaderDelegate {
     return BlocBuilder<PrayerTimeBloc, PrayerTimeState>(
       builder: (context, state) {
         if (state is! PrayerTimeLoaded) {
+          final collapseDelta = (maxExtent - minExtent).clamp(
+            1.0,
+            double.infinity,
+          );
+          final progress = (shrinkOffset / collapseDelta).clamp(0.0, 1.0);
+          final greetingOpacity = (1.0 - progress * 2.2).clamp(0.0, 1.0);
+          final stripOpacity = (1.0 - progress * 1.8).clamp(0.0, 1.0);
+          final headerTop =
+              statusBarHeight +
+              lerpDouble(12.0, (kToolbarHeight - 38.0) / 2, progress)!;
+
           return SizedBox.expand(
-            child: Container(
-              color: endColor,
-              child: SafeArea(
-                bottom: false,
-                child: QfShimmer(
-                  child: QfPrayerWidgetSkeleton(showGreeting: showGreeting),
+            child: ClipRect(
+              child: Container(
+                color: endColor,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (showGreeting && greetingOpacity > 0.0)
+                      Positioned(
+                        top: statusBarHeight + 118.0,
+                        left: QurafySpacing.space4,
+                        right: QurafySpacing.space4,
+                        child: IgnorePointer(
+                          child: Opacity(
+                            opacity: greetingOpacity,
+                            child: DashboardGreeting(onDarkBackground: isDark),
+                          ),
+                        ),
+                      ),
+                    if (stripOpacity > 0.0)
+                      Positioned(
+                        top: statusBarHeight + 62.0,
+                        left: QurafySpacing.space4,
+                        right: QurafySpacing.space4,
+                        child: IgnorePointer(
+                          child: Opacity(
+                            opacity: stripOpacity,
+                            child: QfShimmer(
+                              child: const QfPrayerTimesStripSkeleton(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      top: headerTop,
+                      left: QurafySpacing.space4,
+                      right: QurafySpacing.space4,
+                      child: DashboardHeader(
+                        activeTime: PrayerType.dzuhur,
+                        isLoading: true,
+                        unreadCount: unreadCount,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

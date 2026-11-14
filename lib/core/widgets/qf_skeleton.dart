@@ -424,81 +424,23 @@ class QfKhatamPlanSkeleton extends StatelessWidget {
   }
 }
 
-/// Skeleton untuk Prayer Widget di Home Page
-class QfPrayerWidgetSkeleton extends StatelessWidget {
-  final bool showGreeting;
-
-  const QfPrayerWidgetSkeleton({super.key, this.showGreeting = true});
+/// Skeleton strip lima waktu sholat di Home Page.
+class QfPrayerTimesStripSkeleton extends StatelessWidget {
+  const QfPrayerTimesStripSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(QurafySpacing.space4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Header (Location & Countdown on left, Pill & Bell on right)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  QfSkeleton.circle(size: 16),
-                  SizedBox(width: 6),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      QfSkeleton(width: 80, height: 14),
-                      SizedBox(height: 4),
-                      QfSkeleton(width: 130, height: 10),
-                    ],
-                  ),
-                ],
-              ),
-              Row(
-                children: const [
-                  QfSkeleton(width: 80, height: 24, borderRadius: 100),
-                  SizedBox(width: 8),
-                  QfSkeleton.circle(size: 30),
-                ],
-              ),
-            ],
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      child: Row(
+        children: List.generate(
+          5,
+          (index) => Container(
+            margin: const EdgeInsets.only(right: QurafySpacing.space2),
+            child: const QfSkeleton(width: 62, height: 40, borderRadius: 12),
           ),
-          const SizedBox(height: QurafySpacing.space4),
-
-          // Prayer Times Strip Skeleton (5 items)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const NeverScrollableScrollPhysics(),
-            child: Row(
-              children: List.generate(
-                5,
-                (index) => Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  child: const QfSkeleton(
-                    width: 62,
-                    height: 40,
-                    borderRadius: 12,
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          if (showGreeting) ...[
-            const SizedBox(height: QurafySpacing.space4),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                QfSkeleton(width: 132, height: 14),
-                SizedBox(height: 5),
-                QfSkeleton(width: 120, height: 26, borderRadius: 8),
-              ],
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
