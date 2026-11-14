@@ -24,6 +24,12 @@ class StorageKeys {
   /// Per perangkat, bukan per akun: alarm dan berkas bunyi hidup di perangkat.
   static const String adhanSettings = 'adhan_settings_v1';
 
+  /// Pengingat habit per perangkat, kunci `habitId`.
+  ///
+  /// Sementara sampai field `reminderEnabled`/`reminderTime` aktif di
+  /// `docs/api-contract.md` §12; lihat `docs/habit-reminder.md`.
+  static const String habitReminders = 'habit_reminders_v1';
+
   /// Harga emas terakhir (rupiah per troy ounce) dan waktu simpannya, dipakai
   /// kalkulator zakat saat jaringan gagal.
   static const String goldPriceIdrPerOunce = 'zakat_gold_price_idr_per_ounce';

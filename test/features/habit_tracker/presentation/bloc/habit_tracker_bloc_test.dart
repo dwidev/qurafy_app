@@ -6,12 +6,15 @@ import 'package:qurafy_app/core/network/error/failures.dart';
 import 'package:qurafy_app/core/usecase/usecase.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/habit_day.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/entities/habit_reminder.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/entities/prayer_entry_result.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/get_habits_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/create_habit_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_habit_entry_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_prayer_done_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/set_habit_pinned_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/save_habit_reminder_use_case.dart';
+import 'package:qurafy_app/features/habit_tracker/domain/usecases/update_habit_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/domain/usecases/delete_habit_use_case.dart';
 import 'package:qurafy_app/features/prayer_time/domain/usecases/get_prayer_schedule_use_case.dart';
 import 'package:qurafy_app/features/habit_tracker/presentation/bloc/habit_tracker_bloc.dart';
@@ -24,9 +27,14 @@ class MockSetPrayerDoneUseCase extends Mock implements SetPrayerDoneUseCase {}
 
 class MockCreateHabitUseCase extends Mock implements CreateHabitUseCase {}
 
+class MockUpdateHabitUseCase extends Mock implements UpdateHabitUseCase {}
+
 class MockSetHabitEntryUseCase extends Mock implements SetHabitEntryUseCase {}
 
 class MockSetHabitPinnedUseCase extends Mock implements SetHabitPinnedUseCase {}
+
+class MockSaveHabitReminderUseCase extends Mock
+    implements SaveHabitReminderUseCase {}
 
 class MockDeleteHabitUseCase extends Mock implements DeleteHabitUseCase {}
 
@@ -49,14 +57,29 @@ void main() {
         Habit(id: 'draft', title: 'Dzikir', iconKey: 'heart'),
       ),
     );
+    registerFallbackValue(
+      const SaveHabitReminderParams(
+        habitId: 'habit-1',
+        enabled: true,
+        hour: 5,
+        minute: 0,
+      ),
+    );
+    registerFallbackValue(
+      const UpdateHabitParams(
+        Habit(id: 'habit-1', title: 'Dzikir', iconKey: 'heart'),
+      ),
+    );
   });
 
   late MockGetHabitsUseCase mockGetHabits;
   late MockSetPrayerDoneUseCase mockSetPrayerDone;
   late MockCreateHabitUseCase mockCreateHabit;
+  late MockUpdateHabitUseCase mockUpdateHabit;
   late MockSetHabitEntryUseCase mockSetHabitEntry;
   late MockGetPrayerScheduleUseCase mockGetPrayerSchedule;
   late MockSetHabitPinnedUseCase mockSetHabitPinned;
+  late MockSaveHabitReminderUseCase mockSaveHabitReminder;
   late MockDeleteHabitUseCase mockDeleteHabit;
 
   final subuh = Habit(
@@ -82,9 +105,11 @@ void main() {
     mockGetHabits = MockGetHabitsUseCase();
     mockSetPrayerDone = MockSetPrayerDoneUseCase();
     mockCreateHabit = MockCreateHabitUseCase();
+    mockUpdateHabit = MockUpdateHabitUseCase();
     mockSetHabitEntry = MockSetHabitEntryUseCase();
     mockGetPrayerSchedule = MockGetPrayerScheduleUseCase();
     mockSetHabitPinned = MockSetHabitPinnedUseCase();
+    mockSaveHabitReminder = MockSaveHabitReminderUseCase();
     mockDeleteHabit = MockDeleteHabitUseCase();
     when(() => mockGetPrayerSchedule(any())).thenAnswer(
       (_) async => const Left(ServerFailure(message: 'no schedule')),
@@ -103,8 +128,10 @@ void main() {
         mockGetHabits,
         mockSetPrayerDone,
         mockCreateHabit,
+        mockUpdateHabit,
         mockSetHabitEntry,
         mockSetHabitPinned,
+        mockSaveHabitReminder,
         mockDeleteHabit,
         mockGetPrayerSchedule,
       );
@@ -138,8 +165,10 @@ void main() {
         mockGetHabits,
         mockSetPrayerDone,
         mockCreateHabit,
+        mockUpdateHabit,
         mockSetHabitEntry,
         mockSetHabitPinned,
+        mockSaveHabitReminder,
         mockDeleteHabit,
         mockGetPrayerSchedule,
       );
@@ -179,8 +208,10 @@ void main() {
         mockGetHabits,
         mockSetPrayerDone,
         mockCreateHabit,
+        mockUpdateHabit,
         mockSetHabitEntry,
         mockSetHabitPinned,
+        mockSaveHabitReminder,
         mockDeleteHabit,
         mockGetPrayerSchedule,
       );
@@ -203,6 +234,72 @@ void main() {
         'doneCount',
         1,
       ),
+    ],
+  );
+
+  blocTest<HabitTrackerBloc, HabitTrackerState>(
+    'ubah habit memperbarui state dan menyimpan pengingat',
+    build: () {
+      when(() => mockGetHabits(any())).thenAnswer(
+        (_) async => Right(
+          HabitDay(
+            prayers: PrayerChecklist.empty,
+            habits: const [
+              Habit(id: 'habit-1', title: 'Dzikir', iconKey: 'heart'),
+            ],
+          ),
+        ),
+      );
+      when(() => mockUpdateHabit(any())).thenAnswer(
+        (_) async => const Right(
+          Habit(id: 'habit-1', title: 'Dzikir baru', iconKey: 'heart'),
+        ),
+      );
+      when(() => mockSaveHabitReminder(any()))
+          .thenAnswer((_) async => const Right(null));
+      return HabitTrackerBloc(
+        mockGetHabits,
+        mockSetPrayerDone,
+        mockCreateHabit,
+        mockUpdateHabit,
+        mockSetHabitEntry,
+        mockSetHabitPinned,
+        mockSaveHabitReminder,
+        mockDeleteHabit,
+        mockGetPrayerSchedule,
+      );
+    },
+    act: (bloc) async {
+      bloc.add(const LoadHabitsEvent());
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(
+        const UpdateHabitEvent(
+          Habit(
+            id: 'habit-1',
+            title: 'Dzikir baru',
+            iconKey: 'heart',
+            reminder: HabitReminder(
+              enabled: true,
+              time: HabitReminderTime(hour: 6, minute: 30),
+            ),
+          ),
+        ),
+      );
+    },
+    skip: 2,
+    expect: () => [
+      isA<HabitTrackerLoaded>()
+          .having((s) => s.data.habits.single.title, 'title', 'Dzikir baru')
+          .having(
+            (s) => s.data.habits.single.reminder?.enabled,
+            'reminder enabled',
+            isTrue,
+          )
+          .having(
+            (s) => s.data.habits.single.reminder?.time.label,
+            'reminder time',
+            '06:30',
+          ),
     ],
   );
 }

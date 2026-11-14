@@ -1,6 +1,7 @@
 import '../entities/habit.dart';
 import '../entities/habit_day.dart';
 import '../entities/habit_entry_result.dart';
+import '../entities/habit_reminder.dart';
 import '../entities/prayer_entry_result.dart';
 
 abstract class HabitRepository {
@@ -22,6 +23,10 @@ abstract class HabitRepository {
 
   /// Membuat habit baru. Response server adalah habit lengkap dengan `id`.
   Future<Habit> createHabit(Habit draft);
+
+  /// Mengubah field yang boleh diedit (§12.3). Response server adalah habit
+  /// terbaru.
+  Future<Habit> updateHabit(Habit habit);
 
   /// Menyetel progres absolut satu habit pada [date] (§12.4).
   Future<HabitEntryResult> setHabitEntry({
@@ -48,6 +53,12 @@ abstract class HabitRepository {
   Future<Habit> setHabitPinned({
     required String habitId,
     required bool isPinned,
+  });
+
+  /// Menyimpan pengingat harian habit.
+  Future<void> saveHabitReminder({
+    required String habitId,
+    required HabitReminder reminder,
   });
 
   /// Menghapus habit permanen beserta riwayatnya.

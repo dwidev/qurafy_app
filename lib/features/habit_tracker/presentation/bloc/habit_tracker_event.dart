@@ -37,6 +37,15 @@ class CreateHabitEvent extends HabitTrackerEvent {
   List<Object?> get props => [habit];
 }
 
+class UpdateHabitEvent extends HabitTrackerEvent {
+  final Habit habit;
+
+  const UpdateHabitEvent(this.habit);
+
+  @override
+  List<Object?> get props => [habit];
+}
+
 /// Menghapus pesan gagal dari state setelah toast ditampilkan.
 class ClearHabitErrorEvent extends HabitTrackerEvent {
   const ClearHabitErrorEvent();

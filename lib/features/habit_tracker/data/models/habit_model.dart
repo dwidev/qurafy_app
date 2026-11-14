@@ -1,4 +1,5 @@
 import '../../domain/entities/habit.dart';
+import '../../domain/entities/habit_reminder.dart';
 
 /// Parser satu elemen `data.habits[]` (`docs/api-contract.md` §12.1).
 ///
@@ -12,6 +13,7 @@ class HabitModel extends Habit {
     super.category,
     super.mode,
     super.scheduleLabel,
+    super.reminder,
     super.target,
     super.targetUnit,
     super.isPinned,
@@ -47,6 +49,9 @@ class HabitModel extends Habit {
       if (mode == HabitMode.increment)
         for (final entry in entries.entries) entry.key: entry.value,
     };
+    final reminderTime = HabitReminderTime.tryParse(
+      json['reminderTime'] as String?,
+    );
 
     return HabitModel(
       id: json['id'] as String? ?? '',
@@ -55,6 +60,12 @@ class HabitModel extends Habit {
       category: _category(json['category']),
       mode: mode,
       scheduleLabel: json['scheduleLabel'] as String? ?? '',
+      reminder: reminderTime == null
+          ? null
+          : HabitReminder(
+              enabled: json['reminderEnabled'] as bool? ?? false,
+              time: reminderTime,
+            ),
       target: _toInt(json['target']),
       targetUnit: json['targetUnit'] as String? ?? '',
       isPinned: json['isPinned'] as bool? ?? false,

@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'habit_reminder.dart';
+
 /// Jenis habit. Dipakai untuk memisahkan checklist sholat (5 waktu) dari habit
 /// umum, sekaligus menentukan tampilan & urutannya di layar.
 ///
@@ -118,6 +120,11 @@ class Habit extends Equatable {
   /// habit tidak terikat waktu.
   final String scheduleLabel;
 
+  /// Pengingat harian. `null` berarti habit belum pernah diatur pengingatnya.
+  /// [Habit.scheduleLabel] bukan sumber jam pengingat — lihat
+  /// `docs/habit-reminder.md` §3.
+  final HabitReminder? reminder;
+
   /// Kuota harian untuk mode [increment] (mis. 5 halaman, 8 gelas). `null`
   /// untuk mode [done] atau increment tanpa batas.
   final int? target;
@@ -162,6 +169,7 @@ class Habit extends Equatable {
     this.isPrayer = false,
     this.mode = HabitMode.done,
     this.scheduleLabel = '',
+    this.reminder,
     this.target,
     this.targetUnit = '',
     this.isPinned = false,
@@ -175,7 +183,13 @@ class Habit extends Equatable {
   });
 
   Habit copyWith({
+    String? title,
+    String? iconKey,
     String? scheduleLabel,
+    HabitReminder? reminder,
+    int? target,
+    String? targetUnit,
+    bool? isPinned,
     Set<String>? completedDates,
     Map<String, int>? progressPerDay,
     int? streak,
@@ -183,15 +197,16 @@ class Habit extends Equatable {
     DateTime? scheduledAt,
   }) => Habit(
     id: id,
-    title: title,
-    iconKey: iconKey,
+    title: title ?? this.title,
+    iconKey: iconKey ?? this.iconKey,
     category: category,
     isPrayer: isPrayer,
     mode: mode,
     scheduleLabel: scheduleLabel ?? this.scheduleLabel,
-    target: target,
-    targetUnit: targetUnit,
-    isPinned: isPinned,
+    reminder: reminder ?? this.reminder,
+    target: target ?? this.target,
+    targetUnit: targetUnit ?? this.targetUnit,
+    isPinned: isPinned ?? this.isPinned,
     source: source,
     status: status,
     streak: streak ?? this.streak,
@@ -279,6 +294,7 @@ class Habit extends Equatable {
     isPrayer,
     mode,
     scheduleLabel,
+    reminder,
     target,
     targetUnit,
     isPinned,

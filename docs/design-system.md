@@ -134,7 +134,7 @@ Repo referensi Tadabbur **hampir tidak memakai shadow** — pemisahan visual dil
 
 > **Satu sumber bayangan.** Jangan menulis `BoxShadow` sendiri di dalam layar. Pakai `QfSurfaceCard` (yang sudah memanggil `qfCardShadow`), atau panggil `qfCardShadow(context)` langsung bila kartunya tidak bisa memakai `QfSurfaceCard` (mis. butuh gradasi khusus). Dua pengecualian yang sah: kartu "hari ini" di `PlanTimelineList` (memakai nada `accent`, bukan hitam) dan permukaan gelap `QfPlanSurface`.
 >
-> Nilai `blur 20 / y 8` dipilih karena itulah yang sudah dipakai kartu form (`QfFormCard`, acuan `create_habit_page`) — sebelumnya kartu statistik memakai `blur 4 / y 1` yang praktis tak terlihat sehingga terbaca datar, sementara kartu timeline memakai dua lapis bayangan sekaligus. Ketiganya kini satu angka.
+> Nilai `blur 20 / y 8` dipilih karena itulah yang sudah dipakai kartu form (`QfFormCard`, acuan `habit_form_page`) — sebelumnya kartu statistik memakai `blur 4 / y 1` yang praktis tak terlihat sehingga terbaca datar, sementara kartu timeline memakai dua lapis bayangan sekaligus. Ketiganya kini satu angka.
 
 > **Page background:** layar dashboard/planner boleh memakai abu sangat pucat (`#FAFAFA`) alih-alih `paper` putih polos agar card putih di atasnya punya kontras. Layar reader (fokus pada teks Arab) tetap `paper` putih polos — perbedaan ini disengaja: dashboard = "papan kerja", reader = "kertas mushaf". Layar biasa (mis. Pengaturan) memakai `paper` polos.
 
@@ -227,7 +227,7 @@ Radius `12`. Garis fokus sengaja **tipis dan berwarna `accent`** — bukan `ink`
 | `QfFormCard`        | `core/widgets/cards/qf_form_card.dart`         | Kartu pembungkus kelompok isian (radius 20) |
 | `QfCardDivider`     | `core/widgets/cards/qf_form_card.dart`         | Pemisah tipis antar-isian dalam kartu       |
 
-Acuan visual: `create_habit_page.dart`.
+Acuan visual: `habit_form_page.dart`.
 
 > **Satu tab slider saja.** Jangan membuat widget tab/segmented baru. `QfSegmentedTabs`
 > menangani 1..N label, ikon opsional, dan penanda yang meluncur. `DatePeriodTabs`

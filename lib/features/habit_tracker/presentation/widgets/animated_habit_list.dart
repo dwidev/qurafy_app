@@ -19,6 +19,7 @@ class AnimatedHabitList extends StatefulWidget {
   final void Function(Habit) onDecrement;
   final void Function(Habit) onPin;
   final void Function(Habit) onDelete;
+  final void Function(Habit)? onOpen;
 
   const AnimatedHabitList({
     super.key,
@@ -29,6 +30,7 @@ class AnimatedHabitList extends StatefulWidget {
     required this.onDecrement,
     required this.onPin,
     required this.onDelete,
+    this.onOpen,
   });
 
   @override
@@ -256,6 +258,7 @@ class _AnimatedHabitListState extends State<AnimatedHabitList>
             onToggle: widget.onToggle,
             onIncrement: widget.onIncrement,
             onDecrement: widget.onDecrement,
+            onOpen: widget.onOpen,
           ),
         ),
       ],

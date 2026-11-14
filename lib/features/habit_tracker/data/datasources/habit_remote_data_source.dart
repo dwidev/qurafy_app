@@ -27,6 +27,8 @@ abstract class HabitRemoteDataSource {
 
   Future<HabitModel> createHabit(Habit draft);
 
+  Future<HabitModel> updateHabit(Habit habit);
+
   Future<HabitEntryResultModel> setHabitEntry({
     required String habitId,
     required DateTime date,
@@ -86,6 +88,18 @@ class HabitRemoteDataSourceImpl implements HabitRemoteDataSource {
     final request = CreateHabitRequestModel.fromDomain(draft);
     final response = await _client.post(
       ApiEndpoints.habits,
+      data: request.toJson(),
+    );
+
+    final body = response.data as Map<String, dynamic>;
+    return HabitModel.fromJson(body['data'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<HabitModel> updateHabit(Habit habit) async {
+    final request = UpdateHabitRequestModel.fromDomain(habit);
+    final response = await _client.patch(
+      ApiEndpoints.habitDetail(habit.id),
       data: request.toJson(),
     );
 

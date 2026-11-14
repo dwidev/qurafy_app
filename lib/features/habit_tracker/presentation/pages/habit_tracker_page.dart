@@ -17,7 +17,7 @@ import '../widgets/habit_empty_state.dart';
 import '../widgets/habit_progress_header.dart';
 import '../widgets/habit_tracker_skeleton.dart';
 import '../widgets/prayer_checklist.dart';
-import 'create_habit_page.dart';
+import 'habit_form_page.dart';
 
 /// Habit Tracker: layar untuk melihat kebiasaan harian (sholat, ibadah, dan
 /// kebiasaan pribadi) yang dimuat dari `GET /api/v1/habits`.
@@ -141,6 +141,7 @@ class _HabitTrackerView extends StatelessWidget {
                         ),
                         onPin: (habit) => _togglePin(context, habit),
                         onDelete: (habit) => _confirmDelete(context, habit),
+                        onOpen: (habit) => _openEdit(context, habit),
                       ),
                     ),
                     const SizedBox(height: QurafySpacing.space3),
@@ -201,6 +202,15 @@ class _HabitTrackerView extends StatelessWidget {
     context.read<HabitTrackerBloc>().add(
       SetHabitPinEvent(habitId: habit.id, isPinned: !habit.isPinned),
     );
+  }
+
+  Future<void> _openEdit(BuildContext context, Habit habit) async {
+    final updated = await Navigator.of(context).push<Habit>(
+      MaterialPageRoute(builder: (_) => HabitFormPage(initial: habit)),
+    );
+    if (updated == null || !context.mounted) return;
+
+    context.read<HabitTrackerBloc>().add(UpdateHabitEvent(updated));
   }
 
   Future<void> _confirmDelete(BuildContext context, Habit habit) async {
@@ -267,9 +277,8 @@ class _HabitTrackerView extends StatelessWidget {
   }
 
   Future<void> _openCreate(BuildContext context) async {
-    final habit = await Navigator.of(
-      context,
-    ).push<Habit>(MaterialPageRoute(builder: (_) => const CreateHabitPage()));
+    final habit = await Navigator.of(context)
+        .push<Habit>(MaterialPageRoute(builder: (_) => const HabitFormPage()));
     if (habit == null || !context.mounted) return;
 
     context.read<HabitTrackerBloc>().add(CreateHabitEvent(habit));

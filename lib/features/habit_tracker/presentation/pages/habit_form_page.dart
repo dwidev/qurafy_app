@@ -11,33 +11,29 @@ import '../../../../core/widgets/inputs/qf_stepper_row.dart';
 import '../../../../core/widgets/inputs/qf_text_field.dart';
 import '../../../../core/design_system/habit_icon.dart';
 import '../../domain/entities/habit.dart';
+import '../../domain/entities/habit_reminder.dart';
 import '../../domain/habit_category_catalog.dart';
 import '../../domain/habit_templates.dart';
 import '../../../../core/widgets/pickers/qf_inline_time_picker.dart';
 
-/// Form pembuatan habit.
+/// Form habit untuk membuat dan mengubah.
 ///
-/// Komposisinya mengikuti **Buat Rencana Khatam** supaya semua form di app
-/// terbaca sama:
-/// 1. AppBar ringkas + judul besar & satu kalimat pengantar.
-/// 2. Kartu-kartu berjudul ([_FormCard]) — tiap kartu satu kelompok isian,
-///    dipisah garis tipis di dalamnya.
-/// 3. Kartu **Ringkasan** yang merangkum pilihan sebelum disimpan.
-/// 4. Satu tombol besar penuh lebar di dasar halaman.
-///
-/// Kontrol di dalam kartu tetap yang sudah dikenal dari halaman lain: pill
-/// (kategori & waktu), tab slider (penanda), sakelar pengaturan notifikasi
-/// (pin), dan kartu template dua kolom.
+/// [initial] `null` = membuat habit baru (dengan template). Bila diisi, form
+/// dipakai untuk mengubah habit yang sudah ada: template disembunyikan dan
+/// kategori/penanda ditampilkan read-only karena `PATCH /habits/:id` tidak
+/// mengizinkan perubahan `category` maupun `mode` (`docs/api-contract.md` §12.3).
 ///
 /// Mengembalikan [Habit] lewat `Navigator.pop(context, habit)` saat simpan.
-class CreateHabitPage extends StatefulWidget {
-  const CreateHabitPage({super.key});
+class HabitFormPage extends StatefulWidget {
+  final Habit? initial;
+
+  const HabitFormPage({super.key, this.initial});
 
   @override
-  State<CreateHabitPage> createState() => _CreateHabitPageState();
+  State<HabitFormPage> createState() => _HabitFormPageState();
 }
 
-class _CreateHabitPageState extends State<CreateHabitPage> {
+class _HabitFormPageState extends State<HabitFormPage> {
   final _nameController = TextEditingController();
   final _targetController = TextEditingController();
   final _unitController = TextEditingController();
@@ -53,14 +49,18 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
   /// Kartu template terbuka sejak awal; bisa dilipat agar form ringkas.
   bool _templatesOpen = true;
 
-  /// Waktu terpilih. Wajib diisi — bisa dari pilihan cepat atau jam kustom.
+  /// Konteks kapan habit biasanya dilakukan. Opsional dan tidak menjadwalkan
+  /// notifikasi — jam notifikasi ada di kartu Pengingat.
   String _schedule = '';
 
-  /// Jam & menit untuk pemilih waktu kustom yang terbuka di dalam kartu.
-  int _customHour = 5;
-  int _customMinute = 0;
-  bool _customTimeOpen = false;
-  bool _customTimeChosen = false;
+  /// Pengingat harian. [HabitReminder.defaultTime] dipakai sebagai nilai awal;
+  /// `_reminderTouched` mencegah pengingat ikut tersimpan bila pengguna tidak
+  /// pernah menyentuh kartu ini.
+  bool _reminderTouched = false;
+  bool _reminderEnabled = false;
+  int _reminderHour = 5;
+  int _reminderMinute = 0;
+  bool _reminderTimeOpen = false;
 
   static const _schedules = <String>[
     'Setelah Subuh',
@@ -77,7 +77,27 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
     _nameController.addListener(_onChanged);
     _targetController.addListener(_onChanged);
     _unitController.addListener(_onChanged);
+
+    final initial = widget.initial;
+    if (initial == null) return;
+
+    _nameController.text = initial.title;
+    _targetController.text = initial.target?.toString() ?? '';
+    _unitController.text = initial.targetUnit;
+    _mode = initial.mode;
+    _categoryOption = habitCategoryCatalog.firstWhere(
+      (option) => option.category == initial.category,
+      orElse: () => habitCategoryCatalog.first,
+    );
+    _schedule = initial.scheduleLabel;
+    _isPinned = initial.isPinned;
+    _reminderTouched = initial.reminder != null;
+    _reminderEnabled = initial.reminder?.enabled ?? false;
+    _reminderHour = initial.reminder?.time.hour ?? 5;
+    _reminderMinute = initial.reminder?.time.minute ?? 0;
   }
+
+  bool get _isEditing => widget.initial != null;
 
   void _onChanged() => setState(() {});
 
@@ -92,12 +112,11 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
     super.dispose();
   }
 
-  bool get _canSave =>
-      _nameController.text.trim().isNotEmpty && _schedule.isNotEmpty;
+  bool get _canSave => _nameController.text.trim().isNotEmpty;
 
-  String get _customTimeLabel =>
-      '${_customHour.toString().padLeft(2, '0')}:'
-      '${_customMinute.toString().padLeft(2, '0')}';
+  String get _reminderLabel =>
+      '${_reminderHour.toString().padLeft(2, '0')}:'
+      '${_reminderMinute.toString().padLeft(2, '0')}';
 
   /// Sepuluh kategori dasar; sisanya hanya tampil setelah "lihat semua".
   static const int _baseCategoryCount = 10;
@@ -130,6 +149,34 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
     if (name.isEmpty) return;
 
     final isIncrement = _mode == HabitMode.increment;
+    final reminder = _reminderTouched
+        ? HabitReminder(
+            enabled: _reminderEnabled,
+            time: HabitReminderTime(
+              hour: _reminderHour,
+              minute: _reminderMinute,
+            ),
+          )
+        : null;
+    final target = isIncrement
+        ? (int.tryParse(_targetController.text.trim()) ?? 1)
+        : null;
+    final targetUnit = isIncrement ? _unitController.text.trim() : '';
+
+    final initial = widget.initial;
+    if (initial != null) {
+      Navigator.of(context).pop(
+        initial.copyWith(
+          title: name,
+          scheduleLabel: _schedule,
+          target: target,
+          targetUnit: targetUnit,
+          isPinned: _isPinned,
+          reminder: reminder,
+        ),
+      );
+      return;
+    }
 
     Navigator.of(context).pop(
       Habit(
@@ -140,11 +187,10 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
         isPrayer: false,
         mode: _mode,
         scheduleLabel: _schedule,
-        target: isIncrement
-            ? int.tryParse(_targetController.text.trim())
-            : null,
-        targetUnit: isIncrement ? _unitController.text.trim() : '',
+        target: target,
+        targetUnit: targetUnit,
         isPinned: _isPinned,
+        reminder: reminder,
       ),
     );
   }
@@ -217,7 +263,7 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
         ),
         titleSpacing: 0,
         title: Text(
-          'Habit Baru',
+          _isEditing ? 'Ubah Habit' : 'Habit Baru',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: typo.heading.copyWith(
@@ -238,7 +284,7 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
         children: [
           // Judul + satu kalimat pengantar — tanpa blok hero.
           Text(
-            'Tentukan kebiasaanmu',
+            _isEditing ? 'Perbarui detail habit' : 'Tentukan kebiasaanmu',
             style: typo.heading.copyWith(
               color: colors.ink,
               fontSize: 21.0,
@@ -249,8 +295,11 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
           ),
           const SizedBox(height: 6.0),
           Text(
-            'Beri nama, pilih cara menandainya, lalu atur kapan ia muncul. '
-            'Template bisa jadi titik awal.',
+            _isEditing
+                ? 'Ubah nama, target, jadwal, atau pengingat. Kategori dan '
+                      'cara penandaan tidak dapat diubah.'
+                : 'Beri nama, pilih cara menandainya, lalu atur kapan ia muncul. '
+                      'Template bisa jadi titik awal.',
             style: typo.body.copyWith(
               color: colors.muted,
               fontSize: 13.0,
@@ -260,26 +309,27 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
           const SizedBox(height: QurafySpacing.space5),
 
           // ── Kartu 1: Template ──────────────────────────────────────────
-          GestureDetector(
-            onTap: () => setState(() => _templatesOpen = !_templatesOpen),
-            child: QfFormCard(
-              title: 'Mulai dari template',
-              haveContent: _templatesOpen,
-              trailing: _TemplateToggle(
-                isOpen: _templatesOpen,
-                onToggle: () =>
-                    setState(() => _templatesOpen = !_templatesOpen),
-              ),
-              children: [
-                _TemplateGallery(
+          if (!_isEditing) ...[
+            GestureDetector(
+              onTap: () => setState(() => _templatesOpen = !_templatesOpen),
+              child: QfFormCard(
+                title: 'Mulai dari template',
+                haveContent: _templatesOpen,
+                trailing: _TemplateToggle(
                   isOpen: _templatesOpen,
-                  onPick: _applyTemplate,
+                  onToggle: () =>
+                      setState(() => _templatesOpen = !_templatesOpen),
                 ),
-              ],
+                children: [
+                  _TemplateGallery(
+                    isOpen: _templatesOpen,
+                    onPick: _applyTemplate,
+                  ),
+                ],
+              ),
             ),
-          ),
-
-          const SizedBox(height: QurafySpacing.space4),
+            const SizedBox(height: QurafySpacing.space4),
+          ],
 
           // ── Kartu 2: Detail habit ──────────────────────────────────────
           QfFormCard(
@@ -301,69 +351,80 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
           QfFormCard(
             title: 'Kategori & penanda',
             children: [
-              // Kategori — badge selection; 10 kategori tambahan muncul
-              // langsung di kartu dengan animasi tinggi setelah diketuk.
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: QurafySpacing.space2,
-                    runSpacing: QurafySpacing.space2,
-                    children: [
-                      for (final option in _baseCategories)
-                        _categoryPill(context, option),
-                      QfPill(
-                        label: _showAllCategories
-                            ? 'Lebih sedikit'
-                            : '+${_extraCategories.length} kategori',
-                        isSelected: false,
-                        onTap: () => setState(
-                          () => _showAllCategories = !_showAllCategories,
+              if (_isEditing)
+                _LockedValue(label: 'Kategori', value: _categoryOption.label)
+              else
+                // Kategori — badge selection; 10 kategori tambahan muncul
+                // langsung di kartu dengan animasi tinggi setelah diketuk.
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: QurafySpacing.space2,
+                      runSpacing: QurafySpacing.space2,
+                      children: [
+                        for (final option in _baseCategories)
+                          _categoryPill(context, option),
+                        QfPill(
+                          label: _showAllCategories
+                              ? 'Lebih sedikit'
+                              : '+${_extraCategories.length} kategori',
+                          isSelected: false,
+                          onTap: () => setState(
+                            () => _showAllCategories = !_showAllCategories,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topLeft,
-                    child: _showAllCategories
-                        ? Padding(
-                            padding: const EdgeInsets.only(
-                              top: QurafySpacing.space2,
-                            ),
-                            child: Wrap(
-                              spacing: QurafySpacing.space2,
-                              runSpacing: QurafySpacing.space2,
-                              children: [
-                                for (final option in _extraCategories)
-                                  _categoryPill(context, option),
-                              ],
-                            ),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
-                ],
-              ),
+                      ],
+                    ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topLeft,
+                      child: _showAllCategories
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                top: QurafySpacing.space2,
+                              ),
+                              child: Wrap(
+                                spacing: QurafySpacing.space2,
+                                runSpacing: QurafySpacing.space2,
+                                children: [
+                                  for (final option in _extraCategories)
+                                    _categoryPill(context, option),
+                                ],
+                              ),
+                            )
+                          : const SizedBox(width: double.infinity),
+                    ),
+                  ],
+                ),
 
               const QfCardDivider(),
 
-              // Penanda — tab slider.
-              QfSegmentedTabs(
-                labels: const ['Ceklis', 'Hitung jumlah'],
-                selectedIndex: _mode == HabitMode.increment ? 1 : 0,
-                onChanged: (i) {
-                  setState(() {
-                    _mode = i == 1 ? HabitMode.increment : HabitMode.done;
-                    // Masuk mode hitung dengan target kosong: isi 1 supaya
-                    // stepper langsung bisa dipakai tanpa langkah tambahan.
-                    if (_mode == HabitMode.increment &&
-                        _targetController.text.trim().isEmpty) {
-                      _targetController.text = '1';
-                    }
-                  });
-                },
-              ),
+              // Penanda — tab slider saat membuat; read-only saat mengubah.
+              if (_isEditing)
+                _LockedValue(
+                  label: 'Penanda',
+                  value: _mode == HabitMode.increment
+                      ? 'Hitung jumlah'
+                      : 'Ceklis',
+                )
+              else
+                QfSegmentedTabs(
+                  labels: const ['Ceklis', 'Hitung jumlah'],
+                  selectedIndex: _mode == HabitMode.increment ? 1 : 0,
+                  onChanged: (i) {
+                    setState(() {
+                      _mode = i == 1 ? HabitMode.increment : HabitMode.done;
+                      // Masuk mode hitung dengan target kosong: isi 1 supaya
+                      // stepper langsung bisa dipakai tanpa langkah tambahan.
+                      if (_mode == HabitMode.increment &&
+                          _targetController.text.trim().isEmpty) {
+                        _targetController.text = '1';
+                      }
+                    });
+                  },
+                ),
 
               // Target berdiri langsung di bawah slider — tanpa sheet.
               if (hasTarget) ...[
@@ -380,76 +441,34 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
 
           const SizedBox(height: QurafySpacing.space4),
 
-          // ── Kartu 4: Waktu & penempatan ────────────────────────────────
+          // ── Kartu 4: Jadwal & penempatan ───────────────────────────────
           QfFormCard(
-            title: 'Waktu & penempatan',
+            title: 'Jadwal & penempatan',
             children: [
-              // Waktu — pilihan cepat, ditambah pemilih jam kustom yang
-              // terbuka di dalam kartu ini (bukan dialog).
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              // Jadwal hanya konteks; jam notifikasi diatur di kartu
+              // Pengingat. Karena itu tidak ada pemilih jam di sini.
+              Wrap(
+                spacing: QurafySpacing.space2,
+                runSpacing: QurafySpacing.space2,
                 children: [
-                  Wrap(
-                    spacing: QurafySpacing.space2,
-                    runSpacing: QurafySpacing.space2,
-                    children: [
-                      for (final v in _schedules)
-                        QfPill(
-                          label: v,
-                          isSelected: !_customTimeChosen && v == _schedule,
-                          // Ketuk ulang = batalkan pilihan.
-                          onTap: () => setState(() {
-                            _customTimeChosen = false;
-                            _customTimeOpen = false;
-                            _schedule = v == _schedule ? '' : v;
-                          }),
-                        ),
-                      QfPill(
-                        label: _customTimeChosen ? _schedule : 'Atur waktu',
-                        isSelected: _customTimeChosen,
-                        leading: Icon(
-                          LucideIcons.clock,
-                          size: 13.0,
-                          color: _customTimeChosen
-                              ? colors.accent
-                              : colors.muted,
-                        ),
-                        onTap: () => setState(() {
-                          _customTimeOpen = !_customTimeOpen;
-                          if (_customTimeOpen) {
-                            _customTimeChosen = true;
-                            _schedule = _customTimeLabel;
-                          }
-                        }),
-                      ),
-                    ],
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: _customTimeOpen
-                        ? Padding(
-                            padding: const EdgeInsets.only(
-                              top: QurafySpacing.space3,
-                            ),
-                            child: QfInlineTimePicker(
-                              hour: _customHour,
-                              minute: _customMinute,
-                              onChanged: (hour, minute) => setState(() {
-                                _customHour = hour;
-                                _customMinute = minute;
-                                _customTimeChosen = true;
-                                _schedule = _customTimeLabel;
-                              }),
-                              // Menit sudah dipilih: pemilih langsung ditutup.
-                              onMinuteSelected: () =>
-                                  setState(() => _customTimeOpen = false),
-                            ),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
+                  for (final v in _schedules)
+                    QfPill(
+                      label: v,
+                      isSelected: v == _schedule,
+                      // Ketuk ulang = batalkan pilihan.
+                      onTap: () =>
+                          setState(() => _schedule = v == _schedule ? '' : v),
+                    ),
                 ],
+              ),
+              const SizedBox(height: 6.0),
+              Text(
+                'Opsional — kapan biasanya habit ini dilakukan.',
+                style: typo.caption.copyWith(
+                  fontSize: 11.5,
+                  height: 1.4,
+                  color: colors.faint,
+                ),
               ),
 
               const QfCardDivider(),
@@ -464,7 +483,130 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
 
           const SizedBox(height: QurafySpacing.space4),
 
-          // ── Kartu 5: Ringkasan ─────────────────────────────────────────
+          // ── Kartu 5: Pengingat ─────────────────────────────────────────
+          QfFormCard(
+            title: 'Pengingat',
+            children: [
+              Row(
+                children: [
+                  Icon(LucideIcons.bell, size: 16.0, color: colors.muted),
+                  const SizedBox(width: QurafySpacing.space3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Notifikasi harian',
+                          style: typo.body.copyWith(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w400,
+                            color: colors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 3.0),
+                        Text(
+                          _reminderEnabled
+                              ? 'Berbunyi setiap hari pada jam ini.'
+                              : 'Tidak ada notifikasi untuk habit ini.',
+                          style: typo.caption.copyWith(
+                            fontSize: 11.5,
+                            height: 1.4,
+                            color: colors.faint,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: QurafySpacing.space3),
+                  Switch.adaptive(
+                    value: _reminderEnabled,
+                    activeTrackColor: colors.accent,
+                    onChanged: (value) => setState(() {
+                      _reminderTouched = true;
+                      _reminderEnabled = value;
+                      if (!value) _reminderTimeOpen = false;
+                    }),
+                  ),
+                ],
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: _reminderEnabled
+                    ? Column(
+                        children: [
+                          const QfCardDivider(),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(
+                              () => _reminderTimeOpen = !_reminderTimeOpen,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Waktu pengingat',
+                                    style: typo.body.copyWith(
+                                      fontSize: 13.5,
+                                      color: colors.ink,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  _reminderLabel,
+                                  style: typo.body.copyWith(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: colors.accent,
+                                  ),
+                                ),
+                                const SizedBox(width: 4.0),
+                                Icon(
+                                  _reminderTimeOpen
+                                      ? LucideIcons.chevronUp
+                                      : LucideIcons.chevronDown,
+                                  size: 15.0,
+                                  color: colors.faint,
+                                ),
+                              ],
+                            ),
+                          ),
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: _reminderTimeOpen
+                                ? Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: QurafySpacing.space3,
+                                    ),
+                                    child: QfInlineTimePicker(
+                                      hour: _reminderHour,
+                                      minute: _reminderMinute,
+                                      onChanged: (hour, minute) => setState(() {
+                                        _reminderTouched = true;
+                                        _reminderHour = hour;
+                                        _reminderMinute = minute;
+                                      }),
+                                      onMinuteSelected: () => setState(
+                                        () => _reminderTimeOpen = false,
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox(width: double.infinity),
+                          ),
+                        ],
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: QurafySpacing.space4),
+
+          // ── Kartu 6: Ringkasan ─────────────────────────────────────────
           QfFormCard(
             title: 'Ringkasan',
             children: [
@@ -502,13 +644,22 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
                     ),
                     TextSpan(
                       text:
-                          ' · ${_schedule.isEmpty ? 'waktu belum diatur' : _schedule}',
+                          ' · ${_schedule.isEmpty ? 'jadwal belum diatur' : _schedule}',
                       style: typo.body.copyWith(
                         color: colors.muted,
                         fontSize: 13.0,
                         height: 1.6,
                       ),
                     ),
+                    if (_reminderEnabled)
+                      TextSpan(
+                        text: ' · pengingat $_reminderLabel',
+                        style: typo.body.copyWith(
+                          color: colors.muted,
+                          fontSize: 13.0,
+                          height: 1.6,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -538,7 +689,7 @@ class _CreateHabitPageState extends State<CreateHabitPage> {
             onPressed: _canSave ? _save : null,
             variant: QfButtonVariant.dark,
             size: QfButtonSize.lg,
-            label: 'Simpan Habit',
+            label: _isEditing ? 'Simpan Perubahan' : 'Simpan Habit',
             expand: true,
           ),
         ],
@@ -733,6 +884,44 @@ class _TemplateCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Nilai read-only saat mengubah habit
+// ---------------------------------------------------------------------------
+
+/// Baris label–nilai tanpa kontrol, untuk field yang tidak boleh diubah lewat
+/// `PATCH /habits/:id` (`category` dan `mode`).
+class _LockedValue extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _LockedValue({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final typo = context.typography;
+
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: typo.body.copyWith(fontSize: 13.5, color: colors.muted),
+          ),
+        ),
+        Text(
+          value,
+          style: typo.body.copyWith(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+            color: colors.ink,
+          ),
+        ),
+      ],
     );
   }
 }

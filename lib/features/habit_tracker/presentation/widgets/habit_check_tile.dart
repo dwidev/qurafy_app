@@ -23,6 +23,7 @@ class HabitCheckTile extends StatelessWidget {
   final void Function(Habit) onToggle;
   final void Function(Habit) onIncrement;
   final void Function(Habit) onDecrement;
+  final void Function(Habit)? onOpen;
 
   const HabitCheckTile({
     super.key,
@@ -31,6 +32,7 @@ class HabitCheckTile extends StatelessWidget {
     required this.onToggle,
     required this.onIncrement,
     required this.onDecrement,
+    this.onOpen,
   });
 
   @override
@@ -63,64 +65,70 @@ class HabitCheckTile extends StatelessWidget {
           const SizedBox(width: 14.0),
 
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        habit.title,
-                        style: typo.body.copyWith(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -0.2,
-                          color: done ? colors.faint : colors.ink,
-                          decoration: done ? TextDecoration.lineThrough : null,
-                          decorationColor: colors.faint,
-                          decorationThickness: 1.2,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onOpen == null ? null : () => onOpen!(habit),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          habit.title,
+                          style: typo.body.copyWith(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -0.2,
+                            color: done ? colors.faint : colors.ink,
+                            decoration: done
+                                ? TextDecoration.lineThrough
+                                : null,
+                            decorationColor: colors.faint,
+                            decorationThickness: 1.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    if (habit.isPinned) ...[
-                      const SizedBox(width: 6.0),
-                      const Icon(
-                        LucideIcons.pin,
-                        size: 12.0,
-                        // Penanda pin sengaja kuning (permintaan eksplisit);
-                        // tidak ada token kuning di design system.
-                        color: Color(0xFFCA8A04),
-                      ),
+                      if (habit.isPinned) ...[
+                        const SizedBox(width: 6.0),
+                        const Icon(
+                          LucideIcons.pin,
+                          size: 12.0,
+                          // Penanda pin sengaja kuning (permintaan eksplisit);
+                          // tidak ada token kuning di design system.
+                          color: Color(0xFFCA8A04),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-                const SizedBox(height: 4.0),
-                Text(
-                  _metaLine(streak),
-                  style: typo.caption.copyWith(
-                    fontSize: 11.5,
-                    height: 1.3,
-                    color: colors.muted,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                // Riwayat 7 hari: hanya tampil di baris yang sudah selesai.
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topLeft,
-                  child: done
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: 7.0),
-                          child: _HistoryStrip(days: weekDays),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-              ],
+                  const SizedBox(height: 4.0),
+                  Text(
+                    _metaLine(streak),
+                    style: typo.caption.copyWith(
+                      fontSize: 11.5,
+                      height: 1.3,
+                      color: colors.muted,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  // Riwayat 7 hari: hanya tampil di baris yang sudah selesai.
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topLeft,
+                    child: done
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 7.0),
+                            child: _HistoryStrip(days: weekDays),
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 12.0),
@@ -175,6 +183,8 @@ class HabitCheckTile extends StatelessWidget {
       habit.category.label,
       if (habit.target != null) '${habit.target} ${habit.targetUnit}',
       if (habit.scheduleLabel.isNotEmpty) habit.scheduleLabel,
+      if (habit.reminder?.enabled ?? false)
+        'Pengingat ${habit.reminder!.time.label}',
       if (streak > 0) '$streak hari beruntun',
     ];
     return parts.join(' · ');
