@@ -52,6 +52,17 @@ Pindahkan file yang diunduh ke direktori:
 - UAT: `android/app/src/uat/google-services.json` atau `android/app/google-services.json`
 - PROD: `android/app/src/prod/google-services.json`
 
+Tanpa berkas PROD, build flavor `prod` gagal di task
+`processProdDebugGoogleServices` (`File google-services.json is missing`).
+Karena itu debug di emulator memakai flavor UAT:
+
+```bash
+flutter run --flavor uat --dart-define-from-file=.env.uat
+```
+
+Konfigurasi Android Studio dan VS Code di repo ini sudah memakai flavor UAT
+sebagai bawaan.
+
 ---
 
 ## 4. Setup Platform iOS (Environment UAT)
