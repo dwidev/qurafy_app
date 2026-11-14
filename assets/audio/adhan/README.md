@@ -2,7 +2,7 @@
 
 | Berkas | Format | Dipakai |
 | --- | --- | --- |
-| `adhan_full.m4a` | 2 menit 59 detik, AAC mono 96 kbps | Pemutaran adzan penuh saat aplikasi terbuka, dan bunyi notifikasi Android (`android/app/src/main/res/raw/adhan_full.m4a`) |
+| `adhan_full.m4a` | 2 menit 12 detik, AAC stereo 96 kbps (sumber 22,05 kHz) | Pemutaran adzan penuh saat aplikasi terbuka, dan bunyi notifikasi Android (`android/app/src/main/res/raw/adhan_full.m4a`) |
 | `ios/Runner/adhan_29s.wav` | 29 detik, PCM 16-bit mono 22,05 kHz | Bunyi notifikasi iOS, dibundel langsung di target Xcode Runner (Copy Bundle Resources) |
 
 `android/app/src/main/res/raw/keep.xml` menahan `res/raw/adhan_full` dari
@@ -16,13 +16,18 @@ Format PCM (bukan IMA4) dipilih karena paling kompatibel untuk bunyi notifikasi.
 
 Sumber dan lisensi:
 
-- **Ahmed al-Imadi – Adhan**, dari item Internet Archive
+- **Nasser al-Qatami – Adhan**, dari item Internet Archive
   [Adhan Notifications](https://archive.org/details/adhan.notifications),
   ditandai **Public Domain Mark 1.0**
   (<https://creativecommons.org/publicdomain/mark/1.0/>).
-  Rekaman dipilih karena paling bersih di antara kandidat: noise floor −65 dB,
-  tanpa clipping, 44,1 kHz.
 - Atribusi ditampilkan di layar Pengaturan → Suara adzan.
 
+Foto qari di banner (`assets/images/adhan/nasser_al_qatami.jpg`) berasal dari
+Wikimedia Commons, [صورة شخصية الشيخ ناصر القطامي.jpg](https://commons.wikimedia.org/wiki/File:صورة_شخصية_الشيخ_ناصر_القطامي.jpg),
+karya Ayman dhū alghiná, lisensi **CC BY-SA 4.0**
+(<https://creativecommons.org/licenses/by-sa/4.0/>). Di-crop persegi dan
+diperkecil ke 512×512.
+
 Bila rekaman diganti, perbarui: tabel ini, atribusi di layar pengaturan,
-`docs/adhan.md` §3.5, dan `ios/Runner/adhan_29s.wav`.
+`docs/adhan.md` §3.5, `ios/Runner/adhan_29s.wav`, dan foto di
+`assets/images/adhan/`.

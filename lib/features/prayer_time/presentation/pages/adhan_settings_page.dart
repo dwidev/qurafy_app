@@ -171,7 +171,8 @@ class _AdhanSettingsView extends StatelessWidget {
         ),
         const SizedBox(height: QurafySpacing.space4),
         Text(
-          'Rekaman adzan: Ahmed al-Imadi, Public Domain.',
+          'Rekaman adzan: Nasser Al Qatami, Public Domain. Foto: Ayman dhū '
+          'alghiná, CC BY-SA 4.0.',
           style: typography.caption.copyWith(
             fontSize: 11.5,
             color: colors.faint,

@@ -90,15 +90,14 @@ Saat adzan in-app selesai, murottal yang tadi dijeda **dilanjutkan** (musik app 
 
 Tidak ada pemilih qari. Rekaman yang dipakai:
 
-**Ahmed al-Imadi – Adhan** (Internet Archive, *Adhan Notifications*, **Public
-Domain Mark 1.0**). Dipilih dari 4 kandidat karena paling bersih: noise floor
-−65 dB, tanpa clipping, 44,1 kHz. Atribusi tampil di layar Pengaturan → Suara
-adzan.
+**Nasser al-Qatami – Adhan** (Internet Archive, *Adhan Notifications*, **Public
+Domain Mark 1.0**). Atribusi tampil di layar Pengaturan → Suara adzan. Foto di
+banner dari Wikimedia Commons (Ayman dhū alghiná, CC BY-SA 4.0).
 
 | Berkas | Ukuran | Dipakai untuk |
 | --- | --- | --- |
-| `assets/audio/adhan/adhan_full.m4a` (2 mnt 59 dtk, AAC mono 96 kbps) | 2,1 MB | Pemutaran adzan penuh in-app (Android + iOS) |
-| `android/app/src/main/res/raw/adhan_full.m4a` | 2,1 MB | Bunyi notifikasi Android |
+| `assets/audio/adhan/adhan_full.m4a` (2 mnt 12 dtk, AAC stereo 96 kbps, sumber 22,05 kHz) | 1,5 MB | Pemutaran adzan penuh in-app (Android + iOS) |
+| `android/app/src/main/res/raw/adhan_full.m4a` | 1,5 MB | Bunyi notifikasi Android |
 | `ios/Runner/adhan_29s.wav` (PCM 16-bit mono 22,05 kHz, 29 dtk) | 1,2 MB | Bunyi notifikasi iOS |
 
 Catatan teknis:
@@ -399,7 +398,7 @@ Sudah terpasang di repo:
   (3 kanal, fallback senyap bila berkas `raw` hilang), salinan bunyi iOS.
 - Presentasi: `AdhanBloc`, layar `/settings/adhan`, banner "Hentikan adzan"
   di Home, baris "Suara adzan" di Pengaturan.
-- Aset: rekaman Ahmed al-Imadi, Public Domain Mark 1.0 (`assets/audio/adhan/README.md`).
+- Aset: rekaman Nasser al-Qatami, Public Domain Mark 1.0; foto Wikimedia Commons CC BY-SA 4.0 (`assets/audio/adhan/README.md`).
 - Dependensi langsung baru: `timezone`, `audio_session` (keduanya sudah ada di
   pohon dependensi). Manifest Android: `SCHEDULE_EXACT_ALARM`,
   `RECEIVE_BOOT_COMPLETED`, dua receiver plugin.
