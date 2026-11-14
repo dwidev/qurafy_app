@@ -3,7 +3,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../core/design_system/spacing.dart';
 import '../../../../../core/extensions/context_extension.dart';
+import '../../../../../core/widgets/qf_paywall_bottom_sheet.dart';
+import '../../../../../core/widgets/qf_pro_badge.dart';
+import '../../../domain/constants/share_card_pro_catalog.dart';
 import '../../share_card_data.dart';
+import '../../share_card_pro_access.dart';
 import '../share_card_gradient.dart';
 import 'share_card_backdrop_slider.dart';
 import 'share_card_section_label.dart';
@@ -11,6 +15,7 @@ import 'share_card_section_label.dart';
 /// Isi panel "Latar": foto, blur, gradasi, dan efek cahaya.
 ///
 /// Foto adalah latarnya; gradasi dan cahaya hanya lapisan opsional di atasnya.
+/// Foto dan gradasi Pro ditandai dan membuka paywall saat ditekan.
 class ShareCardBackdropPicker extends StatelessWidget {
   final ShareCardBackdrop selected;
   final ValueChanged<ShareCardBackdrop> onChanged;
@@ -95,6 +100,10 @@ class ShareCardBackdropPicker extends StatelessWidget {
               itemBuilder: (context, index) {
                 final backdrop = ShareCardBackdrop.values[index];
                 final isSelected = backdrop == selected;
+                final isLocked = ShareCardProCatalog.locksBackdrop(
+                  backdrop,
+                  isPro: ShareCardProAccess.watch(context),
+                );
 
                 return Semantics(
                   button: true,
@@ -102,7 +111,9 @@ class ShareCardBackdropPicker extends StatelessWidget {
                   label: backdrop.label,
                   child: GestureDetector(
                     key: ValueKey(backdrop),
-                    onTap: () => onChanged(backdrop),
+                    onTap: isLocked
+                        ? () => QfPaywallBottomSheet.show(context: context)
+                        : () => onChanged(backdrop),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 160),
                       curve: Curves.easeOutCubic,
@@ -118,26 +129,37 @@ class ShareCardBackdropPicker extends StatelessWidget {
                           width: 1.5,
                         ),
                       ),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: backdrop.asset == null
-                              ? colors.edgeSoft
-                              : null,
-                          borderRadius: BorderRadius.circular(11.0),
-                          image: backdrop.asset == null
-                              ? null
-                              : DecorationImage(
-                                  image: AssetImage(backdrop.asset!),
-                                  fit: BoxFit.cover,
-                                ),
-                        ),
-                        child: backdrop.asset == null
-                            ? Icon(
-                                LucideIcons.ban,
-                                size: 18.0,
-                                color: colors.muted,
-                              )
-                            : null,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              color: backdrop.asset == null
+                                  ? colors.edgeSoft
+                                  : null,
+                              borderRadius: BorderRadius.circular(11.0),
+                              image: backdrop.asset == null
+                                  ? null
+                                  : DecorationImage(
+                                      image: AssetImage(backdrop.asset!),
+                                      fit: BoxFit.cover,
+                                    ),
+                            ),
+                            child: backdrop.asset == null
+                                ? Icon(
+                                    LucideIcons.ban,
+                                    size: 18.0,
+                                    color: colors.muted,
+                                  )
+                                : null,
+                          ),
+                          if (isLocked)
+                            Positioned(
+                              right: 3.0,
+                              bottom: 3.0,
+                              child: const QfProBadge(size: 7.0),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -185,6 +207,12 @@ class ShareCardBackdropPicker extends StatelessWidget {
                     ? null
                     : ShareCardGradient.values[index - 1];
                 final isSelected = gradient == item;
+                final isLocked =
+                    item != null &&
+                    ShareCardProCatalog.locksGradient(
+                      item,
+                      isPro: ShareCardProAccess.watch(context),
+                    );
 
                 return Semantics(
                   button: true,
@@ -194,7 +222,9 @@ class ShareCardBackdropPicker extends StatelessWidget {
                     key: isNone
                         ? const ValueKey('gradient-none')
                         : ValueKey<ShareCardGradient>(item!),
-                    onTap: () => onGradientChanged(item),
+                    onTap: isLocked
+                        ? () => QfPaywallBottomSheet.show(context: context)
+                        : () => onGradientChanged(item),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 160),
                       curve: Curves.easeOutCubic,
@@ -209,28 +239,50 @@ class ShareCardBackdropPicker extends StatelessWidget {
                           width: 1.5,
                         ),
                       ),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: isNone ? colors.edgeSoft : null,
-                          shape: BoxShape.circle,
-                          gradient: isNone
-                              ? null
-                              : LinearGradient(
-                                  begin: Alignment.topRight,
-                                  end: Alignment.bottomLeft,
-                                  colors: shareCardGradientColors(
-                                    item!,
-                                    colors,
-                                  ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              color: isNone ? colors.edgeSoft : null,
+                              shape: BoxShape.circle,
+                              gradient: isNone
+                                  ? null
+                                  : LinearGradient(
+                                      begin: Alignment.topRight,
+                                      end: Alignment.bottomLeft,
+                                      colors: shareCardGradientColors(
+                                        item!,
+                                        colors,
+                                      ),
+                                    ),
+                            ),
+                            child: isNone
+                                ? Icon(
+                                    LucideIcons.ban,
+                                    size: 14.0,
+                                    color: colors.muted,
+                                  )
+                                : null,
+                          ),
+                          if (isLocked)
+                            Align(
+                              alignment: Alignment.bottomRight,
+                              child: Container(
+                                width: 13.0,
+                                height: 13.0,
+                                decoration: BoxDecoration(
+                                  color: colors.surface,
+                                  shape: BoxShape.circle,
                                 ),
-                        ),
-                        child: isNone
-                            ? Icon(
-                                LucideIcons.ban,
-                                size: 14.0,
-                                color: colors.muted,
-                              )
-                            : null,
+                                child: Icon(
+                                  LucideIcons.lock,
+                                  size: 8.0,
+                                  color: colors.muted,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),

@@ -40,10 +40,24 @@ Tidak ada data dalam repo tentang harga, conversion, retensi cohort, churn, biay
 | Mode audio | Playback murottal dasar saat menggunakan reader | Pemutaran di background | Playback/qari tersedia; dukungan background/lock-screen belum terkonfirmasi end-to-end. Jangan menjanjikannya sebelum uji platform selesai. |
 | Weekly recap | Tidak termasuk recap historis otomatis; active plan tetap menunjukkan status berjalan | Banner setiap Senin pagi tentang bacaan minggu sebelumnya | Belum ditemukan sebagai fitur. Perlu agregasi, timezone, opt-out, dan perlindungan data pribadi. |
 | Group khatam | Dapat bergabung sebagai anggota (rekomendasi) | Host membuat/mengelola group sampai 50 anggota | Belum ditemukan. Rekomendasi: host Pro dan anggota Free boleh bergabung agar undangan tidak terhambat paywall. |
-| Share card reader | Tidak termasuk pilihan style premium | Pilihan style share card tanpa batas untuk bacaan schedule/ayat | Share-card builder belum ditemukan; berbeda dari share summary archive. Perlu template, preview, rendering, dan allowlist data. |
+| Share card reader | Gaya ayat: kertas, zamrud, malam, duaNada, sunyi, bingkai. Tilawah: ringkas, sorot, tengah, lajur | 9 gaya ayat lain (termasuk relief, naskah, cahaya) dan 8 susunan tilawah | Builder ada di `lib/features/share_card`. Peta gratis/Pro: `ShareCardProCatalog` + §2.1. Gradasi, latar foto, dan font gratis untuk semua tier. UI penanda sudah ada; enforcement masih flag lokal (`userIsPro = false`), belum dari `/me/entitlements`. |
 | Badge dan feature request | Profile tanpa badge Pro; kanal feedback biasa | Badge Pro dan permintaan fitur diprioritaskan untuk review/triage | Keduanya belum ditemukan sebagai fitur. Prioritas review bukan janji implementasi atau SLA. |
 
 **Batas Free yang disarankan:** batasi insight retrospektif dan kemudahan/keluwesan premium, bukan kemampuan membaca atau menyelesaikan rencana aktif. Jangan mengunci ayat, sesi bacaan, progress active plan, atau akses ke arsip dasar. Seluruh perubahan tier harus ditegakkan server-side dan dijelaskan sebelum pengguna menemui batas.
+
+### 2.1 Peta share card Free vs Pro
+
+Free harus tetap menghasilkan kartu yang layak dibagikan: resolusi, watermark, dan tombol ekspor sama untuk semua tier. Pro hanya menambah variasi visual.
+
+| Dimensi | Gratis | Pro |
+| --- | --- | --- |
+| Gaya kartu ayat | kertas, zamrud, malam, duaNada, sunyi, bingkai | mushaf, mihrab, geometri, potret, kaca, lajur, relief, naskah, cahaya |
+| Susunan kartu tilawah | ringkas, sorot, tengah, lajur | pita, lapis, malam, ornamen, meterai, hilal, sinar, sahifah |
+| Gradasi latar | semua gradasi (palet Qurafy + 10 warna lain) | — |
+| Latar foto | semua latar | — |
+| Font ayat | Uthmani, IndoPak, Amiri, Scheherazade | — |
+
+Gaya Pro tetap bisa dipratinjau user Free dan diberi badge `PRO`; menekan tombol bagikan pada gaya terkunci membuka paywall. Urutan kartu: gaya gratis tampil lebih dulu, lalu gaya Pro — urutan ini sama untuk semua tier. Rasio, sudut, warna huruf, elemen kartu, dan fitur transparan tetap gratis.
 
 ## 3. Apa yang dapat mendorong upgrade
 

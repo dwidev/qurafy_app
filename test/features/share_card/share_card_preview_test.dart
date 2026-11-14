@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qurafy_app/core/di/injection.dart';
 import 'package:qurafy_app/core/design_system/theme.dart';
@@ -10,6 +11,15 @@ import 'package:qurafy_app/features/share_card/presentation/pages/share_card_ses
 import 'package:qurafy_app/features/share_card/presentation/share_card_data.dart';
 import 'package:qurafy_app/features/share_card/presentation/widgets/cards/share_card_preview.dart';
 import 'package:qurafy_app/features/share_card/presentation/widgets/controls/share_card_tool_panel.dart';
+import 'package:qurafy_app/features/subscription/presentation/cubit/entitlement_cubit.dart';
+
+import '../subscription/helpers/entitlement_test_helpers.dart';
+
+/// Halaman kartu membaca tier dari `EntitlementCubit`; test memakai user Free.
+Widget _app(Widget home) => BlocProvider<EntitlementCubit>(
+  create: (_) => buildEntitlementCubit(FakeEntitlementRepository()),
+  child: MaterialApp(theme: QurafyTheme.light, home: home),
+);
 
 /// Logo bisa dibungkus [ResizeImage] saat `Image.asset` diberi `cacheWidth`.
 bool _isLogoImage(ImageProvider provider) => switch (provider) {
@@ -31,9 +41,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      MaterialApp(theme: QurafyTheme.light, home: const ShareCardPage()),
-    );
+    await tester.pumpWidget(_app(const ShareCardPage()));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
@@ -51,10 +59,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardSessionPage(data: kDemoShareCardSession),
-      ),
+      _app(ShareCardSessionPage(data: kDemoShareCardSession)),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -74,9 +79,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardPage(
+      _app(
+        ShareCardPage(
           data: ShareCardVerseData.fromVerse(
             surahName: 'Al-Baqarah',
             surahNameArabic: 'البقرة',
@@ -107,9 +111,8 @@ void main() {
     const indopak = 'اللّٰهُ لَآ اِلٰهَ اِلَّا هُوَ الْحَىُّ الْقَيُّوْمُ';
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardPage(
+      _app(
+        ShareCardPage(
           data: ShareCardVerseData.fromVerse(
             surahName: 'Al-Baqarah',
             surahNameArabic: 'البقرة',
@@ -151,9 +154,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      MaterialApp(theme: QurafyTheme.light, home: const ShareCardPage()),
-    );
+    await tester.pumpWidget(_app(const ShareCardPage()));
     await tester.pumpAndSettle();
 
     await tester.drag(find.byType(PageView), const Offset(-260.0, 0.0));
@@ -161,8 +162,6 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Latar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     final madinah = find.byKey(const ValueKey(ShareCardBackdrop.madinah));
     await tester.ensureVisible(madinah);
@@ -211,10 +210,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardSessionPage(data: kDemoShareCardSession),
-      ),
+      _app(ShareCardSessionPage(data: kDemoShareCardSession)),
     );
     await tester.pumpAndSettle();
 
@@ -237,10 +233,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardSessionPage(data: kDemoShareCardSession),
-      ),
+      _app(ShareCardSessionPage(data: kDemoShareCardSession)),
     );
     await tester.pumpAndSettle();
 
@@ -262,16 +255,11 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardSessionPage(data: kDemoShareCardSession),
-      ),
+      _app(ShareCardSessionPage(data: kDemoShareCardSession)),
     );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Latar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey(ShareCardBackdrop.madinah)));
     await tester.pumpAndSettle();
@@ -298,10 +286,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardSessionPage(data: kDemoShareCardSession),
-      ),
+      _app(ShareCardSessionPage(data: kDemoShareCardSession)),
     );
     await tester.pumpAndSettle();
 
@@ -331,10 +316,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardSessionPage(data: kDemoShareCardSession),
-      ),
+      _app(ShareCardSessionPage(data: kDemoShareCardSession)),
     );
     await tester.pumpAndSettle();
 
@@ -356,10 +338,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardSessionPage(data: kDemoShareCardSession),
-      ),
+      _app(ShareCardSessionPage(data: kDemoShareCardSession)),
     );
     await tester.pumpAndSettle();
     final stageClosed = tester.getSize(find.byType(PageView)).height;
@@ -383,10 +362,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardSessionPage(data: kDemoShareCardSession),
-      ),
+      _app(ShareCardSessionPage(data: kDemoShareCardSession)),
     );
     await tester.pumpAndSettle();
     Color? brandColor() =>
@@ -410,16 +386,11 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: ShareCardSessionPage(data: kDemoShareCardSession),
-      ),
+      _app(ShareCardSessionPage(data: kDemoShareCardSession)),
     );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Latar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey(ShareCardBackdrop.madinah)));
     await tester.pumpAndSettle();
@@ -436,16 +407,11 @@ void main() {
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
-        MaterialApp(
-          theme: QurafyTheme.light,
-          home: ShareCardSessionPage(data: kDemoShareCardSession),
-        ),
+        _app(ShareCardSessionPage(data: kDemoShareCardSession)),
       );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Latar'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey(ShareCardBackdrop.madinah)));
@@ -463,9 +429,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: Scaffold(
+      _app(
+        Scaffold(
           body: Center(
             child: SizedBox(
               width: 328.0,
@@ -682,9 +647,8 @@ void main() {
 
       Future<double> arabicSize(ShareCardVerseData data) async {
         await tester.pumpWidget(
-          MaterialApp(
-            theme: QurafyTheme.light,
-            home: Scaffold(
+          _app(
+            Scaffold(
               body: Center(
                 child: SizedBox(
                   width: 340.0,
@@ -723,9 +687,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: QurafyTheme.light,
-        home: Scaffold(
+      _app(
+        Scaffold(
           body: Center(
             child: SizedBox(
               width: 340.0,
@@ -754,6 +717,50 @@ void main() {
     expect(sizes.any((size) => size >= 17.0), isTrue);
   });
 
+  testWidgets('susunan tilawah muat tanpa overflow di semua rasio', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    for (final ratio in ShareCardRatio.values) {
+      for (final style in ShareCardSessionStyle.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: QurafyTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.1)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 328.0,
+                  height: 410.0,
+                  child: _preview(
+                    style: ShareCardStyle.kertas,
+                    sessionStyle: style,
+                    subject: ShareCardSubject.session,
+                    data: kDemoShareCardSession,
+                    ratio: ratio,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${ratio.label} / ${style.name}',
+        );
+      }
+    }
+  });
+
   testWidgets('domain Qurafy tampil sekali di semua template kartu', (
     tester,
   ) async {
@@ -763,9 +770,8 @@ void main() {
 
     for (final style in ShareCardStyle.values) {
       await tester.pumpWidget(
-        MaterialApp(
-          theme: QurafyTheme.light,
-          home: Scaffold(
+        _app(
+          Scaffold(
             body: Center(
               child: SizedBox(
                 width: 340.0,
@@ -791,9 +797,8 @@ void main() {
 
     for (final style in ShareCardSessionStyle.values) {
       await tester.pumpWidget(
-        MaterialApp(
-          theme: QurafyTheme.light,
-          home: Scaffold(
+        _app(
+          Scaffold(
             body: Center(
               child: SizedBox(
                 width: 340.0,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../share_card_data.dart';
 import 'share_card_bingkai_card.dart';
+import 'share_card_cahaya_card.dart';
 import 'share_card_dua_nada_card.dart';
 import 'share_card_geometri_card.dart';
 import 'share_card_kaca_card.dart';
@@ -10,7 +11,9 @@ import 'share_card_lajur_card.dart';
 import 'share_card_malam_card.dart';
 import 'share_card_mihrab_card.dart';
 import 'share_card_mushaf_card.dart';
+import 'share_card_naskah_card.dart';
 import 'share_card_potret_card.dart';
+import 'share_card_relief_card.dart';
 import 'share_card_sunyi_card.dart';
 import 'share_card_zamrud_card.dart';
 
@@ -88,6 +91,24 @@ class ShareCardVerseCard extends StatelessWidget {
     ShareCardStyle.bingkai => ShareCardBingkaiCard(
       data: data,
       subject: subject,
+      onPhoto: onPhoto,
+    ),
+    ShareCardStyle.relief => ShareCardReliefCard(
+      data: data,
+      subject: subject,
+      transparent: transparent,
+      onPhoto: onPhoto,
+    ),
+    ShareCardStyle.naskah => ShareCardNaskahCard(
+      data: data,
+      subject: subject,
+      transparent: transparent,
+      onPhoto: onPhoto,
+    ),
+    ShareCardStyle.cahaya => ShareCardCahayaCard(
+      data: data,
+      subject: subject,
+      transparent: transparent,
       onPhoto: onPhoto,
     ),
   };

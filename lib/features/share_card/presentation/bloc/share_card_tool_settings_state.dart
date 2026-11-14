@@ -52,7 +52,7 @@ class ShareCardToolSettings extends Equatable {
     this.ratio = ShareCardRatio.story,
     this.font = ShareCardFont.uthmanic,
     this.corners = ShareCardCorners.rounded,
-    this.transparent = true,
+    this.transparent = false,
     this.fontScale = 1.0,
     this.textColor,
     this.backdrop = ShareCardBackdrop.none,

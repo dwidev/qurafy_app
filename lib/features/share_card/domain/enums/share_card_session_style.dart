@@ -10,7 +10,11 @@ enum ShareCardSessionStyle {
   lapis('Lapis'),
   tengah('Tengah'),
   malam('Malam'),
-  ornamen('Ornamen');
+  ornamen('Ornamen'),
+  meterai('Meterai'),
+  hilal('Hilal'),
+  sinar('Sinar'),
+  sahifah('Sahifah');
 
   final String label;
 

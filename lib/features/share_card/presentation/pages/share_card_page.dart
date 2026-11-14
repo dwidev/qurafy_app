@@ -7,6 +7,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/design_system/spacing.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/extensions/context_extension.dart';
+import '../../../../core/widgets/qf_paywall_bottom_sheet.dart';
+import '../../../../core/widgets/qf_pro_badge.dart';
+import '../../domain/constants/share_card_pro_catalog.dart';
 import '../bloc/share_card_tool_settings_cubit.dart';
 import '../bloc/share_card_tool_settings_state.dart';
 import '../widgets/actions/share_card_actions_sheet.dart';
@@ -23,6 +26,7 @@ import '../widgets/controls/share_card_tool_bar.dart';
 import '../widgets/controls/share_card_tool_id.dart';
 import '../widgets/controls/share_card_tool_panel.dart';
 import '../share_card_data.dart';
+import '../share_card_pro_access.dart';
 import '../widgets/stage/share_card_alpha_backdrop.dart';
 import '../widgets/stage/share_card_card_frame.dart';
 import '../widgets/stage/share_card_page_dots.dart';
@@ -60,7 +64,7 @@ class _ShareCardViewState extends State<_ShareCardView> {
   late final ShareCardVerseData _data = widget.data;
   late final PageController _pageController = PageController();
   late final List<GlobalKey> _cardKeys = List.generate(
-    ShareCardStyle.values.length,
+    ShareCardProCatalog.orderedStyles.length,
     (_) => GlobalKey(),
   );
   final GlobalKey _panelContentKey = GlobalKey();
@@ -96,11 +100,23 @@ class _ShareCardViewState extends State<_ShareCardView> {
     });
   }
 
-  Future<void> _openActions() => ShareCardActionsSheet.show(
-    context,
-    data: _data,
-    cardKey: _cardKeys[_settings.styleIndex],
-  );
+  /// Gaya Pro boleh dilihat, tapi tidak boleh dibagikan oleh user Free.
+  Future<void> _openActions() {
+    final index = _settings.styleIndex;
+    if (index >= 0 &&
+        index < ShareCardProCatalog.orderedStyles.length &&
+        ShareCardProCatalog.locksStyle(
+          ShareCardProCatalog.orderedStyles[index],
+          isPro: ShareCardProAccess.read(context),
+        )) {
+      return QfPaywallBottomSheet.show(context: context);
+    }
+    return ShareCardActionsSheet.show(
+      context,
+      data: _data,
+      cardKey: _cardKeys[index],
+    );
+  }
 
   void _toggleTool(ShareCardToolId tool) {
     final opening = _activeTool != tool;
@@ -163,7 +179,7 @@ class _ShareCardViewState extends State<_ShareCardView> {
                     children: [
                       Expanded(child: _buildStage()),
                       ShareCardPageDots(
-                        count: ShareCardStyle.values.length,
+                        count: ShareCardProCatalog.orderedStyles.length,
                         currentIndex: _settings.styleIndex,
                       ),
                       const SizedBox(height: QurafySpacing.space2),
@@ -371,33 +387,47 @@ class _ShareCardViewState extends State<_ShareCardView> {
           return PageView.builder(
             controller: _pageController,
             onPageChanged: _cubit.setStyleIndex,
-            itemCount: ShareCardStyle.values.length,
-            itemBuilder: (context, index) => Center(
-              child: ShareCardCardFrame(
-                width: cardWidth,
-                height: cardHeight,
-                radius: cardRadius,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (_settings.transparent)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(cardRadius),
-                        child: const ShareCardAlphaBackdrop(),
+            itemCount: ShareCardProCatalog.orderedStyles.length,
+            itemBuilder: (context, index) {
+              final style = ShareCardProCatalog.orderedStyles[index];
+              final isLocked = ShareCardProCatalog.locksStyle(
+                style,
+                isPro: ShareCardProAccess.watch(context),
+              );
+
+              return Center(
+                child: ShareCardCardFrame(
+                  width: cardWidth,
+                  height: cardHeight,
+                  radius: cardRadius,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (_settings.transparent)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(cardRadius),
+                          child: const ShareCardAlphaBackdrop(),
+                        ),
+                      RepaintBoundary(
+                        key: _cardKeys[index],
+                        child: ShareCardPreview(
+                          style: style,
+                          subject: ShareCardSubject.verse,
+                          data: _data,
+                          settings: _settings,
+                        ),
                       ),
-                    RepaintBoundary(
-                      key: _cardKeys[index],
-                      child: ShareCardPreview(
-                        style: ShareCardStyle.values[index],
-                        subject: ShareCardSubject.verse,
-                        data: _data,
-                        settings: _settings,
-                      ),
-                    ),
-                  ],
+                      if (isLocked)
+                        Positioned(
+                          top: 10.0,
+                          right: 10.0,
+                          child: const QfProBadge(size: 10.0),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           );
         },
       ),

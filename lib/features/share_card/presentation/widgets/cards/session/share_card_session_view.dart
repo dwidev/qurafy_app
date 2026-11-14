@@ -56,7 +56,9 @@ class ShareCardSessionView {
         darkBackdrop ||
         (!hasGradient &&
             (style == ShareCardSessionStyle.malam ||
-                style == ShareCardSessionStyle.pita));
+                style == ShareCardSessionStyle.pita ||
+                style == ShareCardSessionStyle.hilal ||
+                style == ShareCardSessionStyle.sinar));
     final ink = isDark ? (override ?? Colors.white) : (override ?? colors.ink);
     final muted = isDark
         ? Colors.white.withValues(alpha: 0.62)

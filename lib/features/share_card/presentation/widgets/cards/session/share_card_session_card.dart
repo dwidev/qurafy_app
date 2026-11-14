@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../../share_card_data.dart';
 import 'share_card_session_lajur_card.dart';
+import 'share_card_session_hilal_card.dart';
 import 'share_card_session_lapis_card.dart';
 import 'share_card_session_malam_card.dart';
+import 'share_card_session_meterai_card.dart';
 import 'share_card_session_ornamen_card.dart';
 import 'share_card_session_pita_card.dart';
 import 'share_card_session_ringkas_card.dart';
+import 'share_card_session_sahifah_card.dart';
+import 'share_card_session_sinar_card.dart';
 import 'share_card_session_sorot_card.dart';
 import 'share_card_session_tengah_card.dart';
 
@@ -70,6 +74,28 @@ class ShareCardSessionCard extends StatelessWidget {
       transparent: transparent,
     ),
     ShareCardSessionStyle.ornamen => ShareCardSessionOrnamenCard(
+      data: data,
+      darkBackdrop: darkBackdrop,
+      hasGradient: hasGradient,
+    ),
+    ShareCardSessionStyle.meterai => ShareCardSessionMeteraiCard(
+      data: data,
+      darkBackdrop: darkBackdrop,
+      hasGradient: hasGradient,
+    ),
+    ShareCardSessionStyle.hilal => ShareCardSessionHilalCard(
+      data: data,
+      darkBackdrop: darkBackdrop,
+      hasGradient: hasGradient,
+      transparent: transparent,
+    ),
+    ShareCardSessionStyle.sinar => ShareCardSessionSinarCard(
+      data: data,
+      darkBackdrop: darkBackdrop,
+      hasGradient: hasGradient,
+      transparent: transparent,
+    ),
+    ShareCardSessionStyle.sahifah => ShareCardSessionSahifahCard(
       data: data,
       darkBackdrop: darkBackdrop,
       hasGradient: hasGradient,

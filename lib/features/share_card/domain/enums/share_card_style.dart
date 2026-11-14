@@ -13,4 +13,7 @@ enum ShareCardStyle {
   kaca,
   lajur,
   bingkai,
+  relief,
+  naskah,
+  cahaya,
 }
