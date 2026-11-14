@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:injectable/injectable.dart';
 import 'package:video_player/video_player.dart';
@@ -22,7 +24,16 @@ class AmbientVideoPlayerService extends BaseVideoPlayerService {
       return true;
     }
 
-    final next = VideoPlayerController.networkUrl(Uri.parse(url));
+    final next = VideoPlayerController.networkUrl(
+      Uri.parse(url),
+      // Video latar tanpa suara tidak boleh mengambil audio focus. Tanpa ini,
+      // ExoPlayer di Android melawan pemutar murottal/latar: video terhenti
+      // sesaat dan murottal ikut ter-pause/resume. iOS tidak punya audio focus,
+      // jadi dibiarkan seperti semula.
+      videoPlayerOptions: Platform.isAndroid
+          ? VideoPlayerOptions(mixWithOthers: true)
+          : null,
+    );
     try {
       await next.setLooping(true);
       await next.setVolume(0.0);
