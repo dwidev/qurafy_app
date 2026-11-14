@@ -91,7 +91,7 @@ class _HabitFormPageState extends State<HabitFormPage> {
       (option) => option.category == initial.category,
       orElse: () => habitCategoryCatalog.first,
     );
-    _schedule = initial.scheduleLabel;
+    _schedule = initial.scheduleLabel.trim();
     _isPinned = initial.isPinned;
     _reminderTouched = initial.reminder != null;
     _reminderEnabled = initial.reminder?.enabled ?? false;
@@ -128,6 +128,16 @@ class _HabitFormPageState extends State<HabitFormPage> {
 
   List<HabitCategoryOption> get _extraCategories =>
       habitCategoryCatalog.skip(_baseCategoryCount).toList();
+
+  /// Pilihan jadwal yang tampil. Nilai lama di luar daftar (mis. dari template
+  /// atau input bebas versi sebelumnya) tetap ditampilkan sebagai pill terpilih
+  /// supaya membuka form edit tidak menghapus konteks yang sudah tersimpan.
+  List<String> get _scheduleOptions {
+    final selected = _schedule.toLowerCase();
+    final hasMatch = _schedules.any((v) => v.toLowerCase() == selected);
+    if (_schedule.isEmpty || hasMatch) return _schedules;
+    return [_schedule, ..._schedules];
+  }
 
   /// Satu pill kategori: ikon kategori di kiri, lalu labelnya.
   Widget _categoryPill(BuildContext context, HabitCategoryOption option) {
@@ -453,13 +463,15 @@ class _HabitFormPageState extends State<HabitFormPage> {
                 spacing: QurafySpacing.space2,
                 runSpacing: QurafySpacing.space2,
                 children: [
-                  for (final v in _schedules)
+                  for (final v in _scheduleOptions)
                     QfPill(
                       label: v,
-                      isSelected: v == _schedule,
+                      isSelected: v.toLowerCase() == _schedule.toLowerCase(),
                       // Ketuk ulang = batalkan pilihan.
-                      onTap: () =>
-                          setState(() => _schedule = v == _schedule ? '' : v),
+                      onTap: () => setState(
+                        () => _schedule =
+                            v.toLowerCase() == _schedule.toLowerCase() ? '' : v,
+                      ),
                     ),
                 ],
               ),
